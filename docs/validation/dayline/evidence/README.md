@@ -2,7 +2,7 @@
 
 Dayline's approved delivery was MCP only. On 2026-11-29 the reviewer asked on [#213](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213) for an interactive GUI in addition, and the proposed scope was posted there for the maintainer to record ([scope comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213#issuecomment-7263731662)). On 2026-12-02 the reviewer asked for the page to meet the GUI standard and for the layout to be measured against Google News ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213#issuecomment-7336829046)). This index follows [`docs/gui-standard.md`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7/docs/gui-standard.md) and [`docs/submission-evidence.md` §1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7/docs/submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence) on `main` at `4d815e7`. It gives the reference product, the implemented pages, an ordered sequence for each core workflow and for the error, empty and read-only states, the test that produced each step, and the layout measurement. The page and its use are described in the App README's [Web page](../../../../apps/dayline/README.md#web-page) section.
 
-**Update of 2026-12-02 (packages `5df8b36`, `64dae0c`, `4c51787`, `e13dc74`, `5dfd72f`, `4e8b6c1`, `f885745`, `b568204`, `a9ddfe9` and `a6dd29d`).**
+**Update of 2026-12-02 (packages `5df8b36`, `64dae0c`, `4c51787`, `e13dc74`, `5dfd72f`, `4e8b6c1`, `f885745`, `b568204`, `a9ddfe9`, `a6dd29d` and `4e98117`).**
 - **Layout like Google News:**
   - one centred column of story clusters, each lead with its picture and the other outlets' editions beside it;
   - a "Full coverage of this story" button under each cluster;
@@ -15,27 +15,28 @@ Dayline's approved delivery was MCP only. On 2026-11-29 the reviewer asked on [#
 - **One shared state:** the page re-reads Dayline every 3 s while idle and when the window gets focus, so a change made over MCP shows without a click (S1).
 - **Every route and control checked:**
   - S6 reloads every route, goes Back and Forward, and visits each one directly;
-  - S7 clicks all 456 visible controls, and lists what only looks clickable.
+  - S7 clicks all 456 visible controls, and lists what only looks clickable;
+  - S7 and M1 open the More actions menu of the bottom-most edition in the first screen, at 1360×900 and 390×844, and check that it opens wholly inside the window (above its button when there is no room below).
 - **A slow or busy Dayline:** a read that times out at the Host, meets Core's lock answer or loses its connection is repeated twice. When it still fails, the page says so in place, with Retry (S2). A write meeting the lock answer is repeated as the same request. When background re-reads fail, the status line says the page may be out of date, never "Up to date.".
 - **Addresses and values:** an address that names no page shows the not-found page, and no step may show "null", "undefined", "NaN" or "[object Object]" where a value belongs.
-- **Installed Chrome:** a route sweep over 19 routes and the lead's menu in installed Google Chrome 158, the browser reviewers use, shows 0 failed requests, 0 console errors and the favicon served ([chrome-sweep.txt](chrome-sweep.txt), made by [chrome-sweep.py](chrome-sweep.py)). It ran on `a9ddfe9` and carries forward: `a6dd29d` differs from `a9ddfe9` only in `apps/dayline/tests/browser.cjs` and `apps/dayline/README.md` (`git diff --stat a9ddfe9 a6dd29d -- apps/dayline`: 2 files changed, 38 insertions(+), 13 deletions(-)).
+- **Installed Chrome:** a route sweep over 19 routes and the lead's menu in installed Google Chrome 158, the browser reviewers use, shows 0 failed requests, 0 console errors and the favicon served ([chrome-sweep.txt](chrome-sweep.txt), made by [chrome-sweep.py](chrome-sweep.py)). At 1360×900 and 390×844 it also opens the More actions menu of the bottom-most edition in the first screen of each page that has one, and finds each wholly inside the window.
 - **Layout measured** with `gui-layout-compare` against Google News pages saved signed in ([layout README](../../../../apps/dayline/evidence/layout/README.md), [report](../../../../apps/dayline/evidence/layout/report/index.html)).
 
-The checks of 2026-12-01 still run: every step is scanned for UTC, raw ISO times, clock times without PST or PDT, and Dayline IDs (68 page states, 1571 times, 0 hits).
+The checks of 2026-12-01 still run: every step is scanned for UTC, raw ISO times, clock times without PST or PDT, and Dayline IDs (70 page states, 1675 times, 0 hits).
 
 ## Implementation under test
 
 | Item | Value |
 | --- | --- |
-| App package commit | `a6dd29d637c9fdba013c115aff2d6675a373e45f` (tree clean: yes) |
-| Package SHA-256 | `f6b9068eddc210fac68bb81892b87bd2ccc4b69cf595b44c6a10d60296325d11` |
+| App package commit | `4e981173585ae1c4155ec98f6a7f62df38678a89` (tree clean: yes) |
+| Package SHA-256 | `f7060020695ce071b43f2c6d5f46d6f02b1c6049e378691a4c57376ee5e2fed6` |
 | Host | `runtime/web/server.cjs` of `main` at `a53babc`, merged into this branch (`db11a25`); later `main` commits change documentation only |
-| Browser | Chromium 141.0.7390.37 (Playwright 1.56.1), on Node v22.23.2 (also run on Node v18.20.8, from a fresh clone of `411b041` with the two files `a6dd29d` commits, before the commit: the same package hash as `a6dd29d`); the installed-Chrome route sweep is described below |
+| Browser | Chromium 141.0.7390.37 (Playwright 1.56.1), on Node v22.23.2 (also run on Node v18.20.8, from a fresh clone); the installed-Chrome route sweep is described below |
 | Viewports | Desktop 1360×900; phone 390×844 |
 | Browser time zone | `Asia/Kolkata` (S5 also `Asia/Tokyo`), while the page shows every time in the reader's account zone (`America/Los_Angeles`). Every step is scanned for UTC, raw ISO times, clock times without PST or PDT, and Dayline IDs |
 | Data and clock | The evaluation dataset (`apps/dayline/data/evaluation/`, synthetic), loaded through Infra `env.load_seed` by `apps/dayline/examples/web.cjs`; reader Ana Torres. Clock `2026-10-14T07:00:00-07:00`. |
 | Runs | `browser-dayline-a` (sandbox), `browser-dayline-b` (sandbox), `browser-dayline-new-reader` (sandbox), `browser-dayline-read-only` (scenario), `browser-dayline-controls` (sandbox); one reader account instance each, all synthetic |
-| Result | PASS: 134 checks over 67 steps in 12 sequences ([report.json](report.json)) |
+| Result | PASS: 136 checks over 69 steps in 12 sequences ([report.json](report.json)) |
 
 Reproduce from the repository root (after `npm ci` and `npx playwright install chromium`):
 
@@ -48,7 +49,7 @@ node apps/dayline/tests/browser.cjs --out docs/validation/dayline/evidence
 The Layout column gives each workflow's pairs in the layout run ([`apps/dayline/evidence/layout/`](../../../../apps/dayline/evidence/layout/README.md)). The run measures Google News pages saved signed in on 2026-12-02 against Dayline at 1360×900.
 - **Result:** complete. All four expected pairs are scored: average **0.78** (0.82 per distinct Google News page), against 0.44 for package `69c0e26`.
 - **Also measured as context:** the empty Saved stories page (S3 step 3) is not one of the expected pairs. The skill leaves it unscored ("the reference shows no content column, card grid or list"), so it is kept in `saved-empty/`, in neither list, and its side-by-side stays below.
-- **Measured package:** measured on `4e8b6c1`; candidate facts byte-identical on `a6dd29d` (cmp).
+- **Measured package:** measured on `4e8b6c1`; candidate facts byte-identical on `4e98117` (cmp).
 - **Not acceptance:** the scores support layout review. The report opens from a checkout, since GitHub shows HTML files as source.
 
 | Workflow / requirement | Scope | Reference screenshots | Layout ([report](../../../../apps/dayline/evidence/layout/report/index.html)) | Implemented sequence | Business and MCP tests | Dependency result | Date report | Verdict |
@@ -63,8 +64,8 @@ The Layout column gives each workflow's pairs in the layout run ([`apps/dayline/
 | Read-only account (scenario profile) | Required (denied case: read-only Task policy) | N/A: an error or empty state of Dayline's own | N/A: no Google News page (a state of Dayline's own) | [S4](#s4-read-only-account-scenario-profile) (4 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | Times in the account zone; names, not IDs | Added 2026-12-01 (times in the account zone, no internal IDs), extended 2026-12-02 (relative times from `as_of`) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S5](#s5-times-in-the-account-zone-names-not-ids) (7 steps) | Browser test S5: read times equal `dayline.history.list` in the account zone; card times equal the labels computed from MCP `as_of` in two browser zones; after Infra's `env.advance_time` the labels follow the new clock; the date filter equals `dayline.search` from Pacific midnight | N/A: no App dependencies | N/A | Passed |
 | Every route survives a reload, Back/Forward and a direct visit | Required by the GUI standard (every route survives a reload, Back/Forward and a direct visit) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S6](#s6-every-route-survives-a-reload-backforward-and-a-direct-visit) (16 steps) | Browser test S6: each route shows the same records after a reload and on a direct visit; pictures load (0 broken); lists longer than a fetch say so | N/A: no App dependencies | N/A | Passed |
-| Every visible control responds | Required by the GUI standard (every control works; nothing looks clickable without being a control) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S7](#s7-every-visible-control-responds) (1 step) | Browser test S7: on each route and panel, every visible control is clicked and responds; every element that looks clickable but is not a control is listed and changes nothing; disabled controls are labelled | N/A: no App dependencies | N/A | Passed |
-| Small-screen pass | Required (small-screen readability) | N/A: a layout check of Dayline's own pages | N/A: the evidence has no Google News reference at 390×844 | [M1](#m1-small-screen-pass) (3 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
+| Every visible control responds | Required by the GUI standard (every control works; nothing looks clickable without being a control) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S7](#s7-every-visible-control-responds) (2 steps) | Browser test S7: on each route and panel, every visible control is clicked and responds; every element that looks clickable but is not a control is listed and changes nothing; disabled controls are labelled; the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window | N/A: no App dependencies | N/A | Passed |
+| Small-screen pass | Required (small-screen readability) | N/A: a layout check of Dayline's own pages | N/A: the evidence has no Google News reference at 390×844 | [M1](#m1-small-screen-pass) (4 steps) | Browser test M1: no page is wider than 390 px; the Sports front is one column; an opened edition is its own page; the bottom-most menu of the first screen opens wholly inside the 390×844 window | N/A: no App dependencies | N/A | Passed |
 
 ## Core interactions
 
@@ -79,7 +80,7 @@ For each required workflow: the action, its visible result, the same state after
 
 ## Expected failures
 
-Each failure the test provokes on purpose, with the message the page shows and the recovery (`docs/gui-standard.md` part 4). Any other failed request, console error or page error fails the test.
+Each failure the test provokes on purpose, with the message the page shows and the recovery (`docs/gui-standard.md` part 4). Any other failed request, console error or page error fails the test, except the two kinds described below the table: a lock or timeout answer the page repeated successfully, and a request the browser cancelled because the test itself reloaded or closed the tab.
 
 | Sequence | Provoked | Failure | Message shown | Recovery |
 | --- | --- | --- | --- | --- |
@@ -90,7 +91,7 @@ Each failure the test provokes on purpose, with the message the page shows and t
 | S2 | The test answers the page's background re-reads with the Host's timeout reply, HTTP 400 (step 8) | HTTP 400 on /api/call; the console logs the failed loads | Dayline did not answer, so this page may be out of date. It is checked again every few seconds. | The page keeps what it shows; the next check that works clears the notice |
 | S4 | A save is sent straight to the Host in a read-only run (bypassing the page, which offers no write control there) | HTTP 403; the console logs the refused load | The Host answers "Business operation not permitted"; the page itself shows no write control and its note "Read-only access: this account cannot mark editions read or save them." | None needed: nothing is saved (MCP saved.list unchanged) |
 
-The report's `network` and `console` lists hold only these failures, each marked expected: S2's dropped connection, its timeout and lock replies, and S4's 403. No request was cancelled by the test's own reloads or tab closes in this run, nor in the Node 18 run, so the suite did not exercise that path here. A probe page checks which requests the rule accepts ([cancel-probe.cjs](cancel-probe.cjs), output in [cancel-probe.txt](cancel-probe.txt)): the old page's cancelled requests are accepted, including one tagged at an earlier reload, and the reloaded page's own aborted request counts as a failure. The recovery marking, the expected-failures row and the tab-close path were not exercised. 0 other lock or timeout answers occurred and were repeated successfully; any such answer would be listed above with its count. A failed request is expected only if its body is Core's lock reply or the Host's timeout reply, the page made the same call again, and that call was answered 200; any other failed request fails the test. S1's refused save is Dayline's answer (`stale_version`), not a failed request. Page errors: 0. The test's own MCP clients repeated Core's lock answer 0 times.
+The report's `network` and `console` lists hold only these failures, each marked expected: S2's dropped connection, its timeout and lock replies, and S4's 403. No request was cancelled by the test's own reloads or tab closes in this run. The Node 18 run, kept outside the repository, cancelled 2 (fetch /api/call, in S6 and W2); each came from the page being left, each counts as recovered because the reloaded page rendered with 0 broken pictures, and that report lists them in its expected failures with their count. A probe page also checks which requests the rule accepts ([cancel-probe.cjs](cancel-probe.cjs), output in [cancel-probe.txt](cancel-probe.txt)): the old page's cancelled requests are accepted, including one tagged at an earlier reload, and the reloaded page's own aborted request counts as a failure. The tab-close path was not exercised. 0 other lock or timeout answers occurred and were repeated successfully; any such answer would be listed above with its count. A failed request is expected only if its body is Core's lock reply or the Host's timeout reply, the page made the same call again, and that call was answered 200; any other failed request fails the test. S1's refused save is Dayline's answer (`stale_version`), not a failed request. Page errors: 0. The test's own MCP clients repeated Core's lock answer 0 times.
 
 ## Reference product
 
@@ -190,11 +191,11 @@ Steps 1 to 3: the test drops the response to a save after Dayline commits it; th
 | ---: | --- | --- | --- | --- |
 | 1 | Open "Valley libraries add Sunday hours starting Nov. 1"; the next response to a save is dropped after Dayline commits it. | Unsaved. | You — Not read yet | (no visible change) |
 | 2 | Click "Save to reading list" (the response is lost). | The page reports the dropped connection and that a retry cannot apply the save twice. | Notice "The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice."; MCP shows the save committed | [s2-02](s2-02.png) |
-| 3 | Click "Save to reading list" again. | The same request ID is resent; Dayline returns the original result; one save exists. | Request IDs web-ce589d90-dff9-45fb-b228-f085b69ec091 = web-ce589d90-dff9-45fb-b228-f085b69ec091; MCP saved.list still 20 entries | [s2-03](s2-03.png) |
+| 3 | Click "Save to reading list" again. | The same request ID is resent; Dayline returns the original result; one save exists. | Request IDs web-316506de-a5dd-4985-92e6-9ffc4fa875bf = web-316506de-a5dd-4985-92e6-9ffc4fa875bf; MCP saved.list still 20 entries | [s2-03](s2-03.png) |
 | 4 | Click the Calder tab while the Host answers Dayline's next read with a timeout (HTTP 400). | The page repeats the read and shows the Calder front page, with no error. | Calder front page shown, 3 editions; 1 read answered 400 and repeated | (no visible change) |
 | 5 | Click the National tab while the Host answers every read with a timeout. | After two repeats the page says in place that Dayline did not answer, with Retry; nothing is changed. | This page could not be loaded — Dayline did not answer in time. Nothing was changed; try again. — Retry; 6 reads answered 400 | [s2-05](s2-05.png) |
 | 6 | The Host answers again; click "Retry". | The National front page is shown. | National front page, 2 editions | [s2-06](s2-06.png) |
-| 7 | Open "Burn ban stays in place in Valley County for another week" and click "Save to reading list" while Dayline answers the first try that the App is locked. | The page repeats the save as the same request; the edition is saved once. | Notice "Saved to your reading list."; request IDs web-3fb40856-161c-483f-ba7a-75ae676359c7 = web-3fb40856-161c-483f-ba7a-75ae676359c7; MCP saved.list 20 → 21 entries | (no visible change) |
+| 7 | Open "Burn ban stays in place in Valley County for another week" and click "Save to reading list" while Dayline answers the first try that the App is locked. | The page repeats the save as the same request; the edition is saved once. | Notice "Saved to your reading list."; request IDs web-7ac65a70-b681-422a-b34f-af2db115479b = web-7ac65a70-b681-422a-b34f-af2db115479b; MCP saved.list 20 → 21 entries | (no visible change) |
 | 8 | Leave the page open while the Host answers every background re-read with a timeout (HTTP 400) for a while, then answers again. | The page keeps the edition; the status line says the page may be out of date while the checks fail, never "Up to date.", and clears once a check works. | Status while failing: "Dayline did not answer, so this page may be out of date. It is checked again every few seconds."; after: "Up to date." | [s2-08](s2-08.png) |
 
 ### S3. Unknown edition, no results and empty lists
@@ -257,16 +258,18 @@ The browser runs in `Asia/Kolkata`, and the card times are checked again in `Asi
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control. | Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why. | 456 controls clicked of 456 seen on 11 routes and panels, each responding; 0 disabled; 13 clickable-looking non-controls (span.section-symbol, img.outlet-mark, img.pic), none changing the page | (no visible change) |
+| 2 | At 1360×900, on each front page, a story group, search results, the reading list and History, click More actions (⋮) on the bottom-most edition of the first screen. | Each menu opens wholly inside the window, above its button when there is no room below. | #/front/local: button at 626 px, menu 626–806 px; #/front/state: button at 835 px, menu 625–805 px, opened above; #/front/national: button at 643 px, menu 643–823 px; #/front/world: button at 807 px, menu 638–777 px, opened above; #/front/sports: button at 807 px, menu 597–777 px, opened above; #/story/gulls-owls: button at 499 px, menu 499–679 px; #/search/rail: button at 854 px, menu 644–824 px, opened above; #/saved: no menu in the first screen; #/history: button at 773 px, menu 583–743 px, opened above | (no visible change) |
 
 ### M1. Small-screen pass
 
-Phone viewport 390×844.
+Phone viewport 390×844. The last step opens the More actions menu of the bottom-most edition in the first screen on each page that has one; each opens wholly inside the window, and the screenshot shows the Sports front page's, opened above its button.
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | At 390×844, open the Sports front page. | Readable without horizontal scrolling. | Page width 390 px | [m1-01](m1-01.png) |
 | 2 | At 390×844, open the Reading list. | Readable without horizontal scrolling. | Page width 390 px | [m1-02](m1-02.png) |
 | 3 | At 390×844, open the Credited El Faro edition. | Readable without horizontal scrolling. | Page width 390 px; headline at 216 px | [m1-03](m1-03.png) |
+| 4 | At 390×844, on each front page, a story group, search results, the reading list and History, click More actions (⋮) on the bottom-most edition of the first screen. | Each menu opens wholly inside the window, above its button when there is no room below (the screenshot: the Sports front page). | #/front/local: button at 735 px, menu 525–705 px, opened above; #/front/state: button at 769 px, menu 600–739 px, opened above; #/front/national: button at 769 px, menu 600–739 px, opened above; #/front/world: button at 769 px, menu 559–739 px, opened above; #/story/gulls-owls: button at 806 px, menu 596–776 px, opened above; #/search/rail: button at 709 px, menu 540–679 px, opened above; #/saved: no menu in the first screen; #/history: button at 817 px, menu 648–787 px, opened above; #/front/sports: button at 769 px, menu 559–739 px, opened above | [m1-04](m1-04.png) |
 
 ## Intentional differences from the reference
 
@@ -283,13 +286,11 @@ Phone viewport 390×844.
 
 ## Results by layer
 
-| Layer | Command | Result |
+| Layer | Command | Result at `4e98117` |
 | --- | --- | --- |
-| GUI (browser acceptance) | `node apps/dayline/tests/browser.cjs` | PASS on `a6dd29d`, 134 checks over 67 steps in 12 sequences: Node 22.23.2 into this folder, Node 18.20.8 on the same package hash |
-| Layout (`gui-layout-compare`) | `apps/dayline/evidence/layout/capture/measure.sh` | Complete: average 0.78 over all 4 expected pairs, pass mark 0.50; 0.44 for `69c0e26`; the empty Saved stories page, an empty state measured as context, is unscored by the skill and outside the expected pairs ([README](../../../../apps/dayline/evidence/layout/README.md)); measured on `4e8b6c1`, candidate facts byte-identical on `a6dd29d` (cmp) |
-| MCP | `npm run app:verify -- --app apps/dayline`; `node apps/dayline/examples/mcp-walkthrough.cjs`; `node apps/dayline/examples/dataset-demo.cjs` | Verifier 42 checks; walkthrough 45 checks; dataset demo 24 checks; on `a9ddfe9`, carried forward |
-| Business (App only) | `cd apps/dayline && npm test` | 25/25, Node 22.23.2 and 18.20.8; on `a9ddfe9`, carried forward |
-
-**Carried forward.** `a6dd29d` differs from `a9ddfe9` only in `apps/dayline/tests/browser.cjs` and `apps/dayline/README.md` (`git diff --stat a9ddfe9 a6dd29d -- apps/dayline`: 2 files changed, 38 insertions(+), 13 deletions(-)). The browser suite was run on `a6dd29d`, and so were the gate (package hash, private strings) and `runtime/ci/verify-submissions.cjs`. The MCP and business results and the installed-Chrome sweep were made on `a9ddfe9` and carry forward. The layout comparison, measured on `4e8b6c1`, had its candidate facts re-checked on `a6dd29d` (cmp).
+| GUI (browser acceptance) | `node apps/dayline/tests/browser.cjs` | PASS, 136 checks over 69 steps in 12 sequences, Node 22.23.2 and 18.20.8 |
+| Layout (`gui-layout-compare`) | `apps/dayline/evidence/layout/capture/measure.sh` | Complete: average 0.78 over all 4 expected pairs, pass mark 0.50; 0.44 for `69c0e26`; the empty Saved stories page, an empty state measured as context, is unscored by the skill and outside the expected pairs ([README](../../../../apps/dayline/evidence/layout/README.md)); measured on `4e8b6c1`, candidate facts byte-identical on `4e98117` (cmp) |
+| MCP | `npm run app:verify -- --app apps/dayline`; `node apps/dayline/examples/mcp-walkthrough.cjs`; `node apps/dayline/examples/dataset-demo.cjs` | Verifier 42 checks; walkthrough 45 checks; dataset demo 24 checks |
+| Business (App only) | `cd apps/dayline && npm test` | 25/25, Node 22.23.2 and 18.20.8 |
 
 Screenshots and layout scores do not replace the MCP or business tests; each runs separately.

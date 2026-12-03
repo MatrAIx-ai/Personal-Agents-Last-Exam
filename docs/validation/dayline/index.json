@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-12-03T07:21:11Z",
+  "recorded_at": "2026-12-03T08:16:49Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,10 +10,17 @@
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
   "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-  "app_package_commit": "a6dd29d637c9fdba013c115aff2d6675a373e45f",
-  "app_package_sha256": "f6b9068eddc210fac68bb81892b87bd2ccc4b69cf595b44c6a10d60296325d11",
-  "app_package_git_tree": "9f3c0a18ae134f73b0293deab785aa3c94567fd5",
+  "app_package_commit": "4e981173585ae1c4155ec98f6a7f62df38678a89",
+  "app_package_sha256": "f7060020695ce071b43f2c6d5f46d6f02b1c6049e378691a4c57376ee5e2fed6",
+  "app_package_git_tree": "7b72b830662cdc87350b50e718fc85ec59694ee5",
   "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "public-runtime.node18.json",
+    "base-runtime.json",
+    "mcp-walkthrough.node22.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node22.json",
+    "dataset-demo.node18.json",
     "evidence/report.json"
   ],
   "tested_node": {
@@ -177,14 +184,14 @@
       "browser_timezone": "Asia/Kolkata",
       "account_time_zone": "America/Los_Angeles",
       "node22": {
-        "checks": 134,
-        "steps": 67,
+        "checks": 136,
+        "steps": 69,
         "sequences": 12,
         "passed": true
       },
       "node18": {
-        "checks": 134,
-        "steps": 67,
+        "checks": 136,
+        "steps": 69,
         "sequences": 12,
         "passed": true
       },
@@ -192,15 +199,15 @@
       "index": "evidence/README.md",
       "visible_scan": {
         "node22": {
-          "states": 68,
+          "states": 70,
           "ids_watched": 1353,
-          "times_seen": 1571,
+          "times_seen": 1675,
           "hits": []
         },
         "node18": {
-          "states": 68,
+          "states": 70,
           "ids_watched": 1353,
-          "times_seen": 1571,
+          "times_seen": 1675,
           "hits": []
         }
       },
@@ -259,13 +266,41 @@
             "s4"
           ],
           "repeated_successfully": 0,
-          "cancelled_by_the_tests_own_reloads_or_tab_closes": 0,
+          "cancelled_by_the_tests_own_reloads_or_tab_closes": 2,
           "test_client_lock_retries": 0,
           "unexpected": 0
         }
       },
-      "node18_run": "made before the commit, on 411b041 with the two files a6dd29d commits: package hash f6b9068eddc2…, the hash of a6dd29d; the same 134 check names as Node 22",
-      "cancelled_requests": "no request was cancelled in either run, so the suite did not exercise the cancelled-request path; evidence/cancel-probe.cjs checks on a local page which requests it accepts (output in evidence/cancel-probe.txt); the recovery marking, the expected-failures row and the tab-close path were not exercised"
+      "menus_in_view": {
+        "desktop": {
+          "pages": 8,
+          "inside": 8,
+          "opened_above": 5
+        },
+        "phone": {
+          "pages": 8,
+          "inside": 8,
+          "opened_above": 8
+        }
+      },
+      "cancelled_requests": {
+        "node22": [],
+        "node18": [
+          {
+            "sequence": "w2",
+            "resource_type": "fetch",
+            "path": "/api/call",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "fetch",
+            "path": "/api/call",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          }
+        ],
+        "note": "a cancelled request counts only if it belongs to the page being left; each run lists any in its expected failures with their count; evidence/cancel-probe.cjs also checks which requests the rule accepts (output in evidence/cancel-probe.txt); the tab-close path was not exercised"
+      }
     },
     "layout_comparison": {
       "folder": "apps/dayline/evidence/layout/",
@@ -304,7 +339,7 @@
       },
       "measured_package": "4e8b6c1",
       "candidate_facts_on_final_package": {
-        "package": "a6dd29d637c9fdba013c115aff2d6675a373e45f",
+        "package": "4e981173585ae1c4155ec98f6a7f62df38678a89",
         "result": "byte-identical (cmp) for candidate.json, saved-empty/candidate.json and sports/candidate.json, re-run on the final package"
       },
       "after": {
@@ -370,7 +405,7 @@
     "items": [
       "evaluation dataset in apps/dayline/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 11,813,106 bytes of tracked files (was 1,092,294)",
+      "package size 11,817,564 bytes of tracked files (was 1,092,294)",
       "replacement of seeded later reads or saves by an Agent write at an earlier clock (2026-11-28 revision): since the re-review of 00b5b67 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_reading_history_count, later_reading_list_count) and Core's snapshot keeps the loaded seed in initial_data",
       "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B25",
       "business web page (GUI follow-up of 2026-11-29 on #213; scope posted for the maintainer to record): gui/ (page and controller, laid out like Google News), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/dayline/evidence/",
@@ -378,7 +413,7 @@
       "pictures as files: 940 edition scenes, 6 outlet marks and a favicon (original SVG artwork) in gui/public with img/pictures.json, generated by dev/build-pictures.cjs, declared as web.public and icon in contribution/gui.json and listed in contribution/assets.catalog.json (extension dayline.web_pictures)",
       "as_of on the 8 read tools (package 4c51787): each read returns the run clock (ctx.virtual_now) as a required, additive output field; the page measures relative times from it; business test B1 and browser sequence S5",
       "layout comparison with Google News (packages e13dc74 and f885745): apps/dayline/evidence/layout/ (gui-layout-compare facts, scores, report and capture scripts); four pairs scored; the empty Saved stories page, an empty state measured as context and left unscored by the skill, kept in saved-empty/ outside the expected pairs",
-      "GUI hardening after the independent audit of c17635e (packages 5dfd72f, 4e8b6c1, b568204, a9ddfe9 and a6dd29d): an address that names no page shows the not-found page; the browser test fails on null, undefined, NaN or [object Object] shown as a value; reads are repeated after a timeout, a lock answer or a dropped connection, a page that cannot load shows an in-page error with Retry, and a failed background check is shown on the status line; a write meeting the lock answer is repeated as the same request; failed requests are classified by their reply; S2 and S4 accept only the exact failures they provoke; a request the browser cancels during the test's own reload or tab close is accepted only if it belongs to the page being left"
+      "GUI hardening after the independent audit of c17635e (packages 5dfd72f, 4e8b6c1, b568204, a9ddfe9, a6dd29d and 4e98117): an address that names no page shows the not-found page; the browser test fails on null, undefined, NaN or [object Object] shown as a value; reads are repeated after a timeout, a lock answer or a dropped connection, a page that cannot load shows an in-page error with Retry, and a failed background check is shown on the status line; a write meeting the lock answer is repeated as the same request; failed requests are classified by their reply; S2 and S4 accept only the exact failures they provoke; a request the browser cancels during the test's own reload or tab close is accepted only if it belongs to the page being left; a More actions menu opens wholly inside the window, above its button when there is no room below"
     ]
   },
   "first_submission": {
@@ -443,53 +478,18 @@
       "note": "package a9ddfe9, after the second independent audit (a5f8565): S2 and S4 accept only the failures they provoke, counted by request and reply; the layout README calls the empty Saved stories page an empty state measured as context, outside the expected pairs, and names the measured package truly"
     },
     {
+      "head": "70a9f2f556fd3bbf0abeeb9db2247b1b7385691f",
       "package": "a6dd29d637c9fdba013c115aff2d6675a373e45f",
       "note": "package a6dd29d, after the third independent audit (411b041): a request the browser cancels during the test's own reload or tab close is accepted only if it belongs to the page being left, counts as recovered once the reloaded page renders with 0 broken pictures, and is listed among the expected failures with its count; check names carry no run-dependent counts; the App README names every kind of accepted failure"
+    },
+    {
+      "package": "4e981173585ae1c4155ec98f6a7f62df38678a89",
+      "note": "package 4e98117, after a check of menus near the window's bottom edge (70a9f2f): a More actions menu with no room below its button opens above it; S7 and M1 check the bottom-most menu of the first screen at 1360x900 and 390x844"
     }
   ],
   "previous_submission": {
     "head": "4c4cbba2f4612a5f231a83bf33e91423cbd2219c",
     "app_package_commit": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
     "app_package_sha256": "b229129cbd99472476eeef9ec074714f1fe6a8ec2d8b7d6cd77c1767f7f401fc"
-  },
-  "carried_forward": {
-    "from": {
-      "app_package_commit": "a9ddfe9fee50a26459b3f9344129e7d109cf8f92",
-      "app_package_sha256": "512f91fb7b91f9c83f06f78b5520bc4a8080ef1ed96c274cd1035114e810539c"
-    },
-    "to": {
-      "app_package_commit": "a6dd29d637c9fdba013c115aff2d6675a373e45f",
-      "app_package_sha256": "f6b9068eddc210fac68bb81892b87bd2ccc4b69cf595b44c6a10d60296325d11"
-    },
-    "diff": "git diff --stat a9ddfe9 a6dd29d -- apps/dayline: apps/dayline/README.md | 2 +-; apps/dayline/tests/browser.cjs | 49 +++++++++++++++++++++++++++++++-----------; 2 files changed, 38 insertions(+), 13 deletions(-)",
-    "reason": "the change touches only the browser test and README text, so only the browser suite was run again",
-    "run_on_new_package": [
-      "browser acceptance, Node 22 (evidence/report.json) and Node 18 (the same package hash)",
-      "layout candidate facts, re-measured and compared byte for byte with the committed ones (cmp)"
-    ],
-    "carried": {
-      "reports": [
-        "public-runtime.node22.json",
-        "public-runtime.node18.json",
-        "base-runtime.json",
-        "mcp-walkthrough.node22.json",
-        "mcp-walkthrough.node18.json",
-        "dataset-demo.node22.json",
-        "dataset-demo.node18.json"
-      ],
-      "results": [
-        "standalone business tests",
-        "standalone event example",
-        "generators reproduce committed files",
-        "public App verifier",
-        "CI submission verifier (Node 22 and 18 on a9ddfe9; also run with Node 22 on a6dd29d)",
-        "MCP walkthrough",
-        "reference suite",
-        "base runtime verifier",
-        "evaluation dataset demo",
-        "installed-Chrome route sweep (evidence/chrome-sweep.txt)"
-      ]
-    },
-    "checked_on_new_package": "gate: package hash f6b9068eddc2…, private strings empty, 1049 files; runtime/ci/verify-submissions.cjs (Node 22): dayline PASS"
   }
 }

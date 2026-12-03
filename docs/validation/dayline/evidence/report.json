@@ -1,8 +1,8 @@
 {
   "schema": "dayline.browser-acceptance.v1",
   "app_id": "dayline",
-  "package_sha256": "f6b9068eddc210fac68bb81892b87bd2ccc4b69cf595b44c6a10d60296325d11",
-  "package_commit": "a6dd29d637c9fdba013c115aff2d6675a373e45f",
+  "package_sha256": "f7060020695ce071b43f2c6d5f46d6f02b1c6049e378691a4c57376ee5e2fed6",
+  "package_commit": "4e981173585ae1c4155ec98f6a7f62df38678a89",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -22,27 +22,27 @@
   "account_time_zone": "America/Los_Angeles",
   "dataset_clock": "2026-10-14T07:00:00-07:00",
   "reader_account": "dayline-ana",
-  "started_at": "2026-12-03T07:05:46.512Z",
+  "started_at": "2026-12-03T08:03:17.301Z",
   "runs": {
     "browser-dayline-a": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-9akLKh"
+      "state_dir": "dayline-web-yBYQky"
     },
     "browser-dayline-b": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-I67N0Q"
+      "state_dir": "dayline-web-2A7pEV"
     },
     "browser-dayline-new-reader": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-3rHY0O"
+      "state_dir": "dayline-web-Iammqo"
     },
     "browser-dayline-read-only": {
       "profile": "scenario",
-      "state_dir": "dayline-web-RYQixs"
+      "state_dir": "dayline-web-TTGFdP"
     },
     "browser-dayline-controls": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-lmzaMm"
+      "state_dir": "dayline-web-nCjxWf"
     }
   },
   "checks": [
@@ -165,12 +165,14 @@
     "S7 Outlets: every visible control responds (17 clicked of 17 visible, 12 kinds)",
     "S7 Outlets: nothing that looks clickable but is not a control changes the page (7 found)",
     "S7 every disabled control is labelled with its state",
+    "S7 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window, on every front page, a story group, search results, the reading list and History",
     "M Sports front page fits a 390 px screen",
     "M the Sports front page is one column of story clusters",
     "M Reading list fits a 390 px screen",
     "M Credited El Faro edition fits a 390 px screen",
     "M an opened edition is its own page on a phone: its headline is in the first screen, with no list above it",
-    "Every page state (68 scanned, 1571 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "M the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window, on every front page, a story group, search results, the reading list and History",
+    "Every page state (70 scanned, 1675 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Dayline ID (1353 IDs watched) in text, labels, placeholders, tooltips, options or inputs",
     "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses",
     "Every request the browser cancelled belonged to the page the test was leaving, and the page recovered",
@@ -450,7 +452,7 @@
           "n": 3,
           "action": "Click \"Save to reading list\" again.",
           "expected": "The same request ID is resent; Dayline returns the original result; one save exists.",
-          "observed": "Request IDs web-ce589d90-dff9-45fb-b228-f085b69ec091 = web-ce589d90-dff9-45fb-b228-f085b69ec091; MCP saved.list still 20 entries",
+          "observed": "Request IDs web-316506de-a5dd-4985-92e6-9ffc4fa875bf = web-316506de-a5dd-4985-92e6-9ffc4fa875bf; MCP saved.list still 20 entries",
           "screenshot": "s2-03.png",
           "url_route": "#/edition/library-1"
         },
@@ -482,7 +484,7 @@
           "n": 7,
           "action": "Open \"Burn ban stays in place in Valley County for another week\" and click \"Save to reading list\" while Dayline answers the first try that the App is locked.",
           "expected": "The page repeats the save as the same request; the edition is saved once.",
-          "observed": "Notice \"Saved to your reading list.\"; request IDs web-3fb40856-161c-483f-ba7a-75ae676359c7 = web-3fb40856-161c-483f-ba7a-75ae676359c7; MCP saved.list 20 → 21 entries",
+          "observed": "Notice \"Saved to your reading list.\"; request IDs web-7ac65a70-b681-422a-b34f-af2db115479b = web-7ac65a70-b681-422a-b34f-af2db115479b; MCP saved.list 20 → 21 entries",
           "screenshot": null,
           "url_route": "#/edition/burnban-valley-1"
         },
@@ -784,6 +786,14 @@
           "observed": "456 controls clicked of 456 seen on 11 routes and panels, each responding; 0 disabled; 13 clickable-looking non-controls (span.section-symbol, img.outlet-mark, img.pic), none changing the page",
           "screenshot": null,
           "url_route": "#/outlets"
+        },
+        {
+          "n": 2,
+          "action": "At 1360×900, on each front page, a story group, search results, the reading list and History, click More actions (⋮) on the bottom-most edition of the first screen.",
+          "expected": "Each menu opens wholly inside the window, above its button when there is no room below.",
+          "observed": "#/front/local: button at 626 px, menu 626–806 px; #/front/state: button at 835 px, menu 625–805 px, opened above; #/front/national: button at 643 px, menu 643–823 px; #/front/world: button at 807 px, menu 638–777 px, opened above; #/front/sports: button at 807 px, menu 597–777 px, opened above; #/story/gulls-owls: button at 499 px, menu 499–679 px; #/search/rail: button at 854 px, menu 644–824 px, opened above; #/saved: no menu in the first screen; #/history: button at 773 px, menu 583–743 px, opened above",
+          "screenshot": null,
+          "url_route": "#/history"
         }
       ]
     },
@@ -815,6 +825,14 @@
           "observed": "Page width 390 px; headline at 216 px",
           "screenshot": "m1-03.png",
           "url_route": "#/edition/strike-faro-1"
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, on each front page, a story group, search results, the reading list and History, click More actions (⋮) on the bottom-most edition of the first screen.",
+          "expected": "Each menu opens wholly inside the window, above its button when there is no room below (the screenshot: the Sports front page).",
+          "observed": "#/front/local: button at 735 px, menu 525–705 px, opened above; #/front/state: button at 769 px, menu 600–739 px, opened above; #/front/national: button at 769 px, menu 600–739 px, opened above; #/front/world: button at 769 px, menu 559–739 px, opened above; #/story/gulls-owls: button at 806 px, menu 596–776 px, opened above; #/search/rail: button at 709 px, menu 540–679 px, opened above; #/saved: no menu in the first screen; #/history: button at 817 px, menu 648–787 px, opened above; #/front/sports: button at 769 px, menu 559–739 px, opened above",
+          "screenshot": "m1-04.png",
+          "url_route": "#/front/sports"
         }
       ]
     }
@@ -1022,7 +1040,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796281576984,
+      "at": 1796285033914,
       "expected": true
     },
     {
@@ -1032,7 +1050,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796281577865,
+      "at": 1796285034867,
       "expected": true
     },
     {
@@ -1042,7 +1060,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796281577866,
+      "at": 1796285034868,
       "expected": true
     },
     {
@@ -1052,7 +1070,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796281578165,
+      "at": 1796285035172,
       "expected": true
     },
     {
@@ -1062,7 +1080,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796281578167,
+      "at": 1796285035172,
       "expected": true
     },
     {
@@ -1072,7 +1090,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796281579077,
+      "at": 1796285036076,
       "expected": true
     },
     {
@@ -1082,7 +1100,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796281579077,
+      "at": 1796285036076,
       "expected": true
     },
     {
@@ -1092,7 +1110,7 @@
       "status": 400,
       "body": "{\"error\":\"App is locked; retry later. No write was committed.\"}",
       "tool": "dayline.saved.add",
-      "at": 1796281580771,
+      "at": 1796285037231,
       "expected": true
     },
     {
@@ -1102,7 +1120,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796281583162,
+      "at": 1796285038687,
       "expected": true
     },
     {
@@ -1112,7 +1130,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796281583464,
+      "at": 1796285038989,
       "expected": true
     },
     {
@@ -1122,7 +1140,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796281584368,
+      "at": 1796285039892,
       "expected": true
     },
     {
@@ -1132,7 +1150,7 @@
       "status": 403,
       "body": "{\"error\":\"Business operation not permitted\"}",
       "tool": "dayline.saved.add",
-      "at": 1796281597179,
+      "at": 1796285048214,
       "expected": true
     }
   ],
@@ -1305,8 +1323,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 37,
-          "max": 936
+          "median": 31,
+          "max": 647
         }
       },
       {
@@ -1319,8 +1337,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 32,
-          "max": 891
+          "median": 30,
+          "max": 613
         }
       },
       {
@@ -1333,8 +1351,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 43,
-          "max": 698
+          "median": 32,
+          "max": 562
         }
       },
       {
@@ -1347,8 +1365,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 31,
-          "max": 521
+          "median": 30,
+          "max": 509
         }
       },
       {
@@ -1362,7 +1380,7 @@
         "gone": [],
         "response_ms": {
           "median": 31,
-          "max": 984
+          "max": 1221
         }
       },
       {
@@ -1375,8 +1393,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 34,
-          "max": 837
+          "median": 29,
+          "max": 1229
         }
       },
       {
@@ -1389,8 +1407,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 4,
-          "max": 1102
+          "median": 3,
+          "max": 506
         }
       },
       {
@@ -1403,8 +1421,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 35,
-          "max": 1054
+          "median": 34,
+          "max": 754
         }
       },
       {
@@ -1431,8 +1449,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 41,
-          "max": 2622
+          "median": 42,
+          "max": 1929
         }
       },
       {
@@ -1445,8 +1463,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 39,
-          "max": 550
+          "median": 34,
+          "max": 510
         }
       }
     ],
@@ -1594,9 +1612,9 @@
     ]
   },
   "visible_scan": {
-    "states": 68,
+    "states": 70,
     "ids_watched": 1353,
-    "times_seen": 1571,
+    "times_seen": 1675,
     "hits": []
   },
   "passed": true,
@@ -1606,11 +1624,185 @@
     "editions_in_dataset": 940,
     "outlet_marks": 6
   },
+  "menus_in_view": {
+    "desktop": [
+      {
+        "route": "#/front/local",
+        "button_bottom": 626,
+        "top": 626,
+        "bottom": 806,
+        "left": 834,
+        "right": 1084,
+        "up": false,
+        "inside": true
+      },
+      {
+        "route": "#/front/state",
+        "button_bottom": 835,
+        "top": 625,
+        "bottom": 805,
+        "left": 834,
+        "right": 1084,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/front/national",
+        "button_bottom": 643,
+        "top": 643,
+        "bottom": 823,
+        "left": 270,
+        "right": 532,
+        "up": false,
+        "inside": true
+      },
+      {
+        "route": "#/front/world",
+        "button_bottom": 807,
+        "top": 638,
+        "bottom": 777,
+        "left": 834,
+        "right": 1084,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/front/sports",
+        "button_bottom": 807,
+        "top": 597,
+        "bottom": 777,
+        "left": 834,
+        "right": 1084,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/story/gulls-owls",
+        "button_bottom": 499,
+        "top": 499,
+        "bottom": 679,
+        "left": 414,
+        "right": 664,
+        "up": false,
+        "inside": true
+      },
+      {
+        "route": "#/search/rail",
+        "button_bottom": 854,
+        "top": 644,
+        "bottom": 824,
+        "left": 826,
+        "right": 1076,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/saved",
+        "button": null
+      },
+      {
+        "route": "#/history",
+        "button_bottom": 773,
+        "top": 583,
+        "bottom": 743,
+        "left": 826,
+        "right": 1076,
+        "up": true,
+        "inside": true
+      }
+    ],
+    "phone": [
+      {
+        "route": "#/front/local",
+        "button_bottom": 735,
+        "top": 525,
+        "bottom": 705,
+        "left": 114,
+        "right": 364,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/front/state",
+        "button_bottom": 769,
+        "top": 600,
+        "bottom": 739,
+        "left": 114,
+        "right": 364,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/front/national",
+        "button_bottom": 769,
+        "top": 600,
+        "bottom": 739,
+        "left": 114,
+        "right": 364,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/front/world",
+        "button_bottom": 769,
+        "top": 559,
+        "bottom": 739,
+        "left": 114,
+        "right": 364,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/story/gulls-owls",
+        "button_bottom": 806,
+        "top": 596,
+        "bottom": 776,
+        "left": 114,
+        "right": 364,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/search/rail",
+        "button_bottom": 709,
+        "top": 540,
+        "bottom": 679,
+        "left": 114,
+        "right": 364,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/saved",
+        "button": null
+      },
+      {
+        "route": "#/history",
+        "button_bottom": 817,
+        "top": 648,
+        "bottom": 787,
+        "left": 114,
+        "right": 364,
+        "up": true,
+        "inside": true
+      },
+      {
+        "route": "#/front/sports",
+        "button_bottom": 769,
+        "top": 559,
+        "bottom": 739,
+        "left": 114,
+        "right": 364,
+        "up": true,
+        "inside": true
+      }
+    ]
+  },
   "failed_requests": {
     "recorded": 13,
     "provoked_by_s2": 12,
     "repeated_successfully": 0,
     "cancelled": 0
   },
-  "finished_at": "2026-12-03T07:13:25.535Z"
+  "finished_at": "2026-12-03T08:10:53.299Z"
 }
