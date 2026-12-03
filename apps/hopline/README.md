@@ -78,7 +78,11 @@ The pages follow the layout of the MBTA rider site, with Hopline's own name, pic
 | Alert subscriptions | `/account/alerts`, `/account/alerts/new`, `/account/alerts/<id>/edit` | Edit, Pause or Resume, Delete (confirmed) |
 | Notices | `/account/notices` | Notices from subscriptions; mark as read |
 
-Every page reads the App through the Agent MCP tools when it opens, and every change is a business tool call carrying the version the page read, so a page that is out of date is refused rather than overwriting. Nothing is kept in browser storage. Times are shown in the network's time zone. The pictures in `gui/assets/` are Hopline's own drawings; maps are drawn from the network's routes.
+Hopline is a synthetic transit service for the fictional Ashford network: no real trips, payments or cards. The pages themselves do not say so, as a real transit site would not.
+
+The photographs in `gui/assets/` come from Wikimedia Commons under CC BY and CC BY-SA licences; [`gui/assets/CREDITS.md`](gui/assets/CREDITS.md) and `credits.json` give each one's author, licence, source and changes, and the footer links to a Photo credits page (`/credits`).
+
+Every page reads the App through the Agent MCP tools when it opens, and every change is a business tool call carrying the version the page read, so a page that is out of date is refused rather than overwriting. Nothing is kept in browser storage. Times are shown in the network's time zone. Maps are drawn from the network's routes.
 
 `npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives the pages in Chromium. It checks every effect in MCP state, including an outage applied through Infra and then seen after Refresh, a stale second tab, an Agent write seen after Refresh, reload, back and forward. It also visits every page directly, reloads it, opens every link on it, checks that every button has a handler, and fails on any console error or failed request. Screenshots go to `.artifacts/web/`. `npm run gui:evidence` runs the same checks and writes the ordered review sequence to `evidence/gui/`. [`evidence/README.md`](evidence/README.md) pairs each step with the MBTA page it follows, and [`evidence/layout/`](evidence/layout/) holds the measured layout comparison.
 

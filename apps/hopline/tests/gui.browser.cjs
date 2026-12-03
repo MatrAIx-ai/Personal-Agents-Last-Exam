@@ -23,7 +23,7 @@ const PAGES = ['/', '/?tab=planner', '/?tab=alerts', '/trip-planner', '/trip-pla
   '/account', '/account/cards/cd-dana', '/account/cards/cd-dana/add-value', '/account/cards/cd-dana/pass', '/account/cards/cd-dana/autoreload',
   '/account/cards/cd-dana/reduced-fare', '/account/cards/cd-dana/report-lost', '/account/cards/cd-dana/history', '/account/cards/cd-dana/history?days=90',
   '/account/trips', '/account/trips/new?kind=place', '/account/trips/new?kind=commute', '/account/alerts', '/account/alerts/new', '/account/alerts/new?kind=card',
-  '/account/alerts/sub-1/edit', '/account/notices'];
+  '/account/alerts/sub-1/edit', '/account/notices', '/credits'];
 
 async function main({evidence = null} = {}) {
   if (evidence) { fs.rmSync(evidence, {recursive: true, force: true}); fs.mkdirSync(evidence, {recursive: true}); }
@@ -370,7 +370,7 @@ async function main({evidence = null} = {}) {
       return dead;
     };
     const links = new Set(), dead = [], unstable = [];
-    let buttons = 0;
+    let buttons = 0, images = 0; const badImages = [];
     for (const p of PAGES) {
       await open(p);
       const title = await page.title(), heading = await h1();
@@ -379,10 +379,15 @@ async function main({evidence = null} = {}) {
       if (await page.title() !== title || await h1() !== heading) unstable.push(p + ' changed on reload');
       for (const href of await page.locator('a[href^="/"]').evaluateAll(as => as.map(a => a.getAttribute('href')))) links.add(href.split('#')[0] || '/');
       buttons += await page.locator('button').count();
+      // every picture on the page loads (the photographs and drawings are App files)
+      for (const src of await page.evaluate(async () => { await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+        return [...document.images].filter(i => !i.naturalWidth).map(i => i.getAttribute('src')); })) badImages.push(`${p}: ${src}`);
+      images += await page.locator('img').count();
       for (const b of await deadButtons()) dead.push(`${p}: ${b}`);
     }
     record(`Every page (${PAGES.length}) opens directly and is the same after a reload`, unstable.length === 0 || console.error(unstable));
     record(`No button on those pages (${buttons}) lacks a handler`, dead.length === 0 || console.error(dead));
+    record(`Every picture on those pages (${images}) loads`, badImages.length === 0 || console.error(badImages));
     const broken = [];
     for (const href of links) { await open(href); if (/Page not found|Not available/.test(await page.title())) broken.push(href); }
     record(`Every link on those pages (${links.size}) opens a page`, broken.length === 0 || console.error(broken));
@@ -393,6 +398,11 @@ async function main({evidence = null} = {}) {
     await settled(() => page.goBack()); const b2 = await h1();
     await settled(() => page.goForward()); const f1 = await h1();
     record('Back and forward return the same pages', b1 === 'Fares' && b2 === 'Central' && f1 === 'Fares');
+    await open('/');
+    await click(page.locator('.site-footer a', {hasText: 'Photo credits'}));
+    record('The footer links to the photo credits, which name each photo\'s author, licence and source', (await h1()) === 'Photo credits' && await page.locator('.credit').count() === 6
+      && await page.locator('.credit a[href*="creativecommons.org"]').count() === 6 && await page.locator('.credit a[href^="https://commons.wikimedia.org/"]').count() === 6);
+    record('The footer has no note about the service being synthetic', !(await text('.site-footer')).includes('synthetic'));
     await open('/no-such-page');
     record('An unknown address shows "Page not found" with a way home', (await h1()) === 'Page not found' && await page.locator('main a[href="/"]').count() === 1);
 
@@ -415,7 +425,7 @@ async function main({evidence = null} = {}) {
         test: 'apps/hopline/tests/gui.browser.cjs', commit: rev, worktree_modified: dirty, browser: 'Chromium ' + browser.version() + ' (Playwright, headless)',
         viewport: VIEWPORT, narrow_viewport: {width: 390, height: 844}, time_zone: 'America/New_York', host: 'runtime/web/server.cjs', run: host.run, profile: 'sandbox',
         account: 'hopline-dana (fixtures/minimal.json, synthetic)', virtual_time: require('../fixtures/clock.json').initial_time,
-        generated_at: new Date().toISOString(), checks: checks.length, pages_swept: PAGES.length, buttons_checked: buttons, links_checked: links.size, steps}, null, 2) + '\n');
+        generated_at: new Date().toISOString(), checks: checks.length, pages_swept: PAGES.length, buttons_checked: buttons, images_checked: images, links_checked: links.size, steps}, null, 2) + '\n');
     }
     return {checks, screenshots: ['hopline-trips.png', 'hopline-stations.png', 'hopline-cards.png', 'hopline-mobile.png'].map(f => path.join('.artifacts/web', f))};
   } finally {

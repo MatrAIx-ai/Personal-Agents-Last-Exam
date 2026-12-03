@@ -109,4 +109,4 @@ export const empty = (title, text) => h('div', {class: 'empty-state'}, h('strong
 export const field = (label, control, hint) => h('label', {class: 'field'}, h('span', {class: 'field-label'}, label), control, hint ? h('small', {class: 'hint'}, hint) : null);
 export const errorBox = () => h('p', {class: 'form-error', role: 'alert', hidden: true});
 export function showError(box, error) { box.textContent = error.message; box.hidden = false; box.dataset.code = error.code || 'error'; }
-export const picture = (src, alt, cls = '') => h('img', {src, alt, class: `picture ${cls}`.trim(), loading: 'lazy', decoding: 'async'});
+export const picture = (src, alt, cls = '') => h('img', {src, alt, class: `picture ${cls}`.trim()});

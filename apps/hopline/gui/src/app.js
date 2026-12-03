@@ -18,6 +18,7 @@ const ROUTES = [
   [/^\/alerts\/(subway|bus|access)$/, T.alerts],
   [/^\/fares$/, T.fares],
   [/^\/search$/, T.search],
+  [/^\/credits$/, T.credits],
   [/^\/account$/, A.cards],
   [/^\/account\/cards\/([^/]+)$/, A.card],
   [/^\/account\/cards\/([^/]+)\/(add-value|pass|autoreload|report-lost|reduced-fare|history)(?:\/([^/]+))?$/, A.cardTask],
@@ -87,7 +88,7 @@ function footer() {
       col('Ride', [['Trip Planner', '/trip-planner'], ['Schedules & Maps', '/schedules'], ['Stations', '/stops'], ['Service alerts', '/alerts']]),
       col('Fares', [['Fares overview', '/fares'], ['Reduced fares', '/fares#reduced'], ['My cards', '/account']]),
       col('My Hopline', [['Saved trips', '/account/trips'], ['Alert subscriptions', '/account/alerts'], ['Notices', '/account/notices']])),
-      h('p', {class: 'footer-note footer-pad'}, 'Hopline is a synthetic transit service for the fictional Ashford network. No real trips, payments or cards.'))));
+      h('p', {class: 'footer-note footer-pad'}, '© Hopline · Ashford Regional Transit · ', link('/credits', {}, 'Photo credits')))));
 }
 
 function match(path) {

@@ -95,20 +95,20 @@ export async function home(ctx) {
   }
   const row = (title, items) => h('div', {class: 'link-row'}, h('h2', {}, title), h('div', {class: 'link-row-items'}, items.map(([href, ic, text]) => link(href, {class: 'row-link'}, icon(ic), text))));
   return {title: 'Ashford transit', crumbs: null, main: h('div', {class: 'home'}, h('h1', {class: 'sr-only'}, 'Hopline: Ashford Regional Transit'),
-    h('div', {class: 'hero'}, picture('/assets/hero-street.svg', 'A bus pulls into a stop on a winter evening in Ashford', 'hero-picture')),
+    h('div', {class: 'hero'}, picture('/assets/hero-train-snow.jpg', 'A red metro train runs between snowy embankments', 'hero-picture')),
     h('div', {class: 'hero-panel container'}, tabs, body),
     h('div', {class: 'link-rows container'},
       row('Find a location', [['/stops', 'pin', 'Stations and stops'], ['/schedules', 'map', 'Maps and schedules']]),
       row('Fares', [['/fares', 'ticket', 'Fares overview'], ['/fares#reduced', 'card', 'Reduced fares']]),
       row('My Hopline', [['/account/trips', 'star', 'Saved trips'], ['/account/alerts', 'bell', 'Alert subscriptions']])),
-    h('div', {class: 'banner'}, picture('/assets/banner-rail.svg', 'A Red Line train crosses the river bridge at Westgate', 'banner-picture'),
+    h('div', {class: 'banner'}, picture('/assets/banner-river.jpg', 'A streetcar crosses a long bridge over a wide river', 'banner-picture'),
       h('div', {class: 'banner-card'}, h('p', {class: 'kicker'}, 'Accessibility'), h('h2', {}, 'Step-free trips that know about elevator outages'),
         h('p', {}, 'When an elevator is out, step-free trip suggestions go around it and tell you when it is expected back.'),
         link('/trip-planner?access=1', {class: 'btn btn-secondary'}, 'Plan a step-free trip'))),
     h('div', {class: 'features container'},
-      feature('/assets/feature-fares.svg', 'A rider adds value to a fare card at a ticket machine', 'Fares', 'Add value, buy a monthly pass or set up autoreload',
+      feature('/assets/feature-fares.jpg', 'A ticket machine at a station entrance', 'Fares', 'Add value, buy a monthly pass or set up autoreload',
         'Manage every card on your account, see pending loads and replace a lost card without losing its balance.', '/account'),
-      feature('/assets/feature-elevator.svg', 'A rider using a wheelchair waits for a station elevator', 'Accessibility', 'Elevator and escalator status at every station',
+      feature('/assets/feature-elevator.jpg', 'An elevator tower on a train platform', 'Accessibility', 'Elevator and escalator status at every station',
         `${out.length ? plural(out.length, 'elevator or escalator', 'elevators and escalators') + ' out of service right now.' : 'Every elevator and escalator is working right now.'} Subscribe to hear about outages on your trips.`, '/alerts/access')))};
 }
 const tile = (href, ic, text, tone) => link(href, {class: 'mode-tile'}, h('span', {class: `mode-icon ${tone}`}, icon(ic)), h('span', {}, text));
@@ -315,11 +315,15 @@ export async function line(ctx) {
     });
     return h('li', {class: 'diagram-stop' + (i === 0 || i === dir.stops.length - 1 ? ' terminal' : ''), 'data-name': st.name.toLowerCase()},
       h('span', {class: `diagram-dot tone-${routeTone(r)}`}),
-      h('div', {class: 'diagram-body'}, h('div', {class: 'diagram-head'}, link('/stops/' + st.stop_id, {class: 'diagram-name'}, st.name),
-        h('span', {class: 'diagram-icons'}, stepFree ? h('span', {class: 'mini-badge', title: 'Step-free'}, icon('access')) : null,
-          broken.length ? h('span', {class: 'mini-badge warn', title: broken.map(f => f.code + ' out of service').join(', ')}, icon('elevator')) : null)),
-        conn.length ? h('div', {class: 'diagram-conn'}, conn.map(c => pill(c))) : null,
-        h('p', {class: 'diagram-meta'}, i === 0 ? 'First stop' : `${st.offset_min} min from ${dir.stops[0].name}`), btn, box));
+      h('div', {class: 'diagram-body'},
+        h('div', {class: 'diagram-main'}, link('/stops/' + st.stop_id, {class: 'diagram-name'}, st.name),
+          conn.length ? h('div', {class: 'diagram-conn'}, conn.map(c => pill(c))) : null,
+          h('p', {class: 'diagram-meta'}, i === 0 ? 'First stop' : `${st.offset_min} min from ${dir.stops[0].name}`)),
+        h('div', {class: 'diagram-action'}, btn),
+        h('div', {class: 'diagram-side'}, h('span', {class: 'diagram-icons'}, stepFree ? h('span', {class: 'mini-badge', title: 'Step-free'}, icon('access')) : null,
+          broken.length ? h('span', {class: 'mini-badge warn', title: broken.map(f => f.code + ' out of service').join(', ')}, icon('elevator')) : null),
+          h('span', {class: 'diagram-time'}, i === 0 ? 'Start' : `+${st.offset_min} min`)),
+        box));
   });
   const list = h('ol', {class: 'line-diagram'}, items);
   search.addEventListener('input', () => { const t = search.value.trim().toLowerCase(); for (const li of items) li.hidden = !!t && !li.dataset.name.includes(t); });
@@ -330,7 +334,7 @@ export async function line(ctx) {
   const fares = has('hopline.fares.products') ? (await read('hopline.fares.products')).fares : null;
   const sub = await subscribeControl(ctx, {kind: 'route', id: r.route_id}, `Get alerts for ${r.name}`);
   const aside = h('aside', {class: 'line-aside'},
-    h('figure', {class: 'aside-feature'}, picture(r.mode === 'bus' ? '/assets/feature-bus.svg' : '/assets/line-platform.svg', r.mode === 'bus' ? 'A bus at a stop with a raised boarding platform' : 'A train waits at a step-free platform', 'aside-picture'),
+    h('figure', {class: 'aside-feature'}, picture(r.mode === 'bus' ? '/assets/feature-bus.jpg' : '/assets/line-platform.jpg', r.mode === 'bus' ? 'A low-floor bus at a stop with its wheelchair ramp down' : 'A train arrives at a long, level platform with a tactile edge strip', 'aside-picture'),
       h('figcaption', {}, h('p', {class: 'kicker'}, 'Service'), h('h3', {}, `${r.name}: every ${headway || '—'} minutes on weekdays`),
         h('p', {}, `${dir.stops[0].name} to ${dir.stops.at(-1).name} takes about ${dir.stops.at(-1).offset_min} minutes. ${plural(dir.stops.length, 'stop')} in this direction.`))),
     h('details', {class: 'accordion', open: true}, h('summary', {}, 'Service hours'), freq),
@@ -341,7 +345,7 @@ export async function line(ctx) {
       h('div', {class: 'direction-box'}, h('div', {}, h('small', {}, 'Toward'), h('strong', {}, dir.headsign)),
         other ? link(`/schedules/${r.route_id}/line?dir=${other.direction}`, {class: 'btn btn-primary'}, icon('swap'), 'Change direction') : null),
       h('div', {class: 'search-box'}, search, icon('search')), list,
-      networkMap({routes: [r], label: `Map of ${r.name}`, height: 380})), aside)};
+      networkMap({routes: [r], label: `Map of ${r.name}`, height: 460})), aside)};
 }
 
 export async function lineAlerts(ctx) {
@@ -394,7 +398,7 @@ export async function station(ctx) {
     h('span', {class: 'pills'}, st.routes.map(id => rt(id) && pill(rt(id), true)), st.step_free ? h('span', {class: 'pill tone-access big', title: 'Step-free station'}, icon('access')) : null)));
   return {title: st.name, crumbs: [['Stations', '/stops'], [st.name]], band, main: h('div', {class: 'container page'},
     st.alerts.length || out.length ? h('ul', {class: 'alert-list station-alerts'}, st.alerts.map(a => alertRow(a, net)), out.map(outageRow)) : null,
-    h('div', {class: 'station-panel'}, departures, h('div', {class: 'station-map'}, networkMap({routes: routes.filter(r => st.routes.includes(r.route_id)), focus: st.stop_id, label: `Map around ${st.name}`, height: 420}))),
+    h('div', {class: 'station-panel'}, departures, h('div', {class: 'station-map'}, networkMap({routes: routes.filter(r => st.routes.includes(r.route_id)), focus: st.stop_id, label: `Map around ${st.name}`, height: 500}))),
     h('h2', {class: 'h1-like'}, st.kind === 'station' ? 'Station Information' : 'Stop Information'),
     h('p', {class: 'muted'}, `${st.routes.map(id => rt(id)?.name).filter(Boolean).join(', ')} · ${st.step_free ? 'step-free from street to every platform' : 'stairs between the street and some platforms'}`),
     h('div', {class: 'info-grid'},
@@ -454,7 +458,7 @@ export async function fares() {
   const f = await read('hopline.fares.products'), fr = f.fares;
   const card = (title, price, text) => h('div', {class: 'fare-card'}, h('h3', {}, title), h('p', {class: 'price'}, price), h('p', {}, text));
   return {title: 'Fares', crumbs: [['Fares']], main: h('div', {class: 'container page fares-page'}, h('h1', {}, 'Fares'),
-    h('div', {class: 'fare-hero'}, picture('/assets/feature-fares.svg', 'A rider adds value to a fare card at a ticket machine', 'fare-picture'),
+    h('div', {class: 'fare-hero'}, picture('/assets/feature-fares.jpg', 'A ticket machine at a station entrance', 'fare-picture'),
       h('div', {}, h('p', {class: 'lead'}, 'One Hopline card works on every train and bus in Ashford. Tap at the gate or when you board; transfers and the weekly cap are applied automatically.'),
         link('/account', {class: 'btn btn-primary'}, 'Manage my cards'))),
     h('div', {class: 'fare-cards'}, card('Subway', money(fr.rail_cents), 'One ride on the Blue or Red Line.'), card('Bus', money(fr.bus_cents), 'One ride on any Ashford bus route.'),
@@ -478,4 +482,17 @@ export async function search(ctx) {
     lines.length ? section('Lines and routes', h('ul', {class: 'route-list'}, lines.map(x => h('li', {}, link('/schedules/' + x.route_id, {class: 'route-row'}, pill(x), h('span', {}, x.name), icon('chevron')))))) : null,
     r.stops.length ? section('Stations and stops', h('ul', {class: 'route-list'}, r.stops.map(x => h('li', {}, link('/stops/' + x.stop_id, {class: 'route-row'}, icon(x.kind === 'station' ? 'rail' : 'bus'), h('span', {}, x.name), icon('chevron')))))) : null,
     r.places.length ? section('Places', h('ul', {class: 'route-list'}, r.places.map(x => h('li', {}, link('/trip-planner?to=' + encodeURIComponent(x.place_id), {class: 'route-row'}, icon('pin'), h('span', {}, x.name, h('small', {}, ` · near ${nameOf(all, x.nearby_stops[0]?.stop_id)}`)), h('span', {class: 'small-link'}, 'Plan a trip here')))))) : null)};
+}
+
+// ---- Photo credits (gui/assets/credits.json, a same-origin file of the App) ----
+export async function credits() {
+  const r = await fetch('/assets/credits.json');
+  if (!r.ok) throw new Error('The photo credits could not be loaded.');
+  const c = await r.json();
+  return {title: 'Photo credits', crumbs: [['Photo credits']], main: h('div', {class: 'container page'}, h('h1', {}, 'Photo credits'),
+    h('p', {class: 'lead'}, 'The photographs on these pages come from Wikimedia Commons and are used under the licences below.'),
+    h('ul', {class: 'credit-list'}, c.photos.map(p => h('li', {class: 'credit'}, picture('/assets/' + p.file, p.subject, 'credit-picture'),
+      h('div', {}, h('h2', {}, p.subject), h('p', {}, 'Photo: ', p.author, ' · ', h('a', {href: p.license_url, rel: 'license noopener', target: '_blank'}, p.license),
+        ' · ', h('a', {href: p.source_page, rel: 'noopener', target: '_blank'}, 'Source on Wikimedia Commons')),
+        h('p', {class: 'muted'}, `Used on: ${p.used_on}. ${p.changes}`))))))};
 }
