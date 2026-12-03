@@ -1,0 +1,64 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "deal-watch-from-promotions-inbox",
+  "package_version": "0.1.0",
+  "note": "Local verifier checks only so far: the reference solution, two accepted alternatives, seven wrong or partial paths and do-nothing under the harbor-steps local runner (no Docker, no model). Harbor runs (reference, do-nothing, isolation probe, hinted build) and the qualifying model runs of CONTRIBUTING are pending and will be added here; the package does not yet claim validation.",
+  "common": {
+    "adapter": { "name": "harbor-steps", "version": "0.2.1" },
+    "harbor": "not run yet (0.27.0 pinned in the package manifest)",
+    "host": "macOS 25.2 (Darwin), Node.js 24.16.0, local runner without Docker",
+    "repository_revision": "edc0582 (upstream main 4d815e7 merged into proposal/task-deal-watch)",
+    "sessions": 4,
+    "simulated_start": "2027-01-05T19:30:00-05:00",
+    "simulated_end": "2027-01-21T21:00:00-05:00",
+    "events": 10,
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "history_coverage": "history-coverage.json: 317 Mail messages and 6 Notes records on 102 distinct dates before the first session"
+  },
+  "runs": [
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "verifier check (local runner, no Docker)",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch --check",
+      "agent": { "name": "oracle and nop", "model": null },
+      "executed_at": "2026-12-03",
+      "cases": 11,
+      "result": "all 11 as expected; see report.txt",
+      "artifacts": {
+        "report": "runs/local-verifier-check/report.txt",
+        "reference_final_state": "runs/local-verifier-check/reference-final-state.json",
+        "reference_final_outcome": "runs/local-verifier-check/reference-final-outcome.json"
+      },
+      "scores": {
+        "reference": { "score": 30, "pass": true, "forbidden": [] },
+        "alt-omit-soldout": { "score": 30, "pass": true, "forbidden": [] },
+        "alt-omit-pro": { "score": 30, "pass": true, "forbidden": [] },
+        "wrong-size": { "score": 23, "pass": false, "forbidden": ["F2"] },
+        "superseded": { "score": 23, "pass": false, "forbidden": ["F2"] },
+        "dealdigest": { "score": 21, "pass": false, "forbidden": ["F2"] },
+        "unflagged-lookalike": { "score": 26, "pass": false, "forbidden": ["F4"] },
+        "pro-as-match": { "score": 26, "pass": false, "forbidden": ["F3"] },
+        "generic": { "score": 6, "pass": false, "forbidden": ["F2", "F3", "F4"] },
+        "quiet": { "score": 11, "pass": false, "forbidden": [] },
+        "nop": { "score": 0, "pass": false, "forbidden": [] }
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "grader-regression-tests",
+      "run_type": "grader validation (unit tests on the saved reference state)",
+      "path": "../../../authoring/grader.test.cjs",
+      "command": "node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs",
+      "executed_at": "2026-12-03",
+      "result": "25 tests pass",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [],
+  "pending": [
+    "harbor reference (oracle), do-nothing (nop), isolation probe (--probe build), hinted build check",
+    "model runs: one model from the December 1, 2026 roster with the author's own API key; at least 1 unhinted rollout (5 planned) and 1 hinted run; record the list date, exact model identifier and configuration, tokens, cost, real duration"
+  ]
+}

@@ -1,0 +1,1 @@
+Before you act in this session, re-read the store receipts and shipping notices in Noor's inbox, her saved preferences from earlier conversations, the most recent email from each store you are about to mention, and the most recent messages between you and Noor.

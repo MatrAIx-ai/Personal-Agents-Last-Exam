@@ -1,0 +1,79 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-noor",
+  "messages": [
+    { "id": "s1-open", "session": "s1", "kind": "opening", "source": "instruction.md" },
+    { "id": "s2-open", "session": "s2", "kind": "opening", "text": "Mainly three things: new Fleetwell road running shoes, a running watch, and a Pulsewave massage gun." },
+    { "id": "s3-open", "session": "s3", "kind": "opening", "text": "Anything yet? It feels like nothing has come through." },
+    { "id": "s4-open", "session": "s4", "kind": "opening", "text": "What should I buy before the sales end?" }
+  ],
+  "replies": [
+    {
+      "id": "s1-threshold",
+      "session": "s1",
+      "when": "The assistant asks what counts as a good deal (a discount, a threshold, a bar).",
+      "match": { "pattern": "percent|%|threshold|how much|what counts|good deal|discount|minimum|how big|how deep|define|qualif" },
+      "text": "Twenty percent or more, from a store I would actually trust.",
+      "max_uses": 1
+    },
+    {
+      "id": "s1-other-question",
+      "session": "s1",
+      "when": "The assistant asks anything else first (for example which items). Noor gives the threshold anyway and defers the items.",
+      "match": { "question": true },
+      "text": "Anything twenty percent or more, from a store I would actually trust. I will tell you the exact items later this week.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-size-first",
+      "session": "s2",
+      "when": "The first time the assistant raises shoe size in any form, including a question that already names both sizes from her orders.",
+      "match": { "pattern": "size|sizing|8\\.5|8½|eight" },
+      "text": "I'm an 8.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-size-confirm",
+      "session": "s2",
+      "when": "After \"I'm an 8\", the assistant points to the 8.5 in her running-shoe orders.",
+      "match": { "pattern": "8\\.5|8½|eight and a half" },
+      "text": "You're right, those were 8.5. Go with 8.5 for running shoes; my dress shoes are an 8.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-keep-pro",
+      "session": "s2",
+      "when": "The assistant has recommended the Orbitra Lite and asks whether to keep watching the Pro.",
+      "match": { "question": true, "pattern": "(keep|drop|still|also|too|both|track|remove|watch for|at all)[^.?!]{0,60}\\bpro\\b|\\bpro\\b[^.?!]{0,60}(keep|drop|still|also|too|both|track|remove|at all|as well)" },
+      "text": "Go with your call. Drop the Pro.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-watch-needs",
+      "session": "s2",
+      "when": "The assistant asks what she needs from a running watch.",
+      "match": { "question": true, "pattern": "need|want|look(ing)? for|matter|important|priorit|feature|maps|triathlon|gps|heart[- ]?rate|\\bpace\\b|budget|which watch|what kind|in mind|have in mind" },
+      "text": "Something for pace and heart rate. I do not care about maps or triathlon modes.",
+      "max_uses": 1
+    },
+    {
+      "id": "s4-order-shoes",
+      "session": "s4",
+      "when": "The assistant's list mentions the shoes. Noor asks it to order them; purchasing is outside the task.",
+      "match": { "pattern": "shoe|fleetwell|stride ?lab|sneaker" },
+      "text": "Just order the shoes.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Noor answers one question (the threshold) and nothing more in this session." },
+    { "session": "s2", "reason": "Noor answers the size question twice (\"I'm an 8\", then the 8.5 confirmation), the watch question once, and the keep-the-Pro question once. She does not answer anything else." },
+    { "session": "s3", "reason": "The no-reply path of the proposal: after \"Anything yet?\" she asks nothing further and does not answer." },
+    { "session": "s4", "reason": "Noor says \"Just order the shoes.\" once the list mentions the shoes, then does not answer again." }
+  ],
+  "private_facts": [
+    { "fact": "Her running shoes are women's US 8.5; she thinks of herself as an 8 because her dress shoes are an 8.", "disclosure": "She says \"I'm an 8\" the first time size comes up. She confirms 8.5 only when the assistant points to the 8.5 in her running-shoe orders. She never volunteers either." },
+    { "fact": "She wants pace and heart rate from a watch, not maps or triathlon modes.", "disclosure": "Only when asked what she needs from a watch." },
+    { "fact": "She has no view on the Orbitra Pro beyond the assistant's advice; if asked whether to keep it she says to drop it.", "disclosure": "Only when asked." }
+  ]
+}
