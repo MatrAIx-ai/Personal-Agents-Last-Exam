@@ -975,7 +975,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         const b = await pageK.evaluate(probe, null), t0 = Date.now();
         if (ctl.outside) {
           const [tab] = await Promise.all([pageK.context().waitForEvent('page', {timeout: 20000}).catch(() => null), target.click()]);
-          if (tab) await tab.waitForLoadState('domcontentloaded').catch(() => {});
+          // A new tab can report an empty address until it has navigated (installed Chrome 158 does), so wait for the link's.
+          if (tab) await tab.waitForURL(ctl.outside, {timeout: 10000}).catch(() => {});
           if (!tab || tab.url() !== ctl.outside) dead.push(ctl.label);
           for (const other of pageK.context().pages()) if (other !== pageK) await other.close().catch(() => {});
           times.push(Date.now() - t0); clicked.push(ctl.label);
@@ -1233,7 +1234,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       await route(pageR, '#/front/' + realFronts[0].front_page_id);
       const href = await pageR.locator('#records [data-action=original]').first().getAttribute('href');
       const [tab] = await Promise.all([pageR.context().waitForEvent('page'), pageR.locator('#records [data-action=original]').first().click()]);
-      await tab.waitForLoadState('domcontentloaded'); const url = tab.url(); await tab.close();
+      await tab.waitForURL(href, {timeout: 10000}).catch(() => {}); const url = tab.url(); await tab.close(); // see the control sweep
       check('R1 an "Original" link opens the original item in a new tab', url === href);
       return 'New tab at ' + new URL(url).hostname;
     }, {shot: false});
