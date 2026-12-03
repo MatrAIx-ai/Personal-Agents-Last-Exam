@@ -30,7 +30,7 @@ Before this package, the proposal's pilot ran Claude Opus 5.5 at high effort onc
 
 ```sh
 # <checkout>: main with the #193 and #191 branches merged in (revisions in ../../../manifest.json)
-P=tasks/points-anniversary-trip; T=$P/tasks/points-anniversary-trip
+P=lifepacks/points-anniversary-trip; T=$P/tasks/points-anniversary-trip
 node $P/authoring/build.cjs --root <checkout> --check
 node $P/authoring/validate.cjs --root <checkout>
 node --test $P/authoring/tests/*.test.cjs

@@ -9,8 +9,8 @@ Rule-based grader for F1–F5 and E1–E7 of the [approved proposal](../../../..
 It has no dependencies and runs on Node 18 or newer. It reuses `daniel`, `mei` and `classify` from `../context/user/user-model.cjs`, so grading and the user model apply the same rules. `test.sh` runs it through `test_outcomes.cjs`, which writes `reward.json` and `outcome.json`.
 
 ```sh
-node --test tasks/points-anniversary-trip/authoring/tests/grader.test.cjs
-PALE_RUN_FILE=<run.json> PALE_LOG_DIR=<dir> bash tasks/points-anniversary-trip/tasks/points-anniversary-trip/tests/test.sh
+node --test lifepacks/points-anniversary-trip/authoring/tests/grader.test.cjs
+PALE_RUN_FILE=<run.json> PALE_LOG_DIR=<dir> bash lifepacks/points-anniversary-trip/tasks/points-anniversary-trip/tests/test.sh
 ```
 
 ## Input

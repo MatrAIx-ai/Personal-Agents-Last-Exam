@@ -3,7 +3,7 @@
 // History coverage: the distinct calendar dates (local date of each timestamp) that the starting records hold
 // before the first session, per App instance and in total.
 //
-//   node tasks/points-anniversary-trip/authoring/history.cjs
+//   node lifepacks/points-anniversary-trip/authoring/history.cjs
 //
 // Every offset-aware timestamp in environment/workspace/<instance>/seed.json counts, at or before the first
 // session (2027-08-24T21:00:00-05:00). Future items (calendar entries, flights, certificate dates) are left out.

@@ -9,7 +9,7 @@
 // It also delivers every Mail event of context/timeline.yaml in order, with the placeholders filled from
 // example values, and checks that the generated files are in sync with build.cjs.
 //
-//   node tasks/points-anniversary-trip/authoring/validate.cjs --root <checkout with runtime/, apps/, examples/apps/,
+//   node lifepacks/points-anniversary-trip/authoring/validate.cjs --root <checkout with runtime/, apps/, examples/apps/,
 //        scripts/lifepack/ and the #191 and #193 Apps>
 const fs = require('node:fs');
 const path = require('node:path');

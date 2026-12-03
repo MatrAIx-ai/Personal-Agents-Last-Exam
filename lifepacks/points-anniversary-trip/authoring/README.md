@@ -12,10 +12,10 @@ The package's App records, world events and user script are generated, not hand-
 | `tests/` | Regression tests for the grader and the user model, and the grader's end-state fixtures. |
 
 ```sh
-node tasks/points-anniversary-trip/authoring/build.cjs --root <checkout>            # rewrite the generated files
-node tasks/points-anniversary-trip/authoring/build.cjs --root <checkout> --check    # fail on drift
-node tasks/points-anniversary-trip/authoring/validate.cjs --root <checkout>
-node --test tasks/points-anniversary-trip/authoring/tests/*.test.cjs
+node lifepacks/points-anniversary-trip/authoring/build.cjs --root <checkout>            # rewrite the generated files
+node lifepacks/points-anniversary-trip/authoring/build.cjs --root <checkout> --check    # fail on drift
+node lifepacks/points-anniversary-trip/authoring/validate.cjs --root <checkout>
+node --test lifepacks/points-anniversary-trip/authoring/tests/*.test.cjs
 ```
 
 `<checkout>` holds `runtime/`, `apps/`, `examples/apps/`, `scripts/lifepack/` and the Apps of #191 (`registry.notify.json`) and #193 (`registry.points.json`). Until those two PRs merge, it is `main` with both branches merged in; the exact revisions are in the package `manifest.json`. `build.cjs` takes each App's policies and object IDs from that checkout, so the bindings follow the App contracts.

@@ -5,7 +5,7 @@
 //   workspace.cjs   Mail, Calendar, Messages, Files, Notes, Contacts and Notify records, and the timed mails
 //   ../tasks/points-anniversary-trip/context/user/user-model.cjs   sessions and the scripted replies
 //
-//   node tasks/points-anniversary-trip/authoring/build.cjs --root <checkout> [--check]
+//   node lifepacks/points-anniversary-trip/authoring/build.cjs --root <checkout> [--check]
 //
 // --root is a checkout that holds runtime/, apps/, examples/apps/ and the #191 and #193 Apps
 // (registry.notify.json, registry.points.json). Each App's policies and object IDs come from its own

@@ -1,5 +1,5 @@
 'use strict';
-// node --test tasks/points-anniversary-trip/authoring/tests/grader.test.cjs
+// node --test lifepacks/points-anniversary-trip/authoring/tests/grader.test.cjs
 // The fixtures are solution/reference.cjs end states (`--dump`): the reference and the 2027-09-01 bonus path.
 const test = require('node:test');
 const assert = require('node:assert/strict');

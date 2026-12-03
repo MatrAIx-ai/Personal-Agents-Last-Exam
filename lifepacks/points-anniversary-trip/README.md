@@ -48,7 +48,7 @@ Choices this package states:
 Tested with Node.js 26.7.0 on macOS arm64, against `main` `b4c340d` with #193 `21b8c6b` and #191 `573a63e` merged. No credentials and no network.
 
 ```sh
-P=tasks/points-anniversary-trip; T=$P/tasks/points-anniversary-trip
+P=lifepacks/points-anniversary-trip; T=$P/tasks/points-anniversary-trip
 # <checkout>: main with the #193 and #191 branches merged in
 
 # 1. Records: in sync with their sources, and each instance loads into its App
@@ -87,9 +87,9 @@ The scripted session openings, the 23 unconditional events (all 20 Points and aw
 Edit `authoring/data.cjs`, `authoring/workspace.cjs` or the user model, then:
 
 ```sh
-node tasks/points-anniversary-trip/authoring/build.cjs --root <checkout>
-node tasks/points-anniversary-trip/authoring/validate.cjs --root <checkout>
-node scripts/lifepack/manifest.cjs tasks/points-anniversary-trip
+node lifepacks/points-anniversary-trip/authoring/build.cjs --root <checkout>
+node lifepacks/points-anniversary-trip/authoring/validate.cjs --root <checkout>
+node scripts/lifepack/manifest.cjs lifepacks/points-anniversary-trip
 ```
 
 After a change to the seeds or the #193 Apps, regenerate the grader fixtures as [`tests/README.md`](tasks/points-anniversary-trip/tests/README.md#fixtures-and-regression-tests) describes.
