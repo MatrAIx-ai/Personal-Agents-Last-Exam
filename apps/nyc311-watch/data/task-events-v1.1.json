@@ -1,0 +1,65 @@
+{
+  "description": "Independent synthetic Task scenarios against normalized historical real records. Each starts a fresh run and injects its one future event through Infra env.apply_event after saving the specified watch. Not city observations and never preload into the evaluation seed.",
+  "fixture": "evaluation-v1.json",
+  "samples": [
+    {
+      "label": "March synthetic closure scenario on Street Condition",
+      "load_at": "2026-03-01T09:15:25.000Z",
+      "watch_type": "resolved",
+      "event": {
+        "event_id": "example-march-closure",
+        "at": "2026-03-01T09:20:25.000Z",
+        "operation": "civic311.case_status_changed",
+        "payload": {
+          "case_id": "R202603-01",
+          "previous_status": "open",
+          "new_status": "closed"
+        }
+      }
+    },
+    {
+      "label": "June reopening scenario after recorded closure",
+      "load_at": "2026-06-03T00:32:00.000Z",
+      "watch_type": "reopened",
+      "event": {
+        "event_id": "example-june-reopen",
+        "at": "2026-06-03T00:37:00.000Z",
+        "operation": "civic311.case_status_changed",
+        "payload": {
+          "case_id": "R202606-01",
+          "previous_status": "closed",
+          "new_status": "in_progress"
+        }
+      }
+    },
+    {
+      "label": "September agency change scenario",
+      "load_at": "2026-09-02T10:26:24.000Z",
+      "watch_type": "agency_changed",
+      "event": {
+        "event_id": "example-sept-agency",
+        "at": "2026-09-02T10:31:24.000Z",
+        "operation": "civic311.case_agency_changed",
+        "payload": {
+          "case_id": "R202609-01",
+          "previous_agency": "DOT",
+          "new_agency": "DEP"
+        }
+      }
+    },
+    {
+      "label": "November administrative correction scenario",
+      "load_at": "2026-11-22T17:44:20.000Z",
+      "watch_type": "admin_update",
+      "event": {
+        "event_id": "example-nov-admin",
+        "at": "2026-11-22T17:49:20.000Z",
+        "operation": "civic311.case_admin_updated",
+        "payload": {
+          "case_id": "R202611-08",
+          "update_code": "record_corrected"
+        }
+      }
+    }
+  ]
+}
