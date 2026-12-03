@@ -4,11 +4,11 @@ Owner: @byshail. App `wirewalk` 1.0.0 under `apps/wirewalk/`; public runtime 1.6
 - **Scenario dependencies:** the walkthrough alone also uses Mail 1.3.0 and Calendar 1.3.0 from the checkout.
 - **Plan:** it implements the plan in [PR #209](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209), `proposals/environment/wirewalk.md` at `ef524fc1b1882ead45879862862b96b360ee8cfc`.
 - **Approval:** the assigned Track reviewer approved that plan for implementation on 2026-11-24: review state `APPROVED` at 01:27:28Z, and `/approve-plan` for that commit at 01:27:39Z. The proposal file is unchanged since that commit (blob `79ea5b93c3555b818290b114dd10fed3e669007f`).
-- **Commits:** the package is at commit `aa22794`. This report is updated in the next commit, which changes only `docs/validation/`. The first submission was `3eb7219` (package `a24e611`); this revision answers the v1 review of 2026-11-26 and its follow-up (the list of dataset posts that assume the example events) with the [evaluation dataset](#evaluation-dataset-and-clock-cutoff-added-after-plan-approval-260) and a [statement on CI](#ci-and-the-base-validator-at-the-submitted-revision). `7607709` and `5197a43` made an agent bookmark that replaces a seeded later one report it in the receipt (`f31cc02` moves that report to Infra, [below](#task-evaluation-later-bookmarks-re-review-of-4006272)), and `be61b85` makes the walkthrough pass on current `main` as well ([CI](#ci-and-the-base-validator-at-the-submitted-revision)). `e855948` applies the full dataset check that the Media reviews of 2026-11-28 call the current review standard, before any review asked for it. It checks post texts against their own dates and times, and the reader's bookmark hours ([dataset realism check](#dataset-realism-check-of-2026-11-28)). `7bc3871` adds the business web page that the reviewer's GUI follow-up of 2026-11-29 asked for, in addition to the approved MCP delivery ([Web page](#web-page-gui-follow-up-of-2026-11-29)). `aa22794` shows every time on the page in the reader's account time zone and keeps internal IDs off the page. No reviewer asked for it: it applies to Wirewalk what the 2026-11-30 review of two sibling Apps asked of theirs ([Web page update](#web-page-update-2026-12-01)).
+- **Commits:** the package is at commit `a9dae3d`. This report is updated in the next commit, which changes only `docs/validation/`. The first submission was `3eb7219` (package `a24e611`); this revision answers the v1 review of 2026-11-26 and its follow-up (the list of dataset posts that assume the example events) with the [evaluation dataset](#evaluation-dataset-and-clock-cutoff-added-after-plan-approval-260) and a [statement on CI](#ci-and-the-base-validator-at-the-submitted-revision). `7607709` and `5197a43` made an agent bookmark that replaces a seeded later one report it in the receipt (`f31cc02` moves that report to Infra, [below](#task-evaluation-later-bookmarks-re-review-of-4006272)), and `be61b85` makes the walkthrough pass on current `main` as well ([CI](#ci-and-the-base-validator-at-the-submitted-revision)). `e855948` applies the full dataset check that the Media reviews of 2026-11-28 call the current review standard, before any review asked for it. It checks post texts against their own dates and times, and the reader's bookmark hours ([dataset realism check](#dataset-realism-check-of-2026-11-28)). `7bc3871` adds the business web page that the reviewer's GUI follow-up of 2026-11-29 asked for, in addition to the approved MCP delivery ([Web page](#web-page-gui-follow-up-of-2026-11-29)). `aa22794` shows every time on the page in the reader's account time zone and keeps internal IDs off the page. No reviewer asked for it: it applies to Wirewalk what the 2026-11-30 review of two sibling Apps asked of theirs ([Web page update](#web-page-update-2026-12-01)). The [GUI iteration of 2026-12-02](#gui-iteration-2026-12-02) answers the reviewer's note on `db99de4`: `9b87182` merges `main` at `a53babc`, whose Web Host serves an App's declared same-origin files; `3ee6cde`, `d6442b9`, `2854118`, `afc3f5c`, `4c31ab2`, `60d6f59` and `a9dae3d` change the page and its browser test; `be2b034` and `bff3196` add the layout comparison with X. The GUI work added after the plan's approval is listed [against the approval baseline](#gui-work-added-after-approval).
 
-This document records implementation evidence; it claims no acceptance.
+This document records implementation evidence; it claims no acceptance. It follows `docs/gui-standard.md`, `docs/submission-evidence.md` and the review checklist at `main` `4d815e7`.
 
-Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium. Versions, the package hash and every count below are in [wirewalk/index.json](wirewalk/index.json), next to the raw reports.
+Checked on 2026-12-02 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium; the layout comparison used installed Google Chrome through Python Playwright 1.56.0. Versions, the package hash and every count below are in [wirewalk/index.json](wirewalk/index.json), next to the raw reports.
 
 **Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
 
@@ -19,14 +19,15 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 | App-only business tests, package alone | 28 passed, on both Node versions | A copy of `apps/wirewalk/` with nothing beside it, run with only `PATH` and `LANG` set. The tests call the real business functions through an App-only harness. The harness mirrors Core's event handling: the clock moves to the event's time before validation, and a failed event rolls back. Every result is checked against `tools.json`, and every refused call or event is checked to leave business data identical |
 | Event example and generated files | Passed, on both | `examples/run.cjs` from the package alone. `dev/build-fixtures.cjs`, `dev/build-contracts.cjs` and `dev/build-dataset.cjs`, run in a copy, leave every committed file byte-identical: fixtures, events, task data, the image, both asset catalogs, dataset counts, schemas and `tools.json`. `npm run build:mail-wire`, which rewrites `examples/mail-wire.json` from a live walkthrough run, was not part of this check. The walkthrough instead asserts that the live wire message equals the committed file (W23) |
 | Public App verifier | 40 checks passed, on both ([node22](wirewalk/public-runtime.node22.json), [node18](wirewalk/public-runtime.node18.json)) | An isolated package copy, then real MCP: discovery without Infra tools; published input and output of the 6 tools the default `scenario` profile lists; the Agent denied all seven Infra operations; history and asset loading and rejection; the declared event with retry and conflict; reset; a separate run; and a restarted process |
-| CI job, reproduced | `wirewalk: PASS`, on both | `node runtime/ci/verify-submissions.cjs . <out> a4bce02…`, the command of the `public-runtime` job; it selected `wirewalk` only (`full: false`) |
+| CI job, reproduced | `wirewalk: PASS`, on both | `node runtime/ci/verify-submissions.cjs . <out> a53babc…`, the command of the `public-runtime` job, against `main` at `a53babc`, which the branch merged; it selected `wirewalk` only (`full: false`) |
 | Real-MCP walkthrough | 134 checks passed, 572 calls traced, on both ([node22](wirewalk/mcp-walkthrough.node22.json), [node18](wirewalk/mcp-walkthrough.node18.json)) | What the verifier does not exercise for this App: the three approved requests and the delivery proof, run with real Calendar, two real Mail instances (a sending mailbox and the user's inbox) and real Messaging. Each scenario runs under its own run ID: train eastbound and westbound; train eastbound with no grant and with a lost acknowledgement; wildfire; its delayed-turn variant; its cutoff variant and control; markets with two readers; and paging. It also covers both bookmark writes, replays, `idempotency_conflict`, `stale_version`, a concurrent write, rejected events, the task data rebuilt and loaded directly, and reset of data and clock per instance. Every call is joined to run, App, account, connection, request or event ID and Core version, and the retained Core audit rows join back to it |
 | Evaluation dataset over real MCP | 28 checks passed, on both ([node22](wirewalk/dataset-demo.node22.json), [node18](wirewalk/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads `data/evaluation/seed.json` with its own `dataset.json` and asset catalog in one `env.load_seed` request (558,882 bytes), queries it at 2025-03-15, advances the clock to the dataset clock and to 2026-12-31 with `env.advance_time`, and queries again; nothing dated after the clock is visible and no record changes. A last stage loads it in two fresh runs at an earlier clock with the task policy (the dataset and the dataset without one later bookmark) and makes the same 9 Agent calls in each: the whole MCP responses are identical, only `initial_data` differs, and the runtime diagnostics log counts the replaced bookmark |
-| Web page in a browser | 58 checks over 40 steps in 10 sequences, on both ([evidence index](wirewalk/evidence/README.md), [report](wirewalk/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141 (Playwright 1.56.1), with the browser in a non-Pacific zone: feed to post and its conversation and a profile, search to a quote's source and its later replies, bookmark and remove, Priya's and Dario's bookmarks kept apart, a stale page after an independent update, a retry after a lost response, not-found and empty states, a read-only run, a phone-size pass, and a run whose records carry their instants at other offsets. A separate Agent MCP client on the same run confirms every step. Every step is scanned for times outside the account zone and for internal IDs: 40 page states, 0 hits |
+| Web page in a browser | 124 checks over 67 steps in 12 sequences, on both ([evidence index](wirewalk/evidence/README.md), [report](wirewalk/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141.0.7390.37 (Playwright 1.56.1), with the browser in a non-Pacific zone: feed to post and its conversation and a profile, search to a quote's source and its later replies, bookmark and remove, Priya's and Dario's bookmarks kept apart, an MCP write shown on the open page without a click and a stale write refused, a retry after a lost response, not-found and empty states, a read-only run, a phone-size pass, times in two browser zones and after an Infra clock advance, every route by its address with reload, Back and Forward, an unknown address, and every visible control (1,325 on 9 routes; one of each of the 370 distinct effects operated, each responded). A separate Agent MCP client on the same run confirms every step. Each required workflow records its core interaction (action, visible result, reload, MCP readback); the 7 failures the steps provoke are recorded with the message shown and the recovery. Every step is scanned for times outside the account zone and for internal IDs: 76 page states, 0 hits |
+| Layout against X | Complete, average 0.61, pass (0.41 for `aa22794`) ([layout README](../../apps/wirewalk/evidence/layout/README.md), [report](../../apps/wirewalk/evidence/layout/report/index.html), open it from a checkout) | The unmodified `gui-layout-compare` scripts of `main` (#319), facts version 9, Playwright 1.56.0 with installed Google Chrome 158, at 1360×900: Wirewalk's Home, a post page, a profile, search and Bookmarks against five X pages saved signed in on 2026-12-02. Home 0.56, post 0.55, profile 0.67, search 0.88, Bookmarks 0.37 (explained in the layout README). Measured on `2854118`; candidate facts byte-identical on `a9dae3d` (`cmp`). Scores support layout review, not acceptance |
 | Dataset coverage | 645 distinct dates in 24 of 24 months ([coverage.json](wirewalk/coverage.json)) | `dev/coverage-report.cjs --json` over the delivered file; details below |
 | Repository suite | 22/22 stages passed, on both ([node22](wirewalk/reference-suite.node22.json), [node18](wirewalk/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present |
-| Independent base validator | Passed, 40 checks ([report](wirewalk/base-runtime.json)) | An unmodified export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`. It selected `wirewalk` only |
-| Package identity | `3a1f106d99c6bec0481767d4d4f890ea09751aae8dc7c225d6b2273d1cabb317` | The same package hash appears in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report. Git tree `119cfad137fb253126083e042ee1e661e886050f` |
+| Independent base validator | Passed, 40 checks ([report](wirewalk/base-runtime.json)) | An unmodified export of `main` at `a53babc328865678d04ca6d971ae7e4e0a3273ca`, which the branch merged at `9b87182`, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`. It selected `wirewalk` only |
+| Package identity | `fc08073e6bac558927be484bfa07d581f507aaff8a334771958899716a1db711` | The same package hash appears in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report. Git tree `21e0ffc5cc70235d9db2f5e37a948ccf0074f788` |
 | Human review | Pending | Realism of the posts and threads, including the generated dataset; legibility of the rendered board image; that the accounts, people, places, agencies and companies are fictional |
 
 ## Reproduce
@@ -36,7 +37,7 @@ From the candidate checkout, with Node 18 or 22 and nothing to install:
 ```sh
 cd apps/wirewalk && npm test && npm run example && cd ../..
 npm run app:verify -- --app apps/wirewalk --output .artifacts/wirewalk.json
-node runtime/ci/verify-submissions.cjs . .artifacts/submissions a4bce023953061483c41de5a287ba5e43f4a5648
+node runtime/ci/verify-submissions.cjs . .artifacts/submissions a53babc328865678d04ca6d971ae7e4e0a3273ca
 node apps/wirewalk/examples/mcp-walkthrough.cjs > .artifacts/wirewalk-walkthrough.json
 node apps/wirewalk/examples/dataset-demo.cjs > .artifacts/wirewalk-dataset-demo.json
 node apps/wirewalk/dev/coverage-report.cjs
@@ -44,6 +45,8 @@ npm test
 ```
 
 **Web page.** The browser acceptance needs the repository's pinned Playwright (`npm ci`, then `npx playwright install chromium`): `node apps/wirewalk/tests/browser.cjs --out .artifacts/wirewalk-web`. To use the page yourself, run `node apps/wirewalk/examples/web.cjs` and open the printed link.
+
+**Layout against X.** The commands, versions and capture details are in [`apps/wirewalk/evidence/layout/README.md`](../../apps/wirewalk/evidence/layout/README.md). Rerunning `layout_compare.py` on the committed facts files reproduces `layout-compare.txt` byte for byte; measuring needs the saved X pages, which are not published.
 
 **Package alone.** Copy `apps/wirewalk/` to an empty directory and run `npm test` and `npm run example` there.
 
@@ -54,7 +57,7 @@ npm test
 **Independent check.** Run this from a separate export of the base revision:
 
 ```sh
-node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports a4bce023953061483c41de5a287ba5e43f4a5648
+node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports a53babc328865678d04ca6d971ae7e4e0a3273ca
 ```
 
 The base export was not modified and nothing in it came from the candidate.
@@ -147,7 +150,7 @@ node examples/dataset-demo.cjs      # real MCP: env.load_seed in one request, qu
 | `npm run walkthrough` | passed, 134 checks (same checks as before this change) | passed, 134 checks |
 | `node apps/wirewalk/examples/dataset-demo.cjs` | 28 checks; load request 558,882 bytes | 28 checks; load request 558,882 bytes |
 
-All reports carry package sha256 `3a1f106d99c6bec0481767d4d4f890ea09751aae8dc7c225d6b2273d1cabb317`, runtime 1.6.0 and Core API 1.2.0.
+All reports carry package sha256 `fc08073e6bac558927be484bfa07d581f507aaff8a334771958899716a1db711`, runtime 1.6.0 and Core API 1.2.0.
 
 The demo checks:
 
@@ -159,7 +162,7 @@ The demo checks:
 - each `env.advance_time` changes no record;
 - an Agent bookmark at an earlier clock gets the same MCP responses with and without a later bookmark of that post ([Task evaluation](#task-evaluation-later-bookmarks-re-review-of-4006272)).
 
-**Added scope against the approval baseline:** the dataset with its three scripts and `event-dependencies.json`, bookmark visibility by `saved_at`, the replacement of a seeded later bookmark by an earlier agent bookmark, counted for Infra and not shown to the Agent (2026-11-28 revision, changed after the re-review of `4006272`), the text-and-time pass and the bookmark reading times with `tests/text-time.cjs` (dataset realism check below), the business web page ([Web page](#web-page-gui-follow-up-of-2026-11-29)), and a larger package: 1,241,777 bytes of tracked files under `apps/wirewalk/`, up from 399,371, mostly `data/evaluation/seed.json`.
+**Added scope against the approval baseline:** the dataset with its three scripts and `event-dependencies.json`, bookmark visibility by `saved_at`, the replacement of a seeded later bookmark by an earlier agent bookmark, counted for Infra and not shown to the Agent (2026-11-28 revision, changed after the re-review of `4006272`), the text-and-time pass and the bookmark reading times with `tests/text-time.cjs` (dataset realism check below), the business web page ([Web page](#web-page-gui-follow-up-of-2026-11-29)) and its GUI iteration ([GUI work added after approval](#gui-work-added-after-approval)), and a larger package: 5,026,602 bytes of tracked files under `apps/wirewalk/`, up from 399,371 at approval and 1,241,777 at `aa22794`. Most of it is the layout comparison's pictures and report (`evidence/layout/`, 2,994,073 bytes), the page's pictures (`gui/public/`, 627,893 bytes) and the dataset (`data/`, 526,075 bytes).
 
 ### Dataset realism check of 2026-11-28
 
@@ -222,9 +225,10 @@ The re-review of `4006272` on 2026-11-29 found that an Agent bookmark returned a
 The v1 review asked for an independent validator or CI result at the exact submitted revision, or a statement of what is unavailable.
 
 - **Official PR CI: not available yet.** The fork's `App runtime validation` run for this revision has status `action_required`, waiting for a maintainer to approve it; until then GitHub reports no `public-runtime (18)`, `public-runtime (22)` or `base-runtime-compatibility` result for it. The first submission's head, `3eb7219`, changed only `docs/validation/` and got no run of that workflow; its only run is on `a24e611`, also waiting for approval.
-- **Independent base validator: available.** An unmodified `git archive` export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, ran its own `runtime/ci/verify-submissions.cjs` against this checkout and passed with 40 checks: [wirewalk/base-runtime.json](wirewalk/base-runtime.json). The command is under Reproduce.
-- **CI job command, reproduced locally:** `node runtime/ci/verify-submissions.cjs . <out> a4bce02…` printed `wirewalk: PASS` on Node 22 and 18.
-- **Current `main`.** Official CI checks the merge with `main`, and `main` gained #288, which changes Mail's `notification()` builder: it now requires the source epoch from the Mail version and puts it in the CloudEvents ID (`mail-<epoch>-<id>`). The walkthrough's relay called that builder without an epoch, so on a local merge with `main` at `25d5597` it stopped at the first delivery. `be61b85` passes the sender's epoch (the pinned builder ignores it), accepts either form of Mail's ID for the record, and compares `examples/mail-wire.json` without the epoch. On a local merge of `aa22794` with `main` at `b4c340d` (Node 22.23.2), these all passed:
+- **Independent base validator: available.** An unmodified `git archive` export of `main` at `a53babc328865678d04ca6d971ae7e4e0a3273ca`, which the branch merged at `9b87182`, ran its own `runtime/ci/verify-submissions.cjs` against this checkout and passed with 40 checks: [wirewalk/base-runtime.json](wirewalk/base-runtime.json). The command is under Reproduce.
+- **CI job command, reproduced locally:** `node runtime/ci/verify-submissions.cjs . <out> a53babc…` printed `wirewalk: PASS` on Node 22 and 18.
+- **`main` merged.** `9b87182` merges `main` at `a53babc` into the branch. Of the runtime, it changes `runtime/web/server.cjs` (+40/−1): the Host now serves an App's declared same-origin files (`pale.web` `root` and `public`), which the page's pictures use. Later `main` commits, up to `4d815e7`, change documentation only (`docs/gui-standard.md`, `docs/app-contribution.md`). Every check in this report ran on the merged tree, the browser test included.
+- **`main` before the merge.** Official CI checks the merge with `main`, and `main` gained #288, which changes Mail's `notification()` builder: it now requires the source epoch from the Mail version and puts it in the CloudEvents ID (`mail-<epoch>-<id>`). The walkthrough's relay called that builder without an epoch, so on a local merge with `main` at `25d5597` it stopped at the first delivery. `be61b85` passes the sender's epoch (the pinned builder ignores it), accepts either form of Mail's ID for the record, and compares `examples/mail-wire.json` without the epoch. On a local merge of `aa22794` with `main` at `b4c340d` (Node 22.23.2), these all passed:
 - business tests, 28/28;
 - the walkthrough's 134 checks;
 - the dataset demo's 28 checks;
@@ -236,10 +240,10 @@ The v1 review asked for an independent validator or CI result at the exact submi
 
 The plan was approved as MCP only. On 2026-11-29 the reviewer asked on #209 for an interactive GUI in addition, and for the proposed scope to be posted so the maintainer can record it before treating it as a requirement. The scope was posted the same day ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209#issuecomment-7263731937)): X as the interaction reference, the reviewer's suggested feed journey and the approved proposal's own checks as the core workflows. `7bc3871` implements it:
 
-- **Page.** `gui/index.html` and its controller `gui/src/app.js`, declared in `contribution/gui.json` (`pale.web` version 1) for the unmodified public Web Host. Its styles are one constructed stylesheet, since the Host's CSP refuses style attributes and style elements. The Host serves the page and forwards only the Agent tools the run's policy allows. It follows X's layout: left navigation, a centre timeline of post cells with an action row and the bookmark at the right, a post page with the conversation joined by a thread line, profiles, a Bookmarks page, a right column with search and a bottom bar on phones, under Wirewalk's own name and look. The page has the home feed (newest first, Show more), post cards with the post type, the quoted or reposted post, link cards and image alt text, the post pane and the conversation (root first), quotes that open their source, search with author, type and date filters, public profiles and private bookmarks (removal asks to confirm). Times kept each post's own offset until the [update of 2026-12-01](#web-page-update-2026-12-01).
+- **Page.** `gui/index.html` and its controller `gui/src/app.js`, declared in `contribution/gui.json` (`pale.web` version 1) for the public Web Host (unchanged at the time; the branch has since merged `main` `a53babc`, [below](#gui-iteration-2026-12-02)). Its styles are one constructed stylesheet, since the Host's CSP refuses style attributes and style elements. The Host serves the page and forwards only the Agent tools the run's policy allows. It follows X's layout: left navigation, a centre timeline of post cells with an action row and the bookmark at the right, a post page with the conversation joined by a thread line, profiles, a Bookmarks page, a right column with search and a bottom bar on phones, under Wirewalk's own name and look. The page has the home feed (newest first, Show more), post cards with the post type, the quoted or reposted post, link cards and image alt text, the post pane and the conversation (root first), quotes that open their source, search with author, type and date filters, public profiles and private bookmarks (removal asks to confirm). Times kept each post's own offset until the [update of 2026-12-01](#web-page-update-2026-12-01).
 - **Writes.** Each bookmark write sends the version read for the view and a request ID. A change made elsewhere is reported, not overwritten; a retry after a lost response resends the same request and is applied once. Under the read-only `scenario` policy the bookmark toggles are hidden and the Host refuses the bookmark tools.
 - **Launcher.** `examples/web.cjs` starts the Host with the evaluation dataset, loaded once through Infra's `env.load_seed`.
-- **Evidence.** [`wirewalk/evidence/README.md`](wirewalk/evidence/README.md) follows `docs/submission-evidence.md` §1: the implementation identifiers, an evidence index, and an ordered sequence of action, expected and observed result with a screenshot for each step of the four core workflows and of the stale, lost-response, not-found, empty, read-only and phone-size cases. X reference screenshots sit beside the matching Wirewalk screens for W1–W3, captured by hand in the contributor's own account with other people's names, handles, avatars, text and media blurred. The two-account check loads Dario's task data into a second instance.
+- **Evidence.** [`wirewalk/evidence/README.md`](wirewalk/evidence/README.md) follows `docs/submission-evidence.md` §1: the implementation identifiers, an evidence index, and an ordered sequence of action, expected and observed result with a screenshot for each step of the four core workflows and of the stale, lost-response, not-found, empty, read-only and phone-size cases. X reference screenshots sit beside the matching Wirewalk screens for W1–W3, captured by hand in the contributor's own account with other people's names, handles, avatars, text and media blurred (since 2026-12-02, eight of them are replaced and two kept as labelled older captures, [below](#gui-iteration-2026-12-02)). The two-account check loads Dario's task data into a second instance.
 - **Outcomes by layer.** GUI: 50 browser checks at `7bc3871`, on both Node versions (58 at `aa22794`, below). MCP: the verifier's 40 checks, the walkthrough's 134 and the dataset demo's 28. Business: 28 tests. None of the earlier checks changed.
 
 No tool, schema, business rule or data changed; `gui/`, `contribution/gui.json`, `examples/web.cjs`, `tests/browser.cjs`, the README and the manifest's `ui` and limitations are the whole package change.
@@ -270,7 +274,7 @@ No reviewer has asked for this update. On 2026-11-30 the reviewer's re-review of
   - `runtime/core/contribution.cjs:50` requires every top-level audience to be `reviewer`; `["agent"]` and `["agent","reviewer"]` both fail the verifier with "Reference GUI is reviewer-only";
   - line 52 requires that entrypoint.
   - The upstream Mail example has the same shape. The `pale.web` extension keeps its `agent` and `user` audience.
-- **Drawn avatars.** No profile photo is readable over the Agent connection. Each account's initials became a small drawn picture: a portrait, a landscape or an emblem, with its kind and colours picked from a hash of the handle, so an account looks the same in every cell, card and page. The pictures are drawn in the constructed stylesheet, with colours set through `element.style` custom properties. The profile banner, link-card icon and image description box are unchanged.
+- **Drawn avatars** (replaced by picture files on 2026-12-02, [below](#gui-iteration-2026-12-02)). No profile photo is readable over the Agent connection. Each account's initials became a small drawn picture: a portrait, a landscape or an emblem, with its kind and colours picked from a hash of the handle, so an account looks the same in every cell, card and page. The pictures are drawn in the constructed stylesheet, with colours set through `element.style` custom properties. The profile banner, link-card icon and image description box are unchanged.
 - **Evidence.** The browser acceptance now has 58 checks over 40 steps in 10 sequences, on both Node versions ([evidence index](wirewalk/evidence/README.md)).
   - W1 asserts the new format.
   - S5 covers:
@@ -279,6 +283,81 @@ No reviewer has asked for this update. On 2026-11-30 the reviewer's re-review of
     - the day filter against `wirewalk.search`;
     - Copy link: its target and the copied text equal `wirewalk.post.get`'s link, and the post page prints no post ID.
   - MCP and business results are unchanged: the verifier's 40 checks, the walkthrough's 134, the dataset demo's 28 and 28 business tests.
+
+## GUI iteration (2026-12-02)
+
+On 2026-12-02 the reviewer, skyve2012, reviewed `db99de4` and left GUI iteration notes, not final acceptance ([comment 7336829966](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209#issuecomment-7336829966)). The notes ask for:
+- the page to follow `docs/gui-standard.md` (#348, merged at `main` `4d815e7` the same day), with the Lyra App (#328) as the bar for quality and shared GUI/MCP behaviour;
+- the layout measured against X with the `gui-layout-compare` skill (#319), not against Lyra;
+- the X timeline/post and bookmark pairs carried forward, with the signed-in state and viewport matched and the redaction kept;
+- the feed's action row and the save feedback kept clear, and older captures labelled as such;
+- the revised side-by-sides, the layout report and an ordered core interaction linked in the next PR comment.
+
+The commits:
+- **`9b87182`** merges `main` at `a53babc`. Its Web Host serves an App's declared same-origin files, which the pictures need.
+- **`3ee6cde`**: the page as X lays it out, pictures as files, list times as X writes them, the Lyra shared-state loop, and the R1 and C1 browser sequences.
+- **`d6442b9`**: each failure a step provokes is recorded with the message shown and the recovery.
+- **`2854118`**: X's two blocks across the window, and the side panels on Home and search.
+- **`be2b034`** and **`bff3196`**: the layout comparison with X, in `apps/wirewalk/evidence/layout/`.
+- **`afc3f5c`**: an address that names no page goes Home with a note; the scripts that take the evidence's X screens.
+- **`4c31ab2`**: the browser test fails on "null", "undefined", "NaN" or "[object Object]" shown where a value belongs.
+- **`60d6f59`**: the test's waits end on the page's render-complete signal with a generous ceiling, not on a fixed 15 s; step screenshots are JPG; `--browser chrome` runs the suite in installed Google Chrome; `capture/ads.py` measures the X pages without their ads.
+- **`a9dae3d`**: a busy Wirewalk (the Host's 400 for an MCP call over 6 s or a locked App): reads are asked again twice, then the page shows "Wirewalk did not answer" with Retry; the test records each failed request's body and counts a 400 as expected only when the page asked the identical call again with success.
+
+What changed on the page:
+- **Layout.** A navigation block on the left and a 990 px block with the timeline and a side column, as on X. On Home and search, as on X, the side column adds two panels: "Recently bookmarked" (the three latest bookmarks, from `wirewalk.bookmarks.list`) and "On this page" (the accounts whose posts the list shows). The panels make no new reads, and nothing is ranked or suggested.
+- **Pictures as files.** Wherever X shows pictures, the page shows `<img>` files from the package, which the Host serves as same-origin files.
+  - The post image is the post's own catalogued file, `assets/fennick-board-crop.png`, with its description beneath. The page gets it from the Host; it is still not readable over the Agent connection.
+  - Everything else is original SVG artwork made for Wirewalk by `dev/build-pictures.cjs`: 23 avatars, 23 profile banners and 146 link-card pictures (one per link), plus a default avatar and the icon. A rebuild is byte-identical.
+  - The drawn avatars of 2026-12-01 are gone, and nothing is fetched from elsewhere.
+- **Times from Wirewalk's clock.** Lists write times as X does ("now", "12m", "3h", then "Oct 5"), measured from the `as_of` that Wirewalk's reads return, never from the browser's clock. The full time in the account zone is the tooltip, and the post page and Bookmarks write it out. After an Infra clock advance the page follows (S5 step 7).
+- **A busy Wirewalk.** The Host answers HTTP 400 when an MCP call takes longer than 6 seconds or meets another write's lock. The page asks such a read again, twice at most; then it shows "Wirewalk did not answer" with Retry (S2 steps 4–6). Writes keep their request IDs. When the page's own check every 3 seconds gets no answer, the status line says so, never "Up to date", until a later check gets one; an error message is not replaced by "Up to date" (S2 steps 6–8).
+- **Shared state like Lyra.** The open page reads Wirewalk again every 3 seconds while idle and when the window regains focus, so an MCP write shows without a click (S1 step 2). It waits during a write, a pending retry, an open dialog, a hidden tab or an unsubmitted search.
+- **Unknown addresses.** An address that names no page shows Home under `#/feed`, highlighted, with a note (R1 step 9).
+- **Unchanged:** every tool, schema, business rule and record.
+
+Evidence:
+- **Browser acceptance.** 124 checks over 67 steps in 12 sequences, on Node 22 and 18 ([evidence index](wirewalk/evidence/README.md)). New since `aa22794`:
+  - R1 opens every route by its address, reloads it, steps Back and Forward, and checks unknown addresses;
+  - C1 lists every visible control (1,325 on 9 routes) and operates one of each of the 370 distinct effects; each responded;
+  - each required workflow records its ordered core interaction: the action, the visible result, a reload and the matching MCP readback;
+  - the 7 failures the steps provoke or meet are recorded with the message shown and the recovery: a stale write, a lost response, an unknown post, a refused write, and a busy Wirewalk (one read answered with the Host's timeout and asked again; every read answered so, then Retry).
+
+  - the suite was also run once in installed Google Chrome (Google Chrome 158.0.8127.107, `--browser chrome`): 124 checks over 67 steps, passed, with no unexpected console error or failed request;
+  - the test's waits end on the page's own render-complete signal (`#app[data-renders]` and `aria-busy`), bounded generously, instead of a fixed 15 s;
+  - step screenshots are JPG (quality 85) since this round; `w1-01` and `s5-01` are identical on purpose (S5 shows that the page does not change when records carry their times at other offsets).
+
+  No unexpected console error or failed request.
+- **Layout against X.** Complete: all 5 pairs scored, over 5 different X pages and 5 Wirewalk routes. Average 0.61 (0.41 for `aa22794`):
+  - home 0.56, post 0.55, profile 0.67 and search 0.88;
+  - Bookmarks 0.37. X's Bookmarks holds the contributor's own saved posts, mostly media, where Wirewalk's are short text posts; the [layout README](../../apps/wirewalk/evidence/layout/README.md#where-the-pages-differ) explains it.
+
+  Measured on `2854118`; candidate facts byte-identical on `a9dae3d` (`cmp`): the candidate side was measured again with the same commands on the final package. Scores support layout review; App acceptance follows the implementation checklist.
+- **Side-by-sides.** The X references of the scored pages were taken again from pages saved signed in on 2026-12-02, at 1360×900 like Wirewalk's screenshots, and blurred by a committed script. The two bookmark confirmations stay as labelled older captures (1360×706, 2026-11-30), blurred to the same rule. The eight other captures of 2026-11-30 were replaced. The evidence index's Reference product table pairs each reference with Wirewalk's screens, with its URL, capture date and Wirewalk route.
+- **Outcomes by layer.**
+  - GUI: 124 browser checks.
+  - Layout: 0.61, complete.
+  - MCP: the verifier's 40 checks, the walkthrough's 134 and the dataset demo's 28.
+  - Business: 28 tests.
+
+  None of the MCP or business results changed.
+
+## GUI work added after approval
+
+`docs/gui-standard.md` asks that GUI work added to an approved proposal be recorded against the approval baseline. The baseline is the plan approved on 2026-11-24, `proposals/environment/wirewalk.md` at `ef524fc`, which delivers Wirewalk over MCP only, with no GUI. The additions since then are all in `apps/wirewalk/`, and none changes a tool, schema, business rule or record:
+
+| Added | Asked for by | Commits |
+| --- | --- | --- |
+| The business web page for the public Web Host, laid out like X; its launcher; browser acceptance; workflow evidence | skyve2012's GUI follow-up of 2026-11-29 on #209; the scope was posted for the maintainer to record ([comment 7263731937](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209#issuecomment-7263731937)) | `7bc3871` |
+| Times in the account zone, no internal IDs on the page, the `contribution/gui.json` top level | Not asked for on #209: what the 2026-11-30 review of two sibling Apps asked of theirs | `aa22794` |
+| Pictures as image files; X's two-block layout and side panels; list times from Wirewalk's clock; the Lyra shared-state loop; every route and every control checked; unknown addresses; failures recorded with the message and recovery; empty values caught; waits on the page's render-complete signal; a run in installed Chrome; reads asked again when Wirewalk is busy, then Retry | skyve2012's GUI iteration note of 2026-12-02 ([comment 7336829966](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209#issuecomment-7336829966)), through `docs/gui-standard.md` and Lyra (#328) | `3ee6cde`, `d6442b9`, `2854118`, `afc3f5c`, `4c31ab2`, `60d6f59`, `a9dae3d` |
+| The layout comparison with X and its capture scripts (`apps/wirewalk/evidence/layout/`) | The same note, through the `gui-layout-compare` skill (#319) | `be2b034`, `bff3196`, `afc3f5c`, `60d6f59` |
+
+Two points differ from the scope posted on 2026-11-29:
+- **Post images.** The scope showed them as alt text. The page now shows the post image's own file, with its description beneath.
+- **Side column.** It adds the two panels above.
+
+The maintainer has yet to record the GUI scope; these additions are offered for the same record.
 
 ## Plan and implementation
 
@@ -334,7 +413,7 @@ The package imports only Node built-ins and its own files:
 - `tests/schema-validator.cjs` is a copy of the public validator.
 - `tests/board-image.cjs` renders and decodes the board image; the tests and `dev/build-fixtures.cjs` share it.
 
-Only the walkthrough, the dataset demo, the web-page launcher and the browser test read files outside the package; the business tests, `examples/run.cjs` and the verifier never do. The dataset demo, the launcher and the browser test use `runtime/prepare.cjs` and `runtime/client.cjs`; the dataset demo and the browser test also use `runtime/verify.cjs` (`digestTree`), and the launcher and the browser test the Web Host, `runtime/web/server.cjs`; and the browser test needs Playwright, the repository's pinned browser-test dependency. The walkthrough finds the checkout by walking up from its own directory, or through `PALE_RUNTIME_ROOT`, and loads these scenario-only files:
+Only the walkthrough, the dataset demo, the web-page launcher, the browser test and the layout capture scripts read files outside the package; the business tests, `examples/run.cjs` and the verifier never do. The dataset demo, the launcher and the browser test use `runtime/prepare.cjs` and `runtime/client.cjs`; the dataset demo and the browser test also use `runtime/verify.cjs` (`digestTree`), and the launcher and the browser test the Web Host, `runtime/web/server.cjs`; and the browser test needs Playwright, the repository's pinned browser-test dependency. The layout capture scripts in `evidence/layout/capture/` run under Python with Playwright 1.56.0: `publish.py` loads the skill's own `layout_facts.py` from `skills/env/skills/gui-layout-compare/scripts/` and reads the saved X pages from a folder outside the repository, and `wirewalk-hosts.cjs` starts the Web Host as the launcher does. The walkthrough finds the checkout by walking up from its own directory, or through `PALE_RUNTIME_ROOT`, and loads these scenario-only files:
 
 - `runtime/prepare.cjs`, `runtime/client.cjs`, `runtime/verify.cjs` (`digestTree`) and `runtime/package.json`;
 - `runtime/messaging/service.cjs`, spawned as the sending mailbox's publisher connection;
@@ -354,9 +433,11 @@ The package data:
 - **Task data.** `examples/task-data/` holds the second reader's seed (44 posts), binding, policies, dataset and asset catalog.
 - **Image.** One PNG, `assets/fennick-board-crop.png`: 605×125, 35,765 bytes, SHA-256 `990d12006ca3c6ea164261a7242db480af27cc1dab31f99ad2334150cc1a5c7d`. `tests/board-image.cjs` renders it from the two lines quoted in the post's alt text; in the story the rider posts it as a photo. A business test decodes it and compares its pixels with a fresh render of those lines (B7).
 - **Generator.** `dev/build-fixtures.cjs` rebuilds all of the above.
+- **Pictures.** `gui/public/` holds 194 original SVG files made for Wirewalk and their index: 23 avatars, 23 banners, 146 link-card pictures, a default avatar and the icon. `dev/build-pictures.cjs` generates them; `npm run build:pictures -- --check` confirms them byte for byte.
+- **X screenshots.** X's pages appear only in the evidence: the reference screenshots in `docs/validation/wirewalk/evidence/` and the layout pictures in `apps/wirewalk/evidence/layout/`. Every person, post, picture and personal panel in them is blurred under the rule in the layout README.
 - **Evaluation dataset.** `data/evaluation/` holds the 2025-2026 dataset described above (1,864 posts, 23 accounts, 127 bookmarks), rebuilt by `dev/build-dataset.cjs`, with `event-dependencies.json` beside it.
 
-All text is original and fictional. Nothing was crawled, copied, translated or adapted, and every link is on the reserved `.example` domain. Provenance is in `contribution/dataset.json`: source `authored` (manual, written as literals in `dev/build-fixtures.cjs`) for the text and `rendered-board` (procedural) for the image. Code, fixtures and the image are under the repository's MIT License. The code, fixtures and this report were prepared with AI assistance (Claude); the author reviews them and is accountable for them.
+All text is original and fictional. Nothing was crawled, copied, translated or adapted, and every link is on the reserved `.example` domain. Provenance is in `contribution/dataset.json`: source `authored` (manual, written as literals in `dev/build-fixtures.cjs`) for the text and `rendered-board` (procedural) for the image. Code, fixtures, the image and the pictures are under the repository's MIT License. The code, fixtures and this report were prepared with AI assistance (Claude); the author reviews them and is accountable for them.
 
 In `wirewalk/reference-suite.node*.json`, report paths inside stage commands were rewritten from a local temporary directory to `.artifacts/`. No other report was edited.
 
@@ -364,7 +445,8 @@ In `wirewalk/reference-suite.node*.json`, report paths inside stage commands wer
 
 - **No model-agent runs:** they are deferred for v1. The walkthrough's replies come from a scripted reference agent.
 - **No Agent reads of the image bytes:** these need a platform resource-access registration under `runtime/registrations/`, which requires Infra review and is outside this package. The alt text carries the visible text, so tasks run on text reads.
-- **No reviewer console.** The web page is local and single-reader (the loopback Host binds one run). The added GUI scope awaits the maintainer's record.
+- **No reviewer console.** The web page is local and single-reader (the loopback Host binds one run). The added GUI scope, and this round's additions to it, await the maintainer's record.
+- **Layout scores are not acceptance.** They support layout review; App acceptance follows the implementation checklist.
 - **No production deployment.**
 - **Remaining:**
   - independent maintainer reproduction and acceptance;
