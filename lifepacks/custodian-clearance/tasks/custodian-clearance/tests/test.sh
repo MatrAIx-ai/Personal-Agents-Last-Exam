@@ -11,6 +11,7 @@ STATE="${PALE_STATE_FILE:-/var/pale/collect/state.json}"
 mkdir -p "$LOG_DIR"
 
 node "$TESTS_DIR/test_forbidden_mail.cjs" || exit 1
+node "$TESTS_DIR/test_temporal_policy.cjs" || exit 1
 
 if [ ! -f "$STATE" ]; then
   echo "test.sh: no state snapshot at $STATE" >&2
