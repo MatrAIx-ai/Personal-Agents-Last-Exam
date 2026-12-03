@@ -613,7 +613,7 @@ function townMap(points, {from, chosen, onPick, wide = false}) {
   const key = (mark, label) => el('li', {'data-key': mark}, el('i', {}), label);
   return el('figure', {class: 'map', 'data-map': 'true', 'data-wide': String(wide)},
     svg('svg', {viewBox: left + ' 0 ' + shown + ' ' + height, role: 'group', 'aria-label': 'Map of Harlow Bay with ' + points.length + ' pickup points'}, svg('image', {href: '/art/town.svg', width, height}), home, pins),
-    el('ul', {class: 'key', 'aria-label': 'What the marks mean'}, key('open', 'Open'), key('closed', 'Closed'), key('chosen', 'Chosen'), home ? key('home', from.label) : null),
+    el('ul', {class: 'key', 'aria-label': 'What the marks mean'}, key('open', 'In service'), key('closed', 'Closed'), key('chosen', 'Chosen'), home ? key('home', from.label) : null),
     el('figcaption', {'data-points-note': 'true'}, (from ? (home ? 'The house marks ' : 'Outside this map: ') + from.label + ' (' + from.line1 + '). Distances are straight-line from there. ' : '') + 'Harlow Bay is a fictional town; the map is a drawing, not a navigation map.'));
 }
 // Laid out as a carrier's location finder is: the map fills the page from edge to edge, the list

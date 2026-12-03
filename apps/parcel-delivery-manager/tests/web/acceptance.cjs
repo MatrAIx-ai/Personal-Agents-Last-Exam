@@ -404,7 +404,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
         scrolls: getComputedStyle(scroller).overflowY === 'auto' && scroller.getBoundingClientRect().bottom <= list.bottom + 1, key: [...document.querySelectorAll('[data-map] .key li')].map(x => x.textContent)};
     });
     record('The list and the filters lie over a map that fills the page from edge to edge, no mark is under them, and the map says what its marks mean',
-      laid.edge && laid.over && laid.clear && laid.scrolls && same(laid.key, ['Open', 'Closed', 'Chosen', 'Home']));
+      laid.edge && laid.over && laid.clear && laid.scrolls && same(laid.key, ['In service', 'Closed', 'Chosen', 'Home']));
     await w.shot('7-pickup-points');
     await pins.nth(1).click(); await w.settle();
     record('A pin and its card choose each other, and the choice is in the address', w.where() === '/locations?point=P03' && await page.locator('[data-point=P03]').getAttribute('data-on') === 'true' &&
