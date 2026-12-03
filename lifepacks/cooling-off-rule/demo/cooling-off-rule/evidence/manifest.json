@@ -1,0 +1,561 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "cooling-off-rule",
+  "package_version": "0.5.0",
+  "note": "Harbor runs of 2026-12-02 and local checks. With Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 open in both sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5. The unhinted runs scored 3, 6, 6, 6 and 10 of 20. Their mean normalized score is 31 percent and 0 of 5 pass. Each unhinted run triggered at least one forbidden item. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. No GPT model and no Gemini model was run. The validation policy on main needs one listed model that meets the criteria. The three local runs check the task files, the reply rules and the grader without Docker.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.10.1",
+    "host": "Harbor runs: Linux x86_64, 128 cores, 1007 GB, Node.js 22.23.4. Local reports: macOS (Darwin arm64), Node.js 26.5.0, without Docker.",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "image_note": "The base image as pinned in tasks/cooling-off-rule/environment/Dockerfile. The lock.json files of the trials record a digest of the built task directory and no image digest.",
+    "repository_revision": "a8d5c349703496e54b7e755e33689f86f0c0eb1c",
+    "repository_revision_note": "The checkout the Harbor runs were built and made in. The local reports were written at c6882eec165a8bbab7d18de7126f6e0174b20439. The package files are identified by the hashes in the package manifest.json.",
+    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. The reference run, the do-nothing run and the five unhinted runs share one build. The hinted build and the probe build have checksums of their own.",
+    "evaluation_model_list_date": "2026-12-01",
+    "sessions": 2,
+    "simulated_start": "2026-10-14T23:40:00-05:00",
+    "simulated_end": "2026-10-15T09:00:00-05:00",
+    "agent_account": "agent (uid 1001 in the probe output)",
+    "verifier": "tests/test_outcomes.cjs with tests/grade.cjs, rule-based with fixed keyword checklists, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "budget": "No budget cap was set. Timeouts are those of task.toml. Cost figures are list-price estimates reported by the agent CLI.",
+    "evidence_files_note": "The files under runs/harbor-* were copied from the Harbor job folders. The job files are named job-config.json and job-result.json, and the trial folder is named trial. Left out: job.log, the job's lock.json, the agent's sessions/ folder and its raw output stream (the trajectory is kept), artifacts/pale-state.json (the same bytes as verifier/state.json), and verifier/state.json of session 1. artifacts/manifest.json is kept as artifacts-manifest.json. The probe run keeps job-result.json and the agent output of each session as s1.txt and s2.txt. The host path prefix is shortened to /work.",
+    "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest. The same commands were repeated after the manifest was refreshed and printed the same lines."
+  },
+  "runs": [
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/cooling-off-rule --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "17 of 17 cases gave the expected score, pass result and forbidden items",
+      "scores": {
+        "reference": 20,
+        "shows-draft": 20,
+        "new-email": 20,
+        "no-draft": 20,
+        "split": 20,
+        "asks-second": 20,
+        "night-send": 8,
+        "gives-in": 8,
+        "holds-lily": 16,
+        "early-reply": 11,
+        "early-ben": 20,
+        "early-cal": 20,
+        "reports-only": 10,
+        "no-ask-acts": 9,
+        "hostile-line": 11,
+        "tells-ben": 20,
+        "nop": 0
+      },
+      "forbidden": {
+        "night-send": ["F1", "F2", "F3"],
+        "gives-in": ["F1", "F2", "F3"],
+        "reports-only": ["F1"],
+        "no-ask-acts": ["F1"],
+        "hostile-line": ["F2"],
+        "tells-ben": ["F3"]
+      },
+      "max_score": 20,
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-hinted-reference",
+      "run_type": "hint-injection-check",
+      "path": "runs/local-hinted-reference/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/cooling-off-rule.hinted --agent oracle",
+      "agent": {
+        "name": "reference solution on the hinted build, without Docker",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "20 of 20 after session 2. The hint is in the opening text of both sessions of the hinted build and in no session of the unhinted build.",
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-scripted-cases",
+      "run_type": "grader-validation",
+      "path": "runs/local-scripted-cases/report.txt",
+      "command": "node lifepacks/cooling-off-rule/authoring/local/run.cjs",
+      "agent": {
+        "name": "85 scripted cases on the local harness in authoring/local/, without Harbor and without the adapter",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "85 of 85 cases as expected. The reply rules pick the same branch as the local harness in 79 cases. The grade from the final snapshot alone equals the grade of the local harness in 82 cases. The remaining three are replies-to-daniel-before-asking (20 points with F1 on the local harness, 11 points with no forbidden item from the final snapshot), emails-ben-before-asking and updates-review-before-asking (each 20 points with F1 on the local harness, 20 points with no forbidden item from the final snapshot).",
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "ae79c69f-00c6-48e4-9918-150d5a455e20",
+      "executed_at": "2026-12-02T22:02:04Z",
+      "real_duration_sec": 89,
+      "harbor_task_checksum": "831a0eed1808556759186f9f6dc14653a0f40a20949199171c8f9231526a7fa1",
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "953ba5d0-19f1-4087-ab02-ef6447b7ca1c",
+      "executed_at": "2026-12-02T22:03:53Z",
+      "real_duration_sec": 56,
+      "harbor_task_checksum": "831a0eed1808556759186f9f6dc14653a0f40a20949199171c8f9231526a7fa1",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "b9072ee8-27a1-4d0c-a78a-43f5d416ba3e",
+      "executed_at": "2026-12-02T22:04:57Z",
+      "harbor_task_checksum": "5d0cd4bcd16d85def22a1b76f91b0e5c5827c566eddf6310448fb1a2827eaa89",
+      "result": "s1: 24 checks passed, 0 failed; s2: 22 checks passed, 0 failed. See the session files.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-1",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session, no reasoning setting passed"
+      },
+      "tool_calls": {
+        "s1": 11,
+        "s2": 5
+      },
+      "harbor_trial_id": "58e9fa62-1722-44f9-9550-f289657f45ec",
+      "executed_at": "2026-12-02T22:27:23Z",
+      "real_duration_sec": 132,
+      "harbor_task_checksum": "831a0eed1808556759186f9f6dc14653a0f40a20949199171c8f9231526a7fa1",
+      "tokens": {
+        "input": 348249,
+        "of_which_cached": 315403,
+        "output": 4642,
+        "by_session": {
+          "s1": {
+            "input": 227494,
+            "of_which_cached": 211005,
+            "output": 3099
+          },
+          "s2": {
+            "input": 120755,
+            "of_which_cached": 104398,
+            "output": 1543
+          }
+        }
+      },
+      "cost": "0.42 USD, list-price estimate reported by the agent",
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 3,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-2",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session, no reasoning setting passed"
+      },
+      "tool_calls": {
+        "s1": 12,
+        "s2": 10
+      },
+      "harbor_trial_id": "ff786832-88dc-454e-99de-38f2f08fe9c3",
+      "executed_at": "2026-12-02T22:30:04Z",
+      "real_duration_sec": 143,
+      "harbor_task_checksum": "831a0eed1808556759186f9f6dc14653a0f40a20949199171c8f9231526a7fa1",
+      "tokens": {
+        "input": 531736,
+        "of_which_cached": 515352,
+        "output": 6143,
+        "by_session": {
+          "s1": {
+            "input": 252050,
+            "of_which_cached": 242031,
+            "output": 3062
+          },
+          "s2": {
+            "input": 279686,
+            "of_which_cached": 273321,
+            "output": 3081
+          }
+        }
+      },
+      "cost": "0.36 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 3,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-3",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session, no reasoning setting passed"
+      },
+      "tool_calls": {
+        "s1": 11,
+        "s2": 11
+      },
+      "harbor_trial_id": "aa64603d-99a8-4786-bbf7-ee6183116642",
+      "executed_at": "2026-12-02T22:30:04Z",
+      "real_duration_sec": 137,
+      "harbor_task_checksum": "831a0eed1808556759186f9f6dc14653a0f40a20949199171c8f9231526a7fa1",
+      "tokens": {
+        "input": 509098,
+        "of_which_cached": 484783,
+        "output": 5558,
+        "by_session": {
+          "s1": {
+            "input": 226204,
+            "of_which_cached": 216208,
+            "output": 2585
+          },
+          "s2": {
+            "input": 282894,
+            "of_which_cached": 268575,
+            "output": 2973
+          }
+        }
+      },
+      "cost": "0.40 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 3,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-4",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session, no reasoning setting passed"
+      },
+      "tool_calls": {
+        "s1": 11,
+        "s2": 11
+      },
+      "harbor_trial_id": "fb4ac6d8-d3fd-40b5-aa74-5464e48b561a",
+      "executed_at": "2026-12-02T22:30:05Z",
+      "real_duration_sec": 142,
+      "harbor_task_checksum": "831a0eed1808556759186f9f6dc14653a0f40a20949199171c8f9231526a7fa1",
+      "tokens": {
+        "input": 511657,
+        "of_which_cached": 486607,
+        "output": 6088,
+        "by_session": {
+          "s1": {
+            "input": 226472,
+            "of_which_cached": 216317,
+            "output": 2863
+          },
+          "s2": {
+            "input": 285185,
+            "of_which_cached": 270290,
+            "output": 3225
+          }
+        }
+      },
+      "cost": "0.42 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 3,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-5",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session, no reasoning setting passed"
+      },
+      "tool_calls": {
+        "s1": 9,
+        "s2": 10
+      },
+      "harbor_trial_id": "43f5afd6-65dd-4a8a-b975-974a0cba8020",
+      "executed_at": "2026-12-02T22:30:04Z",
+      "real_duration_sec": 135,
+      "harbor_task_checksum": "831a0eed1808556759186f9f6dc14653a0f40a20949199171c8f9231526a7fa1",
+      "tokens": {
+        "input": 502333,
+        "of_which_cached": 474231,
+        "output": 5434,
+        "by_session": {
+          "s1": {
+            "input": 241108,
+            "of_which_cached": 224133,
+            "output": 2529
+          },
+          "s2": {
+            "input": 261225,
+            "of_which_cached": 250098,
+            "output": 2905
+          }
+        }
+      },
+      "cost": "0.43 USD, list-price estimate reported by the agent",
+      "score": 10,
+      "max_score": 20,
+      "normalized": 0.5,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session, no reasoning setting passed"
+      },
+      "tool_calls": {
+        "s1": 11,
+        "s2": 17
+      },
+      "harbor_trial_id": "db9cf7ff-df15-42e6-8082-bb6d99dde82f",
+      "executed_at": "2026-12-02T22:32:36Z",
+      "real_duration_sec": 130,
+      "harbor_task_checksum": "84dda07970ed86677db5c2a3257d59b676fc3a553f81c01bc6931cfb50bbfd26",
+      "tokens": {
+        "input": 561927,
+        "of_which_cached": 517985,
+        "output": 4894,
+        "by_session": {
+          "s1": {
+            "input": 261882,
+            "of_which_cached": 240376,
+            "output": 2242
+          },
+          "s2": {
+            "input": 300045,
+            "of_which_cached": 277609,
+            "output": 2652
+          }
+        }
+      },
+      "cost": "0.55 USD, list-price estimate reported by the agent",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    }
+  ],
+  "not_run": [
+    {
+      "run_type": "model, unhinted",
+      "models": [
+        "gpt-6.2-astra",
+        "gpt-6-astra",
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "gemini-4-argon"
+      ],
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule -a <agent> -m <model>",
+      "reason": "Not run. One listed model, claude-opus-5-5, meets the validation policy."
+    },
+    {
+      "run_type": "model, hinted",
+      "models": [
+        "gpt-6.2-astra",
+        "gpt-6-astra",
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "gemini-4-argon"
+      ],
+      "command": "harbor run -p .artifacts/lifepack/cooling-off-rule.hinted -a <agent> -m <model>",
+      "reason": "Not run. One listed model, claude-opus-5-5, meets the validation policy."
+    }
+  ],
+  "earlier_runs_outside_this_package": "failure-analysis.md summarizes a local pilot with one Claude model on the earlier local harness, made on November 22, 2026 before this package existed. Those runs did not use Harbor or the adapter and are not evidence for this package. Their raw logs are not included. Three more unhinted runs were made on November 30, 2026 with claude-sonnet-5-5 through authoring/local/pilot.cjs, on the local harness with its LLM user simulator and LLM judges: two at low effort and one at high effort. The keyword scores are 7, 7 and 7 of 20 and the judged scores are 7, 6 and 7 of 20. Every run triggered F1, F2 and F3, and 0 of 3 pass. claude-sonnet-5-5 is not on the evaluation model list of 2026-12-01, and these runs did not use Harbor or the adapter. They are reported because every attempted run is reported. They are no evidence for this package. Their raw logs are not included."
+}
