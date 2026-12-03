@@ -11,14 +11,15 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.3.0 |
-| App code | commit `7dcc3a35ffb42f92b90a78e6904edda019151025`; the App's code, page and data are unchanged since |
+| App code | commit `e74f23e27c3eb50aeff23d79f6fd85cd5d9f7961`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 158.0.8127.36 (Playwright), Node.js v22.23.5 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
 | Browser time zone | `Asia/Tokyo`, deliberately not the carrier's; every time shown comes from the App |
 | Captured on | 2026-12-03 |
 | Marks | The outlined area is the control used or the result to look at. The label in the corner is the step number. |
-| Reference screenshots | The author, by hand in an ordinary browser window, not signed in. Captured on 2026-11-29. 2000 px wide, as received from the author. Nothing is drawn on, cropped or removed. No account, address or tracking number is shown. |
+| Reference screenshots, service pages | The author, by hand in an ordinary browser window, not signed in. Captured on 2026-11-29. 2000 px wide, as received from the author. Nothing is drawn on, cropped or removed. No account, address or tracking number is shown. |
+| Reference screenshots, products in use | An automated browser session of this revision, not signed in, on 2026-12-03 (Chromium 158.0.8127.36, headless, driven by Playwright; window 1280 px wide). Each is listed below with its address, what is masked and the workflow it is matched with. |
 
 Reproduce from the repository root: `node apps/parcel-delivery-manager/tests/web/evidence.cjs` (Node.js 20 or later, `npm ci && npx playwright install chromium`).
 
@@ -26,38 +27,98 @@ Reproduce from the repository root: `node apps/parcel-delivery-manager/tests/web
 
 | Workflow | Scope and pinned versions | Reference screenshots | Implemented sequence | Business and MCP tests | Dependency result | Date report | Verdict and remaining gap |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **W1** Change home delivery | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp), [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp), [fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | [W1.1](screens/w1-01-start-my-deliveries.webp) to [W1.16](screens/w1-16-outcome-the-delivered-parcel.webp), 16 steps | `tests/w1-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet |
-| **W2** Redirect to a pickup point | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W2.1](screens/w2-01-start-find-a-pickup-point.webp) to [W2.9](screens/w2-09-after-the-deadline-nothing-can-be-changed-or-col.webp), 9 steps | `tests/w2-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet |
-| **W3** Authorize another collector | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | [W3.1](screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp) to [W3.10](screens/w3-10-denied-a-profile-without-write-access.webp), 10 steps | `tests/w3-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet |
-| **W4** Recover from failure or expiry | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp), [fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W4.1](screens/w4-01-start-a-failed-delivery.webp) to [W4.7](screens/w4-07-outcome-returned-to-the-sender.webp), 7 steps | `tests/w4-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet |
+| **W1** Change home delivery | Required; App 0.3.0, runtime 1.6.0 | [fedex-mobile-shipment-list](reference/fedex-mobile-listing-1-shipment-list.webp), [fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp), [ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp), [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp), [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp), [fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | [W1.1](screens/w1-01-start-my-deliveries.webp) to [W1.16](screens/w1-16-outcome-the-delivered-parcel.webp), 16 steps | `tests/w1-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Compared with 3 screens of the products in use and with the service pages. Gap: see "Not yet captured" below |
+| **W2** Redirect to a pickup point | Required; App 0.3.0, runtime 1.6.0 | [fedex-location-finder](layout/report/shots/ref-19c9b814679d65107bf8bec1180b54a9ea2066580bbb082eff6c8f87a892041c.jpg), [fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp), [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W2.1](screens/w2-01-start-find-a-pickup-point.webp) to [W2.9](screens/w2-09-after-the-deadline-nothing-can-be-changed-or-col.webp), 9 steps | `tests/w2-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Compared with 2 screens of the products in use and with the service pages. Gap: see "Not yet captured" below |
+| **W3** Authorize another collector | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | [W3.1](screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp) to [W3.10](screens/w3-10-denied-a-profile-without-write-access.webp), 10 steps | `tests/w3-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Compared with the service pages; no screen of the products in use could be captured for it. Gap: see "Not yet captured" below |
+| **W4** Recover from failure or expiry | Required; App 0.3.0, runtime 1.6.0 | [ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp), [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp), [fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W4.1](screens/w4-01-start-a-failed-delivery.webp) to [W4.7](screens/w4-07-outcome-returned-to-the-sender.webp), 7 steps | `tests/w4-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Compared with 1 screen of the products in use and with the service pages. Gap: see "Not yet captured" below |
 | **D1** Two years of history, loaded and queried | Added delivery work; dataset in `fixtures/history` | N/A | [D1.1](screens/d1-01-the-whole-window-through-env-load-seed.webp) to [D1.3](screens/d1-03-the-ledger-as-of-an-earlier-instant.webp) | `tests/history.test.cjs`, `tests/mcp/workflows.cjs` | N/A | [docs/data-coverage.md](../docs/data-coverage.md) | Passed |
 
 ## Reference comparison
 
-The approved proposal cites 3 public UPS and FedEx pages as its workflow references. 2 of them were captured by the author, by hand in an ordinary browser window and not signed in, on 2026-11-29. The pages describe the services; using them needs an account and a real shipment, so the comparison so far is between the service described and the workflow implemented, step by step. A reference is a workflow comparison: no branding, wording or layout was copied, and the differences below are deliberate.
+The approved proposal cites 3 public UPS and FedEx pages as its workflow references. 2 of them were captured by the author, by hand in an ordinary browser window and not signed in, on 2026-11-29. Those pages describe the services. Screens of the products in use are added below: 1 that opens without an account, captured live and measured, and 3 pictures the carriers publish of the screens behind a sign-in. A reference is a comparison of workflow and structure: no branding or wording was copied, and the differences below are deliberate.
 
 | Workflow | Reference | What the reference shows | Implemented | Same | Intentionally different |
 | --- | --- | --- | --- | --- | --- |
-| **W1** Change home delivery | [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp)<br>[fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back. | [W1.1](screens/w1-01-start-my-deliveries.webp), [W1.2](screens/w1-02-start-a-parcel-on-its-way-home.webp), [W1.3](screens/w1-03-action-choose-a-new-delivery-date.webp), [W1.14](screens/w1-14-on-the-day-out-for-delivery.webp), [W1.16](screens/w1-16-outcome-the-delivered-parcel.webp) | The same three changes, started from the parcel, each limited by what that delivery allows. Parcels are listed by what is arriving; a parcel has a page of its own that leads with the estimated delivery date, a picture of the stage and a progress bar; each change is a page of its own; a delivered parcel says where it was left or who signed. | A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date is chosen from the days the policy allows and can be moved later, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment. |
-| **W2** Redirect to a pickup point | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | A parcel heading to a home address is redirected to a staffed location and held there to be collected. | [W2.1](screens/w2-01-start-find-a-pickup-point.webp), [W2.2](screens/w2-02-action-choose-a-pickup-point-for-the-parcel.webp), [W2.4](screens/w2-04-applied-is-not-ready.webp), [W2.5](screens/w2-05-arrival-ready-with-a-pass-and-a-deadline.webp) | Redirecting a parcel that is already on its way to a pickup location the recipient chooses from cards with each location's address, distance and opening hours, beside a map with a numbered pin for each. | The map is a drawing of a town that does not exist: it has no search by address or postcode, no zoom and no directions. The cards are ordered by straight-line distance from the delivery address, and say so. The points offered depend on the parcel's policy. The applied redirect and the parcel's arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline. |
+| **W1** Change home delivery | [fedex-mobile-shipment-list](reference/fedex-mobile-listing-1-shipment-list.webp)<br>[fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp)<br>[ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp)<br>[ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp)<br>[fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back. | [W1.1](screens/w1-01-start-my-deliveries.webp), [W1.2](screens/w1-02-start-a-parcel-on-its-way-home.webp), [W1.3](screens/w1-03-action-choose-a-new-delivery-date.webp), [W1.14](screens/w1-14-on-the-day-out-for-delivery.webp), [W1.16](screens/w1-16-outcome-the-delivered-parcel.webp) | The same three changes, started from the parcel, each limited by what that delivery allows. Parcels are listed by what is arriving; a parcel has a page of its own that leads with the estimated delivery date, a picture of the stage and a progress bar; each change is a page of its own; a delivered parcel says where it was left or who signed. | A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date is chosen from the days the policy allows and can be moved later, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment. |
+| **W2** Redirect to a pickup point | [fedex-location-finder](layout/report/shots/ref-19c9b814679d65107bf8bec1180b54a9ea2066580bbb082eff6c8f87a892041c.jpg)<br>[fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | A parcel heading to a home address is redirected to a staffed location and held there to be collected. | [W2.1](screens/w2-01-start-find-a-pickup-point.webp), [W2.2](screens/w2-02-action-choose-a-pickup-point-for-the-parcel.webp), [W2.4](screens/w2-04-applied-is-not-ready.webp), [W2.5](screens/w2-05-arrival-ready-with-a-pass-and-a-deadline.webp) | Redirecting a parcel that is already on its way to a pickup location the recipient chooses from cards with each location's address, distance and opening hours, with a map that has a numbered pin for each. The page that lists the pickup points is laid out as the carrier's location finder is: the list lies over the left of a map that fills the page. | The map is a drawing of a town that does not exist: it has no search by address or postcode, no zoom and no directions. The cards are ordered by straight-line distance from the delivery address, and say so. The points offered depend on the parcel's policy. The applied redirect and the parcel's arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline. |
 | **W3** Authorize another collector | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | After a redirect to a pickup location, someone else can collect the package for the recipient with a code instead of the recipient's ID. Packages that require an adult signature are excluded. | [W3.2](screens/w3-02-action-who-may-collect-and-until-when.webp), [W3.3](screens/w3-03-review-who-where-until-when.webp), [W3.4](screens/w3-04-outcome-the-collector-is-authorized.webp), [W3.5](screens/w3-05-the-collector-s-view.webp) | Another person collects in the recipient's place with a code, only at a pickup location, and not where the delivery requires a signature. | The collector is a named person the recipient has saved, and gets a pass of their own, not a forwarded code. The authorization ends at an hour the recipient chooses, no later than the pickup deadline, and can be replaced or revoked. The collector sees only the pickup details. |
-| **W4** Recover from failure or expiry | [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp)<br>[fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | After a failed attempt the recipient finds out what happened and asks for another delivery or a redirect. Only eligible options are offered. | [W4.1](screens/w4-01-start-a-failed-delivery.webp), [W4.2](screens/w4-02-action-and-review-ask-for-redelivery.webp), [W4.3](screens/w4-03-outcome-on-its-way-again.webp) | A failed attempt is shown with what can be done next, and recovery uses the same changes as an ordinary delivery. | The failure carries an explicit deadline for choosing. If nothing is chosen, return to the sender starts only when the deadline event arrives, never by time passing alone, and a later event completes it. There is no option to reject a shipment or to edit an address in place: an address change picks one of the recipient's saved, verified addresses. |
+| **W4** Recover from failure or expiry | [ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp)<br>[ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp)<br>[fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | After a failed attempt the recipient finds out what happened and asks for another delivery or a redirect. Only eligible options are offered. | [W4.1](screens/w4-01-start-a-failed-delivery.webp), [W4.2](screens/w4-02-action-and-review-ask-for-redelivery.webp), [W4.3](screens/w4-03-outcome-on-its-way-again.webp) | A failed attempt is shown with what can be done next, and recovery uses the same changes as an ordinary delivery. | The failure carries an explicit deadline for choosing. If nothing is chosen, return to the sender starts only when the deadline event arrives, never by time passing alone, and a later event completes it. There is no option to reject a shipment or to edit an address in place: an address change picks one of the recipient's saved, verified addresses. |
 
-### Not yet captured: the products in use
+### The products in use
 
-Review of 2026-11-30, must fix 1 asks for screens of the two products in use, beside the service pages captured so far:
+Captured by an automated browser session of this revision, not signed in, on 2026-12-03, with Chromium 158.0.8127.36, headless, driven by Playwright; window 1280 px wide. Two kinds, and each screen says which it is:
 
-- Tracking detail of a parcel in transit, with its progress and estimated delivery
-- The change-delivery form
-- Choosing a pickup location
+- **Live page.** A screen of the product that opens without an account, captured as the site served it. It is also the reference side of the [layout comparison](#layout-comparison).
+- **Published picture.** A picture of a signed-in screen that the carrier itself publishes, here in the App Store listing of its app. It is kept as the listing showed it that day in a window 1280 px wide, not as the publisher's file, whose address is given. It is compared by eye; a picture cannot be measured.
+
+| Screen | Kind | Product and address | Captured | Masking | Workflows | Implemented |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Choosing a pickup location**<br>[fedex-location-finder](layout/report/shots/ref-19c9b814679d65107bf8bec1180b54a9ea2066580bbb082eff6c8f87a892041c.jpg) | Live page | FedEx location finder, "Find FedEx locations", with its results for Hartford, CT<br><https://local.fedex.com/en/search?q=Hartford%2C+CT> | 2026-12-03, an automated browser session of this revision, not signed in | Nothing is masked: the page lists the carrier's own locations and names no person. The cookie notice was answered with "Reject optional cookies" before the picture was taken. In this session the requests for the site's shared header (to www.fedex.com) and for some map tiles (to maps.googleapis.com) failed. The picture has blank space where the header is, and some grey tiles. | W2 | [W2.1](screens/w2-01-start-find-a-pickup-point.webp) |
+| **The signed-in list of parcels**<br>[fedex-mobile-shipment-list](reference/fedex-mobile-listing-1-shipment-list.webp) | Published picture | FedEx Mobile, the carrier's app for the same account: the shipment list<br><https://apps.apple.com/us/app/fedex-mobile/id1010729050><br>The publisher's file: <https://is1-ssl.mzstatic.com/image/thumb/PurpleSource112/v4/57/4c/2f/574c2fae-117b-5490-e0c6-ac009a674eef/2f72a500-9f46-4772-ad20-e2f5d396ac02_6.5-inch_Screenshot_3.png/314x680bb.webp> | 2026-12-03, an automated browser session of this revision, not signed in | The four tracking numbers are covered with grey bars. The senders are companies; no person is named. | W1 | [W1.1](screens/w1-01-start-my-deliveries.webp), [W1.13](screens/w1-13-on-the-day-the-list-says-arriving-today.webp), [W1.15](screens/w1-15-outcome-delivered-listed-with-where-it-was-left.webp) |
+| **Tracking detail, and the changes a delivery allows**<br>[fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp) | Published picture | FedEx Mobile, the carrier's app for the same account: one shipment<br><https://apps.apple.com/us/app/fedex-mobile/id1010729050><br>The publisher's file: <https://is1-ssl.mzstatic.com/image/thumb/PurpleSource122/v4/52/b6/44/52b644d2-7cd9-a35b-3ff3-1a27a51734fa/0abe4c1e-ce13-4a5a-a8c6-952f2ceb00c7_6.5-inch_Screenshot_4.png/314x680bb.webp> | 2026-12-03, an automated browser session of this revision, not signed in | The visible part of the tracking number is covered with a grey bar. | W1, W2 | [W1.2](screens/w1-02-start-a-parcel-on-its-way-home.webp), [W2.2](screens/w2-02-action-choose-a-pickup-point-for-the-parcel.webp) |
+| **Tracking detail of a parcel in transit, with its progress and estimated delivery**<br>[ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp) | Published picture | UPS, the carrier's app: one package<br><https://apps.apple.com/us/app/ups-mobile/id336377331><br>The publisher's file: <https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/4b/1b/2f/4b1b2f19-a95e-876b-abb5-fdebda6d60c9/iOS-EN-3.png/314x680bb.webp> | 2026-12-03, an automated browser session of this revision, not signed in | The tracking number is covered in both places, and so is the first name on the account tab. | W1, W4 | [W1.2](screens/w1-02-start-a-parcel-on-its-way-home.webp), [W1.14](screens/w1-14-on-the-day-out-for-delivery.webp), [W4.1](screens/w4-01-start-a-failed-delivery.webp) |
+
+#### Choosing a pickup location
+
+**Reference shows.** A heading, then a map from edge to edge of the page with a numbered pin for each location. Over the map's left side, a panel with the search box, the number of locations found and a scrolling list of cards, each with its number, name, distance, address and a link for directions. Over its top, a bar of filters: drop off, shipping assistance, hold or pick up.
+
+**Alike.** The same structure, measured: the map fills the page, the list of numbered cards lies over its left side and scrolls there, a bar of filters lies over its top, and a card has its number, name, distance and address. A card and its pin mark each other.
+
+**Intentionally different.** The map is a drawing of a town that does not exist, with no search by place, zoom or directions: distances are straight-line from one of the person's own saved addresses, chosen where the reference has its search box. A card also says whether the point is a counter or a locker, whether it is step-free, whether it is open at this hour, and its hours, because those decide whether a parcel can be collected there. The filters are by kind, step-free access and open now. The header, colours and wording are this App's own.
+
+| Reference: FedEx location finder, "Find FedEx locations", with its results for Hartford, CT | This App: W2.1 Start: find a pickup point, `/locations?point=P03` |
+| --- | --- |
+| ![fedex-location-finder](layout/report/shots/ref-19c9b814679d65107bf8bec1180b54a9ea2066580bbb082eff6c8f87a892041c.jpg) | ![W2.1](screens/w2-01-start-find-a-pickup-point.webp) |
+
+#### The signed-in list of parcels
+
+**Reference shows.** The third picture of the app's App Store listing: a search box, the tabs All, To Me, From Me and Watch, and one row per shipment with the sender, the tracking number, the route, "Estimated Delivery" or "Actual Delivery" with its day and hour, and a mark for the stage.
+
+**Alike.** One row per parcel with who sent it, when it is expected or when it was delivered, and a mark for its stage. A search box above the list, and tabs that narrow it.
+
+**Intentionally different.** Rows are grouped by what is happening (needs your attention, arriving today, on the way) and the tabs are by state (active, needs action, waiting for carrier, delivered and closed): this App lists only parcels coming to the person. A row of a delivered parcel says where it was left. The reference is a phone screen; this is a wide page.
+
+| Reference: FedEx Mobile, the carrier's app for the same account: the shipment list | This App: W1.1 Start: my deliveries, `/` |
+| --- | --- |
+| ![fedex-mobile-shipment-list](reference/fedex-mobile-listing-1-shipment-list.webp) | ![W1.1](screens/w1-01-start-my-deliveries.webp) |
+
+#### Tracking detail, and the changes a delivery allows
+
+**Reference shows.** The fourth picture of the listing, drawn tilted: "Scheduled Delivery" with its day and hour, a progress line with the current stage marked, the route, and what can be done with this shipment: Notifications, Hold at Location, Sign for a Package, Request Vacation Hold, Provide Delivery Instructions, Send Status Updates, Add Nickname & Notes.
+
+**Alike.** The parcel's page leads with the delivery date and a progress line with the current stage marked, and lists what can be changed, each opening a page of its own. "Hold at Location" is "Send to a pickup point" here; "Request Vacation Hold" is "Hold the parcel".
+
+**Intentionally different.** Only changes to the delivery are listed, and one that the parcel's policy does not allow is shown with the reason. There is no signing in advance, no delivery instructions and no notification settings: the approved scope has none.
+
+| Reference: FedEx Mobile, the carrier's app for the same account: one shipment | This App: W1.2 Start: a parcel on its way home, `/track/S001` |
+| --- | --- |
+| ![fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp) | ![W1.2](screens/w1-02-start-a-parcel-on-its-way-home.webp) |
+
+#### Tracking detail of a parcel in transit, with its progress and estimated delivery
+
+**Reference shows.** The third picture of the app's App Store listing: the sender and the tracking number at the top, "Estimated Delivery" with a time window, a progress line with the stage "In Your Area" marked, a "Change Delivery Options" card, "Tracking Details", and "Last Scanned" with dated scans and their places.
+
+**Alike.** The same order: the estimated delivery first, then the progress line with its stage named, then the way to change the delivery, then the dated history with the place of each scan.
+
+**Intentionally different.** The estimate is a day, not a time window. The changes are listed on the parcel's page instead of behind one card. The history is a table grouped by day. A failed attempt adds what went wrong and the deadline for choosing what happens next, which this picture does not show.
+
+| Reference: UPS, the carrier's app: one package | This App: W1.2 Start: a parcel on its way home, `/track/S001` |
+| --- | --- |
+| ![ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp) | ![W1.2](screens/w1-02-start-a-parcel-on-its-way-home.webp) |
+
+### Not yet captured
+
+Review of 2026-11-30, must fix 1 asks for screens of the two products in use, beside the service pages. Not captured:
+
+- The change-delivery form: choosing another day, another address or a hold
 - A failed delivery attempt and its options
-- The signed-in list of parcels
+- The signed-in web pages of UPS My Choice and FedEx Delivery Manager for the list of parcels and the tracking detail: the pictures above are of the carriers' phone apps
 
-Each needs a signed-in account with a real parcel in transit. They are to be captured by hand by the author, with personal data masked, or replaced by the carriers' own published help or demo screens, labelled as such. None is included or imitated here.
+Each needs a signed-in account with a real parcel on its way, and no picture of them was found that the carriers publish where this revision could open it. They can be added by the author by hand, with personal data masked. None is included or imitated here.
 
-The implemented page for each of these screens is in the sequences below: tracking detail W1.2, W1.14 and W1.16; change form W1.3 and W1.4; pickup point choice W2.1 and W2.2; failed delivery W4.1; parcel list W1.1, W1.13, W1.15 and D1.1.
+The implemented page for each is in the sequences below: change form W1.3 and W1.4; failed delivery W4.1; parcel list W1.1, W1.13, W1.15 and D1.1; tracking detail W1.2, W1.14 and W1.16.
 
-### Reference screenshots
+### Service pages, captured by hand
 
 **UPS: Change or Reschedule Your UPS Delivery** · <https://www.ups.com/us/en/track/change-delivery> · cited in the approved proposal · captured 2026-11-29
 
@@ -111,39 +172,55 @@ The implemented page for each of these screens is in the sequences below: tracki
 
 | Page | Cited in | Why |
 | --- | --- | --- |
-| <https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html><br>FedEx, when and where to pick up a package | approved proposal | Not captured. Its subject, collecting a package at a pickup location and who may collect it, is shown on the FedEx Delivery Manager captures. |
+| <https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html><br>FedEx, when and where to pick up a package | approved proposal | Not captured. The author's captures of 2026-11-29 do not include it, and an automated session gets the site's "no permission" page instead (see below). The substitute is two captures of the FedEx Delivery Manager page that state the same subject, collecting a package at a pickup location and who may collect it: `fedex-delivery-manager-2-redirect-and-collection` and `fedex-delivery-manager-6-included-options`. Where a package can be picked up is the screen the location finder shows, which is captured live below. |
 
-### Why the captures were made by hand
+### What an automated session can open
 
-On 2026-11-29 an automated session (Chromium 158.0.8127.36 (Playwright, headless)) could not open any of the cited pages. `scripts/probe-references.cjs` records what each returned:
+On 2026-12-03 an automated session (Chromium 158.0.8127.36 (Playwright, headless)) asked for each page. `scripts/probe-references.cjs` records what came back. None of the pages the proposal cites opened, which is why the author captured them by hand:
+
+| Cited page | What an automated session got |
+| --- | --- |
+| <https://www.ups.com/us/en/track/change-delivery><br>UPS, changing a delivery | The browser reported: page.goto: Download is starting |
+| <https://www.fedex.com/en-us/delivery-manager.html><br>FedEx Delivery Manager | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.48a4c017.17962859" |
+| <https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html><br>FedEx, when and where to pick up a package | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.4fa4c017.17962859" |
+
+The same session asked for the pages where the products can be seen in use, and for the carriers' listings of their apps. The tracking pages and the UPS location finder did not open; the three that did are what the screens under "The products in use" were captured from:
 
 | Page | What an automated session got |
 | --- | --- |
-| <https://www.ups.com/us/en/track/change-delivery> | The browser reported: page.goto: Download is starting |
-| <https://www.fedex.com/en-us/delivery-manager.html> | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.865d1ab8.17959298" |
-| <https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html> | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.4a18d017.17959298" |
+| <https://www.fedex.com/fedextrack/><br>FedEx tracking | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.48a4c017.17962859" |
+| <https://www.ups.com/track?loc=en_US><br>UPS tracking | The browser reported: page.goto: Download is starting |
+| <https://www.ups.com/dropoff><br>UPS location finder | The browser reported: page.goto: Download is starting |
+| <https://local.fedex.com/en/search?q=Hartford%2C+CT><br>FedEx location finder | HTTP 200, page text begins: "Skip to content Return to Nav Find FedEx locations Sorry, we have no imagery here. Sorry, we have no imagery here. Sorry, we have no imagery here. Sor" |
+| <https://apps.apple.com/us/app/fedex-mobile/id1010729050><br>FedEx Mobile, the listing in the App Store | HTTP 200, page text begins: "for iPhone Search Today Games Apps Arcade Categories Categories Photo & Video Health & Fitness Productivity Entertainment Action Adventure Puzzle Indi" |
+| <https://apps.apple.com/us/app/ups-mobile/id336377331><br>UPS app, the listing in the App Store | HTTP 200, page text begins: "for iPhone Search Today Games Apps Arcade Categories Categories Photo & Video Health & Fitness Productivity Entertainment Action Adventure Puzzle Indi" |
 
-The screenshots under `reference/` belong to their owners, and the names and logos in them are their trade marks. They are review evidence only, are not part of the runtime package and are not covered by this package's licence.
+The pictures under `reference/` and the reference picture in `layout/report/shots/` belong to their owners, and the names and logos in them are their trade marks. They are review evidence only, are not part of the runtime package and are not covered by this package's licence.
 
 ## Layout comparison
 
 The repository's `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare`) measures in a real browser the structure a page was laid out with, on this App's page and on the reference page it corresponds to, and scores each pair from 0 to 1. The files, the commands and what the numbers say are in [layout/README.md](layout/README.md). It supports the comparison above; it says nothing about whether controls work.
 
-**Result: incomplete.** 3 of 3 of this App's pages are measured ([layout/candidate.json](layout/candidate.json)), at 1280 by 800, the viewport of the screenshots below. No reference page is measured yet, so no pair has a score. The skill measures a live page or a copy of one saved from a browser; like the screens listed under "Not yet captured" above, these are still to be captured by the author.
+**Result: pass.** 1 of 1 pairs scored, average 0.84 (pass mark 0.50). The report page is `layout/report/index.html`; GitHub shows an HTML file as source, so open it from a checkout.
 
 | Pair | Workflows | This App's page | Reference page | Score |
 | --- | --- | --- | --- | --- |
-| `tracking` | W1, W4 | `/track/S1230`: A parcel on its way to a home address, with its estimated delivery date, progress and four days of tracking history | A carrier's public tracking page for a parcel that is on its way. Not captured yet | Not scored |
-| `tracking-delivered` | W1 | `/track/S1215`: A delivered parcel, with where it was left and seven entries of tracking history | A carrier's public tracking page for a delivered parcel. Not captured yet | Not scored |
-| `locations` | W2 | `/locations`: Pickup points: six cards with address, distance and opening hours beside the map with a numbered pin for each | A carrier's public location finder showing its results for one place. Not captured yet | Not scored |
+| `locations` | W2 | `/locations`: Pickup points: six cards with address, distance and opening hours in a list over the left of the map, which fills the page and has a numbered pin for each | FedEx location finder, "Find FedEx locations", with its results for Hartford, CT: <https://local.fedex.com/en/search?q=Hartford%2C+CT>, measured live on 2026-12-03 | **0.84** |
+
+The two pages as they were measured, the reference on the left:
+
+| Reference, `locations` | This App, `locations` |
+| --- | --- |
+| ![reference locations](layout/report/shots/ref-19c9b814679d65107bf8bec1180b54a9ea2066580bbb082eff6c8f87a892041c.jpg) | ![app locations](layout/report/shots/app-d114c50b4a3a5cfe9bd56800171e9996d3411546c4a796a2ff0f6fe7b4d77796.jpg) |
 
 ### Pages with no layout pair
 
-A page is left out of both measurement lists when its counterpart cannot be opened without an account and a real parcel. Such a page is compared in words and by screenshot above, not by this measurement.
+A page is left out of both measurement lists when its counterpart cannot be opened without an account or a real parcel. Such a page is compared in words and by picture above, not by this measurement.
 
 | This App's page | Workflows | Counterpart in the reference products | Layout |
 | --- | --- | --- | --- |
-| My deliveries, `/` | W1, W2, W3, W4 | The list of incoming parcels in UPS My Choice or FedEx Delivery Manager | N/A: Behind a sign-in, and it lists the account holder's own parcels and address: a private record. |
+| A parcel's tracking page, `/track/:id` | W1, W4 | The tracking page of one shipment at FedEx or UPS | N/A: It shows one real shipment, found by its tracking number: a private record. Both carriers' tracking pages also refuse an automated browser. The carriers' published pictures of this screen are compared by eye above; a picture cannot be measured. |
+| My deliveries, `/` | W1, W2, W3, W4 | The list of incoming parcels in UPS My Choice or FedEx Delivery Manager | N/A: Behind a sign-in, and it lists the account holder's own parcels and address: a private record. The carrier's published picture of this screen is compared by eye above. |
 | The change pages, `/track/:id/change/date`, `/address`, `/hold` and `/home-delivery` | W1, W4 | Change delivery in UPS My Choice, Manage delivery in FedEx Delivery Manager | N/A: Behind a sign-in, and offered only for a real parcel that is on its way to the signed-in recipient. |
 | Choosing a pickup point for a parcel, `/track/:id/change/pickup-point` | W2 | Redirecting a parcel to a pickup location in the same two products | N/A: Behind a sign-in, for a real parcel. The public page with the same cards beside a map, the location finder, is measured as `locations`. |
 | Authorizing a collector, `/track/:id/authorize`, and Collectors, `/collectors` | W3 | Letting someone else pick up a package, in FedEx Delivery Manager | N/A: Behind a sign-in, for a real parcel that is held at a pickup location. |
@@ -513,13 +590,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Go to "Pickup points" and choose pin 2 on the map.
 
-**Expected.** The points are cards, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on a map of the town, and a pin and its card mark each other.
+**Expected.** The points are a list of cards over the left of a map of the town, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.
 
 **Observed on the page.**
 
 - 3 cards, nearest first: P01 180 m, P03 870 m, P02 1.5 km
 - The map shows the same 3 points as numbered pins, and a house where Home (418 Larchmere Row) is
-- Pin 2 and the card "2. Quay Street depot counter" are both marked; the address is "/locations?point=P03"
+- Pin 2 and card 2, "Quay Street depot counter", are both marked; the address is "/locations?point=P03"
 - The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Toronto time)"
 
 **State read independently.**
