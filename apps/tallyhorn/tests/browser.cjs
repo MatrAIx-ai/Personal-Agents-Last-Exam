@@ -1168,7 +1168,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     // Under load the Host answers HTTP 400 "MCP request timed out" when its call to Tallyhorn takes too long. In a tab of
     // its own (so that the 400s it provokes are expected only there), the Host's answers to one read are replaced by that
     // timeout: once, then on every attempt, then not at all.
-    sequence('p4-slow', 'A slow Host: a timed-out read is sent again; when every attempt times out (on a navigation, a reload or a direct visit), an in-page error with Try again; failed background checks shown', null);
+    sequence('p4-slow', 'A slow Host: a timed-out read is sent again; when every attempt times out (on a navigation, a reload or a direct visit), an in-page error with Try again, under the section tabs even on a fresh load; failed background checks shown', null);
     const slow = await pageD.context().newPage();
     slow.setDefaultTimeout(30000); slow.expected = []; pages.push(slow); listen(slow, d);
     let timeouts = {name: null, left: 0, served: 0}, plantedTotal = 0;
@@ -1244,11 +1244,51 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         return await text(slow, '#page h2');
       }, {shot: false});
     }
+    // A fresh load with every read failing, the tool list included, needs no data to draw its navigation: the top bar and
+    // the section tabs show, with the requested section marked (none for an unknown address), at both sizes, and the
+    // failure is a sentence, never the Host's "MCP request timed out". Try again then loads the page.
+    await slow.route('**/api/tools', route => {
+      if (timeouts.name === '*' && timeouts.left > 0) {
+        timeouts.left--; timeouts.served++; plantedTotal++; planted.add(route.request());
+        return route.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/list'})});
+      }
+      return route.continue();
+    });
+    const FRESH = [['#/nonsense', null], ['#/team', 'My Team'], ['#/game/g-20261120-grs-cbl', 'Scores'], ['#/standings', 'Standings']];
+    for (const vp of [{width: 1360, height: 900}, {width: 390, height: 844}]) {
+      await step(slow, 'At ' + vp.width + '×' + vp.height + ', open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.',
+        'Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above "This page could not be loaded" in a sentence with Try again.', async () => {
+        await slow.setViewportSize(vp);
+        const seen = [];
+        for (const [hash, tab] of FRESH) {
+          timeouts = {name: '*', left: 999, served: 0};
+          await slow.goto('about:blank'); await slow.goto(d.url + '/' + hash);
+          await slow.waitForSelector('[data-load-failed]', {timeout: 30000});
+          const nav = await slow.evaluate(() => { const n = document.querySelector('nav.th-nav'), on = n && n.querySelector('[aria-current=page]'), r = n ? n.getBoundingClientRect() : null;
+            return {tabs: n ? n.querySelectorAll('a').length : 0, on: on ? on.textContent : null, inView: !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight, brand: !!document.querySelector('.th-top .th-brand')}; });
+          seen.push({hash, tab, ...nav, shown: await text(slow, '[data-load-failed]')});
+        }
+        check('P4 at ' + vp.width + '×' + vp.height + ', a fresh load with every read timing out (the tool list included) still shows the top bar and all 13 section tabs, with the requested section marked and none for an unknown address',
+          seen.every(x => x.brand && x.inView && x.tabs === 13 && x.on === x.tab));
+        check('P4 at ' + vp.width + '×' + vp.height + ', that load says "This page could not be loaded" in a plain sentence, never the Host\'s "MCP request timed out", with Try again',
+          seen.every(x => x.shown.includes('This page could not be loaded') && x.shown.includes('Tallyhorn took too long to answer.') && !/MCP|tools\//.test(x.shown)));
+        return seen.map(x => x.hash + ': ' + x.tabs + ' tabs, ' + (x.on ? x.on + ' marked' : 'none marked')).join('; ');
+      });
+    }
+    await step(slow, 'Tallyhorn answers again; click Try again on Standings.', 'Standings shows, with Standings marked.', async () => {
+      timeouts = {name: null, left: 0, served: 0};
+      await act(slow, () => slow.click('[data-action=retry]'));
+      check('P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked',
+        (await count(slow, '[data-load-failed]')) === 0 && (await slow.getAttribute('#app', 'data-rendered')) === '#/standings' && (await count(slow, '[data-standings]')) > 0
+        && (await slow.textContent('nav.th-nav [aria-current=page]')) === 'Standings');
+      return await text(slow, '#page h2');
+    });
+    await slow.setViewportSize({width: 1360, height: 900});
     // Every 400 in this tab is one the test planted, and each is counted as provoked.
     await Promise.all(pendingChecks);
     check('P4-SLOW: every 400 in its tab is a timeout the test planted (' + plantedTotal + '), and only those are counted as provoked there',
       slow.plantedSeen === plantedTotal && report.console.filter(e => e.page === slow && e.type === 'http').every(e => e.expected_as === 'a timeout planted by the test'));
-    await slow.unroute('**/api/call'); await slow.close();
+    await slow.unroute('**/api/call'); await slow.unroute('**/api/tools'); await slow.close();
 
     const scanned = report.visible_scan, hits = kinds => scanned.hits.filter(x => kinds.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time',

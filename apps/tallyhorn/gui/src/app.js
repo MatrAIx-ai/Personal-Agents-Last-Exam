@@ -333,21 +333,25 @@ const MESSAGES = {
 // with the same request ID, as for a lost response. Either way the last failure says so in a sentence.
 let line = Promise.resolve();
 const pause = ms => new Promise(done => setTimeout(done, ms));
-async function sendNow(name, args) {
+// The same answers apply to every Host read, the run's tool list (/api/tools) included: the Host's own wording never
+// reaches the page.
+async function retrying(go, read) {
   for (let attempt = 0; ; attempt++) {
-    let r;
-    try { r = await request('/api/call', 'POST', {name, arguments: args}); }
+    try { return await go(); }
     catch (error) {
       if (error.code === 'http_400' && /App is locked/.test(error.message) && attempt < 3) { await pause(300 * (attempt + 1)); continue; }
       if (error.code === 'http_400' && /MCP request timed out/.test(error.message)) {
-        if ((READS.has(name) || name === T.account) && attempt < 2) { await pause(500 * (attempt + 1)); continue; }
+        if (read && attempt < 2) { await pause(500 * (attempt + 1)); continue; }
         throw Object.assign(Error(MESSAGES.timed_out), {code: 'timed_out'});
       }
       throw error;
     }
-    if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || label(r.status)), {code: r.status, detail: r.message});
-    return r;
   }
+}
+async function sendNow(name, args) {
+  const r = await retrying(() => request('/api/call', 'POST', {name, arguments: args}), READS.has(name) || name === T.account);
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || label(r.status)), {code: r.status, detail: r.message});
+  return r;
 }
 function send(name, args) {
   const run = () => sendNow(name, args), next = line.then(run, run);
@@ -435,14 +439,21 @@ const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['st
 const FANTASY_SECTIONS = [['team', 'My Team'], ['matchup', 'Matchup'], ['players', 'Players'], ['claims', 'Claims'], ['trades', 'Trades'], ['league', 'Fantasy league']];
 const ACCOUNT_SECTIONS = [['alerts', 'Alerts'], ['notices', 'Notices'], ['settings', 'Settings']];
 const SECTION_OF = {game: 'scores', club: 'standings', player: 'players'};
-function renderHeader(r) {
+// The section tabs need no data: they come from the lists above and the address, with the requested section marked
+// (none for an address Tallyhorn has no page for). So a page whose reads all fail still shows them. The fantasy group
+// shows until the account is known to have no fantasy team.
+function renderNav(r) {
   const current = SECTION_OF[r.view] || r.view, links = list => list.map(([v, t]) => link([v], {'aria-current': v === current ? 'page' : false}, t));
   nav.replaceChildren(...links(LEAGUE_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'}),
-    ...(account.fantasy_team ? [...links(FANTASY_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'})] : []), ...links(ACCOUNT_SECTIONS));
-  who.replaceChildren(portrait(account.owner, 30), el('div', {}, el('strong', {}, account.owner.name),
-    el('small', {}, account.region.name + (account.fantasy_team ? ' · ' + account.fantasy_team.name : ''))));
+    ...(!account || account.fantasy_team ? [...links(FANTASY_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'})] : []), ...links(ACCOUNT_SECTIONS));
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+// Once the account is read: its tabs (without the fantasy group if it has no team) and its name.
+function renderHeader(r) {
+  renderNav(r);
+  who.replaceChildren(portrait(account.owner, 30), el('div', {}, el('strong', {}, account.owner.name),
+    el('small', {}, account.region.name + (account.fantasy_team ? ' · ' + account.fantasy_team.name : ''))));
 }
 function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; delete status.dataset.resent; }
 function fail(error, box) {
@@ -1194,11 +1205,12 @@ function showLoading(r) {
 }
 async function refresh({keepStatus = false} = {}) {
   const mine = ++ticket, r = route();
+  if (!account) renderNav(r);   // before any read, so a failed first load still has its tabs
   loading(true);
   showLoading(r);
   try {
     // The run's policy decides which tools the page may use; it does not change while the page is open.
-    if (!tools.size) tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    if (!tools.size) tools = new Set((await retrying(() => request('/api/tools'), true)).tools.map(t => t.name));
     const acc = await send(T.account, {});
     if (mine !== ticket) return;
     account = acc.account; pageVersion = acc.version;
@@ -1280,6 +1292,7 @@ window.addEventListener('focus', checkForChanges);
 
 // ---------- start ----------
 (async () => {
+  renderNav(route());
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
     if (token) {

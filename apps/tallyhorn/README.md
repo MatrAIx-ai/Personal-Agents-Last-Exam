@@ -493,6 +493,7 @@ It covers:
   - every visible button, link and field responds, and up to three of each kind of link found on the pages open real pages;
   - Players and Notices show 50 to a page with "Showing N–M of T" and page links, and no hard-coded limit in `gui/src/` cuts a list without saying so;
   - opening another page marks its section and shows a loading panel at once, and a page overtaken by a newer navigation is never painted;
+  - a slow Host: a read that times out is sent again; when every attempt fails, the page says so in a sentence with Try again, and a fresh load whose every read fails, the tool list included, still shows the section tabs with the requested section marked, at 1360×900 and 390×844;
   - no console error, page error, failed request or HTTP error on any route (requests the browser cancels when the page moves on, such as a picture still loading or the idle re-read during a reload, are counted apart);
 - one ordered core interaction per workflow (W1–W5): the action, its visible result, a reload that shows it persisted, and the MCP read that matches.
 

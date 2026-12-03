@@ -95,7 +95,7 @@ LAYOUT_SCRIPTS=$S python3 capture/measure.py picture NAME <picture>.jpg --mhtml 
   - `capture/finish.py` stores each picture once, by pointing each facts file's `shot` at the report's copy (`report/shots/`, `report-phone/shots/`) and removing the capture folders. Only `shot` changes.
 - **When:**
   - The public references were captured live on 2026-12-02, the final capture with the blur at 12:46 UTC.
-  - The ESPN Fantasy pages were saved by hand in the contributor's Chrome on 2026-12-03 between 06:01 and 06:03 UTC, as MHTML (Chrome's "Save as, Webpage, Single File"), and measured from those files at 06:28 UTC. The saved pages stay outside the repository.
+  - The ESPN Fantasy pages were saved by hand in the contributor's Brave browser (Chromium) on 2026-12-03 between 06:01 and 06:03 UTC, as MHTML ("Save as, Webpage, Single File"), and measured from those files at 06:28 UTC. The saved pages stay outside the repository.
   - Tallyhorn's side of the public pairs was measured on 2026-12-02 at 14:19 UTC, at `d11000b`. Its side of the ESPN Fantasy pairs was measured on 2026-12-03 at about 06:55 UTC, at `ab1fe81`, with only this folder differing.
   - The before package was measured on 2026-12-02, and for the ESPN Fantasy pairs on 2026-12-03.
   - NBA League Pass's page was saved by hand only to read it; it is not published and not measured.
@@ -133,7 +133,7 @@ The facts that cleaning changed (raw → clean, desktop):
 | watch | 40% → 0% | — |
 | injuries | 42% → 0% | content width 1125 → 982; cards: a 300 × 250 ad → a 276 × 122 news card |
 
-On the six ESPN Fantasy pages, cleaning removed 3 or 4 ad slots and changed no fact.
+On the six ESPN Fantasy pages, cleaning removed 3 or 4 ad slots and changed no fact. Brave's ad blocking (Shields) may already have removed other ad slots from those pages when they were saved; the facts are of the pages as saved, after the same cleaning.
 
 `reference.phone.cleaning.json` holds the same record for the phone pages. ESPN's own pictures (news and video thumbnails, team logos, player headshots) stay in the page for the measurement.
 
@@ -208,8 +208,8 @@ No help or support article is used as a pair.
 Five Tallyhorn screens are shown beside six screens of the ESPN mobile app; Alerts has two. Settings is also shown beside espn.com's favourites editor, and the claim step on Players beside ESPN Fantasy's claim screen. Each is a reference picture in the GUI evidence index, not a layout pair.
 - **The app's screens:** the contributor took them on an iPhone in the ESPN app, signed in, on 2026-12-03 (UTC): five as iPhone screenshots, and the followed team's alert settings as a macOS screenshot of the iPhone through iPhone Mirroring, which holds the phone screen only. The skill measures web pages only.
 - **Where the app is the only original:** Alerts, Spoiler mode and the game page's Where to watch. The day's Where to Watch is also measured as a layout pair (`watch`).
-- **The favourites editor:** a dialog over espn.com's signed-in homepage, saved by hand with the editor open on 2026-12-03 (UTC); why it is not a pair is in the table above.
-- **The claim screen:** ESPN Fantasy's "Adjust Roster" screen for claiming one player on waivers (`https://fantasy.espn.com/basketball/rosterfix`), saved by hand on 2026-12-03 at 07:06 UTC with nothing submitted. Tallyhorn's claim form is on Players, which is paired with ESPN's player list, and Claims is paired with Recent Activity; each route has one pair. So the claim screen is shown beside the claim step.
+- **The favourites editor:** a dialog over espn.com's signed-in homepage, saved by hand in the contributor's Brave browser (Chromium) with the editor open on 2026-12-03 (UTC); why it is not a pair is in the table above.
+- **The claim screen:** ESPN Fantasy's "Adjust Roster" screen for claiming one player on waivers (`https://fantasy.espn.com/basketball/rosterfix`), saved by hand in the contributor's Brave browser (Chromium) on 2026-12-03 at 07:06 UTC with nothing submitted. Tallyhorn's claim form is on Players, which is paired with ESPN's player list, and Claims is paired with Recent Activity; each route has one pair. So the claim screen is shown beside the claim step.
 - **In place of the NBA app:** the proposal named the NBA app's broadcaster listing, and a hide-scores setting in the NBA app if one was offered. ESPN is the reference product, and its app has both: the Watch Options sheet and Spoiler Settings stand in for them.
 
 | Tallyhorn screen | ESPN screen | Picture in the evidence index |
@@ -235,7 +235,7 @@ The areas cover the top strip (the screen behind a sheet, which can show account
 ## Privacy
 
 - The public references were captured signed out, with no account, avatar, history or location on them.
-- The signed-in references were saved by hand in the contributor's Chrome, from an ESPN account in an ESPN public league. The saved pages stay outside the repository. The league's and team's numbers appear nowhere here: `PAGES` in `capture/measure.py` gives each page's address without them, and the facts name each saved page by its file name only. The pictures show no fantasy team, manager, league or account name, no avatar and none of the account's follows (see [Blur](#blur-the-published-reference-pictures)).
+- The signed-in references were saved by hand in the contributor's Brave browser (Chromium), from an ESPN account in an ESPN public league. The saved pages stay outside the repository. The league's and team's numbers appear nowhere here: `PAGES` in `capture/measure.py` gives each page's address without them, and the facts name each saved page by its file name only. The pictures show no fantasy team, manager, league or account name, no avatar and none of the account's follows (see [Blur](#blur-the-published-reference-pictures)).
 - Third-party pictures and people's names are blurred as described above.
 - The ESPN app's screenshots are published only blurred, at phone width; the originals are not committed.
 - The facts, reports and README hold no local path, account name or access link:

@@ -25,8 +25,9 @@ removal and what it changed in the facts in OUT.cleaning.json:
   - the OneTrust consent layer.
 ESPN's own pictures (news and video thumbnails in its right rail, team logos, player headshots) stay for the
 measurement. A page that shows a bot check, a queue or "Access Denied" is kept with measurement_error, as the skill
-does; nothing works around it. With --mhtml DIR, a pair whose page was saved by hand as DIR/<name>.mhtml (Chrome's
-"Save as, Webpage, Single File") is measured from that file instead, named by its file name only.
+does; nothing works around it. With --mhtml DIR, a pair whose page was saved by hand as DIR/<name>.mhtml ("Save as,
+Webpage, Single File"; the contributor's pages were saved in the Brave browser, Chromium) is measured from that file
+instead, named by its file name only.
 
 After measuring and before the picture, the script blurs, in the picture only, every third-party photo and piece of
 artwork and every person's name that is not a listing: each <img>, <picture>, <video>, <canvas> and <iframe> (the
@@ -87,10 +88,10 @@ PAGES = [
     # W2's blackout guide is N/A, so it is in neither list: signed out, nba.com/watch/league-pass-stream redirects to the
     # League Pass purchase page, whose only blackout content is a block about the viewer's own location, and nba.com
     # refuses a scripted browser. ESPN's Where to Watch (watch) covers the channels of a day (README, N/A pairs).
-    # ESPN Fantasy (W4, W5): signed-in pages, saved by hand in the contributor's Chrome after the draft of an ESPN public
-    # league (MHTML outside the repository). The address is the page's pattern; the league and team numbers of the saved
-    # page are not recorded here. espn.com's favourites editor (W3, Settings) and ESPN Fantasy's claim screen (W5) are
-    # reference pictures, not pairs (PICTURES; "picture" above).
+    # ESPN Fantasy (W4, W5): signed-in pages, saved by hand in the contributor's Brave browser (Chromium) after the
+    # draft of an ESPN public league (MHTML outside the repository). The address is the page's pattern; the league and
+    # team numbers of the saved page are not recorded here. espn.com's favourites editor (W3, Settings) and ESPN
+    # Fantasy's claim screen (W5) are reference pictures, not pairs (PICTURES; "picture" above).
     ("fantasy-team", "https://fantasy.espn.com/basketball/team", "#/team"),
     ("fantasy-players", "https://fantasy.espn.com/basketball/players/add", "#/players"),
     ("fantasy-claims", "https://fantasy.espn.com/basketball/recentactivity", "#/claims"),
