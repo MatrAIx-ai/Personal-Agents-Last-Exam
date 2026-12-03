@@ -115,6 +115,7 @@ export function commitRows(commits,ctx,repo=ctx.repo) {
     box('metadata',person(ctx,c.author_account_id),date(c.committed_at))),link(pathOf(repo)+'/commit/'+enc(c.sha),c.sha.slice(0,8),'sha'))));
 }
 export async function historyPage(ctx,ref) {
+  ctx.pageTitle = 'Commits on '+ref;
   const commits = await pages('commits.list',{repo:ctx.repo,ref});
   return box('wide',box('section-heading',title('Commits'),branchPicker(ctx,ref,'commits')),commitRows(commits,ctx));
 }
@@ -136,6 +137,7 @@ export async function commitPage(ctx,sha) {
     return file;
   }));
   const [subject,...body] = c.message.split('\n');
+  ctx.pageTitle = subject+' ('+sha.slice(0,8)+')';
   return box('wide commit-detail',box('section-heading',title('Commit '+sha.slice(0,8)),link(fileUrl(repo,'tree',sha),'Browse files','button','folder')),
     box('metadata',person(ctx,c.author_account_id),'committed ',date(c.committed_at)),
     box('panel commit-box',box('commit-message',h('h2',{},subject),body.some(Boolean) && markdown(body.join('\n'))),

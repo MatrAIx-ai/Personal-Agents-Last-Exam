@@ -104,13 +104,17 @@ export async function topic(ctx,issue,number,section='conversation') {
   const result = await call(issue?'issues.get':'pulls.get',args);
   ctx.version = result.version;
   const row = result.issue || result.pull;
+  const author = ctx.people.find(a=>a.account_id===row.author_account_id);
+  const byline = !issue && author ? ' by '+author.handle : '';
+  const tabTitle = {commits:'Commits · ',files:'Files changed · '}[section] || '';
+  ctx.pageTitle = tabTitle+row.title+byline+' · '+(issue?'Issue':'Pull Request')+' #'+number;
   const active = ['open','draft'].includes(row.state);
   const own = row.author_account_id===ctx.viewer?.account_id;
   const rev = {...args,expected_revision:row.revision};
   const url = pathOf(ctx.repo)+(issue?'/issues/':'/pull/')+number;
   const heading = box('topic-heading',title([row.title,' ',muted('#'+number)]),box('metadata',badge(row.state),person(ctx,row.author_account_id),'opened ',date(row.created_at),
     !issue && box('branchpair',h('code',{},row.base_branch),' ← ',h('code',{},row.head_repo.split('/')[0]+':'+row.head_branch))));
-  const nav = !issue && tabs([['conversation',url,'Conversation','chat',result.comments.filter(c=>!c.deleted).length],['commits',url+'/commits','Commits','commit'],['files',url+'/files','Files changed','file',row.paths.length]],section);
+  const nav = !issue && tabs([['conversation',url,'Conversation','chat',result.comments.filter(c=>!c.deleted).length+result.reviews.length],['commits',url+'/commits','Commits','commit'],['files',url+'/files','Files changed','file',row.paths.length]],section);
   if (section==='files') {
     const diff = await call('pulls.diff',args);
     return box('wide pull-files',heading,nav,diffView(pullFiles(diff),diff.changed_lines));
@@ -167,6 +171,7 @@ export async function topic(ctx,issue,number,section='conversation') {
 }
 
 export async function compare(ctx,spec) {
+  ctx.pageTitle = 'Comparing '+spec;
   const split = spec.indexOf('...');
   if (split<1) throw ctx.missing();
   const base = spec.slice(0,split);

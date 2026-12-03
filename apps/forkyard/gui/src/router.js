@@ -59,6 +59,7 @@ export async function route(ctx) {
   else if (['issues','pull'].includes(area) && /^[1-9]\d*$/.test(tail[0]) && (tail.length===1 || (area==='pull'&&tail.length===2&&['commits','files'].includes(tail[1])))) body=await topic(ctx,area==='issues',Number(tail[0]),tail[1]);
   else if (['blob','tree'].includes(area) && tail.length) {
     const spec=refPath(ctx,tail);
+    ctx.pageTitle = (spec.path ? name+'/'+spec.path : name)+' at '+spec.ref;
     body=area==='tree'?await tree(ctx,spec.ref,spec.path):await blob(ctx,spec.ref,spec.path);
   }
   else if (area==='commits' && tail.length) body=await historyPage(ctx,tail.join('/'));
@@ -69,5 +70,7 @@ export async function route(ctx) {
   else if (area==='releases' && ((tail[0]==='new'&&tail.length===1)||(tail[0]==='edit'&&tail.length===2)||(tail[0]==='tag'&&tail.length>=2))) body=await releasePage(ctx,tail[0],tail.slice(1).join('/'));
   else if (area==='compare' && tail.length) body=await compare(ctx,tail.join('/'));
   else throw ctx.missing();
+  const sectionTitle = ctx.pageTitle || body.querySelector('h1')?.textContent;
+  ctx.pageTitle = area && sectionTitle ? sectionTitle+' · '+ctx.repo : ctx.repo;
   return box('repo-page',repoHeader,body);
 }

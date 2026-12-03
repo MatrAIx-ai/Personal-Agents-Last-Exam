@@ -67,6 +67,7 @@ export async function dashboard(ctx) {
 }
 export async function search(ctx) {
   const q = new URLSearchParams(location.search).get('q') || '';
+  ctx.pageTitle = q ? 'Search results for '+q : 'Search';
   const [repos,people] = await Promise.all([call('repos.search',{query:q}),call('people.search',{query:q})]);
   return box('narrow',title('Search Forkyard'),searchForm(ctx.go,q),!repos.repositories.length && !people.accounts.length ?
     empty('search','No search results','Try another name, handle or repository keyword.',link('/search','Clear search','button')) :
@@ -106,6 +107,7 @@ export async function profile(ctx,result,tab) {
   ctx.version = result.version;
   ctx.viewer = result.viewer;
   const a = result.account;
+  ctx.pageTitle = a.display_name+' ('+a.handle+')'+(tab==='repositories'?' / Repositories':'');
   const own = a.account_id===ctx.viewer?.account_id;
   const url = '/'+enc(a.handle);
   const repos = ctx.repos.filter(r=>r.roles.some(x=>x.role==='owner' && x.account_id===a.account_id));

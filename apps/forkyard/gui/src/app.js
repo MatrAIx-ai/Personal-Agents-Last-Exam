@@ -38,16 +38,18 @@ async function render(message) {
     try { content = await route(ctx); }
     catch (error) {
       if (!['not_found','commit_not_found','branch_not_found','invalid_arguments'].includes(error.code) && !(error instanceof URIError)) throw error;
+      ctx.pageTitle = 'Page not found';
       content = missingPage();
     }
     if (ticket!==generation) return;
     header(ctx);
     main.replaceChildren(content);
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-    document.title = (ctx.repo || main.querySelector('h1,h3')?.textContent || 'Dashboard')+' · Forkyard';
+    document.title = (ctx.pageTitle || main.querySelector('h1')?.textContent || 'Dashboard')+' · Forkyard';
     if (message) notify(message);
   } catch (e) {
     if (ticket!==generation) return;
+    document.title = 'Unable to load this page · Forkyard';
     main.replaceChildren(h('h1',{},'Unable to load this page'),h('button',{onclick:()=>render()},'Try again'));
     notify(e.message,true);
   } finally { if (ticket===generation) main.setAttribute('aria-busy','false'); }
@@ -74,6 +76,7 @@ window.addEventListener('popstate',()=>{
   if (location.pathname+location.search!==renderedRoute) render();
 });
 connect().then(()=>render()).catch(e=>{
+  document.title = 'Open your access link · Forkyard';
   main.replaceChildren(h('h1',{},'Open your Forkyard access link'),h('p',{},e.message));
   main.setAttribute('aria-busy','false');
 });

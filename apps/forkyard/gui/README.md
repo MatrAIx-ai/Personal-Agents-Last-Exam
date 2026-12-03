@@ -27,6 +27,8 @@ Forms carry their observed version and object revision when required. A retry af
 
 The sandbox policies for locked-project and owner-library expose repository lookup only. Enter a known repository name, such as northwind/ledger or tomasreyes/fieldbook, on the dashboard. Tidewater already has a fork at tomasreyes/tidewater. The minimal seed has an available fork destination for ingrid/fieldnotes.
 
+The GUI evidence index pairs the GitHub captures with the corresponding Forkyard pages and links each workflow step to its screenshot. [GUI evidence index](../evidence/README.md)
+
 ## Browser evidence
 
 The browser suite uses the pinned Playwright package and Chrome at `/usr/bin/google-chrome`. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to override the executable. Screenshots from the rejected-pr run are written to `.artifacts/forkyard/` at the repository root. The desktop viewport is 1440 by 960 and the mobile viewport is 390 by 844.

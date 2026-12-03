@@ -81,6 +81,7 @@ export async function releasePage(ctx,kind,value) {
     if (r.repo!==ctx.repo || (kind==='edit'&&r.status!=='draft')) throw ctx.missing();
   }
   const reason = pushReason(ctx);
+  if (r) ctx.pageTitle = (kind==='edit'?'Edit draft':'Release')+' '+r.tag+' · '+r.title;
   const args = r && {release_id:r.release_id,expected_revision:r.revision};
   if (kind==='tag') {
     const draft = r.status==='draft';
