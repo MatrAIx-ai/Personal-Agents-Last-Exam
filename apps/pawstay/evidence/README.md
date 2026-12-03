@@ -17,6 +17,8 @@ The browser report identifies App/Host/browser versions, viewport, synthetic run
 
 ## Reproduction
 
+The [December 3 follow-up](dec03-review.md) adds both author-side Agent smoke trials, their receipts and readbacks, fresh-source test results, an upstream submission-verifier report and two dated November market-price observations. The original-product and non-author checks remain open.
+
 From the public repository root:
 
 ```sh
@@ -48,4 +50,4 @@ PawStay uses independent branding, a text/initials provider catalog and shared H
 4. **Events:** all seven families/eight operations have strict schemas and payload/effect tables, including provider cancellation and actual handover.
 5. **Reset:** manifest and contract declare `reset_scope: app_instance`; real multi-App/multi-run preservation test included.
 
-The delivery clock remains anchored to the first approval: **2026-12-14T00:01:31Z** (December 13, 16:01:31 America/Los_Angeles). This v1 contains all four core flows, representative and six additional scenario fixtures, key tests, reset and reproduction instructions. It does not claim the later milestones are accepted. Independent non-author reproduction, reference comparison acceptance, public CI on the published commit and any separately funded model-agent smoke trials remain follow-up validation items. No model API spending was incurred.
+The delivery clock remains anchored to the first approval: **2026-12-14T00:01:31Z** (December 13, 16:01:31 America/Los_Angeles). This v1 contains all four core flows, representative and six additional scenario fixtures, key tests, reset and reproduction instructions. It does not claim the later milestones are accepted. Non-author reproduction and original-product GUI comparison remain open. Two author-side Agent smoke trials are recorded in the December 3 follow-up. The maintainer owns final acceptance.

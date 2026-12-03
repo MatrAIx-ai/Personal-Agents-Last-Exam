@@ -35,4 +35,4 @@ M1 defaults for this runnable version: timezone **Etc/UTC**, half-open noon-to-n
 
 The full evaluation dataset (`fixtures/dataset.json`) covers 2025-01-01 through 2026-12-31. Load it at `2027-01-01T00:00:00Z` through Infra `env.load_seed`; early scenario fixtures contain only prior history. The seed/binding schemas can be replaced by Task authors. No future history is preloaded into January 2026 runs.
 
-This is a first-version delivery. Independent human reproduction, GUI reference acceptance and separately funded model-agent smoke trials require reviewer follow-up; automated browser/MCP tests do not establish model-agent evaluation or final acceptance.
+The [December 3 validation follow-up](evidence/dec03-review.md) includes two author-side Agent smoke trials and their receipts. Independent human reproduction and original GUI comparison remain open for review.

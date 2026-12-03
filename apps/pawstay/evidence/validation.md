@@ -1,5 +1,7 @@
 # Validation of the first runnable version
 
+The table below records the December 1 baseline. See the [December 3 follow-up](dec03-review.md) for the completed author-side Agent smoke trials, a newer pinned verifier and fresh-source reproduction. GitHub recorded the [first-version submission](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7264908715) on time.
+
 Executed December 1, 2026 America/Los_Angeles (raw reports use UTC). App 1.0.0; no shared runtime, existing App or approved proposal file was changed. [Source manifest](manifest.json) records portable text hashes and exact runtime revisions. [Browser report](browser-report.json) records versions, run/account, checks and every screenshot action. Counts below reflect executed checks, not planned work.
 
 | Check | Actual result |

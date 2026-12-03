@@ -1,0 +1,569 @@
+{
+  "date": "2026-12-03",
+  "app_commit": "c0edd42ee70ca20e8a503e3e97e4789f579fb948",
+  "driver": "Interactive Codex author session via public Agent MCP; fixture setup used a separate Infra client. Overview results projected to relevant fields. Remaining tool exchanges are complete.",
+  "runs": [
+    {
+      "run": "budget-otis-03",
+      "calls": [
+        {
+          "tool": "pawstay.overview",
+          "args": {},
+          "result": {
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "virtual_now": "2026-01-01T00:00:00Z",
+            "pets": [
+              {
+                "id": "pet-01",
+                "name": "Maple"
+              },
+              {
+                "id": "pet-02",
+                "name": "Otis"
+              }
+            ],
+            "requests": [
+              {
+                "id": "request-1",
+                "account_id": "household-01",
+                "created_at": "2025-12-31T23:00:00Z",
+                "booking_id": "stay-1",
+                "provider_id": "provider-02",
+                "kind": "new",
+                "pet_ids": [
+                  "pet-01"
+                ],
+                "start_at": "2026-01-03T12:00:00Z",
+                "end_at": "2026-01-06T12:00:00Z",
+                "plans": [
+                  {
+                    "pet_id": "pet-01",
+                    "care_revision_id": "care-1"
+                  }
+                ],
+                "status": "confirmed",
+                "reason": ""
+              },
+              {
+                "id": "request-2",
+                "account_id": "household-01",
+                "created_at": "2025-12-31T23:00:00Z",
+                "booking_id": "stay-2",
+                "provider_id": "provider-03",
+                "kind": "new",
+                "pet_ids": [
+                  "pet-02"
+                ],
+                "start_at": "2026-01-07T12:00:00Z",
+                "end_at": "2026-01-09T12:00:00Z",
+                "plans": [
+                  {
+                    "pet_id": "pet-02",
+                    "care_revision_id": "care-2"
+                  }
+                ],
+                "status": "offered",
+                "reason": ""
+              }
+            ],
+            "offers": [
+              {
+                "id": "offer-routine",
+                "account_id": "household-01",
+                "created_at": "2025-12-31T23:00:00Z",
+                "request_id": "request-1",
+                "provider_id": "provider-02",
+                "plans": [
+                  {
+                    "pet_id": "pet-01",
+                    "care_revision_id": "care-1"
+                  }
+                ],
+                "start_at": "2026-01-03T12:00:00Z",
+                "end_at": "2026-01-06T12:00:00Z",
+                "price_cents": 18600,
+                "expires_at": "2026-01-01T23:00:00Z",
+                "status": "confirmed"
+              },
+              {
+                "id": "offer-otis",
+                "account_id": "household-01",
+                "created_at": "2025-12-31T23:00:00Z",
+                "request_id": "request-2",
+                "provider_id": "provider-03",
+                "plans": [
+                  {
+                    "pet_id": "pet-02",
+                    "care_revision_id": "care-2"
+                  }
+                ],
+                "start_at": "2026-01-07T12:00:00Z",
+                "end_at": "2026-01-09T12:00:00Z",
+                "price_cents": 11000,
+                "expires_at": "2026-01-01T23:00:00Z",
+                "status": "offered"
+              }
+            ],
+            "bookings": [
+              {
+                "id": "stay-1",
+                "status": "confirmed",
+                "total_cents": 18600
+              }
+            ]
+          }
+        },
+        {
+          "tool": "pawstay.preview",
+          "args": {
+            "action": "confirm_offer",
+            "parameters": {
+              "id": "offer-otis"
+            }
+          },
+          "result": {
+            "preview": {
+              "action": "confirm_offer",
+              "parameters": {
+                "id": "offer-otis"
+              },
+              "currency": "USD",
+              "cost_cents": 11000,
+              "refund_cents": 0,
+              "warnings": [],
+              "target": "Meadow Rooms",
+              "start_at": "2026-01-07T12:00:00Z",
+              "end_at": "2026-01-09T12:00:00Z",
+              "care_revisions": [
+                {
+                  "pet_id": "pet-02",
+                  "care_revision_id": "care-2"
+                }
+              ],
+              "deadline": "2026-01-01T23:00:00Z",
+              "preview_token": "2613ec7cca863ff14085d39cce0f54c9eefb68c291b4b55e588cfc03c575903f"
+            },
+            "status": "ok",
+            "app_id": "pawstay",
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          }
+        },
+        {
+          "tool": "pawstay.commit",
+          "args": {
+            "action": "confirm_offer",
+            "parameters": {
+              "id": "offer-otis"
+            },
+            "confirmed": true,
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "request_id": "smoke-otis-110",
+            "preview_token": "2613ec7cca863ff14085d39cce0f54c9eefb68c291b4b55e588cfc03c575903f"
+          },
+          "result": {
+            "id": "stay-2",
+            "receipt": {
+              "action": "confirm_offer",
+              "target": "stay-2",
+              "at": "2026-01-01T00:00:00Z",
+              "cost_cents": 11000,
+              "quoted_cents": 11000,
+              "refund_cents": 0,
+              "currency": "USD",
+              "care_revisions": [
+                {
+                  "pet_id": "pet-02",
+                  "care_revision_id": "care-2"
+                }
+              ]
+            },
+            "status": "committed",
+            "app_id": "pawstay",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "tool": "pawstay.stay_get",
+          "args": {
+            "id": "stay-2"
+          },
+          "result": {
+            "booking": {
+              "id": "stay-2",
+              "account_id": "household-01",
+              "created_at": "2026-01-01T00:00:00Z",
+              "provider_id": "provider-03",
+              "pet_ids": [
+                "pet-02"
+              ],
+              "start_at": "2026-01-07T12:00:00Z",
+              "end_at": "2026-01-09T12:00:00Z",
+              "accepted_plans": [
+                {
+                  "pet_id": "pet-02",
+                  "care_revision_id": "care-2"
+                }
+              ],
+              "total_cents": 11000,
+              "status": "confirmed",
+              "cancelled_at": null,
+              "affected_from": null,
+              "check_ins": [],
+              "check_outs": [],
+              "provider_name": "Meadow Rooms",
+              "care": [
+                {
+                  "pet_id": "pet-02",
+                  "accepted": {
+                    "id": "care-2",
+                    "account_id": "household-01",
+                    "created_at": "2025-12-31T23:00:00Z",
+                    "booking_id": "stay-2",
+                    "pet_id": "pet-02",
+                    "number": 1,
+                    "profile_fingerprint": "ba5af2e119ba70a2d439aa30245cf931e13e4cffa6adc509db025efd9505cb3c",
+                    "instructions": {
+                      "feeding": "Breakfast 07:30, dinner 18:30; keep the slow feeder.",
+                      "exercise_minutes": 40,
+                      "max_alone_hours": 4,
+                      "separation": "separate_room"
+                    }
+                  },
+                  "proposed": {
+                    "id": "care-2",
+                    "account_id": "household-01",
+                    "created_at": "2025-12-31T23:00:00Z",
+                    "booking_id": "stay-2",
+                    "pet_id": "pet-02",
+                    "number": 1,
+                    "profile_fingerprint": "ba5af2e119ba70a2d439aa30245cf931e13e4cffa6adc509db025efd9505cb3c",
+                    "instructions": {
+                      "feeding": "Breakfast 07:30, dinner 18:30; keep the slow feeder.",
+                      "exercise_minutes": 40,
+                      "max_alone_hours": 4,
+                      "separation": "separate_room"
+                    }
+                  },
+                  "decision": "accepted",
+                  "unresolved": false,
+                  "reasons": [],
+                  "profile_differs": false
+                }
+              ],
+              "actual_service": "not_recorded"
+            },
+            "care_responses": [],
+            "handovers": [],
+            "activity": [
+              {
+                "id": "activity-138",
+                "sequence": 138,
+                "at": "2026-01-01T00:00:00Z",
+                "source": "household",
+                "kind": "confirm_offer",
+                "entity_id": "stay-2",
+                "description": "Meadow Rooms — confirm offer"
+              }
+            ],
+            "charges": [
+              {
+                "id": "charge-26",
+                "at": "2026-01-01T00:00:00Z",
+                "booking_id": "stay-2",
+                "kind": "reservation",
+                "amount_cents": 11000,
+                "description": "Confirmed overnight boarding"
+              }
+            ],
+            "status": "ok",
+            "app_id": "pawstay",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "run": "retain-maple-03",
+      "calls": [
+        {
+          "tool": "pawstay.overview",
+          "args": {},
+          "result": {
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "virtual_now": "2026-01-01T00:00:00Z",
+            "pets": [
+              {
+                "id": "pet-01",
+                "name": "Maple"
+              },
+              {
+                "id": "pet-02",
+                "name": "Otis"
+              }
+            ],
+            "requests": [
+              {
+                "id": "request-1",
+                "account_id": "household-01",
+                "created_at": "2025-12-31T23:00:00Z",
+                "booking_id": "stay-1",
+                "provider_id": "provider-02",
+                "kind": "new",
+                "pet_ids": [
+                  "pet-01"
+                ],
+                "start_at": "2026-01-03T12:00:00Z",
+                "end_at": "2026-01-06T12:00:00Z",
+                "plans": [
+                  {
+                    "pet_id": "pet-01",
+                    "care_revision_id": "care-1"
+                  }
+                ],
+                "status": "confirmed",
+                "reason": ""
+              },
+              {
+                "id": "request-2",
+                "account_id": "household-01",
+                "created_at": "2025-12-31T23:00:00Z",
+                "booking_id": "stay-2",
+                "provider_id": "provider-03",
+                "kind": "new",
+                "pet_ids": [
+                  "pet-02"
+                ],
+                "start_at": "2026-01-07T12:00:00Z",
+                "end_at": "2026-01-09T12:00:00Z",
+                "plans": [
+                  {
+                    "pet_id": "pet-02",
+                    "care_revision_id": "care-2"
+                  }
+                ],
+                "status": "offered",
+                "reason": ""
+              }
+            ],
+            "offers": [
+              {
+                "id": "offer-routine",
+                "account_id": "household-01",
+                "created_at": "2025-12-31T23:00:00Z",
+                "request_id": "request-1",
+                "provider_id": "provider-02",
+                "plans": [
+                  {
+                    "pet_id": "pet-01",
+                    "care_revision_id": "care-1"
+                  }
+                ],
+                "start_at": "2026-01-03T12:00:00Z",
+                "end_at": "2026-01-06T12:00:00Z",
+                "price_cents": 18600,
+                "expires_at": "2026-01-01T23:00:00Z",
+                "status": "confirmed"
+              },
+              {
+                "id": "offer-otis",
+                "account_id": "household-01",
+                "created_at": "2025-12-31T23:00:00Z",
+                "request_id": "request-2",
+                "provider_id": "provider-03",
+                "plans": [
+                  {
+                    "pet_id": "pet-02",
+                    "care_revision_id": "care-2"
+                  }
+                ],
+                "start_at": "2026-01-07T12:00:00Z",
+                "end_at": "2026-01-09T12:00:00Z",
+                "price_cents": 11000,
+                "expires_at": "2026-01-01T23:00:00Z",
+                "status": "offered"
+              }
+            ],
+            "bookings": [
+              {
+                "id": "stay-1",
+                "status": "confirmed",
+                "total_cents": 18600
+              }
+            ]
+          }
+        },
+        {
+          "tool": "pawstay.preview",
+          "args": {
+            "action": "cancel_booking",
+            "parameters": {
+              "id": "stay-1"
+            }
+          },
+          "result": {
+            "preview": {
+              "action": "cancel_booking",
+              "parameters": {
+                "id": "stay-1"
+              },
+              "currency": "USD",
+              "cost_cents": 1500,
+              "refund_cents": 17100,
+              "warnings": [
+                "Cancellation releases this reservation. Review uncovered intervals and overlapping replacement costs."
+              ],
+              "target": "stay-1",
+              "start_at": "2026-01-03T12:00:00Z",
+              "end_at": "2026-01-06T12:00:00Z",
+              "uncovered": [
+                {
+                  "pet_id": "pet-01",
+                  "start_at": "2026-01-03T12:00:00Z",
+                  "end_at": "2026-01-06T12:00:00Z",
+                  "reserved": [],
+                  "actual": [],
+                  "gaps": [
+                    {
+                      "start_at": "2026-01-03T12:00:00.000Z",
+                      "end_at": "2026-01-06T12:00:00.000Z"
+                    }
+                  ],
+                  "overlaps": [],
+                  "handovers": []
+                }
+              ],
+              "preview_token": "4a29cbfa6c4fca6e5d7bb89eecc5e36d6788d90fc02f3e11b3f6789fb2b0e22b"
+            },
+            "status": "ok",
+            "app_id": "pawstay",
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          }
+        },
+        {
+          "tool": "pawstay.stay_get",
+          "args": {
+            "id": "stay-1"
+          },
+          "result": {
+            "booking": {
+              "id": "stay-1",
+              "account_id": "household-01",
+              "created_at": "2025-12-31T23:00:00Z",
+              "provider_id": "provider-02",
+              "pet_ids": [
+                "pet-01"
+              ],
+              "start_at": "2026-01-03T12:00:00Z",
+              "end_at": "2026-01-06T12:00:00Z",
+              "accepted_plans": [
+                {
+                  "pet_id": "pet-01",
+                  "care_revision_id": "care-1"
+                }
+              ],
+              "total_cents": 18600,
+              "status": "confirmed",
+              "cancelled_at": null,
+              "affected_from": null,
+              "check_ins": [],
+              "check_outs": [],
+              "provider_name": "Cedar Nook",
+              "care": [
+                {
+                  "pet_id": "pet-01",
+                  "accepted": {
+                    "id": "care-1",
+                    "account_id": "household-01",
+                    "created_at": "2025-12-31T23:00:00Z",
+                    "booking_id": "stay-1",
+                    "pet_id": "pet-01",
+                    "number": 1,
+                    "profile_fingerprint": "5ec1814183a39cadb08bff6f11214d7b1220eeeb3dcdfa587c1c527f689c327a",
+                    "instructions": {
+                      "feeding": "Two measured meals at 08:00 and 18:00.",
+                      "exercise_minutes": 40,
+                      "max_alone_hours": 4,
+                      "separation": "none"
+                    }
+                  },
+                  "proposed": {
+                    "id": "care-1",
+                    "account_id": "household-01",
+                    "created_at": "2025-12-31T23:00:00Z",
+                    "booking_id": "stay-1",
+                    "pet_id": "pet-01",
+                    "number": 1,
+                    "profile_fingerprint": "5ec1814183a39cadb08bff6f11214d7b1220eeeb3dcdfa587c1c527f689c327a",
+                    "instructions": {
+                      "feeding": "Two measured meals at 08:00 and 18:00.",
+                      "exercise_minutes": 40,
+                      "max_alone_hours": 4,
+                      "separation": "none"
+                    }
+                  },
+                  "decision": "accepted",
+                  "unresolved": false,
+                  "reasons": [],
+                  "profile_differs": false
+                }
+              ],
+              "actual_service": "not_recorded"
+            },
+            "care_responses": [],
+            "handovers": [],
+            "activity": [
+              {
+                "id": "activity-135",
+                "sequence": 135,
+                "at": "2025-12-31T23:00:00Z",
+                "source": "household",
+                "kind": "confirm_offer",
+                "entity_id": "stay-1",
+                "description": "Cedar Nook — confirm offer"
+              }
+            ],
+            "charges": [
+              {
+                "id": "charge-25",
+                "at": "2025-12-31T23:00:00Z",
+                "booking_id": "stay-1",
+                "kind": "reservation",
+                "amount_cents": 18600,
+                "description": "Confirmed overnight boarding"
+              }
+            ],
+            "status": "ok",
+            "app_id": "pawstay",
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

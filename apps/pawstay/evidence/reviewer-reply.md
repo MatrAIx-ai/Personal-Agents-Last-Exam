@@ -12,4 +12,4 @@ Validation: 19 App-only business tests, 37 real MCP integration checks, and 40 p
 
 M1’s concrete synthetic defaults are documented for review: Etc/UTC, noon-to-noon half-open whole-night stays, per-dog nightly cents, a maximum 24-hour offer hold, $15 capped pre-arrival owner cancellation fee and proportional unserved-time refunds for provider cancellation. The two model-agent smoke trials and independent non-author reproduction are not claimed as completed. No paid model calls were made. The first-approval deadline remains 2026-12-14T00:01:31Z.
 
-This file is a prepared PR reply; it has not been posted. Use the actual published implementation commit and HTTPS evidence URL when running `/submit-implementation` in the existing PR. Local code completion does not itself advance the remote lifecycle.
+Historical draft from December 1. See the [published first-version reply](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7393810426), [lifecycle record](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7264908715) and [December 3 validation follow-up](dec03-review.md).
