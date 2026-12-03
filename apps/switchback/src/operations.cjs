@@ -7,7 +7,7 @@ const R = require('./rules.cjs');
 const V = require('./views.cjs');
 const {ms, iso, nights: nightList, MINUTE, DAY} = require('./clock.cjs');
 const {settle, history} = require('./settle.cjs');
-const {notify, money} = require('./notices.cjs');
+const {notify, money, ref, day, stay, when, siteName} = require('./notices.cjs');
 const {nextId} = require('./ids.cjs');
 
 const P = 'switchback.';
@@ -204,9 +204,9 @@ const WRITES = {
     const pay = charge(ctx, data, {reservation_id: r.id, card_id: c.id, amount_cents: r.total_cents, reason: 'booking'});
     const f = R.facility(data, r.facility_id);
     notify(ctx, data, {kind: 'confirmation', object_type: 'reservation', object_id: r.id,
-      title: `Confirmed: ${f.name} site ${s.name}, ${r.arrival} to ${r.departure} (${r.id})`,
-      fields: [['Reservation', r.id], ['Facility', f.name], ['Site', `${s.name} (${s.id})`],
-        ['Nights', `${r.arrival} to ${r.departure}`], ['Primary occupant', r.primary_occupant.display_name],
+      title: `Confirmed: ${f.name}, site ${s.name}, ${stay(r.arrival, r.departure)} (reservation number ${ref(r.id)})`,
+      fields: [['Reservation number', ref(r.id)], ['Campground', f.name], ['Site', siteName(s)],
+        ['Stay', stay(r.arrival, r.departure)], ['Primary occupant', r.primary_occupant.display_name],
         ['Party', r.party_size], ['Equipment', r.equipment ? `${r.equipment.label}, ${r.equipment.length_ft} ft` : 'none'],
         ['Charged', `${money(r.total_cents)} to ${R.cardLabel(c)}`]]});
     return {reservation: V.reservationView(data, r, now), receipt: copy(pay)};
@@ -221,8 +221,8 @@ const WRITES = {
     r.late_arrival = true;
     history(r, ctx.virtual_now, 'late_arrival_notice');
     notify(ctx, data, {kind: 'late_arrival', object_type: 'reservation', object_id: r.id,
-      title: `Late arrival noted for ${r.id}: site held until 12:00 the next day`,
-      fields: [['Reservation', r.id], ['Arrival', r.arrival], ['Site held until', iso(R.releaseAt(data, r), f.utc_offset)]]});
+      title: `Late arrival noted for reservation number ${ref(r.id)}: site held until 12:00 PM the next day`,
+      fields: [['Reservation number', ref(r.id)], ['Campground', f.name], ['Arrival', day(r.arrival)], ['Site held until', when(iso(R.releaseAt(data, r), f.utc_offset))]]});
     return {reservation: V.reservationView(data, r, now)};
   },
   'reservations.modify.preview'(ctx, data, args, now) {
@@ -266,9 +266,9 @@ const WRITES = {
     if (p.charge_cents > 0) charge(ctx, data, {reservation_id: r.id, card_id: c.id, amount_cents: p.charge_cents, reason: 'change'});
     if (p.refund_cents > 0) charge(ctx, data, {reservation_id: r.id, card_id: c.id, amount_cents: p.refund_cents, kind: 'refund', reason: 'change'});
     notify(ctx, data, {kind: 'modified', object_type: 'reservation', object_id: r.id,
-      title: `Changed: ${r.id} is now ${r.arrival} to ${r.departure} at site ${s.name}`,
-      fields: [['Reservation', r.id], ['Was', `${before.arrival} to ${before.departure}, site ${before.site_id}`],
-        ['Now', `${r.arrival} to ${r.departure}, site ${s.id}`], ['Change fee', money(p.change_fee_cents)],
+      title: `Changed: reservation number ${ref(r.id)} is now ${stay(r.arrival, r.departure)} at site ${s.name}`,
+      fields: [['Reservation number', ref(r.id)], ['Was', `${stay(before.arrival, before.departure)}, site ${siteName(data.sites.find(x => x.id === before.site_id))}`],
+        ['Now', `${stay(r.arrival, r.departure)}, site ${siteName(s)}`], ['Change fee', money(p.change_fee_cents)],
         ['Charged', money(p.charge_cents)], ['Refund', money(p.refund_cents)], ['Card', R.cardLabel(c)]]});
     return {reservation: V.reservationView(data, r, now)};
   },
@@ -292,10 +292,10 @@ const WRITES = {
     if (p.refund_cents > 0) charge(ctx, data, {reservation_id: r.id, card_id: r.card_id, amount_cents: p.refund_cents, kind: 'refund', reason: 'cancellation'});
     const c = card(data, r.card_id);
     notify(ctx, data, {kind: 'cancelled', object_type: 'reservation', object_id: r.id,
-      title: `Cancelled: ${r.id}, refund ${money(p.refund_cents)}`,
-      fields: [['Reservation', r.id], ['Nights', `${r.arrival} to ${r.departure}`], ['Refund rung', p.rung],
+      title: `Cancelled: reservation number ${ref(r.id)}, refund ${money(p.refund_cents)}`,
+      fields: [['Reservation number', ref(r.id)], ['Stay', stay(r.arrival, r.departure)], ['Refund period', p.rung],
         ['Refund', `${money(p.refund_cents)} to ${R.cardLabel(c)}`],
-        ['Refund posts', p.refund_cents > 0 ? iso(now + R.REFUND_DELAY_DAYS * DAY, offsetFor(data, r.id)).slice(0, 10) : 'no refund']]});
+        ['Refund posts', p.refund_cents > 0 ? day(iso(now + R.REFUND_DELAY_DAYS * DAY, offsetFor(data, r.id))) : 'no refund']]});
     return {reservation: V.reservationView(data, r, now)};
   },
   'wallet.set_default'(ctx, data, args) {

@@ -3,7 +3,7 @@
 // Reads never call this on stored data; they compute the same view on a copy.
 const R = require('./rules.cjs');
 const {ms, at, addDays, iso} = require('./clock.cjs');
-const {notify, money} = require('./notices.cjs');
+const {notify, money, ref, day, when, siteName} = require('./notices.cjs');
 
 function history(r, at_, action, extra = {}) {
   r.history.push({at: at_, action, ...extra});
@@ -34,9 +34,9 @@ function settle(ctx, data) {
       item.r.state = 'no_show';
       history(item.r, stamp, 'no_show_released');
       notify(ctx, data, {kind: 'no_show', object_type: 'reservation', object_id: item.r.id,
-        title: `No check-in: reservation ${item.r.id} was released`,
-        fields: [['Reservation', item.r.id], ['Site', item.r.site_id], ['Arrival', item.r.arrival],
-          ['Released at', stamp], ['Refund', money(0)]]});
+        title: `No check-in: reservation number ${ref(item.r.id)} was released`,
+        fields: [['Reservation number', ref(item.r.id)], ['Site', siteName(data.sites.find(x => x.id === item.r.site_id))], ['Arrival', day(item.r.arrival)],
+          ['Released at', when(stamp)], ['Refund', money(0)]]});
     } else if (item.kind === 'completed') {
       item.r.state = 'completed';
       history(item.r, stamp, 'completed');
@@ -44,9 +44,9 @@ function settle(ctx, data) {
       item.p.status = 'posted';
       const card = data.wallet.cards.find(c => c.id === item.p.card_id);
       notify(ctx, data, {kind: 'refund_posted', object_type: 'reservation', object_id: item.p.reservation_id,
-        title: `Refund of ${money(item.p.amount_cents)} posted for ${item.p.reservation_id}`,
-        fields: [['Reservation', item.p.reservation_id], ['Refund', money(item.p.amount_cents)],
-          ['Card', card ? R.cardLabel(card) : item.p.card_id], ['Posted', stamp]]});
+        title: `Refund of ${money(item.p.amount_cents)} posted for reservation number ${ref(item.p.reservation_id)}`,
+        fields: [['Reservation number', ref(item.p.reservation_id)], ['Refund', money(item.p.amount_cents)],
+          ['Card', card ? R.cardLabel(card) : 'the card that paid'], ['Posted', day(stamp)]]});
     }
   }
   return data;

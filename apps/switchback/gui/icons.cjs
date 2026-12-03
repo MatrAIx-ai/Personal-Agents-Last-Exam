@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 // Draws Switchback's page icons as 24x24 PNG files from simple shapes and writes
-// them, base64-encoded, into the ICONS block of gui/src/app.js. The Web Host
-// serves only gui/index.html and gui/src/app.js, and the GUI content policy
-// disables SVG, so the icons travel inside the controller and become blob: URLs
-// in the browser. Self-made for Switchback and dedicated to the public domain
+// them, base64-encoded, into the ICONS block of gui/src/app.js. The GUI
+// content policy disables SVG in pages, so the icons travel inside the
+// controller and become blob: URLs in the browser. Self-made for Switchback and dedicated to the public domain
 // (CC0 1.0). Deterministic: the same code always writes the same bytes.
 //
 // Run: node gui/icons.cjs          rewrite the block

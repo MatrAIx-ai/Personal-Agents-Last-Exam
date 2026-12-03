@@ -15,6 +15,35 @@ function money(cents) {
   return '$' + (cents / 100).toFixed(2);
 }
 
+// Notice text reads the way the pages show it: reservation numbers without
+// their record prefix, dates and times in words, sites by name and loop. The
+// stored IDs stay in source_object for the Mail side to link back.
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function ref(reservationId) {
+  return String(reservationId).replace(/^res-/, '');
+}
+
+function day(date) {
+  const [y, m, d] = date.slice(0, 10).split('-').map(Number), x = new Date(Date.UTC(y, m - 1, d));
+  return `${DAYS[x.getUTCDay()]}, ${MONTHS[m - 1]} ${d}, ${y}`;
+}
+
+function stay(arrival, departure) {
+  return `${day(arrival)} to ${day(departure)}`;
+}
+
+// A facility-time instant such as 2027-06-18T21:00:00-07:00 as "Fri, Jun 18, 2027 at 9:00 PM".
+function when(instant) {
+  const [hh, mm] = instant.slice(11, 16).split(':').map(Number);
+  return `${day(instant)} at ${(hh % 12) || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
+}
+
+function siteName(site) {
+  return site ? `${site.name}, loop ${site.loop}` : 'your site';
+}
+
 function notify(ctx, data, {kind, title, fields, object_type, object_id}) {
   const id = nextId(data.notices, 'sb-notice');
   const message = {
@@ -41,4 +70,4 @@ function notify(ctx, data, {kind, title, fields, object_type, object_id}) {
   return id;
 }
 
-module.exports = {notify, money, iso};
+module.exports = {notify, money, iso, ref, day, stay, when, siteName};

@@ -6,7 +6,7 @@ const {log} = require('./diagnostics.cjs');
 const R = require('./rules.cjs');
 const {ms, iso, DAY} = require('./clock.cjs');
 const {settle, history} = require('./settle.cjs');
-const {notify, money} = require('./notices.cjs');
+const {notify, money, ref, day, stay, siteName} = require('./notices.cjs');
 const {nextId} = require('./ids.cjs');
 
 const copy = value => structuredClone(value);
@@ -18,9 +18,9 @@ function affectedHolders(data, alert, now) {
 function alertNotices(ctx, data, alert, rows, verb) {
   for (const r of rows) {
     notify(ctx, data, {kind: 'alert_' + verb, object_type: 'reservation', object_id: r.id,
-      title: `Alert ${verb} for your stay ${r.id}: ${alert.kind.replace(/_/g, ' ')}`,
-      fields: [['Reservation', r.id], ['Facility', R.facility(data, r.facility_id).name], ['Site', r.site_id],
-        ['Alert', `${alert.id}, ${alert.kind.replace(/_/g, ' ')}`], ['Window', `${alert.from} to ${alert.to}`],
+      title: `Alert ${verb} for your stay, reservation number ${ref(r.id)}: ${alert.kind.replace(/_/g, ' ')}`,
+      fields: [['Reservation number', ref(r.id)], ['Campground', R.facility(data, r.facility_id).name], ['Site', siteName(data.sites.find(x => x.id === r.site_id))],
+        ['Alert', alert.kind.replace(/_/g, ' ')], ['Dates', `${day(alert.from)} to ${day(alert.to)}`],
         ['Details', alert.text], ['Reservation status', 'confirmed; ordinary refund ladder applies']]});
   }
 }
@@ -88,10 +88,10 @@ const HANDLERS = {
       data.payments.push(pay);
       const c = data.wallet.cards.find(x => x.id === r.card_id);
       notify(ctx, data, {kind: 'closure', object_type: 'reservation', object_id: r.id,
-        title: `Closure: ${f.name} stay ${r.id} is cancelled with a full refund`,
-        fields: [['Reservation', r.id], ['Facility', f.name], ['Site', r.site_id],
-          ['Nights', `${r.arrival} to ${r.departure}`], ['Reason', `closure ${closure.id}, ${closure.reason}`],
-          ['Refund', `${money(r.total_cents)} to ${c ? R.cardLabel(c) : r.card_id}`], ['Refund posts', pay.posts_at.slice(0, 10)]]});
+        title: `Closure: your ${f.name} stay, reservation number ${ref(r.id)}, is cancelled with a full refund`,
+        fields: [['Reservation number', ref(r.id)], ['Campground', f.name], ['Site', siteName(data.sites.find(x => x.id === r.site_id))],
+          ['Stay', stay(r.arrival, r.departure)], ['Reason', closure.reason],
+          ['Refund', `${money(r.total_cents)} to ${c ? R.cardLabel(c) : 'the card that paid'}`], ['Refund posts', day(pay.posts_at)]]});
     }
   },
   'switchback.reservation.checked_in'(ctx, data, p, now) {

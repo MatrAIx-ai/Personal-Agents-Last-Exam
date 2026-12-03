@@ -14,8 +14,63 @@
   },
   "routes": [
     {
-      "route_id": "main",
+      "route_id": "home",
       "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "campground",
+      "path": "/camping/campgrounds/{facility_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "campsite",
+      "path": "/camping/campsites/{site_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "cart",
+      "path": "/cart",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "reservations",
+      "path": "/account/reservations",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "reservation",
+      "path": "/account/reservations/{number}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "receipt",
+      "path": "/account/reservations/{number}/receipt",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/account/profile",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "rules",
+      "path": "/rules-reservation-policies",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "campground-rules",
+      "path": "/rules-reservation-policies/{facility_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "photo-credits",
+      "path": "/photo-credits",
       "asset_bindings": []
     }
   ],
@@ -36,8 +91,12 @@
       "version": "1",
       "required": false,
       "data": {
-        "page": "gui/index.html",
+        "page": "gui/web/index.html",
         "controller": "gui/src/app.js",
+        "style": "gui/web/style.css",
+        "icon": "gui/web/favicon.svg",
+        "root": "gui/web",
+        "spa": true,
         "audience": [
           "agent",
           "user"

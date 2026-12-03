@@ -147,7 +147,7 @@ function claimIndex(e) {
 }
 
 function checkE() {
-  const pages = ['gui/index.html', 'gui/src/app.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n');
+  const pages = ['gui/web/index.html', 'gui/src/app.js'].map(f => fs.readFileSync(path.join(app, f), 'utf8')).join('\n');
   const {templates} = generator.templates(), out = [];
   for (const name of FIXTURES) {
     const schedule = load(`fixtures/schedules/${name}.json`), template = templates[name];

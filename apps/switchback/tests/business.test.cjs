@@ -2,7 +2,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const plugin = require('../plugin.cjs');
-const {fixture} = require('./harness.cjs');
+const harness = require('./harness.cjs');
+// Every fixture a test makes is kept, so the last test can read every notice the tests produced.
+const made = [];
+const fixture = (...args) => { const f = harness.fixture(...args); made.push(f); return f; };
 
 const code = c => e => e.code === c;
 function unchanged(f, fn, c) {
@@ -369,7 +372,7 @@ test('computed stamps are in facility time, so dates in notices are local', () =
     payload: {closure_id: 'cl-3', facility_id: 'cedar-flat', site_ids: [], from: '2027-06-15', to: '2027-06-22', reason: 'road washout'}});
   const pay = f.data.payments.at(-1);
   assert.equal(pay.posts_at, '2027-05-23T20:30:00-07:00');
-  assert.match(f.data.notices.at(-1).message.data.content.body.text, /Refund posts: 2027-05-23/);
+  assert.match(f.data.notices.at(-1).message.data.content.body.text, /Refund posts: Sun, May 23, 2027/);
   const hold = f.call('cart.hold', {site_id: 'cf-B10', arrival: '2027-06-25', departure: '2027-06-26'}).hold;
   assert.equal(hold.expires_at, '2027-05-20T20:45:00-07:00');
 });
@@ -409,17 +412,45 @@ test('each enforced rule is printed on the policy page and shown on the preview 
   assert.match(text, /closure covering any night cancels the whole stay with a full refund/);
 });
 
-test('the pages: one controller covers every tool, embeds its PNG icons and pictures and calls only the Host routes', () => {
+test('the pages: one controller covers every tool, embeds its PNG icons, shows a credited photo per campground and calls only the Host routes', () => {
   const fs = require('node:fs'), path = require('node:path');
   const controller = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8');
   for (const t of require('../tools.json')) assert.ok(controller.includes(`'${t.name}'`), 'page uses ' + t.name);
   const icons = require('../gui/icons.cjs');
   assert.ok(icons.matches(controller), 'embedded icons match gui/icons.cjs');
-  assert.ok(require('../gui/scenes.cjs').matches(controller), 'embedded card pictures match gui/scenes.cjs');
   for (const [, b64] of controller.matchAll(/^ \w+:'([A-Za-z0-9+/=]+)',$/gm)) assert.equal(Buffer.from(b64, 'base64').subarray(1, 4).toString(), 'PNG');
   assert.deepEqual([...new Set([...controller.matchAll(/request\('([^']+)'/g)].map(m => m[1]))].sort(), ['/api/call', '/api/tools', '/session']);
   assert.ok(!/<svg|localStorage|sessionStorage|indexedDB|innerHTML/.test(controller), 'no SVG, browser store or HTML injection');
   const gui = require('../contribution/gui.json'), web = gui.extensions.find(e => e.namespace === 'pale.web').data;
-  assert.deepEqual([web.page, web.controller, gui.content_policy.svg], ['gui/index.html', 'gui/src/app.js', 'disabled']);
+  assert.deepEqual([web.page, web.controller, web.style, web.root, web.spa, gui.content_policy.svg], ['gui/web/index.html', 'gui/src/app.js', 'gui/web/style.css', 'gui/web', true, 'disabled']);
+  // Every campground in every fixture has its own photo, each credited with its source, author and a public-domain
+  // licence, small enough to ship; no photo is repeated across campgrounds of one fixture.
+  const credits = require('../gui/web/photos/credits.json').photos, byFile = new Map(credits.map(c => [c.file, c]));
+  for (const c of credits) {
+    const file = path.join(__dirname, '../gui/web', c.file), bytes = fs.statSync(file).size;
+    assert.ok(bytes < 120 * 1024 && bytes === c.bytes, c.file + ' is under 120 KB and matches its credit');
+    assert.ok(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.source_page) && c.author && /public domain/i.test(c.license), c.file + ' is credited');
+  }
+  assert.ok(byFile.has('photos/home.webp'), 'home banner credited');
+  for (const name of ['minimal', 'high-country', 'desert-rivers']) {
+    const facilities = require('../fixtures/' + name + '.json').facilities;
+    for (const f of facilities) assert.ok(byFile.has('photos/' + f.id + '.webp'), name + ': ' + f.id + ' has a credited photo');
+    const sources = facilities.map(f => byFile.get('photos/' + f.id + '.webp').fetched_from);
+    assert.equal(new Set(sources).size, sources.length, name + ': no photo repeated');
+  }
   assert.equal(require('../contribution/contribution.json').gui_ref, 'gui.json');
+});
+
+test('notices read like the pages: reservation numbers, dates in words, sites by name; no stored IDs', () => {
+  const kinds = new Set();
+  for (const f of made) for (const n of f.data.notices || []) {
+    kinds.add(n.kind);
+    const {title, body} = n.message.data.content;
+    for (const text of [title, body.text]) {
+      assert.ok(!/\b(res|cf|lk|ph|cl|alert|card|claim|hold|pv)-[\w-]+|\b\d{4}-\d{2}-\d{2}\b|T\d{2}:\d{2}/.test(text), n.kind + ' notice has no stored ID or raw date: ' + text);
+    }
+    assert.match(title + '\n' + body.text, /reservation number \d{4}|Reservation number: \d{4}/i);
+    assert.match(n.message.data.source_object.object_id, /^res-\d{4}$/, 'the stored ID stays in source_object');
+  }
+  assert.deepEqual([...kinds].sort(), ['alert_posted', 'alert_updated', 'cancelled', 'closure', 'confirmation', 'late_arrival', 'modified', 'no_show', 'refund_posted'], 'every notice kind was checked');
 });

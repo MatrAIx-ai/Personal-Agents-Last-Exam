@@ -21,8 +21,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-// Listing details per facility: a landscape for the card picture (drawn by
-// gui/scenes.cjs, no photos), a map point and a made-up review summary. The
+// Listing details per facility: a landscape kind (the pages show a public-domain
+// photo per campground, credited in gui/web/photos/credits.json), a map point and a made-up review summary. The
 // account's home is where distances are measured from. Added after the random
 // draws so they leave every other record unchanged.
 const HOME = {
