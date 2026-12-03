@@ -1,0 +1,374 @@
+{
+  "schema": "wirewalk.v1-evidence-index",
+  "recorded_at": "2026-12-03T09:40:11Z",
+  "app_id": "wirewalk",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "proposal": "proposals/environment/wirewalk.md",
+  "proposal_commit": "ef524fc1b1882ead45879862862b96b360ee8cfc",
+  "proposal_blob_sha": "79ea5b93c3555b818290b114dd10fed3e669007f",
+  "proposal_status": "plan approved for implementation by the assigned Track reviewer (review APPROVED 2026-11-24T01:27:28Z; /approve-plan for this commit 2026-11-24T01:27:39Z); the proposal file is unchanged since",
+  "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+  "app_package_commit": "adc357d0787e585f7d28c895f05a1c8cad57fa36",
+  "app_package_sha256": "d25b02db2c234c02106d1d85a2a918da452f88e04cfa311c3b1f9dbbfc768c2c",
+  "app_package_git_tree": "fb2532fa75dab63c0efd3cac75ce1aa87d3dc22e",
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "public-runtime.node18.json",
+    "base-runtime.json",
+    "mcp-walkthrough.node22.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node22.json",
+    "dataset-demo.node18.json",
+    "evidence/report.json"
+  ],
+  "tested_node": {
+    "18": "v18.20.8",
+    "22": "v22.23.2"
+  },
+  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+  "interface": {
+    "operations": 8,
+    "read": 6,
+    "write": 2,
+    "events": 1,
+    "resources": "one PNG asset; Agent byte reads need a platform resource-access registration that is not part of this package",
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs of main a53babc, merged into the branch (it serves the declared same-origin files)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
+  },
+  "app_dependencies": [],
+  "scenario_dependencies": {
+    "used_by": "examples/mcp-walkthrough.cjs only; not loaded by the business tests, examples/run.cjs or the verifier",
+    "apps": {
+      "mail": "1.3.0 (examples/apps/mail, asserted by the walkthrough's first check)",
+      "calendar": "1.3.0 (examples/apps/calendar, asserted by the walkthrough's first check)"
+    },
+    "files_loaded": [
+      "runtime/prepare.cjs",
+      "runtime/client.cjs",
+      "runtime/verify.cjs",
+      "runtime/package.json",
+      "runtime/messaging/service.cjs",
+      "runtime/messaging/src/router.cjs",
+      "examples/registry.mail.json",
+      "examples/registry.calendar.json",
+      "examples/apps/mail/app.json",
+      "examples/apps/calendar/app.json",
+      "examples/apps/mail/src/publisher.cjs"
+    ]
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 28,
+        "pass": 28,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": {
+        "tests": 28,
+        "pass": 28,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "standalone_event_example": "examples/run.cjs passed from a copy of apps/wirewalk alone, with only PATH and LANG set, on both Node versions",
+    "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+    "public_app_verifier": {
+      "node22": 40,
+      "node18": 40,
+      "passed": true
+    },
+    "ci_submission_verifier": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "selection": {
+        "full": false,
+        "ids": [
+          "wirewalk"
+        ]
+      },
+      "node22": "wirewalk: PASS",
+      "node18": "wirewalk: PASS"
+    },
+    "mcp_walkthrough": {
+      "node22": {
+        "checks": 134,
+        "calls": 572,
+        "passed": true
+      },
+      "node18": {
+        "checks": 134,
+        "calls": 572,
+        "passed": true
+      },
+      "logical_committed_writes": 136,
+      "trace_outcomes": {
+        "ok": 376,
+        "ready": 35,
+        "permission_denied": 2,
+        "invalid_bundle": 2,
+        "not_found": 5,
+        "committed": 136,
+        "duplicate_replay": 5,
+        "rejected": 2,
+        "unknown": 1,
+        "halted": 1,
+        "idempotency_conflict": 2,
+        "stale_version": 3,
+        "invalid_arguments": 1,
+        "invalid_event": 1
+      },
+      "audit_rows_joined_to_trace": {
+        "train-east (ww-priya)": "21 of 21",
+        "markets (ww-dario)": "29 of 29"
+      }
+    },
+    "reference_suite": {
+      "node22": {
+        "stages": 22,
+        "passed": 22
+      },
+      "node18": {
+        "stages": 22,
+        "passed": 22
+      }
+    },
+    "base_runtime_verifier": {
+      "checks": 40,
+      "passed": true,
+      "node": "v22.23.2",
+      "selection": {
+        "full": false,
+        "ids": [
+          "wirewalk"
+        ]
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/wirewalk/data/evaluation/seed.json",
+      "version": "1.0.0",
+      "sha256": "40216011f656ca0b9756b2560048b460b6d517cbeab4150b1289492dcb3e58d4",
+      "sha256_matches_dataset_json": true,
+      "time_zone": "America/Los_Angeles",
+      "window": [
+        "2025-01-01",
+        "2026-12-31"
+      ],
+      "dataset_clock": "2026-10-10T21:10:00-07:00",
+      "totals": {
+        "records": 2014,
+        "counted": 1996,
+        "excluded": 18,
+        "invalid": 0,
+        "global_distinct_dates": 645,
+        "post_distinct_dates": 645,
+        "earliest": "2025-01-01",
+        "latest": "2026-12-31",
+        "distinct_dates_on_or_before_clock": 577,
+        "months_with_records": 24,
+        "window_days_without_records": 85,
+        "longest_gap": {
+          "days": 3,
+          "from": "2026-02-05",
+          "to": "2026-02-07"
+        }
+      },
+      "real_records": 0,
+      "content": {
+        "posts": 1864,
+        "by_kind": {
+          "original": 1515,
+          "reply": 194,
+          "repost": 117,
+          "quote": 38
+        },
+        "accounts": 23,
+        "bookmarks": 127,
+        "text_posts": 1747,
+        "identical_texts": 0,
+        "near_duplicate_pairs_at_0_8": 0,
+        "pairs_at_0_6_or_more": 0,
+        "max_5gram_jaccard": 0.588
+      },
+      "real_mcp_demo": {
+        "node22": {
+          "checks": 28,
+          "load_request_bytes": 558882
+        },
+        "node18": {
+          "checks": 28,
+          "load_request_bytes": 558882
+        }
+      }
+    },
+    "browser_acceptance": {
+      "command": "node apps/wirewalk/tests/browser.cjs --out docs/validation/wirewalk/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 127,
+        "steps": 67,
+        "sequences": 12,
+        "passed": true
+      },
+      "node18": {
+        "checks": 127,
+        "steps": 67,
+        "sequences": 12,
+        "passed": true
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md",
+      "account_time_zone": "America/Los_Angeles",
+      "visible_scan": {
+        "node22": {
+          "states": 76,
+          "ids_watched": 1876,
+          "times_seen": 5121,
+          "hits": []
+        },
+        "node18": {
+          "states": 76,
+          "ids_watched": 1876,
+          "times_seen": 5121,
+          "hits": []
+        }
+      },
+      "control_sweep": {
+        "node22": {
+          "routes": 9,
+          "visible": 1325,
+          "operated": 370,
+          "unknown": 0,
+          "failed": 0
+        },
+        "node18": {
+          "routes": 9,
+          "visible": 1325,
+          "operated": 370,
+          "unknown": 0,
+          "failed": 0
+        }
+      },
+      "expected_failures": 7,
+      "installed_chrome": {
+        "command": "node apps/wirewalk/tests/browser.cjs --browser chrome",
+        "browser": "Google Chrome 158.0.8127.107",
+        "node": "v22.23.2",
+        "checks": 127,
+        "steps": 67,
+        "sequences": 12,
+        "passed": true,
+        "unexpected_console": 0,
+        "unexpected_requests": 0
+      },
+      "screenshots": "JPG, quality 85, since 2026-12-02 (PNG before)"
+    },
+    "layout_against_reference": {
+      "folder": "apps/wirewalk/evidence/layout/",
+      "reference": "X, five pages saved signed in on 2026-12-02 (not published)",
+      "skill": "skills/env/skills/gui-layout-compare/scripts at main a53babc, unmodified",
+      "facts_version": 9,
+      "playwright": "1.56.0 (Python)",
+      "browser": "Google Chrome 158.0.8127.107",
+      "viewport": "1360x900",
+      "pairs": 5,
+      "complete": true,
+      "average": 0.61,
+      "pass_mark": 0.5,
+      "status": "pass",
+      "before": {
+        "package": "aa22794",
+        "average": 0.41
+      },
+      "measured_at_package": "2854118a01bcd9eac6552c1fc8dec580d60a0e00",
+      "same_facts_at_package": "adc357d0787e585f7d28c895f05a1c8cad57fa36",
+      "same_facts_check": "the candidate side measured again with the same commands; cand-a.json and cand-b.json byte-identical",
+      "note": "scores support layout review, not acceptance"
+    }
+  },
+  "reports": [
+    "base-runtime.json",
+    "coverage.json",
+    "dataset-demo.node18.json",
+    "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
+    "mcp-walkthrough.node18.json",
+    "mcp-walkthrough.node22.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json"
+  ],
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "not_claimed": [
+    "model-agent runs (deferred for v1; the walkthrough's replies are scripted reference evidence)",
+    "Agent reads of the image bytes (need a platform resource-access registration under runtime/registrations/, which requires Infra review)",
+    "reviewer console",
+    "production deployment",
+    "official PR CI on the implementation commit (the fork's workflow run awaits maintainer approval)",
+    "human review of realism, image legibility and invented names",
+    "maintainer record of the added GUI scope"
+  ],
+  "previous_submission": {
+    "head": "db99de4b18595c078dec32444c389fe8178a82e1",
+    "app_package_commit": "aa227941ff156152a16f1b27930004f77fa76d05",
+    "app_package_sha256": "3a1f106d99c6bec0481767d4d4f890ea09751aae8dc7c225d6b2273d1cabb317"
+  },
+  "added_scope_after_plan_approval": {
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; GUI follow-up of 2026-11-29 asking for an interactive GUI in addition to the approved MCP delivery; GUI iteration note of 2026-12-02 on #209 (comment 7336829966), asking for the page to follow docs/gui-standard.md (#348), Lyra (#328) as the quality bar and the gui-layout-compare skill (#319) against X",
+    "items": [
+      "evaluation dataset in apps/wirewalk/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
+      "clock cutoff: tools show only records dated at or before the run clock",
+      "package size 5,030,128 bytes of tracked files (was 1,241,777)",
+      "replacement of a seeded later bookmark by an Agent bookmark at an earlier clock (2026-11-28 revision): since the re-review of 4006272 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_bookmarks_count) and Core's snapshot keeps the loaded seed in initial_data",
+      "dataset realism check of 2026-11-28: a pass after generation moves or rewords posts whose text contradicts their own time (74 posts changed: 48 moved, 39 reworded; no date changed); bookmarks fall in the reader's reading times; tests/text-time.cjs and B28",
+      "business web page (GUI follow-up of 2026-11-29 on #209; scope posted for the maintainer to record): gui/ (page and controller, laid out like X), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/wirewalk/evidence/",
+      "GUI iteration of 2026-12-02 (skyve2012's note on #209, comment 7336829966): the page laid out as X (two blocks, side panels on Home and search), pictures as image files served by the Web Host (original artwork by dev/build-pictures.cjs and the catalogued post image), list times from Wirewalk's clock, the Lyra shared-state loop, unknown addresses sent Home, every route and control checked in tests/browser.cjs (also run in installed Chrome), empty values and failures checked, and the layout comparison with X in evidence/layout/ (gui-layout-compare, complete, 0.61)"
+    ]
+  },
+  "revisions": [
+    {
+      "package": "be61b8583e99b9266ce8bb481e6af5c4b71d222c",
+      "note": "packages 7607709, 5197a43 and be61b85: a bookmark that replaces a seeded later bookmark at an earlier clock counts it in the receipt (later_history_removed); test B27; the walkthrough also passes on current main, whose Mail builder (#288) puts the source epoch in the event ID"
+    },
+    {
+      "package": "e8559480f8e6a6b2b80b485f35637dea54d75d85",
+      "note": "package e855948: dataset realism check (the Media reviewer's current review standard, applied before review): post texts agree with their own dates and times, running counts never go down, bookmarks fall in the reader's reading times, tests/text-time.cjs (B28); fixture source names dev/build-fixtures.cjs; later_history_removed described in the output schema instead of each write description; README tool table lists it"
+    },
+    {
+      "package": "f31cc02b708c0638876dfe2c0a08c698d91a9d78",
+      "note": "package f31cc02: re-review of 4006272 (Task evaluation): later_history_removed removed from both bookmark receipts and output schemas, because it revealed a bookmark dated after the clock; the runtime diagnostics log counts the replaced bookmark for Infra; B27 compares every Agent result with and without the later bookmark on 12 dataset cases; the dataset demo's last stage does the same over MCP on two runs and reads the diagnostics log"
+    },
+    {
+      "package": "7bc387150136f5878a98f0d0828e4e4c208a3efc",
+      "note": "package 7bc3871: GUI follow-up of 2026-11-29: business web page for the public Web Host, laid out like X (left navigation, timeline of post cells with an action row and bookmark, post page with the conversation, profiles, Bookmarks, search), using only the Agent tools; launcher with the evaluation dataset; browser acceptance of the approved workflow checks plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
+    },
+    {
+      "package": "aa227941ff156152a16f1b27930004f77fa76d05",
+      "note": "package aa22794: web-page update of 2026-12-01, following the 2026-11-30 review of sibling Apps (no reviewer asked): every time in the reader's account zone (America/Los_Angeles, declared by the evaluation dataset) in one format, instead of each post's own offset; search days in Pacific Time; no internal ID on the page (the printed post link became Copy link to post; each browser step scanned for UTC, raw ISO times, times without PST or PDT, and post, image, account and person IDs); drawn avatars instead of initials; contribution/gui.json top level implemented / wirewalk-web / reviewer audience / #example entrypoint as runtime/core/contribution.cjs requires; browser sequence S5 with records at other offsets; no tool, schema, rule or data change"
+    },
+    {
+      "package": "adc357d0787e585f7d28c895f05a1c8cad57fa36",
+      "note": "packages 3ee6cde, d6442b9, 2854118, afc3f5c, 4c31ab2, 60d6f59, a9dae3d, 594099b, 5e3faf3, adc357d (with the main a53babc merge 9b87182 and the layout commits be2b034, bff3196): GUI iteration of 2026-12-02 for skyve2012's note on db99de4 (comment 7336829966), following docs/gui-standard.md at main 4d815e7 and Lyra (#328): X's two-block layout with Recently bookmarked and On this page panels; avatars, banners and link-card pictures as original SVG files and the post image as its catalogued PNG, served as same-origin files by main's Web Host; list times as X writes them from Wirewalk's clock; the page re-reads every 3 s and on focus; an unknown address shows Home with a note; browser sequences R1 (every route) and C1 (every control), an empty-value scan with a planted self-test, busy-Host read retries with Retry, an honest status line, failed requests classified by body, recorded expected failures, waits on the page's render-complete signal, JPG step screenshots and a run in installed Chrome; layout against X measured with the unmodified gui-layout-compare skill: complete, 5 pairs, 0.61 (0.41 before), ads stated per pair (capture/ads.py); no tool, schema, rule or data change"
+    }
+  ]
+}
