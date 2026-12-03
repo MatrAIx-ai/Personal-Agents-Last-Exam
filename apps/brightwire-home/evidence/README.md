@@ -2,13 +2,13 @@
 
 The GUI evidence index for the Brightwire web pages. The pages run on the shared Host with `node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home`, and `tests/web-gui.cjs` walks them in Chromium. The layout run and how to finish it are in [layout/README.md](layout/README.md).
 
-The reference product is the SmartThings web app. Its pages need a Samsung account sign-in, so the reference screenshots and the layout scores wait on a capture from a signed-in session. Each row says what that capture should show.
+The reference product is the SmartThings web app. Its pages need a Samsung account sign-in, so the reference screenshots and the layout scores wait on a capture from a signed-in session. [layout/CAPTURE.md](layout/CAPTURE.md) is the checklist for that capture, and `layout/finish-layout.sh` turns the saved pages into scores and the report. Each row says what that capture should show.
 
-Implementation screenshots: 1280 x 900, App commit `7b1cfa7`, Google Chrome 156.0.8078.47, run `bw-layout` on the default Morales household.
+Implementation screenshots: 1280 x 900, App commit `dae9c9d`, Google Chrome 156.0.8078.47, run `bw-layout` on the default Morales household.
 
 | Workflow | Brightwire page and state | Implementation screenshot | Reference (SmartThings) | Layout | Notes on differences kept |
 | --- | --- | --- | --- | --- | --- |
-| Home at a glance and mode | `/home`, mode Home marked active, one scene, six rooms, one scheduled guest code | [home](layout/shots-app/home-4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942.jpg) | Dashboard at `my.smartthings.com/location`: N/A until a signed-in capture | pending reference | Guest access sits on Home here. SmartThings keeps lock codes inside the lock's own page. Brightwire's guest codes cover a household, so they stay with the mode. |
+| Home at a glance and mode | `/home`, mode Home marked active, one scene, six rooms, today's sunrise and sunset, two scheduled guest codes | [home](layout/shots-app/home-4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942.jpg) | Dashboard at `my.smartthings.com/location`: N/A until a signed-in capture | pending reference | Guest access sits on Home here. SmartThings keeps lock codes inside the lock's own page. Brightwire's guest codes cover a household, so they stay with the mode. |
 | Devices by room | `/rooms`, all rooms, main floor plan | [rooms](layout/shots-app/rooms-5d88c569d2370098e73150849dfd00558e22d05eb827ee0e2cfa3e4dc01e2227.jpg) | Rooms tab: N/A until a signed-in capture | pending reference | The floor plan card has no SmartThings counterpart on the web. It uses the packaged plans. |
 | Devices by type | `/devices`, all types | [devices](layout/shots-app/devices-ade15a1287dabe92c77ad32bbfada2ba4f6593433011b090530bd2fa0d86d8a0.jpg) | Advanced Web App Devices tab: N/A until a signed-in capture | pending reference | |
 | Device detail | `/devices/light-living`, lamp on at 100% | [device](layout/shots-app/device-263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5.jpg) | A light opened from the Rooms tab: N/A until a signed-in capture | pending reference | The device history sits beside the controls. SmartThings shows it on a separate History view. |

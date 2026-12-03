@@ -20,6 +20,9 @@ Brightwire models the SmartThings web app at `my.smartthings.com`. Every page of
 
 ## How to capture the reference
 
+The full checklist, with each page, width, state and what to record, is [CAPTURE.md](CAPTURE.md). In short:
+
+
 1. Sign in at `https://my.smartthings.com/` in Google Chrome. Set the window so the page area is 1280 by 900.
 2. Open each page in the table in the same state as the Brightwire side: the device panel open for `device`, the bell panel open for `confirmations`.
 3. Save each one with Save as, Webpage, Single File, as `st-<name>.mhtml`. Keep the files outside the repository. They hold the account's real household.
@@ -38,7 +41,7 @@ python3 skills/env/skills/gui-layout-compare/scripts/layout_facts.py apps/bright
   --first "<access URL>" home=<url> rooms=<url> devices=<url> device=<url> scenes=<url> activity=<url> confirmations=<url>
 ```
 
-Reference side and scoring, once the MHTML files exist:
+Reference side and scoring, once the MHTML files exist. `finish-layout.sh <folder of st-*.mhtml>` runs both sides and the scoring in one step. The same commands by hand:
 
 ```sh
 python3 skills/env/skills/gui-layout-compare/scripts/layout_facts.py apps/brightwire-home/evidence/layout/reference.json \
@@ -57,7 +60,7 @@ The second command writes `report/index.html` beside `reference.json`. Open it f
 
 | Item | Value |
 | --- | --- |
-| App commit | `7b1cfa7` |
+| App commit | `dae9c9d` |
 | Host | `runtime/web/server.cjs` from upstream `main` at `4d815e7`, merged in `caa9c30`, unchanged |
 | Browser | Google Chrome 156.0.8078.47, driven by Playwright for Python 1.56.0 |
 | Node | v24.22.1 |
@@ -71,7 +74,7 @@ The second command writes `report/index.html` beside `reference.json`. Open it f
 
 | Page | Top bar | Side rail | Columns | Cards | List rows | Pictures |
 | --- | --- | --- | --- | --- | --- | --- |
-| home | 68 | 228 left | 1 | 3 across, 319 wide | 158 px, 9 cells | 3% |
+| home | 68 | 228 left | 1 | 3 across, 319 wide | 158 px, 9 cells | 2% |
 | rooms | 68 | 228 left | 1 | 3 across, 319 wide | 166 px, 5 cells | 7% |
 | devices | 68 | 228 left | 1 | none | 112 px, 4 cells | 0% |
 | device | 68 | 228 left | 2 | none | none | 0% |
