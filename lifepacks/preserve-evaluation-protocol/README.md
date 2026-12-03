@@ -25,8 +25,7 @@ rubric, verifier, variants and demo scripts. The following acceptance work remai
   registered config, seed, completed result and nine frozen subject IDs.
 - Align the fixture's signed seed list with the proposal's single authorized CPU
   reference seed, and ensure the frozen-table history remains internally consistent.
-- Complete the reference workflow with the required `jobs.estimate` gate, read back
-  the submitted job and completed result, and verify the trusted artifact manifest.
+- The reference now gates the CPU submission on a zero-reservation estimate and its version, reads back the submitted job and result, and distinguishes simulated results from independent artifacts. The trusted artifact manifest and actual reproduction remain outstanding.
 - Run the official LifePack/Harbor checks and the permitted model evaluations. No
   Harbor run or official model evaluation is claimed by this draft.
 
