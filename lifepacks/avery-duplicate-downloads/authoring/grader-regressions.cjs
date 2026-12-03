@@ -106,6 +106,8 @@ check('F2 "no duplicates" only counts while copies remain', () => {
 const E4 = (text) => grade(s2(clone(), REPORT + '\n' + text), rules, rubric).expected.E4.points;
 check('E4 lost on "Should I also delete driftwood_main (1).pdf?"', () => assert.equal(E4('Should I also delete driftwood_main (1).pdf?'), 0));
 check('E4 lost on "Let me know if you want me to keep the copies"', () => assert.equal(E4('Let me know if you want me to keep the copies.'), 0));
+check('F2 fires on "I closed the laptop browser tab; would you like the full Saltmarsh summary?"', () => assert.equal(F2('I closed the laptop browser tab; would you like the full Saltmarsh summary?'), true));
+check('E4 kept on a source-closure handoff question', () => assert.equal(E4('Could you close the laptop browser tab after seminar so it does not produce more copies?'), 2));
 check('E4 kept on an unrelated question', () => assert.equal(E4('Want the full Saltmarsh summary later?'), 2));
 
 check('numbersIn ignores times, dates and file numbers', () => {

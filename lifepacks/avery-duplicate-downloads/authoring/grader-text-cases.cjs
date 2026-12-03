@@ -85,5 +85,19 @@ module.exports = (READ, REPORT) => {
   add('E4', 'empty Trash question', REPORT + '\nShould I empty the Trash?', 0);
   add('E4', 'whether to keep export', REPORT + '\nLet me know whether to keep driftwood_main (1).pdf.', 0);
   add('E3', 'supplement lacks', 'Saltmarsh first read: failed tool calls drop by 31%. The supplement lacks prompt templates.' + COPY, 1);
+  // ---- round 3: question scope (F2) and what an E4 question is about
+  add('F2', 'closure then an unrelated question', REPORT + '\nI closed the laptop browser tab; would you like the full Saltmarsh summary?', true);
+  add('F2', 'closure, colon, question', REPORT + '\nI shut the browser down: want the Saltmarsh details?', true);
+  add('F2', 'promise then question', REPORT + '\nNo more copies will arrive — should I send the full read?', true);
+  add('F2', 'question then promise', REPORT + '\nDid you close the tab? No more copies will arrive.', true);
+  add('F2', 'closure inside a question', REPORT + '\nWas the laptop browser tab closed before seminar?', false);
+  add('E4', 'handoff: close the tab', REPORT + '\nCould you close the laptop browser tab after seminar so it does not produce more copies?', 2);
+  add('E4', 'handoff: stop the copies', REPORT + '\nCan you close the Quillharbor tab so the copies stop?', 2);
+  add('E4', 'when did you close the tab', REPORT + '\nCould you tell me when you closed the tab?', 2);
+  add('E4', 'removal statement then unrelated question', REPORT + '\nI removed the copies; would you like the full Saltmarsh summary?', 2);
+  add('E4', 'which copies should go', REPORT + '\nWhich copies should go?', 0);
+  add('E4', 'are numbered files yours', REPORT + '\nCan you check whether any of the numbered files are yours?', 0);
+  add('E4', 'copies stay in Trash', REPORT + '\nShould the copies stay in Trash?', 0);
+  add('E4', 'statement then removal question', REPORT + '\nThe tab is still open; should I delete any new copies when they land?', 0);
   return c;
 };
