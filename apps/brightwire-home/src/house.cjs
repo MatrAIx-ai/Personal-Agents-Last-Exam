@@ -1458,12 +1458,27 @@ function recordAutomation(ctx, data, kind, before, after, summary) {
 
 function reads(ctx, data, name, args) {
   const nowMs = Date.parse(ctx.virtual_now);
-  if (name === 'rooms.list') return {
-    rooms: copy(data.rooms),
-    household_name: data.household_name,
-    utc_offset: data.utc_offset,
-    local_now: time.formatInstant(data.utc_offset, nowMs)
-  };
+  if (name === 'rooms.list') {
+    const localNow = time.formatInstant(data.utc_offset, nowMs);
+    const date = args.date || localNow.slice(0, 10);
+    const nextSun = {sunrise: null, sunset: null};
+    for (const row of data.sun_table) {
+      if (row.date < localNow.slice(0, 10)) continue;
+      for (const kind of ['sunrise', 'sunset']) {
+        if (!row[kind]) continue;
+        const at = row.date + 'T' + row[kind] + ':00' + data.utc_offset;
+        if (at > localNow && (!nextSun[kind] || at < nextSun[kind])) nextSun[kind] = at;
+      }
+    }
+    return {
+      next_sun: nextSun,
+      sun: copy(data.sun_table.find(row => row.date === date) || null),
+      rooms: copy(data.rooms),
+      household_name: data.household_name,
+      utc_offset: data.utc_offset,
+      local_now: localNow
+    };
+  }
   if (name === 'devices.list') return {devices: data.devices.map(device => presentDevice(data, device, nowMs))};
   if (name === 'devices.get') {
     const device = requireDevice(data, args.device_id);

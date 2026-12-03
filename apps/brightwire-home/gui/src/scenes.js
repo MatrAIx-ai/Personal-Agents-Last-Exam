@@ -23,6 +23,7 @@ import {
   commandName,
   parameters,
   clockText,
+  dateText,
   readable,
   cap
 } from './household.js';
@@ -187,7 +188,7 @@ function addScene() {
   form.append(feedback);
   const dlg = modal('Create scene', form);
 }
-function triggerText(t) {
+function triggerText({trigger: t, enabled}) {
   if (t.kind === 'clock') return 'Every day at ' + clockText(t.time);
   if (t.kind === 'member_arrives' || t.kind === 'member_leaves')
     return (
@@ -195,7 +196,13 @@ function triggerText(t) {
       (member(t.person_id)?.name || 'a member') +
       (t.kind === 'member_arrives' ? ' arrives' : ' leaves')
     );
-  if (t.kind === 'sunrise' || t.kind === 'sunset') return 'At ' + t.kind;
+  if (t.kind === 'sunrise' || t.kind === 'sunset') {
+    const at = enabled && state.next_sun?.[t.kind];
+    const label = 'At ' + t.kind;
+    if (!at) return label;
+    const today = at.slice(0, 10) === state.local_now.slice(0, 10);
+    return label + ' · ' + dateText(at, today ? 'time' : 'full');
+  }
   if (t.kind === 'manual') return 'When run manually';
   const values = Object.values(t.equals || {})
     .map((v) => readable(String(v)))
@@ -231,7 +238,7 @@ export function scenesPage() {
                 box(
                   'grow',
                   el('strong', {}, readable(r.name)),
-                  el('p', {}, triggerText(r.trigger)),
+                  el('p', {}, triggerText(r)),
                   el('small', {}, 'Owner · ' + person + '   /   Runs as ' + runAs)
                 ),
                 box(

@@ -1,5 +1,5 @@
 import {el, box, icon, btn, action, link, empty, count} from '/src/ui.js';
-import {state, owner, cap, dateText, deviceName, room, roomName, errorText} from '/src/household.js';
+import {state, owner, cap, clockText, dateText, device, deviceName, room, roomName, errorText} from '/src/household.js';
 import {roomsPage, devicesPage, detailPage, deviceBreadcrumb} from '/src/devices.js';
 import {homePage} from '/src/home.js';
 import {scenesPage} from '/src/scenes.js';
@@ -61,8 +61,14 @@ async function call(name, args = {}) {
 }
 function description(section) {
   const s = state;
+  if (section === 'home') {
+    const parts = [dateText(s.local_now, 'day')];
+    for (const kind of ['sunrise', 'sunset']) {
+      if (s.sun?.[kind]) parts.push(cap(kind) + ' ' + clockText(s.sun[kind]));
+    }
+    return parts.join(' · ');
+  }
   return {
-    home: dateText(s.local_now, 'day'),
     rooms: count(s.rooms.length, 'room') + ' · ' + count(s.devices.length, 'device'),
     devices: count(s.devices.length, 'device') + ' across ' + count(s.rooms.length, 'room'),
     scenes:
@@ -76,8 +82,18 @@ function description(section) {
     )
   }[section];
 }
+function setRouteTitle({section, id}, selectedDevice = id && device(id)) {
+  let title = 'Page not found';
+  if (Object.hasOwn(pages, section)) title = pages[section][0];
+  if (selectedDevice) title = deviceName(selectedDevice);
+  if (section === 'rooms') {
+    const selected = room(new URLSearchParams(location.search).get('room'));
+    if (selected) title = roomName(selected) + ' · Rooms';
+  }
+  document.title = title + ' · Brightwire';
+}
 function pageNotFound() {
-  document.title = 'Page not found · Brightwire';
+  setRouteTitle({section: 'missing'});
   root.replaceChildren(el('main', {class: 'not-found', 'data-page': 'missing'},
     el('h1', {}, 'Page not found'),
     el('p', {}, 'This address does not match a page in Brightwire.'),
@@ -86,6 +102,7 @@ function pageNotFound() {
 }
 function render() {
   const {section, id} = route();
+  setRouteTitle({section, id});
   const person = owner();
   const pending = state.confirmations.filter((c) => c.status === 'pending').length;
   const connected = state.devices.filter((d) => d.online).length;
@@ -163,13 +180,6 @@ function render() {
   const refresh = action('Refresh', 'refresh', () => state.refresh(true), {'data-action': 'refresh'});
   const content = id ? detailPage() : pages[section][2]();
   const title = pages[section][1];
-  let pageTitle = pages[section][0];
-  if (id) pageTitle = deviceName(state.detail);
-  if (section === 'rooms') {
-    const selected = room(new URLSearchParams(location.search).get('room'));
-    if (selected) pageTitle = roomName(selected) + ' · Rooms';
-  }
-  document.title = pageTitle + ' · Brightwire';
   const heading = id
     ? box('detail-toolbar', deviceBreadcrumb(state.detail), refresh)
     : box('page-heading', box('', el('h1', {}, title), el('p', {}, description(section))), refresh);
@@ -202,6 +212,7 @@ async function readPage() {
 async function readRoute(serial) {
   const {section, id} = route();
   if (!Object.hasOwn(pages, section)) return pageNotFound();
+  setRouteTitle({section, id});
   const requests = {
     'devices.list': 'devices',
     'rooms.list': 'rooms',
@@ -221,6 +232,8 @@ async function readRoute(serial) {
       if (key === 'rooms')
         Object.assign(next, {
           household_name: result.household_name,
+          sun: result.sun,
+          next_sun: result.next_sun,
           utc_offset: result.utc_offset,
           local_now: result.local_now
         });
@@ -229,7 +242,9 @@ async function readRoute(serial) {
   );
   if (serial !== generation) return;
   if (id) {
-    if (!next.devices.some((d) => d.device_id === id)) return pageNotFound();
+    const selected = next.devices.find((d) => d.device_id === id);
+    if (!selected) return pageNotFound();
+    setRouteTitle({section, id}, selected);
     const [details, history] = await Promise.all([
       call('devices.get', {device_id: id}),
       call('devices.history', {device_id: id})
@@ -348,6 +363,7 @@ document.addEventListener('click', (event) => {
 });
 window.addEventListener('popstate', navigate);
 async function start() {
+  setRouteTitle(route());
   const token = new URLSearchParams(location.hash.slice(1)).get('access');
   if (!token && !Object.hasOwn(pages, route().section)) return pageNotFound();
   try {

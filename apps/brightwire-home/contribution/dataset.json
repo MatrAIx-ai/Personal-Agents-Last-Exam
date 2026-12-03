@@ -2,15 +2,17 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "brightwire-home-fixtures",
   "version": "1.0.0",
-  "description": "Synthetic Brightwire households for reproducible acceptance. Not a benchmark task.",
+  "description": "Synthetic Chicago household fixtures for the Brightwire environment.",
   "record_source_ids": [
-    "authored"
+    "authored",
+    "household-history",
+    "chicago-sun"
   ],
   "sources": [
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Households, device history and reviewer images authored for this package.",
+      "description": "Household members, device inventory, routines and task scenario records.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -22,10 +24,71 @@
         "seed": "brightwire-home-fixtures",
         "parameters": {}
       }
+    },
+    {
+      "source_id": "household-history",
+      "kind": "synthetic",
+      "description": "Device activity, access codes, visits, notices and energy intervals.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Seeded household schedules and device transitions",
+        "tool": "apps/brightwire-home/scripts/materialize.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "morales_seed": 731,
+          "adler_seed": 1981,
+          "chen_seed": 451,
+          "visit_seed_increment": 220418
+        }
+      }
+    },
+    {
+      "source_id": "chicago-sun",
+      "kind": "synthetic",
+      "description": "Daily Chicago sunrise and sunset.",
+      "uri": "https://gml.noaa.gov/grad/solcalc/solareqns.PDF",
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "NOAA fractional year, equation of time, solar declination and hour angle",
+        "tool": "apps/brightwire-home/scripts/materialize.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "latitude": 41.8781,
+          "longitude": -87.6298,
+          "zenith_degrees": 90.833,
+          "utc_offset": "-06:00",
+          "start": "2025-01-01",
+          "end": "2026-12-31"
+        }
+      }
+    },
+    {
+      "source_id": "reviewer-images",
+      "kind": "synthetic",
+      "description": "Room icons, floor plans, camera drawings and the Brightwire mark.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Package artwork and deterministic raster drawing",
+        "tool": "apps/brightwire-home/scripts/materialize.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
     }
   ],
   "transformations": [
-    "Timestamps use the fixture UTC offset. Reviewer images are flat drawings with room labels."
+    "Device transitions use the fixed household offset. Solar calculations round to the nearest minute in that offset.",
+    "The coverage report converts timestamped records to America/Chicago and retains each solar calendar date."
   ],
   "expected_counts": {
     "records": 1,

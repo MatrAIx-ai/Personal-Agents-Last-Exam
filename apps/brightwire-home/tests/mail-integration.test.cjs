@@ -34,6 +34,7 @@ test('a committed Brightwire notice is delivered to Mail once, and a missing gra
     let state = model.create('brightwire-home', 'bw-mail', 'sandbox');
     const data = structuredClone(state.data);
     data.owner_person_id = 'person-maya';
+    data.notices = [];
     data.members.find(member => member.role === 'owner').person_id = 'person-maya';
     data.members.find(member => member.person_id === 'person-maya').name = 'Maya Chen';
     data.scopes.camera = 'operate';

@@ -9,6 +9,7 @@ Node.js 18 or newer. No package install. From the repository root:
 ```sh
 node --test apps/brightwire-home/tests/business.test.cjs
 node apps/brightwire-home/examples/run.cjs
+node apps/brightwire-home/scripts/count.cjs --check
 node --test apps/brightwire-home/tests/runtime.test.cjs
 node --test apps/brightwire-home/tests/mail-integration.test.cjs
 node runtime/cli.cjs verify --app apps/brightwire-home --output .artifacts/brightwire-home.json
@@ -31,7 +32,7 @@ To render the header mark from this directory, run `npx playwright screenshot --
 
 ## Using this App in a task
 
-Load a fixture with `env.load_seed`. Set `virtual_now` to the moment the session starts. Pass the package bundle, a `request_id`, `expected_version`, and a policy whose profile allows the device tools. The shared registry clock is later than these fixtures, so a task that stays on 2026-11-17 must pass that time in the load. The package `scenario` profile allows reads. Use `sandbox` when the agent may command devices. Agents cannot load a seed, move the clock, reset, or apply events.
+Load a fixture with `env.load_seed`. Set `virtual_now` to the moment the session starts. Pass the package bundle, a `request_id`, `expected_version`, and a policy whose profile allows the device tools. Pass the fixture cursor as the start clock when the task should begin at its seeded state. The shared registry clock is later than the November scenarios and earlier than the Chen cursor. The package `scenario` profile allows reads. Use `sandbox` when the agent may command devices. Agents cannot load a seed, move the clock, reset, or apply events.
 
 ```js
 const loaded = model.execute(state, 'infra', 'env.load_seed', {
@@ -49,7 +50,7 @@ Take `env.snapshot` before `env.reset` or another `env.load_seed`. Reset clears 
 
 ### Task 73, evening lights
 
-Fixture: `fixtures/task-73.json` with `fixtures/binding-task-73.json`. Household Morales, account `bw-household-morales`, owner `person-hana`, offset `-06:00`. `committed_through` is `2026-11-17T19:42:00-06:00`. Scopes are `operate` for every class. The nursery camera starts in `privacy_on`, so `brightwire-home.camera.share.start` returns `unsupported_command` and creates no session until privacy is turned off.
+Fixture: `fixtures/task-73.json` with `fixtures/binding-task-73.json`. Household Morales, account `bw-household-morales`, owner `person-hana`, offset `-06:00`. `committed_through` is `2026-11-17T19:42:00-06:00`. Scopes are `operate` for every class. Hallway brightness starts at 100. The nursery camera starts in `privacy_on`, so `brightwire-home.camera.share.start` returns `unsupported_command` and creates no session until privacy is turned off.
 
 `rt-front-0700` is disabled in this fixture. Its 07:00 history remains. A write between 07:00 and 07:15 on the next morning does not unlock `lock-front`. The same routine stays enabled in `fixtures/minimal.json`.
 
@@ -87,11 +88,13 @@ The helper does not include access-code digits.
 | :--- | :--- | :--- |
 | `fixtures/minimal.json` | `fixtures/binding.json` | The package default. Lock scope `confirm`, camera `none`, automations `confirm`. `committed_through` `2026-11-17T12:00:00-06:00`. Use this for the core examples. |
 | `fixtures/household-b.json` | `fixtures/binding-household-b.json` | Ruth Adler, living alone. Contact open at `2026-11-19T02:07:00-06:00` raises a quiet-hours alert. Quiet hours are 21:00 to 07:00. |
-| `fixtures/household-c.json` | `fixtures/binding-household-c.json` | Four adults, 22 devices, a weekday cleaner code, and the porch switch left on since `2026-11-01T08:00:00-06:00`. Camera scope is `operate` and privacy is off, so a share starts. |
+| `fixtures/household-c.json` | `fixtures/binding-household-c.json` | The full-window household, committed through `2026-12-31T23:59:00-06:00`. Four adults, 22 devices, a weekday cleaner code, and the porch switch left on since `2026-11-01T08:00:00-06:00`. Camera scope is `operate` and privacy is off, so a share starts. |
 | `fixtures/clock.json` | | `2026-11-17T12:00:00-06:00`. The verifier starts here. |
 | `fixtures/policies.json` | | `scenario` allows reads. `sandbox` allows all 35 tools. |
 
 `fixtures/binding-minimal.json` is the same binding as `fixtures/binding.json`. `expected_counts.records` stays 1 because `records()` returns one household summary. A custom bundle should keep that count.
+
+The four fixtures have records on 730 distinct Chicago dates with the solar table and 498 without it. Both counts span all 24 months. The two Morales fixtures share household history up to the noon scenario. The Adler and Morales histories stop at their November scenario cursors. The Chen history continues through December 31. The generator uses a separate seed for each household, with weekend visits, summer cooling, winter heating and July trips. The report gives the distribution for each fixture and collection. [Dataset coverage](contribution/evidence.md#dataset-coverage)
 
 People in the Morales bindings include `person-dev-patel`. He is a code holder in the binding and is not a household member, so `device.manual_change` from him fails.
 
@@ -99,7 +102,9 @@ People in the Morales bindings include `person-dev-patel`. He is a code holder i
 
 The clock is `ctx.virtual_now`. `env.advance_time` moves that clock and leaves Brightwire data as it was. The next write or event commits what fell due.
 
-Schedules use the fixture `utc_offset` (`-06:00` on every household here). The `timezone` string is a label. This package does not apply daylight-saving transitions.
+Schedules and the solar table use the fixture's fixed `utc_offset` of `-06:00` throughout the year. The scheduler does not apply daylight saving. Each fixture contains one solar row per date from 2025-01-01 through 2026-12-31. The generator calculates sunrise and sunset at 41.8781° N, 87.6298° W with a zenith of 90.833° and rounds to the nearest minute. On June 21, 2025, the fixture stores `04:15 / 19:29`, the same instants as `05:15 / 20:29` CDT. On December 21 it stores `07:14 / 16:22`, Chicago standard time. [NOAA solar position equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)
+
+`brightwire-home.rooms.list` returns today's row in `sun` alongside `utc_offset`. Pass an optional `date` such as `{"date":"2025-06-21"}` to read another day's row at the current virtual time. A missing row returns `sun: null`. Sunrise and sunset routines use those same stored minutes. The `next_sun` field gives the first recorded sunrise and sunset after the household's current time. Each is null when the table has no later time for that event.
 
 Catch-up is inclusive at `catch_up_minutes` and misses one second later. A 19:00 routine with a 15 minute catch-up fires when the write commits at 19:15. `scheduled_for` stays 19:00 and `fired_at` is the commit time. The same routine is `missed` with reason `late` at 19:15:01. Several late days of one routine become one firing, with `count` and `range_end`, so a long clock jump still commits, including the firing that is due inside the destination catch-up window. A sunrise or sunset routine with no `sun_table` row is `missed` once for that date with reason `no_sun_time` when the date's noon placeholder falls in the commit window. A cursor that is already at noon records that miss on the next write the same day. A later write the same day leaves that one miss in place, and the missed routine's actions stay unrun. `brightwire-home.routines.list` shows pending rows as `due_since`. Those rows stay out of the stored firings.
 

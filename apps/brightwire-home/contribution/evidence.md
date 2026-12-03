@@ -4,6 +4,35 @@ Commands were run from the repository root on 2026-11-25. Public runtime 1.6.0, 
 
 `runtime/core` matches upstream main `a4bce023953061483c41de5a287ba5e43f4a5648`. Snapshot ids are checked in `src/model.cjs` against this package's `contribution/assets.catalog.json`. Each id in `available_snapshots` must be a ready `ui.snapshot`. A room icon is not accepted. The six snapshots name `bw-household-morales`. Icons, floor plans and snapshots stay on the reviewer surface. For that household, `assetReferences` requires each listed id, so `env.apply_event` cannot commit a bundle that drops one. A camera read reports `asset_missing` when the id is absent from that run's `available_snapshots`. When the media is missing, remove the id from `available_snapshots`. Households (b) and (c) list the same six ids. Agent resource discovery lists no images on the default household.
 
+## Dataset coverage
+
+From the repository root, run `node apps/brightwire-home/scripts/count.cjs` for the readable summary. Use `--json` for the full report or `--check` to compare it byte for byte with the expected report. It records fixture SHA-256 hashes, record keys, authoritative date fields, monthly distinct dates, clock times, shapes and gaps. All rows are synthetic. [Expected report](coverage.json)
+
+| Fixture | Rows with solar | Dates with solar | Rows without solar | Dates without solar | Months without solar |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| minimal | 1,204 | 730 | 474 | 239 | 23 |
+| household-b | 1,151 | 730 | 421 | 230 | 23 |
+| household-c | 1,317 | 730 | 587 | 265 | 24 |
+| task-73 | 1,209 | 730 | 479 | 239 | 23 |
+| All fixtures | 4,881 | 730 | 1,961 | 498 | 24 |
+
+| Collection across fixtures | Rows | Distinct Chicago dates |
+| --- | ---: | ---: |
+| Activity | 1,710 | 498 |
+| Routine firings | 4 | 1 |
+| Code uses | 100 | 74 |
+| Access codes | 6 | 2 |
+| Switch energy intervals | 41 | 34 |
+| Owner notices | 100 | 74 |
+| Solar rows | 2,920 | 730 |
+| Alerts, confirmations, sessions and announcements | 0 each | 0 each |
+
+The bounds are 2025-01-01 and 2026-12-31 with either selection. Rows count each fixture as delivered, including the shared Morales history. Dates count once across fixtures. No rows were excluded. Without solar rows the longest global gap was six days, November 29 through December 4, 2025. December 2026 falls after the Morales and Adler cursors. The Chen activity covers that month. Solar rows use the NOAA equations and supply schedule data for all 730 days, with 180 distinct sunrise minutes and 183 distinct sunset minutes on the fixed household clock. All timestamped counts use America/Chicago civil time.
+
+Load the household and its binding with `env.load_seed` at its `committed_through`, as shown in the README. In household B, `brightwire-home.devices.history` for `thermo-mom` returns Ruth switching to cooling at `2025-05-05T06:11:00-06:00` (`act-72`). In minimal, `brightwire-home.activity.list` includes Mateo opening the living blind to 100 at `2025-12-26T07:52:00-06:00` (`act-207`). In household C, `use-39` records a cleaner arriving five minutes before the code window on December 16, 2026. The front lock history shows the denial. In any fixture, `brightwire-home.rooms.list` with `{"date":"2025-06-21"}` returns sunrise `04:15` and sunset `19:29` in the household's fixed offset. Household B has 175 distinct activity shapes at 324 civil clock times. Minimal has 238 shapes at 326 times.
+
+On Node v24.22.1, all 53 business tests and all 17 runtime, Mail and image tests passed with these fixtures. The example, the Chromium browser check and the coverage comparison passed. App verification passed 49 of 49 checks, and the repository suite passed 24 of 24 stages.
+
 ## App verification
 
 ```sh
@@ -85,8 +114,6 @@ Exit 0 on Node v22.23.4. Selection was full because `apps.registry.json` differs
 | The web pages: Home, Rooms, Devices, a page per device, Scenes and routines, Activity and Confirmations, each on its own route. Home marks the active mode and makes guest codes with date and time inputs on the household lock. Lights use one switch and a brightness slider. A browser write is visible to MCP on the same run, a reload keeps it, an MCP write shows up after Refresh, a lock unlock shows `confirmation_required` while the lock stays locked, a failed refresh does not repeat the unlock, Run now shows `confirmation_required` and its id, a camera share can be stopped, and signed `env.reset` and `env.snapshot` calls are refused. | `tests/web-gui.cjs`; GUI evidence index in [`evidence/README.md`](../evidence/README.md) |
 
 ## Review follow-up on 2026-11-25
-
-Fixture activity in `minimal.json`, `task-73.json`, `household-b.json` and `household-c.json` begins on 2025-01-01. The added days are synthetic on and off records, every 14 days, and they replay to the same device state the dense window already ended on. Household (b) lists 9 devices: the living and hall lights, the thermostat, the front lock, the front contact, the hall motion, the kitchen leak, the hall smoke and the living temperature sensor. Household (c) code `code-weekday` was created on 2025-01-06 and has unlocked uses in 2025 and in 2026. The default bundle has 6 snapshots. The Brightwire package directory is 2,881,953 bytes, of which the fixtures are 2,069,187 bytes and the snapshot files are 16,861 bytes. The package stays above 2 MB because the fixture history from 2025-01-01 is already that large, and the JSON stays pretty-printed.
 
 `devices.command`, `camera.share.start`, `scenes.run` and `routines.run_now` reject an unknown command, an out-of-range argument and an offline device while the class scope is `confirm`, and they leave `confirmations` unchanged. A saved scene or routine with brightness 140 is rejected before a confirmation is stored. A camera share addressed to `@` is rejected the same way. `executeStored` catches a coded failure, writes `confirmation_failed`, and lets the approval event commit. Approving a code window that another code already holds leaves the first code unchanged, leaves the confirmation approved, and records one `confirmation_failed` row.
 

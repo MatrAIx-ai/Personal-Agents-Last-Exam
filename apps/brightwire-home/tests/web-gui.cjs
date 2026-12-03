@@ -145,19 +145,22 @@ async function main() {
     await page.goto(host.accessUrl);
     await page.waitForSelector('[data-panel="home"]');
     notes.push('page loaded from the access link');
-    const routes = {'/': 'home', '/home': 'home', '/rooms': 'rooms', '/devices': 'devices',
-      '/devices/light-living': 'device', '/scenes': 'scenes', '/activity': 'activity', '/confirmations': 'confirmations'};
-    const titles = new Map();
-    for (const [route, section] of Object.entries(routes)) {
+    const routes = [
+      ['/', 'home', 'Home'], ['/home', 'home', 'Home'], ['/rooms', 'rooms', 'Rooms'],
+      ['/devices', 'devices', 'Devices'], ['/devices/light-living', 'device', 'Living lamp'],
+      ['/devices/speaker-kitchen', 'device', 'Kitchen speaker'], ['/scenes', 'scenes', 'Scenes & routines'],
+      ['/activity', 'activity', 'Activity'], ['/confirmations', 'confirmations', 'Confirmations']
+    ];
+    for (const [route, section, label] of routes) {
       assert.equal((await page.goto(host.url + route)).status(), 200);
       await page.waitForSelector('main[data-page="' + section + '"]');
       const heading = await page.locator('main h1').innerText();
-      const title = await page.title();
-      assert.match(title, /.+ · Brightwire$/);
-      titles.set(section, title);
+      const title = label + ' · Brightwire';
+      assert.equal(await page.title(), title, route);
       await page.setViewportSize({width: 390, height: 844});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, route);
       if (section === 'home') {
+        assert.match(await page.locator('.page-heading').innerText(), /Sunrise 6:43 AM · Sunset 4:29 PM/);
         const guestRow = page.locator('.guest-table tbody tr').first();
         assert.ok(await guestRow.locator('.cell-label').first().isVisible());
         const name = await guestRow.locator('td').nth(0).boundingBox();
@@ -165,13 +168,18 @@ async function main() {
         assert.ok(lock.y >= name.y + name.height);
       }
       await page.setViewportSize({width: 1280, height: 900});
-      await page.reload();
+      const historyRequest = section === 'device'
+        ? page.waitForRequest(request =>
+          request.url().endsWith('/api/call') && request.postDataJSON().name === 'brightwire-home.devices.history'
+        )
+        : null;
+      await Promise.all([page.reload({waitUntil: 'domcontentloaded'}), historyRequest]);
+      assert.equal(await page.title(), title, route);
       await page.waitForSelector('main[data-page="' + section + '"]');
       assert.equal(await page.locator('main h1').innerText(), heading);
-      assert.equal(await page.title(), title);
+      assert.equal(await page.title(), title, route);
       assert.equal(new URL(page.url()).pathname, route);
     }
-    assert.equal(new Set(titles.values()).size, titles.size);
     await checkPendingCount();
     await page.getByText('There are no requests waiting for confirmation.').waitFor();
     await openSection('rooms');
@@ -195,6 +203,7 @@ async function main() {
     assert.equal(new URL(page.url()).searchParams.get('room'), 'nursery');
     await page.reload();
     await page.locator('#room-nursery').waitFor();
+    assert.equal(await page.title(), 'Nursery · Rooms · Brightwire');
     await page.locator('.plan-legend').getByRole('link', {name: /Primary bedroom.*1 device/s}).click();
     await page.locator('#room-primary').waitFor();
     await page.goBack();
@@ -272,7 +281,21 @@ async function main() {
     if (retried.device.observed.brightness !== 42) throw new Error('stale retry brightness ' + retried.device.observed.brightness);
     notes.push('a stale brightness submit used a fresh request after Refresh and applied 42');
 
+    let solarVersion = retried.version;
+    for (const kind of ['sunrise', 'sunset']) {
+      const created = await reader.call('brightwire-home.routines.create', {
+        name: 'Kitchen at ' + kind,
+        trigger: {kind},
+        actions: [{kind: 'device', device_id: 'light-living', command: 'turn_on', args: {}}],
+        expected_version: solarVersion,
+        request_id: 'gui-' + kind
+      });
+      assert.equal(created.outcome, 'applied');
+      solarVersion = created.version;
+    }
     await openSection('scenes');
+    await page.getByText('At sunrise · Thu, Nov 19, 6:44 AM', {exact: true}).waitFor();
+    await page.getByText('At sunset · 4:29 PM', {exact: true}).waitFor();
     await page.locator('[data-run-routine="rt-front-0700"]').click();
     await confirmationReceipt('cf-1');
     const routineError = await page.locator('#status').getAttribute('data-error');
@@ -360,6 +383,9 @@ async function main() {
       assert.equal(document.status(), 200);
       await page.getByRole('heading', {name: 'Page not found', level: 1}).waitFor();
       assert.equal(await page.title(), 'Page not found · Brightwire');
+      await page.reload();
+      await page.waitForSelector('main[data-page="missing"]');
+      assert.equal(await page.title(), 'Page not found · Brightwire', missing);
       const homeLink = page.getByRole('link', {name: 'Back to Home'});
       assert.equal(await homeLink.getAttribute('href'), '/home');
       assert.equal(await page.locator('body').innerText(),

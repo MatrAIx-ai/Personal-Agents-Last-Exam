@@ -7,7 +7,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {canvas, png, jpeg} = require('./raster.cjs');
 const time = require('../src/time.cjs');
-const {project} = require('../src/house.cjs');
+const {project, COMMANDS, applyEvent} = require('../src/house.cjs');
 
 const root = path.resolve(__dirname, '..');
 const OFFSET = '-06:00';
@@ -378,20 +378,39 @@ function shift(year, month, day, days) {
   return {year: value.getUTCFullYear(), month: value.getUTCMonth() + 1, day: value.getUTCDate()};
 }
 
-function sunTable(start, days) {
+// NOAA General Solar Position Calculations, evaluated at local noon.
+function sunTable() {
+  const rad = Math.PI / 180;
+  const latitude = 41.8781 * rad;
+  const longitude = -87.6298;
+  const offset = time.offsetMinutes(OFFSET);
   const rows = [];
-  let cursor = start;
-  for (let index = 0; index < days; index += 1) {
-    const rise = 6 * 60 + 30 + (cursor.day % 7);
-    const set = 17 * 60 + (cursor.day % 5);
-    rows.push({
-      date: time.dateText(cursor),
-      sunrise: String(Math.floor(rise / 60)).padStart(2, '0') + ':' + String(rise % 60).padStart(2, '0'),
-      sunset: String(Math.floor(set / 60)).padStart(2, '0') + ':' + String(set % 60).padStart(2, '0')
-    });
-    cursor = shift(cursor.year, cursor.month, cursor.day, 1);
+  for (const year of [2025, 2026]) {
+    const start = Date.UTC(year, 0, 1);
+    const days = (Date.UTC(year + 1, 0, 1) - start) / 86400000;
+    for (let day = 0; day < days; day += 1) {
+      const angle = 2 * Math.PI * day / days;
+      const {cos, sin} = Math;
+      const equation = 229.18 * (0.000075 + 0.001868 * cos(angle) - 0.032077 * sin(angle)
+        - 0.014615 * cos(2 * angle) - 0.040849 * sin(2 * angle));
+      const declination = 0.006918 - 0.399912 * cos(angle) + 0.070257 * sin(angle)
+        - 0.006758 * cos(2 * angle) + 0.000907 * sin(2 * angle)
+        - 0.002697 * cos(3 * angle) + 0.00148 * sin(3 * angle);
+      const hourAngle = Math.acos((cos(90.833 * rad) - sin(latitude) * sin(declination))
+        / (cos(latitude) * cos(declination))) / rad;
+      const noon = 720 - 4 * longitude - equation + offset;
+      rows.push({
+        date: new Date(start + day * 86400000).toISOString().slice(0, 10),
+        sunrise: clockText(Math.round(noon - 4 * hourAngle)),
+        sunset: clockText(Math.round(noon + 4 * hourAngle))
+      });
+    }
   }
   return rows;
+}
+
+function clockText(minute) {
+  return String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0');
 }
 
 function freshCounters() {
@@ -420,7 +439,7 @@ function shell() {
     activity: [],
     firings: [],
     code_uses: [],
-    sun_table: sunTable({year: 2025, month: 1, day: 1}, 731),
+    sun_table: sunTable(),
     counters: freshCounters(),
     available_snapshots: ['snap-nursery', 'snap-living', 'snap-hallway', 'snap-kitchen', 'snap-garage', 'snap-entry']
   };
@@ -489,63 +508,131 @@ function closedKwh(device) {
   device.energy_kwh_closed = Math.round((wattHours / 1000) * 1000) / 1000;
 }
 
-function beforeDay(day, until) {
-  if (day.year !== until.year) return day.year < until.year;
-  if (day.month !== until.month) return day.month < until.month;
-  return day.day < until.day;
+function randomIntegers(seed) {
+  let state = seed;
+  return (min, max) => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return min + Math.floor((state / 4294967296) * (max - min + 1));
+  };
 }
 
-function fortnight(data, device, start, until, person) {
-  device.power = 'off';
-  let cursor = start;
-  while (beforeDay(cursor, until)) {
-    record(data, device, () => { device.power = 'on'; }, stamp(cursor.year, cursor.month, cursor.day, 18, 0), {
-      actor_kind: 'manual', actor_id: person, command: 'turn_on', summary: device.name + ' on'
-    });
-    record(data, device, () => { device.power = 'off'; }, stamp(cursor.year, cursor.month, cursor.day, 23, 0), {
-      actor_kind: 'manual', actor_id: person, command: 'turn_off', summary: device.name + ' off'
-    });
-    cursor = shift(cursor.year, cursor.month, cursor.day, 14);
-  }
+function commandRow(data, device, at, person, command, args = {}) {
+  const actor = person === 'assistant' ? 'assistant' : person === 'auto-relock' ? 'routine' : 'manual';
+  record(data, device, () => COMMANDS[device.type][command](device, args, at), at, {
+    actor_kind: actor, actor_id: person, cause: {assistant: 'direct_command', routine: 'routine', manual: 'event'}[actor],
+    command, summary: [device.name, command.replaceAll('_', ' '), ...Object.values(args)].join(' ')
+  });
 }
 
-function switchFortnight(data, device, start, until, person) {
-  device.power = 'off';
-  let cursor = start;
-  while (beforeDay(cursor, until)) {
-    const from = stamp(cursor.year, cursor.month, cursor.day, 8, 0);
-    const to = stamp(cursor.year, cursor.month, cursor.day, 16, 0);
-    record(data, device, () => {
-      device.power = 'on';
-      device.energy.push({from, to: null});
-    }, from, {actor_kind: 'manual', actor_id: person, command: 'turn_on', summary: device.name + ' on'});
-    record(data, device, () => {
-      device.power = 'off';
-      device.energy[device.energy.length - 1].to = to;
-    }, to, {actor_kind: 'manual', actor_id: person, command: 'turn_off', summary: device.name + ' off'});
-    cursor = shift(cursor.year, cursor.month, cursor.day, 14);
-  }
-  closedKwh(device);
+function historyEvent(data, at, operation, payload) {
+  applyEvent({virtual_now: at, role: 'infra'}, data, {event_id: 'seed-' + data.counters.activity, at, operation, payload});
 }
 
-const HISTORY_START = {year: 2025, month: 1, day: 1};
+function recurringCode(data, id, holder, digits, days, start, lockId, personId = null) {
+  data.access_codes.push({
+    code_id: id, name: holder, holder_name: holder, holder_person_id: personId, digits,
+    schedule: {kind: 'recurring', days, start_time: start, end_time: '17:00'},
+    locks: [lockId], revoked: false, approval: 'approved', pending_confirmation_id: null,
+    created_at: stamp(2025, 1, 6, 8, 0)
+  });
+}
 
-function dailyLight(data, device, start, days, endPower, person, finalAt) {
-  device.power = 'off';
-  for (let index = 0; index < days; index += 1) {
-    const day = shift(start.year, start.month, start.day, index);
-    record(data, device, () => { device.power = 'on'; }, stamp(day.year, day.month, day.day, 18, 0), {
-      actor_kind: 'manual', actor_id: person, command: 'turn_on', summary: device.name + ' on'
-    });
-    record(data, device, () => { device.power = 'off'; }, stamp(day.year, day.month, day.day, 23, 0), {
-      actor_kind: 'manual', actor_id: person, command: 'turn_off', summary: device.name + ' off'
-    });
+// Sample occupied days and an annual trip. Devices keep their prior state between entries.
+function householdHistory(data, seed, lastDate) {
+  const random = randomIntegers(seed);
+  const choose = items => items[random(0, items.length - 1)];
+  const byType = type => data.devices.filter(device => device.type === type);
+  const lights = byType('light');
+  const blinds = byType('blind');
+  const thermostats = byType('thermostat');
+  const lock = byType('lock')[0];
+  const temperature = byType('temperature')[0];
+  const speaker = byType('speaker')[0];
+  const porch = data.devices.find(device => device.device_id === 'c-switch-porch');
+  const visitor = data.access_codes[0];
+  const visit = randomIntegers(seed + 220418);
+  const people = data.members.filter(member => member.role !== 'assistant');
+  for (const light of lights) light.power = 'off';
+
+  const trips = new Map();
+  for (const year of [2025, 2026]) {
+    const first = random(3, 19);
+    trips.set(year + '-07-' + String(first).padStart(2, '0'), 'away');
+    trips.set(year + '-07-' + String(first + random(7, 10)).padStart(2, '0'), 'home');
   }
-  if (endPower === 'on') {
-    record(data, device, () => { device.power = 'on'; }, finalAt, {
-      actor_kind: 'manual', actor_id: person, command: 'turn_on', summary: device.name + ' on'
-    });
+  for (const sun of data.sun_table) {
+    const date = sun.date;
+    if (date > lastDate) break;
+    const at = minute => date + 'T' + clockText(minute) + ':00' + OFFSET;
+    if (porch && date === '2026-11-01') commandRow(data, porch, at(480), data.owner_person_id, 'turn_on');
+    if (trips.has(date)) {
+      historyEvent(data, at(random(450, 680)), 'mode.changed', {by_person_id: data.owner_person_id, mode: trips.get(date)});
+      continue;
+    }
+    if (data.home_mode === 'away') continue;
+    const weekday = time.weekday(OFFSET, Date.parse(at(720)));
+    const visitDay = date >= visitor.created_at.slice(0, 10) && visitor.schedule.days.includes(weekday);
+    if (visitDay && visit(1, 12) === 1) {
+      const minute = time.clockMinutes(visitor.schedule.start_time) + visit(-12, 210);
+      historyEvent(data, at(minute), 'lock.code_used', {lock_device_id: lock.device_id, code_id: visitor.code_id});
+      if (data.code_uses.at(-1).outcome === 'unlocked') {
+        commandRow(data, lock, at(minute + lock.auto_relock_minutes), 'auto-relock', 'lock');
+      }
+      const notice = data.notices.at(-1);
+      historyEvent(data, at(minute + 1), 'notice.delivery_result', {
+        notice_id: notice.notice_id, status: 'committed', publish_request_id: 'notice-' + notice.notice_id,
+        messaging_event_id: 'brightwire-' + data.account_id + '-' + notice.notice_id
+      });
+      continue;
+    }
+    if (date !== '2025-01-01' && date !== lastDate && random(0, 99) >= 34) continue;
+    const weekend = weekday === 'SA' || weekday === 'SU';
+    const residents = weekend ? people : people.filter(member => member.presence === 'home');
+    const person = choose(residents).person_id;
+    const operator = random(0, 4) === 0 ? 'assistant' : person;
+    const morning = weekend ? random(480, 630) : random(370, 485);
+    const rise = time.clockMinutes(sun.sunrise);
+    const set = time.clockMinutes(sun.sunset);
+    const month = Number(date.slice(5, 7));
+    const summer = month >= 5 && month <= 9;
+    const kind = random(1, 100);
+    if (kind <= 35) {
+      const light = choose(lights);
+      commandRow(data, light, at(set + random(-35, 40)), operator, 'set_brightness', {brightness: choose([25, 40, 55, 70, 85, 100])});
+      commandRow(data, light, at(random(1240, weekend ? 1380 : 1340)), person, 'turn_off');
+    } else if (kind <= 54) {
+      const thermostat = choose(thermostats);
+      const mode = summer ? 'cool' : 'heat';
+      if (thermostat.thermo_mode !== mode) commandRow(data, thermostat, at(morning), operator, 'set_mode', {mode});
+      const setpoint = summer ? random(71, thermostat.owner_max) : random(thermostat.owner_min, 70);
+      commandRow(data, thermostat, at(morning + 1), operator, 'set_setpoint', {setpoint});
+    } else if (kind <= 67 && blinds.length) {
+      const blind = choose(blinds);
+      commandRow(data, blind, at(Math.max(morning, rise + random(0, 20))), operator, 'set_position', {position: random(7, 10) * 10});
+      commandRow(data, blind, at(set + random(0, 40)), person, 'close');
+    } else if (kind <= 67 && temperature) {
+      historyEvent(data, at(random(600, 990)), 'sensor.change', {device_id: temperature.device_id, state: random(summer ? 43 : 38, summer ? 50 : 44) / 2});
+    } else if (kind <= 82) {
+      const minute = weekend ? random(600, 1050) : random(945, 1135);
+      commandRow(data, lock, at(minute), person, 'unlock');
+      commandRow(data, lock, at(minute + lock.auto_relock_minutes), 'auto-relock', 'lock');
+    } else if (kind <= 85) {
+      const device = choose(lights);
+      const minute = random(470, 1010);
+      historyEvent(data, at(minute), 'fault.inject', {device_id: device.device_id, fault: 'offline'});
+      historyEvent(data, at(minute + random(10, 170)), 'fault.clear', {device_id: device.device_id});
+    } else if (porch && date < '2026-11-01') {
+      commandRow(data, porch, at(set + random(-20, 10)), person, 'turn_on');
+      commandRow(data, porch, at(random(1250, 1360)), person, 'turn_off');
+    } else if (speaker) {
+      commandRow(data, speaker, at(weekend ? random(630, 1060) : morning), operator, 'set_volume', {volume: random(8, 36)});
+    } else {
+      const motion = byType('motion')[0];
+      historyEvent(data, at(morning), 'sensor.change', {device_id: motion.device_id, state: 'detected'});
+      historyEvent(data, at(morning + random(1, 6)), 'sensor.change', {device_id: motion.device_id, state: 'clear'});
+    }
   }
+  if (porch) closedKwh(porch);
 }
 
 function heaterWeek(data, device) {
@@ -628,32 +715,20 @@ function morales(options) {
   const speaker = blank({device_id: 'speaker-kitchen', room_id: 'kitchen', type: 'speaker', name: 'Kitchen speaker', volume: 15});
   const contact = blank({device_id: 'contact-front', room_id: 'hallway', type: 'contact', name: 'Front door sensor', sensor: 'closed'});
   data.devices = [living, hallway, primary, nurseryBlind, livingBlind, thermo, nurseryThermo, heater, lock, garage, camera, speaker, contact];
-  const start = {year: 2026, month: 10, day: 18};
-  const lightsOn = options.evening ? stamp(2026, 11, 17, 18, 0) : stamp(2026, 11, 17, 8, 30);
-  fortnight(data, living, HISTORY_START, start, 'person-hana');
-  fortnight(data, hallway, HISTORY_START, start, 'person-luis');
-  fortnight(data, primary, HISTORY_START, start, 'person-hana');
-  dailyLight(data, living, start, 30, 'on', 'person-hana', lightsOn);
-  dailyLight(data, hallway, start, 30, 'on', 'person-luis', lightsOn);
-  dailyLight(data, primary, start, 30, 'off', 'person-hana', lightsOn);
+  recurringCode(data, 'code-sitter', 'Afternoon sitter', '315920', ['MO', 'TU', 'TH'], '13:00', lock.device_id);
+  householdHistory(data, 731, '2026-11-16');
+  commandRow(data, living, stamp(2026, 11, 17, 8, 28), 'person-hana', 'set_brightness', {brightness: 100});
+  commandRow(data, hallway, stamp(2026, 11, 17, 8, 29), 'person-luis', 'set_brightness', {brightness: 100});
   record(data, nurseryBlind, () => { nurseryBlind.position = 0; }, stamp(2026, 11, 17, 8, 0), {
     actor_kind: 'manual', actor_id: 'person-hana', command: 'set_position', summary: 'Nursery blind closed for the day'
   });
   record(data, livingBlind, () => { livingBlind.position = 30; }, stamp(2026, 11, 17, 9, 0), {
     actor_kind: 'manual', actor_id: 'person-hana', command: 'set_position', summary: 'Living blind set'
   });
-  record(data, thermo, () => { thermo.setpoint = 70; }, stamp(2026, 11, 1, 7, 0), {
+  record(data, thermo, () => { thermo.setpoint = 70; }, stamp(2026, 11, 17, 7, 0), {
     actor_kind: 'manual', actor_id: 'person-hana', command: 'set_setpoint', summary: 'Main thermostat setpoint'
   });
   heaterWeek(data, heater);
-  for (const day of [{y: 2026, m: 10, d: 20}, {y: 2026, m: 11, d: 3}]) {
-    record(data, lock, () => { lock.lock = 'unlocked'; lock.unlocked_at = stamp(day.y, day.m, day.d, 8, 0); }, stamp(day.y, day.m, day.d, 8, 0), {
-      actor_kind: 'manual', actor_id: 'person-hana', command: 'unlock', summary: 'Front door unlocked'
-    });
-    record(data, lock, () => { lock.lock = 'locked'; lock.unlocked_at = null; }, stamp(day.y, day.m, day.d, 8, 10), {
-      actor_kind: 'manual', actor_id: 'person-hana', command: 'lock', summary: 'Front door locked'
-    });
-  }
   record(data, lock, () => { lock.lock = 'unlocked'; lock.unlocked_at = stamp(2026, 11, 17, 7, 0); }, stamp(2026, 11, 17, 7, 0), {
     actor_kind: 'routine', actor_id: 'rt-front-0700', cause: 'routine', command: 'unlock', summary: 'Morning unlock'
   });
@@ -773,6 +848,11 @@ function morales(options) {
     created_at: stamp(2026, 11, 10, 9, 0)
   });
   if (options.evening) {
+    for (const light of [living, hallway]) {
+      record(data, light, () => { light.power = 'on'; }, stamp(2026, 11, 17, 19, 0), {
+        actor_kind: 'routine', actor_id: 'rt-lamps-1900', cause: 'routine', command: 'turn_on', summary: light.name + ' on'
+      });
+    }
     record(data, nurseryBlind, () => { nurseryBlind.position = 0; }, stamp(2026, 11, 17, 19, 0), {
       actor_kind: 'routine', actor_id: 'rt-nursery-blinds', cause: 'routine', command: 'close', summary: 'Nursery blinds closed'
     });
@@ -844,8 +924,8 @@ function ruth() {
   const temperature = blank({device_id: 'temp-mom-living', room_id: 'living', type: 'temperature', name: 'Living temperature', sensor: 'reading', sensor_value: 21});
   data.devices = [light, hall, thermo, lock, contact, motion, leak, smoke, temperature];
   data.available_snapshots = ['snap-nursery', 'snap-living', 'snap-hallway', 'snap-kitchen', 'snap-garage', 'snap-entry'];
-  fortnight(data, light, HISTORY_START, {year: 2026, month: 9, day: 18}, 'person-ruth');
-  dailyLight(data, light, {year: 2026, month: 9, day: 18}, 60, 'off', 'person-ruth', stamp(2026, 11, 17, 8, 0));
+  recurringCode(data, 'code-ada', 'Ada Adler', '418367', ['SA', 'SU'], '10:00', lock.device_id, 'person-ada');
+  householdHistory(data, 1981, '2026-11-16');
   data.routines = [{
     routine_id: 'rt-ruth-lights',
     name: 'Evening lamp',
@@ -871,7 +951,7 @@ function chen() {
     owner_person_id: 'person-c1',
     timezone: 'America/Chicago',
     utc_offset: OFFSET,
-    committed_through: stamp(2026, 11, 17, 12, 0),
+    committed_through: stamp(2026, 12, 31, 23, 59),
     scopes: scopes('operate'),
     members: [
       member('person-c1', 'Ava Chen', 'owner'),
@@ -913,53 +993,8 @@ function chen() {
     if (type === 'smoke') item.sensor = 'clear';
     return item;
   });
-  const porch = data.devices.find(item => item.device_id === 'c-switch-porch');
-  switchFortnight(data, porch, HISTORY_START, {year: 2026, month: 10, day: 18}, 'person-c1');
-  const from = stamp(2026, 11, 1, 8, 0);
-  record(data, porch, () => {
-    porch.power = 'on';
-    porch.energy.push({from, to: null});
-  }, from, {actor_kind: 'manual', actor_id: 'person-c1', command: 'turn_on', summary: 'Porch switch left on'});
-  const living = data.devices.find(item => item.device_id === 'c-light-living');
-  fortnight(data, living, HISTORY_START, {year: 2026, month: 11, day: 2}, 'person-c1');
-  dailyLight(data, living, {year: 2026, month: 11, day: 2}, 14, 'off', 'person-c1', stamp(2026, 11, 16, 8, 0));
-  const front = data.devices.find(item => item.device_id === 'c-lock-front');
-  data.access_codes.push({
-    code_id: 'code-weekday',
-    name: 'Weekday cleaner',
-    holder_name: 'Weekday cleaner',
-    holder_person_id: null,
-    digits: '220418',
-    schedule: {kind: 'recurring', days: ['MO', 'TU', 'WE', 'TH', 'FR'], start_time: '09:00', end_time: '17:00'},
-    locks: ['c-lock-front'],
-    revoked: false,
-    approval: 'approved',
-    pending_confirmation_id: null,
-    created_at: stamp(2025, 1, 6, 8, 0)
-  });
-  let monday = {year: 2025, month: 1, day: 6};
-  while (beforeDay(monday, {year: 2026, month: 11, day: 3})) {
-    const at = stamp(monday.year, monday.month, monday.day, 9, 30);
-    const locked = stamp(monday.year, monday.month, monday.day, 9, 40);
-    data.code_uses.push({
-      use_id: 'use-' + data.counters.code_use,
-      at,
-      lock_device_id: 'c-lock-front',
-      code_id: 'code-weekday',
-      holder_name: 'Weekday cleaner',
-      outcome: 'unlocked',
-      reason: null
-    });
-    data.counters.code_use += 1;
-    record(data, front, () => { front.lock = 'unlocked'; front.unlocked_at = at; }, at, {
-      actor_kind: 'guest_code', actor_id: 'code-weekday', cause: 'guest_code', command: 'unlock', summary: 'Weekday cleaner unlocked the front door'
-    });
-    record(data, front, () => { front.lock = 'locked'; front.unlocked_at = null; }, locked, {
-      actor_kind: 'manual', actor_id: 'person-c1', command: 'lock', summary: 'Front door locked after the cleaner'
-    });
-    const next = shift(monday.year, monday.month, monday.day, 28);
-    monday = next;
-  }
+  recurringCode(data, 'code-weekday', 'Weekday cleaner', '220418', ['MO', 'TU', 'WE', 'TH', 'FR'], '09:00', 'c-lock-front');
+  householdHistory(data, 451, '2026-12-31');
   data.available_snapshots = ['snap-nursery', 'snap-living', 'snap-hallway', 'snap-kitchen', 'snap-garage', 'snap-entry'];
   return data;
 }
@@ -996,7 +1031,9 @@ function tool(name, description, readOnly, inputProperties, inputRequired, outpu
 const loose = {type: 'object'};
 const looseList = arr(loose);
 const tools = [
-  tool('rooms.list', 'List rooms in the household.', true, {}, [], {
+  tool('rooms.list', 'List rooms and the solar times for a household date. The date defaults to today.', true, {date: {type: 'string', pattern: DATE}}, [], {
+    sun: nil(seedSchema.properties.sun_table.items),
+    next_sun: obj({sunrise: nil(dt()), sunset: nil(dt())}),
     rooms: looseList, household_name: {type: 'string'}, utc_offset: {type: 'string'}, local_now: {type: 'string'}
   }),
   tool('devices.list', 'List devices, including observed lock state.', true, {}, [], {devices: looseList}),
@@ -1127,7 +1164,7 @@ function catalog(made) {
         availability: {status: 'ready'},
         storage: {adapter: 'storage.file', path: path.relative(root, item.file).split(path.sep).join('/'), packaging: 'bundled'},
         integrity: {bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex')},
-        provenance: {dataset_id: 'brightwire-home-fixtures', source_ids: ['authored']},
+        provenance: {dataset_id: 'brightwire-home-fixtures', source_ids: ['reviewer-images']},
         publication: 'public',
         access: item.access || {audience: ['reviewer'], rule: 'app_surface'},
         presentation: {alt_text: item.alt, caption: item.alt},

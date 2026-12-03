@@ -349,6 +349,67 @@ test('access codes mask digits, reject bad windows, and stop at the window end',
   assert.equal(device(open.data, 'lock-front').lock, 'unlocked');
 });
 
+test('rooms list reads the solar row for today or a requested household date', () => {
+  const house = fixture();
+  const read = args => house.call('brightwire-home.rooms.list', args);
+  const today = house.ctx.virtual_now.slice(0, 10);
+  for (const date of [today, '2025-01-01', '2025-06-21', '2026-12-31']) {
+    const result = read(date === today ? {} : {date});
+    assert.deepEqual(result.sun, house.data.sun_table.find(row => row.date === date));
+    assert.equal(result.utc_offset, OFFSET);
+  }
+  assert.equal(read({date: '2027-01-01'}).sun, null);
+});
+
+test('next solar times use the first later table entry for each event', () => {
+  const house = fixture();
+  house.mutate(data => {
+    data.sun_table = [
+      {date: '2026-11-19', sunrise: '06:44', sunset: null},
+      {date: '2026-11-17', sunrise: '06:42', sunset: '16:30'}
+    ];
+  });
+  const next = () => house.call('brightwire-home.rooms.list').next_sun;
+  assert.deepEqual(next(), {sunrise: at(2026, 11, 19, 6, 44), sunset: at(2026, 11, 17, 16, 30)});
+  house.ctx.virtual_now = at(2026, 11, 17, 16, 30);
+  assert.equal(next().sunset, null);
+});
+
+test('sunrise and sunset fire at the Chicago solstice instants', () => {
+  for (const [date, civilOffset, dawn, dusk] of [
+    ['2025-06-21', '-05:00', '05:15', '20:29'],
+    ['2025-12-21', '-06:00', '07:15', '16:22']
+  ]) {
+    const midnight = date + 'T00:00:00' + OFFSET;
+    const house = fixture({now: midnight});
+    house.mutate(data => {
+      data.committed_through = midnight;
+      data.devices = [device(data, 'light-primary')];
+      for (const key of ['firings', 'routines', 'scenes', 'activity', 'access_codes', 'code_uses', 'notices']) data[key] = [];
+    });
+    const row = house.call('brightwire-home.rooms.list').sun;
+    for (const [kind, civilTime, power] of [['sunrise', dawn, 'on'], ['sunset', dusk, 'off']]) {
+      const {routine_id} = house.call('brightwire-home.routines.create', {
+        name: kind + ' lamp', trigger: {kind}, catch_up_minutes: 0,
+        actions: [{kind: 'device', device_id: 'light-primary', command: 'turn_' + power, args: {}}]
+      });
+      const scheduled = date + 'T' + row[kind] + ':00' + OFFSET;
+      const anchor = Date.parse(date + 'T' + civilTime + ':00' + civilOffset);
+      assert.ok(Math.abs(Date.parse(scheduled) - anchor) <= 120000, date + ' ' + kind + ' ' + scheduled);
+      const before = time.formatInstant(OFFSET, Date.parse(scheduled) - 1000);
+      house.event({event_id: kind + '-before', at: before, operation: 'schedule.process_due', payload: {}});
+      assert.ok(!house.data.firings.some(item => item.routine_id === routine_id));
+      house.event({event_id: kind + '-at', at: scheduled, operation: 'schedule.process_due', payload: {}});
+      const firings = house.data.firings.filter(item => item.routine_id === routine_id);
+      assert.equal(firings.length, 1);
+      assert.equal(firings[0].scheduled_for, scheduled);
+      assert.equal(firings[0].fired_at, scheduled);
+      assert.equal(firings[0].outcome, 'fired');
+      assert.equal(device(house.data, 'light-primary').power, power);
+    }
+  }
+});
+
 test('confirming a code can be cancelled, and a missing sun time is a miss', () => {
   const house = fixture();
   house.mutate(data => { data.scopes.access_codes = 'confirm'; });
@@ -503,6 +564,16 @@ function datedValues(value, found = []) {
 function datesAtOrAfterFloor(value, floor) {
   return datedValues(value).every(item => Date.parse(item.length === 10 ? item + 'T00:00:00Z' : item) >= floor);
 }
+
+test('the delivered fixtures reproduce the coverage report', () => {
+  const {execFileSync} = require('node:child_process');
+  const script = path.join(__dirname, '../scripts/count.cjs');
+  const actual = JSON.parse(execFileSync(process.execPath, [script, '--json'], {encoding: 'utf8'}));
+  assert.deepEqual(actual, require('../contribution/coverage.json'));
+  assert.deepEqual(actual.exclusions, []);
+  assert.equal(actual.global.with_sun_table.dates, 730);
+  assert.deepEqual(actual.global.without_sun_table.empty_months, []);
+});
 
 test('fixture history starts on 2025-01-01 and the task cursor is on or after 2026-01-01', () => {
   const files = fs.readdirSync(path.join(__dirname, '../fixtures')).filter(name => name.endsWith('.json')).map(name => path.join(__dirname, '../fixtures', name));
@@ -889,10 +960,11 @@ test('device reads include type fields, and an offline camera cannot be shared',
   const camera = shared.call('brightwire-home.devices.get', {device_id: 'c-camera-porch'}).device;
   assert.equal(camera.sessions[0].session_id, started.session_id);
   assert.equal(camera.sessions[0].status, 'active');
-  shared.ctx.virtual_now = at(2026, 11, 17, 12, 20);
+  const startedAt = Date.parse(shared.ctx.virtual_now);
+  shared.ctx.virtual_now = time.formatInstant(OFFSET, startedAt + 20 * 60000);
   assert.equal(shared.call('brightwire-home.devices.get', {device_id: 'c-camera-porch'}).device.sessions[0].status, 'ended');
   shared.call('brightwire-home.camera.share.stop', {session_id: started.session_id});
-  shared.event({event_id: 'cam-off', at: at(2026, 11, 17, 12, 21), operation: 'fault.inject', payload: {device_id: 'c-camera-porch', fault: 'offline'}});
+  shared.event({event_id: 'cam-off', at: time.formatInstant(OFFSET, startedAt + 21 * 60000), operation: 'fault.inject', payload: {device_id: 'c-camera-porch', fault: 'offline'}});
   assert.equal(codeOf(capture(() => shared.call('brightwire-home.camera.share.start', {
     device_id: 'c-camera-porch', recipient: 'guest@example.test', duration_minutes: 10
   }))), 'device_offline');
