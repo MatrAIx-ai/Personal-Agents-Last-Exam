@@ -18,6 +18,7 @@ test('standalone seed: reads describe the fixture and change nothing', () => {
   assert.equal(a.plan.id, 'plan-trial'); assert.equal(a.plan.status, 'trial'); assert.equal(a.plan.trial_days_left, 7); assert.equal(a.plan.renews_to.plan_id, 'plan-8-credits');
   assert.deepEqual(a.summary, {credits_remaining:0, upcoming_reservations:3, waitlist_entries:1, trial_days_left:7, signed_out:false});
   const plan = f.call(T + 'plan.get', {});
+  assert.deepEqual(plan.plans.map(p => p.plan_id), f.data.plans.map(p => p.plan_id)); assert.ok(f.data.studios.every(s => s.rating_breakdown.reduce((n, x) => n + x, 0) === s.review_count));
   assert.equal(plan.receipts.length, 19); assert.equal(plan.plan.payment_method.last4, '2210');
   assert.equal(f.call(T + 'payment_methods.list', {}).payment_methods.filter(m => m.is_default).length, 1);
   const wednesday = f.call(T + 'classes.search', {date:'2026-12-09'}).classes;
@@ -57,6 +58,8 @@ test('validateSeed rejects bookings over capacity, room overlaps, dangling refer
   assert.throws(broken(d => {d.reservations[0].class_instance_id = 'ci-missing';}), /unknown class/);
   assert.throws(broken(d => {d.studios[1].studio_id = d.studios[0].studio_id;}), /Duplicate ID/);
   assert.throws(broken(d => {d.studios[0].rating = null;}), /rating needs reviews/);
+  assert.throws(broken(d => {d.studios[0].rating_breakdown[4] += 1;}), /per-star counts must sum/);
+  assert.throws(broken(d => {const b = d.studios[0].rating_breakdown; const n = b[4]; b[4] = 0; b[0] += n;}), /do not average/);
   assert.throws(broken(d => {d.account.trial_end = null;}), /trial_end/);
   unchanged(f, () => f.call(T + 'classes.get', {id:'ci-missing'}), /does not exist/);
   unchanged(f, () => f.call(T + 'classes.search', {time_of_day:'night'}), /Input schema/);
@@ -136,7 +139,14 @@ test('credit plans: insufficient credits, charges, reschedule within the studio 
   assert.equal(f.call(T + 'reservations.get', {id:r.id}).reservation.status, 'rescheduled');
   const dearer = f.data.class_instances.find(x => x.studio_id === 'studio-pulse' && x.type === 'boxing' && x.status === 'scheduled' && x.start > '2026-12-07');
   code(() => f.call(T + 'reservations.reschedule', {id:moved.id, class_instance_id:dearer.class_instance_id}), 'price_changed');
-  code(() => f.call(T + 'reservations.reschedule', {id:moved.id, class_instance_id:'ci-7752'}), 'invalid_arguments');
+  code(() => f.call(T + 'reservations.reschedule', {id:moved.id, class_instance_id:'ci-7752'}), 'invalid_arguments');  // Choosing a reschedule target on the trial: with the booked Stillpoint reservation released, the studio's other classes are included again.
+  const t = fixture();
+  const held = t.call(T + 'classes.search', {studio_id:'studio-stillpoint', include_full:true}).classes.filter(x => !x.my_reservation_id);
+  assert.ok(held.length > 0 && held.every(x => x.price.kind === 'not_available' && x.price.reason === 'repeat_visit'));
+  const freed = t.call(T + 'classes.search', {studio_id:'studio-stillpoint', include_full:true, moving_reservation_id:'rsv-2002'}).classes.filter(x => !x.my_reservation_id);
+  assert.equal(freed.length, held.length); assert.ok(freed.every(x => x.price.kind === 'included'));
+  code(() => t.call(T + 'classes.search', {moving_reservation_id:'rsv-1000'}), 'invalid_arguments');
+  unchanged(t, () => t.call(T + 'classes.search', {moving_reservation_id:'rsv-missing'}), /does not exist/);
 });
 
 test('check-in and ratings respect their windows and update the class rating', () => {

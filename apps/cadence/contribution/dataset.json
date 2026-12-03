@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "cadence-amara",
   "version": "1.0.0",
-  "description": "Synthetic studio class marketplace for one member (Amara Bello): twenty fictional studios with instructors, ratings and script-drawn PNG marks, two weeks of scheduled classes from December 7, 2026 priced under three plan types (trial, 8 credits, 20 credits), the member's 8 Credits history from January 2025 to July 2026 with monthly receipts and attended classes, her win-back trial from December 6, 2026 with three included bookings and one waitlist place. The web pages add drawn pictures of their own (source ui-drawn). Coverage over 2025-01-01 to 2026-12-31 is reported in evidence/coverage.json.",
+  "description": "Synthetic studio class marketplace for one member (Amara Bello): twenty fictional studios with instructors, ratings with their per-star counts and script-drawn PNG marks, a class calendar from December 7, 2026 through March 31, 2027 (every studio at its own template times; the 14-day booking window rolls with the clock) priced under three plan types (trial, 8 Credits, 20 Credits), the member's 8 Credits history from January 2025 to July 2026 with monthly receipts and attended classes, her win-back trial from December 6, 2026 with three included bookings and one waitlist place. The web pages add drawn pictures of their own (source ui-drawn). Coverage over 2025-01-01 to 2026-12-31 is reported in evidence/coverage.json; the 2027 part of the calendar lies after the window and is forward schedule, not history.",
   "record_source_ids": [
     "generated"
   ],
@@ -10,7 +10,7 @@
     {
       "source_id": "generated",
       "kind": "synthetic",
-      "description": "Authored studios, plans and narrative plus computed schedules, history and receipts; scripts/generate-fixture.cjs is the sole source and also draws the studio images. Public help pages of the reference product were read only to mirror interaction patterns; no content, data or media was copied.",
+      "description": "Authored studios, plans and narrative plus computed schedules, per-star rating counts, history and receipts; scripts/generate-fixture.cjs is the sole source and also draws the studio images. Public help pages of the reference product were read only to mirror interaction patterns; no content, data or media was copied.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -24,7 +24,7 @@
           "member": "Amara Bello",
           "membership": "2025-01-10/2026-07-09 on 8 Credits",
           "trial": "2026-12-06/2026-12-13",
-          "schedule_window": "2026-12-07/2026-12-20",
+          "schedule_window": "2026-12-07/2027-03-31",
           "clock": "2026-12-06T18:00:00-05:00",
           "coverage_window": "2025-01-01/2026-12-31",
           "coverage_report": "evidence/coverage.json",
@@ -35,18 +35,18 @@
     {
       "source_id": "ui-drawn",
       "kind": "synthetic",
-      "description": "Pictures the web pages show: the Cadence wordmark, the favicon, a drawn map of the five fictional neighborhoods, and one flat illustration per class type (gui/assets/sources/*.svg), drawn for this package and rendered to gui/public/*.png by gui/assets/make-images.cjs. They depict no real studio, place or person and carry no third-party content.",
+      "description": "Pictures the web pages show: the Cadence wordmark, the favicon, a drawn map of the five fictional neighborhoods, and one flat illustration per class type (scripts/gui-images/sources/*.svg), drawn for this package and rendered to gui/public/*.png by scripts/gui-images/make-images.cjs. They depict no real studio, place or person and carry no third-party content.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
       "collection": null,
       "generation": {
         "method": "scripted",
-        "tool": "apps/cadence/gui/assets/make-images.cjs",
+        "tool": "apps/cadence/scripts/gui-images/make-images.cjs",
         "tool_version": "1.0.0",
         "seed": null,
         "parameters": {
-          "sources": "apps/cadence/gui/assets/sources",
+          "sources": "apps/cadence/scripts/gui-images/sources",
           "output": "apps/cadence/gui/public",
           "renderer": "Google Chrome over the DevTools protocol"
         }
@@ -57,7 +57,7 @@
     "Schedules computed per studio with one class per room and start time; capacities never below bookings; the member's history and receipts computed month by month; IDs, dates and references checked by validateSeed."
   ],
   "expected_counts": {
-    "records": 551,
+    "records": 2433,
     "assets": 18
   },
   "quality_policy": {

@@ -1,9 +1,9 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "cadence",
-  "captured_at": "2026-12-02T09:39:28.621Z",
+  "captured_at": "2026-12-03T17:21:09.291Z",
   "commit": {
-    "base": "e643ea7043091869e55a438ea7ebd7e5ef9a5d7e",
+    "base": "d653c3a1f2765b773138198ee5e6572786c389fc",
     "app_tree_modified": true,
     "note": "base is HEAD when the capture ran; the commit that adds this file is its child."
   },
@@ -17,12 +17,12 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:61455"
+      "url": "http://127.0.0.1:55012"
     },
     {
       "run": "capture-scenario",
       "profile": "scenario",
-      "url": "http://127.0.0.1:61467"
+      "url": "http://127.0.0.1:55034"
     }
   ],
   "passed": true,
@@ -275,8 +275,50 @@
       ]
     },
     {
-      "id": "14-late-cancel-preview",
-      "file": "screenshots/14-late-cancel-preview.png",
+      "id": "14-reschedule-options",
+      "file": "screenshots/14-reschedule-options.png",
+      "url": "/reservation/rsv-2002",
+      "workflow": "reservations",
+      "state": "intermediate",
+      "description": "Move to another time on the Tuesday Slow Flow: the panel lists Stillpoint Yoga’s other open classes in the booking window at the same price under the trial, each with its date, time, instructor, spots and a Move here control; nothing has changed yet",
+      "control": "Move to another time",
+      "checks": [
+        {
+          "label": "Options are the studio’s open classes in the window at the same price (8 listed)",
+          "passed": true
+        },
+        {
+          "label": "Nothing changed yet",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "15-rescheduled",
+      "file": "screenshots/15-rescheduled.png",
+      "url": "/reservation/rsv-3?moved=rsv-2002",
+      "workflow": "reservations",
+      "state": "result",
+      "description": "After Move here: the new reservation’s page with the Moved notice; the earlier booking is marked Rescheduled and points to its replacement; the class is included, so no credits moved",
+      "control": "Move here",
+      "checks": [
+        {
+          "label": "MCP state: a new booked reservation replaces rsv-2002 on the chosen class",
+          "passed": true
+        },
+        {
+          "label": "MCP state: rsv-2002 rescheduled and linked to it",
+          "passed": true
+        },
+        {
+          "label": "The page is the new reservation with the Moved notice",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "16-late-cancel-preview",
+      "file": "screenshots/16-late-cancel-preview.png",
       "url": "/reservation/rsv-2041",
       "workflow": "reservations",
       "state": "intermediate",
@@ -292,14 +334,14 @@
           "passed": true
         },
         {
-          "label": "Upcoming listed exactly the booked reservations not yet ended at the Thursday clock (rsv-2041)",
+          "label": "Upcoming listed exactly the booked reservations not yet ended at the Thursday clock (rsv-2041, rsv-3)",
           "passed": true
         }
       ]
     },
     {
-      "id": "15-late-cancelled",
-      "file": "screenshots/15-late-cancelled.png",
+      "id": "17-late-cancelled",
+      "file": "screenshots/17-late-cancelled.png",
       "url": "/reservation/rsv-2041?cancelled=1",
       "workflow": "reservations",
       "state": "result",
@@ -317,12 +359,12 @@
       ]
     },
     {
-      "id": "16-time-changed-reservation",
-      "file": "screenshots/16-time-changed-reservation.png",
-      "url": "/reservation/rsv-3",
+      "id": "18-time-changed-reservation",
+      "file": "screenshots/18-time-changed-reservation.png",
+      "url": "/reservation/rsv-4",
       "workflow": "reservations",
       "state": "intermediate",
-      "description": "Infra applied classes.schedule_changed to the Mat Pilates reserved at Riverside Yoga Collective (12:15 moved to 14:15): the page shows Time changed by the studio and, although the Thursday clock is already past the new 12-hour deadline, offers a plain Cancel reservation with no fee",
+      "description": "Infra applied classes.schedule_changed to the Vinyasa Flow reserved at Haven Yoga (12:15 PM moved to 2:15 PM on Thursday, December 10): the page shows Time changed by the studio and offers a plain Cancel reservation with no fee",
       "control": "Direct visit after the event",
       "checks": [
         {
@@ -340,9 +382,9 @@
       ]
     },
     {
-      "id": "17-time-changed-cancelled-free",
-      "file": "screenshots/17-time-changed-cancelled-free.png",
-      "url": "/reservation/rsv-3?cancelled=1",
+      "id": "19-time-changed-cancelled-free",
+      "file": "screenshots/19-time-changed-cancelled-free.png",
+      "url": "/reservation/rsv-4?cancelled=1",
       "workflow": "reservations",
       "state": "result",
       "description": "Cancelled after the free window closed with no fee and no receipt, because the studio moved the class; the history records the waiver",
@@ -363,8 +405,8 @@
       ]
     },
     {
-      "id": "18-waitlist",
-      "file": "screenshots/18-waitlist.png",
+      "id": "20-waitlist",
+      "file": "screenshots/20-waitlist.png",
       "url": "/waitlist",
       "workflow": "waitlist",
       "state": "start",
@@ -382,8 +424,8 @@
       ]
     },
     {
-      "id": "19-plan",
-      "file": "screenshots/19-plan.png",
+      "id": "21-plan",
+      "file": "screenshots/21-plan.png",
       "url": "/plan",
       "workflow": "plan",
       "state": "start",
@@ -401,8 +443,8 @@
       ]
     },
     {
-      "id": "20-plan-change-preview",
-      "file": "screenshots/20-plan-change-preview.png",
+      "id": "22-plan-change-preview",
+      "file": "screenshots/22-plan-change-preview.png",
       "url": "/plan",
       "workflow": "plan",
       "state": "intermediate",
@@ -416,8 +458,8 @@
       ]
     },
     {
-      "id": "21-plan-change-scheduled",
-      "file": "screenshots/21-plan-change-scheduled.png",
+      "id": "23-plan-change-scheduled",
+      "file": "screenshots/23-plan-change-scheduled.png",
       "url": "/plan?changed=1",
       "workflow": "plan",
       "state": "result",
@@ -435,8 +477,8 @@
       ]
     },
     {
-      "id": "22-scenario-plan-withheld",
-      "file": "screenshots/22-scenario-plan-withheld.png",
+      "id": "24-scenario-plan-withheld",
+      "file": "screenshots/24-scenario-plan-withheld.png",
       "url": "/plan",
       "workflow": "plan",
       "state": "error",
@@ -454,8 +496,8 @@
       ]
     },
     {
-      "id": "23-how-it-works",
-      "file": "screenshots/23-how-it-works.png",
+      "id": "25-how-it-works",
+      "file": "screenshots/25-how-it-works.png",
       "url": "/how-it-works",
       "workflow": "browse",
       "state": "start",
@@ -464,6 +506,52 @@
       "checks": [
         {
           "label": "Eight step cards",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "26-account",
+      "file": "screenshots/26-account.png",
+      "url": "/account",
+      "workflow": "account",
+      "state": "start",
+      "description": "Account: profile, membership (plan, status, what renews, upcoming reservations and waitlist places), payment methods on file, every receipt grouped by year, and the settings (cancellation window, late fee, check-in, booking window, confirmation)",
+      "control": "Account (header)",
+      "checks": [
+        {
+          "label": "Member name shown",
+          "passed": true
+        },
+        {
+          "label": "Every receipt listed (20)",
+          "passed": true
+        },
+        {
+          "label": "Payment methods on file listed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "27-past-reservations-paged",
+      "file": "screenshots/27-past-reservations-paged.png",
+      "url": "/reservations?tab=past",
+      "workflow": "reservations",
+      "state": "start",
+      "description": "Past and cancelled reservations, newest first, twenty to a page with a pager and a year chip; every row carries its year, so the two-year history is reachable down to its oldest row",
+      "control": "Past and cancelled",
+      "checks": [
+        {
+          "label": "Twenty rows on the first page",
+          "passed": true
+        },
+        {
+          "label": "Pager counts every past reservation (94 over 5 pages)",
+          "passed": true
+        },
+        {
+          "label": "Every row carries a year",
           "passed": true
         }
       ]
@@ -522,6 +610,12 @@
       {
         "path": "/plan",
         "page": "plan",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/account",
+        "page": "account",
         "direct": true,
         "reload": true
       },
@@ -598,8 +692,25 @@
         "ok": true
       },
       {
-        "control": "Leave waitlist removes the entry",
+        "control": "reservations past pager reaches the oldest rows, from 2025",
         "ok": true
+      },
+      {
+        "control": "year chip narrows the past list to one year",
+        "ok": true
+      },
+      {
+        "control": "Move to another time lists open classes at the reservation’s studio and Keep this time closes the panel",
+        "ok": true
+      },
+      {
+        "control": "Leave waitlist removes the entry",
+        "ok": true,
+        "detail": {
+          "url": "/waitlist?done=left",
+          "status": "left",
+          "alert": ""
+        }
       },
       {
         "control": "Join the waitlist from a full class",
@@ -607,7 +718,7 @@
       }
     ],
     "links": {
-      "checked": 62,
+      "checked": 92,
       "broken": []
     },
     "console_errors": [],

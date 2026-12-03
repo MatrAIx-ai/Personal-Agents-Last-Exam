@@ -47,11 +47,12 @@ export {el};
 // ---- routing ----
 const ROUTES = [
   [/^\/$/, 'home'], [/^\/search$/, 'search'], [/^\/classes$/, 'classes'], [/^\/studio\/([^/]+)$/, 'studio'], [/^\/class\/([^/]+)$/, 'classPage'],
-  [/^\/reservations$/, 'reservations'], [/^\/reservation\/([^/]+)$/, 'reservation'], [/^\/waitlist$/, 'waitlist'], [/^\/plan$/, 'plan'], [/^\/how-it-works$/, 'howItWorks']
+  [/^\/reservations$/, 'reservations'], [/^\/reservation\/([^/]+)$/, 'reservation'], [/^\/waitlist$/, 'waitlist'], [/^\/plan$/, 'plan'], [/^\/account$/, 'account'], [/^\/how-it-works$/, 'howItWorks']
 ];
 let renderNumber = 0;
 export function navigate(href, {replace = false} = {}) {
-  if (replace) history.replaceState(null, '', href); else history.pushState(null, '', href);
+  // A new page starts at the top, whether a link or a completed action (booking, move, cancellation) opened it; a refresh in place keeps its position.
+  if (replace) history.replaceState(null, '', href); else {history.pushState(null, '', href); window.scrollTo(0, 0);}
   return render();
 }
 export async function render() {

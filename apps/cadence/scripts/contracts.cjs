@@ -32,7 +32,7 @@ const MEMBER = obj({name:TEXT(200), email:TEXT(200), home_neighborhood:TEXT(100)
 const ACCOUNT_STATUS = ENUM('trial', 'active', 'cancel_at_period_end', 'cancelled');
 const ACCOUNT = obj({member:MEMBER, plan_id:ID, status:ACCOUNT_STATUS, credits_remaining:INT(0, 500), period_start:DAY, renewal_date:DAY, trial_end:NULLABLE(DAY),
   pending_change:PENDING_CHANGE, payment_method_id:NULLABLE(ID), trial_reminder_sent_at:NULLABLE(DATE), signed_out:BOOL, updated_at:DATE, history:HISTORY});
-const STUDIO = obj({studio_id:ID, name:TEXT(120), neighborhood:TEXT(100), address:TEXT(200), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), amenities:arr(TEXT(40), {maxItems:12}),
+const STUDIO = obj({studio_id:ID, name:TEXT(120), neighborhood:TEXT(100), address:TEXT(200), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), rating_breakdown:arr(INT(0), {minItems:5, maxItems:5}), amenities:arr(TEXT(40), {maxItems:12}),
   rooms:arr(TEXT(40), {minItems:1, maxItems:10}), image_asset_id:NULLABLE(ID), description:TEXT(600, 0)});
 const INSTRUCTOR = obj({instructor_id:ID, name:TEXT(120), studio_id:ID, specialties:arr(TEXT(40), {maxItems:6})});
 const CLASS_TYPE = ENUM('yoga', 'pilates', 'hiit', 'strength', 'cycling', 'barre', 'boxing', 'dance', 'sauna', 'meditation', 'run_club');
@@ -97,16 +97,16 @@ const TIME_OF_DAY = ENUM('morning', 'afternoon', 'evening');
 const TOOLS = [
   read('account.get', 'Read the member on file, the plan summary, credits, trial status, upcoming reservation and waitlist counts, and the confirmation setting. Returns signed_out while the session is expired, like every other operation.',
     obj({}), obj({account:obj({member:MEMBER, plan:PLAN_VIEW, summary:SUMMARY, settings:SETTINGS})})),
-  read('plan.get', 'Read the plan: type, credits, free-trial status and end date, trial rules, renewal date, what renews, any scheduled change, the masked payment method and the receipts on file.',
-    obj({}), obj({plan:PLAN_VIEW, receipts:arr(RECEIPT, {maxItems:500})})),
+  read('plan.get', 'Read the plan: type, credits, free-trial status and end date, trial rules, renewal date, what renews, any scheduled change, the masked payment method, the receipts on file and the catalogue of plans the member can switch to.',
+    obj({}), obj({plan:PLAN_VIEW, plans:arr(PLAN, {minItems:1, maxItems:10}), receipts:arr(RECEIPT, {maxItems:500})})),
   read('payment_methods.list', 'List payment methods on file, masked, with their status (ok or declined).',
     obj({}), obj({payment_methods:arr(PAYMENT_VIEW, {maxItems:5})})),
-  read('classes.search', 'Browse upcoming classes by type, studio, neighborhood, day, time window and text. Each class carries its price under the member\'s plan (included, a credit cost, or not available with the reason), spots left, rating and whether the member already holds a reservation or waitlist place. Full classes are listed when include_full is true.',
-    obj({query:TEXT(200, 0), type:CLASS_TYPE, studio_id:ID, neighborhood:TEXT(100, 0), date:DAY, from:DATE, to:DATE, time_of_day:TIME_OF_DAY, included_only:BOOL, include_full:BOOL, include_premium:BOOL}, []),
+  read('classes.search', 'Browse upcoming classes by type, studio, neighborhood, day, time window and text. Each class carries its price under the member\'s plan (included, a credit cost, or not available with the reason), spots left, rating and whether the member already holds a reservation or waitlist place. Full classes are listed when include_full is true. With moving_reservation_id (one of the member\'s booked reservations), each price is computed as if that reservation were released, which is how a reschedule target is chosen.',
+    obj({moving_reservation_id:ID, query:TEXT(200, 0), type:CLASS_TYPE, studio_id:ID, neighborhood:TEXT(100, 0), date:DAY, from:DATE, to:DATE, time_of_day:TIME_OF_DAY, included_only:BOOL, include_full:BOOL, include_premium:BOOL}, []),
     obj({classes:arr(CLASS_VIEW, {maxItems:500})})),
   read('classes.get', 'Read one class instance with its studio, instructor, price under the plan, spots left, cancellation deadline and the member\'s reservation or waitlist place on it.',
     obj({id:ID}), obj({class:CLASS_VIEW})),
-  read('studios.get', 'Read one studio: location, distance, ratings, amenities, instructors, whether the member has visited, and its upcoming classes priced under the plan.',
+  read('studios.get', 'Read one studio: location, distance, rating with its per-star counts, amenities, instructors, whether the member has visited, and its upcoming classes priced under the plan.',
     obj({id:ID}), obj({studio:STUDIO_VIEW})),
   read('studios.image', 'Read the bytes of a studio\'s image (PNG) by studio ID. A studio without an image returns no_image.',
     obj({id:ID}), obj({studio_id:ID, file:FILE_OUT})),

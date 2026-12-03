@@ -69,6 +69,8 @@ class Browser {
         inflight.clear(); quietSince = Date.now();
         await b.send('Page.navigate', {url}, sessionId);
         if (!await this.waitFor("document.readyState!=='loading'", 90000)) throw new Error('Timeout 90000ms waiting for the document');
+        // A page that announces its own loading state (the Host's #app[aria-busy]) is measured only once it says it is done; other pages are unaffected.
+        await this.waitFor("!document.querySelector('#app[aria-busy]')||document.querySelector('#app').getAttribute('aria-busy')==='false'", 30000);
         await this.idle(20000);
         try {await this.eval('document.fonts.ready');} catch {}
         await sleep(o.settle);

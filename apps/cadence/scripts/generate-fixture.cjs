@@ -54,8 +54,21 @@ const STUDIOS = [
 ];
 const FIRST = ['Maya', 'Jonah', 'Priya', 'Tomas', 'Elena', 'Marcus', 'Aisha', 'Noel', 'Hana', 'Devin', 'Lucia', 'Kofi', 'Ingrid', 'Rafael', 'Sana', 'Theo', 'Mei', 'Oscar', 'Nadia', 'Felix'];
 const LAST = ['Reyes', 'Okafor', 'Lindqvist', 'Nakamura', 'Haddad', 'Bello', 'Castellanos', 'Whitfield', 'Mendes', 'Singh', 'Park', 'Dubois', 'Farah', 'Ivanova', 'Quinn', 'Sato', 'Brennan', 'Adeyemi', 'Rossi', 'Zhang'];
+// The per-star counts behind a studio's rating: five integers (1 to 5 stars) that sum to review_count and whose mean is the
+// rating to within half a review, built the same way every run.
+function breakdown(rating, count) {
+  if (rating === null || count === 0) return [0, 0, 0, 0, 0];
+  const target = Math.round(rating * count), c = [0, 0, 0, 0, 0];
+  const share = [0.03, 0.05, 0.12, 0.3, 0.5].map(s => s * Math.max(0.2, 1 - Math.abs(rating - 4.6)));
+  for (let k = 0; k < 5; k++) c[k] = Math.floor(count * share[k]);
+  c[4] += count - c.reduce((s, x) => s + x, 0);
+  const sum = () => c.reduce((s, x, k) => s + x * (k + 1), 0);
+  while (sum() > target) {const k = [4, 3, 2, 1].find(i => c[i] > 0); c[k]--; c[k - 1]++;}
+  while (sum() < target) {const k = [0, 1, 2, 3].find(i => c[i] > 0); c[k]--; c[k + 1]++;}
+  return c;
+}
 STUDIOS.forEach(([studio_id, name, neighborhood, address, distance_km, rating, review_count, types, rooms, amenities, description], i) => {
-  data.studios.push({studio_id, name, neighborhood, address, distance_km, rating, review_count, amenities, rooms, image_asset_id:['studio-willow', 'studio-cadence-house'].includes(studio_id) ? null : 'img-' + studio_id.slice(7), description});
+  data.studios.push({studio_id, name, neighborhood, address, distance_km, rating, review_count, rating_breakdown:breakdown(rating, review_count), amenities, rooms, image_asset_id:['studio-willow', 'studio-cadence-house'].includes(studio_id) ? null : 'img-' + studio_id.slice(7), description});
   for (let k = 0; k < 2; k++) data.instructors.push({instructor_id:'ins-' + studio_id.slice(7) + '-' + (k + 1), name:FIRST[(i * 2 + k) % FIRST.length] + ' ' + LAST[(i * 3 + k * 7) % LAST.length], studio_id, specialties:types.slice(0, 2)});
 });
 const TITLES = {strength:['Strength 60', 'Barbell Basics', 'Kettlebell Strength'], hiit:['HIIT 45', 'Conditioning Circuit', 'Metcon 30'], yoga:['Vinyasa Flow', 'Slow Flow', 'Restorative Yoga'], pilates:['Mat Pilates', 'Reformer Pilates'], cycling:['Rhythm Ride 45', 'Power Hour'],
@@ -78,9 +91,12 @@ function klass(studio, day, hm, type, title, extra = {}) {
   data.class_instances.push(x);
   return x;
 }
-// Two weeks of schedule from Monday, December 7: every studio runs its types at its own template times; rooms never double-book because each studio gets one slot per start time.
+// Schedule from Monday, December 7, 2026 through March 31, 2027 (the booking horizon of 14 days rolls with the clock, so a task
+// that moves the clock forward always finds two weeks of bookable classes): every studio runs its types at its own template
+// times; rooms never double-book because each studio gets one slot per start time.
 const SLOTS = ['06:30', '07:30', '12:15', '16:30', '17:30', '18:30', '19:30'];
-const WINDOW_DAYS = []; for (let d = 0; d < 14; d++) WINDOW_DAYS.push(addDays('2026-12-07', d));
+const SCHEDULE_FROM = '2026-12-07', SCHEDULE_TO = '2027-03-31';
+const WINDOW_DAYS = []; for (let day = SCHEDULE_FROM; day <= SCHEDULE_TO; day = addDays(day, 1)) WINDOW_DAYS.push(day);
 for (const [studio_id, , , , , , , types] of STUDIOS) {
   const studio = data.studios.find(s => s.studio_id === studio_id);
   for (const day of WINDOW_DAYS) {

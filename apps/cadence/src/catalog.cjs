@@ -4,12 +4,12 @@ const c = require('./common.cjs');
 const {fail, copy, parse} = c;
 
 function studioSummary(data, s) {return {studio_id:s.studio_id, name:s.name, neighborhood:s.neighborhood, distance_km:s.distance_km, rating:s.rating, review_count:s.review_count, rating_label:c.ratingLabel(s), image_asset_id:s.image_asset_id};}
-function classView(data, x, nowMs) {
+function classView(data, x, nowMs, except = null) {
   const s = c.studio(data, x.studio_id), i = c.instructor(data, x.instructor_id);
   const mine = data.reservations.find(r => r.class_instance_id === x.class_instance_id && c.HELD.has(r.status)) || null;
   const wl = data.waitlist.find(w => w.class_instance_id === x.class_instance_id && ['waiting', 'offered'].includes(w.status)) || null;
-  return {id:x.class_instance_id, ...copy(x), studio:studioSummary(data, s), instructor:i ? {instructor_id:i.instructor_id, name:i.name} : null, price:c.price(data, x), spots_left:c.spotsLeft(data, x),
-    rating_label:c.ratingLabel(x), cancel_by:c.cancelBy(data, x), my_reservation_id:mine ? mine.reservation_id : null, my_waitlist_entry_id:wl ? wl.waitlist_entry_id : null, visited_studio:c.visitedStudio(data, x.studio_id)};
+  return {id:x.class_instance_id, ...copy(x), studio:studioSummary(data, s), instructor:i ? {instructor_id:i.instructor_id, name:i.name} : null, price:c.price(data, x, except), spots_left:c.spotsLeft(data, x),
+    rating_label:c.ratingLabel(x), cancel_by:c.cancelBy(data, x), my_reservation_id:mine ? mine.reservation_id : null, my_waitlist_entry_id:wl ? wl.waitlist_entry_id : null, visited_studio:c.visitedStudio(data, x.studio_id, except)};
 }
 function classSummary(data, x) {
   const s = c.studio(data, x.studio_id), i = c.instructor(data, x.instructor_id);
@@ -29,7 +29,7 @@ function summary(data, nowMs) {
   return {credits_remaining:data.account.credits_remaining, upcoming_reservations:c.myBookedUpcoming(data, nowMs).length, waitlist_entries:data.waitlist.filter(w => ['waiting', 'offered'].includes(w.status)).length, trial_days_left:plan.trial_days_left, signed_out:data.account.signed_out};
 }
 const account = (ctx, data) => {const nowMs = c.now(ctx); return {account:{member:copy(data.account.member), plan:planView(data, nowMs), summary:summary(data, nowMs), settings:copy(data.settings)}};};
-const planGet = (ctx, data) => ({plan:planView(data, c.now(ctx)), receipts:copy(data.receipts).sort((a, b) => parse(a.at) - parse(b.at))});
+const planGet = (ctx, data) => ({plan:planView(data, c.now(ctx)), plans:copy(data.plans), receipts:copy(data.receipts).sort((a, b) => parse(a.at) - parse(b.at))});
 const paymentMethods = (ctx, data) => ({payment_methods:data.payment_methods.map(m => paymentView(data, m))});
 
 function classesSearch(ctx, data, args) {
@@ -37,6 +37,9 @@ function classesSearch(ctx, data, args) {
   const from = args.from ? parse(args.from) : nowMs, to = args.to ? parse(args.to) : from + c.days(14);
   if (!(from < to)) fail('invalid_arguments', 'The window must end after it starts.');
   const hourBand = {morning:[0, 12], afternoon:[12, 17], evening:[17, 24]}[args.time_of_day] || null;
+  // Prices as they would be if one booked reservation were released: the reschedule target is chosen with them.
+  let except = null;
+  if (args.moving_reservation_id) {const r = c.reservation(data, args.moving_reservation_id); if (r.status !== 'booked') fail('invalid_arguments', 'moving_reservation_id must name a booked reservation; ' + r.reservation_id + ' is ' + r.status + '.'); except = r.reservation_id;}
   const views = data.class_instances.filter(x => {
     if (x.status !== 'scheduled' || parse(x.start) <= nowMs || parse(x.start) < from || parse(x.start) >= to) return false;
     if (args.type && x.type !== args.type) return false;
@@ -48,7 +51,7 @@ function classesSearch(ctx, data, args) {
     if (args.include_premium === false && x.premium) return false;
     if (q && ![x.title, x.type, s.name, s.neighborhood, i ? i.name : ''].join(' ').toLocaleLowerCase().includes(q)) return false;
     return true;
-  }).map(x => classView(data, x, nowMs)).filter(v => (args.include_full || v.spots_left > 0 || v.my_reservation_id || v.my_waitlist_entry_id) && (!args.included_only || v.price.kind === 'included'));
+  }).map(x => classView(data, x, nowMs, except)).filter(v => (args.include_full || v.spots_left > 0 || v.my_reservation_id || v.my_waitlist_entry_id) && (!args.included_only || v.price.kind === 'included'));
   views.sort((a, b) => parse(a.start) - parse(b.start) || a.studio.name.localeCompare(b.studio.name));
   return {classes:views};
 }

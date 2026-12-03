@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 'use strict';
-// Renders the package's own vector drawings (gui/assets/sources/*.svg, CC0, drawn for Cadence) to the PNG files the
-// pages show (gui/public/*.png) with the Chrome on this machine, over the DevTools protocol; no npm packages. The
+// Renders the package's own vector drawings (scripts/gui-images/sources/*.svg, CC0, drawn for Cadence) to the PNG files the
+// pages show (gui/public/*.png; the served folder holds only the page, its modules and its pictures) with the Chrome on this machine, over the DevTools protocol; no npm packages. The
 // output is deterministic for one Chrome build; sizes come from each SVG's width and height.
-//   node apps/cadence/gui/assets/make-images.cjs            (CHROME_PATH=/path/to/chrome to override detection)
+//   node apps/cadence/scripts/gui-images/make-images.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), {spawn} = require('node:child_process');
 const CHROME = process.env.CHROME_PATH || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(fs.existsSync);
-const sources = path.join(__dirname, 'sources'), out = path.resolve(__dirname, '../public');
+const sources = path.join(__dirname, 'sources'), out = path.resolve(__dirname, '../../gui/public');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function main() {
   if (!CHROME) throw new Error('Chrome was not found; set CHROME_PATH.');
