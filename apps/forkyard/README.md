@@ -19,6 +19,7 @@ The package does not run git, CI or signature checks. Check rows, asset names, s
 | `examples/task-data/locked-project/` | Fixture (b), a locked thread, a block and a comment limit |
 | `examples/task-data/owner-library/` | Fixture (c), the bound account's library |
 | `examples/task-data/release-attribution/` | Seed for release, tag, ancestry and check reads |
+| `examples/gui-demo/` | Default GUI demo, with a separate Tidewater history outside the evaluation dataset |
 | `schemas/public-speech-evidence.schema.json` | Evidence document checked by the export test |
 | `schemas/router-message.schema.json` | Vendored copy of `urn:pale:email-message:2` |
 
@@ -31,7 +32,7 @@ MCP tool names are `forkyard.<group>.<action>`, for example `forkyard.repos.get`
 From the repository root, start a fresh Tidewater run and open the printed access link.
 
 ```sh
-node apps/forkyard/scripts/serve-demo.cjs --seed rejected-pr --port 8080
+node apps/forkyard/scripts/serve-demo.cjs --port 8080
 ```
 
 The dashboard links to repositories, people and notifications. Open a repository to browse code, edit a file, compare branches, discuss issues and pull requests, or publish a tagged release. The account menu opens the bound profile. Browser writes use the selected run and policy.
@@ -39,6 +40,8 @@ The dashboard links to repositories, people and notifications. Open a repository
 Run `npm run test:forkyard:browser` for the click-through checks and desktop and mobile screenshots. See [GUI workflows and evidence](gui/README.md).
 
 ## Clock and seeds
+
+The launcher defaults to `gui-demo` at `2026-11-18T09:00:00-08:00`. Tomás Reyes can browse the Tidewater library, reopen his abbreviation proposal on pull #21, or reply to the review on his fork’s pull #43. Rebuild the three demo files with `node apps/forkyard/scripts/generate-gui-demo.cjs`.
 
 `fixtures/clock.json` and the shared registry use `2026-11-18T09:00:00-08:00`. The minimal seed's record times are earlier than that instant, so the package loads in `apps.registry.json`.
 

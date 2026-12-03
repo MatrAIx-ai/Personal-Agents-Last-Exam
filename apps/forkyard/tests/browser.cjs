@@ -364,11 +364,56 @@ async function minimal({page,body,read,visit,btn,txt,saved,ready}) {
     await txt('Open for review').waitFor();
   });
 }
+async function guiDemo({body,txt,a,visit,navigate,saved}) {
+  await check('Tidewater demo code, issue discussion and reviewed fork pull',async()=>{
+    await navigate(a('tidewater/tidewater').first());
+    await txt('Read a watch entry').waitFor();
+    await navigate(body.locator('.repo-header').getByRole('link',{name:/Issues/}));
+    await navigate(a('Identify the station when sharing a failing offset'));
+    await txt('Year and station together would let me look up the right volume.').waitFor();
+    await navigate(body.locator('.repo-header').getByRole('link',{name:/Pull requests/}));
+    await navigate(a('Show both readings from the repeated autumn hour'));
+    await txt('tomasreyes:docs/double-watch').waitFor();
+    await txt('Which station kept the ledger with these two entries?').waitFor();
+    await txt('The harbor desk at Muelle Prat.',false).waitFor();
+    await body.locator('.badge.changes_requested').waitFor();
+    await txt('Station citation check').waitFor();
+    await navigate(body.getByRole('link',{name:/Files changed/}));
+    await body.locator('.diff .added').filter({hasText:'05:15 UTC'}).waitFor();
+    await visit(upstream+'/pull/21');
+    await saved('Reopen pull request','Pull request reopened.');
+  });
+  await check('Tidewater demo releases, annotated tags and commit history',async()=>{
+    await visit(upstream+'/releases');
+    await a('Loading Tidewater on the archive desk').waitFor();
+    await navigate(a('Station arithmetic across midnight'));
+    await txt('tidewater-0.9.0.mjs').waitFor();
+    await visit(upstream+'/tags');
+    await a('v0.5.0').waitFor();
+    await txt('Stable watch-sheet arithmetic after the September field trial.').waitFor();
+    await visit(upstream+'/commits/main');
+    await a('Start a reader for the harbor time sheets').waitFor();
+    await navigate(a('Merge the Galway station corpus'));
+    assert.equal(await body.locator('.metadata a.sha').count(),2);
+  });
+  await check('Tidewater demo profile, owned repositories and unread notices',async()=>{
+    await visit('/ihalvorsen');
+    await txt('Bergen, Norway').waitFor();
+    await a('tidewater/tidewater-cli').first().waitFor();
+    await visit('/tomasreyes?tab=repositories');
+    await a('tomasreyes/tidewater').waitFor();
+    await a('tomasreyes/notebook').waitFor();
+    await visit('/notifications?unread=1');
+    assert.equal(await body.locator('.listrow').count(),3);
+  });
+}
+
 async function main() {
   fs.mkdirSync(artifacts,{recursive:true});
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'fy-browser-'));
   const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '/usr/bin/google-chrome',args:['--no-sandbox']});
   try {
+    await session(browser,directory,'gui-demo',guiDemo);
     await session(browser,directory,'rejected-pr',tidewater);
     await session(browser,directory,'locked-project',async({visit,btn,body,page,saved})=>{
       await check('locked thread and per-hour comment limit',async()=>{
