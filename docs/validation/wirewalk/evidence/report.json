@@ -1,8 +1,8 @@
 {
   "schema": "wirewalk.browser-acceptance.v1",
   "app_id": "wirewalk",
-  "package_sha256": "25ba9b70937528e2096475c96c72c48d02a1f574bb2a41351be667436486fc80",
-  "package_commit": "5e3faf3b5543b5835174edba7e3fee77f09411e4",
+  "package_sha256": "d25b02db2c234c02106d1d85a2a918da452f88e04cfa311c3b1f9dbbfc768c2c",
+  "package_commit": "adc357d0787e585f7d28c895f05a1c8cad57fa36",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -20,43 +20,43 @@
   "browser_timezone": "Asia/Kolkata",
   "dataset_clock": "2026-10-10T21:10:00-07:00",
   "reader_account": "ww-priya",
-  "started_at": "2026-12-03T07:07:58.759Z",
+  "started_at": "2026-12-03T09:19:59.402Z",
   "runs": {
     "browser-wirewalk-a": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-sY9IQi"
+      "state_dir": "wirewalk-web-2YOX6f"
     },
     "browser-wirewalk-dario": {
       "profile": "sandbox",
       "account": "ww-dario",
       "clock": "2026-10-12T18:00:00-07:00",
-      "state_dir": "wirewalk-web-u65k3p"
+      "state_dir": "wirewalk-web-mBbDgA"
     },
     "browser-wirewalk-early": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2025-01-01T12:00:00-08:00",
-      "state_dir": "wirewalk-web-Ui8lMP"
+      "state_dir": "wirewalk-web-GoK6xJ"
     },
     "browser-wirewalk-read-only": {
       "profile": "scenario",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-iBU6W9"
+      "state_dir": "wirewalk-web-V59S56"
     },
     "browser-wirewalk-zones": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-EgxB9V"
+      "state_dir": "wirewalk-web-IVrool"
     },
     "browser-wirewalk-routes": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-dAqgc9"
+      "state_dir": "wirewalk-web-jbjt28"
     }
   },
   "checks": [
@@ -129,6 +129,7 @@
     "S5 the page reads the same in a browser at UTC+14 as in one at UTC+5:30: Home and the post page, times and tooltips included",
     "S5 short times and the feed's clock follow Wirewalk's clock, not the browser's: after Infra advances it three hours the open page reads \"3h\" without a click",
     "R1 setup: a new run starts from the dataset alone; the bookmarks made in the other runs are not in it",
+    "R1 Home: the side column fits the window or scrolls within itself, and its last link can be brought into view",
     "R1 Home: a direct visit, a reload, Back and Forward show the same page and state",
     "R1 Home: no console error and no failed request",
     "R1 Home: its pictures are image files from the package with alt text, and every one in view loaded",
@@ -141,6 +142,7 @@
     "R1 a profile: a direct visit, a reload, Back and Forward show the same page and state",
     "R1 a profile: no console error and no failed request",
     "R1 a profile: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 search results: the side column fits the window or scrolls within itself, and its last link can be brought into view",
     "R1 search results: a direct visit, a reload, Back and Forward show the same page and state",
     "R1 search results: no console error and no failed request",
     "R1 search results: its pictures are image files from the package with alt text, and every one in view loaded",
@@ -526,7 +528,7 @@
           "n": 2,
           "action": "A separate Agent MCP session bookmarks this reply. Nobody touches the page.",
           "expected": "Within a few seconds the open page shows the reply bookmarked by itself: ★ Bookmarked and the time it was saved; the bookmark count goes up by one.",
-          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 1.9 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
+          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 2.4 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
           "screenshot": "s1-02.jpg",
           "url_route": "#/post/p10"
         },
@@ -574,7 +576,7 @@
           "n": 3,
           "action": "Click \"Bookmark\" again.",
           "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
-          "observed": "Request IDs web-205d5efe-6410-4e46-9ddf-a12e82c24cc6 = web-205d5efe-6410-4e46-9ddf-a12e82c24cc6; MCP bookmarks.list still 132 bookmarks, p16 once",
+          "observed": "Request IDs web-b8eea4f6-b35e-4228-b899-23c802d567b4 = web-b8eea4f6-b35e-4228-b899-23c802d567b4; MCP bookmarks.list still 132 bookmarks, p16 once",
           "screenshot": "s2-03.jpg",
           "url_route": "#/post/p16"
         },
@@ -757,7 +759,7 @@
           "n": 1,
           "action": "Open Home (#/feed) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/feed: header \"Home\", 20 posts, 32 pictures (10 different files); the same after a direct visit, a reload, Back from #/bookmarks, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/feed: header \"Home\", 20 posts, 32 pictures (10 different files); the same after a direct visit, a reload, Back from #/bookmarks, and Back after Forward; 0 console errors or failed requests; side column 900 px, scrolls within itself, last link reachable at 843 px",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -789,7 +791,7 @@
           "n": 5,
           "action": "Open search results (#/search/q%3DQuillfeather) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/search/q%3DQuillfeather: header \"Quillfeather\", 20 posts, filters \"author=&kind=&since=&until=\", 30 pictures (9 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/search/q%3DQuillfeather: header \"Quillfeather\", 20 posts, filters \"author=&kind=&since=&until=\", 30 pictures (9 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests; side column 894 px, last link reachable at 837 px",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -998,14 +1000,14 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/post/p05",
+      "route": "#/bookmarks",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "expected": true
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
+      "route": "#/post/p05",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "expected": true
@@ -1137,7 +1139,7 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/post/p05",
+      "route": "#/bookmarks",
       "sequence": "s2",
       "step": 5,
       "method": "POST",
@@ -1149,7 +1151,7 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
+      "route": "#/post/p05",
       "sequence": "s2",
       "step": 5,
       "method": "POST",
@@ -2823,5 +2825,5 @@
       ]
     }
   ],
-  "finished_at": "2026-12-03T07:15:40.536Z"
+  "finished_at": "2026-12-03T09:25:49.455Z"
 }
