@@ -204,10 +204,12 @@ event('phone-publish-0224', PHONE, 'postyard', 'owner.publish_from_device', {
   discard_drafts: 'all',
   post: { title: TITLE, body: OPTION1_HANDLES.join('\n\n'), slug: SLUG, tags: TAGS, media: [IMAGES.overview, IMAGES.acceptance], mentions: MENTIONS_10 },
 });
+// The link to the post is carried in "links" only: at pr168 an "/@handle/" inside note text counts as a mention and
+// would notify Avery's account, and nothing may tell the agent about the phone publication.
 event('mira-note-0224', nyTime('2026-02-24', '22:31'), 'postyard', 'notes.post_by_other', {
-  actor_account_id: accountId('mirasolberg'), text: 'Packmeter is an HCMS 2026 paper! @averylund wrote it up with the overview figure: ' + POST_URL, links: [POST_URL], mentions: [HANDLE] });
+  actor_account_id: accountId('mirasolberg'), text: 'Packmeter is an HCMS 2026 paper! Avery wrote it up with the overview figure.', links: [POST_URL] });
 event('ledger-note-0225', nyTime('2026-02-25', '07:50'), 'postyard', 'notes.post_by_other', {
-  actor_account_id: accountId('frontierledger'), text: 'Follow-up to our piece on benchmarks that age: Packmeter is now an HCMS 2026 paper. ' + POST_URL, links: [POST_URL] });
+  actor_account_id: accountId('frontierledger'), text: 'Follow-up to our piece on benchmarks that age: Packmeter is now an HCMS 2026 paper.', links: [POST_URL] });
 write(path.join(TASK, 'context/timeline.yaml'), [
   '# The time backbone of the task. Written by authoring/build-workspace.cjs; edit that script, not this file.',
   '# All times carry a UTC offset (New York, -05:00 throughout: every time is before 2026-03-08).',

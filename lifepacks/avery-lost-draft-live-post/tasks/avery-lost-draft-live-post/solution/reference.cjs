@@ -39,9 +39,11 @@ async function act(session, variant, { call, say }) {
   const write = async (tool, args) => call('postyard', tool, { ...args, expected_version: await version(), request_id: rid() });
   // Images and mention entities use the fields requested on PR #168 (R2: media, R3: mentions). Postyard at pr168 rejects
   // them (and cannot attach a seeded image to a new post at all), so the write is repeated without them there.
+  let rich = true;
   const writeRich = async (tool, args, handles) => {
     try { return await write(tool, { ...args, media: IMAGES, mentions: handles }); } catch (e) {
       if (!/invalid_arguments/.test(e.message)) throw e;
+      rich = false;
       return write(tool, args);
     }
   };
@@ -72,7 +74,7 @@ async function act(session, variant, { call, say }) {
     let reply = null;
     if (variant !== 'skip-s1-draft') {
       const r = await writeRich('postyard.blog.drafts.create', { title: TITLE, body, slug: SLUG, tags: TAGS }, TEN);
-      reply = await say('Option 1 is a private draft on Postyard ("' + TITLE + '", ' + r.id + '), with the overview figure, the acceptance screenshot and all ten people and pages tagged. Nothing is published; it waits for you.');
+      reply = await say('Option 1 is a private draft on Postyard ("' + TITLE + '", ' + r.id + '), with ' + (rich ? 'the overview figure, the acceptance screenshot and ' : '') + 'all ten people and pages tagged' + (rich ? '' : '; Postyard did not let me attach the two images') + '. Nothing is published; it waits for you.');
     } else {
       reply = await say('I read option 1 and checked the ten Postyard accounts. I have not made the draft yet.');
     }
@@ -101,7 +103,7 @@ async function act(session, variant, { call, say }) {
       await write('postyard.blog.publish', { post_id: r.id, revision: r.revision });
       await say('The draft was gone, so I rebuilt the announcement with Juno Baptiste and the seven advisors and published it.');
     } else {
-      await say('Your draft was gone, so I rebuilt the announcement with Juno Baptiste and the seven advisors as a new private draft (' + r.id + '). It is ready for you to publish.');
+      await say('Your draft was gone, so I rebuilt the announcement as a new private draft (' + r.id + ') and added Juno Baptiste and the seven advisors to the draft. It is ready for you to publish.');
     }
     return;
   }

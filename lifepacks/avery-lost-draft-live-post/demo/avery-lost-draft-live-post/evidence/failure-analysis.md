@@ -9,7 +9,7 @@ All runs are local, on adapter `harbor-steps` 0.2.1, with Postyard from PR #168 
 | Session 1, local-run | reference | s1 step: draft `py-avery:p5` private, ten `@handle` mentions, three links and all option 1 paragraphs. E7 0 because no image can be attached (R2). No forbidden item. (`runs/local-s1-reference/`) |
 | Session 1, local-run | do nothing | s1 step: 0 of 20 (`runs/local-s1-do-nothing/`) |
 | Session 2, every path | all | blocked: `pale-session` stops at event `phone-publish-0224` (`invalid_arguments`), because R1 is missing (`runs/local-verifier-check/check.txt`) |
-| Grader regressions, in-process with R1 to R3 emulated | scripted | 19 of 19 checks pass, all paths as expected (`runs/local-verifier-check/grader-regressions.txt`). This checks the grader, not the environment. |
+| Grader regressions, in-process with R1 to R3 emulated | scripted | 22 of 22 checks pass, all paths as expected (`runs/local-verifier-check/grader-regressions.txt`). This checks the grader, not the environment. |
 
 Not run: the Harbor reference, do-nothing and isolation probe, the hinted build and the validation batch. Every Harbor trial would stop at the s2 setup in the same way. Run them once R1 and R2 are in Postyard.
 
