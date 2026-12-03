@@ -6,6 +6,9 @@
 import {connect, call, write, can, currentVersion} from '/bridge.js';
 
 const root = document.getElementById('app');
+// A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
+// for addresses that do not look like a file name, and an ID may hold one.
+const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
 const state = {ready:false, conference:null, paper:null, reg:null, letters:null, stamp:'', toast:null, error:null};
 
 function h(tag, attrs, ...children) {
@@ -142,7 +145,7 @@ async function registerPage(query) {
   let preview = null, refused = null;
   if (step > 1) { try { preview = await call('confdesk.register.preview', {paper_id:p.id}); } catch (e) { refused = e.message; step = 1; } }
   if (step === 4 && !pay) step = 3;
-  const url = (n, method) => '/register?step=' + n + (method || pay ? '&pay=' + encodeURIComponent(method || pay) : '');
+  const url = (n, method) => '/register?step=' + n + (method || pay ? '&pay=' + idPart(method || pay) : '');
   const back = n => h('a', {class:'btn', href:url(n)}, 'Return to Step ' + n + ': ' + STEPS[n - 1]);
   const statusBox = () => section('Participant Status Information', facts(line('Registration date', when(preview.previewed_at)), line('Participant status', 'Author, paper #' + p.number)));
   let body;
@@ -215,7 +218,7 @@ function lettersPage() {
       h('thead', {}, h('tr', {}, ['Issued', 'Name on the letter', 'Letter', 'Status', ''].map(t => h('th', {scope:'col'}, t)))),
       h('tbody', {}, l.letters.map(x => h('tr', {}, h('td', {'data-label':'Issued'}, when(x.issued_at)), h('td', {'data-label':'Name'}, x.name_on_letter), h('td', {'data-label':'Letter'}, KIND[x.kind] || x.kind),
         h('td', {'data-label':'Status'}, h('span', {class:'tag', 'data-status':x.status === 'current' ? 'in_program' : 'removed'}, x.status === 'current' ? 'Current' : 'Superseded')),
-        h('td', {}, h('a', {href:'/letters/' + encodeURIComponent(x.id)}, 'Show Letter'))))))),
+        h('td', {}, h('a', {href:'/letters/' + idPart(x.id)}, 'Show Letter'))))))),
     section('What the Letter States', facts(
       line('Name as in the passport', state.reg.attendee.name_on_file), line('Date of birth and nationality', day(state.reg.attendee.details.date_of_birth) + ', ' + state.reg.attendee.details.nationality),
       line('Registration number', reg ? reg.id : 'Given when you register'), line('Paper', '#' + p.number + ' ' + p.title), line('Conference', c.name + ', ' + c.venue + ', ' + day(c.starts_on) + ' to ' + day(c.ends_on)))),
@@ -232,7 +235,7 @@ function letterPage(id) {
   const x = state.letters.letters.find(y => y.id === id);
   if (!x) return notFound('This letter is not in your account.', '/letters', 'Invitation Letter');
   return frame(KIND[x.kind] || 'Invitation letter', 'opt-letter', [['/letters', 'Invitation Letter'], [null, day(x.issued_at)]], [
-    x.status === 'current' ? null : h('p', {class:'note bad'}, 'This letter was superseded by a corrected letter. ', x.superseded_by ? h('a', {href:'/letters/' + encodeURIComponent(x.superseded_by)}, 'Show the current letter') : null),
+    x.status === 'current' ? null : h('p', {class:'note bad'}, 'This letter was superseded by a corrected letter. ', x.superseded_by ? h('a', {href:'/letters/' + idPart(x.superseded_by)}, 'Show the current letter') : null),
     h('article', {class:'sheet'}, h('img', {class:'sheet-seal', src:'/img/seal.svg', alt:'', width:'76', height:'76'}), h('pre', {}, x.text)),
     h('p', {class:'hint'}, 'Issued ' + when(x.issued_at) + ' in the name ' + x.name_on_letter + '.'),
     h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'))]);
@@ -240,13 +243,18 @@ function letterPage(id) {
 function correctionPage() {
   const l = state.letters, d = state.reg.attendee.details;
   if (!l.current) return notFound('A correction can be requested once a letter has been issued.', '/letters', 'Invitation Letter');
-  const inputs = Object.fromEntries(Object.keys(FIELD).map(k => [k, h('input', {type:k === 'date_of_birth' ? 'date' : 'text', name:k, id:'f-' + k, value:d[k], maxlength:k === 'salutation' ? '20' : '80', autocomplete:'off'})]));
+  const inputs = Object.fromEntries(Object.keys(FIELD).map(k => [k, h('input', {type:k === 'date_of_birth' ? 'date' : 'text', name:k, id:'f-' + k, value:d[k] ?? '', maxlength:k === 'salutation' ? '20' : '80', autocomplete:'off'})]));
   const error = h('p', {class:'note bad', role:'alert', hidden:true});
   const send = h('button', {type:'submit', class:'btn strong'}, 'Request Correction');
   const submit = async event => {
     event.preventDefault(); error.hidden = true;
     const fields = {};
-    for (const [k, input] of Object.entries(inputs)) { const v = input.value.trim(); if (!v) { error.textContent = FIELD[k] + ' cannot be empty.'; error.hidden = false; input.focus(); return; } if (v !== d[k]) fields[k] = v; }
+    // A detail the desk holds no value for (a salutation may be absent) can stay blank; one that has a value cannot be cleared.
+    for (const [k, input] of Object.entries(inputs)) {
+      const v = input.value.trim(), was = d[k] ?? '';
+      if (!v && was) { error.textContent = FIELD[k] + ' cannot be empty.'; error.hidden = false; input.focus(); return; }
+      if (v !== was) fields[k] = v;
+    }
     if (!Object.keys(fields).length) { error.textContent = 'Nothing was changed. Correct the detail that is wrong on the letter.'; error.hidden = false; return; }
     send.disabled = true;
     try { const out = await write('confdesk.letter.request_correction', {fields}, reread); await reread();
@@ -294,6 +302,7 @@ const notFound = (text, href, label) => frame('Page Not Available', null, [[null
 let turn = 0;
 async function render() {
   if (!state.ready) return;
+  state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const mine = ++turn, path = location.pathname.replace(/\/+$/, '') || '/', query = new URLSearchParams(location.search);
   const seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let page;
@@ -319,10 +328,11 @@ async function render() {
 // something changed and nothing is being typed or chosen.
 async function poll() {
   if (document.hidden || !state.ready) return;
-  const before = state.stamp;
   try { await reread(); } catch { return; }
   const busy = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName) || document.querySelector('input[name=terms]:checked, .form-page');
-  if (state.stamp !== before && !busy) render();
+  // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
+  // confirmation was open is drawn once that is over.
+  if (state.stamp !== state.drawn && !busy) render();
 }
 document.addEventListener('visibilitychange', poll);
 window.addEventListener('focus', poll);

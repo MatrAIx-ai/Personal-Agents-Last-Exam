@@ -6,6 +6,9 @@
 import {connect, call, write, can, currentVersion} from '/bridge.js';
 
 const root = document.getElementById('app');
+// A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
+// for addresses that do not look like a file name, and an ID may hold one.
+const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
 const state = {ready:false, status:null, requests:[], stamp:''};
 
 function h(tag, attrs, ...children) {
@@ -98,7 +101,7 @@ function homePage() {
   return frame('/', 'Welcome, ' + d.holder_name, [
     h('p', {class:'lead'}, 'Use this portal to ask the international office for a travel signature on your Form I-20 and to follow your requests.'),
     signatureLine(d),
-    p ? h('p', {class:'alert info'}, 'A Travel Signature Request is in processing. The office expects to sign your I-20 by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + encodeURIComponent(p.id)}, 'Show the request')) : null,
+    p ? h('p', {class:'alert info'}, 'A Travel Signature Request is in processing. The office expects to sign your I-20 by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
     h('h2', {}, 'F-1 Student Services'),
     h('div', {class:'tiles'},
       tile('/eforms/travel-signature', 'tile-eform', 'Travel Signature Request', 'Ask the office to sign your I-20 for travel.'),
@@ -119,7 +122,7 @@ function eformPage() {
     try {
       const out = await write('passage.travel_signature.request', {}, reread);
       await reread();
-      go('/requests/' + encodeURIComponent(out.request.id), false, {flash:out.created ? 'submitted' : 'already'});
+      go('/requests/' + idPart(out.request.id), false, {flash:out.created ? 'submitted' : 'already'});
     } catch (e) { submit.disabled = false; error.textContent = e.message; error.hidden = false; await reread().catch(() => {}); }
   };
   return frame('/eforms/travel-signature', 'F-1 Travel Signature Request', [
@@ -128,7 +131,7 @@ function eformPage() {
     h('ol', {class:'howto'}, h('li', {}, 'Complete the request below.'),
       h('li', {}, 'Allow ', h('strong', {}, (days || 'the stated number of') + ' business days (weekends and office holidays are excluded)'), ' for processing.'),
       h('li', {}, 'Check your email: you get a receipt now, and a message when your I-20 has been signed.')),
-    p ? h('p', {class:'alert info'}, 'You already have a request in processing, submitted ' + when(p.submitted_at) + '. Submitting again does not send a second one. ', h('a', {href:'/requests/' + encodeURIComponent(p.id)}, 'Show the request')) : null,
+    p ? h('p', {class:'alert info'}, 'You already have a request in processing, submitted ' + when(p.submitted_at) + '. Submitting again does not send a second one. ', h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
     h('form', {class:'eform', onsubmit:send, novalidate:true},
       h('p', {class:'required-note'}, h('span', {class:'star'}, '(*)'), ' Information Required'),
       facts(['Client name', d.holder_name], ['Document', 'Form I-20, ' + d.school],
@@ -150,7 +153,7 @@ function requestsPage() {
         h('td', {'data-label':'Submitted'}, when(r.submitted_at)), h('td', {'data-label':'E-form'}, 'F-1 Travel Signature Request'),
         h('td', {'data-label':'Expected by'}, shortDay(r.due_on)),
         h('td', {'data-label':'Status'}, badge(r.status, STATUS[r.status] || r.status), r.processed_at ? h('small', {}, 'Signed ' + shortDay(r.processed_at)) : null),
-        h('td', {}, h('a', {href:'/requests/' + encodeURIComponent(r.id)}, 'View'))))))) :
+        h('td', {}, h('a', {href:'/requests/' + idPart(r.id)}, 'View'))))))) :
       h('p', {class:'alert info'}, 'You have not submitted a request yet.'),
     !pending() && can('passage.travel_signature.request') ? h('div', {class:'buttons'}, h('a', {class:'button', href:'/eforms/travel-signature'}, 'New Travel Signature Request')) : null]);
 }
@@ -182,13 +185,13 @@ function documentsPage() {
     h('section', {class:'doc'}, h('img', {src:'/img/i20.svg', alt:'', width:'220', height:'150'}),
       facts(['Document', 'Form I-20, Certificate of Eligibility'], ['Student', d.holder_name], ['School', d.school], ['Travel signature', badge(d.travel_signature_status, SIGNATURE[d.travel_signature_status] || d.travel_signature_status)])),
     signatureLine(d),
-    p ? h('p', {class:'alert info'}, 'A request is in processing; the office expects to sign by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + encodeURIComponent(p.id)}, 'Show the request')) : null,
+    p ? h('p', {class:'alert info'}, 'A request is in processing; the office expects to sign by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
     h('h2', {}, 'Travel signatures'),
     d.signatures.length ? h('div', {class:'table-wrap'}, h('table', {class:'table'},
       h('thead', {}, h('tr', {}, ['Signed', 'Valid until', 'Status', 'Request'].map(t => h('th', {scope:'col'}, t)))),
       h('tbody', {}, d.signatures.map(s => h('tr', {}, h('td', {'data-label':'Signed'}, shortDay(s.signed_on)), h('td', {'data-label':'Valid until'}, shortDay(s.valid_until)),
         h('td', {'data-label':'Status'}, badge(s.status, s.status === 'valid' ? 'Valid, ' + (s.days_until_lapse === 1 ? '1 day left' : s.days_until_lapse + ' days left') : 'Lapsed on ' + shortDay(s.valid_until))),
-        h('td', {'data-label':'Request'}, h('a', {href:'/requests/' + encodeURIComponent(s.request_id)}, 'View'))))))) : h('p', {class:'muted'}, 'No travel signature yet.'),
+        h('td', {'data-label':'Request'}, h('a', {href:'/requests/' + idPart(s.request_id)}, 'View'))))))) : h('p', {class:'muted'}, 'No travel signature yet.'),
     !p && can('passage.travel_signature.request') ? h('div', {class:'buttons'}, h('a', {class:'button', href:'/eforms/travel-signature'}, 'Request a Travel Signature')) : null]);
 }
 const notFound = (text, href, label) => frame(null, 'Page Not Available', [h('p', {class:'alert info'}, text), h('div', {class:'buttons'}, h('a', {class:'button', href}, label))]);
@@ -196,6 +199,7 @@ const notFound = (text, href, label) => frame(null, 'Page Not Available', [h('p'
 // ---------- render ----------
 function render() {
   if (!state.ready) return;
+  state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const path = location.pathname.replace(/\/+$/, '') || '/', seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let page;
   if (!doc()) page = h('p', {class:'boot'}, 'No Form I-20 is on file for this account.');
@@ -215,10 +219,11 @@ function render() {
 // changed and the e-form is not being filled in.
 async function poll() {
   if (document.hidden || !state.ready) return;
-  const before = state.stamp;
   try { await reread(); } catch { return; }
   const busy = document.querySelector('.eform input:checked') || (document.activeElement && document.activeElement.tagName === 'INPUT');
-  if (state.stamp !== before && !busy) render();
+  // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
+  // confirmation was open is drawn once that is over.
+  if (state.stamp !== state.drawn && !busy) render();
 }
 document.addEventListener('visibilitychange', poll);
 window.addEventListener('focus', poll);

@@ -6,6 +6,9 @@
 import {connect, call, write, can, currentVersion} from '/bridge.js';
 
 const root = document.getElementById('app');
+// A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
+// for addresses that do not look like a file name, and an ID may hold one.
+const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
 const state = {ready:false, appointments:[], consulates:[], now:null, stamp:'', toast:null, error:null};
 
 function h(tag, attrs, ...children) {
@@ -105,14 +108,14 @@ function homePage() {
     next ? h('section', {class:'next'}, flag(next.country, 'flag big'), h('div', {}, h('h2', {}, 'Your next appointment'),
       h('p', {}, consulate(next.consulate_id).name + ', ' + day(next.slot_at) + ' at ' + clock(next.slot_at)),
       h('p', {class:'muted'}, next.file_version ? 'A visa file is registered for it.' : 'No visa file is registered for it yet.')),
-      h('a', {class:'button', href:'/appointments/' + encodeURIComponent(next.id)}, 'View Appointment')) : null,
+      h('a', {class:'button', href:'/appointments/' + idPart(next.id)}, 'View Appointment')) : null,
     h('section', {class:'cards'},
       card('/book', 'card-book', 'Book an Appointment', 'Choose the application center, a date and a time slot.'),
       card('/appointments', 'card-manage', 'Manage Appointments', 'Move or cancel an appointment and check its visa file.'),
       card('/documents', 'card-documents', 'Documents', 'What to bring, and what is checked at the appointment.'),
       card('/where-to-apply', 'card-where', 'Where to Apply', 'Find the consulate of your main destination.')),
     h('h2', {class:'section-title'}, 'Application Centers'),
-    h('section', {class:'centers'}, state.consulates.map(c => h('a', {class:'center', href:'/book?center=' + encodeURIComponent(c.id)},
+    h('section', {class:'centers'}, state.consulates.map(c => h('a', {class:'center', href:'/book?center=' + idPart(c.id)},
       flag(c.country, 'flag big'), h('div', {}, h('h3', {}, c.name), h('p', {}, c.city + ' · ' + (COUNTRY[c.country] || c.country))), h('span', {class:'center-go'}, 'Book ›'))))]);
 }
 
@@ -140,8 +143,8 @@ const row = (label, control, help) => h('div', {class:'form-row'}, h('span', {cl
 async function bookPage(query, movingId) {
   const moving = movingId ? state.appointments.find(a => a.id === movingId) : null;
   if (movingId && !moving) return notFound('This appointment is not in your account.', '/appointments', 'Manage Appointments');
-  if (moving && moving.status !== 'booked') return notFound('This appointment is ' + STATUS[moving.status].toLowerCase() + ', so it can no longer be moved.', '/appointments/' + encodeURIComponent(moving.id), 'View Appointment');
-  const base = moving ? '/appointments/' + encodeURIComponent(moving.id) + '/reschedule' : '/book';
+  if (moving && moving.status !== 'booked') return notFound('This appointment is ' + STATUS[moving.status].toLowerCase() + ', so it can no longer be moved.', '/appointments/' + idPart(moving.id), 'View Appointment');
+  const base = moving ? '/appointments/' + idPart(moving.id) + '/reschedule' : '/book';
   const centerId = moving ? moving.consulate_id : query.get('center') || '';
   const center = centerId ? state.consulates.find(c => c.id === centerId) : null;
   const link = change => { const q = new URLSearchParams(); const next = {center:moving ? null : centerId, month:query.get('month'), date:query.get('date'), time:query.get('time'), ...change};
@@ -156,7 +159,7 @@ async function bookPage(query, movingId) {
   const slot = times.find(s => s.slot_at.slice(11, 16) === query.get('time')) || null;
   const stale = date && !dayOpen ? 'No time is open on ' + day(date) + ' any more. Choose another date.' : query.get('time') && dayOpen && !slot ? 'That time on ' + day(date) + ' is no longer available. Choose another time.' : null;
 
-  const centerSelect = h('select', {name:'center', 'aria-label':'Application Center', disabled:Boolean(moving), onchange:e => go('/book' + (e.target.value ? '?center=' + encodeURIComponent(e.target.value) : ''), true)},
+  const centerSelect = h('select', {name:'center', 'aria-label':'Application Center', disabled:Boolean(moving), onchange:e => go('/book' + (e.target.value ? '?center=' + idPart(e.target.value) : ''), true)},
     h('option', {value:''}, '- Select -'), state.consulates.map(c => h('option', {value:c.id}, c.name)));
   centerSelect.value = center ? center.id : '';
   const timeSelect = h('select', {name:'time', 'aria-label':'Time Slot', disabled:!times.length, onchange:e => go(link({time:e.target.value || null}), true)},
@@ -168,7 +171,7 @@ async function bookPage(query, movingId) {
       const r = moving ? await write('visaslot.reschedule', {id:moving.id, appointment_version:moving.version, slot_at:slot.slot_at, slot_version:slot.version}, reread) :
         await write('visaslot.book', {consulate_id:center.id, slot_at:slot.slot_at, slot_version:slot.version}, reread);
       await reread(); state.toast = moving ? 'Your appointment was moved to ' + when(r.appointment.slot_at) + '.' : 'Your appointment is booked for ' + when(r.appointment.slot_at) + '.';
-      go('/appointments/' + encodeURIComponent(r.appointment.id));
+      go('/appointments/' + idPart(r.appointment.id));
     } catch (e) {
       // The slot was taken or changed meanwhile: say so and show what is open now, keeping the date.
       await reread().catch(() => {}); state.error = e.message; go(link({time:null}), true);
@@ -179,7 +182,7 @@ async function bookPage(query, movingId) {
     moving ? [['/appointments', 'Manage Appointments'], [null, 'Reschedule']] : [[null, 'Book an Appointment']], [
     h('section', {class:'intro'},
       moving ? h('p', {}, 'Choose a new date and time for your appointment at ' + center.name + ' on ' + when(moving.slot_at) + '. Your current time is kept until the new one is booked. ',
-        h('a', {href:'/appointments/' + encodeURIComponent(moving.id)}, 'Keep the current time')) :
+        h('a', {href:'/appointments/' + idPart(moving.id)}, 'Keep the current time')) :
         [h('p', {}, 'Please read the information below before you book. Appointments are for one applicant and are free of charge.'),
           h('p', {class:'warn'}, 'Your application is accepted only at the consulate of your main destination: the country where you spend the most nights. ',
             h('a', {href:'/where-to-apply'}, 'Check where to apply.'))]),
@@ -218,7 +221,7 @@ function appointmentsPage(query) {
         h('td', {'data-label':'Status'}, h('span', {class:'badge', 'data-status':a.status}, STATUS[a.status]),
           a.check ? h('span', {class:'muted'}, RESULT[a.check.result] || a.check.result) : a.cancellation ? h('span', {class:'muted'}, a.cancellation.by === 'consulate' ? 'By the consulate' : 'By you') : null),
         h('td', {'data-label':'Visa file'}, a.file_version ? 'Registered' : a.status === 'cancelled' ? '—' : 'Not registered'),
-        h('td', {}, h('a', {class:'button small', href:'/appointments/' + encodeURIComponent(a.id)}, 'View'))))))) :
+        h('td', {}, h('a', {class:'button small', href:'/appointments/' + idPart(a.id)}, 'View'))))))) :
       h('div', {class:'empty'}, h('p', {}, {upcoming:'You have no upcoming appointment.', held:'No appointment has been held yet.', cancelled:'No appointment has been cancelled.'}[key]),
         key === 'upcoming' ? h('a', {class:'button primary', href:'/book'}, 'Book an Appointment') : null)]);
 }
@@ -266,7 +269,7 @@ async function appointmentPage(id) {
           a.cancellation ? [h('dt', {}, 'Cancelled by'), h('dd', {}, a.cancellation.by === 'consulate' ? 'The consulate' + (a.cancellation.reason ? ': ' + a.cancellation.reason : '') : 'You')] : null,
           a.check ? [h('dt', {}, 'Check'), h('dd', {}, (RESULT[a.check.result] || a.check.result) + ', ' + when(a.check.held_at))] : null),
         a.status === 'booked' ? h('div', {class:'form-actions'},
-          can('visaslot.reschedule') ? h('a', {class:'button primary', href:'/appointments/' + encodeURIComponent(a.id) + '/reschedule'}, 'Reschedule') : null,
+          can('visaslot.reschedule') ? h('a', {class:'button primary', href:'/appointments/' + idPart(a.id) + '/reschedule'}, 'Reschedule') : null,
           can('visaslot.cancel') ? h('button', {type:'button', class:'button danger', onclick:() => dialog.showModal()}, 'Cancel Appointment') : null) : null,
         h('h3', {}, 'History'),
         h('ol', {class:'history'}, a.history.map(e => h('li', {}, h('strong', {}, HISTORY[e.action] || e.action.replace(/_/g, ' ')), h('span', {}, when(e.at) + (e.slot_at && e.action !== 'held' ? ' · for ' + when(e.slot_at) : ''))))) ),
@@ -335,7 +338,7 @@ async function wherePage(query) {
       h('p', {}, result.rule === 'most_nights' ? 'It has the most nights of your ' + result.total_nights + '-night trip.' : 'Two countries have the same number of nights; this is the one you enter first.'),
       h('div', {class:'table-wrap'}, h('table', {class:'table'}, h('thead', {}, h('tr', {}, ['Country', 'Nights', 'First night'].map(t => h('th', {scope:'col'}, t)))),
         h('tbody', {}, result.nights_by_country.map(n => h('tr', {}, h('td', {'data-label':'Country'}, h('span', {class:'with-flag'}, flag(n.country), COUNTRY[n.country] || n.country)), h('td', {'data-label':'Nights'}, String(n.nights)), h('td', {'data-label':'First night'}, shortDay(n.first_night))))))),
-      result.consulates.length ? h('div', {class:'centers'}, result.consulates.map(c => h('a', {class:'center', href:'/book?center=' + encodeURIComponent(c.id)}, flag(c.country, 'flag big'),
+      result.consulates.length ? h('div', {class:'centers'}, result.consulates.map(c => h('a', {class:'center', href:'/book?center=' + idPart(c.id)}, flag(c.country, 'flag big'),
         h('div', {}, h('h3', {}, c.name), h('p', {}, c.city + ' · ' + (COUNTRY[c.country] || c.country))), h('span', {class:'center-go'}, 'Book ›')))) :
         h('p', {class:'notice bad'}, 'No consulate of ' + (COUNTRY[result.main_country] || result.main_country) + ' takes appointments here.')) : null]);
 }
@@ -346,6 +349,7 @@ const notFound = (text, href, label) => frame(null, 'Page Not Available', [[null
 let turn = 0;
 async function render() {
   if (!state.ready) return;
+  state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const mine = ++turn, path = location.pathname.replace(/\/+$/, '') || '/', query = new URLSearchParams(location.search);
   const seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let page;
@@ -369,10 +373,11 @@ async function render() {
 // seconds, and redraws only when something changed and nothing is being typed or confirmed.
 async function poll() {
   if (document.hidden || !state.ready) return;
-  const before = state.stamp;
   try { await reread(); } catch { return; }
   const busy = document.querySelector('dialog[open]') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName);
-  if (state.stamp !== before && !busy) render();
+  // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
+  // confirmation was open is drawn once that is over.
+  if (state.stamp !== state.drawn && !busy) render();
 }
 document.addEventListener('visibilitychange', poll);
 window.addEventListener('focus', poll);
