@@ -89,7 +89,7 @@ Seeds alone have 424 distinct dates from 2025-01-01 to 2026-11-18. Seeds plus th
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome npm --prefix apps/keelcard run test:gui
 ```
 
-The walkthrough starts an isolated Host, exchanges the access URL for a session, submits real forms and reads the results through a second call to MCP. Screenshots go to the temporary directory printed by the test. Card numbers, security codes and verification emails stay out of the screenshots.
+The walkthrough starts an isolated Host, exchanges the access URL for a session, submits real forms and reads the results through a second call to MCP. Screenshots go to the temporary directory printed by the test. The copies used in review are in `evidence/screenshots/`. Card numbers, security codes and verification emails stay out of the screenshots.
 
 | Workflow | Screenshot or check | Result checked against Core |
 | --- | --- | --- |
@@ -106,21 +106,7 @@ The browser checks use 1440 × 900 and 390 × 844, with an additional 360px chec
 
 ### Layout comparison
 
-The public sign-in page and Keelcard's welcome page were captured on 3 December 2026 at 1440 × 900 in Chrome 156.0.8078.47, with a 1200 ms settle time. The candidate used this working tree based on `80c9d95`, Host 1.6.0 and the `kc-demo` household sandbox. Both show a centered panel, wordmark, account entry action and secondary text. Keelcard shows the bound owner and delegate access in place of credential fields. The first-visit reference also has a cookie notice. The layout score was **0.82** against the 0.50 pass mark. Text width agreement was 95% and text start agreement was 63%. [Public sign-in reference](https://app.privacy.com/login)
-
-Reference pairs for cards, controls, activity, disputes, statements and account are N/A because they require a private signed-in account. The walkthrough above supplies the corresponding implementation captures.
-
-To reproduce the pair, start the Host as described in the App README. Set `KC_ACCESS_URL` to its printed access URL and `KC_ORIGIN` to its origin. With the repository layout scripts' Python Playwright dependency available, run from the repository root:
-
-```sh
-mkdir -p /tmp/kc-gui-layout
-KC_COMPARE=skills/env/skills/gui-layout-compare/scripts
-python3 "$KC_COMPARE/layout_facts.py" /tmp/kc-gui-layout/reference.json --width 1440 --height 900 --shots /tmp/kc-gui-layout/shots-ref home=https://app.privacy.com/login
-python3 "$KC_COMPARE/layout_facts.py" /tmp/kc-gui-layout/candidate.json --width 1440 --height 900 --shots /tmp/kc-gui-layout/shots-app --first "$KC_ACCESS_URL" "home=$KC_ORIGIN/"
-python3 "$KC_COMPARE/layout_compare.py" /tmp/kc-gui-layout/reference.json /tmp/kc-gui-layout/candidate.json --title "Keelcard welcome" > /tmp/kc-gui-layout/layout-compare.txt
-```
-
-Open `/tmp/kc-gui-layout/report/index.html` for the side-by-side screenshots and score. The working tree includes the numeric measurements so the score can also be inspected independently of the temporary screenshots. [Candidate facts](../evidence/layout/candidate.json) · [Reference facts](../evidence/layout/reference.json) · [Comparison](../evidence/layout/layout-compare.txt)
+The public Privacy.com sign-in page is the measured pair. It scored 0.82 at 1440 x 900 and 0.89 at 390 x 844, both complete runs above the 0.50 pass mark. Every other reference page needs a signed-in account, so those pairs are N/A. The facts files, comparison text, report pages, commands and capture details are in [evidence/layout/](../evidence/layout/README.md), and the screenshot index with each pair's score is [evidence/README.md](../evidence/README.md).
 
 ## App verification
 

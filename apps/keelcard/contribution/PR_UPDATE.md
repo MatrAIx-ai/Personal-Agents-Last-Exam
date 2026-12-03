@@ -26,7 +26,7 @@ Keelcard v1 lives under `apps/keelcard/`. It implements cards, spend controls, t
 
 Any router result other than a fresh committed receipt for this binding halts the run. The halt is stored in Core with `publication.halt` before Mail is inspected, and also in `keelcard-publication.json` when the run directory is known. A stale halt write is retried a bounded number of times and read back from Core; if it still cannot be stored, the call returns stopped without calling the router. Mail confirmation and the Keelcard evidence write are reported separately, and `persisted` is true only after a Core receipt or a Core read in that call. Decision-time spend is recorded when an authorization is decided, so a valid decline holds in either event order for the daily, monthly and lifetime windows. `runtime/core` is unchanged.
 
-The web wallet revision passed the browser walkthrough, 30 business tests, 37 checkout tests, 5 Host tests and all 48 package checks. The checkout suite covers 4 Mail, 7 merchant contract, 21 MCP and 5 December window cases.
+The web wallet revision passed the browser walkthrough, 30 business tests, 37 checkout tests, 5 Host tests, all 48 package checks and root `npm test` 22/22. The checkout suite covers 4 Mail, 7 merchant contract, 21 MCP and 5 December window cases.
 
 ### What changed for this review
 
@@ -34,7 +34,7 @@ The evidence now separates three checkout surfaces. Mail 1.3.0 runs through the 
 
 The interactive web wallet in `gui/web/` adds the GUI requested in review on #87. It runs on the shared Host and uses the same account as MCP. The welcome page leads to cards, controls and verification, transactions and disputes, monthly statements, funding and alerts. Card credentials appear after a confirmed reveal. The original `gui/src/view.js` renderer still provides masked, escaped summaries.
 
-The browser walkthrough checks committed state, denied writes, interrupted replies, competing edits, reloads and mobile navigation. The public welcome-page pair scored 0.82 at 1440 × 900. The remaining reference screens require a signed-in financial account. See the capture instructions and workflow index in [GUI evidence](evidence.md#interactive-web-wallet).
+The browser walkthrough checks committed state, denied writes, interrupted replies, competing edits, reloads and mobile navigation. The public sign-in pair scored 0.82 at 1440 x 900 and 0.89 at 390 x 844. The remaining reference screens require a signed-in financial account. The screenshot index is `evidence/README.md` and the layout files are in `evidence/layout/`.
 
 Fixture (b) merchants now use a fixed list of invented names. Coverage for the 2025-01-01 to 2026-12-31 window is in `contribution/coverage.md`, recounted by `examples/coverage-report.cjs`. Household statements stay on the household clock. Freelancer seed statements are issued at the first instant of the following month.
 
