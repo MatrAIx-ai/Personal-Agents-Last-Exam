@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "app_id": "quorumble",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:quorumble (environment proposal #298, @fatday)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "quorumble.meeting.held",
+    "quorumble.recording.processed",
+    "quorumble.transcript.ready",
+    "quorumble.summary.ready",
+    "quorumble.share.received",
+    "quorumble.share.revoked",
+    "quorumble.share.access_attempt",
+    "quorumble.invitation.received",
+    "quorumble.meeting.changed_by_host",
+    "quorumble.org.updated",
+    "quorumble.user.acted"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "App-owned pale.web pages (gui/, contribution/gui.json), all 8: Meetings (Upcoming, Previous), Meeting detail, Schedule and edit, Recording detail, Previous meeting, Recordings (Cloud recordings, Shared with me, Trash), Summaries and Settings",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One licensed member of one organization per instance; hosts, participants, viewers, the organization administrator and the recording service act only through events.",
+    "Live meetings, media, local recordings, creating recurring meetings, webinars and administration beyond the seeded policy and quorumble.org.updated are out of scope.",
+    "Nothing fires when the clock moves: past meetings, auto-delete, trash, purge and expiries are computed from the clock at the next read, and stored by the next write or event.",
+    "Notices to Mail are not stored: the host-run publisher src/publisher.cjs reads the public tool views after a notice-producing event and sends them through Messaging when the scenario script runs it (no platform hook yet, issue #135). The App never hears back.",
+    "Invitee emails are App records the host sees, not deliveries; Calendar receives nothing and changes only when the agent imports an .ics export."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

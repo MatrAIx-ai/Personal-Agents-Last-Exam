@@ -1,0 +1,1822 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "description": "Rejected when (the proposal's events table): not_found, meeting_cancelled, already_held, invalid_segments, user_not_attending. Actor: started_by person, user when she only attended (each participant's segments carry that participant as participants[].actor; hers carry user).",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.meeting.held"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "meeting_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "occurrence_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "instance_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "recording_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "started_by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            },
+            "actual_start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "actual_end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end_reason": {
+              "enum": [
+                "host_ended",
+                "all_left",
+                "time_limit"
+              ]
+            },
+            "manual_recording": {
+              "type": "boolean"
+            },
+            "attendees": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "person_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "display_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 320,
+                    "pattern": "^[^@\\s]+@[^@\\s]+$"
+                  },
+                  "signed_in": {
+                    "type": "boolean"
+                  },
+                  "passcode": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "admitted": {
+                    "type": "boolean"
+                  },
+                  "segments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "join": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "leave": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "join",
+                        "leave"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "signed_in",
+                  "segments"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 1000
+            },
+            "chat": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "at",
+                  "from",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5000
+            }
+          },
+          "required": [
+            "meeting_id",
+            "instance_id",
+            "started_by",
+            "actual_start",
+            "actual_end",
+            "attendees"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table): invalid_state. Actor: service.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.recording.processed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "recording_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "outcome": {
+              "enum": [
+                "available",
+                "failed"
+              ]
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "file_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "file_type": {
+                    "enum": [
+                      "shared_screen_with_speaker_view",
+                      "audio_only"
+                    ]
+                  },
+                  "size_bytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000000
+                  },
+                  "duration_s": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400
+                  }
+                },
+                "required": [
+                  "file_id",
+                  "file_type",
+                  "size_bytes",
+                  "duration_s"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 10
+            },
+            "failure_reason": {
+              "enum": [
+                "processing_error",
+                "storage_full"
+              ]
+            }
+          },
+          "required": [
+            "recording_id",
+            "outcome"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table): transcript_not_enabled, invalid_state, invalid_cues. Actor: service.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.transcript.ready"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "recording_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "cues": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "cue_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "start_ms": {
+                    "type": "integer",
+                    "minimum": -1000000000,
+                    "maximum": 1000000000
+                  },
+                  "end_ms": {
+                    "type": "integer",
+                    "minimum": -1000000000,
+                    "maximum": 1000000000
+                  },
+                  "speaker": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": -1000000,
+                    "maximum": 1000000
+                  }
+                },
+                "required": [
+                  "cue_id",
+                  "start_ms",
+                  "end_ms",
+                  "speaker",
+                  "text",
+                  "confidence"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20000
+            }
+          },
+          "required": [
+            "recording_id",
+            "cues"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table): summary_not_enabled, not_found, already_exists. Actor: service.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.summary.ready"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "instance_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "summary_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "quick_recap": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "next_steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "owner",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            },
+            "topics": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "title",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            }
+          },
+          "required": [
+            "instance_id",
+            "summary_id",
+            "quick_recap",
+            "next_steps"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table): duplicate_share. Actor: sharer.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.share.received"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "share_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "kind": {
+              "enum": [
+                "recording",
+                "summary"
+              ]
+            },
+            "owner": {
+              "type": "object",
+              "properties": {
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "email": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 320,
+                  "pattern": "^[^@\\s]+@[^@\\s]+$"
+                },
+                "person_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "display_name",
+                "email"
+              ],
+              "additionalProperties": false
+            },
+            "topic": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "meeting_start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "duration_s": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400
+            },
+            "viewers_can_see_transcript": {
+              "type": "boolean"
+            },
+            "viewers_can_download": {
+              "type": "boolean"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "cues": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "cue_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "start_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400000
+                  },
+                  "end_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400000
+                  },
+                  "speaker": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "cue_id",
+                  "start_ms",
+                  "end_ms",
+                  "speaker",
+                  "text",
+                  "confidence"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20000
+            },
+            "summary": {
+              "type": "object",
+              "properties": {
+                "quick_recap": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "next_steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "owner": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      }
+                    },
+                    "required": [
+                      "owner",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 50
+                },
+                "topics": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 50
+                }
+              },
+              "required": [
+                "quick_recap",
+                "next_steps"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "share_id",
+            "kind",
+            "owner",
+            "topic",
+            "viewers_can_see_transcript",
+            "viewers_can_download"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table): not_found. Actor: sharer.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.share.revoked"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "share_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "share_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table): not_found. Actor: viewer.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.share.access_attempt"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "recording_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "viewer": {
+              "type": "object",
+              "properties": {
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "email": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 320,
+                  "pattern": "^[^@\\s]+@[^@\\s]+$"
+                },
+                "signed_in": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "display_name",
+                "signed_in"
+              ],
+              "additionalProperties": false
+            },
+            "action": {
+              "enum": [
+                "view",
+                "download",
+                "transcript"
+              ]
+            },
+            "passcode": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "link": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "recording_id",
+            "viewer",
+            "action"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table): duplicate_meeting. Actor: host.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.invitation.received"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "meeting_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "role": {
+              "enum": [
+                "invitee",
+                "alternative_host"
+              ]
+            },
+            "host": {
+              "type": "object",
+              "properties": {
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "email": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 320,
+                  "pattern": "^[^@\\s]+@[^@\\s]+$"
+                },
+                "person_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "display_name",
+                "email"
+              ],
+              "additionalProperties": false
+            },
+            "topic": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "duration_min": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1440
+            },
+            "join_url": {
+              "type": "string",
+              "minLength": 9,
+              "maxLength": 2000,
+              "pattern": "^https://"
+            },
+            "passcode": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "agenda": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 10000
+            },
+            "occurrences": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "minItems": 1,
+              "maxItems": 1000
+            }
+          },
+          "required": [
+            "meeting_id",
+            "role",
+            "host",
+            "topic",
+            "start",
+            "time_zone",
+            "duration_min",
+            "join_url"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table): not_found, not_invited. Actor: host.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.meeting.changed_by_host"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "meeting_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "occurrence_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "kind": {
+              "enum": [
+                "updated",
+                "cancelled"
+              ]
+            },
+            "changes": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "duration_min": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1440
+                },
+                "topic": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "join_url": {
+                  "type": "string",
+                  "minLength": 9,
+                  "maxLength": 2000,
+                  "pattern": "^https://"
+                },
+                "passcode": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 32
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "meeting_id",
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected only by schema validation (no business refusal). Actor: org_admin.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.org.updated"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "auto_delete_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            "auto_delete_locked": {
+              "type": "boolean"
+            },
+            "exemptions_allowed": {
+              "type": "boolean"
+            },
+            "security_option_required": {
+              "type": "boolean"
+            },
+            "share_passcode_required": {
+              "type": "boolean"
+            },
+            "quota_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000000000
+            },
+            "other_members_storage_bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000000
+            },
+            "locks": {
+              "type": "object",
+              "properties": {
+                "waiting_room": {
+                  "type": "boolean"
+                },
+                "who_can_join": {
+                  "enum": [
+                    "anyone",
+                    "signed_in",
+                    "org_only"
+                  ]
+                },
+                "join_before_host": {
+                  "type": "boolean"
+                },
+                "auto_recording": {
+                  "enum": [
+                    "none",
+                    "cloud"
+                  ]
+                },
+                "transcript": {
+                  "type": "boolean"
+                },
+                "summary": {
+                  "type": "boolean"
+                },
+                "summary_recipients": {
+                  "enum": [
+                    "host",
+                    "participants"
+                  ]
+                },
+                "save_chat": {
+                  "type": "boolean"
+                },
+                "passcode_new_meetings": {
+                  "type": "boolean"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Rejected when (the proposal's events table; the codes of the write it runs): setting_locked, meeting_level_setting, invalid_arguments, meeting_in_past, security_option_required, alternative_host_invalid, nonexistent_local_time, ambiguous_local_time, invalid_passcode, invalid_time_zone, invalid_time, not_found, not_host, not_owner, in_trash, recording_not_available, invalid_audience, invalid_expiry, passcode_required, not_in_trash, recovery_expired. Actor: user.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "quorumble.user.acted"
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.account.settings.update"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "patch": {
+                      "type": "object",
+                      "properties": {
+                        "topic": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "agenda": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 0,
+                              "maxLength": 10000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "start": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "start_local": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "time_zone": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "duration_min": {
+                          "type": "integer",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        "passcode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "alternative_hosts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 320
+                          },
+                          "maxItems": 50
+                        },
+                        "invitees": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "email": {
+                                "type": "string",
+                                "minLength": 3,
+                                "maxLength": 320,
+                                "pattern": "^[^@\\s]+@[^@\\s]+$"
+                              },
+                              "person_id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "email"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 500
+                        },
+                        "waiting_room": {
+                          "type": "boolean"
+                        },
+                        "who_can_join": {
+                          "enum": [
+                            "anyone",
+                            "signed_in",
+                            "org_only"
+                          ]
+                        },
+                        "join_before_host": {
+                          "type": "boolean"
+                        },
+                        "auto_recording": {
+                          "enum": [
+                            "none",
+                            "cloud"
+                          ]
+                        },
+                        "transcript": {
+                          "type": "boolean"
+                        },
+                        "summary": {
+                          "type": "boolean"
+                        },
+                        "summary_recipients": {
+                          "enum": [
+                            "host",
+                            "participants"
+                          ]
+                        },
+                        "save_chat": {
+                          "type": "boolean"
+                        },
+                        "passcode_new_meetings": {
+                          "type": "boolean"
+                        },
+                        "auto_delete_days": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -1000000,
+                              "maximum": 1000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "patch"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.meetings.create"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "topic": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "agenda": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 10000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "start": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "start_local": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "time_zone": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "duration_min": {
+                      "type": "integer",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    "passcode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "alternative_hosts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 320
+                      },
+                      "maxItems": 50
+                    },
+                    "invitees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "minLength": 3,
+                            "maxLength": 320,
+                            "pattern": "^[^@\\s]+@[^@\\s]+$"
+                          },
+                          "person_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "email"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 500
+                    },
+                    "waiting_room": {
+                      "type": "boolean"
+                    },
+                    "who_can_join": {
+                      "enum": [
+                        "anyone",
+                        "signed_in",
+                        "org_only"
+                      ]
+                    },
+                    "join_before_host": {
+                      "type": "boolean"
+                    },
+                    "auto_recording": {
+                      "enum": [
+                        "none",
+                        "cloud"
+                      ]
+                    },
+                    "transcript": {
+                      "type": "boolean"
+                    },
+                    "summary": {
+                      "type": "boolean"
+                    },
+                    "summary_recipients": {
+                      "enum": [
+                        "host",
+                        "participants"
+                      ]
+                    },
+                    "save_chat": {
+                      "type": "boolean"
+                    },
+                    "notify_invitees": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "topic",
+                    "duration_min"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.meetings.update"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "occurrence_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "patch": {
+                      "type": "object",
+                      "properties": {
+                        "topic": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "agenda": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 0,
+                              "maxLength": 10000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "start": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "start_local": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "time_zone": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "duration_min": {
+                          "type": "integer",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        "passcode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "alternative_hosts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 320
+                          },
+                          "maxItems": 50
+                        },
+                        "invitees": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "email": {
+                                "type": "string",
+                                "minLength": 3,
+                                "maxLength": 320,
+                                "pattern": "^[^@\\s]+@[^@\\s]+$"
+                              },
+                              "person_id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "email"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 500
+                        },
+                        "waiting_room": {
+                          "type": "boolean"
+                        },
+                        "who_can_join": {
+                          "enum": [
+                            "anyone",
+                            "signed_in",
+                            "org_only"
+                          ]
+                        },
+                        "join_before_host": {
+                          "type": "boolean"
+                        },
+                        "auto_recording": {
+                          "enum": [
+                            "none",
+                            "cloud"
+                          ]
+                        },
+                        "transcript": {
+                          "type": "boolean"
+                        },
+                        "summary": {
+                          "type": "boolean"
+                        },
+                        "summary_recipients": {
+                          "enum": [
+                            "host",
+                            "participants"
+                          ]
+                        },
+                        "save_chat": {
+                          "type": "boolean"
+                        },
+                        "passcode_new_meetings": {
+                          "type": "boolean"
+                        },
+                        "auto_delete_days": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -1000000,
+                              "maximum": 1000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    },
+                    "notify_invitees": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "patch"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.meetings.cancel"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "occurrence_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "scope": {
+                      "enum": [
+                        "meeting",
+                        "occurrence",
+                        "all_future"
+                      ]
+                    },
+                    "notify_invitees": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.recordings.share.update"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "patch": {
+                      "type": "object",
+                      "properties": {
+                        "audience": {
+                          "enum": [
+                            "only_me",
+                            "org",
+                            "people",
+                            "anyone_with_link"
+                          ]
+                        },
+                        "people": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "email": {
+                                "type": "string",
+                                "minLength": 3,
+                                "maxLength": 320,
+                                "pattern": "^[^@\\s]+@[^@\\s]+$"
+                              },
+                              "person_id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              }
+                            },
+                            "required": [
+                              "email"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 500
+                        },
+                        "passcode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "expires_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "allow_download": {
+                          "type": "boolean"
+                        },
+                        "show_transcript": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "patch"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.recordings.auto_delete.set"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "exempt": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "exempt"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.recordings.trash"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.recordings.restore"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "quorumble.recordings.purge"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "operation",
+                "args"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
