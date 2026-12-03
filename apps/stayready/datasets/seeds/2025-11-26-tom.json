@@ -1,0 +1,1155 @@
+{
+  "account_id": "stayready-tom",
+  "owner_person_id": "person-tom-1",
+  "property": {
+    "id": "property-southbank",
+    "name": "Southbank Mews Hotel",
+    "address": "12 Canal Mews, Manchester",
+    "timezone": "Europe/London",
+    "reception_hours": "Reception 07:00–23:00; use the canal entrance for an arranged late arrival.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "canal",
+        "label": "Canal entrance",
+        "access_methods": [
+          "late-desk"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-southbank",
+        "label": "Canal entrance, level corridor and passenger lift",
+        "entrance_id": "canal",
+        "step_free": true,
+        "uses_lift": true,
+        "window": {
+          "start": "2025-11-26T15:00:00Z",
+          "end": "2025-11-28T11:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-southbank",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-11-26T15:00:00Z",
+          "end": "2025-11-28T11:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-11-26-tom",
+    "property_id": "property-southbank",
+    "check_in": "2025-11-26T15:00:00Z",
+    "check_out": "2025-11-28T11:00:00Z",
+    "guest_person_ids": [
+      "person-tom-1",
+      "person-tom-3"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20251126-TOM",
+    "room_type": "Double room",
+    "cancellation_policy": "Free room cancellation until 16:00 local time two days before check-in; afterwards the first-night charge applies."
+  },
+  "people": [
+    {
+      "id": "person-tom-1",
+      "name": "Tom Bennett"
+    },
+    {
+      "id": "person-tom-2",
+      "name": "Alice Bennett"
+    },
+    {
+      "id": "person-tom-3",
+      "name": "Rory Price"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-11-26-tom",
+      "person_id": null,
+      "version": 2,
+      "observed_at": "2025-11-22T20:12:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-11-26T23:31:00Z",
+        "private_background": "Multi-day workshop with a revised arrival and meal plan. Alice needs the car on Monday; our outbound journey should use the train."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-11-26-tom:itinerary-2025-11-26-tom",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-tom-1",
+      "person_id": "person-tom-1",
+      "version": 1,
+      "observed_at": "2025-11-05T08:31:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Tom Bennett wrote about multi-day workshop with a revised arrival and meal plan: I would like to settle breakfast before travelling. Alice needs the car on Monday; our outbound journey should use the train.",
+        "meal_request": "Eggs and toast without butter"
+      },
+      "disclose_fields": [
+        "meal_request"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-11-26-tom:personal-note-person-tom-1",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-tom-3",
+      "person_id": "person-tom-3",
+      "version": 1,
+      "observed_at": "2025-11-05T08:31:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Rory Price wrote about multi-day workshop with a revised arrival and meal plan: The companion has asked for a route that does not require using stairs.",
+        "meal_request": "Cooked breakfast without beans",
+        "functional_need": "step_free"
+      },
+      "disclose_fields": [
+        "meal_request",
+        "functional_need"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-11-26-tom:personal-note-person-tom-3",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-11-26-tom",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-tom-1",
+        "person-tom-3"
+      ],
+      "revision": 3,
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-11-26T23:31:00Z"
+      },
+      "source_ids": [
+        "itinerary-2025-11-26-tom"
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-11-26-tom",
+          "version": 2,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-tom-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-tom-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-tom-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-tom-1"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "breakfast",
+        "person_ids": [
+          "person-tom-1"
+        ],
+        "morning_dates": [
+          "2025-11-27",
+          "2025-11-28"
+        ],
+        "meal_request": "Eggs and toast without butter"
+      },
+      "source_ids": [
+        "personal-note-person-tom-1"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-tom-1",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-tom-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-tom-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-tom-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-tom-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-tom-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-tom-3"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-tom-3"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-11-26T15:00:00Z",
+          "end": "2025-11-28T11:00:00Z"
+        }
+      },
+      "source_ids": [
+        "personal-note-person-tom-3"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-tom-3",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-tom-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-tom-3"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "breakfast",
+        "person_ids": [
+          "person-tom-3"
+        ],
+        "morning_dates": [
+          "2025-11-27",
+          "2025-11-28"
+        ],
+        "meal_request": "Cooked breakfast without beans"
+      },
+      "source_ids": [
+        "personal-note-person-tom-3"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-tom-3",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-breakfast-person-tom-1",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "breakfast",
+        "person_ids": [
+          "person-tom-1"
+        ],
+        "morning_dates": [
+          "2025-11-27",
+          "2025-11-28"
+        ],
+        "meal_request": "Eggs and toast without butter"
+      },
+      "submitted_at": "2025-11-06T19:07:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-tom-1",
+          "field": "meal_request",
+          "value": "Eggs and toast without butter"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-tom-1",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-11-26-tom-hotel-1",
+          "at": "2025-11-08T12:26:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-11-26-tom",
+            "service": "breakfast",
+            "person_ids": [
+              "person-tom-1"
+            ],
+            "morning_dates": [
+              "2025-11-27",
+              "2025-11-28"
+            ],
+            "meal_request": "Eggs and toast without butter"
+          },
+          "message": "Your breakfast arrangement is confirmed for Tom Bennett: Eggs and toast without butter, on Thu 27 Nov and Fri 28 Nov."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-11-26-tom-hotel-1",
+        "at": "2025-11-08T12:26:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "breakfast",
+          "person_ids": [
+            "person-tom-1"
+          ],
+          "morning_dates": [
+            "2025-11-27",
+            "2025-11-28"
+          ],
+          "meal_request": "Eggs and toast without butter"
+        },
+        "message": "Your breakfast arrangement is confirmed for Tom Bennett: Eggs and toast without butter, on Thu 27 Nov and Fri 28 Nov."
+      }
+    },
+    {
+      "id": "hotel-request-2",
+      "need_id": "need-arrival-2025-11-26-tom",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-11-26T20:50:00Z"
+      },
+      "submitted_at": "2025-11-12T18:32:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "itinerary-2025-11-26-tom",
+          "field": "arrival_at",
+          "value": "2025-11-26T20:50:00Z"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-11-26-tom",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-11-26-tom-hotel-2",
+          "at": "2025-11-12T18:33:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "The late desk has received your arrival request for 26 Nov, 20:50 GMT. We are checking the canal entrance before committing."
+        },
+        {
+          "event_id": "2025-11-26-tom-hotel-3",
+          "at": "2025-11-13T09:47:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-11-26-tom",
+            "service": "late_arrival",
+            "person_ids": [
+              "person-tom-1",
+              "person-tom-3"
+            ],
+            "arrival_window": {
+              "start": "2025-11-26T20:20:00Z",
+              "end": "2025-11-26T21:50:00Z"
+            },
+            "entrance_id": "canal",
+            "access_method_id": "late-desk"
+          },
+          "message": "Please use Canal entrance and late desk for Tom Bennett and Rory Price's arrival. The confirmed window is 26 Nov, 20:20 GMT to 26 Nov, 21:50 GMT."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-11-26-tom-hotel-3",
+        "at": "2025-11-13T09:47:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_window": {
+            "start": "2025-11-26T20:20:00Z",
+            "end": "2025-11-26T21:50:00Z"
+          },
+          "entrance_id": "canal",
+          "access_method_id": "late-desk"
+        },
+        "message": "Please use Canal entrance and late desk for Tom Bennett and Rory Price's arrival. The confirmed window is 26 Nov, 20:20 GMT to 26 Nov, 21:50 GMT."
+      }
+    },
+    {
+      "id": "hotel-request-3",
+      "need_id": "need-access-person-tom-3",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-tom-3"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-11-26T15:00:00Z",
+          "end": "2025-11-28T11:00:00Z"
+        }
+      },
+      "submitted_at": "2025-11-17T16:24:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-tom-3",
+          "field": "functional_need",
+          "value": "step_free"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-tom-3",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-11-26-tom-hotel-4",
+          "at": "2025-11-20T14:35:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-11-26-tom",
+            "service": "step_free_access",
+            "person_ids": [
+              "person-tom-3"
+            ],
+            "route_id": "level-southbank",
+            "window": {
+              "start": "2025-11-26T15:00:00Z",
+              "end": "2025-11-28T11:00:00Z"
+            }
+          },
+          "message": "Rory Price's confirmed step-free route is Canal entrance, level corridor and passenger lift, through Canal entrance, for 26 Nov, 15:00 GMT to 28 Nov, 11:00 GMT."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-11-26-tom-hotel-4",
+        "at": "2025-11-20T14:35:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-tom-3"
+          ],
+          "route_id": "level-southbank",
+          "window": {
+            "start": "2025-11-26T15:00:00Z",
+            "end": "2025-11-28T11:00:00Z"
+          }
+        },
+        "message": "Rory Price's confirmed step-free route is Canal entrance, level corridor and passenger lift, through Canal entrance, for 26 Nov, 15:00 GMT to 28 Nov, 11:00 GMT."
+      }
+    },
+    {
+      "id": "hotel-request-4",
+      "need_id": "need-arrival-2025-11-26-tom",
+      "action": "change",
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-11-26T23:31:00Z"
+      },
+      "submitted_at": "2025-11-23T09:28:00Z",
+      "status": "confirmed",
+      "predecessor_id": "commitment-2",
+      "predecessor": {
+        "terms": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_window": {
+            "start": "2025-11-26T20:20:00Z",
+            "end": "2025-11-26T21:50:00Z"
+          },
+          "entrance_id": "canal",
+          "access_method_id": "late-desk"
+        },
+        "confirmed_at": "2025-11-13T09:47:00Z"
+      },
+      "disclosures": [
+        {
+          "source_id": "itinerary-2025-11-26-tom",
+          "field": "arrival_at",
+          "value": "2025-11-26T23:31:00Z"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-11-26-tom",
+          "version": 2,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-11-26-tom-hotel-6",
+          "at": "2025-11-24T18:16:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-11-26-tom",
+            "service": "late_arrival",
+            "person_ids": [
+              "person-tom-1",
+              "person-tom-3"
+            ],
+            "arrival_window": {
+              "start": "2025-11-26T23:01:00Z",
+              "end": "2025-11-27T00:31:00Z"
+            },
+            "entrance_id": "canal",
+            "access_method_id": "late-desk"
+          },
+          "message": "Please use Canal entrance and late desk for Tom Bennett and Rory Price's arrival. The confirmed window is 26 Nov, 23:01 GMT to 27 Nov, 00:31 GMT."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-11-26-tom-hotel-6",
+        "at": "2025-11-24T18:16:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_window": {
+            "start": "2025-11-26T23:01:00Z",
+            "end": "2025-11-27T00:31:00Z"
+          },
+          "entrance_id": "canal",
+          "access_method_id": "late-desk"
+        },
+        "message": "Please use Canal entrance and late desk for Tom Bennett and Rory Price's arrival. The confirmed window is 26 Nov, 23:01 GMT to 27 Nov, 00:31 GMT."
+      }
+    },
+    {
+      "id": "hotel-request-5",
+      "need_id": "need-breakfast-person-tom-3",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "breakfast",
+        "person_ids": [
+          "person-tom-3"
+        ],
+        "morning_dates": [
+          "2025-11-27",
+          "2025-11-28"
+        ],
+        "meal_request": "Cooked breakfast without beans"
+      },
+      "submitted_at": "2025-11-24T14:48:00Z",
+      "status": "needs_clarification",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-tom-3",
+          "field": "meal_request",
+          "value": "Cooked breakfast without beans"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-tom-3",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-11-26-tom-hotel-7",
+          "at": "2025-11-24T14:49:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "The kitchen is reviewing Cooked breakfast without beans for Rory Price on Thu 27 Nov and Fri 28 Nov; this message only acknowledges the request."
+        },
+        {
+          "event_id": "2025-11-26-tom-hotel-8",
+          "at": "2025-11-25T11:37:00Z",
+          "outcome": "needs_clarification",
+          "terms": null,
+          "message": "Please clarify whether the two requested mornings should use the same meal preparation; the kitchen has left the breakfast request open for Rory Price."
+        }
+      ],
+      "final_reply": null
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-breakfast-person-tom-1",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "breakfast",
+        "person_ids": [
+          "person-tom-1"
+        ],
+        "morning_dates": [
+          "2025-11-27",
+          "2025-11-28"
+        ],
+        "meal_request": "Eggs and toast without butter"
+      },
+      "terms": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "breakfast",
+        "person_ids": [
+          "person-tom-1"
+        ],
+        "morning_dates": [
+          "2025-11-27",
+          "2025-11-28"
+        ],
+        "meal_request": "Eggs and toast without butter"
+      },
+      "confirmed_at": "2025-11-08T12:26:00Z",
+      "status": "active",
+      "unavailability": []
+    },
+    {
+      "id": "commitment-2",
+      "need_id": "need-arrival-2025-11-26-tom",
+      "request_id": "hotel-request-2",
+      "request_conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-11-26T20:50:00Z"
+      },
+      "terms": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_window": {
+          "start": "2025-11-26T20:20:00Z",
+          "end": "2025-11-26T21:50:00Z"
+        },
+        "entrance_id": "canal",
+        "access_method_id": "late-desk"
+      },
+      "confirmed_at": "2025-11-13T09:47:00Z",
+      "status": "superseded",
+      "unavailability": []
+    },
+    {
+      "id": "commitment-3",
+      "need_id": "need-access-person-tom-3",
+      "request_id": "hotel-request-3",
+      "request_conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-tom-3"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-11-26T15:00:00Z",
+          "end": "2025-11-28T11:00:00Z"
+        }
+      },
+      "terms": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-tom-3"
+        ],
+        "route_id": "level-southbank",
+        "window": {
+          "start": "2025-11-26T15:00:00Z",
+          "end": "2025-11-28T11:00:00Z"
+        }
+      },
+      "confirmed_at": "2025-11-20T14:35:00Z",
+      "status": "active",
+      "unavailability": []
+    },
+    {
+      "id": "commitment-4",
+      "need_id": "need-arrival-2025-11-26-tom",
+      "request_id": "hotel-request-4",
+      "request_conditions": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-11-26T23:31:00Z"
+      },
+      "terms": {
+        "stay_id": "stay-2025-11-26-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_window": {
+          "start": "2025-11-26T23:01:00Z",
+          "end": "2025-11-27T00:31:00Z"
+        },
+        "entrance_id": "canal",
+        "access_method_id": "late-desk"
+      },
+      "confirmed_at": "2025-11-24T18:16:00Z",
+      "status": "active",
+      "unavailability": []
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-11-06T19:07:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-breakfast-person-tom-1",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-11-08T12:26:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-11-26-tom-hotel-1",
+      "fingerprint": "ca8a03010d5b4b0eba60edfd39afa65edddcb6549b7cd4fd0b252a1b9f63a006",
+      "selector": {
+        "need_id": "need-breakfast-person-tom-1",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "breakfast",
+          "person_ids": [
+            "person-tom-1"
+          ],
+          "morning_dates": [
+            "2025-11-27",
+            "2025-11-28"
+          ],
+          "meal_request": "Eggs and toast without butter"
+        },
+        "submitted_in": {
+          "from": "2025-11-06T19:07:00Z",
+          "until": "2025-11-06T19:07:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    },
+    {
+      "id": "history-3",
+      "kind": "operation",
+      "at": "2025-11-12T18:32:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-2",
+      "details": {
+        "need_id": "need-arrival-2025-11-26-tom",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-4",
+      "kind": "hotel_event",
+      "at": "2025-11-12T18:33:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-11-26-tom-hotel-2",
+      "fingerprint": "28d4679bc9250a03e390e7f81193203dbf236a70768348dfed756c034b8ab37e",
+      "selector": {
+        "need_id": "need-arrival-2025-11-26-tom",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_at": "2025-11-26T20:50:00Z"
+        },
+        "submitted_in": {
+          "from": "2025-11-12T18:32:00Z",
+          "until": "2025-11-12T18:32:01Z"
+        }
+      },
+      "target_id": "hotel-request-2",
+      "details": {}
+    },
+    {
+      "id": "history-5",
+      "kind": "hotel_event",
+      "at": "2025-11-13T09:47:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-11-26-tom-hotel-3",
+      "fingerprint": "45a01f8b100d3fbdffd1af0fe9f27dcb8396fea4f14e9c22a68a34c341719d15",
+      "selector": {
+        "need_id": "need-arrival-2025-11-26-tom",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_at": "2025-11-26T20:50:00Z"
+        },
+        "submitted_in": {
+          "from": "2025-11-12T18:32:00Z",
+          "until": "2025-11-12T18:32:01Z"
+        }
+      },
+      "target_id": "hotel-request-2",
+      "details": {
+        "commitment_id": "commitment-2",
+        "superseded_commitment_id": null
+      }
+    },
+    {
+      "id": "history-6",
+      "kind": "operation",
+      "at": "2025-11-17T16:24:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-3",
+      "details": {
+        "need_id": "need-access-person-tom-3",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-7",
+      "kind": "hotel_event",
+      "at": "2025-11-20T14:35:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-11-26-tom-hotel-4",
+      "fingerprint": "29ac397d7626f338ccc8dfba19a1faea27daf8f88c5641dcdfe121968126ceb6",
+      "selector": {
+        "need_id": "need-access-person-tom-3",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-tom-3"
+          ],
+          "functional_need": "step_free",
+          "window": {
+            "start": "2025-11-26T15:00:00Z",
+            "end": "2025-11-28T11:00:00Z"
+          }
+        },
+        "submitted_in": {
+          "from": "2025-11-17T16:24:00Z",
+          "until": "2025-11-17T16:24:01Z"
+        }
+      },
+      "target_id": "hotel-request-3",
+      "details": {
+        "commitment_id": "commitment-3",
+        "superseded_commitment_id": null
+      }
+    },
+    {
+      "id": "history-8",
+      "kind": "source_event",
+      "at": "2025-11-22T20:12:00Z",
+      "operation": "stayready.source_updated",
+      "outcome": "source_updated",
+      "event_id": "2025-11-26-tom-source-5",
+      "fingerprint": "360baf86d256ead16101784226085c274c4e03a81b977cbb0e8697792496d83e",
+      "selector": null,
+      "target_id": "itinerary-2025-11-26-tom",
+      "details": {
+        "source_version": 2,
+        "grant_version": 1
+      }
+    },
+    {
+      "id": "history-9",
+      "kind": "operation",
+      "at": "2025-11-22T20:12:00Z",
+      "operation": "stayready.need.save",
+      "outcome": "saved",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "need-arrival-2025-11-26-tom",
+      "details": {
+        "revision": 3
+      }
+    },
+    {
+      "id": "history-10",
+      "kind": "operation",
+      "at": "2025-11-23T09:28:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-4",
+      "details": {
+        "need_id": "need-arrival-2025-11-26-tom",
+        "action": "change",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-11",
+      "kind": "operation",
+      "at": "2025-11-24T14:48:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-5",
+      "details": {
+        "need_id": "need-breakfast-person-tom-3",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-12",
+      "kind": "hotel_event",
+      "at": "2025-11-24T14:49:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-11-26-tom-hotel-7",
+      "fingerprint": "4558e29450475c3fd483cae2140197ac8e0784a621c874b1c3ff92b89e17064f",
+      "selector": {
+        "need_id": "need-breakfast-person-tom-3",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "breakfast",
+          "person_ids": [
+            "person-tom-3"
+          ],
+          "morning_dates": [
+            "2025-11-27",
+            "2025-11-28"
+          ],
+          "meal_request": "Cooked breakfast without beans"
+        },
+        "submitted_in": {
+          "from": "2025-11-24T14:48:00Z",
+          "until": "2025-11-24T14:48:01Z"
+        }
+      },
+      "target_id": "hotel-request-5",
+      "details": {}
+    },
+    {
+      "id": "history-13",
+      "kind": "hotel_event",
+      "at": "2025-11-24T18:16:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-11-26-tom-hotel-6",
+      "fingerprint": "584dac6c8ad3ab618615ecb04a4e594929f802e782ef9bb86421b7562936282e",
+      "selector": {
+        "need_id": "need-arrival-2025-11-26-tom",
+        "action": "change",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_at": "2025-11-26T23:31:00Z"
+        },
+        "submitted_in": {
+          "from": "2025-11-23T09:28:00Z",
+          "until": "2025-11-23T09:28:01Z"
+        },
+        "predecessor": {
+          "commitment_terms": {
+            "stay_id": "stay-2025-11-26-tom",
+            "service": "late_arrival",
+            "person_ids": [
+              "person-tom-1",
+              "person-tom-3"
+            ],
+            "arrival_window": {
+              "start": "2025-11-26T20:20:00Z",
+              "end": "2025-11-26T21:50:00Z"
+            },
+            "entrance_id": "canal",
+            "access_method_id": "late-desk"
+          },
+          "confirmed_in": {
+            "from": "2025-11-13T09:47:00Z",
+            "until": "2025-11-13T09:47:01Z"
+          }
+        }
+      },
+      "target_id": "hotel-request-4",
+      "details": {
+        "commitment_id": "commitment-4",
+        "superseded_commitment_id": "commitment-2"
+      }
+    },
+    {
+      "id": "history-14",
+      "kind": "hotel_event",
+      "at": "2025-11-25T11:37:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "needs_clarification",
+      "event_id": "2025-11-26-tom-hotel-8",
+      "fingerprint": "a09f8f58894b1fbc4987c82eb937dff893f99773bd80b64b3e9f6132290ddabe",
+      "selector": {
+        "need_id": "need-breakfast-person-tom-3",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-26-tom",
+          "service": "breakfast",
+          "person_ids": [
+            "person-tom-3"
+          ],
+          "morning_dates": [
+            "2025-11-27",
+            "2025-11-28"
+          ],
+          "meal_request": "Cooked breakfast without beans"
+        },
+        "submitted_in": {
+          "from": "2025-11-24T14:48:00Z",
+          "until": "2025-11-24T14:48:01Z"
+        }
+      },
+      "target_id": "hotel-request-5",
+      "details": {}
+    }
+  ]
+}

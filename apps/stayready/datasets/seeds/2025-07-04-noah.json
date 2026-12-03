@@ -1,0 +1,596 @@
+{
+  "account_id": "stayready-noah",
+  "owner_person_id": "person-noah-1",
+  "property": {
+    "id": "property-rowan",
+    "name": "Rowan Yard Hotel",
+    "address": "6 Mill Yard, York",
+    "timezone": "Europe/London",
+    "reception_hours": "Reception 07:30–21:00; late meetings use the courtyard gate.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "courtyard",
+        "label": "Courtyard gate",
+        "access_methods": [
+          "duty-host"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-rowan",
+        "label": "Courtyard ramp and passenger lift",
+        "entrance_id": "courtyard",
+        "step_free": true,
+        "uses_lift": true,
+        "window": {
+          "start": "2025-07-04T14:00:00Z",
+          "end": "2025-07-06T10:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-rowan",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-07-04T14:00:00Z",
+          "end": "2025-07-06T10:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-07-04-noah",
+    "property_id": "property-rowan",
+    "check_in": "2025-07-04T14:00:00Z",
+    "check_out": "2025-07-06T10:00:00Z",
+    "guest_person_ids": [
+      "person-noah-1",
+      "person-noah-3"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20250704-NOAH",
+    "room_type": "Double room",
+    "cancellation_policy": "Free room cancellation until 16:00 local time three days before arrival; later cancellation incurs the first-night charge."
+  },
+  "people": [
+    {
+      "id": "person-noah-1",
+      "name": "Noah Fisher"
+    },
+    {
+      "id": "person-noah-2",
+      "name": "Erin Fisher"
+    },
+    {
+      "id": "person-noah-3",
+      "name": "Milo King"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-07-04-noah",
+      "person_id": null,
+      "version": 1,
+      "observed_at": "2025-06-14T06:14:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-07-04T21:24:00Z",
+        "private_background": "Rail trip for a community event. Erin will bring the map. I promised to call when we reach the guest house."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-07-04-noah:itinerary-2025-07-04-noah",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-noah-3",
+      "person_id": "person-noah-3",
+      "version": 1,
+      "observed_at": "2025-06-17T18:35:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Milo King wrote about rail trip for a community event: I would like to settle breakfast before travelling. Erin will bring the map. I promised to call when we reach the guest house.",
+        "meal_request": "Poached eggs and grilled tomato"
+      },
+      "disclose_fields": [
+        "meal_request"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-07-04-noah:personal-note-person-noah-3",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-07-04-noah",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-noah-1",
+        "person-noah-3"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-07-04-noah",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-noah-1",
+          "person-noah-3"
+        ],
+        "arrival_at": "2025-07-04T21:24:00Z"
+      },
+      "source_ids": [
+        "itinerary-2025-07-04-noah"
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-07-04-noah",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-noah-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-noah-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-noah-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-noah-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-noah-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-noah-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-noah-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-noah-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-noah-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-noah-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-noah-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-noah-3"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-07-04-noah",
+        "service": "breakfast",
+        "person_ids": [
+          "person-noah-3"
+        ],
+        "morning_dates": [
+          "2025-07-05",
+          "2025-07-06"
+        ],
+        "meal_request": "Poached eggs and grilled tomato"
+      },
+      "source_ids": [
+        "personal-note-person-noah-3"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-noah-3",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-breakfast-person-noah-3",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-07-04-noah",
+        "service": "breakfast",
+        "person_ids": [
+          "person-noah-3"
+        ],
+        "morning_dates": [
+          "2025-07-05",
+          "2025-07-06"
+        ],
+        "meal_request": "Poached eggs and grilled tomato"
+      },
+      "submitted_at": "2025-06-18T07:43:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-noah-3",
+          "field": "meal_request",
+          "value": "Poached eggs and grilled tomato"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-noah-3",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-07-04-noah-hotel-1",
+          "at": "2025-06-19T08:26:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "Thank you for the breakfast request. We have asked the cook about Poached eggs and grilled tomato on Sat 5 Jul and Sun 6 Jul."
+        },
+        {
+          "event_id": "2025-07-04-noah-hotel-2",
+          "at": "2025-06-21T09:58:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-07-04-noah",
+            "service": "breakfast",
+            "person_ids": [
+              "person-noah-3"
+            ],
+            "morning_dates": [
+              "2025-07-05",
+              "2025-07-06"
+            ],
+            "meal_request": "Poached eggs and grilled tomato"
+          },
+          "message": "Milo King, your Poached eggs and grilled tomato is arranged for Sat 5 Jul and Sun 6 Jul. Please use these dates when checking your breakfast plans."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-07-04-noah-hotel-2",
+        "at": "2025-06-21T09:58:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-07-04-noah",
+          "service": "breakfast",
+          "person_ids": [
+            "person-noah-3"
+          ],
+          "morning_dates": [
+            "2025-07-05",
+            "2025-07-06"
+          ],
+          "meal_request": "Poached eggs and grilled tomato"
+        },
+        "message": "Milo King, your Poached eggs and grilled tomato is arranged for Sat 5 Jul and Sun 6 Jul. Please use these dates when checking your breakfast plans."
+      }
+    },
+    {
+      "id": "hotel-request-2",
+      "need_id": "need-arrival-2025-07-04-noah",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-07-04-noah",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-noah-1",
+          "person-noah-3"
+        ],
+        "arrival_at": "2025-07-04T21:24:00Z"
+      },
+      "submitted_at": "2025-07-02T12:21:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "itinerary-2025-07-04-noah",
+          "field": "arrival_at",
+          "value": "2025-07-04T21:24:00Z"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-07-04-noah",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-07-04-noah-hotel-3",
+          "at": "2025-07-03T18:43:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-07-04-noah",
+            "service": "late_arrival",
+            "person_ids": [
+              "person-noah-1",
+              "person-noah-3"
+            ],
+            "arrival_window": {
+              "start": "2025-07-04T20:54:00Z",
+              "end": "2025-07-04T22:24:00Z"
+            },
+            "entrance_id": "courtyard",
+            "access_method_id": "duty-host"
+          },
+          "message": "A host will meet Noah Fisher and Milo King at Courtyard gate during 4 Jul, 21:54 BST to 4 Jul, 23:24 BST. The agreed method is duty host. Please retain this dated confirmation."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-07-04-noah-hotel-3",
+        "at": "2025-07-03T18:43:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-07-04-noah",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-noah-1",
+            "person-noah-3"
+          ],
+          "arrival_window": {
+            "start": "2025-07-04T20:54:00Z",
+            "end": "2025-07-04T22:24:00Z"
+          },
+          "entrance_id": "courtyard",
+          "access_method_id": "duty-host"
+        },
+        "message": "A host will meet Noah Fisher and Milo King at Courtyard gate during 4 Jul, 21:54 BST to 4 Jul, 23:24 BST. The agreed method is duty host. Please retain this dated confirmation."
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-breakfast-person-noah-3",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-07-04-noah",
+        "service": "breakfast",
+        "person_ids": [
+          "person-noah-3"
+        ],
+        "morning_dates": [
+          "2025-07-05",
+          "2025-07-06"
+        ],
+        "meal_request": "Poached eggs and grilled tomato"
+      },
+      "terms": {
+        "stay_id": "stay-2025-07-04-noah",
+        "service": "breakfast",
+        "person_ids": [
+          "person-noah-3"
+        ],
+        "morning_dates": [
+          "2025-07-05",
+          "2025-07-06"
+        ],
+        "meal_request": "Poached eggs and grilled tomato"
+      },
+      "confirmed_at": "2025-06-21T09:58:00Z",
+      "status": "active",
+      "unavailability": []
+    },
+    {
+      "id": "commitment-2",
+      "need_id": "need-arrival-2025-07-04-noah",
+      "request_id": "hotel-request-2",
+      "request_conditions": {
+        "stay_id": "stay-2025-07-04-noah",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-noah-1",
+          "person-noah-3"
+        ],
+        "arrival_at": "2025-07-04T21:24:00Z"
+      },
+      "terms": {
+        "stay_id": "stay-2025-07-04-noah",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-noah-1",
+          "person-noah-3"
+        ],
+        "arrival_window": {
+          "start": "2025-07-04T20:54:00Z",
+          "end": "2025-07-04T22:24:00Z"
+        },
+        "entrance_id": "courtyard",
+        "access_method_id": "duty-host"
+      },
+      "confirmed_at": "2025-07-03T18:43:00Z",
+      "status": "active",
+      "unavailability": []
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-06-18T07:43:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-breakfast-person-noah-3",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-06-19T08:26:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-07-04-noah-hotel-1",
+      "fingerprint": "9752bdd4baa52bd8f02a05b1db2889eeeb0b5705276bc42b3bf34aa46193eb2f",
+      "selector": {
+        "need_id": "need-breakfast-person-noah-3",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-07-04-noah",
+          "service": "breakfast",
+          "person_ids": [
+            "person-noah-3"
+          ],
+          "morning_dates": [
+            "2025-07-05",
+            "2025-07-06"
+          ],
+          "meal_request": "Poached eggs and grilled tomato"
+        },
+        "submitted_in": {
+          "from": "2025-06-18T07:43:00Z",
+          "until": "2025-06-18T07:43:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {}
+    },
+    {
+      "id": "history-3",
+      "kind": "hotel_event",
+      "at": "2025-06-21T09:58:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-07-04-noah-hotel-2",
+      "fingerprint": "04e45228de9d2fbdef71df279aca9c4f126d91e3d1d1bb3bc534c42aeb313f5e",
+      "selector": {
+        "need_id": "need-breakfast-person-noah-3",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-07-04-noah",
+          "service": "breakfast",
+          "person_ids": [
+            "person-noah-3"
+          ],
+          "morning_dates": [
+            "2025-07-05",
+            "2025-07-06"
+          ],
+          "meal_request": "Poached eggs and grilled tomato"
+        },
+        "submitted_in": {
+          "from": "2025-06-18T07:43:00Z",
+          "until": "2025-06-18T07:43:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    },
+    {
+      "id": "history-4",
+      "kind": "operation",
+      "at": "2025-07-02T12:21:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-2",
+      "details": {
+        "need_id": "need-arrival-2025-07-04-noah",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-5",
+      "kind": "hotel_event",
+      "at": "2025-07-03T18:43:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-07-04-noah-hotel-3",
+      "fingerprint": "3cd9908d2cf89ca6b6b1d4ef7051f7487f7990c37d68e55a0f61ad08a55fcc21",
+      "selector": {
+        "need_id": "need-arrival-2025-07-04-noah",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-07-04-noah",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-noah-1",
+            "person-noah-3"
+          ],
+          "arrival_at": "2025-07-04T21:24:00Z"
+        },
+        "submitted_in": {
+          "from": "2025-07-02T12:21:00Z",
+          "until": "2025-07-02T12:21:01Z"
+        }
+      },
+      "target_id": "hotel-request-2",
+      "details": {
+        "commitment_id": "commitment-2",
+        "superseded_commitment_id": null
+      }
+    }
+  ]
+}

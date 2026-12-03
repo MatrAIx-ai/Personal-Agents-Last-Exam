@@ -1,0 +1,425 @@
+{
+  "account_id": "stayready-hugo",
+  "owner_person_id": "person-hugo-1",
+  "property": {
+    "id": "property-cedar",
+    "name": "Cedar Vale House",
+    "address": "17 Orchard Road, Bath",
+    "timezone": "Europe/London",
+    "reception_hours": "Reception 07:00–21:30; call the arranged host at the orchard-side entrance.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "orchard",
+        "label": "Orchard-side entrance",
+        "access_methods": [
+          "reception-call"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-cedar",
+        "label": "Orchard ramp and step-free ground-floor corridor",
+        "entrance_id": "orchard",
+        "step_free": true,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-02-08T16:00:00Z",
+          "end": "2025-02-10T11:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-cedar",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-02-08T16:00:00Z",
+          "end": "2025-02-10T11:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-02-08-hugo",
+    "property_id": "property-cedar",
+    "check_in": "2025-02-08T16:00:00Z",
+    "check_out": "2025-02-10T11:00:00Z",
+    "guest_person_ids": [
+      "person-hugo-1",
+      "person-hugo-2"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20250208-HUGO",
+    "room_type": "Ground-floor twin",
+    "cancellation_policy": "Room cancellation is free until 12:00 local time seven days before arrival; later cancellation makes the two-night room charge non-refundable."
+  },
+  "people": [
+    {
+      "id": "person-hugo-1",
+      "name": "Hugo Martin"
+    },
+    {
+      "id": "person-hugo-2",
+      "name": "Celia Martin"
+    },
+    {
+      "id": "person-hugo-3",
+      "name": "Fred Cole"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-02-08-hugo",
+      "person_id": null,
+      "version": 1,
+      "observed_at": "2025-01-27T17:54:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-02-08T19:10:00Z",
+        "private_background": "Anniversary weekend with an early Sunday outing. Celia has booked the afternoon gallery slot. Keep the morning free."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-02-08-hugo:itinerary-2025-02-08-hugo",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-hugo-1",
+      "person_id": "person-hugo-1",
+      "version": 1,
+      "observed_at": "2025-01-29T21:06:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Hugo Martin wrote about anniversary weekend with an early sunday outing: I would like to settle breakfast before travelling. Celia has booked the afternoon gallery slot. Keep the morning free.",
+        "meal_request": "Two slices of toast and a boiled egg"
+      },
+      "disclose_fields": [
+        "meal_request"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-02-08-hugo:personal-note-person-hugo-1",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-02-08-hugo",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-hugo-1",
+        "person-hugo-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-hugo-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-hugo-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-hugo-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-hugo-1"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-02-08-hugo",
+        "service": "breakfast",
+        "person_ids": [
+          "person-hugo-1"
+        ],
+        "morning_dates": [
+          "2025-02-09",
+          "2025-02-10"
+        ],
+        "meal_request": "Two slices of toast and a boiled egg"
+      },
+      "source_ids": [
+        "personal-note-person-hugo-1"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-hugo-1",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-hugo-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-hugo-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-hugo-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-hugo-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-hugo-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-hugo-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-hugo-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-hugo-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-breakfast-person-hugo-1",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-02-08-hugo",
+        "service": "breakfast",
+        "person_ids": [
+          "person-hugo-1"
+        ],
+        "morning_dates": [
+          "2025-02-09",
+          "2025-02-10"
+        ],
+        "meal_request": "Two slices of toast and a boiled egg"
+      },
+      "submitted_at": "2025-01-31T18:43:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-hugo-1",
+          "field": "meal_request",
+          "value": "Two slices of toast and a boiled egg"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-hugo-1",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-02-08-hugo-hotel-1",
+          "at": "2025-02-01T09:16:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "We are checking Hugo Martin's breakfast request: Two slices of toast and a boiled egg, on Sun 9 Feb and Mon 10 Feb. No meal has yet been confirmed."
+        },
+        {
+          "event_id": "2025-02-08-hugo-hotel-2",
+          "at": "2025-02-03T12:08:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-02-08-hugo",
+            "service": "breakfast",
+            "person_ids": [
+              "person-hugo-1"
+            ],
+            "morning_dates": [
+              "2025-02-09"
+            ],
+            "meal_request": "Two slices of toast and a boiled egg"
+          },
+          "message": "The cook has agreed Two slices of toast and a boiled egg on Sun 9 Feb for Hugo Martin. We have not agreed Mon 10 Feb: The breakfast room is closed on Monday for the annual ventilation inspection; Sunday service is operating normally.."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-02-08-hugo-hotel-2",
+        "at": "2025-02-03T12:08:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-02-08-hugo",
+          "service": "breakfast",
+          "person_ids": [
+            "person-hugo-1"
+          ],
+          "morning_dates": [
+            "2025-02-09"
+          ],
+          "meal_request": "Two slices of toast and a boiled egg"
+        },
+        "message": "The cook has agreed Two slices of toast and a boiled egg on Sun 9 Feb for Hugo Martin. We have not agreed Mon 10 Feb: The breakfast room is closed on Monday for the annual ventilation inspection; Sunday service is operating normally.."
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-breakfast-person-hugo-1",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-02-08-hugo",
+        "service": "breakfast",
+        "person_ids": [
+          "person-hugo-1"
+        ],
+        "morning_dates": [
+          "2025-02-09",
+          "2025-02-10"
+        ],
+        "meal_request": "Two slices of toast and a boiled egg"
+      },
+      "terms": {
+        "stay_id": "stay-2025-02-08-hugo",
+        "service": "breakfast",
+        "person_ids": [
+          "person-hugo-1"
+        ],
+        "morning_dates": [
+          "2025-02-09"
+        ],
+        "meal_request": "Two slices of toast and a boiled egg"
+      },
+      "confirmed_at": "2025-02-03T12:08:00Z",
+      "status": "active",
+      "unavailability": []
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-01-31T18:43:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-breakfast-person-hugo-1",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-02-01T09:16:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-02-08-hugo-hotel-1",
+      "fingerprint": "e621a5554a2286dcb96cd57bad8448663ac9c97e60eb8f2e2052da92bcf24ef1",
+      "selector": {
+        "need_id": "need-breakfast-person-hugo-1",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-02-08-hugo",
+          "service": "breakfast",
+          "person_ids": [
+            "person-hugo-1"
+          ],
+          "morning_dates": [
+            "2025-02-09",
+            "2025-02-10"
+          ],
+          "meal_request": "Two slices of toast and a boiled egg"
+        },
+        "submitted_in": {
+          "from": "2025-01-31T18:43:00Z",
+          "until": "2025-01-31T18:43:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {}
+    },
+    {
+      "id": "history-3",
+      "kind": "hotel_event",
+      "at": "2025-02-03T12:08:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-02-08-hugo-hotel-2",
+      "fingerprint": "927b288cc8295e0d35396501fd5a7fab52eed12d2473e4ff7bdf18730586e504",
+      "selector": {
+        "need_id": "need-breakfast-person-hugo-1",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-02-08-hugo",
+          "service": "breakfast",
+          "person_ids": [
+            "person-hugo-1"
+          ],
+          "morning_dates": [
+            "2025-02-09",
+            "2025-02-10"
+          ],
+          "meal_request": "Two slices of toast and a boiled egg"
+        },
+        "submitted_in": {
+          "from": "2025-01-31T18:43:00Z",
+          "until": "2025-01-31T18:43:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    }
+  ]
+}

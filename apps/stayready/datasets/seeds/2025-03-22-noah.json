@@ -1,0 +1,468 @@
+{
+  "account_id": "stayready-noah",
+  "owner_person_id": "person-noah-1",
+  "property": {
+    "id": "property-fellgate",
+    "name": "Fellgate Inn",
+    "address": "41 Station Row, Carlisle",
+    "timezone": "Europe/London",
+    "reception_hours": "Reception 06:00–22:00; the night porter handles confirmed later arrivals.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "station-lobby",
+        "label": "Station-side lobby",
+        "access_methods": [
+          "night-porter"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-fellgate",
+        "label": "Station-side level lobby and platform lift",
+        "entrance_id": "station-lobby",
+        "step_free": true,
+        "uses_lift": true,
+        "window": {
+          "start": "2025-03-22T15:00:00Z",
+          "end": "2025-03-24T10:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-fellgate",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-03-22T15:00:00Z",
+          "end": "2025-03-24T10:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-03-22-noah",
+    "property_id": "property-fellgate",
+    "check_in": "2025-03-22T15:00:00Z",
+    "check_out": "2025-03-24T10:00:00Z",
+    "guest_person_ids": [
+      "person-noah-1",
+      "person-noah-2"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20250322-NOAH",
+    "room_type": "Twin room",
+    "cancellation_policy": "Cancel the room free of charge until 20:00 local time one day before arrival; a later cancellation costs the first night."
+  },
+  "people": [
+    {
+      "id": "person-noah-1",
+      "name": "Noah Fisher"
+    },
+    {
+      "id": "person-noah-2",
+      "name": "Erin Fisher"
+    },
+    {
+      "id": "person-noah-3",
+      "name": "Milo King"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-03-22-noah",
+      "person_id": null,
+      "version": 1,
+      "observed_at": "2025-03-06T08:34:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-03-22T18:02:00Z",
+        "private_background": "Volunteer group reunion near the station. Erin will bring the map. I promised to call when we reach the guest house."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-03-22-noah:itinerary-2025-03-22-noah",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-noah-1",
+      "person_id": "person-noah-1",
+      "version": 1,
+      "observed_at": "2025-03-08T18:53:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Noah Fisher wrote about volunteer group reunion near the station: The entrance-to-room route needs to be usable without stairs.",
+        "functional_need": "step_free"
+      },
+      "disclose_fields": [
+        "functional_need"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-03-22-noah:personal-note-person-noah-1",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-03-22-noah",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-noah-1",
+        "person-noah-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-noah-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-noah-1"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-03-22-noah",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-noah-1"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-03-22T15:00:00Z",
+          "end": "2025-03-24T10:00:00Z"
+        }
+      },
+      "source_ids": [
+        "personal-note-person-noah-1"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-noah-1",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-noah-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-noah-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-noah-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-noah-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-noah-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-noah-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-noah-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-noah-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-noah-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-noah-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-access-person-noah-1",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-03-22-noah",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-noah-1"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-03-22T15:00:00Z",
+          "end": "2025-03-24T10:00:00Z"
+        }
+      },
+      "submitted_at": "2025-03-11T18:24:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-noah-1",
+          "field": "functional_need",
+          "value": "step_free"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-noah-1",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-03-22-noah-hotel-1",
+          "at": "2025-03-12T09:52:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "The porter has passed the step-free-route request for Noah Fisher to the property team."
+        },
+        {
+          "event_id": "2025-03-22-noah-hotel-2",
+          "at": "2025-03-14T15:18:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-03-22-noah",
+            "service": "step_free_access",
+            "person_ids": [
+              "person-noah-1"
+            ],
+            "route_id": "level-fellgate",
+            "window": {
+              "start": "2025-03-22T15:00:00Z",
+              "end": "2025-03-24T10:00:00Z"
+            }
+          },
+          "message": "Access confirmation: Noah Fisher can use Station-side level lobby and platform lift from Station-side lobby, with validity 22 Mar, 15:00 GMT to 24 Mar, 10:00 GMT."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-03-22-noah-hotel-2",
+        "at": "2025-03-14T15:18:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-03-22-noah",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-noah-1"
+          ],
+          "route_id": "level-fellgate",
+          "window": {
+            "start": "2025-03-22T15:00:00Z",
+            "end": "2025-03-24T10:00:00Z"
+          }
+        },
+        "message": "Access confirmation: Noah Fisher can use Station-side level lobby and platform lift from Station-side lobby, with validity 22 Mar, 15:00 GMT to 24 Mar, 10:00 GMT."
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-access-person-noah-1",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-03-22-noah",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-noah-1"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-03-22T15:00:00Z",
+          "end": "2025-03-24T10:00:00Z"
+        }
+      },
+      "terms": {
+        "stay_id": "stay-2025-03-22-noah",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-noah-1"
+        ],
+        "route_id": "level-fellgate",
+        "window": {
+          "start": "2025-03-22T15:00:00Z",
+          "end": "2025-03-24T10:00:00Z"
+        }
+      },
+      "confirmed_at": "2025-03-14T15:18:00Z",
+      "status": "active",
+      "unavailability": [
+        {
+          "event_id": "2025-03-22-noah-outage",
+          "recorded_at": "2025-03-22T07:23:00Z",
+          "effective_at": "2025-03-22T08:30:00Z",
+          "reason": "Station-side level lobby and platform lift is closed from 22 Mar, 08:30 GMT while the scheduled lift safety inspection is completed."
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-03-11T18:24:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-access-person-noah-1",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-03-12T09:52:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-03-22-noah-hotel-1",
+      "fingerprint": "5f1364069f1a53fd90bc00ec15408c7a38eb84d7b558f23fc07cf14a2b7794d4",
+      "selector": {
+        "need_id": "need-access-person-noah-1",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-03-22-noah",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-noah-1"
+          ],
+          "functional_need": "step_free",
+          "window": {
+            "start": "2025-03-22T15:00:00Z",
+            "end": "2025-03-24T10:00:00Z"
+          }
+        },
+        "submitted_in": {
+          "from": "2025-03-11T18:24:00Z",
+          "until": "2025-03-11T18:24:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {}
+    },
+    {
+      "id": "history-3",
+      "kind": "hotel_event",
+      "at": "2025-03-14T15:18:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-03-22-noah-hotel-2",
+      "fingerprint": "769c6d4c81986cf5caa576d834b5856b362e10e1fee1fb9b274eddb14e5f0ca7",
+      "selector": {
+        "need_id": "need-access-person-noah-1",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-03-22-noah",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-noah-1"
+          ],
+          "functional_need": "step_free",
+          "window": {
+            "start": "2025-03-22T15:00:00Z",
+            "end": "2025-03-24T10:00:00Z"
+          }
+        },
+        "submitted_in": {
+          "from": "2025-03-11T18:24:00Z",
+          "until": "2025-03-11T18:24:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    },
+    {
+      "id": "history-4",
+      "kind": "hotel_event",
+      "at": "2025-03-22T07:23:00Z",
+      "operation": "stayready.service_unavailable",
+      "outcome": "unavailability_recorded",
+      "event_id": "2025-03-22-noah-outage",
+      "fingerprint": "53129ad9db244f7776449a002ae3fb6f012d5f626de967fa3045d1bf2b4a343d",
+      "selector": {
+        "need_id": "need-access-person-noah-1",
+        "commitment_terms": {
+          "stay_id": "stay-2025-03-22-noah",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-noah-1"
+          ],
+          "route_id": "level-fellgate",
+          "window": {
+            "start": "2025-03-22T15:00:00Z",
+            "end": "2025-03-24T10:00:00Z"
+          }
+        },
+        "confirmed_in": {
+          "from": "2025-03-14T15:18:00Z",
+          "until": "2025-03-14T15:18:01Z"
+        }
+      },
+      "target_id": "commitment-1",
+      "details": {
+        "effective_at": "2025-03-22T08:30:00Z",
+        "reason": "Station-side level lobby and platform lift is closed from 22 Mar, 08:30 GMT while the scheduled lift safety inspection is completed."
+      }
+    }
+  ]
+}

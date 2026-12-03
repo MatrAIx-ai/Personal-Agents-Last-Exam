@@ -1,0 +1,70 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "stayready-minimal",
+  "version": "0.1.0",
+  "description": "The 20-record runtime baseline is separate from the complete delivered 96-scenario evaluation library at ../datasets/declaration.json and ../datasets/manifest.json. Top-level expected_counts remains the runtime-loaded baseline count required by the public bundle contract.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored synthetic records; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "StayReady fixture authoring",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "authored-itinerary-library",
+      "kind": "synthetic",
+      "description": "Full authored evaluation library: 96 isolated scenarios, 1984 synthetic records, per-seed bindings and no real guest data.",
+      "uri": "../datasets/declaration.json",
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Execute an explicit 96-itinerary author catalog against stable fictional property/household profiles. Source observations, each user action and each hotel reply have authored times and causal context, including overnight, multi-day and weekend queues; all business changes use the public plugin. No random jitter, modulo rotation or equal-share outcome allocation.",
+        "tool": "scripts/generate-dataset.cjs + public StayReady plugin",
+        "tool_version": "3.0.0",
+        "seed": null,
+        "parameters": {
+          "dataset_id": "stayready-evaluation-2025-2026",
+          "declaration": "../datasets/declaration.json",
+          "manifest": "../datasets/manifest.json",
+          "expected_counts": {
+            "scenarios": 96,
+            "records": 1984,
+            "assets": 0
+          },
+          "timezone": "Europe/London"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Normalized timestamps and account IDs; records and assets declared separately."
+  ],
+  "expected_counts": {
+    "records": 20,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

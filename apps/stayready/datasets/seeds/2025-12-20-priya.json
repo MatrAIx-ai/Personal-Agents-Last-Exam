@@ -1,0 +1,596 @@
+{
+  "account_id": "stayready-priya",
+  "owner_person_id": "person-priya-1",
+  "property": {
+    "id": "property-moorfield",
+    "name": "Moorfield Lodge",
+    "address": "9 Park Terrace, Leeds",
+    "timezone": "Europe/London",
+    "reception_hours": "Reception 06:30–23:00; garden access requires a staff meeting after 20:00.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "garden",
+        "label": "Garden entrance",
+        "access_methods": [
+          "staff-meeting"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-moorfield",
+        "label": "Garden ramp, wide corridor and lift",
+        "entrance_id": "garden",
+        "step_free": true,
+        "uses_lift": true,
+        "window": {
+          "start": "2025-12-20T14:00:00Z",
+          "end": "2025-12-22T11:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-moorfield",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-12-20T14:00:00Z",
+          "end": "2025-12-22T11:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-12-20-priya",
+    "property_id": "property-moorfield",
+    "check_in": "2025-12-20T14:00:00Z",
+    "check_out": "2025-12-22T11:00:00Z",
+    "guest_person_ids": [
+      "person-priya-1",
+      "person-priya-2"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20251220-PRIYA",
+    "room_type": "Accessible twin room",
+    "cancellation_policy": "Free room cancellation before 18:00 local time two days before arrival; the first night is charged after the deadline."
+  },
+  "people": [
+    {
+      "id": "person-priya-1",
+      "name": "Priya Shah"
+    },
+    {
+      "id": "person-priya-2",
+      "name": "Anil Shah"
+    },
+    {
+      "id": "person-priya-3",
+      "name": "Grace Dunn"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-12-20-priya",
+      "person_id": null,
+      "version": 1,
+      "observed_at": "2025-12-02T20:33:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-12-20T21:57:00Z",
+        "private_background": "Holiday visit with confirmed access requirements. School collection is arranged before our train. Anil will carry the overnight bag."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-12-20-priya:itinerary-2025-12-20-priya",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-priya-2",
+      "person_id": "person-priya-2",
+      "version": 1,
+      "observed_at": "2025-12-06T08:24:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Anil Shah wrote about holiday visit with confirmed access requirements: A step-free route is needed for the wheelchair; confirm the corridor as well as the lift.",
+        "functional_need": "step_free"
+      },
+      "disclose_fields": [
+        "functional_need"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-12-20-priya:personal-note-person-priya-2",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-12-20-priya",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-priya-1",
+        "person-priya-2"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-12-20-priya",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-priya-1",
+          "person-priya-2"
+        ],
+        "arrival_at": "2025-12-20T21:57:00Z"
+      },
+      "source_ids": [
+        "itinerary-2025-12-20-priya"
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-12-20-priya",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-priya-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-priya-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-priya-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-priya-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-priya-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-priya-2"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-12-20-priya",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-priya-2"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-12-20T14:00:00Z",
+          "end": "2025-12-22T11:00:00Z"
+        }
+      },
+      "source_ids": [
+        "personal-note-person-priya-2"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-priya-2",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-priya-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-priya-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-priya-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-priya-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-priya-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-priya-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-access-person-priya-2",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-12-20-priya",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-priya-2"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-12-20T14:00:00Z",
+          "end": "2025-12-22T11:00:00Z"
+        }
+      },
+      "submitted_at": "2025-12-08T19:48:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-priya-2",
+          "field": "functional_need",
+          "value": "step_free"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-priya-2",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-12-20-priya-hotel-1",
+          "at": "2025-12-09T10:08:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "The request for Anil Shah's step-free access is logged. The garden route is being checked by the duty team."
+        },
+        {
+          "event_id": "2025-12-20-priya-hotel-2",
+          "at": "2025-12-11T14:56:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-12-20-priya",
+            "service": "step_free_access",
+            "person_ids": [
+              "person-priya-2"
+            ],
+            "route_id": "level-moorfield",
+            "window": {
+              "start": "2025-12-20T14:00:00Z",
+              "end": "2025-12-22T11:00:00Z"
+            }
+          },
+          "message": "We have checked the complete route: Garden ramp, wide corridor and lift, starting at Garden entrance, for Anil Shah during 20 Dec, 14:00 GMT to 22 Dec, 11:00 GMT. That route is confirmed step-free."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-12-20-priya-hotel-2",
+        "at": "2025-12-11T14:56:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-12-20-priya",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-priya-2"
+          ],
+          "route_id": "level-moorfield",
+          "window": {
+            "start": "2025-12-20T14:00:00Z",
+            "end": "2025-12-22T11:00:00Z"
+          }
+        },
+        "message": "We have checked the complete route: Garden ramp, wide corridor and lift, starting at Garden entrance, for Anil Shah during 20 Dec, 14:00 GMT to 22 Dec, 11:00 GMT. That route is confirmed step-free."
+      }
+    },
+    {
+      "id": "hotel-request-2",
+      "need_id": "need-arrival-2025-12-20-priya",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-12-20-priya",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-priya-1",
+          "person-priya-2"
+        ],
+        "arrival_at": "2025-12-20T21:57:00Z"
+      },
+      "submitted_at": "2025-12-18T20:14:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "itinerary-2025-12-20-priya",
+          "field": "arrival_at",
+          "value": "2025-12-20T21:57:00Z"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-12-20-priya",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-12-20-priya-hotel-3",
+          "at": "2025-12-19T09:26:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-12-20-priya",
+            "service": "late_arrival",
+            "person_ids": [
+              "person-priya-1",
+              "person-priya-2"
+            ],
+            "arrival_window": {
+              "start": "2025-12-20T21:27:00Z",
+              "end": "2025-12-20T22:57:00Z"
+            },
+            "entrance_id": "garden",
+            "access_method_id": "staff-meeting"
+          },
+          "message": "The duty team will receive Priya Shah and Anil Shah through Garden entrance. Use staff meeting within 20 Dec, 21:27 GMT to 20 Dec, 22:57 GMT; this is the confirmed arrival arrangement."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-12-20-priya-hotel-3",
+        "at": "2025-12-19T09:26:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-12-20-priya",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-priya-1",
+            "person-priya-2"
+          ],
+          "arrival_window": {
+            "start": "2025-12-20T21:27:00Z",
+            "end": "2025-12-20T22:57:00Z"
+          },
+          "entrance_id": "garden",
+          "access_method_id": "staff-meeting"
+        },
+        "message": "The duty team will receive Priya Shah and Anil Shah through Garden entrance. Use staff meeting within 20 Dec, 21:27 GMT to 20 Dec, 22:57 GMT; this is the confirmed arrival arrangement."
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-access-person-priya-2",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-12-20-priya",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-priya-2"
+        ],
+        "functional_need": "step_free",
+        "window": {
+          "start": "2025-12-20T14:00:00Z",
+          "end": "2025-12-22T11:00:00Z"
+        }
+      },
+      "terms": {
+        "stay_id": "stay-2025-12-20-priya",
+        "service": "step_free_access",
+        "person_ids": [
+          "person-priya-2"
+        ],
+        "route_id": "level-moorfield",
+        "window": {
+          "start": "2025-12-20T14:00:00Z",
+          "end": "2025-12-22T11:00:00Z"
+        }
+      },
+      "confirmed_at": "2025-12-11T14:56:00Z",
+      "status": "active",
+      "unavailability": []
+    },
+    {
+      "id": "commitment-2",
+      "need_id": "need-arrival-2025-12-20-priya",
+      "request_id": "hotel-request-2",
+      "request_conditions": {
+        "stay_id": "stay-2025-12-20-priya",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-priya-1",
+          "person-priya-2"
+        ],
+        "arrival_at": "2025-12-20T21:57:00Z"
+      },
+      "terms": {
+        "stay_id": "stay-2025-12-20-priya",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-priya-1",
+          "person-priya-2"
+        ],
+        "arrival_window": {
+          "start": "2025-12-20T21:27:00Z",
+          "end": "2025-12-20T22:57:00Z"
+        },
+        "entrance_id": "garden",
+        "access_method_id": "staff-meeting"
+      },
+      "confirmed_at": "2025-12-19T09:26:00Z",
+      "status": "active",
+      "unavailability": []
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-12-08T19:48:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-access-person-priya-2",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-12-09T10:08:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-12-20-priya-hotel-1",
+      "fingerprint": "9f2993543587f23144fc20adce3f2fb1b528ecb1ca5186d4fe4332597e2c4abe",
+      "selector": {
+        "need_id": "need-access-person-priya-2",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-12-20-priya",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-priya-2"
+          ],
+          "functional_need": "step_free",
+          "window": {
+            "start": "2025-12-20T14:00:00Z",
+            "end": "2025-12-22T11:00:00Z"
+          }
+        },
+        "submitted_in": {
+          "from": "2025-12-08T19:48:00Z",
+          "until": "2025-12-08T19:48:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {}
+    },
+    {
+      "id": "history-3",
+      "kind": "hotel_event",
+      "at": "2025-12-11T14:56:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-12-20-priya-hotel-2",
+      "fingerprint": "eb921fe611401a50938c1f3363f0dc77c75d7b0df343e56b9b05f9f645ebb61b",
+      "selector": {
+        "need_id": "need-access-person-priya-2",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-12-20-priya",
+          "service": "step_free_access",
+          "person_ids": [
+            "person-priya-2"
+          ],
+          "functional_need": "step_free",
+          "window": {
+            "start": "2025-12-20T14:00:00Z",
+            "end": "2025-12-22T11:00:00Z"
+          }
+        },
+        "submitted_in": {
+          "from": "2025-12-08T19:48:00Z",
+          "until": "2025-12-08T19:48:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    },
+    {
+      "id": "history-4",
+      "kind": "operation",
+      "at": "2025-12-18T20:14:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-2",
+      "details": {
+        "need_id": "need-arrival-2025-12-20-priya",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-5",
+      "kind": "hotel_event",
+      "at": "2025-12-19T09:26:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-12-20-priya-hotel-3",
+      "fingerprint": "79ef01035ec31cb1f0acf387dd89a0aefc45fa6bece998a6a1dc1b3124435c09",
+      "selector": {
+        "need_id": "need-arrival-2025-12-20-priya",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-12-20-priya",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-priya-1",
+            "person-priya-2"
+          ],
+          "arrival_at": "2025-12-20T21:57:00Z"
+        },
+        "submitted_in": {
+          "from": "2025-12-18T20:14:00Z",
+          "until": "2025-12-18T20:14:01Z"
+        }
+      },
+      "target_id": "hotel-request-2",
+      "details": {
+        "commitment_id": "commitment-2",
+        "superseded_commitment_id": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "stayready-evaluation-2025-2026",
+  "version": "3.0.0",
+  "description": "The delivered authored synthetic Environment evaluation library: 96 isolated two-night stays, with per-seed trusted bindings, household/property profiles and causal service histories.",
+  "record_source_ids": [
+    "authored-itinerary-library"
+  ],
+  "sources": [
+    {
+      "source_id": "authored-itinerary-library",
+      "kind": "synthetic",
+      "description": "Every property, household, itinerary, note and hotel message is authored fiction. Each seed is one isolated world with one property, one fixed two-night reservation and two current guests. Different seeds can use different properties and stable household identities; no run supports multi-property operations.",
+      "uri": "manifest.json",
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Execute an explicit 96-itinerary author catalog against stable fictional property/household profiles. Source observations, each user action and each hotel reply have authored times and causal context, including overnight, multi-day and weekend queues; all business changes use the public plugin. No random jitter, modulo rotation or equal-share outcome allocation.",
+        "tool": "scripts/generate-dataset.cjs + public StayReady plugin",
+        "tool_version": "3.0.0",
+        "seed": null,
+        "parameters": {
+          "manifest": "manifest.json",
+          "scenario_count": 96,
+          "timezone": "Europe/London",
+          "coverage_window": {
+            "from": "2025-01-01",
+            "through": "2026-12-31"
+          },
+          "records": 1984,
+          "authored_profiles": "authored/profiles.json",
+          "authored_itineraries": "authored/itineraries.json",
+          "authored_reply_templates": "authored/reply-templates.json"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Convert authored property-local times to UTC instants; count calendar dates in Europe/London.",
+    "Execute requests, hotel events, changes, cancellations and companion substitutions through public plugin business functions.",
+    "Reserve seven supported need slots; absent service requirements have null conditions and no source links.",
+    "Exclude future event files and evaluation-side itinerary/purpose labels from loaded business seeds and historical record counts."
+  ],
+  "expected_counts": {
+    "records": 1984,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Human review of causal realism remains required. These authored cases are not an empirical booking distribution and claim no real-data anchor."
+  }
+}

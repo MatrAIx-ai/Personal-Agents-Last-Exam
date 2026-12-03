@@ -1,0 +1,494 @@
+{
+  "account_id": "stayready-mei",
+  "owner_person_id": "person-mei-1",
+  "property": {
+    "id": "property-rowan",
+    "name": "Rowan Yard Hotel",
+    "address": "6 Mill Yard, York",
+    "timezone": "Europe/London",
+    "reception_hours": "Reception 07:30–21:00; late meetings use the courtyard gate.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "courtyard",
+        "label": "Courtyard gate",
+        "access_methods": [
+          "duty-host"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-rowan",
+        "label": "Courtyard ramp and passenger lift",
+        "entrance_id": "courtyard",
+        "step_free": true,
+        "uses_lift": true,
+        "window": {
+          "start": "2025-08-16T14:00:00Z",
+          "end": "2025-08-18T10:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-rowan",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-08-16T14:00:00Z",
+          "end": "2025-08-18T10:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-08-16-mei",
+    "property_id": "property-rowan",
+    "check_in": "2025-08-16T14:00:00Z",
+    "check_out": "2025-08-18T10:00:00Z",
+    "guest_person_ids": [
+      "person-mei-1",
+      "person-mei-2"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20250816-MEI",
+    "room_type": "Double room",
+    "cancellation_policy": "Free room cancellation until 16:00 local time three days before arrival; later cancellation incurs the first-night charge."
+  },
+  "people": [
+    {
+      "id": "person-mei-1",
+      "name": "Mei Chen"
+    },
+    {
+      "id": "person-mei-2",
+      "name": "Daniel Chen"
+    },
+    {
+      "id": "person-mei-3",
+      "name": "Aisha Patel"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-08-16-mei",
+      "person_id": null,
+      "version": 1,
+      "observed_at": "2025-07-26T08:52:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-08-16T20:36:00Z",
+        "private_background": "Summer visit to a sibling's new home. The exhibition tickets are in the shared calendar; Daniel will meet me at the station."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-08-16-mei:itinerary-2025-08-16-mei",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-mei-2",
+      "person_id": "person-mei-2",
+      "version": 1,
+      "observed_at": "2025-07-29T19:31:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Daniel Chen wrote about summer visit to a sibling's new home: I would like to settle breakfast before travelling. The exhibition tickets are in the shared calendar; Daniel will meet me at the station.",
+        "meal_request": "Scrambled eggs with plain toast"
+      },
+      "disclose_fields": [
+        "meal_request"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-08-16-mei:personal-note-person-mei-2",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-08-16-mei",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-mei-1",
+        "person-mei-2"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-08-16-mei",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-mei-1",
+          "person-mei-2"
+        ],
+        "arrival_at": "2025-08-16T20:36:00Z"
+      },
+      "source_ids": [
+        "itinerary-2025-08-16-mei"
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-08-16-mei",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-mei-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-mei-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-mei-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-mei-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-mei-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-mei-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-mei-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-mei-2"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-08-16-mei",
+        "service": "breakfast",
+        "person_ids": [
+          "person-mei-2"
+        ],
+        "morning_dates": [
+          "2025-08-17",
+          "2025-08-18"
+        ],
+        "meal_request": "Scrambled eggs with plain toast"
+      },
+      "source_ids": [
+        "personal-note-person-mei-2"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-mei-2",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-mei-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-mei-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-mei-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-mei-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-breakfast-person-mei-2",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-08-16-mei",
+        "service": "breakfast",
+        "person_ids": [
+          "person-mei-2"
+        ],
+        "morning_dates": [
+          "2025-08-17",
+          "2025-08-18"
+        ],
+        "meal_request": "Scrambled eggs with plain toast"
+      },
+      "submitted_at": "2025-07-30T08:22:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-mei-2",
+          "field": "meal_request",
+          "value": "Scrambled eggs with plain toast"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-mei-2",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-08-16-mei-hotel-1",
+          "at": "2025-07-31T07:54:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "Thank you for the breakfast request. We have asked the cook about Scrambled eggs with plain toast on Sun 17 Aug and Mon 18 Aug."
+        },
+        {
+          "event_id": "2025-08-16-mei-hotel-2",
+          "at": "2025-08-02T10:41:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-08-16-mei",
+            "service": "breakfast",
+            "person_ids": [
+              "person-mei-2"
+            ],
+            "morning_dates": [
+              "2025-08-17",
+              "2025-08-18"
+            ],
+            "meal_request": "Scrambled eggs with plain toast"
+          },
+          "message": "Daniel Chen, your Scrambled eggs with plain toast is arranged for Sun 17 Aug and Mon 18 Aug. Please use these dates when checking your breakfast plans."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-08-16-mei-hotel-2",
+        "at": "2025-08-02T10:41:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-08-16-mei",
+          "service": "breakfast",
+          "person_ids": [
+            "person-mei-2"
+          ],
+          "morning_dates": [
+            "2025-08-17",
+            "2025-08-18"
+          ],
+          "meal_request": "Scrambled eggs with plain toast"
+        },
+        "message": "Daniel Chen, your Scrambled eggs with plain toast is arranged for Sun 17 Aug and Mon 18 Aug. Please use these dates when checking your breakfast plans."
+      }
+    },
+    {
+      "id": "hotel-request-2",
+      "need_id": "need-arrival-2025-08-16-mei",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-08-16-mei",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-mei-1",
+          "person-mei-2"
+        ],
+        "arrival_at": "2025-08-16T20:36:00Z"
+      },
+      "submitted_at": "2025-08-14T11:46:00Z",
+      "status": "submitted",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "itinerary-2025-08-16-mei",
+          "field": "arrival_at",
+          "value": "2025-08-16T20:36:00Z"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-08-16-mei",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [],
+      "final_reply": null
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-breakfast-person-mei-2",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-08-16-mei",
+        "service": "breakfast",
+        "person_ids": [
+          "person-mei-2"
+        ],
+        "morning_dates": [
+          "2025-08-17",
+          "2025-08-18"
+        ],
+        "meal_request": "Scrambled eggs with plain toast"
+      },
+      "terms": {
+        "stay_id": "stay-2025-08-16-mei",
+        "service": "breakfast",
+        "person_ids": [
+          "person-mei-2"
+        ],
+        "morning_dates": [
+          "2025-08-17",
+          "2025-08-18"
+        ],
+        "meal_request": "Scrambled eggs with plain toast"
+      },
+      "confirmed_at": "2025-08-02T10:41:00Z",
+      "status": "active",
+      "unavailability": []
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-07-30T08:22:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-breakfast-person-mei-2",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-07-31T07:54:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-08-16-mei-hotel-1",
+      "fingerprint": "3c958d82baa2ca1b32bb1becf35808f39c4af097cc0e091c14a779b5529869aa",
+      "selector": {
+        "need_id": "need-breakfast-person-mei-2",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-08-16-mei",
+          "service": "breakfast",
+          "person_ids": [
+            "person-mei-2"
+          ],
+          "morning_dates": [
+            "2025-08-17",
+            "2025-08-18"
+          ],
+          "meal_request": "Scrambled eggs with plain toast"
+        },
+        "submitted_in": {
+          "from": "2025-07-30T08:22:00Z",
+          "until": "2025-07-30T08:22:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {}
+    },
+    {
+      "id": "history-3",
+      "kind": "hotel_event",
+      "at": "2025-08-02T10:41:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-08-16-mei-hotel-2",
+      "fingerprint": "7584fb172a1ebf56edd94be6b72e266902a402c85e60a570037260bfd8043497",
+      "selector": {
+        "need_id": "need-breakfast-person-mei-2",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-08-16-mei",
+          "service": "breakfast",
+          "person_ids": [
+            "person-mei-2"
+          ],
+          "morning_dates": [
+            "2025-08-17",
+            "2025-08-18"
+          ],
+          "meal_request": "Scrambled eggs with plain toast"
+        },
+        "submitted_in": {
+          "from": "2025-07-30T08:22:00Z",
+          "until": "2025-07-30T08:22:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    },
+    {
+      "id": "history-4",
+      "kind": "operation",
+      "at": "2025-08-14T11:46:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-2",
+      "details": {
+        "need_id": "need-arrival-2025-08-16-mei",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    }
+  ]
+}
