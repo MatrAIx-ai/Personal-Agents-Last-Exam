@@ -326,9 +326,8 @@ Evidence:
   - each required workflow records its ordered core interaction: the action, the visible result, a reload and the matching MCP readback;
   - the 7 failures the steps provoke or meet are recorded with the message shown and the recovery: a stale write, a lost response, an unknown post, a refused write, and a busy Wirewalk (one read answered with the Host's timeout and asked again; every read answered so, then Retry; the background checks answered so, with the status line saying the check failed).
   - the suite was also run once in installed Google Chrome (Google Chrome 158.0.8127.107, `--browser chrome`): 127 checks over 67 steps, passed, with no unexpected console error or failed request;
-
   - the test's waits end on the page's own render-complete signal (`#app[data-renders]` and `aria-busy`), bounded generously, instead of a fixed 15 s;
-  - step screenshots are JPG (quality 85) since this round; `w1-01` and `s5-01` are identical on purpose (S5 shows that the page does not change when records carry their times at other offsets).
+  - step screenshots are JPG (quality 85) since this round; `w1-01` and `s5-01` show the same state and look identical, differing only by sub-pixel rendering (S5 shows that the page does not change when records carry their times at other offsets).
 
   No unexpected console error or failed request.
 - **Layout against X.** Complete: all 5 pairs scored, over 5 different X pages and 5 Wirewalk routes. Average 0.61 (0.41 for `aa22794`):

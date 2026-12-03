@@ -129,7 +129,7 @@ Each failure a step provokes on purpose is recorded in `report.json` (`expected_
 
 ## Ordered sequences
 
-Each step lists the actual control used, the expected result and what the test observed, including the MCP read that confirms it. Screenshots are desktop (1360×900) unless the sequence says otherwise. Since 2026-12-02 the test writes them as JPG (quality 85), so `w1-01.png` of earlier rounds is now `w1-01.jpg`; `w1-01` and `s5-01` are identical on purpose: S5 shows Home in a run whose records carry their times at other offsets, and the page must not change. `w1-03` and `w1-04`, and `w2-04` and `w2-05`, are identical for the same reason: each is a page and the same page after a reload.
+Each step lists the actual control used, the expected result and what the test observed, including the MCP read that confirms it. Screenshots are desktop (1360×900) unless the sequence says otherwise. Since 2026-12-02 the test writes them as JPG (quality 85), so `w1-01.png` of earlier rounds is now `w1-01.jpg`; `w1-01` and `s5-01` show the same state and look identical (S5 shows Home in a run whose records carry their times at other offsets, and the page must not change); so do `w1-03` and `w1-04`, and `w2-04` and `w2-05` (each is a page and the same page after a reload). Each pair differs only by sub-pixel rendering.
 
 ### W1. Feed to post
 
