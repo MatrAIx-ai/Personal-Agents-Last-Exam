@@ -1,5 +1,9 @@
 'use strict';
 const test = require('node:test');
+// The GUI's time helper is a browser ES module. It is loaded from its bytes, so every supported Node.js treats it
+// as a module whatever the file's extension and package scope say.
+const guiTime = () => import('data:text/javascript;base64,' +
+  require('node:fs').readFileSync(require('node:path').join(__dirname, '../gui/site/time.js')).toString('base64'));
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -227,7 +231,7 @@ test('a shortened fire-event ID never equals the literal ID of another reminder'
 });
 
 test('a date and time typed on the page are the phone\'s wall clock, across daylight saving and odd offsets', async () => {
-  const T = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '../gui/site/time.js')).href);
+  const T = await guiTime();
   T.setZone('America/Los_Angeles');
   assert.equal(T.fromWallClock('2027-01-07', '19:15'), '2027-01-07T19:15:00-08:00');
   assert.equal(T.fromWallClock('2027-07-07', '06:05'), '2027-07-07T06:05:00-07:00'); // daylight time
@@ -278,7 +282,7 @@ test('the example seed matches the approved plan: 5 reminders, 6 past feed items
 });
 
 test('the Web page shows times on the phone clock, whatever the browser time zone', async () => {
-  const T = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '../gui/site/time.js')).href);
+  const T = await guiTime();
   const f = fixture(), state = f.call('notify.focus.get', {});
   assert.equal(state.now, f.ctx.virtual_now); // the page takes the phone's time and zone from notify.focus.get
   T.setZone(state.device.timezone);
