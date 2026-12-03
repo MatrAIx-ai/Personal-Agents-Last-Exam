@@ -17,6 +17,16 @@ The [browser test](../tests/gui-browser.cjs) checks each of the 28 Kinthread too
 
 ## Reference comparison
 
-The signed-in chat list, group conversation, member info and settings on [WhatsApp Web](https://web.whatsapp.com/) require an authorized linked account. No such session was available for this review on December 3, 2026. The vault, versioned care note and assigned checklist are Kinthread workflows. Their layout follows the group side panel. Reference pairs for all seven routes are N/A. The implementation captures above are available for manual review. A paired reference review remains open.
+The reference is [WhatsApp Web](https://web.whatsapp.com/). Every page Kinthread pairs with (chat list, group conversation, Group info, contact info, Media, links and docs, group description, Settings) needs a WhatsApp account linked from a phone, and no account was linked or created for this work. The public sign-in pages were measured on December 3, 2026 and are not a fit: Kinthread has no sign-in page, and those pages expose at most 5 of the 13 layout structures.
 
-The [layout report](layout/report/index.html) records an incomplete comparison with zero scored pairs. The [comparison inputs and command](layout/README.md) reproduce that result.
+The Kinthread side of every planned pair is measured at 1440 x 900 and 1280 x 800 and committed in [layout/](layout/README.md), which also lists the planned pairs and the commands. The reference captures are pending; [layout/capture-checklist.md](layout/capture-checklist.md) gives the page, viewport, state and MHTML steps for each one. The checklist page has no WhatsApp counterpart and is N/A.
+
+| Workflow | Reference page | Layout |
+| --- | --- | --- |
+| Chats and group activity | Chat list; group chat with system lines and pinned message | pending capture |
+| Group settings and membership | Group info drawer; remove confirmation; admins-only refusal | pending capture |
+| Member identity | Contact info from Group info | pending capture |
+| Vault and access | Media, links and docs, Docs tab; empty Docs tab | pending capture |
+| Care note | Group description editor | pending capture |
+| Checklist | None | N/A, WhatsApp Web has no checklist page |
+| Account settings | Settings, Account | pending capture |
