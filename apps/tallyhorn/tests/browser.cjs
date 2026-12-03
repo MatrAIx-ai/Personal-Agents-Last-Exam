@@ -7,8 +7,9 @@
 // annotated sequence per workflow, screenshots and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR] [--port-base PORT]
+// Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR] [--port-base PORT] [--channel chrome]
 // --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port).
+// --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -22,6 +23,7 @@ const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/tallyhorn-web'));
 const portIndex = process.argv.indexOf('--port-base');
 let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
+const channelIndex = process.argv.indexOf('--channel'), channel = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const EVENTS = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/events.json'), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
@@ -53,11 +55,14 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
 (async () => {
   fs.mkdirSync(out, {recursive: true});
   for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch(channel ? {channel, headless: true} : {headless: true});
+  const pwVersion = require('playwright/package.json').version;
+  // The browser that ran, named from the launch: installed Google Chrome, or Playwright's bundled Chromium.
+  const browserName = channel === 'chrome' ? 'Google Chrome ' + browser.version() : channel ? channel + ' ' + browser.version() : 'Chromium ' + browser.version() + ' (Playwright ' + pwVersion + ')';
   const report = {
     schema: 'tallyhorn.browser-acceptance.v1', app_id: 'tallyhorn', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: pwVersion, browser: browserName, browser_channel: channel || 'bundled chromium',
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {ines: data('seed.json').account_id, noa: data('noa/seed.json').account_id}, started_at: new Date().toISOString(),
     runs: {}, checks: [], sequences: [], console: [], visible_scan: {states: 0, times_seen: 0, hits: []}, harness_lock_retries: 0, expected_failures: {provoked: 0, recovered: []}, passed: false

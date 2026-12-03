@@ -473,7 +473,7 @@ The page follows these references' information and placement only, under Tallyho
 
 They are original artwork made by the contributor for this App, under the App's licence; they are not photographs or likenesses of real people, clubs or marks. The drawing is seeded by the record, so the files rebuild byte-identically, and `node dev/build-art.cjs --check` (run by `npm test`) compares them with a fresh build. The page shows them as `<img>` elements with the record's name as alt text. They are not per-file entries in `contribution/assets.catalog.json`: the reference profile allows 64 assets and accepts no SVG, and those assets are Agent resources (`capabilities.resources: false`), while these pictures belong to the web page only. Instead, the catalog's non-required extension `tallyhorn.gui-artwork` names the generator and the folder, with the folder's file count and size.
 
-**Browser test.** `tests/browser.cjs` drives the page in Chromium with Playwright, with the browser in `Asia/Kolkata`, and writes `report.json` and a screenshot per step. It checks every step through a separate Agent MCP client; events and clock moves come from a separate Infra MCP client.
+**Browser test.** `tests/browser.cjs` drives the page with Playwright, in its bundled Chromium (or installed Google Chrome with `--channel chrome`; `report.json` names the browser that ran), with the browser in `Asia/Kolkata`, and writes `report.json` and a screenshot per step. It checks every step through a separate Agent MCP client; events and clock moves come from a separate Infra MCP client.
 
 It covers:
 - every workflow and the three example requests;
@@ -501,7 +501,7 @@ Every page state is scanned for UTC or raw times and for Tallyhorn IDs. It needs
 ```sh
 npm ci                                  # installs the pinned Playwright
 npx playwright install chromium         # its browser
-node apps/tallyhorn/tests/browser.cjs --out <directory> [--port-base <port>]
+node apps/tallyhorn/tests/browser.cjs --out <directory> [--port-base <port>] [--channel chrome]
 ```
 
 ## Tests
