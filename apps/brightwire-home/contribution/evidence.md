@@ -82,7 +82,7 @@ Exit 0 on Node v22.23.4. Selection was full because `apps.registry.json` differs
 | Household (b) has 9 devices. Household (c) created its recurring code on 2025-01-06 and recorded uses in 2025 and in 2026. | `fixture history starts on 2025-01-01 and the task cursor is on or after 2026-01-01`; `household C leaves the porch switch on and keeps a recurring code` |
 | A missing Mail grant leaves the granted inbox unchanged and stores no Brightwire message on the denied run. | `a committed Brightwire notice is delivered to Mail once, and a missing grant stops` |
 | Camera snapshots are redrawn by `scripts/raster.cjs` and `scripts/materialize.cjs`. Labels use 16 pixel blocks. The redraw compares SHA-256 with the committed JPEG and does not skip. | `snapshot images redraw to the committed bytes`; `committed snapshots match the asset catalog and omit an encoder version` |
-| The business page lists devices by room and by type and calls the Agent tools. Home shows mode and guest-code controls, and the guest code uses the household lock. A browser write is visible to MCP on the same run, a reload keeps it, an MCP write shows up after Refresh, a lock unlock shows `confirmation_required` while the lock stays locked, a failed refresh does not repeat the unlock, Run now shows `confirmation_required` and its id, a camera share can be stopped, and `env.reset` is refused. | `tests/web-gui.cjs`, recorded below |
+| The web pages: Home, Rooms, Devices, a page per device, Scenes and routines, Activity and Confirmations, each on its own route. Home marks the active mode and makes guest codes with date and time inputs on the household lock. Lights use one switch and a brightness slider. A browser write is visible to MCP on the same run, a reload keeps it, an MCP write shows up after Refresh, a lock unlock shows `confirmation_required` while the lock stays locked, a failed refresh does not repeat the unlock, Run now shows `confirmation_required` and its id, a camera share can be stopped, and signed `env.reset` and `env.snapshot` calls are refused. | `tests/web-gui.cjs`; GUI evidence index in [`evidence/README.md`](../evidence/README.md) |
 
 ## Review follow-up on 2026-11-25
 
@@ -108,3 +108,16 @@ These files outside the App remain, each for the reason on that line:
 - `runtime/tests/run.cjs`: `npm test` runs the Brightwire verifier plus the runtime, Mail and image tests.
 
 `runtime/core` matches upstream `a4bce023953061483c41de5a287ba5e43f4a5648`. `docs/personal-apps.md`, `docs/runtime-time.md`, `examples/workflows/session-time/README.md`, `runtime/README.md` and `runtime/web/README.md` match that revision as well. The proposal file is the approved plan and was not edited in this follow-up.
+
+## GUI round on 2026-12-03
+
+Upstream `main` at `4d815e7` is merged in `caa9c30`. The web pages are rebuilt in `7b1cfa7`. On Node v24.22.1:
+
+- `npm run app:verify -- --app apps/brightwire-home`: 49 of 49 checks passed. On `7b1cfa7` the `package_sha256` is `6141cee7c51ec9ac9a8dcdea03bf7790954d6a37081647fd40594d3fba4f2ee3`. This file and `evidence/` are inside the package, so the commit that adds them has its own hash, which `app:verify` prints.
+- `npm test`: 24 of 24 stages passed.
+- `node --test tests/business.test.cjs`: 49 passed. `node --test tests/runtime.test.cjs tests/mail-integration.test.cjs tests/images.test.cjs`: 17 passed.
+- `node tests/web-gui.cjs`: passed in Chromium 141.0.7390.37. `npm run test:web` 5 passed and `npm run test:web:browser` passed.
+
+`rooms.list` now also returns `household_name`, `utc_offset` and `local_now`, and `confirmations.list` returns each confirmation's `expires_at`, so the pages can show schedules and expiry in the household's own time. The header mark `assets/ui/brand.png` is rendered from `assets/ui/brand.svg` and listed in the asset catalog.
+
+The GUI evidence index and the layout run are in [`evidence/README.md`](../evidence/README.md) and [`evidence/layout/`](../evidence/layout/README.md). The App side of the layout run is measured on all seven pages. The SmartThings side needs a signed-in capture, so the run is incomplete and has no scores yet.
