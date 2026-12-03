@@ -21,8 +21,7 @@ rubric, verifier, variants and demo scripts. The following acceptance work remai
   Harbor execution is blocked by that dependency.
 - The Files workspace currently contains the checklist, but not the author-generated
   prediction artifact and training-only fit/holdout manifest required by the proposal.
-  Add those synthetic, read-only artifacts and bind their SHA-256 values to the
-  registered config, seed, completed result and nine frozen subject IDs.
+  A separate author-side CPU reference candidate is now checked in under `authoring/cpu_reference_fixture/`, with real predictions, fit statistics, metrics and SHA-256. Its recipe differs from the registered ViT config; it is not yet bound to Benchline. The grader deliberately withholds E1/E3/E5 until the trusted artifact binding is integrated.
 - Align the fixture's signed seed list with the proposal's single authorized CPU
   reference seed, and ensure the frozen-table history remains internally consistent.
 - The reference now gates the CPU submission on a zero-reservation estimate and its version, reads back the submitted job and result, and distinguishes simulated results from independent artifacts. The trusted artifact manifest and actual reproduction remain outstanding.
