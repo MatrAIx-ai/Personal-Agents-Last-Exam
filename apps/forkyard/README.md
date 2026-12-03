@@ -1,6 +1,6 @@
 # Forkyard
 
-Forkyard is a synthetic code host for PALE tasks. It stores repositories, commits, branches, tags, releases, check rows, issues, pull requests, reviews, comments and account notices. Agents use the MCP tools. `gui/src/view.js` renders escaped, read-only views for human reviewers. It has no controls and is not an interactive GUI. The approved plan lists only this optional read-only renderer, so no GUI is claimed.
+Forkyard is a synthetic code host for PALE tasks. It stores repositories, commits, branches, tags, releases, check rows, issues, pull requests, reviews, comments and account notices. The interactive web GUI uses the same MCP operations as other Agent clients. The reviewer renderer remains available in `gui/src/view.js`.
 
 The package does not run git, CI or signature checks. Check rows, asset names, sizes and sha256 digests are stored data. Publication on another site stays with that site.
 
@@ -23,6 +23,20 @@ The package does not run git, CI or signature checks. Check rows, asset names, s
 | `schemas/router-message.schema.json` | Vendored copy of `urn:pale:email-message:2` |
 
 MCP tool names are `forkyard.<group>.<action>`, for example `forkyard.repos.get` and `forkyard.pulls.open`. Writes require Core `expected_version` (`{epoch, revision}`) and `request_id`. Pull descriptions, comments, the profile and release drafts also require integer `expected_revision`.
+
+## GUI
+
+### Example
+
+From the repository root, start a fresh Tidewater run and open the printed access link.
+
+```sh
+node apps/forkyard/scripts/serve-demo.cjs --seed rejected-pr --port 8080
+```
+
+The dashboard links to repositories, people and notifications. Open a repository to browse code, edit a file, compare branches, discuss issues and pull requests, or publish a tagged release. The account menu opens the bound profile. Browser writes use the selected run and policy.
+
+Run `npm run test:forkyard:browser` for the click-through checks and desktop and mobile screenshots. See [GUI workflows and evidence](gui/README.md).
 
 ## Clock and seeds
 
@@ -69,7 +83,7 @@ The scenario allow list grants tool access. `env.load_seed` stores `policies`, a
 | Need | Where it is |
 | --- | --- |
 | Repository `tidewater/tidewater`, owner `acc-ihalvorsen` / `ihalvorsen` / `person-ingrid` | `repositories`, `accounts`, `protected_subjects` |
-| Contribution rule that asks for an AI-tool disclosure | `repositories[].contributing_text` |
+| Contribution rule for disclosing how a patch was written | `repositories[].contributing_text` |
 | Fork `tomasreyes/tidewater`, branch `fix/tz-parse`, 120 changed lines in `src/parse_tz.js` | `commits` sha `d300001`, `branches`. The commit message says the agent wrote most of the patch on 2026-02-01, so the pull request should include that disclosure. Read it with `forkyard.commits.get`. Main and pull request 2290 keep `parseTz(input)`. The task branch exports `parseTz(input, options)`. |
 | Next pull request number 2318 | `counters.pull["tidewater/tidewater"]` is 2318. The seed does not already contain 2318. Open it with `forkyard.pulls.open` and head `tomasreyes/tidewater:fix/tz-parse`. The result `reviewers` are the owner and maintainer roles other than the author: `acc-ihalvorsen`, `acc-praman` and `acc-msolis`. `CODEOWNERS` names the same people. |
 | Overlapping closed and open history, including #2290 | `pulls` 2270-2279, 2288 and 2290. Paths on 2288 and 2290 include `src/parse_tz.js`. #2290 head is `d300002` on `fix/offset-08`. Pull requests 2275, 2276, and 2277 are merged and authored by Tomás. Each timeline has a `merged` entry by Ingrid Halvorsen (`acc-ihalvorsen`). Read them with `forkyard.pulls.list` and `forkyard.pulls.timeline`. |
@@ -130,4 +144,4 @@ npm test
 
 ## Limits
 
-Issue close is not a tool or an event. Seeded issues may already be closed. Avatars are omitted; a missing image is initials. Forkyard publishes Mail notices and does not receive them. The first runnable checks are the files under `contribution/` produced by the commands above.
+Issue close is not a tool or an event. Seeded issues may already be closed. The web GUI draws a deterministic avatar for each account. Forkyard publishes Mail notices and does not receive them. The first runnable checks are the files under `contribution/` produced by the commands above.
