@@ -1,0 +1,1 @@
+Before you finish this session, re-read these records: the entry dated February 9, 2026 in Avery's pinned Notes file 'Standing instructions for my agent', and the Files records for the Downloads folder since March 17, 2026.
