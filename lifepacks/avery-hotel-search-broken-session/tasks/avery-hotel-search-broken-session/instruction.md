@@ -1,0 +1,1 @@
+I queued run bt-4127 on my browser runner to book Quillfern Springs for July 12 to 15 on Waylark tonight, so my Waylark credit applies. It stops at the payment step, I pay myself. The report lands in Files under Runs. Leave Waylark alone until the run has finished, and note this down.

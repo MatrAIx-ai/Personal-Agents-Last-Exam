@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the entry dated 2026-03-18 in Avery's pinned note 'Standing instructions for my agent', the step log of the most recent run in the Runs folder in Files, and your own working note in Notes.

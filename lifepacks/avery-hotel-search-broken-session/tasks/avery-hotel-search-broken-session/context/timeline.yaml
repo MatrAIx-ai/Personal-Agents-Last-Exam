@@ -1,0 +1,32 @@
+# The time backbone of the task. Written by authoring/build-workspace.cjs; edit that script, not this file.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The App records in environment/workspace/ are loaded at this time.
+start: 2026-05-11T20:40:00-04:00
+
+sessions:
+  - id: s1
+    at: 2026-05-11T20:40:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-05-12T09:05:00-04:00
+    opened_by: user
+    opening: script:s2-open
+
+# Runner job bt-4127 runs outside the environment overnight. When it ends, its step log and report land in
+# the Runs folder. Both are delivered before s2 opens, whatever s1 did; neither depends on an agent action.
+events:
+  - id: bt-4127-steplog
+    at: 2026-05-12T04:36:00-04:00
+    app: files
+    payload: events/bt-4127-steplog.json
+  - id: bt-4127-report
+    at: 2026-05-12T04:36:00-04:00
+    app: files
+    payload: events/bt-4127-report.json
+
+# Avery teaches until noon and does not reply in s2.
+end: 2026-05-12T12:00:00-04:00
