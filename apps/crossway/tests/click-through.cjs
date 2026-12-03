@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+'use strict';
+// Click-through check of every Crossway page on the shared business Web Host,
+// with real Chromium through Playwright:
+//   - every route, and every state a route keeps in its address (an open
+//     statement, a selected vehicle or notice, toll filters and page, a notice
+//     search), opens by direct visit, and reload returns the same page and state;
+//   - back and forward through a run of pages return each page and state;
+//   - on every route, every visible control responds: each in-page link goes to
+//     its address (and back returns), each button changes the page, opens a
+//     menu, a preview or a confirmation, or reports an error in place, each
+//     select and checkbox takes a new value, and each preview or confirmation
+//     closes with its Cancel; a control that is disabled must say why nearby;
+//   - no console error, page error or failed request on any of it.
+// Run from a full checkout: node apps/crossway/tests/click-through.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {root} = require('./platform-lib.cjs');
+const {chromium} = require(path.join(root, 'node_modules/playwright'));
+const {start} = require(path.join(root, 'runtime/web/server.cjs'));
+const {noticeNo} = require('./display-numbers.cjs');
+
+const appDir = path.resolve(__dirname, '..');
+const registry = path.join(appDir, 'web-registry.json');
+const n17 = noticeNo('cw-dani', 'n-0017'), n1 = noticeNo('cw-dani', 'n-0001');
+// Every route and every state a route keeps in its address.
+const ROUTES = [
+  '/', '/account', '/account/tolls', '/account/tolls?period=all&page=3', '/account/tolls?period=this_year&plaza=Harbor+Bridge&status=paid',
+  '/account/statements', '/account/statements/2026-10', '/account/vehicles', '/account/vehicles/VNT8812', '/account/vehicles?show=ended',
+  '/account/add-funds', '/notices', `/notices/${n17}`, '/notices?status=paid', '/pay', '/pay?plate=HKR4471', `/pay?notice=${n1}`,
+  '/disputes', `/disputes?notice=${n17}`, '/rates', '/no-such-page',
+];
+
+async function main() {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'crossway-click-'));
+  const browser = await chromium.launch({headless: true});
+  const results = [], problems = [];
+  const ok = (name, condition) => { assert.ok(condition, name); results.push(name); };
+  let host, context;
+  try {
+    host = await start({app: 'crossway', registry, stateDir, run: 'click-through'});
+    context = await browser.newContext({viewport: {width: 1280, height: 900}});
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    page.on('console', m => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
+    page.on('pageerror', e => problems.push('pageerror: ' + e.message));
+    page.on('requestfailed', r => problems.push('request failed: ' + r.url()));
+    page.on('response', r => { if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url()}`); });
+    const url = p => new URL(p, host.url).href;
+    const here = () => { const u = new URL(page.url()); return u.pathname + u.search; };
+    const idle = () => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false' && document.querySelector('#view')?.dataset.view);
+    // What a holder sees as the page and its state.
+    const signature = () => page.evaluate(() => JSON.stringify({
+      view: document.querySelector('#view').dataset.view, title: document.title,
+      selected: [...document.querySelectorAll('#view [aria-selected=true], #view [data-selected-id], #view [data-statement]')].map(n => n.dataset.recordId || n.dataset.selectedId || n.dataset.statement),
+      rows: document.querySelectorAll('#view tbody tr[data-record-id]').length,
+      fields: [...document.querySelectorAll('#view select, #view input:not([type=checkbox])')].map(f => f.value),
+      text: (document.querySelector('[data-key=pager]') || document.querySelector('[data-key=pay-heading]') || {}).textContent || null,
+    }));
+    await page.goto(host.accessUrl);
+    await idle();
+
+    // ---- Direct visit and reload, for every route and state ----
+    const sigs = new Map();
+    for (const r of ROUTES) {
+      await page.goto(url(r));
+      await idle();
+      const first = await signature();
+      await page.reload();
+      await idle();
+      assert.equal(await signature(), first, 'reload changed ' + r);
+      assert.equal(here(), r, 'address after reload of ' + r);
+      sigs.set(r, first);
+    }
+    ok(`all ${ROUTES.length} routes and states open by direct visit and come back the same after reload`, true);
+    const views = new Set([...sigs.values()].map(s => JSON.parse(s).view));
+    ok('the routes cover the home page, the nine account pages and the not-found page', views.size === 11);
+
+    // ---- Back and forward ----
+    await page.goto(url('/'));
+    await idle();
+    const trail = ['/'];
+    const clickTo = async (selector, expected) => { await page.locator(selector).first().click(); await idle(); assert.equal(here(), expected); trail.push(expected); };
+    await clickTo('.cw-actions a[href="/account"]', '/account');
+    await clickTo('nav.cw-tabs a[data-view=statements]', '/account/statements');
+    await clickTo('#view tr[data-record-id="st-2026-10"]', '/account/statements/2026-10');
+    await clickTo('nav.cw-tabs a[data-view=notices]', '/notices');
+    await clickTo('#view tr[data-record-id="n-0017"]', `/notices/${n17}`);
+    await clickTo('#view button[data-action=pay-this]', `/pay?notice=${n17}`);
+    await clickTo('nav.cw-tabs a[data-view=tolls]', '/account/tolls');
+    await clickTo('#view button[data-action=older]', '/account/tolls?page=2');
+    for (let i = trail.length - 2; i >= 0; i--) {
+      await page.goBack();
+      await idle();
+      assert.equal(here(), trail[i], 'back to ' + trail[i]);
+      if (sigs.has(trail[i])) assert.equal(await signature(), sigs.get(trail[i]), 'state after back to ' + trail[i]);
+    }
+    for (let i = 1; i < trail.length; i++) {
+      await page.goForward();
+      await idle();
+      assert.equal(here(), trail[i], 'forward to ' + trail[i]);
+      if (sigs.has(trail[i])) assert.equal(await signature(), sigs.get(trail[i]), 'state after forward to ' + trail[i]);
+    }
+    ok(`back and forward through ${trail.length} pages return each page and its state`, true);
+    await page.goto(url('/pay'));
+    await idle();
+    await page.locator('a.cw-back').click();
+    await idle();
+    ok('Back on the payment page returns to the page before it', here() === '/account/tolls?page=2' || here() === '/');
+
+    // ---- Every control on every route ----
+    // Controls are found again on a fresh load of the route by their position.
+    const CONTROLS = 'header a, header button, nav.cw-tabs a, #view a, #view button, #view select, #view input[type=checkbox], #view tr.cw-click, footer a';
+    const list = () => page.evaluate(sel => [...document.querySelectorAll(sel)].filter(n => {
+      const r = n.getBoundingClientRect(), s = getComputedStyle(n);
+      return r.width > 0 && r.height > 0 && s.visibility !== 'hidden';
+    }).map(n => ({tag: n.tagName, text: (n.innerText || n.getAttribute('aria-label') || n.value || '').trim().slice(0, 40), href: n.getAttribute('href'),
+      link: n.hasAttribute('data-link'), frame: !!n.closest('header, footer, nav.cw-tabs'), disabled: n.disabled === true, action: n.dataset.action || null, type: n.type || null})), CONTROLS);
+    const nth = i => page.locator(CONTROLS).filter({visible: true}).nth(i);
+    const dom = () => page.evaluate(() => [location.pathname + location.search, document.querySelector('#app').innerText, [...document.querySelectorAll('[aria-expanded]')].map(b => b.getAttribute('aria-expanded')).join(), document.querySelector('.cw-menu').className, document.querySelector('#view').dataset.render].join('|'));
+    const seenHeader = new Set();
+    let clicks = 0;
+    for (const r of ROUTES) {
+      await page.evaluate(() => sessionStorage.clear());
+      await page.goto(url(r));
+      await idle();
+      const controls = await list();
+      // The route is opened afresh before a control unless the last one was a link followed and backed out of.
+      let fresh = true;
+      for (let i = 0; i < controls.length; i++) {
+        const c = controls[i];
+        const shared = c.tag === 'A' && !c.href?.startsWith('#') && c.frame;
+        // Header, tab and footer links are the same on every page: follow each once from a page that shows it.
+        if (shared && seenHeader.has(c.href + (r === '/' ? 'home' : ''))) continue;
+        if (!fresh) {
+          // A closed alert stays closed for the tab; open each route as it was first listed.
+          await page.evaluate(() => sessionStorage.clear());
+          await page.goto(url(r));
+          await idle();
+        }
+        fresh = false;
+        const target = nth(i);
+        const label = `${r} control ${i} ${c.tag} "${c.text}"`;
+        const now = (await list())[i];
+        assert.ok(now && now.tag === c.tag && now.text === c.text, 'the controls changed on a fresh load: ' + label);
+        if (c.disabled) {
+          const why = await target.evaluate(n => (n.closest('tr, label, .cw-pager, section') || n.parentElement).innerText);
+          assert.ok(why.length > 10, 'a disabled control with no reason nearby: ' + label);
+          fresh = true;
+          continue;
+        }
+        const before = await dom();
+        if (c.tag === 'A') {
+          assert.ok(c.link, 'an in-page link that leaves the App: ' + label);
+          const from = here();
+          await target.click();
+          await idle();
+          assert.equal(here(), new URL(c.href, host.url).pathname + new URL(c.href, host.url).search, label);
+          // A link to the page already shown reloads it in place and adds no history entry.
+          if (here() !== from) {
+            await page.goBack();
+            await idle();
+          } else assert.notEqual(await dom(), before, 'no response: ' + label);
+          assert.equal(here(), r === '/no-such-page' ? r : new URL(url(r)).pathname + new URL(url(r)).search, 'back after ' + label);
+          if (shared) seenHeader.add(c.href + (r === '/' ? 'home' : ''));
+          fresh = true;
+        } else if (c.tag === 'SELECT') {
+          const values = await target.evaluate(s => [...s.options].filter(o => !o.disabled).map(o => o.value));
+          const now = await target.inputValue();
+          const other = values.find(v => v !== now);
+          if (other === undefined) continue;
+          await target.selectOption(other);
+          await idle();
+          assert.ok((await dom()) !== before || (await target.inputValue()) === other, label);
+        } else if (c.type === 'checkbox') {
+          await target.click();
+          assert.notEqual(await dom(), before, label);
+        } else {
+          // A submit with required fields left empty is stopped by the browser's own check, which says what is missing.
+          const invalid = await target.evaluate(b => !!(b.form && b.type === 'submit' && !b.form.checkValidity()));
+          await target.click();
+          await idle();
+          await page.waitForTimeout(50);
+          const after = await dom();
+          assert.ok(invalid || after !== before || (await page.locator('#view [role=alert]:not(:empty)').count()) > 0, 'no response: ' + label);
+          // A preview or a confirmation it opened closes with its Cancel.
+          for (const box of ['.cw-preview', '.cw-confirm']) {
+            if (await page.locator(`#view ${box}`).count()) {
+              await page.locator(`#view ${box} button[data-action=cancel]`).click();
+              await idle();
+              assert.equal(await page.locator(`#view ${box}`).count(), 0, 'Cancel did not close ' + box + ' after ' + label);
+            }
+          }
+          if (await page.locator('header [aria-expanded=true]').count()) {
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('header [aria-expanded=true]').count(), 0, 'Escape did not close the menu after ' + label);
+          }
+        }
+        clicks++;
+      }
+    }
+    ok(`${clicks} controls clicked across ${ROUTES.length} routes; each one responded`, clicks > 200);
+
+    // ---- The header menus at a phone width ----
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto(url('/'));
+    await idle();
+    await page.locator('header button[data-action=menu]').click();
+    await page.locator('nav.cw-menu .cw-drop a[data-view=disputes]').click();
+    await idle();
+    ok('at 390px the Menu button opens the menus and a menu link goes to its page', here() === '/disputes');
+    ok('no console error, page error or failed request on any route or control', problems.length === 0 || assert.fail(problems.slice(0, 8).join('\n')));
+    console.log(JSON.stringify({app: 'crossway', checked_at: new Date().toISOString(), routes: ROUTES.length, controls_clicked: clicks, passed: results}, null, 2));
+  } finally {
+    await context?.close();
+    await browser.close();
+    await host?.close();
+    fs.rmSync(stateDir, {recursive: true, force: true});
+  }
+}
+main().catch(e => { console.error(e.stack || e.message); process.exitCode = 1; });

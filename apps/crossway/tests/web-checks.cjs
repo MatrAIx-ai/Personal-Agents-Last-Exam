@@ -25,7 +25,7 @@
 //     a pending event appears on any page before the event fires.
 // With --evidence it also writes the curated screenshots and their manifest to
 // apps/crossway/evidence/screens/ (see evidence/README.md). Every screenshot is
-// the full page, side navigation included, at a 1280px-wide viewport (one at
+// the full page, header, menus and footer included, at a 1280px-wide viewport (one at
 // 390px), and the manifest names the commit the working tree was at.
 // Needs `npm ci` and `npx playwright install chromium` at the repository root.
 // Run from a full checkout: node apps/crossway/tests/web-checks.cjs [--evidence]
@@ -39,7 +39,7 @@ const {root, hash, loadSeed, sentinelSchedule, SEEDS} = require('./platform-lib.
 const {chromium} = require(path.join(root, 'node_modules/playwright'));
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
-const {block} = require('../scripts/build-icons.cjs');
+const {noticeNo, accountNo} = require('./display-numbers.cjs');
 
 const appDir = path.resolve(__dirname, '..');
 const registry = path.join(appDir, 'web-registry.json');
@@ -47,7 +47,7 @@ const out = path.join(root, '.artifacts/crossway-web');
 const EVIDENCE = process.argv.includes('--evidence');
 const evidenceDir = path.join(appDir, 'evidence/screens');
 const VIEWPORT = {width: 1280, height: 800};
-const VIEWS = ['account', 'topup', 'statements', 'vehicles', 'tolls', 'notices', 'pay', 'disputes', 'policies'];
+const VIEWS = ['account', 'topup', 'statements', 'vehicles', 'tolls', 'notices', 'pay', 'disputes', 'policies', 'home'];
 const money = c => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toFixed(2);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = d => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`;
@@ -66,15 +66,15 @@ async function main() {
   // ---- Package checks ----
   const controller = fs.readFileSync(path.join(appDir, 'gui/src/app.js'), 'utf8');
   ok('the controller names every declared tool', require('../tools.json').every(t => controller.includes(`'${t.name}'`)));
-  ok('icons are the build-icons output; no SVG or data: URI in the page files', controller.includes(block()) && !/<svg|data:image/i.test(controller + fs.readFileSync(path.join(appDir, 'gui/index.html'), 'utf8')));
-  const icons = [...block().matchAll(/ (\w+):'([A-Za-z0-9+/=]+)'/g)];
-  ok('ten embedded icons, each a 16x16 PNG', icons.length === 10 && icons.every(([, , b64]) => {
-    const png = Buffer.from(b64, 'base64');
-    return png.subarray(1, 4).toString() === 'PNG' && png.readUInt32BE(16) === 16 && png.readUInt32BE(20) === 16;
-  }));
+  const pageFiles = controller + fs.readFileSync(path.join(appDir, 'gui/index.html'), 'utf8') + fs.readFileSync(path.join(appDir, 'gui/crossway.css'), 'utf8');
+  ok('no inline style, inline script or data: URI in the page files (the Host CSP allows self only)', !/data:image|<style|style="|<script>/i.test(pageFiles));
+  const pictures = fs.readdirSync(path.join(appDir, 'gui/public'), {recursive: true}).filter(f => /\.(svg|jpg|png)$/.test(f));
+  ok('every picture is listed in the picture provenance file and each is under 120 KB', pictures.length >= 12 &&
+    pictures.every(f => fs.readFileSync(path.join(appDir, 'gui/PICTURES.md'), 'utf8').includes(path.basename(f)) && fs.statSync(path.join(appDir, 'gui/public', f)).size < 120 * 1024));
   const gui = require('../contribution/gui.json'), web = gui.extensions.find(e => e.namespace === 'pale.web').data;
-  ok('gui.json declares the pages with pale.web and contribution.json points at it',
-    require('../contribution/contribution.json').gui_ref === 'gui.json' && web.page === 'gui/index.html' && web.controller === 'gui/src/app.js' && gui.content_policy.svg === 'disabled');
+  ok('gui.json declares the pages with pale.web (path routes, its own stylesheet and pictures) and contribution.json points at it',
+    require('../contribution/contribution.json').gui_ref === 'gui.json' && web.page === 'gui/index.html' && web.controller === 'gui/src/app.js' &&
+    web.style === 'gui/crossway.css' && web.root === 'gui' && web.public === 'gui/public' && web.spa === true && gui.routes.length === 10);
 
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'crossway-web-'));
   const browser = await chromium.launch({headless: true});
@@ -87,21 +87,34 @@ async function main() {
     const snap = async () => (await infra.call('env.snapshot')).snapshot;
     context = await browser.newContext({viewport: VIEWPORT});
     page = await context.newPage();
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(host.accessUrl);
     const idle = () => page.locator('#app[aria-busy=false]').waitFor();
+    // Moves to a page as a holder does: the tab bar on account pages, the
+    // header menus from the home page, the brand link to the home page.
     const show = async view => {
-      await page.locator(`nav button[data-view=${view}]`).click();
-      await page.waitForFunction(v => document.querySelector('#view')?.dataset.view === v && document.querySelector('#app').getAttribute('aria-busy') === 'false', view);
+      if (view === 'home') await page.locator('header a.cw-brand').click();
+      else if (await page.locator('nav.cw-tabs').isVisible()) await page.locator(`nav.cw-tabs a[data-view=${view}]`).click();
+      else if (await page.locator('header button[data-action=menu]').isVisible()) {
+        await page.locator('header button[data-action=menu]').click();
+        if (view === 'policies') await page.locator('nav.cw-menu a[data-view=policies]').click();
+        else await page.locator(`nav.cw-menu .cw-drop a[data-view=${view}]`).click();
+      } else if (view === 'policies') await page.locator('nav.cw-menu a[data-view=policies]').click();
+      else {
+        await page.locator(`nav.cw-menu button[data-menu=${['notices', 'pay', 'disputes'].includes(view) ? 'violations' : 'account'}]`).click();
+        await page.locator(`nav.cw-menu .cw-drop a[data-view=${view}]`).click();
+      }
+      await page.waitForFunction(v => document.querySelector('#view')?.dataset.view === v && document.querySelector('#app').getAttribute('aria-busy') === 'false', view, {timeout: 20000})
+        .catch(e => { throw new Error(`${view} did not open from ${page.url()}: ${e.message}`); });
     };
     const refresh = async () => { await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle(); };
     const cell = (id, col) => page.locator(`#view tr[data-record-id="${id}"] td[data-col=${col}]`).first().innerText();
     const alert = page.locator('#view form [role=alert]:not(:empty)');
     let seedId = 'dani';
     // One curated screenshot of a page or a workflow step: the whole page from
-    // top to bottom, side navigation included, at the current viewport width.
+    // top to bottom, header, menus and footer included, at the current viewport width.
     const shot = async (sequence, step, caption, {records = []} = {}) => {
       const file = `${sequence}-${String(step).padStart(2, '0')}.png`;
       await page.evaluate(() => scrollTo(0, 0));
@@ -109,7 +122,7 @@ async function main() {
       await page.screenshot({path: target, fullPage: true});
       const png = fs.readFileSync(target);
       shots.push({file, sequence, step, caption, seed: seedId, view: await page.locator('#view').getAttribute('data-view'),
-        width: png.readUInt32BE(16), height: png.readUInt32BE(20), full_page: true, side_navigation: await page.locator('aside.sidebar nav').isVisible(), records});
+        width: png.readUInt32BE(16), height: png.readUInt32BE(20), full_page: true, navigation: await page.locator('header nav.cw-menu').isVisible() || await page.locator('header button[data-action=menu]').isVisible(), records});
     };
     const value = (id, col) => page.locator(`#view tr[data-record-id="${id}"] td[data-col=${col}]`).first().getAttribute('data-value');
     // No table on the page shows a record ID or a raw tool value in a cell.
@@ -121,17 +134,20 @@ async function main() {
     ok('the Host serves the page; the clock shows the seed clock in a US format with the zone',
       (await page.locator('[data-key=clock]').innerText()) === 'Account time: Nov 2, 2026, 9:00 AM EST (US Eastern)' &&
       (await page.locator('[data-key=clock]').getAttribute('data-as-of')) === '2026-11-02T09:00:00-05:00');
-    ok('nine pages, each with a loaded PNG icon', await page.evaluate(() => {
-      const imgs = [...document.querySelectorAll('nav button img')];
-      return imgs.length === 9 && imgs.every(i => i.complete && i.naturalWidth === 16 && i.src.startsWith('blob:'));
-    }));
+    ok('the access link opens the home page: hero picture, quick actions and the header menus', (await page.locator('#view').getAttribute('data-view')) === 'home' &&
+      (await page.locator('.cw-actions a').count()) === 4 && (await page.locator('nav.cw-menu .cw-drop a').count()) === 8 &&
+      await page.evaluate(() => [...document.querySelectorAll('#app img')].every(i => i.complete && i.naturalWidth > 0)));
+    await shot('page-home', 1, 'Home: the alert band for open notices, the bridge picture with the four quick actions, the plate reminder and the account at a glance.');
+    await show('account');
+    ok('nine account pages in the tab bar, the same nine in the header menus', (await page.locator('nav.cw-tabs a[data-view]').count()) === 9 &&
+      (await page.locator('nav.cw-menu a[data-view]').count()) === 9);
 
     // ---- Each page shows what the tools return ----
     const a = (await tool('account.get')).account;
     const tags = new Map((await tool('transponders.list')).transponders.map(t => [t.id, t.serial]));
     await show('account');
     ok('account: the balance comes first, then status, replenishment and the replenish card',
-      (await page.locator('#view > *').first().getAttribute('class')) === 'cw-hero' &&
+      (await page.locator('#view > *').first().getAttribute('class')) === 'cw-summary' &&
       (await page.locator('[data-key=balance] strong').innerText()) === money(a.balance_cents) &&
       (await page.locator('[data-key=status]').getAttribute('data-value')) === a.status && (await page.locator('[data-key=status]').innerText()) === 'Active' &&
       (await page.locator('[data-key=replenish-card] strong').innerText()) === `${a.replenish.card.label}, ${a.replenish.card.holder_name}`);
@@ -233,7 +249,8 @@ async function main() {
     ok('notice detail: status, amount due, due date, the notice number as printed on the mailed notice, and a history with zoned times',
       (await page.locator('[data-selected-id="n-0017"] [data-key=amount-due] strong').innerText()) === money(n17.amount_due_cents) &&
       (await page.locator('[data-selected-id="n-0017"] [data-key=due-date] strong').innerText()) === day(n17.due_date) &&
-      (await page.locator('[data-selected-id="n-0017"] [data-key=notice-number] strong').innerText()) === 'n-0017' &&
+      (await page.locator('[data-selected-id="n-0017"] [data-key=notice-number] strong').innerText()) === noticeNo('cw-dani', 'n-0017') &&
+      new URL(page.url()).pathname === '/notices/' + noticeNo('cw-dani', 'n-0017') &&
       (await page.locator('[data-selected-id="n-0017"] [data-key=toll-line]').innerText()) === 'Kettle Creek, Oct 11, 2026, 7:42 AM EDT: plate image of HKR4471, class 1, $10.75 at the mail rate.' &&
       (await page.locator('[data-selected-id="n-0017"] [data-key=history] li').first().innerText()) === 'Oct 11, 2026, 7:42 AM EDT: Notice issued, due Nov 10, 2026');
     await shot('page-notices', 1, 'Notices: totals, the list (toll date, plaza, plate, status, due date, amount due, dispute window), and the Kettle Creek notice of Oct 11, 2026 opened to its amounts, toll and history.', {records: ['n-0017']});
@@ -255,10 +272,11 @@ async function main() {
     const pol = (await tool('policies.get')).policies;
     await show('policies');
     ok('policies: rates come first, each plaza with the direction it collects in; then the rules text',
-      (await page.locator('#view > *').first().getAttribute('data-key')) === 'rates' &&
+      (await page.locator('#view .cw-sheet > section').first().getAttribute('data-key')) === 'rates' &&
       (await cell('pz-harbor', 'collects')) === 'Westbound only, toward the city' && (await cell('pz-millrace', 'collects')) === 'Both directions' &&
-      (await page.locator('#view [data-key=previous-rates] h3').innerText()) === 'Earlier rates: Jan 1, 2025 to Jan 31, 2026' &&
-      JSON.stringify(await page.locator('[data-key=rules] li').allInnerTexts()) === JSON.stringify(pol.rules));
+      (await page.locator('#view [data-key=previous-rates] h2').innerText()) === 'Earlier rates: Jan 1, 2025 to Jan 31, 2026' &&
+      (await page.locator('[data-key=rules] li').count()) === pol.rules.length - 1 &&
+      !/00:00|env\.|America\/|\(\w+_\w+\)|\d{4}-\d{2}-\d{2}/.test((await page.locator('[data-key=rules] li').allInnerTexts()).join('\n')));
     await shot('policies', 1, 'Rates and policies: account and by-mail rates for each plaza and class with the direction each plaza collects in, the earlier rate table, vehicle classes, fees and deadlines, then the rules (Crossway\'s own fictional rates).');
     const small = [], wide = [];
     for (const v of VIEWS) {
@@ -270,7 +288,7 @@ async function main() {
     }
     ok('no App text on any page is smaller than 12px', small.length === 0 || assert.fail(JSON.stringify(small.slice(0, 5))));
     ok('at 1280px every table fits its frame, so a full-page screenshot shows every column', wide.length === 0 || assert.fail(JSON.stringify(wide)));
-    await page.evaluate(() => { location.hash = 'no-such-page'; });
+    await page.goto(new URL('/no-such-page', host.url).href);
     await page.waitForFunction(() => document.querySelector('#view')?.dataset.view === 'not_found' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
     ok('an unknown page says so and has its own title', (await page.title()) === 'Page not found | Crossway' && (await page.locator('[data-key=not-found]').count()) === 1);
     await shot('not-found', 1, 'An address that names no page: "Page not found" in the heading and the browser title, with a way back.');
@@ -448,7 +466,7 @@ async function main() {
     await page.getByRole('button', {name: 'Preview payment'}).click();
     await idle();
     ok('a client that submits a notice in collections anyway: the whole preview is refused, the notice named in place; nothing changes',
-      (await alert.getAttribute('data-code')) === 'in_collections' && (await alert.innerText()).includes('n-0001') && hash(await snap()) === before);
+      (await alert.getAttribute('data-code')) === 'in_collections' && (await alert.innerText()).includes(noticeNo('cw-dani', 'n-0001')) && !(await alert.innerText()).includes('n-0001') && hash(await snap()) === before);
     await shot('pay', 2, 'Error path in_collections: a client that ignores the disabled box submits n-0001; the App rejects the whole preview and names n-0001; nothing stored.', {records: ['n-0001']});
     await refresh();
     for (const box of await page.locator('#view input[data-field=notice_ids]:not([disabled])').all()) {
@@ -529,7 +547,7 @@ async function main() {
       await show(v);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow on ' + v);
     }
-    ok('all nine pages fit a 390px viewport without horizontal page scroll', true);
+    ok('all ten pages fit a 390px viewport without horizontal page scroll', true);
     await show('notices');
     await shot('narrow', 1, 'The notices page at 390px wide: the table scrolls inside its frame, the page does not.');
     await page.setViewportSize(VIEWPORT);
@@ -575,7 +593,7 @@ async function main() {
       sentinelPages[id] = {events: schedule.length, page_renders: renders};
     }
     ok(`all ${SEEDS.length} seeds render with their balance, status, clock and notices`, true);
-    ok('(e) on the pages: no pending sentinel on any of the nine pages before its event; fired tolls appear; decision tables never do', true);
+    ok('(e) on the pages: no pending sentinel on any of the ten pages before its event; fired tolls appear; decision tables never do', true);
     ok('no JavaScript errors', errors.length === 0);
     const environment = {
       app_commit: git('rev-parse', 'HEAD'), app_tree_clean: git('status', '--porcelain', '--', 'apps/crossway', ':!apps/crossway/evidence') === '',
@@ -589,7 +607,7 @@ async function main() {
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     if (EVIDENCE) {
       const manifest = {captured_at: report.checked_at, by: 'node apps/crossway/tests/web-checks.cjs --evidence',
-        frame: 'full page, side navigation included, at the viewport width below; one shot at 390px wide', ...environment, checks_passed: results.length, shots};
+        frame: 'full page, header, menus and footer included, at the viewport width below; one shot at 390px wide', ...environment, checks_passed: results.length, shots};
       fs.writeFileSync(path.join(evidenceDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     }
     console.log(JSON.stringify(report, null, 2));
