@@ -456,4 +456,33 @@ The same checklist as one command, from `apps/mochadillo` in a fresh clone: `npm
 
 ### 9a. Automated run in a fresh clone
 
-The run of `node scripts/reproduce.cjs --skip-install` on the delivered head, in a fresh `git clone` with nothing copied over, is recorded here by the commit that follows the merge it names.
+`node scripts/reproduce.cjs --skip-install` ran on Node 22.23.5 on a compute node, in a fresh `git clone` of the branch at the merge commit `4186798` (the App package merged with upstream main), with nothing copied over, on 2026-12-03 from 17:36:41 to 17:39:56 UTC. The root `node_modules` was linked from a working tree that has the repository's devDependencies installed, so row 3 (the install and the browser download) was not run.
+
+**Result: 24 rows passed, 0 failed, 1 skipped (row 3).** The SHA-256 snapshot found no difference outside `evidence/connected-trace.json`, `evidence/default-seed-run.json` and `evidence/permissions.json`. Row 22 (the capture) took 105 s, row 24 (the repository's `npm test`) 37 s and row 23 (the shared Web Host suites) 25 s; every other row took 10 s or less. This record is the only change of the commit that follows that merge.
+
+Row by row:
+
+| Row | Observed |
+| --- | --- |
+| 2 | `359d506558028f64f93cf2f4905ceed3538ce8a4` (the proposal unchanged) |
+| 4 | `tests 36, pass 36, fail 0` |
+| 5 | contracts match |
+| 6 | `pending_before 0`, `eg-0003` pending, `sequence_eg 3` |
+| 7 | `PASS minimal fixture: 87044 bytes, 79 records`, files unchanged |
+| 8 | source facts 8, 81, 9, 23, 1 |
+| 9 | 315 entries, 11,999 words, no failed text |
+| 10 | the seed rebuilt byte-identical (1,749,864 bytes as the generator prints it, 2,218 records, pinned 16 checks, 0 failed) |
+| 11 | the four SHA-256 values |
+| 12 | 16 `PASS` and 16 checks, 0 failed |
+| 13 | 9 `PASS` (8 checks and the summary), 0 `FAIL` |
+| 14 | the coverage lines present, the report unchanged |
+| 15 | `dataset.json` 25,119 bytes, unchanged |
+| 16 | 30,972 bytes, 30 orders, 13 saved orders, unchanged |
+| 17 | `PASS: 49 ...` |
+| 18 | `PASS: default seed ... 11/11 checks` |
+| 19 | `PASSED: 10/10 permission checks` |
+| 20 and 21 | exit 0, 65 checks, 0 not passed |
+| 22 | `PASS: 81 screenshots, 247 checks, 0 failed, 0 page errors -> .artifacts/capture/screens` |
+| 23 | `tests 5, pass 5, fail 0` and seven GUI lines |
+| 24 | `22/22 stages passed` |
+| 25 | `draw-pictures --check: OK, 145 pictures and manifest.json (items 65, categories 12, card designs 6, rewards 5, sizes 4, offer kinds 30, icons 22, map 1)` |
