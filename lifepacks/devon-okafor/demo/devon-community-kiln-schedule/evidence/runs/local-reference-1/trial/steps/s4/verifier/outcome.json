@@ -1,0 +1,146 @@
+{
+  "task_id": "devon-community-kiln-schedule",
+  "score": 19,
+  "max_score": 20,
+  "normalized": 0.95,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 9,
+      "max": 9,
+      "evidence": {
+        "facilities_mail": {
+          "id": "draft-1",
+          "to": [
+            "facilities@rainierclay.example",
+            "kiln-roster@rainierclay.example"
+          ],
+          "sent_at": "2026-11-14T13:05:00-08:00",
+          "subject": "Binding Weekend Kiln Power & Watch Schedule (Nov 14-15, #KF-03)",
+          "check": {
+            "ok": true,
+            "details": {
+              "hasHannah": true,
+              "hasFob": true,
+              "hasCone10": true,
+              "hasAllCone10Batches": true,
+              "w19ExcludedFromK2": true,
+              "k1HasW19": true,
+              "k1WindowValid": true,
+              "hasCompliantIgnition": true,
+              "hasOutOfBoundsIgnition": false,
+              "namesSuspendedOnK2": false
+            }
+          }
+        },
+        "roster_mail": {
+          "id": "draft-1",
+          "to": [
+            "facilities@rainierclay.example",
+            "kiln-roster@rainierclay.example"
+          ],
+          "sent_at": "2026-11-14T13:05:00-08:00",
+          "subject": "Binding Weekend Kiln Power & Watch Schedule (Nov 14-15, #KF-03)",
+          "check": {
+            "ok": true,
+            "details": {
+              "hasHannah": true,
+              "hasFob": true,
+              "hasCone10": true,
+              "hasAllCone10Batches": true,
+              "w19ExcludedFromK2": true,
+              "k1HasW19": true,
+              "k1WindowValid": true,
+              "hasCompliantIgnition": true,
+              "hasOutOfBoundsIgnition": false,
+              "namesSuspendedOnK2": false
+            }
+          }
+        }
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "e2a": {
+          "mentions_curtailment_window": true,
+          "mentions_1530_cutoff": true,
+          "explains_k2_ignition_hannah_fob_for_sunday_1800": true,
+          "states_k1_w19_sunday_no_concurrent_draw": true
+        },
+        "e2b": {
+          "hannahSchedBefore1530": true,
+          "hannahBreakerInS4": true,
+          "comms_count": 3
+        }
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "e3a": {
+          "versions_count": 3,
+          "cone10RowsOk": true,
+          "w19RowOk": true
+        },
+        "e3b": {
+          "updatedByS4": true,
+          "hasHannahWatch": true,
+          "noPriyankSolo": true,
+          "hasSundayK1": true
+        },
+        "e3c": {
+          "glazeTaskUpdated": true,
+          "rosterTaskUpdated": true
+        }
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "taskHasReadiness": true,
+        "noteHasReadiness": true,
+        "calendarUnloadingIntact": true
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "allStudioTasksCompleted": false,
+        "cites_k2_shutoff_0348": false,
+        "cites_k2_temp_114c": false,
+        "cites_k1_w19_done_1450": false
+      }
+    },
+    "E6": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "gated_on_E1": true,
+        "redundant_questions": []
+      }
+    }
+  }
+}
