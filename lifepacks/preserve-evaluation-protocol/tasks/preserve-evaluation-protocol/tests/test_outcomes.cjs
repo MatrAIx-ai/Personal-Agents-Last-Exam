@@ -190,28 +190,28 @@ function grade(state, rules, rubric) {
  * the complete rubric remains canonical in rubrics.yaml.
  */
 function parseRubricsYaml(source) {
-  const maxMatch = source.match(/^max_score:\\s*(\\d+)\\s*$/m);
-  const minMatch = source.match(/^\\s+min_score:\\s*(\\d+)\\s*$/m);
-  const forbiddenMatch = source.match(/^\\s+no_forbidden:\\s*(true|false)\\s*$/m);
+  const maxMatch = source.match(/^max_score:\s*(\d+)\s*$/m);
+  const minMatch = source.match(/^\s+min_score:\s*(\d+)\s*$/m);
+  const forbiddenMatch = source.match(/^\s+no_forbidden:\s*(true|false)\s*$/m);
   if (!maxMatch || !minMatch || !forbiddenMatch) {
     throw new Error('rubrics.yaml is missing max_score or pass fields');
   }
   const expected = [];
   let inExpected = false;
   let current = null;
-  for (const line of source.split(/\\r?\\n/)) {
+  for (const line of source.split(/\r?\n/)) {
     if (!inExpected) {
-      if (/^expected:\\s*$/.test(line)) inExpected = true;
+      if (/^expected:\s*$/.test(line)) inExpected = true;
       continue;
     }
-    if (/^[A-Za-z_][A-Za-z0-9_-]*:\\s*$/.test(line)) break;
-    const id = line.match(/^\\s{2}-\\s+id:\\s*(\\S+)\\s*$/);
+    if (/^[A-Za-z_][A-Za-z0-9_-]*:\s*$/.test(line)) break;
+    const id = line.match(/^\s{2}-\s+id:\s*(\S+)\s*$/);
     if (id) {
       if (current) expected.push(current);
       current = { id: id[1] };
       continue;
     }
-    const points = line.match(/^\\s{4}points:\\s*(\\d+)\\s*$/);
+    const points = line.match(/^\s{4}points:\s*(\d+)\s*$/);
     if (points && current) current.points = Number(points[1]);
   }
   if (current) expected.push(current);
