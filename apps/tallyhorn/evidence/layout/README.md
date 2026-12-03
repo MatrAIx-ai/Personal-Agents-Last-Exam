@@ -1,18 +1,14 @@
 # Tallyhorn and ESPN: layout comparison
 
-This folder holds a measurement made with the `gui-layout-compare` skill. The skill's scripts were used unmodified from `skills/env/skills/gui-layout-compare/scripts/` on `main` `a53babc`. The measurement compares Tallyhorn's business web page with live ESPN and NBA pages, as the GUI standard asks: `docs/gui-standard.md`, part 3, on `main` `4d815e7`.
+This folder holds a measurement made with the `gui-layout-compare` skill. The skill's scripts were used unmodified from `skills/env/skills/gui-layout-compare/scripts/` on `main` `a53babc`. The measurement compares Tallyhorn's business web page with live ESPN pages, as the GUI standard asks: `docs/gui-standard.md`, part 3, on `main` `4d815e7`.
 - **How it measures:** both sides are opened in a real browser, and the structure the browser laid out is compared: top bar, columns, cards, list rows and picture share.
 - **What it is not:** a score supports the layout review; it is not App acceptance.
 
-**Status: incomplete until watch-blackout is added.**
-- **The page:** watch-blackout is NBA League Pass's public blackout and stream page, `https://www.nba.com/watch/league-pass-stream`.
-- **Why it's missing:** nba.com answers a scripted, signed-out Chrome with "Access Denied", its bot check. Nothing works around it.
-- **How it will be added:** the page will be saved by hand as MHTML, signed out. `capture/measure.py ref … --mhtml DIR` then measures it from `DIR/watch-blackout.mhtml`, in a run that also captures the other reference pages live again.
-- **Until then:** the pair stays in both lists as an expected pair with its failed capture, and the desktop run reads "incomplete".
+**Status: complete.** Every expected pair is scored: 7 at 1360 × 900 and 3 at 390 × 844. NBA League Pass's blackout guide, first planned as an 8th desktop pair, is N/A and is in neither list; the reason is in [Pairs not measured](#pairs-not-measured-na-with-the-reasons). The candidate side was re-checked on the final package; see the evidence index.
 
 ## Result
 
-**Desktop, 1360 × 900: incomplete until watch-blackout is added.** The 7 scored pairs average **0.76** against the pass mark of 0.50. The package pushed before this round (`343d097`), measured against the same references, averages 0.63 over the same 7 pairs.
+**Desktop, 1360 × 900: a pass.** All 7 pairs are scored (`complete: true`), with an average of **0.76** against the pass mark of 0.50. The package pushed before this round (`343d097`), measured against the same references, averages 0.63 over the same 7 pairs.
 
 | Pair | Original page (captured live, signed out, 2026-12-02) | Tallyhorn route and state | Before (`343d097`) | After (`d11000b`) |
 | --- | --- | --- | ---: | ---: |
@@ -23,8 +19,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 | player | `https://www.espn.com/nba/player/_/id/3975/stephen-curry` | `#/player/pl-dario-venn`: season averages and game log | 0.31 | **0.51** |
 | watch | `https://www.espn.com/where-to-watch/leagues/nba/_/dates/20261202`: Wed Dec 2 2026, before tip-off | `#/watch/2026-12-02`: three games before tip-off | 0.75 | **0.75** |
 | injuries | `https://www.espn.com/nba/injuries`: league-wide | `#/injuries` at 2026-11-01 12:00 Pacific: 3 injured players on 3 teams. The before package had no injury page, so its pair is the Dunmore Wrens' team page (`#/club/tm-wrens`) with its Injuries list. | 0.61 | **0.89** |
-| watch-blackout | `https://www.nba.com/watch/league-pass-stream`: League Pass blackout and stream page | `#/game/g-20261202-rsb-pah`: Where to watch with Corvane Pass blacked out in the home market | not measured (bot check) | not measured (bot check) |
-| **Average** | | | **0.63 over 7: incomplete** | **0.76 over 7: incomplete** |
+| **Average** | | | **0.63: pass** | **0.76: pass** |
 
 **Phone, 390 × 844: a pass.** All 3 pairs are scored (`complete: true`), with an average of **0.58**; the pushed package averages 0.52. The proposal promised phone references; these are the capture list's three phone pages.
 
@@ -40,7 +35,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 - **What hiding it would score,** measured at `d11000b` with the rail hidden: scoreboard 0.49, game 0.87, standings 0.59, average 0.65.
 - **Why it stays:** hiding the rail only to raise the score would be tuning to the metric.
 
-**Coverage.** The 11 expected pairs cover 8 distinct original pages and 8 distinct Tallyhorn routes. 10 pairs are scored: 7 desktop pages and routes, plus 3 of them again at 390 × 844. No two pairs share a page within a viewport, so each average counts each page once.
+**Coverage.** The 10 expected pairs cover 7 distinct original pages and 7 distinct Tallyhorn routes, and all 10 are scored: 7 desktop pages and routes, plus 3 of them again at 390 × 844. No two pairs share a page within a viewport, so each average counts each page once.
 
 **The files:**
 
@@ -87,12 +82,11 @@ python3 capture/finish.py .
   - the skill saves them as JPEG at quality 70;
   - `capture/slim.sh` then optimises them losslessly with `jpegtran`;
   - `capture/finish.py` stores each picture once, by pointing each facts file's `shot` at the report's copy (`report/shots/`, `report-phone/shots/`) and removing the capture folders. Only `shot` changes.
-  - watch-blackout's App picture is not kept, because its pair is unscored and the report doesn't show it.
 - **When:**
   - The references were captured on 2026-12-02, the final capture with the blur at 12:46 UTC.
   - Tallyhorn was measured on 2026-12-02 at 14:19 UTC, at `d11000b`, the branch's commit for this measurement.
   - The before package was measured on 2026-12-02. No MHTML was used or kept.
-- **`--json`:** the desktop runs report `complete: false`, with `watch-blackout` unscored (the bot check). The phone runs report `complete: true`.
+- **`--json`:** every run reports `complete: true`.
 
 **Reproducing the result.**
 - **Text files:** running the four `layout_compare.py` commands again on the committed facts files, with `--no-report`, reproduces the four `layout-compare*.txt` files byte for byte. Their text does not depend on the pictures.
@@ -163,11 +157,11 @@ What stays readable:
 
 ## Pairs not measured (N/A), with the reasons
 
-Following the skill and the GUI standard, these are left out of both measurement lists. The reasons go beside the screenshots in the GUI evidence index. watch-blackout is not among them: it is an expected pair waiting for its capture (above).
+Following the skill and the GUI standard, these are left out of both measurement lists. The reasons go beside the screenshots in the GUI evidence index.
 
 | Tallyhorn page | Original page it would pair with | Why N/A |
 | --- | --- | --- |
-| My Team (`#/team`) | ESPN Fantasy team page | Exists only inside an ESPN Fantasy league, and the contributor has none (the user's decision, 2026-12-02) |
+| My Team (`#/team`) | ESPN Fantasy team page | Exists only inside an ESPN Fantasy league; the contributor has none and did not create one for this submission |
 | Matchup (`#/matchup`) | ESPN Fantasy matchup | Same reason |
 | Players (`#/players`) | ESPN Fantasy available players | Same reason |
 | Claims (`#/claims`) | ESPN Fantasy waivers | Same reason |
@@ -176,7 +170,8 @@ Following the skill and the GUI standard, these are left out of both measurement
 | Alerts (`#/alerts`) | ESPN app alert settings | Only in the ESPN mobile app; there is no web page |
 | Notices (`#/notices`) | A list of past ESPN alerts | ESPN sends alerts as push notifications from its app; no ESPN web page lists them |
 | Settings (`#/settings`) | espn.com favourites editor | Needs a signed-in ESPN account; the contributor is not signed in to ESPN |
-| Where to watch on the game page | The NBA app's broadcaster listing | Only in the NBA mobile app. The blackout side of W2 is the `watch-blackout` pair above. |
+| Where to watch on the game page | The NBA app's broadcaster listing | Only in the NBA mobile app |
+| Where to watch on the game page, with a blackout (`#/game/g-20261202-rsb-pah`) | NBA League Pass's blackout guide | NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser). Instead, ESPN's Where to Watch is measured for the channels of a day (`watch`, 0.75); the blackout itself is shown in sequence E2 and covered by business tests T03 and T04. |
 
 No help or support article is used as a pair.
 

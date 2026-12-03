@@ -63,9 +63,9 @@ PAGES = [
     ("player", ESPN + "/nba/player/_/id/3975/stephen-curry", "#/player/pl-dario-venn"),
     ("watch", ESPN + "/where-to-watch/leagues/nba/_/dates/20261202", "#/watch/2026-12-02"),
     ("injuries", ESPN + "/nba/injuries", "#/injuries", "#/club/tm-wrens"),
-    # W2's blackout: NBA League Pass's public blackout and stream page, paired with the game page whose Where to watch
-    # shows Corvane Pass blacked out in the home market (Wednesday's Sawbills at Herons).
-    ("watch-blackout", "https://www.nba.com/watch/league-pass-stream", "#/game/g-20261202-rsb-pah"),
+    # W2's blackout guide is N/A, so it is in neither list: signed out, nba.com/watch/league-pass-stream redirects to the
+    # League Pass purchase page, whose only blackout content is a block about the viewer's own location, and nba.com
+    # refuses a scripted browser. ESPN's Where to Watch (watch) covers the channels of a day (README, N/A pairs).
 ]
 # The phone pairs (390 x 844) the proposal promised: the same pages and states.
 PHONE_PAIRS = ("scoreboard", "game", "standings")

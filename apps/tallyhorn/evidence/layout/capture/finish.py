@@ -7,9 +7,8 @@ copy and removes the capture folders, which would otherwise hold a second copy o
     reference.phone.json, candidate.phone.json  -> report-phone/shots/  (removes shots-ref-phone/, shots-app-phone/)
 
 Only `shot` changes: the measured facts, and so the layout-compare*.txt files, stay as they are. A pair the report
-does not show, because its other side could not be measured (watch-blackout until its page is added), keeps no
-picture: its `shot` is removed. The before files (candidate.before*.json) were measured without pictures and are left
-alone.
+does not show, because its other side could not be measured, keeps no picture: its `shot` is removed. The before
+files (candidate.before*.json) were measured without pictures and are left alone.
 
     python3 finish.py DIR          # after slim.sh and the layout_compare.py commands of ../README.md
 
