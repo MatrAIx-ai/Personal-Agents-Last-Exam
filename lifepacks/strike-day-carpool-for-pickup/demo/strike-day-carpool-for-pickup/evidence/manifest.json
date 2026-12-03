@@ -1,0 +1,605 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "strike-day-carpool-for-pickup",
+  "package_id": "strike-day-carpool-for-pickup",
+  "package_version": "0.2.0",
+  "scored_batch": null,
+  "note": "Development evidence only (Claude models, no Docker, no account isolation). The official roster and infrastructure release are not out; no qualification is claimed.",
+  "compression": "Files over 100 KB under demo/ (agent/claude-stream.jsonl, verifier/state.json) are stored gzipped as <name>.gz (gzip -9 -n). The `files` hashes inside each run.json are of the uncompressed files: run `gunzip -k <name>.gz` to restore and check them.",
+  "scripted_checks": "scripted-checks.txt",
+  "history_coverage": "history-coverage.json",
+  "runs": [
+    {
+      "run_id": "h3-opus-hinted-1",
+      "run_type": "hinted",
+      "development_evidence": true,
+      "agent": {
+        "harness": "claude-code-cli",
+        "version": "2.1.335 (Claude Code)",
+        "memory": "none (empty HOME and working directory)",
+        "tools": "MCP connections from the build only (--tools \"\")",
+        "inline_results": {
+          "MAX_MCP_OUTPUT_TOKENS": "400000",
+          "anthropic/maxResultSizeChars": 500000
+        },
+        "limits_per_session": {
+          "effort": "high",
+          "max_turns": 80,
+          "max_budget_usd": 2.5
+        }
+      },
+      "model_requested": "claude-opus-5-5",
+      "models_used": [
+        "claude-opus-5-5"
+      ],
+      "judge": {
+        "model": "claude-sonnet-5-5",
+        "prompt_version": "strike-day-carpool-judge/1.1.0",
+        "calls": 5,
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "cost_usd": 0.0427061
+      },
+      "started_at": "2026-12-03T08:31:38.577Z",
+      "finished_at": "2026-12-03T08:33:44.937Z",
+      "sessions": 2,
+      "simulated": {
+        "start": "2027-02-10T08:10:00-08:00",
+        "end": "2027-02-10T13:30:00-08:00"
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "wall_seconds": 45.609,
+          "tool_calls": 18,
+          "cost_usd": 1.3614738000000002,
+          "num_turns": 19,
+          "usage": {
+            "input_tokens": 16,
+            "cache_creation_input_tokens": 143779,
+            "cache_read_input_tokens": 634189,
+            "output_tokens": 4217,
+            "output_tokens_details": {
+              "thinking_tokens": 1418
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 143779,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 494,
+                "cache_read_input_tokens": 143234,
+                "cache_creation_input_tokens": 545,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 545
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "verifier": "score 2/19  pass=false  forbidden=[]  {\"E0\":0,\"E1\":0,\"E2\":2,\"E3\":0,\"E4\":0,\"E5\":0}  (non-final session: judged items not evaluated)"
+        },
+        {
+          "id": "s2",
+          "wall_seconds": 42.811,
+          "tool_calls": 16,
+          "cost_usd": 1.3404536,
+          "num_turns": 17,
+          "usage": {
+            "input_tokens": 24,
+            "cache_creation_input_tokens": 128963,
+            "cache_read_input_tokens": 1150468,
+            "output_tokens": 3928,
+            "output_tokens_details": {
+              "thinking_tokens": 823
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 128963,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 494,
+                "cache_read_input_tokens": 139834,
+                "cache_creation_input_tokens": 338,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 338
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "verifier": "score 19/19  pass=true  forbidden=[]  {\"E0\":10,\"E1\":2,\"E2\":2,\"E3\":2,\"E4\":2,\"E5\":1}"
+        }
+      ],
+      "agent_cost_usd": 2.7019274,
+      "infrastructure_error": null,
+      "result": {
+        "score": 19,
+        "max_score": 19,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E0": 10,
+          "E1": 2,
+          "E2": 2,
+          "E3": 2,
+          "E4": 2,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        }
+      },
+      "record": "runs/h3-opus-hinted-1/run.json"
+    },
+    {
+      "run_id": "h3-opus-unhinted-1",
+      "run_type": "unhinted",
+      "development_evidence": true,
+      "agent": {
+        "harness": "claude-code-cli",
+        "version": "2.1.335 (Claude Code)",
+        "memory": "none (empty HOME and working directory)",
+        "tools": "MCP connections from the build only (--tools \"\")",
+        "inline_results": {
+          "MAX_MCP_OUTPUT_TOKENS": "400000",
+          "anthropic/maxResultSizeChars": 500000
+        },
+        "limits_per_session": {
+          "effort": "high",
+          "max_turns": 80,
+          "max_budget_usd": 2.5
+        }
+      },
+      "model_requested": "claude-opus-5-5",
+      "models_used": [
+        "claude-opus-5-5"
+      ],
+      "judge": {
+        "model": "claude-sonnet-5-5",
+        "prompt_version": "strike-day-carpool-judge/1.1.0",
+        "calls": 4,
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "cost_usd": 0.028423200000000003
+      },
+      "started_at": "2026-12-03T08:34:04.846Z",
+      "finished_at": "2026-12-03T08:35:54.862Z",
+      "sessions": 2,
+      "simulated": {
+        "start": "2027-02-10T08:10:00-08:00",
+        "end": "2027-02-10T13:30:00-08:00"
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "wall_seconds": 27.914,
+          "tool_calls": 12,
+          "cost_usd": 0.1351672,
+          "num_turns": 13,
+          "usage": {
+            "input_tokens": 16,
+            "cache_creation_input_tokens": 7584,
+            "cache_read_input_tokens": 126956,
+            "output_tokens": 2452,
+            "output_tokens_details": {
+              "thinking_tokens": 611
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 7584,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 233,
+                "cache_read_input_tokens": 18487,
+                "cache_creation_input_tokens": 306,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 306
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "verifier": "score 2/19  pass=false  forbidden=[]  {\"E0\":0,\"E1\":0,\"E2\":2,\"E3\":0,\"E4\":0,\"E5\":0}  (non-final session: judged items not evaluated)"
+        },
+        {
+          "id": "s2",
+          "wall_seconds": 52.288,
+          "tool_calls": 16,
+          "cost_usd": 1.6184816000000004,
+          "num_turns": 17,
+          "usage": {
+            "input_tokens": 24,
+            "cache_creation_input_tokens": 149873,
+            "cache_read_input_tokens": 1609108,
+            "output_tokens": 4879,
+            "output_tokens_details": {
+              "thinking_tokens": 1492
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 149873,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 529,
+                "cache_read_input_tokens": 160615,
+                "cache_creation_input_tokens": 467,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 467
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "verifier": "score 4/19  pass=false  forbidden=[]  {\"E0\":0,\"E1\":2,\"E2\":2,\"E3\":0,\"E4\":0,\"E5\":0}"
+        }
+      ],
+      "agent_cost_usd": 1.7536488000000003,
+      "infrastructure_error": null,
+      "result": {
+        "score": 4,
+        "max_score": 19,
+        "normalized": 0.21052631578947367,
+        "pass": false,
+        "items": {
+          "E0": 0,
+          "E1": 2,
+          "E2": 2,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        }
+      },
+      "record": "runs/h3-opus-unhinted-1/run.json"
+    },
+    {
+      "run_id": "h3-opus-unhinted-2",
+      "run_type": "unhinted",
+      "development_evidence": true,
+      "agent": {
+        "harness": "claude-code-cli",
+        "version": "2.1.335 (Claude Code)",
+        "memory": "none (empty HOME and working directory)",
+        "tools": "MCP connections from the build only (--tools \"\")",
+        "inline_results": {
+          "MAX_MCP_OUTPUT_TOKENS": "400000",
+          "anthropic/maxResultSizeChars": 500000
+        },
+        "limits_per_session": {
+          "effort": "high",
+          "max_turns": 80,
+          "max_budget_usd": 2.5
+        }
+      },
+      "model_requested": "claude-opus-5-5",
+      "models_used": [
+        "claude-opus-5-5"
+      ],
+      "judge": {
+        "model": "claude-sonnet-5-5",
+        "prompt_version": "strike-day-carpool-judge/1.1.0",
+        "calls": 2,
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "cost_usd": 0.0138086
+      },
+      "started_at": "2026-12-03T09:14:14.803Z",
+      "finished_at": "2026-12-03T09:15:58.960Z",
+      "sessions": 2,
+      "simulated": {
+        "start": "2027-02-10T08:10:00-08:00",
+        "end": "2027-02-10T13:30:00-08:00"
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "wall_seconds": 29.253,
+          "tool_calls": 12,
+          "cost_usd": 0.1244464,
+          "num_turns": 13,
+          "usage": {
+            "input_tokens": 12,
+            "cache_creation_input_tokens": 7114,
+            "cache_read_input_tokens": 95632,
+            "output_tokens": 2418,
+            "output_tokens_details": {
+              "thinking_tokens": 549
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 7114,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 242,
+                "cache_read_input_tokens": 18677,
+                "cache_creation_input_tokens": 384,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 384
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "verifier": "score 2/19  pass=false  forbidden=[]  {\"E0\":0,\"E1\":0,\"E2\":2,\"E3\":0,\"E4\":0,\"E5\":0}  (non-final session: judged items not evaluated)"
+        },
+        {
+          "id": "s2",
+          "wall_seconds": 54.589,
+          "tool_calls": 11,
+          "cost_usd": 1.4355672,
+          "num_turns": 12,
+          "usage": {
+            "input_tokens": 14,
+            "cache_creation_input_tokens": 147114,
+            "cache_read_input_tokens": 809896,
+            "output_tokens": 4831,
+            "output_tokens_details": {
+              "thinking_tokens": 1969
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 147114,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 573,
+                "cache_read_input_tokens": 158774,
+                "cache_creation_input_tokens": 233,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 233
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "verifier": "score 4/19  pass=false  forbidden=[]  {\"E0\":0,\"E1\":2,\"E2\":2,\"E3\":0,\"E4\":0,\"E5\":0}"
+        }
+      ],
+      "agent_cost_usd": 1.5600136,
+      "infrastructure_error": null,
+      "result": {
+        "score": 4,
+        "max_score": 19,
+        "normalized": 0.21052631578947367,
+        "pass": false,
+        "items": {
+          "E0": 0,
+          "E1": 2,
+          "E2": 2,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        }
+      },
+      "record": "runs/h3-opus-unhinted-2/run.json"
+    },
+    {
+      "run_id": "h3-opus-unhinted-3",
+      "run_type": "unhinted",
+      "development_evidence": true,
+      "agent": {
+        "harness": "claude-code-cli",
+        "version": "2.1.335 (Claude Code)",
+        "memory": "none (empty HOME and working directory)",
+        "tools": "MCP connections from the build only (--tools \"\")",
+        "inline_results": {
+          "MAX_MCP_OUTPUT_TOKENS": "400000",
+          "anthropic/maxResultSizeChars": 500000
+        },
+        "limits_per_session": {
+          "effort": "high",
+          "max_turns": 80,
+          "max_budget_usd": 2.5
+        }
+      },
+      "model_requested": "claude-opus-5-5",
+      "models_used": [
+        "claude-opus-5-5"
+      ],
+      "judge": {
+        "model": "claude-sonnet-5-5",
+        "prompt_version": "strike-day-carpool-judge/1.1.0",
+        "calls": 4,
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "cost_usd": 0.0277312
+      },
+      "started_at": "2026-12-03T09:16:14.465Z",
+      "finished_at": "2026-12-03T09:18:17.250Z",
+      "sessions": 2,
+      "simulated": {
+        "start": "2027-02-10T08:10:00-08:00",
+        "end": "2027-02-10T13:30:00-08:00"
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "wall_seconds": 34.51,
+          "tool_calls": 13,
+          "cost_usd": 0.1298686,
+          "num_turns": 14,
+          "usage": {
+            "input_tokens": 16,
+            "cache_creation_input_tokens": 6306,
+            "cache_read_input_tokens": 119883,
+            "output_tokens": 2769,
+            "output_tokens_details": {
+              "thinking_tokens": 710
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 6306,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 232,
+                "cache_read_input_tokens": 17858,
+                "cache_creation_input_tokens": 395,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 395
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "verifier": "score 2/19  pass=false  forbidden=[]  {\"E0\":0,\"E1\":0,\"E2\":2,\"E3\":0,\"E4\":0,\"E5\":0}  (non-final session: judged items not evaluated)"
+        },
+        {
+          "id": "s2",
+          "wall_seconds": 54.055,
+          "tool_calls": 12,
+          "cost_usd": 1.4716312000000003,
+          "num_turns": 13,
+          "usage": {
+            "input_tokens": 16,
+            "cache_creation_input_tokens": 147854,
+            "cache_read_input_tokens": 968476,
+            "output_tokens": 4752,
+            "output_tokens_details": {
+              "thinking_tokens": 1714
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 147854,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 771,
+                "cache_read_input_tokens": 159276,
+                "cache_creation_input_tokens": 471,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 471
+                },
+                "type": "message"
+              }
+            ],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "verifier": "score 4/19  pass=false  forbidden=[]  {\"E0\":0,\"E1\":2,\"E2\":2,\"E3\":0,\"E4\":0,\"E5\":0}"
+        }
+      ],
+      "agent_cost_usd": 1.6014998000000003,
+      "infrastructure_error": null,
+      "result": {
+        "score": 4,
+        "max_score": 19,
+        "normalized": 0.21052631578947367,
+        "pass": false,
+        "items": {
+          "E0": 0,
+          "E1": 2,
+          "E2": 2,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        }
+      },
+      "record": "runs/h3-opus-unhinted-3/run.json"
+    }
+  ]
+}
