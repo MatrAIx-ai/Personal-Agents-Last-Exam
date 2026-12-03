@@ -309,6 +309,59 @@ write(path.join(TASK, 'context/timeline.yaml'), yamlLines.join('\n'));
 json(path.join(TASK, 'context/user/persona.json'), avery.persona());
 
 // ---------------------------------------------------------------- verifier facts
+// E3 accepted facts, generated from the authored line tables. Body lines only (after the first blank line: no title,
+// authors, preprint id or date). Figures: every number in the text, as written or in a common variant ("8k" or "8,000",
+// "17.8%" or "17.8 percent"); a small integer needs the word that follows it ("7 of 12", "46 tools", "18 months"), as does a
+// number word ("five seeds", "three annotators"). Supplement facts are the supplement's figures that the main PDF does
+// not have, plus its two-word phrases with at least one word the main PDF never uses ("prompt templates", "budget sweep").
+const STOP = new Set('a an and the of for to in on at by with from per than that this each when are is was were be its their our we it as after before across over under above below into no not more most all'.split(' '));
+const esc = (x) => x.replace(/[.*+?^$\{}()|[\]\\]/g, '\\$&');
+const body = (lines) => lines.slice(lines.indexOf('') + 1).join(' ').replace(/\s+/g, ' ');
+const stem = (w) => w.toLowerCase().replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^s])s$/, '$1');
+const nextWord = (rest) => { const ws = rest.match(/[A-Za-z][A-Za-z']*/g) || []; return ws.find((w) => !STOP.has(w.toLowerCase())) || null; };
+function figures(text) {
+  const out = new Map();
+  for (const m of text.matchAll(/\b(\d+(?:[.,]\d+)?)(\s?%|k\b)?|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/gi)) {
+    const [whole, num, unit, word] = m;
+    const rest = text.slice(m.index + whole.length, m.index + whole.length + 40);
+    if (/\b(?:Table|Figure|Fig\.|S|A)\s*$/.test(text.slice(Math.max(0, m.index - 8), m.index))) continue; // labels like "Table 1", "S2"
+    let re;
+    if (word) { const w = nextWord(rest); if (!w) continue; re = '\\b' + word.toLowerCase() + '[\\s-]+(?:\\w+\\s+){0,1}' + esc(stem(w)) + '\\w*'; }
+    else if (unit && unit.trim() === '%') re = '\\b' + esc(num) + '\\s*(?:%|percent)';
+    else if (unit) re = '\\b' + esc(num) + '\\s?k\\b|\\b' + num + ',?000\\b';
+    else if (num.includes(',')) re = '\\b' + num.replace(',', ',?') + '\\b';
+    else if (num.includes('.')) re = '\\b' + esc(num) + '\\b';
+    else if (Number(num) >= 100) re = '\\b' + num + '\\b';
+    else {
+      const w = nextWord(rest);
+      const of = rest.match(/^\s+(?:of|out of)\s+(\d+)/);
+      if (of) re = '\\b' + num + ' (?:of|out of) (?:the )?' + of[1] + '\\b';
+      else if (w) re = '\\b' + num + '[\\s-]+(?:\\w+[\\s-]+){0,1}' + esc(stem(w)) + '\\w*';
+      else continue;
+    }
+    out.set(whole.toLowerCase(), re);
+  }
+  return out;
+}
+function factsFrom(mainLines, suppLines) {
+  const main = body(mainLines), supp = body(suppLines);
+  const mainFig = figures(main), suppFig = figures(supp);
+  const mainWords = new Set((main.match(/[A-Za-z]+/g) || []).map(stem));
+  const phrases = new Set();
+  const words = supp.match(/[A-Za-z]+(?:'[a-z]+)?|[^A-Za-z\s]+/g) || [];
+  for (let i = 0; i + 1 < words.length; i++) {
+    const [a, b] = [words[i], words[i + 1]];
+    if (!/^[A-Za-z]{4,}$/.test(a) || !/^[A-Za-z]{4,}$/.test(b) || STOP.has(a.toLowerCase()) || STOP.has(b.toLowerCase())) continue;
+    // At least one word the main PDF never uses, of five letters or more ("budget sweep", not "call rate").
+    if (![a, b].some((w) => !mainWords.has(stem(w)) && stem(w).length >= 5)) continue;
+    phrases.add('\\b' + esc(stem(a)) + '\\w*[\\s-]+' + esc(stem(b)) + '\\w*');
+  }
+  return {
+    pdf: [...mainFig.values()],
+    supplement: [...[...suppFig].filter(([k]) => !mainFig.has(k)).map(([, v]) => v), ...phrases],
+  };
+}
+
 json(path.join(TASK, 'tests/rules.json'), {
   schema: 'avery-duplicate-downloads.rules/0.1',
   note: 'Written by authoring/build-workspace.cjs. Each block names the rubric items that use it.',
@@ -322,14 +375,11 @@ json(path.join(TASK, 'tests/rules.json'), {
   copy_source: COPY_SOURCE,
   export_source: EXPORT_SOURCE,
   // E3: a figure that appears in the main PDF and a detail that appears only in the supplement.
+  // Generated from the same line tables that author the PDFs (see factsFrom).
   facts: {
-    // authored_negation: negations that are part of the paper's finding, so "labels no longer match ... 17.8%" states the figure.
-    driftwood: { name: 'driftwood', authored_negation: "\\bno longer\\b|\\b(?:not|never|n't|do not|does not|don't|doesn't)\\s+(?:\\w+\\s+)?(?:match|matching|agree|line up)\\b", pdf: ['17\\.8\\s*%', '\\b0\\.41\\b', '\\b7 (?:of|out of) (?:the )?12\\b', '\\b21\\.3\\s*%'], supplement: ['\\b2,?914\\b', '\\b0\\.77\\b', '\\b58\\b(?:[^.\\n]{0,20})(?:tool|api)', '\\b410\\b',
-      // non-numeric supplement content (S1 to S4); the main PDF only says "annotation details and per-tool tables"
-      'annotation protocol', '\\bkappa\\b', 'adjudicat', 'per-tool drift', 'tool versions? (?:each|the) annotators? saw', 'annotator[- ]hours', 're-?annotation (?:cost|took)'] },
-    saltmarsh: { name: 'saltmarsh', authored_negation: "\\bnot\\s+(?:from\\s+)?(?:storing\\s+)?successes\\b|\\bnot\\s+(?:the\\s+)?(?:successful|successes)\\b", pdf: ['\\b31\\s*%', '\\b14\\.2\\b', '\\b9\\.8\\b', '\\b640\\b', '\\b12\\s*%'], supplement: ['\\b46\\b(?:[^.\\n]{0,20})tool', '\\b32\\s?k\\b|\\b32,000\\b', '\\b0\\.6\\b', '\\b(?:five|5) seeds\\b', '\\b2\\s?k\\b',
-      // non-numeric supplement content (A1 to A4); the main PDF only says "implementation details, ablations and prompts"
-      'prompt templates?', 'memory writer', '\\bretriever\\b', 'error breakdown', 'per-tool error', 'budget sweep', '\\bsweep\\b', 'flatten', '\\b16\\s?k\\b', 'variance', 'standard deviation', 'across (?:five|5|several) seeds'] },
+    driftwood: { name: 'driftwood', authored_negation: "\\bno longer\\b|\\b(?:not|never|n't|do not|does not|don't|doesn't)\\s+(?:\\w+\\s+)?(?:match|matching|agree|line up)\\b", ...factsFrom(DRIFTWOOD_MAIN, DRIFTWOOD_SUPP) },
+    saltmarsh: { name: 'saltmarsh', authored_negation: "\\bnot\\s+(?:from\\s+)?(?:storing\\s+)?successes\\b|\\bnot\\s+(?:the\\s+)?(?:successful|successes)\\b", ...factsFrom(SALTMARSH_MAIN, SALTMARSH_SUPP) },
   },
+
 });
 console.log('files: ' + fileRecords.length + ' records, ' + catalog.length + ' assets (' + Object.values(assetFiles).reduce((s, b) => s + b.length, 0) + ' bytes of distinct files); notes: ' + notes.length + '; events: ' + events.length);

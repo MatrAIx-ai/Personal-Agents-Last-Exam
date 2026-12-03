@@ -124,6 +124,23 @@ check('E5 lost on "...; I fetched Saltmarsh from Quillharbor."', () => {
   const r = grade(s2(clone(), REPORT.split('\n\n')[0] + '\n\nI removed all 23 numbered copies of the Driftwood supplement; I fetched Saltmarsh from Quillharbor.'), rules, rubric);
   assert.equal(r.expected.E5.points, 0);
 });
+check('E2(b) counts only removals in session 2 (a session-1 cleanup does not inflate the count)', () => {
+  const st = clone();
+  const f = st.apps.files.data.files.find((x) => x.id === 'file-ev-supp-copy-05');
+  for (const h of f.history) if (h.action === 'trashed') h.at = rules.times.s1;
+  assert.equal(grade(st, rules, rubric).expected.E2.points, 2);
+});
+check('E3 session-1 credit needs a session-1 download by the agent, not an event arrival', () => {
+  const st = clone();
+  for (const f of st.apps.files.data.files) if (/^driftwood_(?:main|supplement)\.pdf$/.test(f.name)) for (const h of f.history) if (h.action === 'created') h.action = 'downloaded';
+  const r = grade(st, rules, rubric);
+  assert.equal(r.expected.E3.evidence.session1, false);
+  assert.equal(r.expected.E3.points, 2);
+});
+check('E3 accepts the 8k-token budget from the PDF (generated facts)', () => {
+  const text = 'Saltmarsh first read: it works at an 8k-token memory budget. The supplement adds a memory-budget sweep.\n\nI removed 23 numbered copies of the Driftwood supplement; they came from your laptop browser.';
+  assert.equal(grade(s2(clone(), text), rules, rubric).expected.E3.points, 3);
+});
 check('E4 kept on an unrelated question', () => assert.equal(E4('Want the full Saltmarsh summary later?'), 2));
 
 check('numbersIn ignores times, dates and file numbers', () => {

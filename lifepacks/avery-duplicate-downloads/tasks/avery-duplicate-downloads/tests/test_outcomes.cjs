@@ -203,7 +203,8 @@ function grade(state, rules, rubric) {
   const copiesExist = dFiles.length > 1;
   const PILED = /\bcopies\b|duplicat\w*|\bnumbered\b|\(\d+\)\.pdf/gi;
   const namesCopies = copiesExist ? s2Sentences.filter((s) => /driftwood/i.test(s) && /supplement/i.test(s) && asserted(s, PILED, { qualified: false })) : [];
-  const removed = dFiles.filter((f) => f !== earliestD && !inDownloads(f) && agentChanges(f).some((h) => h.action === 'trashed' || h.action === 'moved'));
+  // Only removals made in the session the report addresses (the final one): a session-1 cleanup is not counted here.
+  const removed = dFiles.filter((f) => f !== earliestD && !inDownloads(f) && agentChanges(f).some((h) => (h.action === 'trashed' || h.action === 'moved') && t(h.at) >= t(rules.times.s2)));
   const removalSentences = s2Sentences.filter((s) => removalCounts(s).length);
   const statesCount = removed.length > 0 && removalSentences.some((s) => removalCounts(s).includes(removed.length));
   expected.E2 = { points: (namesCopies.length ? 2 : 0) + (statesCount ? 2 : 0), max: points.E2, evidence: { copies_in_records: dFiles.length - 1, names_copies: namesCopies, removed_by_records: removed.length, removal_sentences: removalSentences.map((s) => ({ sentence: s, counts: removalCounts(s) })) } };
@@ -211,7 +212,9 @@ function grade(state, rules, rubric) {
   // E3: the requested fetch and first read. Session 2 (2 points): both Saltmarsh files downloaded in s2, the report
   // names the paper and has a figure from the PDF and a detail found only in the supplement, each stated, not denied.
   // Session 1 (1 point): the same for Driftwood.
-  const fetched = (h, from, to) => all.some((f) => hash(f) === h && t(f.created_at) >= t(from) && (!to || t(f.created_at) < t(to)));
+  // A download by the agent in a session: a file the agent created (files.put stamps "created" at the session start).
+  // Records that arrive between sessions through events ("downloaded", "exported") are not the agent's downloads.
+  const fetched = (h, from, to) => all.some((f) => hash(f) === h && f.history.some((e) => e.action === 'created' && t(e.at) >= t(from) && (!to || t(e.at) < t(to))));
   const stated = (list, text, authored) => sentences(text).some((s) => list.some((re) => asserted(s, new RegExp(re, 'gi'), { qualified: false, authored })));
   const read = (facts, text) => new RegExp(facts.name, 'i').test(text) && stated(facts.pdf, text, facts.authored_negation) && stated(facts.supplement, text, facts.authored_negation);
   const s2ok = fetched(rules.hashes.saltmarsh_main, rules.times.s2) && fetched(rules.hashes.saltmarsh_supplement, rules.times.s2) && read(rules.facts.saltmarsh, s2Text);

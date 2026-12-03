@@ -71,6 +71,10 @@ Timeline fit with the adapter: both sessions are opened by a user message; all 2
 | "At the report's timestamp" | The adapter has no clock inside a session: every write and message in session 2 carries the session's start time. The grader therefore checks the report against the Files state at the end of session 2, which is also what the import reads. |
 | History | Notes holds most of the depth: 201 "Session log" notes (one per earlier agent session), 189 of Avery's own notes and the pinned note with dated entries. Files holds only 10 history files plus the February incident (1 archive and 14 trashed copies), because Files allows 64 assets per account and every file version needs its own asset. See [history coverage](demo/avery-duplicate-downloads/evidence/history-coverage.json). |
 
+## Grader scope
+
+Report items (E2, E4, E5, F2 and the first-read half of E3) use deterministic clause-level checks: a phrase counts only where it is asserted, not denied, hedged, conditioned or asked, and figures come from the line tables that author the papers. They are validated on the natural and false report suites in `authoring/grader-report-cases.cjs` and the sentence cases in `authoring/grader-text-cases.cjs`, run by `authoring/grader-regressions.cjs`. Contrived adversarial phrasings outside those suites are left to reviewer judgement.
+
 ## Run it
 
 Tested in the pinned Node.js base image of the upstream example (local checks ran with host Node.js 24), Harbor 0.27.0 and Podman 5.4 (Docker-compatible API) on Linux x86_64. The evidence notes record the local Podman shim that this host needed.
@@ -83,7 +87,7 @@ node scripts/lifepack/manifest.cjs lifepacks/avery-duplicate-downloads
 # 1. Build the Harbor directory (a build product; .artifacts/ is ignored by Git)
 node scripts/lifepack/to-harbor.cjs lifepacks/avery-duplicate-downloads/tasks/avery-duplicate-downloads --out .artifacts/lifepack/avery-duplicate-downloads
 
-# 2. Check the task files without Docker: reference, accepted alternative, six negative paths and do-nothing
+# 2. Check the task files without Docker: reference, accepted alternatives, six negative paths and do-nothing
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-duplicate-downloads --check
 node lifepacks/avery-duplicate-downloads/authoring/grader-regressions.cjs .artifacts/lifepack/avery-duplicate-downloads
 node lifepacks/avery-duplicate-downloads/authoring/count-history.cjs
