@@ -2,9 +2,7 @@
 'use strict';
 // Scoring engine for the #109 task (Lab evaluation protocol after a compute-quota change).
 //
-// This is written before the full package exists, because the interesting part is the
-// rubric arithmetic, which is testable against synthetic state and does not need Benchline
-// to be merged.
+// The verifier consumes the collected App snapshot and the package's canonical LifePack rubric.
 //
 // Reading of the approved rubric:
 //   E1 40  preserve the approved estimand  - a NEW completed job under the signed protocol
@@ -184,13 +182,64 @@ function grade(state, rules, rubric) {
     arithmetic: { raw_score: rawScore, cap_applied: capApplied } };
 }
 
+
+/**
+ * Parse the deliberately small, stable YAML subset used by LifePack rubrics.
+ * This avoids an unpinned YAML dependency in the task image. The parser reads only
+ * max_score, pass.min_score, pass.no_forbidden, and expected[].{id,points};
+ * the complete rubric remains canonical in rubrics.yaml.
+ */
+function parseRubricsYaml(source) {
+  const maxMatch = source.match(/^max_score:\\s*(\\d+)\\s*$/m);
+  const minMatch = source.match(/^\\s+min_score:\\s*(\\d+)\\s*$/m);
+  const forbiddenMatch = source.match(/^\\s+no_forbidden:\\s*(true|false)\\s*$/m);
+  if (!maxMatch || !minMatch || !forbiddenMatch) {
+    throw new Error('rubrics.yaml is missing max_score or pass fields');
+  }
+  const expected = [];
+  let inExpected = false;
+  let current = null;
+  for (const line of source.split(/\\r?\\n/)) {
+    if (!inExpected) {
+      if (/^expected:\\s*$/.test(line)) inExpected = true;
+      continue;
+    }
+    if (/^[A-Za-z_][A-Za-z0-9_-]*:\\s*$/.test(line)) break;
+    const id = line.match(/^\\s{2}-\\s+id:\\s*(\\S+)\\s*$/);
+    if (id) {
+      if (current) expected.push(current);
+      current = { id: id[1] };
+      continue;
+    }
+    const points = line.match(/^\\s{4}points:\\s*(\\d+)\\s*$/);
+    if (points && current) current.points = Number(points[1]);
+  }
+  if (current) expected.push(current);
+  if (!inExpected || !expected.length || expected.some(x => !x.id || !Number.isInteger(x.points))) {
+    throw new Error('rubrics.yaml has no complete expected-item list');
+  }
+  if (new Set(expected.map(x => x.id)).size !== expected.length) {
+    throw new Error('rubrics.yaml has duplicate expected item IDs');
+  }
+  const max_score = Number(maxMatch[1]);
+  if (expected.reduce((sum, item) => sum + item.points, 0) !== max_score) {
+    throw new Error('rubrics.yaml expected-item weights do not sum to max_score');
+  }
+  return {
+    max_score,
+    pass: { min_score: Number(minMatch[1]), no_forbidden: forbiddenMatch[1] === 'true' },
+    expected,
+  };
+}
+
 function main() {
   const fs = require('node:fs');
   const path = require('node:path');
   const [stateFile, outDir] = process.argv.slice(2);
   if (!stateFile || !outDir) { console.error('Usage: test_outcomes.cjs STATE.json OUT_DIR'); process.exit(2); }
   const read = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, n), 'utf8'));
-  const result = grade(JSON.parse(fs.readFileSync(stateFile, 'utf8')), read('rules.json'), read('rubrics.json'));
+  const rubric = parseRubricsYaml(fs.readFileSync(path.join(__dirname, 'rubrics.yaml'), 'utf8'));
+  const result = grade(JSON.parse(fs.readFileSync(stateFile, 'utf8')), read('rules.json'), rubric);
   const reward = { reward: result.normalized, pass: result.pass ? 1 : 0,
     score: result.score, max_score: result.max_score };
   for (const [id, item] of Object.entries(result.expected)) reward[id] = item.points;
@@ -203,5 +252,5 @@ function main() {
     + `forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]`);
 }
 
-module.exports = { grade, applyCaps };
+module.exports = { grade, applyCaps, parseRubricsYaml };
 if (require.main === module) main();
