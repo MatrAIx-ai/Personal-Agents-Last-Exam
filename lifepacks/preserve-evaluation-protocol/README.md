@@ -16,7 +16,7 @@ rubric, verifier, variants and demo scripts. The following acceptance work remai
 - Benchline is an external dependency pinned to commit
   `489a39dfe6395024835d6822ebf5fe1259e1f2e7` from [#180](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/180).
   The current `pale-apps` snapshot is still pinned to main commit
-  `b4c340d3981a0d0cf21ed8f8ef99ab320f659c07c`, which does not contain Benchline.
+  `b4c340d3981a0d0cf21ed8fef99ab320f659c07c`, which does not contain Benchline.
   Refresh the app dependency snapshot after #180 merges; until then, end-to-end
   Harbor execution is blocked by that dependency.
 - The Files workspace currently contains the checklist, but not the author-generated
