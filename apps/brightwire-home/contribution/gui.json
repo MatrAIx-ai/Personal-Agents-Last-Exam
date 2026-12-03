@@ -1,0 +1,355 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "brightwire-home-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "brightwire-home"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "index",
+      "path": "/",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "brightwire-brand",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "home",
+      "path": "/home",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "brightwire-brand",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "rooms",
+      "path": "/rooms",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "brightwire-brand",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "devices",
+      "path": "/devices",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "brightwire-brand",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "device",
+      "path": "/devices/:id",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "brightwire-brand",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "scenes",
+      "path": "/scenes",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "brightwire-brand",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "activity",
+      "path": "/activity",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "brightwire-brand",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "confirmations",
+      "path": "/confirmations",
+      "asset_bindings": [
+        {
+          "slot": "header.logo",
+          "asset_id": "brightwire-brand",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/style.css",
+        "root": "gui",
+        "public": "assets",
+        "spa": true,
+        "routes": [
+          {
+            "path": "/",
+            "asset_bindings": [
+              {
+                "slot": "room.living",
+                "asset_id": "icon-living",
+                "required": false
+              },
+              {
+                "slot": "room.hallway",
+                "asset_id": "icon-hallway",
+                "required": false
+              },
+              {
+                "slot": "room.nursery",
+                "asset_id": "icon-nursery",
+                "required": false
+              },
+              {
+                "slot": "room.kitchen",
+                "asset_id": "icon-kitchen",
+                "required": false
+              },
+              {
+                "slot": "room.primary",
+                "asset_id": "icon-primary",
+                "required": false
+              },
+              {
+                "slot": "room.garage",
+                "asset_id": "icon-garage",
+                "required": false
+              },
+              {
+                "slot": "room.bedroom",
+                "asset_id": "icon-bedroom",
+                "required": false
+              },
+              {
+                "slot": "room.bath",
+                "asset_id": "icon-bath",
+                "required": false
+              },
+              {
+                "slot": "room.entry",
+                "asset_id": "icon-entry",
+                "required": false
+              },
+              {
+                "slot": "floor.all",
+                "asset_id": "plan-all",
+                "required": false
+              }
+            ]
+          },
+          {
+            "path": "/home",
+            "asset_bindings": [
+              {
+                "slot": "room.living",
+                "asset_id": "icon-living",
+                "required": false
+              },
+              {
+                "slot": "room.hallway",
+                "asset_id": "icon-hallway",
+                "required": false
+              },
+              {
+                "slot": "room.nursery",
+                "asset_id": "icon-nursery",
+                "required": false
+              },
+              {
+                "slot": "room.kitchen",
+                "asset_id": "icon-kitchen",
+                "required": false
+              },
+              {
+                "slot": "room.primary",
+                "asset_id": "icon-primary",
+                "required": false
+              },
+              {
+                "slot": "room.garage",
+                "asset_id": "icon-garage",
+                "required": false
+              },
+              {
+                "slot": "room.bedroom",
+                "asset_id": "icon-bedroom",
+                "required": false
+              },
+              {
+                "slot": "room.bath",
+                "asset_id": "icon-bath",
+                "required": false
+              },
+              {
+                "slot": "room.entry",
+                "asset_id": "icon-entry",
+                "required": false
+              },
+              {
+                "slot": "floor.all",
+                "asset_id": "plan-all",
+                "required": false
+              }
+            ]
+          },
+          {
+            "path": "/rooms",
+            "asset_bindings": [
+              {
+                "slot": "room.living",
+                "asset_id": "icon-living",
+                "required": false
+              },
+              {
+                "slot": "room.hallway",
+                "asset_id": "icon-hallway",
+                "required": false
+              },
+              {
+                "slot": "room.nursery",
+                "asset_id": "icon-nursery",
+                "required": false
+              },
+              {
+                "slot": "room.kitchen",
+                "asset_id": "icon-kitchen",
+                "required": false
+              },
+              {
+                "slot": "room.primary",
+                "asset_id": "icon-primary",
+                "required": false
+              },
+              {
+                "slot": "room.garage",
+                "asset_id": "icon-garage",
+                "required": false
+              },
+              {
+                "slot": "room.bedroom",
+                "asset_id": "icon-bedroom",
+                "required": false
+              },
+              {
+                "slot": "room.bath",
+                "asset_id": "icon-bath",
+                "required": false
+              },
+              {
+                "slot": "room.entry",
+                "asset_id": "icon-entry",
+                "required": false
+              },
+              {
+                "slot": "floor.main",
+                "asset_id": "plan-main",
+                "required": false
+              },
+              {
+                "slot": "floor.upper",
+                "asset_id": "plan-upper",
+                "required": false
+              },
+              {
+                "slot": "floor.all",
+                "asset_id": "plan-all",
+                "required": false
+              }
+            ]
+          },
+          {
+            "path": "/devices/:id",
+            "asset_bindings": [
+              {
+                "slot": "camera.nursery",
+                "asset_id": "snap-nursery",
+                "required": false
+              },
+              {
+                "slot": "camera.living",
+                "asset_id": "snap-living",
+                "required": false
+              },
+              {
+                "slot": "camera.hallway",
+                "asset_id": "snap-hallway",
+                "required": false
+              },
+              {
+                "slot": "camera.kitchen",
+                "asset_id": "snap-kitchen",
+                "required": false
+              },
+              {
+                "slot": "camera.garage",
+                "asset_id": "snap-garage",
+                "required": false
+              },
+              {
+                "slot": "camera.entry",
+                "asset_id": "snap-entry",
+                "required": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
