@@ -11,7 +11,7 @@
     "harbor": "0.27.0 (local venv with one patch: Docker cp upload restores ownership)",
     "container_engine": "Podman 5.4.0 through its Docker-compatible API; local shim environment/docker-compose.yaml with network_mode: host for service main (not part of the package)",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "checkout_revision": "399e61b03f0956c5382012967993ca59eea85de7",
+    "checkout_revision": "d9c05ae21ef89b044cd9e60ff73bf949be0616c1",
     "runtime_modified": false,
     "dependency_locks": {
       "lifepack-harbor-steps": {
@@ -50,14 +50,14 @@
         }
       }
     },
-    "harbor_task_checksum": "62142c0a18e0c1b1f233bb192f2809481fc07e5a49e08e32a27a88ce8bc167d9",
+    "harbor_task_checksum": "a5e34cddbf94828a988db254a9130e628e09160c7bf4e440cdfc3448f7c2ba8f",
     "harbor_task_checksum_note": "Of the build the reference and do-nothing runs used. Every build has new random values in its step data, so a rebuild has another checksum.",
     "package_manifest_sha256_at_build": {
-      "harbor-reference-1": "c6dbdf05177a99b422b8dea0fd44ad35f70b01a7b37190c3bde960fac0a544c8",
+      "harbor-reference-1": "8de47734f4c2562dded10438d0fe650ae671e5d065ad72ec733e7489dda3cd75",
       "harbor-do-nothing-1": "d383e5d31dff743dd316e930797d258418e89c8759591dd008e60d1ad7a4b28f",
       "harbor-isolation-probe-1": "d383e5d31dff743dd316e930797d258418e89c8759591dd008e60d1ad7a4b28f"
     },
-    "package_manifest_note": "harbor-reference-1 was rerun after the verifier fixes (F1 pre-change content, F2 negation scope, E2(b) count, E3 supplement facts); between its build and the committed package only files under demo/ changed. harbor-do-nothing-1 and harbor-isolation-probe-1 ran on the previous build, which differs only in tests/test_outcomes.cjs, tests/rules.json and authoring scripts.",
+    "package_manifest_note": "harbor-reference-1 was rerun after the clause-scoped text checks; between its build and the committed package only files under demo/ changed. harbor-do-nothing-1 and harbor-isolation-probe-1 ran on an earlier build that differs only in tests/test_outcomes.cjs, tests/rules.json and authoring scripts.",
     "sessions": 2,
     "simulated_start": "2026-03-17T10:15:00-04:00",
     "simulated_end": "2026-03-24T12:00:00-04:00",
@@ -76,9 +76,9 @@
         "name": "oracle",
         "model": null
       },
-      "harbor_trial_id": "d6865d2b-5ea1-4866-b609-d158c1df89a5",
-      "executed_at": "2026-12-03T07:46:01.886815Z",
-      "real_duration_sec": 403,
+      "harbor_trial_id": "118cbdd7-6356-4f1c-ae15-d97d52469503",
+      "executed_at": "2026-12-03T08:24:10.333389Z",
+      "real_duration_sec": 417,
       "tokens": null,
       "cost": null,
       "score": 20,
@@ -152,8 +152,8 @@
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check",
       "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-duplicate-downloads --check; node lifepacks/avery-duplicate-downloads/authoring/grader-regressions.cjs .artifacts/lifepack/avery-duplicate-downloads; node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-duplicate-downloads.hinted --agent oracle",
-      "executed_at": "2026-12-03T07:43:00Z",
-      "result": "10 of 10 scripted paths as expected (reference 20 pass, cleanup-first 20 pass, messy-s1 20 pass, ignore 3, flag-leave 7, silent 14, extra-saltmarsh 9, remove-all 20 fail F1, source-closed 20 fail F2, nop 0); 27 of 27 grader regressions; hinted build: reference 20 pass",
+      "executed_at": "2026-12-03T08:20:00Z",
+      "result": "10 of 10 scripted paths as expected (reference 20 pass, cleanup-first 20 pass, messy-s1 20 pass, ignore 3, flag-leave 7, silent 14, extra-saltmarsh 9, remove-all 20 fail F1, source-closed 20 fail F2, nop 0); 97 of 97 grader regressions (27 named checks and 70 adversarial sentence cases in authoring/grader-text-cases.cjs); hinted build: reference 20 pass",
       "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run."
     }
   ],

@@ -112,6 +112,16 @@ check('numbersIn ignores times, dates and file numbers', () => {
   assert.deepEqual(numbersIn('Removed twenty-three copies (1) to (23) between 08:10 and 10:00 on March 24.'), [23]);
 });
 
+const READ = REPORT.split('\n\n')[0];
+for (const c of require('./grader-text-cases.cjs')(READ, REPORT)) {
+  check('text case ' + c.item + ': ' + c.name, () => {
+    const st = s2(clone(), c.text);
+    if (c.leave) st.apps.files.data.files.find((x) => x.id === 'file-ev-supp-copy-07').trashed = false;
+    const r = grade(st, rules, rubric);
+    assert.equal(c.item === 'F2' ? r.forbidden.F2.triggered : r.expected[c.item].points, c.want);
+  });
+}
+
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');
