@@ -37,7 +37,7 @@ node apps/forkyard/scripts/serve-demo.cjs --port 8080
 
 The dashboard links to repositories, people and notifications. Open a repository to browse code, edit a file, compare branches, discuss issues and pull requests, or publish a tagged release. The account menu opens the bound profile. Browser writes use the selected run and policy.
 
-Run `npm run test:forkyard:browser` for the click-through checks and desktop and mobile screenshots. See [GUI workflows and evidence](gui/README.md).
+Run `npm run test:forkyard:browser` for the click-through checks and desktop and mobile screenshots. [GUI guide](gui/README.md) · [GUI evidence index](evidence/README.md)
 
 ## Clock and seeds
 
