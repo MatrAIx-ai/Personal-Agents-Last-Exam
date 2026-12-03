@@ -1,0 +1,1 @@
+No more scripts - do it by hand. Every three hours, use up the stamina and merge the cardio gear. Stamina is empty right now, so hold off until it is back. Try a drag first. The flow is: tap the supply crate to get items, then merge; if a bubble pops up, skip it, do not unlock it; coins and energy drinks, just double-tap to collect.
