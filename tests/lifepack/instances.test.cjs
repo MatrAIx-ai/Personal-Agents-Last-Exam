@@ -42,7 +42,7 @@ module.exports = ({ phase, session, apps, delivered }) => {
 module.exports.opens = ({ chat }) => {
   const asked = chat.messages.find((m) => m.role === 'assistant' && /write back (early|late)/.test(m.text));
   if (!asked) return null;
-  return /early/.test(asked.text) ? '2026-11-17T08:00:00-08:00' : '2026-11-18T12:00:00-08:00';
+  return /early/.test(asked.text) ? '2026-11-17T08:00:00-08:00' : { at: '2026-11-18T12:00:00-08:00', opening: 'Sorry, late. You wrote: ' + asked.text };
 };
 `;
 
@@ -179,15 +179,18 @@ test('a world that fails inside a session leaves the agent\'s result intact and 
 });
 
 test('an optional session opens at the time the script gives and takes the events due by then', (t) => {
-  for (const [when, at, first] of [['early', '2026-11-17T08:00:00-08:00', []], ['late', '2026-11-18T12:00:00-08:00', ['elena-2026-11-18']]]) {
+  const fixedText = 'You asked me to write back. What do you need?';
+  for (const [when, at, first, text] of [['early', '2026-11-17T08:00:00-08:00', [], fixedText],
+    ['late', '2026-11-18T12:00:00-08:00', ['elena-2026-11-18'], 'Sorry, late. You wrote: Please write back late.']]) {
     const f = task(t);
     f.ok(f.open('s1'));
     f.say(`Please write back ${when}.`);
     const opened = f.ok(f.open('a1'));
     assert.match(opened.stdout, /^Current time: .*\(America\/Los_Angeles, /);
-    assert.ok(opened.stdout.includes(at) && opened.stdout.includes('Kai Deng writes:\n\nYou asked me to write back.'), opened.stdout);
+    assert.ok(opened.stdout.includes(at) && opened.stdout.endsWith(`Kai Deng writes:\n\n${text}\n`), opened.stdout);
     let c = f.conversation();
     assert.deepEqual([c.session.id, c.session.at], ['a1', at]);
+    assert.equal(c.chat.messages.at(-1).text, text);
     assert.deepEqual(c.delivered.map((d) => d.id), first);
     assert.equal(f.snapshot().apps['mail-dana'].virtual_now, at);
     // Opening it again changes nothing and repeats the notice.
@@ -296,9 +299,11 @@ test('steps and opening times the runner cannot accept are rejected', () => {
   const ask = { session: { id: 'a1' }, previous: input.previous, next: { id: 's2', at: input.session.at }, start: input.start, apps: {}, chat: { messages: [] }, delivered: [] };
   const opens = (value, over = {}) => sessionTime(`module.exports = () => [];\nmodule.exports.opens = () => (${JSON.stringify(value)});`, { ...ask, ...over });
   assert.equal(opens(null), null);
-  assert.equal(opens(at), at);
-  assert.equal(opens(input.start, { previous: null }), input.start);
+  assert.deepEqual(opens(at), { at, opening: null });
+  assert.deepEqual(opens({ at, opening: ' Back. ' }), { at, opening: 'Back.' });
+  assert.deepEqual(opens(input.start, { previous: null }), { at: input.start, opening: null });
+  for (const value of [{ at, opening: '' }, { at, opening: 3 }]) assert.throws(() => opens(value), /opening must be a non-empty text/);
   for (const value of [input.previous.at, input.session.at, '2026-11-20T09:00:00-08:00']) assert.throws(() => opens(value), /is not between the previous session and s2/);
-  for (const value of ['tomorrow', 5, true]) assert.throws(() => opens(value), /null or a time/);
+  for (const value of ['tomorrow', 5, true, {}]) assert.throws(() => opens(value), /null, a time/);
   assert.throws(() => sessionTime('module.exports = () => [];', ask), /has no "opens" function/);
 });

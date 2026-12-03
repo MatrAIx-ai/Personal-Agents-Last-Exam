@@ -84,16 +84,21 @@ function generatedEvents(source, input, apps, instances = null) {
 }
 
 // Asks the script's "opens" function whether an optional session opens, and when. It returns null, or a time after
-// the previous session (or at or after the start) and before the next session with a fixed time.
+// the previous session (or at or after the start) and before the next session with a fixed time, or { at, opening }
+// when the opening message depends on what happened (for example it quotes the reminder that brought the user back).
+// Returns null or { at, opening }, where opening is null when the timeline's own message applies.
 function sessionTime(source, input) {
-  const at = run(source, 'opens', input);
-  if (at === null) return null;
+  const answer = run(source, 'opens', input);
+  if (answer === null) return null;
   const where = `event script: opens for session ${input.session.id}`;
-  if (!isTime(at)) throw new Error(`${where}: must return null or a time with a UTC offset`);
+  const at = isObject(answer) ? answer.at : answer;
+  if (!isTime(at)) throw new Error(`${where}: must return null, a time with a UTC offset, or { at, opening }`);
+  const opening = isObject(answer) && 'opening' in answer ? answer.opening : null;
+  if (opening !== null && (typeof opening !== 'string' || !opening.trim())) throw new Error(`${where}: opening must be a non-empty text`);
   const t = Date.parse(at);
   const early = input.previous ? t <= Date.parse(input.previous.at) : t < Date.parse(input.start);
   if (early || t >= Date.parse(input.next.at)) throw new Error(`${where}: ${at} is not between the previous session and ${input.next.id}`);
-  return at;
+  return { at, opening: opening === null ? null : opening.trim() };
 }
 
 module.exports = { generatedEvents, sessionTime };

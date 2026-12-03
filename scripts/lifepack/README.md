@@ -167,7 +167,7 @@ module.exports.opens = ({ session, previous, next, start, apps, chat, delivered 
 };
 ```
 
-It is asked once per optional session, before that session's events, and its answer is stored so a retry gets the same one.
+It is asked once per optional session, before that session's events, and its answer is stored so a retry gets the same one. It may also return `{ at, opening }`: `opening` then replaces the timeline's message for this session, for a user who quotes the reminder that brought them back.
 
 The script is trusted task code: it runs as the service account, in its own process with a 10-second limit and no sandbox. It must depend only on its input; the adapter does not enforce that. It may `require` App code under `process.env.PALE_ROOT`, for example an App's own helper that builds its wire message. It travels in the step data, whose SHA-256 the image holds, and `setup.sh` deletes it before the agent starts. Actions inside a session all carry the session's time, so a script cannot tell when in a session something happened.
 

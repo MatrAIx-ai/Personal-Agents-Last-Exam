@@ -33,8 +33,8 @@ async function init() {
 
 // What an optional session's SESSION.md says. The agent's instruction for such a step is written before the run,
 // so the time and the message, or the news that nobody wrote, reach the agent through this file.
-const notice = (step, at, timezone) => (at
-  ? `Current time: ${humanTime(at, timezone)}.\n\n${step.opened_by === 'system' ? 'System notice' : `${step.speaker} writes`}:\n\n${step.opening}\n`
+const notice = (step, at, timezone, opening) => (at
+  ? `Current time: ${humanTime(at, timezone)}.\n\n${step.opened_by === 'system' ? 'System notice' : `${step.speaker} writes`}:\n\n${opening || step.opening}\n`
   : `No session opened: ${step.opened_by === 'system' ? 'there is no notice for you' : `${step.speaker} did not write to you`}. Do nothing and end your turn.\n`);
 
 // The step data arrives from the agent's side of the container, so it is checked before anything is applied:
@@ -57,7 +57,7 @@ async function session(source) {
     const repeat = (start.sessions || []).find((s) => s.id === step.id);
     if (current.id === step.id || current.closed === step.id) {
       say(`session ${step.id} is already ${current.id ? 'open' : 'settled: it did not open'}`);
-      if (step.optional) process.stdout.write(notice(step, repeat && repeat.at, task.timezone));
+      if (step.optional) process.stdout.write(notice(step, repeat && repeat.at, task.timezone, repeat && repeat.opening));
       return;
     }
     if (current.opened.includes(step.id)) throw new Error(`session ${step.id} was already used`);
@@ -66,18 +66,24 @@ async function session(source) {
     const previous = opened.length ? { id: opened[opened.length - 1].id, at: opened[opened.length - 1].at } : null;
 
     let at = step.at;
+    let opening = step.opening;
     let applied = [];
     await withConns('infra', 'pale-task-session', async (open) => {
       // 0. An optional session opens only if the event script says so, at the time it gives. The answer is stored
       //    before anything is applied, so a retry gets the same one.
       if (step.optional) {
-        const stored = start.opening && start.opening.session === step.id ? start.opening : null;
-        at = stored ? stored.at : sessionTime(step.event_script, {
-          session: { id: step.id }, previous, next: step.next, start: task.start,
-          apps: await snapshots(task, open), chat: start.chat, delivered: start.delivered || [],
-        });
-        if (!stored) await updateConversation((c) => { c.opening = { session: step.id, at }; });
+        let answer = start.opening && start.opening.session === step.id ? start.opening : null;
+        if (!answer) {
+          const asked = sessionTime(step.event_script, {
+            session: { id: step.id }, previous, next: step.next, start: task.start,
+            apps: await snapshots(task, open), chat: start.chat, delivered: start.delivered || [],
+          });
+          answer = { session: step.id, at: asked && asked.at, text: asked && asked.opening };
+          await updateConversation((c) => { c.opening = answer; });
+        }
+        at = answer.at;
         if (at === null) return;
+        opening = answer.text || step.opening;
       }
       // 1. Deliver due events in order. Each event carries its own time. An optional session takes only the events
       //    up to its own time; the next session with a fixed time delivers the rest.
@@ -100,20 +106,20 @@ async function session(source) {
       if (c.session.opened.length !== current.opened.length) throw new Error(`session ${step.id}: another session opened meanwhile`);
       delete c.opening;
       c.delivered = c.delivered || [];
-      c.sessions = [...(c.sessions || []), { id: step.id, at, opened_by: step.opened_by || 'user', ...(step.optional ? { optional: true } : {}) }];
+      c.sessions = [...(c.sessions || []), { id: step.id, at, opened_by: step.opened_by || 'user', ...(step.optional ? { optional: true, ...(at ? { opening } : {}) } : {}) }];
       const openedNow = [...current.opened, step.id];
       if (at === null) {
         // Nobody opened this session. The agent's connections stay closed until the next one opens.
         c.session = { id: null, closed: step.id, at: current.at, replies: [], used: {}, opened: openedNow };
         return;
       }
-      c.chat.messages.push({ id: `${step.id}-open`, session: step.id, at, role: step.opened_by === 'system' ? 'system' : 'user', text: step.opening });
+      c.chat.messages.push({ id: `${step.id}-open`, session: step.id, at, role: step.opened_by === 'system' ? 'system' : 'user', text: opening });
       // The script stays with the open session only when the task asked for reactions inside sessions. It lives in the
       // state directory, which the agent's account cannot read.
       const world = step.event_script && (step.react_to || []).length ? { script: step.event_script, react_to: step.react_to } : null;
       c.session = { id: step.id, at, replies: step.replies || [], used: {}, opened: openedNow, ...(world ? { world } : {}) };
     });
-    if (step.optional) process.stdout.write(notice(step, at, task.timezone));
+    if (step.optional) process.stdout.write(notice(step, at, task.timezone, opening));
     say(at === null ? `session ${step.id} did not open` : `session ${step.id} open at ${at}; events applied: ${applied.join(', ') || 'none'}`);
   });
 }
