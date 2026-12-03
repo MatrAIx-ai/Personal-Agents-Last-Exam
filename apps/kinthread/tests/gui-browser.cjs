@@ -264,19 +264,26 @@ async function run() {
     assert.equal(await draft.inputValue(), safeText);
     await drawer.locator('summary').first().click();
     await see(safeText, drawer);
-    await draft.fill('A draft to compare');
+    // The evidence screenshot shows an ordinary note. Markup is checked above.
+    const plainText = "Mum's physio moved to Thursday 3 pm.";
+    await draft.fill(plainText);
+    await write('notes.update', () => click('Save note'));
+    const saved = await read('notes.get', family);
+    assert.equal(saved.note.text, plainText);
+    await see(plainText, page.locator('.pinned').first());
+    await draft.fill("Mum's physio moved to Thursday 3 pm. Kofi can drive her.");
     const independent = 'Mercy will bring the folder.';
     const changed = await agent.call('kinthread.notes.update', {
       ...family,
-      expected_version: version,
-      expected_object_version: note.version,
+      expected_version: saved.version,
+      expected_object_version: saved.note.version,
       request_id: randomUUID(),
       text: independent
     });
     assert.equal(changed.status, 'committed');
     await write('notes.update', () => click('Save note'), 'stale_version');
     await page.getByRole('alert').filter({ hasText: 'This changed' }).waitFor();
-    assert.equal(await draft.inputValue(), 'A draft to compare');
+    assert.equal(await draft.inputValue(), "Mum's physio moved to Thursday 3 pm. Kofi can drive her.");
     await shots('07-note-conflict');
     await click('Reload');
     await draft.waitFor();
