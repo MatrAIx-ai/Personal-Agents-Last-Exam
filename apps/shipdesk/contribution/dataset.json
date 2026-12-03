@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "shipdesk-minimal",
+  "version": "1.0.0",
+  "description": "The minimal smoke seed starts empty. fixtures/build.cjs history generates six independent sender accounts spanning 2025–2026. The sender, UTC cutoff and deterministic monthly and parcel choices determine the loaded records. Each generated bundle reports its own record and asset counts.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored synthetic records; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic fixture generation",
+        "tool": "ShipDesk",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Normalized timestamps and account IDs; records and assets declared separately."
+  ],
+  "expected_counts": {
+    "records": 0,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
