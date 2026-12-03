@@ -1,0 +1,4046 @@
+{
+ "schema": "pale.environment-coverage-report.v1",
+ "app_id": "mochadillo",
+ "dataset": "apps/mochadillo/contribution/dataset.json",
+ "window": {
+  "start": "2025-01-01",
+  "end": "2026-12-31"
+ },
+ "time_zone": "America/Denver",
+ "counting": "Every dated field is normalised to a calendar date in America/Denver (date-only fields count as that date). A record is counted once, in the month of its authoritative date: orders placed_at, lots and ledger entries posted_at, offers and credits issued_at, eGifts received_at, gift cards and saved orders created_at, register purchases and card transactions at, closures from, calendar entries date, menu changes effective_on. Columns: activity (must not follow the clock) and scheduled (calendar entries and menu changes, which may). The global deduplicated count is the number of distinct dates in the window over every counted record. records(seed) is the count Core loads and checks (the ten account record lists of src/model.cjs); calendar entries, closures and menu changes are App state, counted here as dated entries but not in records(seed). Partition: a record with a source field set (stores[].weekly_source_id, menu.price_lists[].sources, menu.ingredients[].source_id with fdc_id, calendar[].source_id) is mixed; the nine allergen codes are real reference data; everything else is synthetic.",
+ "reproduce": "From apps/mochadillo: node scripts/coverage-report.cjs --slices (rewrites evidence/coverage-report.json and .md).",
+ "seeds": [
+  {
+   "label": "Default seed",
+   "scope": "evaluation dataset, the delivered default seed",
+   "seed": {
+    "path": "apps/mochadillo/data/default-seed.json",
+    "sha256": "7c2d8e4c533b42fc306dcd3cd94cdaef41f4220e81b650fa9a632a3ffb35c44b",
+    "bytes": 1749865
+   },
+   "clock": "2026-12-03T07:40:00-07:00",
+   "totals": {
+    "records_loaded": 2218,
+    "dated_entries": 2276,
+    "activity": 2224,
+    "scheduled": 52,
+    "app_state": {
+     "stores": 10,
+     "calendar_entries": 36,
+     "closures": 6,
+     "items": 64,
+     "options": 75,
+     "ingredients": 101,
+     "seasons": 8,
+     "price_lists": 4,
+     "menu_changes": 16
+    },
+    "order_lines": 953,
+    "history_entries": 3652,
+    "invalid_dates": 0
+   },
+   "distinct_dates_in_window": {
+    "all": 426,
+    "activity": 399,
+    "scheduled": 50
+   },
+   "earliest": "2025-01-01",
+   "latest": "2026-12-31",
+   "activity_earliest": "2025-01-02",
+   "activity_latest": "2026-12-03",
+   "types": [
+    {
+     "type": "order (placed_at)",
+     "column": "activity",
+     "entries": 419,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-12-03",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 17,
+      "2025-02": 19,
+      "2025-03": 23,
+      "2025-04": 22,
+      "2025-05": 23,
+      "2025-06": 22,
+      "2025-07": 19,
+      "2025-08": 21,
+      "2025-09": 24,
+      "2025-10": 24,
+      "2025-11": 20,
+      "2025-12": 19,
+      "2026-01": 22,
+      "2026-02": 25,
+      "2026-03": 25,
+      "2026-04": 23,
+      "2026-05": 26,
+      "2026-06": 26,
+      "2026-07": 4,
+      "2026-08": 2,
+      "2026-09": 2,
+      "2026-10": 3,
+      "2026-11": 6,
+      "2026-12": 2
+     },
+     "distinct_dates": 312
+    },
+    {
+     "type": "points lot (posted_at)",
+     "column": "activity",
+     "entries": 464,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-12-03",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 18,
+      "2025-02": 21,
+      "2025-03": 26,
+      "2025-04": 26,
+      "2025-05": 27,
+      "2025-06": 25,
+      "2025-07": 22,
+      "2025-08": 24,
+      "2025-09": 26,
+      "2025-10": 27,
+      "2025-11": 23,
+      "2025-12": 21,
+      "2026-01": 24,
+      "2026-02": 28,
+      "2026-03": 28,
+      "2026-04": 26,
+      "2026-05": 30,
+      "2026-06": 29,
+      "2026-07": 2,
+      "2026-08": 1,
+      "2026-09": 1,
+      "2026-10": 2,
+      "2026-11": 5,
+      "2026-12": 2
+     },
+     "distinct_dates": 326
+    },
+    {
+     "type": "points ledger entry (posted_at)",
+     "column": "activity",
+     "entries": 818,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-12-03",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 34,
+      "2025-02": 36,
+      "2025-03": 50,
+      "2025-04": 43,
+      "2025-05": 52,
+      "2025-06": 42,
+      "2025-07": 39,
+      "2025-08": 49,
+      "2025-09": 47,
+      "2025-10": 40,
+      "2025-11": 35,
+      "2025-12": 29,
+      "2026-01": 43,
+      "2026-02": 48,
+      "2026-03": 55,
+      "2026-04": 42,
+      "2026-05": 56,
+      "2026-06": 48,
+      "2026-07": 6,
+      "2026-08": 4,
+      "2026-09": 3,
+      "2026-10": 4,
+      "2026-11": 10,
+      "2026-12": 3
+     },
+     "distinct_dates": 333
+    },
+    {
+     "type": "offer (issued_at)",
+     "column": "activity",
+     "entries": 87,
+     "mixed": 0,
+     "earliest": "2025-01-03",
+     "latest": "2026-12-01",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 4,
+      "2025-02": 4,
+      "2025-03": 4,
+      "2025-04": 4,
+      "2025-05": 4,
+      "2025-06": 4,
+      "2025-07": 3,
+      "2025-08": 4,
+      "2025-09": 4,
+      "2025-10": 4,
+      "2025-11": 4,
+      "2025-12": 4,
+      "2026-01": 4,
+      "2026-02": 4,
+      "2026-03": 4,
+      "2026-04": 4,
+      "2026-05": 4,
+      "2026-06": 4,
+      "2026-07": 2,
+      "2026-08": 2,
+      "2026-09": 2,
+      "2026-10": 3,
+      "2026-11": 4,
+      "2026-12": 3
+     },
+     "distinct_dates": 85
+    },
+    {
+     "type": "credit (issued_at)",
+     "column": "activity",
+     "entries": 4,
+     "mixed": 0,
+     "earliest": "2025-05-02",
+     "latest": "2026-11-19",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 1,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 1,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 1,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 1,
+      "2026-12": 0
+     },
+     "distinct_dates": 4
+    },
+    {
+     "type": "eGift (received_at)",
+     "column": "activity",
+     "entries": 2,
+     "mixed": 0,
+     "earliest": "2025-12-09",
+     "latest": "2026-07-10",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 1,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 2
+    },
+    {
+     "type": "gift card (created_at)",
+     "column": "activity",
+     "entries": 3,
+     "mixed": 0,
+     "earliest": "2025-01-08",
+     "latest": "2025-12-09",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 1,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 1,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 3
+    },
+    {
+     "type": "saved order (created_at)",
+     "column": "activity",
+     "entries": 13,
+     "mixed": 0,
+     "earliest": "2025-01-13",
+     "latest": "2026-10-28",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 1,
+      "2025-02": 1,
+      "2025-03": 1,
+      "2025-04": 1,
+      "2025-05": 1,
+      "2025-06": 1,
+      "2025-07": 1,
+      "2025-08": 0,
+      "2025-09": 1,
+      "2025-10": 1,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 1,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 1,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 13
+    },
+    {
+     "type": "register purchase (at)",
+     "column": "activity",
+     "entries": 70,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-12-01",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 3,
+      "2025-02": 3,
+      "2025-03": 4,
+      "2025-04": 4,
+      "2025-05": 4,
+      "2025-06": 3,
+      "2025-07": 3,
+      "2025-08": 4,
+      "2025-09": 4,
+      "2025-10": 4,
+      "2025-11": 4,
+      "2025-12": 3,
+      "2026-01": 3,
+      "2026-02": 3,
+      "2026-03": 4,
+      "2026-04": 3,
+      "2026-05": 3,
+      "2026-06": 3,
+      "2026-07": 1,
+      "2026-08": 1,
+      "2026-09": 1,
+      "2026-10": 1,
+      "2026-11": 3,
+      "2026-12": 1
+     },
+     "distinct_dates": 65
+    },
+    {
+     "type": "card transaction (at)",
+     "column": "activity",
+     "entries": 338,
+     "mixed": 0,
+     "earliest": "2025-01-08",
+     "latest": "2026-12-01",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 8,
+      "2025-02": 16,
+      "2025-03": 20,
+      "2025-04": 21,
+      "2025-05": 22,
+      "2025-06": 15,
+      "2025-07": 19,
+      "2025-08": 17,
+      "2025-09": 16,
+      "2025-10": 23,
+      "2025-11": 19,
+      "2025-12": 17,
+      "2026-01": 16,
+      "2026-02": 9,
+      "2026-03": 24,
+      "2026-04": 21,
+      "2026-05": 17,
+      "2026-06": 23,
+      "2026-07": 3,
+      "2026-08": 1,
+      "2026-09": 1,
+      "2026-10": 3,
+      "2026-11": 6,
+      "2026-12": 1
+     },
+     "distinct_dates": 218
+    },
+    {
+     "type": "closure (from)",
+     "column": "activity",
+     "entries": 6,
+     "mixed": 0,
+     "earliest": "2025-03-18",
+     "latest": "2026-08-12",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 1,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 1,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 1,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 1,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 1,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 6
+    },
+    {
+     "type": "calendar entry (date)",
+     "column": "scheduled",
+     "entries": 36,
+     "mixed": 22,
+     "earliest": "2025-01-01",
+     "latest": "2026-12-31",
+     "after_clock": 4,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 2,
+      "2025-02": 1,
+      "2025-03": 0,
+      "2025-04": 1,
+      "2025-05": 2,
+      "2025-06": 1,
+      "2025-07": 2,
+      "2025-08": 0,
+      "2025-09": 1,
+      "2025-10": 2,
+      "2025-11": 2,
+      "2025-12": 4,
+      "2026-01": 2,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 0,
+      "2026-05": 2,
+      "2026-06": 1,
+      "2026-07": 2,
+      "2026-08": 0,
+      "2026-09": 2,
+      "2026-10": 1,
+      "2026-11": 2,
+      "2026-12": 4
+     },
+     "distinct_dates": 35
+    },
+    {
+     "type": "menu change (effective_on)",
+     "column": "scheduled",
+     "entries": 16,
+     "mixed": 0,
+     "earliest": "2025-03-20",
+     "latest": "2026-12-14",
+     "after_clock": 1,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 1,
+      "2025-04": 0,
+      "2025-05": 1,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 2,
+      "2025-09": 1,
+      "2025-10": 0,
+      "2025-11": 2,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 1,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 0,
+      "2026-11": 1,
+      "2026-12": 1
+     },
+     "distinct_dates": 15
+    }
+   ],
+   "per_month": {
+    "2025-01": {
+     "activity": 86,
+     "scheduled": 2,
+     "mixed": 2,
+     "synthetic": 86
+    },
+    "2025-02": {
+     "activity": 100,
+     "scheduled": 1,
+     "mixed": 1,
+     "synthetic": 100
+    },
+    "2025-03": {
+     "activity": 129,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 130
+    },
+    "2025-04": {
+     "activity": 121,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 122
+    },
+    "2025-05": {
+     "activity": 134,
+     "scheduled": 3,
+     "mixed": 1,
+     "synthetic": 136
+    },
+    "2025-06": {
+     "activity": 113,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 114
+    },
+    "2025-07": {
+     "activity": 106,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 107
+    },
+    "2025-08": {
+     "activity": 120,
+     "scheduled": 2,
+     "mixed": 0,
+     "synthetic": 122
+    },
+    "2025-09": {
+     "activity": 122,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 123
+    },
+    "2025-10": {
+     "activity": 124,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 125
+    },
+    "2025-11": {
+     "activity": 106,
+     "scheduled": 4,
+     "mixed": 2,
+     "synthetic": 108
+    },
+    "2025-12": {
+     "activity": 96,
+     "scheduled": 4,
+     "mixed": 1,
+     "synthetic": 99
+    },
+    "2026-01": {
+     "activity": 112,
+     "scheduled": 3,
+     "mixed": 2,
+     "synthetic": 113
+    },
+    "2026-02": {
+     "activity": 119,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 120
+    },
+    "2026-03": {
+     "activity": 141,
+     "scheduled": 2,
+     "mixed": 0,
+     "synthetic": 143
+    },
+    "2026-04": {
+     "activity": 119,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 120
+    },
+    "2026-05": {
+     "activity": 137,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 138
+    },
+    "2026-06": {
+     "activity": 134,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 135
+    },
+    "2026-07": {
+     "activity": 19,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 20
+    },
+    "2026-08": {
+     "activity": 12,
+     "scheduled": 0,
+     "mixed": 0,
+     "synthetic": 12
+    },
+    "2026-09": {
+     "activity": 10,
+     "scheduled": 3,
+     "mixed": 1,
+     "synthetic": 12
+    },
+    "2026-10": {
+     "activity": 17,
+     "scheduled": 1,
+     "mixed": 1,
+     "synthetic": 17
+    },
+    "2026-11": {
+     "activity": 35,
+     "scheduled": 3,
+     "mixed": 2,
+     "synthetic": 36
+    },
+    "2026-12": {
+     "activity": 12,
+     "scheduled": 5,
+     "mixed": 1,
+     "synthetic": 16
+    }
+   },
+   "gaps": {
+    "months_without_activity": [],
+    "months_without_any_record": [],
+    "longest_run_without_activity": {
+     "from": "2026-09-23",
+     "to": "2026-10-06",
+     "days": 14
+    }
+   },
+   "december_4_31": {
+    "rule": "DESIGN section 11: after the clock only calendar entries, menu changes, scheduled pickups and validity ends; December 4-31, 2026 holds only calendar entries and menu changes.",
+    "entries": 5,
+    "by_type": {
+     "calendar entry (date)": 4,
+     "menu change (effective_on)": 1
+    },
+    "not_allowed": [],
+    "activity_after_clock": [],
+    "passed": true
+   },
+   "partitions": {
+    "stores": {
+     "records": 10,
+     "mixed": 10,
+     "synthetic": 0
+    },
+    "price_lists": {
+     "records": 4,
+     "mixed": 4,
+     "synthetic": 0
+    },
+    "ingredients": {
+     "records": 101,
+     "mixed": 46,
+     "synthetic": 55
+    },
+    "calendar_entries": {
+     "records": 36,
+     "mixed": 22,
+     "synthetic": 14
+    },
+    "allergen_codes": {
+     "records": 9,
+     "real": 9,
+     "note": "the FDA's nine major food allergens, App reference data (data/sources/fda-allergens.json)"
+    },
+    "account_records": {
+     "records": 2218,
+     "synthetic": 2218,
+     "note": "orders, credits, lots, ledger entries, offers, gift cards, card transactions, eGifts, register purchases, saved orders"
+    }
+   },
+   "mix": {
+    "orders": {
+     "by_weekday": {
+      "mon": 65,
+      "tue": 66,
+      "wed": 58,
+      "thu": 109,
+      "fri": 62,
+      "sat": 23,
+      "sun": 36
+     },
+     "by_hour": {
+      "06:00": 4,
+      "07:00": 102,
+      "08:00": 141,
+      "09:00": 14,
+      "10:00": 15,
+      "11:00": 21,
+      "12:00": 31,
+      "13:00": 8,
+      "14:00": 28,
+      "15:00": 24,
+      "16:00": 6,
+      "17:00": 8,
+      "18:00": 9,
+      "19:00": 3,
+      "20:00": 5
+     }
+    },
+    "register_purchases": {
+     "by_weekday": {
+      "mon": 10,
+      "tue": 21,
+      "wed": 16,
+      "thu": 11,
+      "fri": 10,
+      "sat": 2,
+      "sun": 0
+     },
+     "by_hour": {
+      "06:00": 38,
+      "07:00": 1,
+      "10:00": 7,
+      "11:00": 5,
+      "12:00": 5,
+      "13:00": 5,
+      "14:00": 1,
+      "15:00": 3,
+      "16:00": 5
+     }
+    },
+    "office_runs": {
+     "rule": "an order with at least 3 labelled lines",
+     "count": 56,
+     "by_weekday": {
+      "mon": 3,
+      "tue": 1,
+      "wed": 3,
+      "thu": 45,
+      "fri": 4,
+      "sat": 0,
+      "sun": 0
+     },
+     "lines": 334
+    },
+    "pickup_timing": {
+     "asap": 332,
+     "scheduled": 62,
+     "on_arrival": 25
+    },
+    "order_statuses": {
+     "picked_up": 399,
+     "cancelled": 17,
+     "unclaimed": 3
+    }
+   },
+   "storyline": {
+    "applicable": true,
+    "dip_observed": true,
+    "resumes_on_2026_11_05": true,
+    "statement": "Dip observed as designed: 95.5% of orders and 91.1% of office runs were placed before 2026-07-01, and July-October 2026 averages 2.8 orders a month against 24.5 in January-June. This is the Fairgrove storyline (Fairgrove's downtown office was renovated from July to October 2026 and the team worked from a temporary space across town, so Maren ordered far less; the Thursday runs at Larch & 3rd resumed on 2026-11-05 (DESIGN.md section 1)), not a coverage gap. Thursday office runs at Larch & 3rd after June 2026: 2026-11-05 ord-0413, 2026-11-12 ord-0415, 2026-11-19 ord-0417 (designed resumption 2026-11-05).",
+    "share_before_2026_07_01": {
+     "orders": 95.5,
+     "office_runs": 91.1
+    },
+    "orders_per_month": {
+     "2026-01..2026-06": 24.5,
+     "2026-07..2026-10": 2.8,
+     "2026-11": 6
+    },
+    "office_runs_per_month": {
+     "2026-01": 3,
+     "2026-02": 5,
+     "2026-03": 3,
+     "2026-04": 5,
+     "2026-05": 3,
+     "2026-06": 4,
+     "2026-07": 1,
+     "2026-08": 0,
+     "2026-09": 0,
+     "2026-10": 1,
+     "2026-11": 3,
+     "2026-12": 0
+    },
+    "first_office_run_after_2026_06_30": "2026-07-01",
+    "thursday_runs_at_larch_after_2026_06_30": [
+     "2026-11-05 ord-0413",
+     "2026-11-12 ord-0415",
+     "2026-11-19 ord-0417"
+    ],
+    "points_posted_from_2026_07_01": 412,
+    "points_corrections_from_2026_07_01": [
+     {
+      "entry_id": "pts-0816",
+      "ref": "adj-0005",
+      "points": -22,
+      "posted_on": "2026-12-02",
+      "from_lots_posted": [
+       "2026-06"
+      ]
+     }
+    ],
+    "lots_from_2026_07_01_hold": 412,
+    "expiries": {
+     "entries": 13,
+     "points": 402,
+     "dates": [
+      "2026-06-30"
+     ],
+     "from_lots_posted": [
+      "2025-12"
+     ]
+    },
+    "points_redeemed_by_month": {
+     "2025-01": 300,
+     "2025-02": 450,
+     "2025-03": 650,
+     "2025-04": 700,
+     "2025-05": 650,
+     "2025-06": 600,
+     "2025-07": 550,
+     "2025-08": 650,
+     "2025-09": 650,
+     "2026-03": 150,
+     "2026-04": 850,
+     "2026-05": 950,
+     "2026-07": 1100,
+     "2026-08": 900,
+     "2026-09": 750,
+     "2026-10": 750,
+     "2026-11": 1100
+    },
+    "months_without_redemption": [
+     "2025-10",
+     "2025-11",
+     "2025-12",
+     "2026-01",
+     "2026-02",
+     "2026-06",
+     "2026-12"
+    ],
+    "redeemed_from_2026_07_01": {
+     "points": 4600,
+     "orders": 11,
+     "from_lots_posted": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06"
+     ]
+    },
+    "points_statement": "Points posted from 2026-07-01 (earned, bonus and positive adjustments): 412; lots posted from 2026-07-01 hold 412 at the clock; the correction adj-0005 of 2026-12-02 (-22) took its points from lots posted in 2026-06. Expiries: 13 entries, 402 points, on 2026-06-30, from lots posted in 2025-12. Months without a redemption: 2025-10 to 2026-02, 2026-06, 2026-12; from 2026-07-01, 4600 points were redeemed on 11 orders, from lots posted in 2026-01 to 2026-06. This is the pattern DESIGN section 11's points budget sets (oldest-first redemption; the lots posted from 2026-07-01 hold exactly 412 at the clock; late-2026 redemptions are paid from the January-June lots, and lots left unredeemed for six months expire), a storyline fact, not a gap."
+   },
+   "history_checks": {
+    "label": "Default seed",
+    "clock": "2026-12-03T07:40:00-07:00",
+    "passed": true,
+    "failed_checks": 0,
+    "checks": [
+     {
+      "name": "seed schema and validateSeed at the clock",
+      "checked": 2218,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+     },
+     {
+      "name": "pickup inside store hours (asap: placement + 15 min; scheduled: window; on arrival: check-in)",
+      "checked": 402,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "by_timing": {
+       "asap": 321,
+       "scheduled": 58,
+       "on_arrival": 23
+      },
+      "exempt_cancelled": {
+       "store:equipment": 1,
+       "customer:customer_request": 7,
+       "store:store_hours": 4,
+       "check_in_expired:check_in_expired": 2,
+       "store:staffing": 1,
+       "store:store_issue": 1,
+       "store:other": 1
+      },
+      "store_hours_cancellations_matched": 4
+     },
+     {
+      "name": "no line sold out at its store when placed (sold-out entries keep since/until)",
+      "checked": 953,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "sold_out_entries": 16
+     },
+     {
+      "name": "no line out of season, not yet introduced or discontinued on its pickup date",
+      "checked": 907,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "exempt_cancelled": 46
+     },
+     {
+      "name": "mixed fields equal their stored source facts",
+      "checked": 86,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "by_kind": {
+       "store_weekly": 10,
+       "price_list_sources": 8,
+       "ingredients": 46,
+       "calendar": 22
+      },
+      "open_by_0600": {
+       "mon": {
+        "stores_open": 10,
+        "stores_open_by_0600": 7,
+        "osm_share_open_by_0600": 0.322
+       },
+       "sat": {
+        "stores_open": 10,
+        "stores_open_by_0600": 4,
+        "osm_share_open_by_0600": 0.303
+       },
+       "sun": {
+        "stores_open": 9,
+        "stores_open_by_0600": 3,
+        "osm_share_open_by_0600": 0.264
+       }
+      }
+     },
+     {
+      "name": "line amounts, per-line taxes (half up), totals, earned points and redeemed allocations recomputed",
+      "checked": 419,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+     },
+     {
+      "name": "lot expiry (end of the sixth month after posting), lot and ledger sums",
+      "checked": 1282,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "deficit": 0
+     },
+     {
+      "name": "gift-card running balances and order debits recomputed",
+      "checked": 338,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "cards": 3
+     }
+    ],
+    "findings": [],
+    "mixed_fields_checked": {
+     "store_weekly": 10,
+     "price_list_sources": 8,
+     "ingredients": 46,
+     "calendar": 22
+    },
+    "mixed_fields_of": {
+     "store_weekly": 10,
+     "price_list_sources": 8,
+     "ingredients": 101,
+     "calendar": 36
+    },
+    "source_gaps": []
+   }
+  },
+  {
+   "label": "Slice at 2025-06-30T20:00:00-06:00",
+   "scope": "slice of the evaluation dataset at 2025-06-30T20:00:00-06:00, generated by scripts/slice-seed.cjs --clock 2025-06-30T20:00:00-06:00 --out <temporary file> (not committed)",
+   "seed": {
+    "path": "generated in memory, not committed",
+    "sha256": "903d62be1a79ee62005f1c949a8be85b071095428a09e75cf8fe5ae79f8ab554",
+    "bytes": 620577
+   },
+   "clock": "2025-06-30T20:00:00-06:00",
+   "totals": {
+    "records_loaded": 681,
+    "dated_entries": 733,
+    "activity": 683,
+    "scheduled": 50,
+    "app_state": {
+     "stores": 10,
+     "calendar_entries": 34,
+     "closures": 2,
+     "items": 64,
+     "options": 75,
+     "ingredients": 101,
+     "seasons": 8,
+     "price_lists": 4,
+     "menu_changes": 16
+    },
+    "order_lines": 260,
+    "history_entries": 1064,
+    "invalid_dates": 0
+   },
+   "distinct_dates_in_window": {
+    "all": 162,
+    "activity": 119,
+    "scheduled": 49
+   },
+   "earliest": "2025-01-01",
+   "latest": "2026-12-31",
+   "activity_earliest": "2025-01-02",
+   "activity_latest": "2025-06-30",
+   "types": [
+    {
+     "type": "order (placed_at)",
+     "column": "activity",
+     "entries": 126,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2025-06-30",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 17,
+      "2025-02": 19,
+      "2025-03": 23,
+      "2025-04": 22,
+      "2025-05": 23,
+      "2025-06": 22,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 94
+    },
+    {
+     "type": "points lot (posted_at)",
+     "column": "activity",
+     "entries": 143,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2025-06-30",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 18,
+      "2025-02": 21,
+      "2025-03": 26,
+      "2025-04": 26,
+      "2025-05": 27,
+      "2025-06": 25,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 101
+    },
+    {
+     "type": "points ledger entry (posted_at)",
+     "column": "activity",
+     "entries": 257,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2025-06-30",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 34,
+      "2025-02": 36,
+      "2025-03": 50,
+      "2025-04": 43,
+      "2025-05": 52,
+      "2025-06": 42,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 102
+    },
+    {
+     "type": "offer (issued_at)",
+     "column": "activity",
+     "entries": 24,
+     "mixed": 0,
+     "earliest": "2025-01-03",
+     "latest": "2025-06-13",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 4,
+      "2025-02": 4,
+      "2025-03": 4,
+      "2025-04": 4,
+      "2025-05": 4,
+      "2025-06": 4,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 24
+    },
+    {
+     "type": "credit (issued_at)",
+     "column": "activity",
+     "entries": 1,
+     "mixed": 0,
+     "earliest": "2025-05-02",
+     "latest": "2025-05-02",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 1,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 1
+    },
+    {
+     "type": "gift card (created_at)",
+     "column": "activity",
+     "entries": 1,
+     "mixed": 0,
+     "earliest": "2025-01-08",
+     "latest": "2025-01-08",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 1,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 1
+    },
+    {
+     "type": "saved order (created_at)",
+     "column": "activity",
+     "entries": 6,
+     "mixed": 0,
+     "earliest": "2025-01-13",
+     "latest": "2025-06-03",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 1,
+      "2025-02": 1,
+      "2025-03": 1,
+      "2025-04": 1,
+      "2025-05": 1,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 6
+    },
+    {
+     "type": "register purchase (at)",
+     "column": "activity",
+     "entries": 21,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2025-06-20",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 3,
+      "2025-02": 3,
+      "2025-03": 4,
+      "2025-04": 4,
+      "2025-05": 4,
+      "2025-06": 3,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 19
+    },
+    {
+     "type": "card transaction (at)",
+     "column": "activity",
+     "entries": 102,
+     "mixed": 0,
+     "earliest": "2025-01-08",
+     "latest": "2025-06-25",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 8,
+      "2025-02": 16,
+      "2025-03": 20,
+      "2025-04": 21,
+      "2025-05": 22,
+      "2025-06": 15,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 70
+    },
+    {
+     "type": "closure (from)",
+     "column": "activity",
+     "entries": 2,
+     "mixed": 0,
+     "earliest": "2025-03-18",
+     "latest": "2025-06-24",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 1,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 2
+    },
+    {
+     "type": "calendar entry (date)",
+     "column": "scheduled",
+     "entries": 34,
+     "mixed": 22,
+     "earliest": "2025-01-01",
+     "latest": "2026-12-31",
+     "after_clock": 27,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 2,
+      "2025-02": 1,
+      "2025-03": 0,
+      "2025-04": 1,
+      "2025-05": 2,
+      "2025-06": 1,
+      "2025-07": 2,
+      "2025-08": 0,
+      "2025-09": 1,
+      "2025-10": 2,
+      "2025-11": 2,
+      "2025-12": 3,
+      "2026-01": 2,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 0,
+      "2026-05": 2,
+      "2026-06": 1,
+      "2026-07": 2,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 1,
+      "2026-11": 2,
+      "2026-12": 4
+     },
+     "distinct_dates": 34
+    },
+    {
+     "type": "menu change (effective_on)",
+     "column": "scheduled",
+     "entries": 16,
+     "mixed": 0,
+     "earliest": "2025-03-20",
+     "latest": "2026-12-14",
+     "after_clock": 13,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 1,
+      "2025-04": 0,
+      "2025-05": 1,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 2,
+      "2025-09": 1,
+      "2025-10": 0,
+      "2025-11": 2,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 1,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 0,
+      "2026-11": 1,
+      "2026-12": 1
+     },
+     "distinct_dates": 15
+    }
+   ],
+   "per_month": {
+    "2025-01": {
+     "activity": 86,
+     "scheduled": 2,
+     "mixed": 2,
+     "synthetic": 86
+    },
+    "2025-02": {
+     "activity": 100,
+     "scheduled": 1,
+     "mixed": 1,
+     "synthetic": 100
+    },
+    "2025-03": {
+     "activity": 129,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 130
+    },
+    "2025-04": {
+     "activity": 121,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 122
+    },
+    "2025-05": {
+     "activity": 134,
+     "scheduled": 3,
+     "mixed": 1,
+     "synthetic": 136
+    },
+    "2025-06": {
+     "activity": 113,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 114
+    },
+    "2025-07": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2025-08": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 0,
+     "synthetic": 2
+    },
+    "2025-09": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2025-10": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2025-11": {
+     "activity": 0,
+     "scheduled": 4,
+     "mixed": 2,
+     "synthetic": 2
+    },
+    "2025-12": {
+     "activity": 0,
+     "scheduled": 3,
+     "mixed": 1,
+     "synthetic": 2
+    },
+    "2026-01": {
+     "activity": 0,
+     "scheduled": 3,
+     "mixed": 2,
+     "synthetic": 1
+    },
+    "2026-02": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-03": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 0,
+     "synthetic": 2
+    },
+    "2026-04": {
+     "activity": 0,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 1
+    },
+    "2026-05": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-06": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-07": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-08": {
+     "activity": 0,
+     "scheduled": 0,
+     "mixed": 0,
+     "synthetic": 0
+    },
+    "2026-09": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-10": {
+     "activity": 0,
+     "scheduled": 1,
+     "mixed": 1,
+     "synthetic": 0
+    },
+    "2026-11": {
+     "activity": 0,
+     "scheduled": 3,
+     "mixed": 2,
+     "synthetic": 1
+    },
+    "2026-12": {
+     "activity": 0,
+     "scheduled": 5,
+     "mixed": 1,
+     "synthetic": 4
+    }
+   },
+   "gaps": {
+    "months_without_activity": [
+     "2025-07",
+     "2025-08",
+     "2025-09",
+     "2025-10",
+     "2025-11",
+     "2025-12",
+     "2026-01",
+     "2026-02",
+     "2026-03",
+     "2026-04",
+     "2026-05",
+     "2026-06",
+     "2026-07",
+     "2026-08",
+     "2026-09",
+     "2026-10",
+     "2026-11",
+     "2026-12"
+    ],
+    "months_without_any_record": [
+     "2026-08"
+    ],
+    "longest_run_without_activity": {
+     "from": "2025-01-17",
+     "to": "2025-01-19",
+     "days": 3
+    }
+   },
+   "december_4_31": {
+    "rule": "DESIGN section 11: after the clock only calendar entries, menu changes, scheduled pickups and validity ends; December 4-31, 2026 holds only calendar entries and menu changes.",
+    "entries": 5,
+    "by_type": {
+     "calendar entry (date)": 4,
+     "menu change (effective_on)": 1
+    },
+    "not_allowed": [],
+    "activity_after_clock": [],
+    "passed": true
+   },
+   "partitions": {
+    "stores": {
+     "records": 10,
+     "mixed": 10,
+     "synthetic": 0
+    },
+    "price_lists": {
+     "records": 4,
+     "mixed": 4,
+     "synthetic": 0
+    },
+    "ingredients": {
+     "records": 101,
+     "mixed": 46,
+     "synthetic": 55
+    },
+    "calendar_entries": {
+     "records": 34,
+     "mixed": 22,
+     "synthetic": 12
+    },
+    "allergen_codes": {
+     "records": 9,
+     "real": 9,
+     "note": "the FDA's nine major food allergens, App reference data (data/sources/fda-allergens.json)"
+    },
+    "account_records": {
+     "records": 681,
+     "synthetic": 681,
+     "note": "orders, credits, lots, ledger entries, offers, gift cards, card transactions, eGifts, register purchases, saved orders"
+    }
+   },
+   "mix": {
+    "orders": {
+     "by_weekday": {
+      "mon": 25,
+      "tue": 19,
+      "wed": 16,
+      "thu": 28,
+      "fri": 21,
+      "sat": 7,
+      "sun": 10
+     },
+     "by_hour": {
+      "06:00": 2,
+      "07:00": 37,
+      "08:00": 34,
+      "09:00": 5,
+      "10:00": 3,
+      "11:00": 6,
+      "12:00": 9,
+      "13:00": 2,
+      "14:00": 10,
+      "15:00": 6,
+      "16:00": 2,
+      "17:00": 5,
+      "18:00": 3,
+      "20:00": 2
+     }
+    },
+    "register_purchases": {
+     "by_weekday": {
+      "mon": 2,
+      "tue": 7,
+      "wed": 2,
+      "thu": 5,
+      "fri": 5,
+      "sat": 0,
+      "sun": 0
+     },
+     "by_hour": {
+      "06:00": 14,
+      "10:00": 1,
+      "11:00": 2,
+      "13:00": 2,
+      "15:00": 1,
+      "16:00": 1
+     }
+    },
+    "office_runs": {
+     "rule": "an order with at least 3 labelled lines",
+     "count": 12,
+     "by_weekday": {
+      "mon": 1,
+      "tue": 1,
+      "wed": 0,
+      "thu": 9,
+      "fri": 1,
+      "sat": 0,
+      "sun": 0
+     },
+     "lines": 75
+    },
+    "pickup_timing": {
+     "asap": 108,
+     "scheduled": 15,
+     "on_arrival": 3
+    },
+    "order_statuses": {
+     "picked_up": 120,
+     "cancelled": 5,
+     "unclaimed": 1
+    }
+   },
+   "storyline": {
+    "applicable": false,
+    "dip_observed": false,
+    "resumes_on_2026_11_05": false,
+    "statement": "Not applicable: this seed ends at 2025-06-30T20:00:00-06:00, before the storyline months are complete.",
+    "share_before_2026_07_01": {
+     "orders": 100,
+     "office_runs": 100
+    },
+    "orders_per_month": {
+     "2026-01..2026-06": 0,
+     "2026-07..2026-10": 0,
+     "2026-11": 0
+    },
+    "office_runs_per_month": {
+     "2026-01": 0,
+     "2026-02": 0,
+     "2026-03": 0,
+     "2026-04": 0,
+     "2026-05": 0,
+     "2026-06": 0,
+     "2026-07": 0,
+     "2026-08": 0,
+     "2026-09": 0,
+     "2026-10": 0,
+     "2026-11": 0,
+     "2026-12": 0
+    },
+    "first_office_run_after_2026_06_30": null,
+    "thursday_runs_at_larch_after_2026_06_30": [],
+    "points_posted_from_2026_07_01": 0,
+    "points_corrections_from_2026_07_01": [],
+    "lots_from_2026_07_01_hold": 0,
+    "expiries": {
+     "entries": 0,
+     "points": 0,
+     "dates": [],
+     "from_lots_posted": []
+    },
+    "points_redeemed_by_month": {
+     "2025-01": 300,
+     "2025-02": 450,
+     "2025-03": 650,
+     "2025-04": 700,
+     "2025-05": 650,
+     "2025-06": 600
+    },
+    "months_without_redemption": [],
+    "redeemed_from_2026_07_01": {
+     "points": 0,
+     "orders": 0,
+     "from_lots_posted": []
+    },
+    "points_statement": "Points posted from 2026-07-01 (earned, bonus and positive adjustments): 0; lots posted from 2026-07-01 hold 0 at the clock. Expiries: none. Months without a redemption: none; from 2026-07-01, 0 points were redeemed on 0 orders."
+   },
+   "history_checks": {
+    "label": "Slice at 2025-06-30T20:00:00-06:00",
+    "clock": "2025-06-30T20:00:00-06:00",
+    "passed": true,
+    "failed_checks": 0,
+    "checks": [
+     {
+      "name": "seed schema and validateSeed at the clock",
+      "checked": 681,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+     },
+     {
+      "name": "pickup inside store hours (asap: placement + 15 min; scheduled: window; on arrival: check-in)",
+      "checked": 121,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "by_timing": {
+       "asap": 105,
+       "scheduled": 13,
+       "on_arrival": 3
+      },
+      "exempt_cancelled": {
+       "store:equipment": 1,
+       "customer:customer_request": 2,
+       "store:store_hours": 2
+      },
+      "store_hours_cancellations_matched": 2
+     },
+     {
+      "name": "no line sold out at its store when placed (sold-out entries keep since/until)",
+      "checked": 260,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "sold_out_entries": 5
+     },
+     {
+      "name": "no line out of season, not yet introduced or discontinued on its pickup date",
+      "checked": 246,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "exempt_cancelled": 14
+     },
+     {
+      "name": "mixed fields equal their stored source facts",
+      "checked": 86,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "by_kind": {
+       "store_weekly": 10,
+       "price_list_sources": 8,
+       "ingredients": 46,
+       "calendar": 22
+      },
+      "open_by_0600": {
+       "mon": {
+        "stores_open": 10,
+        "stores_open_by_0600": 7,
+        "osm_share_open_by_0600": 0.322
+       },
+       "sat": {
+        "stores_open": 10,
+        "stores_open_by_0600": 4,
+        "osm_share_open_by_0600": 0.303
+       },
+       "sun": {
+        "stores_open": 9,
+        "stores_open_by_0600": 3,
+        "osm_share_open_by_0600": 0.264
+       }
+      }
+     },
+     {
+      "name": "line amounts, per-line taxes (half up), totals, earned points and redeemed allocations recomputed",
+      "checked": 126,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+     },
+     {
+      "name": "lot expiry (end of the sixth month after posting), lot and ledger sums",
+      "checked": 400,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "deficit": 0
+     },
+     {
+      "name": "gift-card running balances and order debits recomputed",
+      "checked": 102,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "cards": 1
+     }
+    ],
+    "findings": [],
+    "mixed_fields_checked": {
+     "store_weekly": 10,
+     "price_list_sources": 8,
+     "ingredients": 46,
+     "calendar": 22
+    },
+    "mixed_fields_of": {
+     "store_weekly": 10,
+     "price_list_sources": 8,
+     "ingredients": 101,
+     "calendar": 34
+    },
+    "source_gaps": []
+   }
+  },
+  {
+   "label": "Slice at 2026-01-15T20:00:00-07:00",
+   "scope": "slice of the evaluation dataset at 2026-01-15T20:00:00-07:00, generated by scripts/slice-seed.cjs --clock 2026-01-15T20:00:00-07:00 --out <temporary file> (not committed)",
+   "seed": {
+    "path": "generated in memory, not committed",
+    "sha256": "d86b8359a6829c0e110d6621d2bd788ed6f8dffb4e521ec48b8fef0d63ca8b49",
+    "bytes": 1132415
+   },
+   "clock": "2026-01-15T20:00:00-07:00",
+   "totals": {
+    "records_loaded": 1398,
+    "dated_entries": 1452,
+    "activity": 1401,
+    "scheduled": 51,
+    "app_state": {
+     "stores": 10,
+     "calendar_entries": 35,
+     "closures": 3,
+     "items": 64,
+     "options": 75,
+     "ingredients": 101,
+     "seasons": 8,
+     "price_lists": 4,
+     "menu_changes": 16
+    },
+    "order_lines": 576,
+    "history_entries": 2240,
+    "invalid_dates": 0
+   },
+   "distinct_dates_in_window": {
+    "all": 278,
+    "activity": 242,
+    "scheduled": 49
+   },
+   "earliest": "2025-01-01",
+   "latest": "2026-12-31",
+   "activity_earliest": "2025-01-02",
+   "activity_latest": "2026-01-15",
+   "types": [
+    {
+     "type": "order (placed_at)",
+     "column": "activity",
+     "entries": 261,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-01-15",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 17,
+      "2025-02": 19,
+      "2025-03": 23,
+      "2025-04": 22,
+      "2025-05": 23,
+      "2025-06": 22,
+      "2025-07": 19,
+      "2025-08": 21,
+      "2025-09": 24,
+      "2025-10": 24,
+      "2025-11": 20,
+      "2025-12": 19,
+      "2026-01": 8,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 192
+    },
+    {
+     "type": "points lot (posted_at)",
+     "column": "activity",
+     "entries": 295,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-01-15",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 18,
+      "2025-02": 21,
+      "2025-03": 26,
+      "2025-04": 26,
+      "2025-05": 27,
+      "2025-06": 25,
+      "2025-07": 22,
+      "2025-08": 24,
+      "2025-09": 26,
+      "2025-10": 27,
+      "2025-11": 23,
+      "2025-12": 21,
+      "2026-01": 9,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 207
+    },
+    {
+     "type": "points ledger entry (posted_at)",
+     "column": "activity",
+     "entries": 514,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-01-15",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 34,
+      "2025-02": 36,
+      "2025-03": 50,
+      "2025-04": 43,
+      "2025-05": 52,
+      "2025-06": 42,
+      "2025-07": 39,
+      "2025-08": 49,
+      "2025-09": 47,
+      "2025-10": 40,
+      "2025-11": 35,
+      "2025-12": 29,
+      "2026-01": 18,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 208
+    },
+    {
+     "type": "offer (issued_at)",
+     "column": "activity",
+     "entries": 49,
+     "mixed": 0,
+     "earliest": "2025-01-03",
+     "latest": "2026-01-13",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 4,
+      "2025-02": 4,
+      "2025-03": 4,
+      "2025-04": 4,
+      "2025-05": 4,
+      "2025-06": 4,
+      "2025-07": 3,
+      "2025-08": 4,
+      "2025-09": 4,
+      "2025-10": 4,
+      "2025-11": 4,
+      "2025-12": 4,
+      "2026-01": 2,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 49
+    },
+    {
+     "type": "credit (issued_at)",
+     "column": "activity",
+     "entries": 2,
+     "mixed": 0,
+     "earliest": "2025-05-02",
+     "latest": "2025-10-02",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 1,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 1,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 2
+    },
+    {
+     "type": "eGift (received_at)",
+     "column": "activity",
+     "entries": 1,
+     "mixed": 0,
+     "earliest": "2025-12-09",
+     "latest": "2025-12-09",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 1
+    },
+    {
+     "type": "gift card (created_at)",
+     "column": "activity",
+     "entries": 3,
+     "mixed": 0,
+     "earliest": "2025-01-08",
+     "latest": "2025-12-09",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 1,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 1,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 3
+    },
+    {
+     "type": "saved order (created_at)",
+     "column": "activity",
+     "entries": 10,
+     "mixed": 0,
+     "earliest": "2025-01-13",
+     "latest": "2025-12-15",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 1,
+      "2025-02": 1,
+      "2025-03": 1,
+      "2025-04": 1,
+      "2025-05": 1,
+      "2025-06": 1,
+      "2025-07": 1,
+      "2025-08": 0,
+      "2025-09": 1,
+      "2025-10": 1,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 10
+    },
+    {
+     "type": "register purchase (at)",
+     "column": "activity",
+     "entries": 44,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-01-09",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 3,
+      "2025-02": 3,
+      "2025-03": 4,
+      "2025-04": 4,
+      "2025-05": 4,
+      "2025-06": 3,
+      "2025-07": 3,
+      "2025-08": 4,
+      "2025-09": 4,
+      "2025-10": 4,
+      "2025-11": 4,
+      "2025-12": 3,
+      "2026-01": 1,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 40
+    },
+    {
+     "type": "card transaction (at)",
+     "column": "activity",
+     "entries": 219,
+     "mixed": 0,
+     "earliest": "2025-01-08",
+     "latest": "2026-01-15",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 8,
+      "2025-02": 16,
+      "2025-03": 20,
+      "2025-04": 21,
+      "2025-05": 22,
+      "2025-06": 15,
+      "2025-07": 19,
+      "2025-08": 17,
+      "2025-09": 16,
+      "2025-10": 23,
+      "2025-11": 19,
+      "2025-12": 17,
+      "2026-01": 6,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 143
+    },
+    {
+     "type": "closure (from)",
+     "column": "activity",
+     "entries": 3,
+     "mixed": 0,
+     "earliest": "2025-03-18",
+     "latest": "2025-11-13",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 1,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 1,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 3
+    },
+    {
+     "type": "calendar entry (date)",
+     "column": "scheduled",
+     "entries": 35,
+     "mixed": 22,
+     "earliest": "2025-01-01",
+     "latest": "2026-12-31",
+     "after_clock": 16,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 2,
+      "2025-02": 1,
+      "2025-03": 0,
+      "2025-04": 1,
+      "2025-05": 2,
+      "2025-06": 1,
+      "2025-07": 2,
+      "2025-08": 0,
+      "2025-09": 1,
+      "2025-10": 2,
+      "2025-11": 2,
+      "2025-12": 4,
+      "2026-01": 2,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 0,
+      "2026-05": 2,
+      "2026-06": 1,
+      "2026-07": 2,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 1,
+      "2026-11": 2,
+      "2026-12": 4
+     },
+     "distinct_dates": 34
+    },
+    {
+     "type": "menu change (effective_on)",
+     "column": "scheduled",
+     "entries": 16,
+     "mixed": 0,
+     "earliest": "2025-03-20",
+     "latest": "2026-12-14",
+     "after_clock": 8,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 1,
+      "2025-04": 0,
+      "2025-05": 1,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 2,
+      "2025-09": 1,
+      "2025-10": 0,
+      "2025-11": 2,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 1,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 0,
+      "2026-11": 1,
+      "2026-12": 1
+     },
+     "distinct_dates": 15
+    }
+   ],
+   "per_month": {
+    "2025-01": {
+     "activity": 86,
+     "scheduled": 2,
+     "mixed": 2,
+     "synthetic": 86
+    },
+    "2025-02": {
+     "activity": 100,
+     "scheduled": 1,
+     "mixed": 1,
+     "synthetic": 100
+    },
+    "2025-03": {
+     "activity": 129,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 130
+    },
+    "2025-04": {
+     "activity": 121,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 122
+    },
+    "2025-05": {
+     "activity": 134,
+     "scheduled": 3,
+     "mixed": 1,
+     "synthetic": 136
+    },
+    "2025-06": {
+     "activity": 113,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 114
+    },
+    "2025-07": {
+     "activity": 106,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 107
+    },
+    "2025-08": {
+     "activity": 120,
+     "scheduled": 2,
+     "mixed": 0,
+     "synthetic": 122
+    },
+    "2025-09": {
+     "activity": 122,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 123
+    },
+    "2025-10": {
+     "activity": 124,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 125
+    },
+    "2025-11": {
+     "activity": 106,
+     "scheduled": 4,
+     "mixed": 2,
+     "synthetic": 108
+    },
+    "2025-12": {
+     "activity": 96,
+     "scheduled": 4,
+     "mixed": 1,
+     "synthetic": 99
+    },
+    "2026-01": {
+     "activity": 44,
+     "scheduled": 3,
+     "mixed": 2,
+     "synthetic": 45
+    },
+    "2026-02": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-03": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 0,
+     "synthetic": 2
+    },
+    "2026-04": {
+     "activity": 0,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 1
+    },
+    "2026-05": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-06": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-07": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-08": {
+     "activity": 0,
+     "scheduled": 0,
+     "mixed": 0,
+     "synthetic": 0
+    },
+    "2026-09": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-10": {
+     "activity": 0,
+     "scheduled": 1,
+     "mixed": 1,
+     "synthetic": 0
+    },
+    "2026-11": {
+     "activity": 0,
+     "scheduled": 3,
+     "mixed": 2,
+     "synthetic": 1
+    },
+    "2026-12": {
+     "activity": 0,
+     "scheduled": 5,
+     "mixed": 1,
+     "synthetic": 4
+    }
+   },
+   "gaps": {
+    "months_without_activity": [
+     "2026-02",
+     "2026-03",
+     "2026-04",
+     "2026-05",
+     "2026-06",
+     "2026-07",
+     "2026-08",
+     "2026-09",
+     "2026-10",
+     "2026-11",
+     "2026-12"
+    ],
+    "months_without_any_record": [
+     "2026-08"
+    ],
+    "longest_run_without_activity": {
+     "from": "2025-07-19",
+     "to": "2025-07-27",
+     "days": 9
+    }
+   },
+   "december_4_31": {
+    "rule": "DESIGN section 11: after the clock only calendar entries, menu changes, scheduled pickups and validity ends; December 4-31, 2026 holds only calendar entries and menu changes.",
+    "entries": 5,
+    "by_type": {
+     "calendar entry (date)": 4,
+     "menu change (effective_on)": 1
+    },
+    "not_allowed": [],
+    "activity_after_clock": [],
+    "passed": true
+   },
+   "partitions": {
+    "stores": {
+     "records": 10,
+     "mixed": 10,
+     "synthetic": 0
+    },
+    "price_lists": {
+     "records": 4,
+     "mixed": 4,
+     "synthetic": 0
+    },
+    "ingredients": {
+     "records": 101,
+     "mixed": 46,
+     "synthetic": 55
+    },
+    "calendar_entries": {
+     "records": 35,
+     "mixed": 22,
+     "synthetic": 13
+    },
+    "allergen_codes": {
+     "records": 9,
+     "real": 9,
+     "note": "the FDA's nine major food allergens, App reference data (data/sources/fda-allergens.json)"
+    },
+    "account_records": {
+     "records": 1398,
+     "synthetic": 1398,
+     "note": "orders, credits, lots, ledger entries, offers, gift cards, card transactions, eGifts, register purchases, saved orders"
+    }
+   },
+   "mix": {
+    "orders": {
+     "by_weekday": {
+      "mon": 48,
+      "tue": 38,
+      "wed": 32,
+      "thu": 67,
+      "fri": 42,
+      "sat": 11,
+      "sun": 23
+     },
+     "by_hour": {
+      "06:00": 2,
+      "07:00": 71,
+      "08:00": 80,
+      "09:00": 10,
+      "10:00": 8,
+      "11:00": 12,
+      "12:00": 20,
+      "13:00": 6,
+      "14:00": 18,
+      "15:00": 14,
+      "16:00": 3,
+      "17:00": 7,
+      "18:00": 5,
+      "19:00": 2,
+      "20:00": 3
+     }
+    },
+    "register_purchases": {
+     "by_weekday": {
+      "mon": 6,
+      "tue": 14,
+      "wed": 8,
+      "thu": 6,
+      "fri": 9,
+      "sat": 1,
+      "sun": 0
+     },
+     "by_hour": {
+      "06:00": 26,
+      "10:00": 5,
+      "11:00": 2,
+      "12:00": 3,
+      "13:00": 4,
+      "14:00": 1,
+      "15:00": 1,
+      "16:00": 2
+     }
+    },
+    "office_runs": {
+     "rule": "an order with at least 3 labelled lines",
+     "count": 30,
+     "by_weekday": {
+      "mon": 2,
+      "tue": 1,
+      "wed": 1,
+      "thu": 24,
+      "fri": 2,
+      "sat": 0,
+      "sun": 0
+     },
+     "lines": 190
+    },
+    "pickup_timing": {
+     "asap": 212,
+     "scheduled": 35,
+     "on_arrival": 14
+    },
+    "order_statuses": {
+     "picked_up": 248,
+     "cancelled": 11,
+     "unclaimed": 2
+    }
+   },
+   "storyline": {
+    "applicable": false,
+    "dip_observed": false,
+    "resumes_on_2026_11_05": false,
+    "statement": "Not applicable: this seed ends at 2026-01-15T20:00:00-07:00, before the storyline months are complete.",
+    "share_before_2026_07_01": {
+     "orders": 100,
+     "office_runs": 100
+    },
+    "orders_per_month": {
+     "2026-01..2026-06": 1.3,
+     "2026-07..2026-10": 0,
+     "2026-11": 0
+    },
+    "office_runs_per_month": {
+     "2026-01": 2,
+     "2026-02": 0,
+     "2026-03": 0,
+     "2026-04": 0,
+     "2026-05": 0,
+     "2026-06": 0,
+     "2026-07": 0,
+     "2026-08": 0,
+     "2026-09": 0,
+     "2026-10": 0,
+     "2026-11": 0,
+     "2026-12": 0
+    },
+    "first_office_run_after_2026_06_30": null,
+    "thursday_runs_at_larch_after_2026_06_30": [],
+    "points_posted_from_2026_07_01": 0,
+    "points_corrections_from_2026_07_01": [],
+    "lots_from_2026_07_01_hold": 0,
+    "expiries": {
+     "entries": 0,
+     "points": 0,
+     "dates": [],
+     "from_lots_posted": []
+    },
+    "points_redeemed_by_month": {
+     "2025-01": 300,
+     "2025-02": 450,
+     "2025-03": 650,
+     "2025-04": 700,
+     "2025-05": 650,
+     "2025-06": 600,
+     "2025-07": 550,
+     "2025-08": 650,
+     "2025-09": 650
+    },
+    "months_without_redemption": [
+     "2025-10",
+     "2025-11",
+     "2025-12",
+     "2026-01"
+    ],
+    "redeemed_from_2026_07_01": {
+     "points": 0,
+     "orders": 0,
+     "from_lots_posted": []
+    },
+    "points_statement": "Points posted from 2026-07-01 (earned, bonus and positive adjustments): 0; lots posted from 2026-07-01 hold 0 at the clock. Expiries: none. Months without a redemption: 2025-10 to 2026-01; from 2026-07-01, 0 points were redeemed on 0 orders."
+   },
+   "history_checks": {
+    "label": "Slice at 2026-01-15T20:00:00-07:00",
+    "clock": "2026-01-15T20:00:00-07:00",
+    "passed": true,
+    "failed_checks": 0,
+    "checks": [
+     {
+      "name": "seed schema and validateSeed at the clock",
+      "checked": 1398,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+     },
+     {
+      "name": "pickup inside store hours (asap: placement + 15 min; scheduled: window; on arrival: check-in)",
+      "checked": 250,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "by_timing": {
+       "asap": 204,
+       "scheduled": 33,
+       "on_arrival": 13
+      },
+      "exempt_cancelled": {
+       "store:equipment": 1,
+       "customer:customer_request": 5,
+       "store:store_hours": 2,
+       "check_in_expired:check_in_expired": 1,
+       "store:staffing": 1,
+       "store:store_issue": 1
+      },
+      "store_hours_cancellations_matched": 2
+     },
+     {
+      "name": "no line sold out at its store when placed (sold-out entries keep since/until)",
+      "checked": 576,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "sold_out_entries": 9
+     },
+     {
+      "name": "no line out of season, not yet introduced or discontinued on its pickup date",
+      "checked": 550,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "exempt_cancelled": 26
+     },
+     {
+      "name": "mixed fields equal their stored source facts",
+      "checked": 86,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "by_kind": {
+       "store_weekly": 10,
+       "price_list_sources": 8,
+       "ingredients": 46,
+       "calendar": 22
+      },
+      "open_by_0600": {
+       "mon": {
+        "stores_open": 10,
+        "stores_open_by_0600": 7,
+        "osm_share_open_by_0600": 0.322
+       },
+       "sat": {
+        "stores_open": 10,
+        "stores_open_by_0600": 4,
+        "osm_share_open_by_0600": 0.303
+       },
+       "sun": {
+        "stores_open": 9,
+        "stores_open_by_0600": 3,
+        "osm_share_open_by_0600": 0.264
+       }
+      }
+     },
+     {
+      "name": "line amounts, per-line taxes (half up), totals, earned points and redeemed allocations recomputed",
+      "checked": 261,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+     },
+     {
+      "name": "lot expiry (end of the sixth month after posting), lot and ledger sums",
+      "checked": 809,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "deficit": 0
+     },
+     {
+      "name": "gift-card running balances and order debits recomputed",
+      "checked": 219,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "cards": 3
+     }
+    ],
+    "findings": [],
+    "mixed_fields_checked": {
+     "store_weekly": 10,
+     "price_list_sources": 8,
+     "ingredients": 46,
+     "calendar": 22
+    },
+    "mixed_fields_of": {
+     "store_weekly": 10,
+     "price_list_sources": 8,
+     "ingredients": 101,
+     "calendar": 35
+    },
+    "source_gaps": []
+   }
+  },
+  {
+   "label": "Slice at 2026-07-01T20:00:00-06:00",
+   "scope": "slice of the evaluation dataset at 2026-07-01T20:00:00-06:00, generated by scripts/slice-seed.cjs --clock 2026-07-01T20:00:00-06:00 --out <temporary file> (not committed)",
+   "seed": {
+    "path": "generated in memory, not committed",
+    "sha256": "ad7e3320e06c999411fc09fa79d7efde1032baef680d27c0b3c25ee4956dedc3",
+    "bytes": 1660020
+   },
+   "clock": "2026-07-01T20:00:00-06:00",
+   "totals": {
+    "records_loaded": 2117,
+    "dated_entries": 2173,
+    "activity": 2122,
+    "scheduled": 51,
+    "app_state": {
+     "stores": 10,
+     "calendar_entries": 35,
+     "closures": 5,
+     "items": 64,
+     "options": 75,
+     "ingredients": 101,
+     "seasons": 8,
+     "price_lists": 4,
+     "menu_changes": 16
+    },
+    "order_lines": 914,
+    "history_entries": 3462,
+    "invalid_dates": 0
+   },
+   "distinct_dates_in_window": {
+    "all": 388,
+    "activity": 359,
+    "scheduled": 49
+   },
+   "earliest": "2025-01-01",
+   "latest": "2026-12-31",
+   "activity_earliest": "2025-01-02",
+   "activity_latest": "2026-07-01",
+   "types": [
+    {
+     "type": "order (placed_at)",
+     "column": "activity",
+     "entries": 401,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-07-01",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 17,
+      "2025-02": 19,
+      "2025-03": 23,
+      "2025-04": 22,
+      "2025-05": 23,
+      "2025-06": 22,
+      "2025-07": 19,
+      "2025-08": 21,
+      "2025-09": 24,
+      "2025-10": 24,
+      "2025-11": 20,
+      "2025-12": 19,
+      "2026-01": 22,
+      "2026-02": 25,
+      "2026-03": 25,
+      "2026-04": 23,
+      "2026-05": 26,
+      "2026-06": 26,
+      "2026-07": 1,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 294
+    },
+    {
+     "type": "points lot (posted_at)",
+     "column": "activity",
+     "entries": 452,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-07-01",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 18,
+      "2025-02": 21,
+      "2025-03": 26,
+      "2025-04": 26,
+      "2025-05": 27,
+      "2025-06": 25,
+      "2025-07": 22,
+      "2025-08": 24,
+      "2025-09": 26,
+      "2025-10": 27,
+      "2025-11": 23,
+      "2025-12": 21,
+      "2026-01": 24,
+      "2026-02": 28,
+      "2026-03": 28,
+      "2026-04": 26,
+      "2026-05": 30,
+      "2026-06": 29,
+      "2026-07": 1,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 314
+    },
+    {
+     "type": "points ledger entry (posted_at)",
+     "column": "activity",
+     "entries": 789,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-07-01",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 34,
+      "2025-02": 36,
+      "2025-03": 50,
+      "2025-04": 43,
+      "2025-05": 52,
+      "2025-06": 42,
+      "2025-07": 39,
+      "2025-08": 49,
+      "2025-09": 47,
+      "2025-10": 40,
+      "2025-11": 35,
+      "2025-12": 29,
+      "2026-01": 43,
+      "2026-02": 48,
+      "2026-03": 55,
+      "2026-04": 42,
+      "2026-05": 56,
+      "2026-06": 48,
+      "2026-07": 1,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 315
+    },
+    {
+     "type": "offer (issued_at)",
+     "column": "activity",
+     "entries": 71,
+     "mixed": 0,
+     "earliest": "2025-01-03",
+     "latest": "2026-06-23",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 4,
+      "2025-02": 4,
+      "2025-03": 4,
+      "2025-04": 4,
+      "2025-05": 4,
+      "2025-06": 4,
+      "2025-07": 3,
+      "2025-08": 4,
+      "2025-09": 4,
+      "2025-10": 4,
+      "2025-11": 4,
+      "2025-12": 4,
+      "2026-01": 4,
+      "2026-02": 4,
+      "2026-03": 4,
+      "2026-04": 4,
+      "2026-05": 4,
+      "2026-06": 4,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 71
+    },
+    {
+     "type": "credit (issued_at)",
+     "column": "activity",
+     "entries": 3,
+     "mixed": 0,
+     "earliest": "2025-05-02",
+     "latest": "2026-03-03",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 1,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 1,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 1,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 3
+    },
+    {
+     "type": "eGift (received_at)",
+     "column": "activity",
+     "entries": 1,
+     "mixed": 0,
+     "earliest": "2025-12-09",
+     "latest": "2025-12-09",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 1
+    },
+    {
+     "type": "gift card (created_at)",
+     "column": "activity",
+     "entries": 3,
+     "mixed": 0,
+     "earliest": "2025-01-08",
+     "latest": "2025-12-09",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 1,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 1,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 3
+    },
+    {
+     "type": "saved order (created_at)",
+     "column": "activity",
+     "entries": 12,
+     "mixed": 0,
+     "earliest": "2025-01-13",
+     "latest": "2026-06-30",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 1,
+      "2025-02": 1,
+      "2025-03": 1,
+      "2025-04": 1,
+      "2025-05": 1,
+      "2025-06": 1,
+      "2025-07": 1,
+      "2025-08": 0,
+      "2025-09": 1,
+      "2025-10": 1,
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 1,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 12
+    },
+    {
+     "type": "register purchase (at)",
+     "column": "activity",
+     "entries": 62,
+     "mixed": 0,
+     "earliest": "2025-01-02",
+     "latest": "2026-06-18",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 3,
+      "2025-02": 3,
+      "2025-03": 4,
+      "2025-04": 4,
+      "2025-05": 4,
+      "2025-06": 3,
+      "2025-07": 3,
+      "2025-08": 4,
+      "2025-09": 4,
+      "2025-10": 4,
+      "2025-11": 4,
+      "2025-12": 3,
+      "2026-01": 3,
+      "2026-02": 3,
+      "2026-03": 4,
+      "2026-04": 3,
+      "2026-05": 3,
+      "2026-06": 3,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 58
+    },
+    {
+     "type": "card transaction (at)",
+     "column": "activity",
+     "entries": 323,
+     "mixed": 0,
+     "earliest": "2025-01-08",
+     "latest": "2026-06-28",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 8,
+      "2025-02": 16,
+      "2025-03": 20,
+      "2025-04": 21,
+      "2025-05": 22,
+      "2025-06": 15,
+      "2025-07": 19,
+      "2025-08": 17,
+      "2025-09": 16,
+      "2025-10": 23,
+      "2025-11": 19,
+      "2025-12": 17,
+      "2026-01": 16,
+      "2026-02": 9,
+      "2026-03": 24,
+      "2026-04": 21,
+      "2026-05": 17,
+      "2026-06": 23,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 206
+    },
+    {
+     "type": "closure (from)",
+     "column": "activity",
+     "entries": 5,
+     "mixed": 0,
+     "earliest": "2025-03-18",
+     "latest": "2026-05-12",
+     "after_clock": 0,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 1,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 1,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 1,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 1,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0,
+      "2026-12": 0
+     },
+     "distinct_dates": 5
+    },
+    {
+     "type": "calendar entry (date)",
+     "column": "scheduled",
+     "entries": 35,
+     "mixed": 22,
+     "earliest": "2025-01-01",
+     "latest": "2026-12-31",
+     "after_clock": 10,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 2,
+      "2025-02": 1,
+      "2025-03": 0,
+      "2025-04": 1,
+      "2025-05": 2,
+      "2025-06": 1,
+      "2025-07": 2,
+      "2025-08": 0,
+      "2025-09": 1,
+      "2025-10": 2,
+      "2025-11": 2,
+      "2025-12": 4,
+      "2026-01": 2,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 0,
+      "2026-05": 2,
+      "2026-06": 1,
+      "2026-07": 2,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 1,
+      "2026-11": 2,
+      "2026-12": 4
+     },
+     "distinct_dates": 34
+    },
+    {
+     "type": "menu change (effective_on)",
+     "column": "scheduled",
+     "entries": 16,
+     "mixed": 0,
+     "earliest": "2025-03-20",
+     "latest": "2026-12-14",
+     "after_clock": 3,
+     "out_of_window": 0,
+     "per_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 1,
+      "2025-04": 0,
+      "2025-05": 1,
+      "2025-06": 1,
+      "2025-07": 0,
+      "2025-08": 2,
+      "2025-09": 1,
+      "2025-10": 0,
+      "2025-11": 2,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 1,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 0,
+      "2026-11": 1,
+      "2026-12": 1
+     },
+     "distinct_dates": 15
+    }
+   ],
+   "per_month": {
+    "2025-01": {
+     "activity": 86,
+     "scheduled": 2,
+     "mixed": 2,
+     "synthetic": 86
+    },
+    "2025-02": {
+     "activity": 100,
+     "scheduled": 1,
+     "mixed": 1,
+     "synthetic": 100
+    },
+    "2025-03": {
+     "activity": 129,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 130
+    },
+    "2025-04": {
+     "activity": 121,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 122
+    },
+    "2025-05": {
+     "activity": 134,
+     "scheduled": 3,
+     "mixed": 1,
+     "synthetic": 136
+    },
+    "2025-06": {
+     "activity": 113,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 114
+    },
+    "2025-07": {
+     "activity": 106,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 107
+    },
+    "2025-08": {
+     "activity": 120,
+     "scheduled": 2,
+     "mixed": 0,
+     "synthetic": 122
+    },
+    "2025-09": {
+     "activity": 122,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 123
+    },
+    "2025-10": {
+     "activity": 124,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 125
+    },
+    "2025-11": {
+     "activity": 106,
+     "scheduled": 4,
+     "mixed": 2,
+     "synthetic": 108
+    },
+    "2025-12": {
+     "activity": 96,
+     "scheduled": 4,
+     "mixed": 1,
+     "synthetic": 99
+    },
+    "2026-01": {
+     "activity": 112,
+     "scheduled": 3,
+     "mixed": 2,
+     "synthetic": 113
+    },
+    "2026-02": {
+     "activity": 119,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 120
+    },
+    "2026-03": {
+     "activity": 141,
+     "scheduled": 2,
+     "mixed": 0,
+     "synthetic": 143
+    },
+    "2026-04": {
+     "activity": 119,
+     "scheduled": 1,
+     "mixed": 0,
+     "synthetic": 120
+    },
+    "2026-05": {
+     "activity": 137,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 138
+    },
+    "2026-06": {
+     "activity": 134,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 135
+    },
+    "2026-07": {
+     "activity": 3,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 4
+    },
+    "2026-08": {
+     "activity": 0,
+     "scheduled": 0,
+     "mixed": 0,
+     "synthetic": 0
+    },
+    "2026-09": {
+     "activity": 0,
+     "scheduled": 2,
+     "mixed": 1,
+     "synthetic": 1
+    },
+    "2026-10": {
+     "activity": 0,
+     "scheduled": 1,
+     "mixed": 1,
+     "synthetic": 0
+    },
+    "2026-11": {
+     "activity": 0,
+     "scheduled": 3,
+     "mixed": 2,
+     "synthetic": 1
+    },
+    "2026-12": {
+     "activity": 0,
+     "scheduled": 5,
+     "mixed": 1,
+     "synthetic": 4
+    }
+   },
+   "gaps": {
+    "months_without_activity": [
+     "2026-08",
+     "2026-09",
+     "2026-10",
+     "2026-11",
+     "2026-12"
+    ],
+    "months_without_any_record": [
+     "2026-08"
+    ],
+    "longest_run_without_activity": {
+     "from": "2025-07-19",
+     "to": "2025-07-27",
+     "days": 9
+    }
+   },
+   "december_4_31": {
+    "rule": "DESIGN section 11: after the clock only calendar entries, menu changes, scheduled pickups and validity ends; December 4-31, 2026 holds only calendar entries and menu changes.",
+    "entries": 5,
+    "by_type": {
+     "calendar entry (date)": 4,
+     "menu change (effective_on)": 1
+    },
+    "not_allowed": [],
+    "activity_after_clock": [],
+    "passed": true
+   },
+   "partitions": {
+    "stores": {
+     "records": 10,
+     "mixed": 10,
+     "synthetic": 0
+    },
+    "price_lists": {
+     "records": 4,
+     "mixed": 4,
+     "synthetic": 0
+    },
+    "ingredients": {
+     "records": 101,
+     "mixed": 46,
+     "synthetic": 55
+    },
+    "calendar_entries": {
+     "records": 35,
+     "mixed": 22,
+     "synthetic": 13
+    },
+    "allergen_codes": {
+     "records": 9,
+     "real": 9,
+     "note": "the FDA's nine major food allergens, App reference data (data/sources/fda-allergens.json)"
+    },
+    "account_records": {
+     "records": 2117,
+     "synthetic": 2117,
+     "note": "orders, credits, lots, ledger entries, offers, gift cards, card transactions, eGifts, register purchases, saved orders"
+    }
+   },
+   "mix": {
+    "orders": {
+     "by_weekday": {
+      "mon": 64,
+      "tue": 64,
+      "wed": 50,
+      "thu": 103,
+      "fri": 61,
+      "sat": 23,
+      "sun": 36
+     },
+     "by_hour": {
+      "06:00": 3,
+      "07:00": 98,
+      "08:00": 135,
+      "09:00": 13,
+      "10:00": 15,
+      "11:00": 21,
+      "12:00": 26,
+      "13:00": 8,
+      "14:00": 28,
+      "15:00": 23,
+      "16:00": 6,
+      "17:00": 8,
+      "18:00": 9,
+      "19:00": 3,
+      "20:00": 5
+     }
+    },
+    "register_purchases": {
+     "by_weekday": {
+      "mon": 10,
+      "tue": 17,
+      "wed": 13,
+      "thu": 10,
+      "fri": 10,
+      "sat": 2,
+      "sun": 0
+     },
+     "by_hour": {
+      "06:00": 38,
+      "10:00": 6,
+      "11:00": 3,
+      "12:00": 4,
+      "13:00": 4,
+      "14:00": 1,
+      "15:00": 2,
+      "16:00": 4
+     }
+    },
+    "office_runs": {
+     "rule": "an order with at least 3 labelled lines",
+     "count": 52,
+     "by_weekday": {
+      "mon": 3,
+      "tue": 1,
+      "wed": 3,
+      "thu": 42,
+      "fri": 3,
+      "sat": 0,
+      "sun": 0
+     },
+     "lines": 315
+    },
+    "pickup_timing": {
+     "asap": 318,
+     "scheduled": 58,
+     "on_arrival": 25
+    },
+    "order_statuses": {
+     "picked_up": 381,
+     "cancelled": 17,
+     "unclaimed": 3
+    }
+   },
+   "storyline": {
+    "applicable": false,
+    "dip_observed": false,
+    "resumes_on_2026_11_05": false,
+    "statement": "Not applicable: this seed ends at 2026-07-01T20:00:00-06:00, before the storyline months are complete.",
+    "share_before_2026_07_01": {
+     "orders": 99.8,
+     "office_runs": 98.1
+    },
+    "orders_per_month": {
+     "2026-01..2026-06": 24.5,
+     "2026-07..2026-10": 0.3,
+     "2026-11": 0
+    },
+    "office_runs_per_month": {
+     "2026-01": 3,
+     "2026-02": 5,
+     "2026-03": 3,
+     "2026-04": 5,
+     "2026-05": 3,
+     "2026-06": 4,
+     "2026-07": 1,
+     "2026-08": 0,
+     "2026-09": 0,
+     "2026-10": 0,
+     "2026-11": 0,
+     "2026-12": 0
+    },
+    "first_office_run_after_2026_06_30": "2026-07-01",
+    "thursday_runs_at_larch_after_2026_06_30": [],
+    "points_posted_from_2026_07_01": 93,
+    "points_corrections_from_2026_07_01": [],
+    "lots_from_2026_07_01_hold": 93,
+    "expiries": {
+     "entries": 13,
+     "points": 402,
+     "dates": [
+      "2026-06-30"
+     ],
+     "from_lots_posted": [
+      "2025-12"
+     ]
+    },
+    "points_redeemed_by_month": {
+     "2025-01": 300,
+     "2025-02": 450,
+     "2025-03": 650,
+     "2025-04": 700,
+     "2025-05": 650,
+     "2025-06": 600,
+     "2025-07": 550,
+     "2025-08": 650,
+     "2025-09": 650,
+     "2026-03": 150,
+     "2026-04": 850,
+     "2026-05": 950
+    },
+    "months_without_redemption": [
+     "2025-10",
+     "2025-11",
+     "2025-12",
+     "2026-01",
+     "2026-02",
+     "2026-06",
+     "2026-07"
+    ],
+    "redeemed_from_2026_07_01": {
+     "points": 0,
+     "orders": 0,
+     "from_lots_posted": []
+    },
+    "points_statement": "Points posted from 2026-07-01 (earned, bonus and positive adjustments): 93; lots posted from 2026-07-01 hold 93 at the clock. Expiries: 13 entries, 402 points, on 2026-06-30, from lots posted in 2025-12. Months without a redemption: 2025-10 to 2026-02, 2026-06 to 2026-07; from 2026-07-01, 0 points were redeemed on 0 orders."
+   },
+   "history_checks": {
+    "label": "Slice at 2026-07-01T20:00:00-06:00",
+    "clock": "2026-07-01T20:00:00-06:00",
+    "passed": true,
+    "failed_checks": 0,
+    "checks": [
+     {
+      "name": "seed schema and validateSeed at the clock",
+      "checked": 2117,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+     },
+     {
+      "name": "pickup inside store hours (asap: placement + 15 min; scheduled: window; on arrival: check-in)",
+      "checked": 384,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "by_timing": {
+       "asap": 307,
+       "scheduled": 54,
+       "on_arrival": 23
+      },
+      "exempt_cancelled": {
+       "store:equipment": 1,
+       "customer:customer_request": 7,
+       "store:store_hours": 4,
+       "check_in_expired:check_in_expired": 2,
+       "store:staffing": 1,
+       "store:store_issue": 1,
+       "store:other": 1
+      },
+      "store_hours_cancellations_matched": 4
+     },
+     {
+      "name": "no line sold out at its store when placed (sold-out entries keep since/until)",
+      "checked": 914,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "sold_out_entries": 15
+     },
+     {
+      "name": "no line out of season, not yet introduced or discontinued on its pickup date",
+      "checked": 868,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "exempt_cancelled": 46
+     },
+     {
+      "name": "mixed fields equal their stored source facts",
+      "checked": 86,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "by_kind": {
+       "store_weekly": 10,
+       "price_list_sources": 8,
+       "ingredients": 46,
+       "calendar": 22
+      },
+      "open_by_0600": {
+       "mon": {
+        "stores_open": 10,
+        "stores_open_by_0600": 7,
+        "osm_share_open_by_0600": 0.322
+       },
+       "sat": {
+        "stores_open": 10,
+        "stores_open_by_0600": 4,
+        "osm_share_open_by_0600": 0.303
+       },
+       "sun": {
+        "stores_open": 9,
+        "stores_open_by_0600": 3,
+        "osm_share_open_by_0600": 0.264
+       }
+      }
+     },
+     {
+      "name": "line amounts, per-line taxes (half up), totals, earned points and redeemed allocations recomputed",
+      "checked": 401,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+     },
+     {
+      "name": "lot expiry (end of the sixth month after posting), lot and ledger sums",
+      "checked": 1241,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "deficit": 0
+     },
+     {
+      "name": "gift-card running balances and order debits recomputed",
+      "checked": 323,
+      "failed": 0,
+      "passed": true,
+      "failures": [],
+      "cards": 3
+     }
+    ],
+    "findings": [],
+    "mixed_fields_checked": {
+     "store_weekly": 10,
+     "price_list_sources": 8,
+     "ingredients": 46,
+     "calendar": 22
+    },
+    "mixed_fields_of": {
+     "store_weekly": 10,
+     "price_list_sources": 8,
+     "ingredients": 101,
+     "calendar": 35
+    },
+    "source_gaps": []
+   }
+  }
+ ],
+ "sources": [
+  {
+   "file": "apps/mochadillo/data/sources/fda-allergens.json",
+   "sha256": "ec592c9434771a342a855202c19ee08020762e3a7cb5871c26954fcdb144a245",
+   "facts": 9,
+   "source_id": "fda-major-allergens",
+   "license": "US-government-work (public domain)",
+   "retrieved": "2026-12-02",
+   "dated_facts": 0,
+   "distinct_dates": 0,
+   "earliest": null,
+   "latest": null,
+   "partition": "real (source facts, reported apart; they are not loaded as records)"
+  },
+  {
+   "file": "apps/mochadillo/data/sources/opm-holidays.json",
+   "sha256": "1fec1be012dff334d7ed61f1b913b63eb0f1324776056a63027f66664e51ddb0",
+   "facts": 23,
+   "source_id": "opm-federal-holidays",
+   "license": "US-government-work (public domain)",
+   "retrieved": "2026-12-02",
+   "dated_facts": 23,
+   "distinct_dates": 22,
+   "earliest": "2025-01-01",
+   "latest": "2026-12-25",
+   "partition": "real (source facts, reported apart; they are not loaded as records)"
+  },
+  {
+   "file": "apps/mochadillo/data/sources/osm-hours.json",
+   "sha256": "0da86b618bcc68d4e0d66eebff90d7f465316f63110627c36e843c9533f25df2",
+   "facts": 1,
+   "source_id": "osm-opening-hours",
+   "license": "ODbL-1.0",
+   "retrieved": "2026-12-02",
+   "dated_facts": 0,
+   "distinct_dates": 0,
+   "earliest": null,
+   "latest": null,
+   "partition": "real (source facts, reported apart; they are not loaded as records)"
+  },
+  {
+   "file": "apps/mochadillo/data/sources/toast-prices.json",
+   "sha256": "cadd03da07b8580a671b0e0106aadf853b28678d487f383d4c9579301f0b03f1",
+   "facts": 8,
+   "source_id": "toast-menu-price-monitor, toast-restaurant-trends-report",
+   "license": "facts only (source pages copyrighted); the two search summaries are third-party text kept verbatim only to re-check their SHA-256, outside the MIT and CC0 grants",
+   "retrieved": "2026-12-02",
+   "dated_facts": 0,
+   "distinct_dates": 0,
+   "earliest": null,
+   "latest": null,
+   "partition": "real (source facts, reported apart; they are not loaded as records)"
+  },
+  {
+   "file": "apps/mochadillo/data/sources/usda-kcal.json",
+   "sha256": "6158750321c00d22d385560cc91264519a2bb82b7330e4c215ea538050ee5708",
+   "facts": 81,
+   "source_id": "usda-fdc",
+   "license": "CC0-1.0",
+   "retrieved": "2026-12-02",
+   "dated_facts": 0,
+   "distinct_dates": 0,
+   "earliest": null,
+   "latest": null,
+   "partition": "real (source facts, reported apart; they are not loaded as records)"
+  }
+ ],
+ "union": {
+  "seeds": [
+   "Default seed",
+   "Slice at 2025-06-30T20:00:00-06:00",
+   "Slice at 2026-01-15T20:00:00-07:00",
+   "Slice at 2026-07-01T20:00:00-06:00"
+  ],
+  "earliest": "2025-01-01",
+  "latest": "2026-12-31",
+  "activity_earliest": "2025-01-02",
+  "activity_latest": "2026-12-03",
+  "months_without_activity": [],
+  "spans_window": true
+ },
+ "source_gaps": [],
+ "passed": true
+}
