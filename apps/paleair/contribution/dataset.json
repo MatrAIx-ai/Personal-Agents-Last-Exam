@@ -1,0 +1,49 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "paleair-minimal",
+  "version": "1.0.0",
+  "description": "Synthetic PaleAir fixture: an invented airline network, a 14-day generated schedule and one account's trips, travel credits and saved travelers, written by running the App's own tools. Not a benchmark task.",
+  "record_source_ids": [
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Invented airports, carriers, routes, fares and people; past and upcoming trips booked, checked in and canceled through PaleAir's tools on a simulated clock. No real airline, booking or personal data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "scripts/build-fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "schedule_start": "2027-02-15",
+          "schedule_days": 14,
+          "history_from": "2026-01-10"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Temporary explicit flights for past dates are removed after booking; past trips keep their booked times.",
+    "Previews, notification records and the event log are cleared from the seed; ID counters are kept."
+  ],
+  "expected_counts": {
+    "records": 8,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism and variation."
+  }
+}

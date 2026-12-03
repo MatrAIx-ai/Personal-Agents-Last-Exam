@@ -1,0 +1,52 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "paleair-2025-2026",
+  "version": "1.0.0",
+  "description": "PaleAir evaluation dataset: one account (Ana Morales, five saved travelers) with two years of synthetic travel history, January 2025 through December 2026, and three upcoming trips in a generated 14-day schedule from 2027-01-11. Every trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer was written by running PaleAir's own tools and events on a simulated clock. See data/coverage.md for the monthly distribution.",
+  "record_source_ids": [
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Invented airline, airports, routes, fares, schedule and people. Trip plans are drawn from a fixed pseudo-random seed (party, destination, lead time, fare brand, card, seats, bags, changes, cancellations, delays, schedule changes and flight cancellations) and carried out through PaleAir's tools. No real airline, booking, payment or personal data; PaleAir has no website to collect from, so the dataset has no real portion.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted simulation through the App's own tools",
+        "tool": "scripts/generate-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20250101,
+        "parameters": {
+          "history_from": "2025-01-06",
+          "history_to": "2026-12-31",
+          "schedule_start": "2027-01-11",
+          "schedule_days": 14,
+          "clock": "2027-01-11T08:00:00-07:00",
+          "time_zone": "America/Denver"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Flights on past dates are added as explicit schedule flights before each booking and kept, so past trips show their operated times, delays and gates.",
+    "Previews, notification records and the event log are cleared from the seed; ID counters are kept."
+  ],
+  "expected_counts": {
+    "records": 55,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism and variation."
+  }
+}
