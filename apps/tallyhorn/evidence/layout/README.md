@@ -1,16 +1,18 @@
 # Tallyhorn and ESPN: layout comparison
 
-This folder holds a measurement made with the `gui-layout-compare` skill. The skill's scripts were used unmodified from `skills/env/skills/gui-layout-compare/scripts/` on `main` `a53babc`. The measurement compares Tallyhorn's business web page with live ESPN pages, as the GUI standard asks: `docs/gui-standard.md`, part 3, on `main` `4d815e7`.
+This folder holds a measurement made with the `gui-layout-compare` skill. The skill's scripts were used unmodified from `skills/env/skills/gui-layout-compare/scripts/` on `main` `a53babc`. The measurement compares Tallyhorn's business web page with ESPN's pages (public pages captured live, and ESPN Fantasy pages saved by hand while signed in), as the GUI standard asks: `docs/gui-standard.md`, part 3, on `main` `4d815e7`.
 - **How it measures:** both sides are opened in a real browser, and the structure the browser laid out is compared: top bar, columns, cards, list rows and picture share.
 - **What it is not:** a score supports the layout review; it is not App acceptance.
 
-**Status: complete.** Every expected pair is scored: 7 at 1360 × 900 and 3 at 390 × 844. NBA League Pass's blackout guide, first planned as an 8th desktop pair, is N/A and is in neither list; the reason is in [Pairs not measured](#pairs-not-measured-na-with-the-reasons). The candidate side was re-checked on the final package; see the evidence index.
+**Status: complete.** Every expected pair is scored: 13 at 1360 × 900 and 3 at 390 × 844. The original pages that are not measured are N/A and in neither list, among them NBA League Pass's blackout guide and espn.com's favourites editor, which is shown as a reference picture instead. Each has its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons). The candidate side was re-checked on the final package; see the evidence index.
 
 ## Result
 
-**Desktop, 1360 × 900: a pass.** All 7 pairs are scored (`complete: true`), with an average of **0.76** against the pass mark of 0.50. The package pushed before this round (`343d097`), measured against the same references, averages 0.63 over the same 7 pairs.
+**Desktop, 1360 × 900: a pass.** All 13 pairs are scored (`complete: true`), with an average of **0.68** against the pass mark of 0.50. The package pushed before this round (`343d097`), measured against the same references, averages 0.57 over the same 13 pairs.
+- **The 7 public pages** (captured live, signed out, on 2026-12-02) average 0.76; before, 0.63.
+- **The 6 ESPN Fantasy pages** (saved by hand, signed in, on 2026-12-03, in an ESPN public league just after its draft) average 0.60; before, 0.51.
 
-| Pair | Original page (captured live, signed out, 2026-12-02) | Tallyhorn route and state | Before (`343d097`) | After (`d11000b`) |
+| Pair | Original page | Tallyhorn route and state | Before (`343d097`) | After |
 | --- | --- | --- | ---: | ---: |
 | scoreboard | `https://www.espn.com/nba/scoreboard/_/date/20261201`: Tue Dec 1 2026, all games final | `#/scores/2026-11-20`: Fri Nov 20 2026, three finals | 0.60 | **0.84** |
 | game | `https://www.espn.com/nba/boxscore/_/gameId/401910068`: Pacers 124–107 Cavaliers, final, box score | `#/game/g-20261120-grs-cbl`: Greymoor Shrikes 102–116 Calder Bay Lanterns, final, box score | 0.56 | **0.79** |
@@ -19,7 +21,13 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 | player | `https://www.espn.com/nba/player/_/id/3975/stephen-curry` | `#/player/pl-dario-venn`: season averages and game log | 0.31 | **0.51** |
 | watch | `https://www.espn.com/where-to-watch/leagues/nba/_/dates/20261202`: Wed Dec 2 2026, before tip-off | `#/watch/2026-12-02`: three games before tip-off | 0.75 | **0.75** |
 | injuries | `https://www.espn.com/nba/injuries`: league-wide | `#/injuries` at 2026-11-01 12:00 Pacific: 3 injured players on 3 teams. The before package had no injury page, so its pair is the Dunmore Wrens' team page (`#/club/tm-wrens`) with its Injuries list. | 0.61 | **0.89** |
-| **Average** | | | **0.63: pass** | **0.76: pass** |
+| fantasy-team | ESPN Fantasy's team page (`https://fantasy.espn.com/basketball/team`): a 10-team league's roster after its draft, starters by slot and then the bench, before the season starts on Monday 7 December | `#/team`: the Alder Street Hoopers, week 7 (Nov 30 – Dec 6), starters by slot and then the bench | 0.38 | **0.52** |
+| fantasy-players | Add Players (`https://fantasy.espn.com/basketball/players/add`): the free agents | `#/players`: the free agents, 1–50 of 60 | 0.47 | **0.45** |
+| fantasy-claims | Recent Activity (`https://fantasy.espn.com/basketball/recentactivity`): one entry, "Draft completed" | `#/claims`: one pending claim, then the past claims | 0.37 | **0.36** |
+| fantasy-trade | Propose Trade (`https://fantasy.espn.com/basketball/team/trade`): both rosters, nothing sent | `#/trades`: Propose a trade with Glass Cleaners, both rosters, nothing sent | 0.49 | **0.92** |
+| fantasy-matchup | The league's Scoreboard (`https://fantasy.espn.com/basketball/league/scoreboard`): week 1's five matchups before the first game, all 0–0 | `#/matchup`: week 7 as it starts, the Alder Street Hoopers against Glass Cleaners, 0.0–0.0 | 0.62 | **0.63** |
+| fantasy-standings | League Standings (`https://fantasy.espn.com/basketball/league/standings`): 10 teams, all 0–0 | `#/league`: the Mossgate League's 8 teams after week 6, with the waiver order | 0.72 | **0.72** |
+| **Average** | | | **0.57: pass** | **0.68: pass** |
 
 **Phone, 390 × 844: a pass.** All 3 pairs are scored (`complete: true`), with an average of **0.58**; the pushed package averages 0.52. The proposal promised phone references; these are the capture list's three phone pages.
 
@@ -35,7 +43,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 - **What hiding it would score,** measured at `d11000b` with the rail hidden: scoreboard 0.49, game 0.87, standings 0.59, average 0.65.
 - **Why it stays:** hiding the rail only to raise the score would be tuning to the metric.
 
-**Coverage.** The 10 expected pairs cover 7 distinct original pages and 7 distinct Tallyhorn routes, and all 10 are scored: 7 desktop pages and routes, plus 3 of them again at 390 × 844. No two pairs share a page within a viewport, so each average counts each page once.
+**Coverage.** The 16 expected pairs cover 13 distinct original pages and 13 distinct Tallyhorn routes, and all 16 are scored: 13 desktop pages and routes, plus 3 of them again at 390 × 844. No two pairs share a page within a viewport, so each average counts each page once.
 
 **The files:**
 
@@ -46,7 +54,8 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 | `candidate.before.json`, `layout-compare.before.txt`, `candidate.before.phone.json`, `layout-compare.before.phone.txt` | The pushed package `343d097`, measured without pictures |
 | `reference.cleaning.json`, `reference.phone.cleaning.json` | For each reference page: what was removed, the facts that removal changed, and what was blurred in its picture |
 | `report/shots/`, `report-phone/shots/` | The measured pictures, stored once. The facts' `shot` paths point here. |
-| `capture/measure.py`, `capture/slim.sh`, `capture/finish.py` | The capture, cleaning and blur script; the lossless picture slimmer; the step that stores each picture once |
+| `capture/measure.py`, `capture/slim.sh`, `capture/finish.py` | The capture, cleaning and blur script, which also makes the two signed-in reference pictures; the lossless picture slimmer; the step that stores each picture once |
+| `capture/blur-app.py`, `capture/app-blur.json` | The blur of the ESPN app's screenshots, which are shown beside Tallyhorn's screens in the evidence index, and the areas it blurs ([Compared by picture](#compared-by-picture-not-measured-the-espn-apps-screens-and-two-signed-in-espn-screens)) |
 
 The reports open from a checkout, because GitHub shows HTML as source. They load nothing from elsewhere.
 
@@ -61,7 +70,7 @@ L=apps/tallyhorn/evidence/layout
 node apps/tallyhorn/examples/web.cjs --run layout-after                                        # prints ACCESS_URL
 node apps/tallyhorn/examples/web.cjs --run layout-injuries --clock 2026-11-01T12:00:00-08:00   # prints INJURY_ACCESS_URL
 node <343d097 copy>/apps/tallyhorn/examples/web.cjs --run layout-before                        # prints BEFORE_ACCESS_URL
-python3 $L/capture/measure.py ref    $L/reference.json $L/shots-ref                 # add --mhtml DIR for hand-saved pages
+python3 $L/capture/measure.py ref    $L/reference.json $L/shots-ref --mhtml DIR     # DIR: the saved pages (fantasy-*.mhtml)
 python3 $L/capture/measure.py ref    $L/reference.phone.json $L/shots-ref-phone --phone
 python3 $L/capture/measure.py app    $L/candidate.json $L/shots-app "$ACCESS_URL" "$INJURY_ACCESS_URL"
 python3 $L/capture/measure.py app    $L/candidate.phone.json $L/shots-app-phone "$ACCESS_URL" --phone
@@ -74,31 +83,35 @@ python3 $S/layout_compare.py reference.phone.json candidate.phone.json --title "
 python3 $S/layout_compare.py reference.json candidate.before.json --title "Tallyhorn 343d097 and ESPN (1360 x 900)" --no-report > layout-compare.before.txt
 python3 $S/layout_compare.py reference.phone.json candidate.before.phone.json --title "Tallyhorn 343d097 and ESPN (390 x 844)" --no-report > layout-compare.before.phone.txt
 python3 capture/finish.py .
+LAYOUT_SCRIPTS=$S python3 capture/measure.py picture NAME <picture>.jpg --mhtml DIR   # NAME: espn-favorites, fantasy-claim-screen
 ```
 
-- **`capture/measure.py`** imports the skill's own `FACTS`, `CHALLENGE`, `load`, `shoot`, `shot_name` and `summary`. It reaches each state by opening its URL or route, applies the cleaning and the blur below to the reference side, and writes the skill's JSON shape. Every facts file has `facts_version` 9.
+- **`capture/measure.py`** imports the skill's own `FACTS`, `CHALLENGE`, `load`, `shoot`, `shot_name` and `summary`. It reaches each state by opening its URL or route, or the saved page, applies the cleaning and the blur below to the reference side, and writes the skill's JSON shape. Every facts file has `facts_version` 9.
+- **The ESPN Fantasy pairs were added to the finished measurement.** `measure.py` was run with `--only NAME` for each of the six, on all three sides. That option replaces or adds one pair's entry and leaves every other entry as it was. Then the desktop commands above were run again, and `finish.py` again: it keeps the pictures it had stored, and removes the report's duplicate copies of them. The 7 public pairs' facts and pictures are unchanged.
 - **Settle times:** 2,500 ms for the references and 1,500 ms for Tallyhorn, after the skill's own load wait. Tallyhorn's pages are also measured only once `#app` reports a finished render.
 - **Pictures:**
   - the skill saves them as JPEG at quality 70;
   - `capture/slim.sh` then optimises them losslessly with `jpegtran`;
   - `capture/finish.py` stores each picture once, by pointing each facts file's `shot` at the report's copy (`report/shots/`, `report-phone/shots/`) and removing the capture folders. Only `shot` changes.
 - **When:**
-  - The references were captured on 2026-12-02, the final capture with the blur at 12:46 UTC.
-  - Tallyhorn was measured on 2026-12-02 at 14:19 UTC, at `d11000b`, the branch's commit for this measurement.
-  - The before package was measured on 2026-12-02.
-  - No MHTML was used for the measured pairs. NBA League Pass's page was saved by hand only to read it; it is not published and not measured.
+  - The public references were captured live on 2026-12-02, the final capture with the blur at 12:46 UTC.
+  - The ESPN Fantasy pages were saved by hand in the contributor's Chrome on 2026-12-03 between 06:01 and 06:03 UTC, as MHTML (Chrome's "Save as, Webpage, Single File"), and measured from those files at 06:28 UTC. The saved pages stay outside the repository.
+  - Tallyhorn's side of the public pairs was measured on 2026-12-02 at 14:19 UTC, at `d11000b`. Its side of the ESPN Fantasy pairs was measured on 2026-12-03 at about 06:55 UTC, at `ab1fe81`, with only this folder differing.
+  - The before package was measured on 2026-12-02, and for the ESPN Fantasy pairs on 2026-12-03.
+  - NBA League Pass's page was saved by hand only to read it; it is not published and not measured.
 - **`--json`:** every run reports `complete: true`.
 
 **Reproducing the result.**
 - **Text files:** running the four `layout_compare.py` commands again on the committed facts files, with `--no-report`, reproduces the four `layout-compare*.txt` files byte for byte. Their text does not depend on the pictures.
 - **Reports:** before `finish.py`, a second run of the two report commands into another folder gave the same `report/` and `report-phone/`, apart from one line: the skill's report states the minute it was built ("built … UTC").
-- **After `finish.py`:** a later run should write its report elsewhere (`--report DIR2`) or not at all.
-- **Pictures:** every `shot` path in the four facts files resolves inside this folder. `report/index.html` shows all 14 pictures and `report-phone/index.html` all 6, and neither loads anything from elsewhere; both were checked in Chrome.
+- **After `finish.py`:** a later run should write its report elsewhere (`--report DIR2`) or not at all. The exception is a run that adds pairs; it is followed by `finish.py` again, as for the ESPN Fantasy pairs.
+- **Pictures:** every `shot` path in the four facts files resolves inside this folder. `report/index.html` shows all 26 pictures and `report-phone/index.html` all 6, and neither loads anything from elsewhere; both were checked in Chrome.
 
 **Tallyhorn's states.** Ines Albarran's account in the evaluation dataset (`apps/tallyhorn/data/evaluation/`, fully synthetic) at its clock, Monday 30 November 2026, 12:00 Pacific.
 - **The two choices of day:** the scoreboard and the box score are of Friday 20 November, the latest day with three finals with box scores (ESPN's are of the day before the capture). Where to Watch is of Wednesday 2 December, the same date as ESPN's, three games before tip-off.
 - **The injuries pair** is measured in a second run of the same dataset at Sunday 1 November 2026, 12:00 Pacific. The dataset never holds more than three injured players at once, and at that moment it holds three, on three teams. At its own clock it holds one: the page then has one team block, and the pair scored 0.48 when measured so. ESPN's injury report always lists many teams, so the moment with the fullest report is the closest state.
 - **Where to Watch at the dataset clock's own day** (Monday, two games) scored 0.33: with two games there is no list of at least three rows for the skill to see.
+- **The ESPN Fantasy pairs** are at the same clock: week 7 of Ines's Mossgate League (8 teams) has just begun, so her matchup stands at 0.0–0.0. ESPN's league is a 10-team public league that the contributor joined for this capture. It had just drafted, and its season starts on Monday 7 December. So its scoreboard is week 1 at 0–0, its standings are all 0–0, and its Recent Activity holds one entry, the draft. The dataset has no league before its first game, so Tallyhorn's league shows six weeks of records and past claims.
 
 ## Cleaning: what was removed from the reference pages, and the facts it changes
 
@@ -120,6 +133,8 @@ The facts that cleaning changed (raw → clean, desktop):
 | watch | 40% → 0% | — |
 | injuries | 42% → 0% | content width 1125 → 982; cards: a 300 × 250 ad → a 276 × 122 news card |
 
+On the six ESPN Fantasy pages, cleaning removed 3 or 4 ad slots and changed no fact.
+
 `reference.phone.cleaning.json` holds the same record for the phone pages. ESPN's own pictures (news and video thumbnails, team logos, player headshots) stay in the page for the measurement.
 
 ## Blur: the published reference pictures
@@ -131,24 +146,42 @@ The same treatment is used on every reference picture and both viewports: the CS
   - the news notes that credit a reporter by name, blurred whole: ESPN's injury comments ("… of the Locked On Podcast Network reports") and the player page's Rotowire notes;
   - the referees in the box score's officiating crew.
 
+- on the signed-in pages (ESPN Fantasy, including the claim screen's picture, and the picture of espn.com with its favourites editor open), everything that belongs to the account or to the league's other members:
+  - every fantasy team name and manager name, since they hold private people's first names, the contributor's included;
+  - the team page's block of team name, league and manager;
+  - the league's name beside each page heading;
+  - the account's name and avatar;
+  - on espn.com, every module built from the account's follows (the followed teams' scores, games and news, the Following links and the fantasy team), and inside the favourites editor, the account's own lists (My Teams, My Players, My Reporters, My Leagues, My Fantasy) row by row. The editor's headings, search box and suggested teams stay readable.
+- On the six ESPN Fantasy pages, the rule for reporter notes also catches the footer's copyright paragraph, through its licence line ("Officially Licensed Product of the National Basketball Players Association"). It is blurred too, and `reference.cleaning.json` counts it as a "note crediting a reporter".
+
 What stays readable:
 - the page structure;
 - ESPN's interface text and its interface icons (inline SVG);
 - headlines;
-- team names, scores, statistics, and players' names in the listings.
+- NBA team names, scores, statistics, and players' names in the listings.
 
 `reference*.cleaning.json` records what was blurred on each page. Every published reference picture was checked, whole and in zoomed crops. Tallyhorn's pictures are its own artwork and are not blurred.
 
 ## Reading the pairs
 
 - **Flags:**
-  - Four desktop pairs are flagged "more alike another reference page": game, player, schedule and scoreboard. ESPN's NBA pages share one frame: a scores strip, two navigation bars, a main column and a right rail of news cards. So a page can match a sibling page's frame as well as its own.
+  - Nine desktop pairs are flagged "more alike another reference page". A flag compares the Tallyhorn page with every reference page, so the ESPN Fantasy references changed some flags of the public pairs.
+  - game and scoreboard are flagged as more alike ESPN's schedule and injury pages. ESPN's NBA pages share one frame: a scores strip, two navigation bars, a main column and a right rail of news cards. So a page can match a sibling page's frame as well as its own.
+  - player, schedule and watch are flagged as more alike ESPN Fantasy's trade, team and scoreboard pages.
+  - fantasy-claims, fantasy-matchup, fantasy-players and fantasy-team are flagged as more alike ESPN Fantasy's standings. ESPN Fantasy's pages share one frame: two navigation bars, then a white card with a heading and a table.
   - The phone standings pair is flagged as more alike ESPN's phone scoreboard.
   - The pictures in the reports show each pair as the same kind of page in the same state.
 - **Pictures:** Tallyhorn's crests and headshots are real `<img>` files (`gui/public/img/`), but the skill counts pictures of at least 100 × 100 px only. That leaves the game page's 104 px crests and the player page's 150 px headshot, each about 2%. ESPN's logos and headshots in lists are small too; its counted pictures are the right rail's news thumbnails (0–14%).
 - **player, 0.51:** ESPN's player page has three columns (a biography column, the main column, and a right rail of news cards) and statistic blocks 268 px tall. Tallyhorn's has the season averages and game log beside the injury report, with no news rail, because Tallyhorn has no news.
 - **schedule, 0.61:** ESPN's schedule has a right rail of news cards. Tallyhorn's club page has a rail of injuries and standings, which is not a card grid.
 - **watch, 0.75:** ESPN's Where to Watch is a centred column starting at 169 px, with 180 px rows per game. Tallyhorn's rows run the page's full width and are 107 px tall.
+- **The ESPN Fantasy pairs:**
+  - **The top bar:** every pair agrees 43% on it. Tallyhorn's top bar (203 px) holds its scores strip, header and navigation. ESPN Fantasy's (88 px) is two navigation bars with no scores strip.
+  - **fantasy-trade, 0.92:** both pages show the two rosters side by side, about 600 px each.
+  - **fantasy-standings, 0.72:** both are one table. ESPN's has 8 cells per row across the page; Tallyhorn's has 4 (team, manager, record, roster) beside the waiver order.
+  - **fantasy-matchup, 0.63:** ESPN's scoreboard lists the league's five matchups as 122 px boxes. Tallyhorn's Matchup page shows the account's own matchup, two lineups side by side in 41 px rows.
+  - **fantasy-team, 0.52, and fantasy-players, 0.45:** ESPN's roster and player list are each three tables side by side: a fixed table of players (with their actions), a scrolling table of statistics and a narrow table of fantasy points. The skill reads them as two columns, with rows 560–585 px wide. Tallyhorn's are one full-width table, with the actions in the row. On Players, each row's Add control holds the drop choice the full roster needs, so its rows are 84 px tall.
+  - **fantasy-claims, 0.36:** ESPN's Recent Activity holds one entry, the draft, so the skill sees no list of at least three rows on ESPN's side. Tallyhorn's Claims page lists the pending claim and the past claims, so the three list facts agree 0%. That comes from the state of ESPN's league, which had just drafted and had no claims yet.
 - **Phone:**
   - **game, 0.87:** both are one full-width column.
   - **scoreboard, 0.49:** Tallyhorn's game rows (90 px tall with their channels line) and the kept rail's cards read as a one-across card grid; ESPN's phone scoreboard has none.
@@ -162,24 +195,48 @@ Following the skill and the GUI standard, these are left out of both measurement
 
 | Tallyhorn page | Original page it would pair with | Why N/A |
 | --- | --- | --- |
-| My Team (`#/team`) | ESPN Fantasy team page | Exists only inside an ESPN Fantasy league; the contributor has none and did not create one for this submission |
-| Matchup (`#/matchup`) | ESPN Fantasy matchup | Same reason |
-| Players (`#/players`) | ESPN Fantasy available players | Same reason |
-| Claims (`#/claims`) | ESPN Fantasy waivers | Same reason |
-| Trades (`#/trades`) | ESPN Fantasy trade page, and NFL Fantasy's trade offer screen | Same reason (NFL Fantasy: the contributor has no NFL Fantasy league either) |
-| Fantasy league (`#/league`) | ESPN Fantasy league standings | Same reason |
-| Alerts (`#/alerts`) | ESPN app alert settings | Only in the ESPN mobile app; there is no web page |
+| Settings (`#/settings`), favourite teams | espn.com's favourites editor ("Following") | The editor is not a page: it is a 720 × 440 dialog in its own frame over the signed-in homepage. Measuring the top page measures the homepage behind the dialog, and the skill measures both sides of a pair at one viewport, which the dialog's frame is not. Instead, the editor is shown beside Settings as a reference picture (see below), with the ESPN app's Manage Following screen. |
+| Trades (`#/trades`), an incoming offer | ESPN Fantasy's screen for reviewing an offer | No trade offer has been received in the contributor's league; the propose-trade screen is paired (`fantasy-trade`). |
+| Trades (`#/trades`) | NFL Fantasy's trade offer screen | The contributor's league is basketball; ESPN Fantasy's trade screens are the same across sports, and the basketball propose-trade screen is paired (`fantasy-trade`). |
 | Notices (`#/notices`) | A list of past ESPN alerts | ESPN sends alerts as push notifications from its app; no ESPN web page lists them |
-| Spoiler mode (Settings, the game page's Show result) | A spoiler-mode or hide-scores setting | ESPN has none; the NBA app's, if offered, is in the mobile app only. The proposal expected this: "otherwise no matching page" |
-| Settings (`#/settings`) | espn.com favourites editor | Needs a signed-in ESPN account; the contributor is not signed in to ESPN |
-| Where to watch on the game page | The NBA app's broadcaster listing | Only in the NBA mobile app |
 | Where to watch on the game page, with a blackout (`#/game/g-20261202-rsb-pah`) | NBA League Pass's blackout guide | NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser). Instead, ESPN's Where to Watch is measured for the channels of a day (`watch`, 0.75); the blackout itself is shown in sequence E2 and covered by business tests T03 and T04. |
 
 No help or support article is used as a pair.
 
+## Compared by picture, not measured: the ESPN app's screens and two signed-in ESPN screens
+
+Five Tallyhorn screens are shown beside a screen of the ESPN mobile app. Settings is also shown beside espn.com's favourites editor, and the claim step on Players beside ESPN Fantasy's claim screen. Each is a reference picture in the GUI evidence index, not a layout pair.
+- **The app's screens:** the contributor took them in the ESPN app on an iPhone, signed in, on 2026-12-03 (UTC). The skill measures web pages only.
+- **Where the app is the only original:** Alerts, Spoiler mode and the game page's Where to watch. The day's Where to Watch is also measured as a layout pair (`watch`).
+- **The favourites editor:** a dialog over espn.com's signed-in homepage, saved by hand with the editor open on 2026-12-03 (UTC); why it is not a pair is in the table above.
+- **The claim screen:** ESPN Fantasy's "Adjust Roster" screen for claiming one player on waivers (`https://fantasy.espn.com/basketball/rosterfix`), saved by hand on 2026-12-03 at 07:06 UTC with nothing submitted. Tallyhorn's claim form is on Players, which is paired with ESPN's player list, and Claims is paired with Recent Activity; each route has one pair. So the claim screen is shown beside the claim step.
+- **In place of the NBA app:** the proposal named the NBA app's broadcaster listing, and a hide-scores setting in the NBA app if one was offered. ESPN is the reference product, and its app has both: the Watch Options sheet and Spoiler Settings stand in for them.
+
+| Tallyhorn screen | ESPN screen | Picture in the evidence index |
+| --- | --- | --- |
+| Alerts (`#/alerts`) | Settings → Trending Alerts: the alert toggles | `reference-app-trending-alerts.jpg` |
+| Settings (`#/settings`), favourite teams | Settings → Manage Following: the followed teams, "Tap to customize alerts" | `reference-app-manage-following.jpg` |
+| Settings (`#/settings`), favourite teams | espn.com's favourites editor (web, signed in): Suggested Teams to follow, and the account's own lists | `reference-web-favorites-editor.jpg` |
+| Players (`#/players`, On waivers), the claim step: choose a player to drop, then Claim | ESPN Fantasy's claim screen (web, signed in): the incoming player, the account's players with Drop, "Select any players to conditionally drop if this claim is successful", Cancel and Continue | `reference-web-fantasy-claim.jpg` |
+| Spoiler mode (Settings, and the game page's Show result) | Settings → Video Settings → Spoiler Settings: "Live Scoring Data", "Turn off Live Scores" | `reference-app-spoiler-settings.jpg` |
+| Where to watch (`#/watch/<day>`) | Where to Watch: the day's games with their channels | `reference-app-where-to-watch.jpg` |
+| Where to watch on the game page | One NBA game's Watch Options sheet | `reference-app-game-watch-options.jpg` |
+
+The pictures of the favourites editor and the claim screen are made by `capture/measure.py picture NAME`: the first window at 1360 × 900, from the saved page, with the blur of the signed-in pages described under [Blur](#blur-the-published-reference-pictures). The editor keeps its headings, search box and suggested teams readable; the account's lists are blurred row by row. The claim screen keeps the players' names readable; the team header, the matchups' team names and the account are blurred.
+
+`capture/blur-app.py` makes the published pictures from the screenshots, which stay outside the repository:
+- each screenshot is drawn at phone width, 466 px (932 pixels at 2×);
+- each area listed for it in `capture/app-blur.json` is blurred with the treatment of the reference pages, `blur(10px)` at that scale;
+- the result is saved as JPEG at quality 70.
+
+The areas cover the top strip (the screen behind a sheet, which can show account rows), the followed team (account data), the watch region (the contributor's location), and the team, channel and league logos (third-party artwork). The interface text and each game's broadcasters stay readable. Each picture was checked by eye, whole and zoomed.
+
 ## Privacy
 
-- All references are public pages, captured signed out, with no account, avatar, history or location on them. Third-party pictures and people's names are blurred as described above.
+- The public references were captured signed out, with no account, avatar, history or location on them.
+- The signed-in references were saved by hand in the contributor's Chrome, from an ESPN account in an ESPN public league. The saved pages stay outside the repository. The league's and team's numbers appear nowhere here: `PAGES` in `capture/measure.py` gives each page's address without them, and the facts name each saved page by its file name only. The pictures show no fantasy team, manager, league or account name, no avatar and none of the account's follows (see [Blur](#blur-the-published-reference-pictures)).
+- Third-party pictures and people's names are blurred as described above.
+- The ESPN app's screenshots are published only blurred, at phone width; the originals are not committed.
 - The facts, reports and README hold no local path, account name or access link:
   - App URLs are recorded as routes, without the Host's port or access token;
   - reference URLs are the public addresses above.
