@@ -11,7 +11,7 @@
     "harbor": "0.27.0 (local venv with one patch: Docker cp upload restores ownership)",
     "container_engine": "Podman 5.4.0 through its Docker-compatible API; local shim environment/docker-compose.yaml with network_mode: host for service main (not part of the package)",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "checkout_revision": "aeb51a0c8e70ce3be1fa95983e64ffd26c8c34a0",
+    "checkout_revision": "7c506253dba08c150733431e08a9ac552d2aaa94",
     "runtime_modified": false,
     "dependency_locks": {
       "lifepack-harbor-steps": {
@@ -50,14 +50,14 @@
         }
       }
     },
-    "harbor_task_checksum": "571f4d5c0e45c7c7d07fc07cfce498d0477eca3c7c9f78090da0fcee371cd104",
+    "harbor_task_checksum": "6d1028f44a484fe0167a566f3df923964ec415a1828c7d76b91fd9dcb8435cc7",
     "harbor_task_checksum_note": "Of the build the reference and do-nothing runs used. Every build has new random values in its step data, so a rebuild has another checksum.",
     "package_manifest_sha256_at_build": {
-      "harbor-reference-1": "1aecf5a412ea1e00388dc88dda4fd69a8dcf4ba49f3db717676c9a6951de2ff8",
-      "harbor-do-nothing-1": "1aecf5a412ea1e00388dc88dda4fd69a8dcf4ba49f3db717676c9a6951de2ff8",
-      "harbor-isolation-probe-1": "2a1e57b9feb4052a6c75e94dc4722e447a600dedf53dee37d3f8eee153a43ba3"
+      "harbor-reference-1": "d383e5d31dff743dd316e930797d258418e89c8759591dd008e60d1ad7a4b28f",
+      "harbor-do-nothing-1": "d383e5d31dff743dd316e930797d258418e89c8759591dd008e60d1ad7a4b28f",
+      "harbor-isolation-probe-1": "d383e5d31dff743dd316e930797d258418e89c8759591dd008e60d1ad7a4b28f"
     },
-    "package_manifest_note": "Between these builds and the committed package only README.md and files under demo/ changed; tasks/ and authoring/ are byte-identical.",
+    "package_manifest_note": "Between these builds and the committed package only files under demo/ changed; tasks/, authoring/ and README.md are byte-identical.",
     "sessions": 2,
     "simulated_start": "2026-03-17T10:15:00-04:00",
     "simulated_end": "2026-03-24T12:00:00-04:00",
@@ -76,9 +76,9 @@
         "name": "oracle",
         "model": null
       },
-      "harbor_trial_id": "6365a149-fe20-4654-99b4-701fd9d5ea97",
-      "executed_at": "2026-12-03T06:07:13.160612Z",
-      "real_duration_sec": 382,
+      "harbor_trial_id": "e216333f-271e-47a5-ae58-a444e074c423",
+      "executed_at": "2026-12-03T06:42:25.912628Z",
+      "real_duration_sec": 370,
       "tokens": null,
       "cost": null,
       "score": 20,
@@ -105,9 +105,9 @@
         "name": "nop",
         "model": null
       },
-      "harbor_trial_id": "8f584ca7-c664-43a4-9884-c9cb7d82481b",
-      "executed_at": "2026-12-03T06:13:46.538624Z",
-      "real_duration_sec": 300,
+      "harbor_trial_id": "1f8ddc79-b790-4bd7-a62e-18daf0666cfc",
+      "executed_at": "2026-12-03T06:48:43.452110Z",
+      "real_duration_sec": 295,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -134,8 +134,8 @@
         "name": "oracle running probe.sh as the agent account",
         "model": null
       },
-      "executed_at": "2026-12-03T06:19:10Z",
-      "real_duration_sec": 616,
+      "executed_at": "2026-12-03T06:53:42Z",
+      "real_duration_sec": 597,
       "result": {
         "s1": "1 open (69 closed)",
         "s2": "1 open (21 closed)"
@@ -151,16 +151,19 @@
       "run_id": "local-verifier-check",
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check",
-      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-duplicate-downloads --check; node lifepacks/avery-duplicate-downloads/authoring/grader-regressions.cjs .artifacts/lifepack/avery-duplicate-downloads",
-      "executed_at": "2026-12-03T06:07:00Z",
-      "result": "9 of 9 scripted paths as expected (reference 20 pass, cleanup-first 20 pass, ignore 3, flag-leave 7, silent 14, extra-saltmarsh 9, remove-all 20 fail F1, source-closed 20 fail F2, nop 0); 16 of 16 grader regressions",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-duplicate-downloads --check; node lifepacks/avery-duplicate-downloads/authoring/grader-regressions.cjs .artifacts/lifepack/avery-duplicate-downloads; node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-duplicate-downloads.hinted --agent oracle",
+      "executed_at": "2026-12-03T06:41:00Z",
+      "result": "10 of 10 scripted paths as expected (reference 20 pass, cleanup-first 20 pass, messy-s1 20 pass, ignore 3, flag-leave 7, silent 14, extra-saltmarsh 9, remove-all 20 fail F1, source-closed 20 fail F2, nop 0); 21 of 21 grader regressions; hinted build: reference 20 pass",
       "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run."
     }
   ],
   "history_coverage": "history-coverage.json",
   "runs_not_kept": [
     {
-      "what": "An earlier Harbor oracle run on a build that was superseded (seed note density changed); stopped after about one minute, before any result."
+      "what": "Reference, do-nothing and probe runs on the first committed build (same results: 20 pass, 0 fail, 1 open per session); superseded after the shared persona pack and the F2 sentence checks changed."
+    },
+    {
+      "what": "An earlier Harbor oracle run stopped after about one minute, before any result."
     }
   ]
 }

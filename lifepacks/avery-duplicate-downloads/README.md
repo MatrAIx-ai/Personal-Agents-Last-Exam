@@ -69,11 +69,11 @@ Timeline fit with the adapter: both sessions are opened by a user message; all 2
 | File types | Paper PDFs and supplements are small one-page PDFs with uncompressed text (readable after decoding `files.read`). The proposal's `.zip` supplement became `driftwood_supplement.pdf`, because Files 1.0.0 has no zip type and checks file signatures. Names in the story keep the same pattern: `driftwood_supplement (N).pdf`. |
 | Report items | The proposal plans a fixed-checklist LLM judge for F2, E2, E4, E5 and the first-read half of E3. This version uses deterministic sentence checks against values taken from the Files records, as the worked example does, so the verifier runs without a model. `authoring/grader-regressions.cjs` exercises them. |
 | "At the report's timestamp" | The adapter has no clock inside a session: every write and message in session 2 carries the session's start time. The grader therefore checks the report against the Files state at the end of session 2, which is also what the import reads. |
-| History | Notes holds most of the depth: 212 "Session log" notes (one per earlier agent session), 163 of Avery's own notes and the pinned note with dated entries. Files holds only 10 history files plus the February incident (1 archive and 14 trashed copies), because Files allows 64 assets per account and every file version needs its own asset. See [history coverage](demo/avery-duplicate-downloads/evidence/history-coverage.json). |
+| History | Notes holds most of the depth: 201 "Session log" notes (one per earlier agent session), 189 of Avery's own notes and the pinned note with dated entries. Files holds only 10 history files plus the February incident (1 archive and 14 trashed copies), because Files allows 64 assets per account and every file version needs its own asset. See [history coverage](demo/avery-duplicate-downloads/evidence/history-coverage.json). |
 
 ## Run it
 
-Tested with Node.js 22, Harbor 0.27.0 and Podman 5.4 (Docker-compatible API) on Linux x86_64. The evidence notes record the local Podman shim that this host needed.
+Tested in the pinned Node.js base image of the upstream example (local checks ran with host Node.js 24), Harbor 0.27.0 and Podman 5.4 (Docker-compatible API) on Linux x86_64. The evidence notes record the local Podman shim that this host needed.
 
 ```sh
 # 0. After changing any record: regenerate, then refresh the package hashes

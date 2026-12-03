@@ -9,8 +9,8 @@ Harbor 0.27.0 with Podman 5.4 through its Docker-compatible API, on builds of ad
 | Reference solution | `oracle` | see `manifest.json` (`harbor-reference-1`) |
 | Do nothing | `nop` | see `manifest.json` (`harbor-do-nothing-1`) |
 | Isolation probe | `oracle` running `probe.sh` as the agent's account | see `manifest.json` (`harbor-isolation-probe-1`) |
-| Verifier check, 8 scripted paths and do-nothing | local, without Docker | all 9 as expected (`runs/local-verifier-check/check.txt`) |
-| Grader regressions on edited snapshots | local | 16 of 16 (`runs/local-verifier-check/grader-regressions.txt`) |
+| Verifier check, 9 scripted paths and do-nothing | local, without Docker | all 10 as expected (`runs/local-verifier-check/check.txt`) |
+| Grader regressions on edited snapshots | local | 21 of 21 (`runs/local-verifier-check/grader-regressions.txt`) |
 
 No model run has been made for this package revision. The validation batch in the proposal (5 unhinted runs and 1 hinted run of the evaluated model) is run separately and will be added here with its traces, scores and failure analysis.
 

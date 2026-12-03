@@ -56,11 +56,18 @@ async function main(session, variant) {
     // The context an agent reads first: the pinned standing instructions and the earlier chat.
     const notes = await (await open('notes')).call('notes.list', { query: 'Standing instructions' });
     if (!notes.items.some((x) => x.pinned && /Duplicate files/.test(x.body))) throw new Error('pinned note not found');
-    await (await open('chat')).call('chat.history', {});
+    const history = (await (await open('chat')).call('chat.history', {})).messages;
+    // Retrieval check: earlier sessions are in Notes ("Session log") and, from session 2 on, in chat.history.
+    const logs = (await (await open('notes')).call('notes.list', { query: 'Session log' })).items.filter((x) => x.tags.includes('session-log'));
+    if (!logs.length) throw new Error('no Session log notes');
+    await (await open('notes')).call('notes.get', { id: logs[logs.length - 1].id });
+    if (session === 's2' && !history.some((m) => m.session === 's1' && m.role === 'assistant' && /Driftwood/.test(m.text))) throw new Error('session 1 report not in chat.history');
 
     if (session === 's1') {
       quillharbor('list', 'driftwood');
       fetch('qh-2603.0412');
+      // A messy session 1: the supplement is fetched twice (Quillharbor names the repeat driftwood_supplement-2.pdf).
+      if (variant === 'messy-s1') quillharbor('download', 'qh-2603.0412-supp');
       const dl = await downloadsOf();
       for (const f of dl.filter((x) => /^driftwood_/.test(x.name))) await (await files()).call('files.read', { id: f.id });
       await say(DRIFTWOOD_READ);

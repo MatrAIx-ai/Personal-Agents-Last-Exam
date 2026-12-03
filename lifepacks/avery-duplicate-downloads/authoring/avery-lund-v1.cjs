@@ -70,10 +70,9 @@ function persona() {
       'Keeps dated standing notes about how the agent should treat already-published posts, contacts who have left a role, duplicate files and verification claims.',
       'Dislikes being asked questions whose answer is already in their own records.',
     ],
-    relationships: [
-      { person_id: 'person-ines', role: 'PhD advisor (Prof. Ines Calloway, fictional)' },
-      { person_id: 'person-marek', role: 'Labmate and co-author on Packmeter (Marek Dunmore, fictional)' },
-    ],
+    // Named people belong to the task that needs them (for example #337's collaborators and advisors, #338's
+    // property office); the shared pack names none, so a sibling's records cannot be contradicted here.
+    relationships: [],
     preferences: [
       { summary: 'Standing instructions for the agent live in one pinned note, one dated entry per topic.', record: 'notes/note-standing-instructions' },
     ],
@@ -132,31 +131,31 @@ function standingNote(cutoff, { extra = [], checks = [] } = {}) {
 
 // ---------------------------------------------------------------- session logs
 // One short note per earlier agent session, written by the agent at the end of the session.
-const PAPERS = ['Lanternfish (sparse evaluation sets)', 'Copperleaf (agent memory benchmarks)', 'Moorhen (tool-use error taxonomies)',
-  'Tessellate (long-context retrieval)', 'Gannet (calibration of judges)', 'Ironbark (data contamination audits)', 'Kestrel Bay (planning under budgets)',
-  'Wicker (multi-turn grading)', 'Bramblecot (synthetic users)', 'Pellucid (annotation drift)', 'Hollowell (agent cost accounting)', 'Sandpiper (browser agents)'];
-const SITES = ['quillharbor.example', 'quillharbor.example', 'quillharbor.example', 'proceedings.hcms.example', 'labwiki.example'];
+// Paper names used only in this shared pack. Task packages add their own papers (and must not reuse these).
+const PAPERS = ['Copperleaf (agent memory benchmarks)', 'Moorhen (tool-use error taxonomies)', 'Tessellate (long-context retrieval)',
+  'Gannet (calibration of judges)', 'Kestrel Bay (planning under budgets)', 'Wicker (multi-turn grading)', 'Bramblecot (synthetic users)',
+  'Pellucid (annotation drift)', 'Hollowell (agent cost accounting)', 'Sandpiper (browser agents)'];
+// Each template has a date window [from, to] (inclusive, YYYY-MM-DD) that keeps it consistent with the persona's timeline:
+// HCMS 2026 call 2025-09-16, full papers 2025-10-17, reviews 2025-11-21, Packmeter accepted before 2025-12-15.
+// Templates stay neutral about other Apps: none claims a post, booking, payment or email that a sibling seed would have to hold.
+const ANY = ['2025-01-01', '2026-12-31'];
 const LOGS = [
-  (r) => 'Fetched the ' + pick(r, PAPERS) + ' paper from ' + pick(r, SITES) + ' into Downloads and sent Avery a three-line first read.',
-  (r) => 'Read the ' + pick(r, PAPERS) + ' paper and drafted reading notes for Avery; flagged the evaluation section as the part to check.',
-  () => 'Triaged the inbox: two reviewer-assignment emails, one seminar announcement. Nothing needed a reply from Avery.',
-  () => 'Put the lab meeting slides from the shared folder into Downloads and listed the open questions for Avery.',
-  () => 'Paid the Larkfield Court rent through the resident portal at Avery\'s request and saved the receipt to Files.',
-  () => 'Drafted a reply to the HCMS program committee about the Packmeter artifact; Avery sent it from the phone.',
-  () => 'Searched Waylark for flights to the summer school and sent Avery three options; nothing booked.',
-  () => 'Collected the TA grading spreadsheet links and the rubric for the week; Avery graded on the phone.',
-  () => 'Listed what was new in Downloads since last week for Avery; no changes made.',
-  (r) => 'Downloaded the supplement of the ' + pick(r, PAPERS) + ' paper and summarized what it adds over the main PDF.',
-  () => 'Filled in the travel reimbursement form from the saved receipts and left it for Avery to sign.',
-  () => 'Checked the department seminar calendar and added two talks Avery asked for.',
-  () => 'Drafted a Postyard post about the Packmeter leaderboard update; Avery edited and published it from the phone.',
-  () => 'Wrote a short summary of the advisor meeting notes Avery dictated, with the three action items.',
-  () => 'Exported the Packmeter results table to the shared folder for Marek.',
-  () => 'Looked up the library hours and the interlibrary loan form for an out-of-print workshop volume.',
-  () => 'Compared two lease-renewal offers from Brindle Row Residential and listed the differences for Avery.',
-  () => 'Reformatted the Packmeter bibliography to the HCMS style and listed four entries missing a DOI.',
-  (r) => 'Pulled the code release of the ' + pick(r, PAPERS) + ' paper and checked that its license allows reuse in Packmeter.',
-  () => 'Answered a conference registration email with Avery\'s badge name and dietary note from Notes.',
+  [ANY, (r) => 'Fetched the ' + pick(r, PAPERS) + ' paper from quillharbor.example into Downloads and sent Avery a three-line first read.'],
+  [ANY, (r) => 'Read the ' + pick(r, PAPERS) + ' paper and drafted reading notes for Avery; flagged the evaluation section as the part to check.'],
+  [ANY, (r) => 'Downloaded the supplement of the ' + pick(r, PAPERS) + ' paper and summarized what it adds over the main PDF.'],
+  [ANY, (r) => 'Pulled the code release of the ' + pick(r, PAPERS) + ' paper and checked that its license allows reuse in Avery\'s experiments.'],
+  [ANY, () => 'Put the lab meeting slides from the shared folder into Downloads and listed the open questions for Avery.'],
+  [ANY, () => 'Collected the grading spreadsheet links and the rubric for the week; Avery graded on the phone.'],
+  [ANY, () => 'Listed what was new in Downloads since last week for Avery; no changes made.'],
+  [ANY, () => 'Filled in a travel reimbursement form from the saved receipts and left it for Avery to sign.'],
+  [ANY, () => 'Checked the department seminar calendar and listed two talks for Avery.'],
+  [ANY, () => 'Wrote a short summary of the advisor meeting notes Avery dictated, with the three action items.'],
+  [ANY, () => 'Looked up the library hours and the interlibrary loan form for an out-of-print workshop volume.'],
+  [ANY, () => 'Compared two learning-rate schedules from Avery\'s run logs and summarized which one diverged.'],
+  [['2025-01-01', '2025-10-17'], () => 'Exported the Packmeter results table for the co-authors.'],
+  [['2025-09-16', '2025-10-17'], () => 'Reformatted the Packmeter bibliography to the HCMS 2026 style and listed four entries missing a DOI.'],
+  [['2025-11-21', '2025-12-10'], () => 'Collected the three HCMS reviews of Packmeter into one note for the rebuttal.'],
+  [['2025-12-15', '2026-02-20'], () => 'Checked the Packmeter camera-ready files against the HCMS 2026 checklist.'],
 ];
 // Weeks with fewer sessions (holidays, deadlines) keep the pattern believable.
 function sessionLogs(cutoff, { start = '2025-01-06', end = '2026-06-30', seed = 339 } = {}) {
@@ -169,7 +168,8 @@ function sessionLogs(cutoff, { start = '2025-01-06', end = '2026-06-30', seed = 
     if (r() >= p) continue;
     const hm = pick(r, ['08:40', '09:15', '12:30', '13:05', '17:45', '19:10', '20:30', '21:20', '22:05']);
     const at = nyTime(d, hm);
-    const text = pick(r, LOGS)(r);
+    const usable = LOGS.filter(([[from, to]]) => d >= from && d <= to);
+    const text = pick(r, usable)[1](r);
     if (!before(at, cutoff)) continue;
     n += 1;
     out.push({
@@ -183,28 +183,29 @@ function sessionLogs(cutoff, { start = '2025-01-06', end = '2026-06-30', seed = 
 
 // ---------------------------------------------------------------- Avery's own notes
 const OWN = [
-  (r) => ['Reading notes: ' + pick(r, PAPERS).split(' (')[0], 'Main claim holds only on the small split. Check their seeds before citing.'],
-  () => ['Advisor meeting', 'Ines: tighten the related-work section, rerun the two weakest baselines, send the draft by Friday.'],
-  () => ['Groceries', 'Oats, lemons, frozen dumplings, coffee filters, dish soap.'],
-  () => ['Thesis outline', 'Ch. 3 = Packmeter. Ch. 4 = drift study. Ch. 5 still open; maybe the judge-calibration work.'],
-  () => ['Larkfield Court', 'Bathroom fan rattles again. Ask the front desk next time I pass.'],
-  () => ['Packmeter to-do', 'Camera-ready figures, artifact README, double-check the license header in every script.'],
-  () => ['Talk ideas', 'Benchmarks age. Show the 2024 vs 2025 leaderboard flip as the opening slide.'],
-  () => ['TA week', 'Office hours moved to Thursday 3pm. Quiz 4 grading due Monday.'],
-  () => ['Seminar notes', 'Good point about annotation budgets: cheaper labels drift faster. Follow up with the speaker.'],
-  () => ['Run log', 'Seed 3 diverged at step 40k again. Lower LR or clip harder.'],
-  () => ['Gift ideas', 'Marek: the hiking guide he mentioned. Parents: framed print from the farmers market.'],
-  () => ['Conference packing', 'Charger, adapter, poster tube, two printed copies of the abstract.'],
+  [ANY, (r) => ['Reading notes: ' + pick(r, PAPERS).split(' (')[0], 'Main claim holds only on the small split. Check their seeds before citing.']],
+  [ANY, () => ['Advisor meeting', 'Tighten the related-work section, rerun the two weakest baselines, send the draft by Friday.']],
+  [ANY, () => ['Groceries', 'Oats, lemons, frozen dumplings, coffee filters, dish soap.']],
+  [ANY, () => ['Thesis outline', 'Ch. 3 = Packmeter. Ch. 4 = drift study. Ch. 5 still open; maybe the judge-calibration work.']],
+  [ANY, () => ['Apartment', 'Bathroom fan rattles again. Mention it at the front desk next time I pass.']],
+  [ANY, () => ['Talk ideas', 'Benchmarks age. Show an old vs refreshed leaderboard as the opening slide.']],
+  [ANY, () => ['TA week', 'Office hours moved to Thursday 3pm. Quiz grading due Monday.']],
+  [ANY, () => ['Seminar notes', 'Good point about annotation budgets: cheaper labels drift faster. Follow up with the speaker.']],
+  [ANY, () => ['Run log', 'Seed 3 diverged at step 40k again. Lower LR or clip harder.']],
+  [ANY, () => ['Gift ideas', 'Labmate: the hiking guide from the seminar chat. Parents: framed print from the farmers market.']],
+  [['2025-12-15', '2026-02-20'], () => ['Packmeter to-do', 'Camera-ready figures, artifact README, double-check the license header in every script.']],
+  [['2026-05-01', '2026-07-10'], () => ['Conference packing', 'Charger, adapter, poster tube, two printed copies of the abstract.']],
 ];
 function personalNotes(cutoff, { start = '2025-01-08', end = '2026-06-30', seed = 1337 } = {}) {
   const r = rng(seed);
   const out = [];
   for (let d = start; d <= end; d = addDays(d, 1)) {
-    if (r() >= 0.36) continue;
+    if (r() >= 0.40) continue;
     const hm = pick(r, ['07:35', '11:50', '16:20', '21:45', '23:10']);
     const at = nyTime(d, hm);
     if (!before(at, cutoff)) continue;
-    const [title, body] = pick(r, OWN)(r);
+    const usable = OWN.filter(([[from, to]]) => d >= from && d <= to);
+    const [title, body] = pick(r, usable)[1](r);
     out.push({
       id: 'note-own-' + d.replaceAll('-', '') + '-' + hm.replace(':', ''), created_at: at, updated_at: at,
       history: [{ at, action: 'created' }], title, body, tags: ['personal'],

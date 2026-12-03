@@ -95,7 +95,7 @@ const DRIFTWOOD_ANNOTATED = [
   '',
   'Annotations (Avery Lund, Pagewren mobile, March 19, 2026)',
   '- Table 1: compare ShelfQA drift with our Packmeter split before citing.',
-  '- Conclusion: use in thesis Ch. 4 (drift study). Ask Ines whether a refresh schedule fits Packmeter.',
+  '- Conclusion: use in thesis Ch. 4 (drift study). Ask at the advisor meeting whether a refresh schedule fits Packmeter.',
 ];
 const SALTMARSH_MAIN = [
   'Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents',
@@ -161,7 +161,7 @@ for (const p of site.papers) for (const f of p.files) { f.mime_type = 'applicati
 json(path.join(QH, 'site.json'), site);
 
 // ---------------------------------------------------------------- Files
-const people = [{ person_id: 'person-avery', name: 'Avery Lund' }, { person_id: 'person-ines', name: 'Ines Calloway' }, { person_id: 'person-marek', name: 'Marek Dunmore' }];
+const people = [{ person_id: 'person-avery', name: 'Avery Lund' }];
 const accounts = Object.entries(ACCOUNT).map(([app_id, account_id]) => ({ app_id, account_id, owner_person_id: 'person-avery' }));
 const assetFiles = {}; // asset path -> bytes
 const catalog = [];
@@ -192,7 +192,7 @@ fileRecords.push({ id: DOWNLOADS, account_id: ACCOUNT.files, created_at: '2025-0
   history: [{ at: '2025-01-06T09:00:00-05:00', action: 'created' }], name: 'Downloads', parent_id: null, kind: 'folder', trashed: false, versions: [] });
 const text = (s) => Buffer.from(s.endsWith('\n') ? s : s + '\n', 'utf8');
 const HISTORY_FILES = [
-  ['2025-01-14', '10:05', 'packmeter_draft_v3.pdf', 'Saved from the lab shared drive', pdf(['Packmeter: A Benchmark for Packing Agent Workloads (draft v3)', 'Avery Lund, Marek Dunmore, Ines Calloway', '', 'Draft for internal review. Not for distribution.'])],
+  ['2025-01-14', '10:05', 'packmeter_draft_v3.pdf', 'Saved from the lab shared drive', pdf(['Packmeter: A Benchmark for Packing Agent Workloads (draft v3)', 'Avery Lund and co-authors', '', 'Draft for internal review. Not for distribution.'])],
   ['2025-03-27', '21:12', 'copperleaf_main.pdf', COPY_SOURCE, pdf(['Copperleaf: Memory Benchmarks for Long-Running Agents', 'Quillharbor preprint qh-2503.0730', '', 'Agents lose 22% accuracy after 40 turns without memory.'])],
   ['2025-05-19', '18:40', 'larkfield_lease_renewal_2025.pdf', 'Mail attachment (brindlerow.example)', pdf(['Larkfield Court - Lease renewal offer', 'Unit 305. Term: 12 months from 2025-07-01.', 'Brindle Row Residential'])],
   ['2025-07-08', '13:30', 'moorhen_main.pdf', QH_SOURCE, pdf(['Moorhen: A Taxonomy of Tool-Use Errors', 'Quillharbor preprint qh-2507.0214', '', 'Six error families cover 91% of failures in our logs.'])],
