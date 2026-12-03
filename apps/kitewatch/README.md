@@ -547,7 +547,7 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
 - **Subscriptions and Notifications (W2):**
   - each subscription with its channel's picture and date, a notice-level menu (All, Personalized, None) and Unsubscribe behind a confirmation;
   - new videos and replies, newest first, each with the channel's picture, its age and the video's picture on the right: the 100 newest, then Show more to the read's 200 (`#/notices/200`), with "Showing the N newest of M";
-  - the bell in the top bar opens YouTube's notifications panel over any page: the 20 newest in the same rows, "Showing the 20 newest of N", and See all, which opens the full page.
+  - the bell in the top bar opens YouTube's notifications panel over any page: the 20 newest in the same rows, "Showing the 20 newest of N", and See all, which opens the full page. The panel always ends inside the window, on a phone too, and scrolls within itself.
 - **History (W3):**
   - rows grouped by day in the account's zone, each with the video's picture, channel, device, watch time and progress, and Remove;
   - 100 rows, then Show more, 100 at a time, past the read's 500-row limit (each further read is bounded by the oldest row shown). The count is in the address (`#/history/<rows>`);
@@ -590,7 +590,8 @@ How the page behaves:
 - W1–W7 and the three example requests;
 - the example events applied through Infra;
 - a stale page (the conflict shown in a message that stays at the bottom left until it is dismissed, then the current state reloaded), a lost response (resent once with the same request ID, then a confirmation that hides by itself; nothing shows while the page is up to date), a page that cannot load (it says so in the page with Retry, after the message is dismissed), not-found links, addresses that are no page (Not found, with no guide item marked) and empty states;
-- a read-only run, Joss's run and a phone pass.
+- a read-only run, Joss's run and a phone pass;
+- on every page, at 1360×900 and 390×844, the lowest ⋮ menu on the first screen and the bell's panel open entirely inside the window.
 
 Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times, Kitewatch IDs and words of code ("null", "undefined", "NaN") where a value belongs. In a fresh run it also checks the GUI standard's part 4 (`docs/gui-standard.md` on `main` at `4d815e7`):
 

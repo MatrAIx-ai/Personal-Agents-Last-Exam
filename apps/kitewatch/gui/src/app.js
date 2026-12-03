@@ -315,7 +315,7 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
   .ctrl-row{gap:10px;font-size:13px}
   .ctrl-row .nopb{display:none}
   #app[data-view=video] .player{position:sticky;top:var(--kw-top-h,103px);z-index:4;margin:-12px -12px 0;border-radius:0}
-  .notif-panel{position:fixed;left:8px;right:8px;top:var(--kw-top-h,103px);width:auto}
+  .notif-panel{position:fixed;left:8px;right:8px;top:var(--kw-top-h,103px);width:auto;max-height:calc(100vh - var(--kw-top-h,103px) - 8px);max-height:calc(100dvh - var(--kw-top-h,103px) - 8px)}
   .row>.acts{grid-column:2}
   .pl-item{grid-template-columns:22px 110px minmax(0,1fr)}
   .pl-item .acts{grid-column:2/4}

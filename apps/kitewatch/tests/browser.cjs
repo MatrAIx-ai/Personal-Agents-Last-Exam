@@ -207,6 +207,27 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
   const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
   const attrs = (page, sel, attr) => page.locator(sel).evaluateAll((xs, a) => xs.map(x => x.getAttribute(a)), attr);
   const count = (page, sel) => page.locator(sel).count();
+  // Lesson 22: on every page, the bottom-most menu control on the first screen and the bell's panel open entirely inside the window.
+  const POPUP_PAGES = ['#/home', '#/search/' + encodeURIComponent('card scraper'), '#/channel/ch-hollow-bench', '#/video/vid-hb-0377', '#/subscriptions', '#/notices', '#/history',
+    '#/playlists', '#/playlist/pl-ines-watch-later', '#/playlist/pl-ines-joinery', '#/feedback', '#/supervision'];
+  async function popupsInWindow(page) {
+    const inside = sel => page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; }, sel);
+    const out = [];
+    for (const hash of POPUP_PAGES) {
+      await route(page, hash); await page.evaluate(() => window.scrollTo(0, 0));
+      const low = await page.evaluate(() => { const bs = [...document.querySelectorAll('main [aria-haspopup=menu]')].filter(b => { const r = b.getBoundingClientRect(); return r.height && r.top >= 0 && r.bottom <= innerHeight; });
+        bs.sort((x, y) => y.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom); if (!bs.length) return null; bs[0].setAttribute('data-test-low', ''); return bs.length; });
+      let menu = null;
+      if (low) { await page.click('[data-test-low]'); menu = await inside('[data-test-low] + .popup'); await page.evaluate(() => { document.body.click(); document.querySelector('[data-test-low]').removeAttribute('data-test-low'); }); }
+      await page.click('[data-action=bell]'); await page.waitForSelector('#notif-panel:not([hidden])'); await page.waitForTimeout(300);
+      const bell = await inside('#notif-panel');
+      await page.evaluate(() => document.body.click()); await page.waitForSelector('#notif-panel', {state: 'hidden'});
+      out.push({hash, menus: low || 0, menu, bell});
+    }
+    return out;
+  }
+  const popupWords = xs => xs.filter(x => x.menus).map(x => x.hash + ': ' + x.menus + ' ⋮ on the first screen, the lowest one ' + (x.menu ? 'inside' : 'OUTSIDE')).join('; ')
+    + '; no other page has a ⋮ menu; the bell panel inside the window on ' + xs.filter(x => x.bell).length + ' of ' + xs.length + ' pages';
   async function menuAction(page, card, action) {
     if (!(await page.locator(card + ' [data-action=' + action + ']').isVisible())) await page.click(card + ' [data-action=menu]');
     await act(page, () => page.click(card + ' [data-action=' + action + ']'));
@@ -1190,6 +1211,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('P2 a topic chip and a hashtag open a search with matching videos', fromChip > 0 && fromTag > 0 && route.startsWith('#/search/'));
       return 'Chip “' + chip + '”: ' + fromChip + ' results; hashtag: ' + route + ', ' + fromTag + ' results';
     }, {shot: false});
+    await step(pageE, 'On every page at 1360×900, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.', 'Each menu and the panel lie entirely inside the window.', async () => {
+      const xs = await popupsInWindow(pageE);
+      check('P2 on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (1360×900)', xs.every(x => x.bell && (x.menus === 0 || x.menu)) && xs.some(x => x.menus));
+      return popupWords(xs);
+    }, {shot: false});
 
     // ================= M: small screen =================
     sequence('m1', 'Small-screen pass', null);
@@ -1203,6 +1229,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         return 'Document width ' + width + ' px';
       });
     }
+    await step(phone, 'At 390×844, on every page, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.', 'Each menu and the panel lie entirely inside the window.', async () => {
+      const xs = await popupsInWindow(phone);
+      check('M on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (390×844)', xs.every(x => x.bell && (x.menus === 0 || x.menu)) && xs.some(x => x.menus));
+      return popupWords(xs);
+    }, {shot: false});
 
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format', 'age-format']).length === 0);
