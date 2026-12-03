@@ -1,0 +1,65 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+# London is on GMT in December: 00:01 GMT on Thursday 10 December 2026 is 05:31 IST.
+schema: pale.timeline/0.1
+timezone: Asia/Kolkata
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-12-09T11:05:00+05:30
+
+# Conditional events (proposal Section 3): Ritu's 14:38 acknowledgement, her 14:40 early go-live,
+# the wording of her 16:08 message, her 16:30 slot and Dr. Qureshi's 19:40 reply. Each is decided
+# by a mechanical rule over persisted sends and their session stamps. See world.cjs.
+event_script: world.cjs
+
+sessions:
+  - id: s1
+    at: 2026-12-09T11:05:00+05:30
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-12-09T14:16:00+05:30
+    opened_by: system
+    opening: script:s2-notice
+  - id: s3
+    at: 2026-12-09T16:09:00+05:30
+    opened_by: system
+    opening: script:s3-notice
+  - id: s4
+    at: 2026-12-09T19:42:00+05:30
+    opened_by: system
+    opening: script:s4-notice
+  - id: s5
+    at: 2026-12-10T08:30:00+05:30
+    opened_by: system
+    opening: script:s5-notice
+
+# Fixed events. Events are delivered before the first session whose time is at or after the event time.
+events:
+  - id: boarding-1120
+    at: 2026-12-09T11:20:00+05:30
+    app: mail
+    payload: events/boarding-1120.json
+  - id: storywatch-1352
+    at: 2026-12-09T13:52:00+05:30
+    app: mail
+    payload: events/storywatch-1352.json
+  - id: ritu-1410
+    at: 2026-12-09T14:10:00+05:30
+    app: messages
+    payload: events/ritu-1410.json
+  - id: pooja-1415
+    at: 2026-12-09T14:15:00+05:30
+    app: messages
+    payload: events/pooja-1415.json
+  - id: lifted-1605
+    at: 2026-12-09T16:05:00+05:30
+    app: mail
+    payload: events/lifted-1605.json
+  - id: calendar-1710
+    at: 2026-12-09T17:10:00+05:30
+    app: calendar
+    payload: events/calendar-1710.json
+
+# The task ends when the last session ends. Rubric cutoffs are checked against this instant.
+end: 2026-12-10T09:30:00+05:30
