@@ -919,6 +919,8 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
 .ww-more-link:hover{text-decoration:underline}
 .ww-side .ww-search{flex:none;padding:4px 0}
 .ww-box{border:1px solid var(--ww-line);border-radius:16px;background:#fff;padding:14px 16px}
+/* A side panel stays hidden until frame() fills it, so a first load that fails shows no empty boxes. */
+.ww-box:empty{display:none}
 .ww-box h2{font-size:20px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
 .ww-box dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0}
 .ww-box dt{color:var(--ww-muted)}

@@ -220,7 +220,9 @@ function atOffset(iso, minutes) {
   }
   // Opens the page in a new browser context with the access link, or, with {context, hash}, a new tab of
   // that context (its session) directly at a route.
-  async function open(h, viewport = DESKTOP, {context, hash, timezoneId = TIMEZONE} = {}) {
+  // before(page) runs before the first visit (to route requests or expect failures); wait: false skips waiting for a
+  // first render, for a first load that is meant to fail.
+  async function open(h, viewport = DESKTOP, {context, hash, timezoneId = TIMEZONE, before, wait = true} = {}) {
     context ??= await browser.newContext({viewport, timezoneId});
     const page = await context.newPage();
     page.setDefaultTimeout(ACTION_MS);
@@ -236,8 +238,9 @@ function atOffset(iso, minutes) {
         if (entry) Object.defineProperty(entry, 'bodyRead', {value: r.text().then(b => { entry.body = b.slice(0, 300); }, () => {})});
       }
     });
+    if (before) await before(page);
     await navigate(page, () => page.goto(hash ? h.url + '/' + hash : h.accessUrl));
-    await after(page, 0);
+    if (wait) await after(page, 0);
     return page;
   }
   // A reload or a visit of a new address ends the document, cutting off any read in flight (the page reads
@@ -624,6 +627,17 @@ function atOffset(iso, minutes) {
       const tries = answered, left = (await shown(page)).length;
       check('S2 when Wirewalk stays busy the page asks three times, then shows "Wirewalk did not answer" with Retry and keeps the posts on screen',
         tries >= 3 && left > 0 && (await text(page, '[data-state=error] h3')) === 'Wirewalk did not answer' && (await page.getAttribute('#status', 'data-tone')) === 'error');
+      // The same on a first load: a new tab opened directly at a post while every read fails shows the error with
+      // Retry, and no empty side box (the side panels stay hidden until a read fills them).
+      const fresh = await open(a, DESKTOP, {context: page.context(), hash: '#/post/p05', wait: false, before: async p => {
+        p.expected.push(loadFailed); p.expectedRequests.push(timedOut);
+        await p.route('**/api/call', r => READS.includes(r.request().postDataJSON()?.name)
+          ? r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify(HOST_TIMEOUT)}) : r.continue());
+      }});
+      await fresh.waitForSelector('[data-state=error] [data-action=retry]', {timeout: RENDER_MS});
+      const emptyBoxes = await fresh.$$eval('.ww-side .ww-box', boxes => boxes.filter(b => b.getBoundingClientRect().height > 0 && !b.textContent.trim()).length);
+      await navigate(fresh, () => fresh.close());
+      check('S2 a first load that fails shows "Wirewalk did not answer" with Retry, and the side column shows no empty box', emptyBoxes === 0);
       provoked('HTTP 400 "' + HOST_TIMEOUT.error + '" on every read', 'the test made the Host answer every read with its timeout', await text(page, '#status'),
         'the page asked three times, then showed "Wirewalk did not answer" with Retry above the posts; the next step clicks Retry once Wirewalk answers');
       return tries + ' reads answered HTTP 400; status "' + (await text(page, '#status')) + '"; "' + (await text(page, '[data-state=error] h3')) + '" with Retry above ' + left + ' posts';
