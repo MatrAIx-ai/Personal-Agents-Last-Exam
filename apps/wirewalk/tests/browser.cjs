@@ -837,6 +837,23 @@ function atOffset(iso, minutes) {
       await step(pageQ, 'Open ' + what + ' (' + hash + ') in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.', 'The same page and state each time; no console error and no failed request.', async () => {
         const tab = await open(q, DESKTOP, {context: pageQ.context(), hash}), away = hash === '#/feed' ? '#/bookmarks' : '#/feed';
         const first = await stateOf(tab), broken = await pictures(tab);
+        let sideNote = '';
+        // The side column sticks to the top of the window, so it must fit the window or scroll within itself, with its
+        // last link reachable (Home's panels are taller than a 900 px window).
+        if (hash === '#/feed' || hash === '#/search/' + encodeURIComponent('q=Quillfeather')) {
+          const side = await tab.evaluate(() => {
+            const s = document.querySelector('.ww-side'), b = s.getBoundingClientRect();
+            const links = () => [...s.querySelectorAll('a, button, input')].filter(n => n.getBoundingClientRect().height);
+            const out = {height: Math.round(b.height), fits: b.height <= innerHeight, scrolls: getComputedStyle(s).overflowY !== 'visible' && s.scrollHeight > s.clientHeight + 1};
+            s.scrollTop = s.scrollHeight;
+            const last = links().pop().getBoundingClientRect();
+            out.lastLinkBottom = Math.round(last.bottom); out.reachable = last.top >= 0 && last.bottom <= innerHeight;
+            s.scrollTop = 0;
+            return out;
+          });
+          check('R1 ' + what + ': the side column fits the window or scrolls within itself, and its last link can be brought into view', (side.fits || side.scrolls) && side.reachable);
+          sideNote = '; side column ' + side.height + ' px' + (side.scrolls ? ', scrolls within itself' : '') + ', last link reachable at ' + side.lastLinkBottom + ' px';
+        }
         const imgs = await tab.evaluate(() => [...document.images].map(i => ({src: i.getAttribute('src'), alt: i.alt})));
         await reload(tab); const reloaded = await stateOf(tab);
         await act(tab, () => tab.click('nav a[href="' + away + '"]')); const other = await stateOf(tab);
@@ -854,7 +871,7 @@ function atOffset(iso, minutes) {
           (hash === '#/search' || imgs.length > 0) && broken.length === 0 && imgs.every(i => /^\/(img\/(avatars|banners|links)\/[^/]+\.svg|img\/default-avatar\.svg|[^/]+\.png)$/.test(i.src) && i.alt.trim()));
         return 'Route ' + first.route + ': ' + (first.header ? 'header "' + first.header + '"' : 'the header holds the empty search box') + ', ' + first.posts.length + ' posts' + (first.focal ? ' with one in focus' : '') + (first.filters ? ', filters "' + first.filters + '"' : '') +
           ', ' + imgs.length + ' pictures (' + new Set(imgs.map(i => i.src)).size + ' different files)' +
-          '; the same after a direct visit, a reload, Back from ' + away + ', and Back after Forward; ' + unclean(q.run, hash).length + ' console errors or failed requests';
+          '; the same after a direct visit, a reload, Back from ' + away + ', and Back after Forward; ' + unclean(q.run, hash).length + ' console errors or failed requests' + sideNote;
       }, {shot: false});
     }
     // An address that names no page never shows a page with nothing highlighted: Home is shown under its own

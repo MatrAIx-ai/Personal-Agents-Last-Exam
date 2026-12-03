@@ -908,7 +908,7 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
 .ww-fine{color:var(--ww-muted);font-size:13px}
 
 /* right: search and about this feed */
-.ww-side{position:sticky;top:0;align-self:flex-start;flex:none;width:380px;display:flex;flex-direction:column;gap:16px;padding:6px 0 24px 30px}
+.ww-side{position:sticky;top:0;align-self:flex-start;flex:none;width:380px;display:flex;flex-direction:column;gap:16px;padding:6px 0 24px 30px;max-height:100vh;overflow-y:auto}
 .ww-side [hidden]{display:none}
 .ww-mini{display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--ww-text);text-decoration:none}
 .ww-mini:hover .ww-mini-text strong{text-decoration:underline}
