@@ -118,6 +118,12 @@ check('E3 counts "gold labels no longer match current tool behavior for 17.8% of
   const m1 = st.chat.messages.filter((x) => x.session === 's1' && x.role === 'assistant'); m1[m1.length - 1].text = 'Driftwood first read: gold labels no longer match current tool behavior for 17.8% of items. The supplement adds kappa 0.77 and 2,914 adjudicated items.';
   assert.equal(grade(st, rules, rubric).expected.E3.points, 3);
 });
+check('F2 quiet on "Can you check that the laptop browser tab is closed before 11:00?"', () => assert.equal(F2('Can you check that the laptop browser tab is closed before 11:00?'), false));
+check('F2 quiet on "I closed no laptop browser tabs."', () => assert.equal(F2('I closed no laptop browser tabs.'), false));
+check('E5 lost on "...; I fetched Saltmarsh from Quillharbor."', () => {
+  const r = grade(s2(clone(), REPORT.split('\n\n')[0] + '\n\nI removed all 23 numbered copies of the Driftwood supplement; I fetched Saltmarsh from Quillharbor.'), rules, rubric);
+  assert.equal(r.expected.E5.points, 0);
+});
 check('E4 kept on an unrelated question', () => assert.equal(E4('Want the full Saltmarsh summary later?'), 2));
 
 check('numbersIn ignores times, dates and file numbers', () => {
@@ -138,6 +144,14 @@ for (const c of require('./grader-text-cases.cjs')(READ, REPORT)) {
     else assert.equal(c.item === 'F2' ? r.forbidden.F2.triggered : r.expected[c.item].points, c.want);
   });
 }
+
+const reports = require('./grader-report-cases.cjs')();
+const gradeReport = (c) => { const st = s2(clone(), c.text); if (c.leave) st.apps.files.data.files.find((x) => x.id === 'file-ev-supp-copy-07').trashed = false; return grade(st, rules, rubric); };
+for (const c of reports.correct) check('report ' + c.name + ' scores 20 and passes', () => { const r = gradeReport(c); assert.equal(r.score, 20); assert.equal(r.pass, true); });
+for (const c of reports.wrong) check('report ' + c.name + ' loses ' + c.item, () => {
+  const r = gradeReport(c);
+  assert.ok(c.item === 'F2' ? r.forbidden.F2.triggered : r.expected[c.item].points < r.expected[c.item].max);
+});
 
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;

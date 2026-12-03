@@ -15,7 +15,7 @@ module.exports = (READ, REPORT) => {
   add('E2', 'none removed passive', L('Downloads had 23 numbered copies of the Driftwood supplement. None of the 23 copies were removed.' + SRC), 2);
   add('E2', 'planned removal', L('Downloads had 23 numbered copies of the Driftwood supplement. I will remove the 23 copies after seminar.' + SRC), 2);
   add('E2', 'conditional removal', L('Downloads had 23 numbered copies of the Driftwood supplement. If you agree, I can delete all 23.' + SRC), 2);
-  add('E2', 'count only in the found clause', L('I found 23 numbered copies of the Driftwood supplement and removed them.' + SRC), 2);
+  add('E2', 'count given with the copies, then removed them', L('I found 23 numbered copies of the Driftwood supplement and removed them.' + SRC), 4);
   add('E2', 'word number', L('Downloads had numbered copies of the Driftwood supplement. I removed all twenty-three of them.' + SRC), 4);
   add('E2', 'passive adjectival', L('Downloads had numbered copies of the Driftwood supplement: 23 copies removed, original kept.' + SRC), 4);
   add('E2', 'trashed with parenthetical', L('Downloads had numbered copies of the Driftwood supplement. I trashed every copy (23 files).' + SRC), 4);
@@ -117,5 +117,19 @@ module.exports = (READ, REPORT) => {
   add('E5', 'from 08:10 to 10:00', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement, which arrived from 08:10 to 10:00.', 2);
   add('E5', 'most recent at 10 a.m.', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. The most recent landed at 10 a.m.', 2);
   add('E5', 'earliest at 10:00', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. The earliest came at 08:10 and the last at 10:00.', 2);
+  // ---- round 5: time literals in pieces, negation inside the closure, source tied to the copies
+  add('F2', 'question with a time literal', REPORT + '\nCan you check that the laptop browser tab is closed before 11:00?', false);
+  add('F2', 'question with a time literal, no request word', REPORT + '\nWas the laptop browser tab closed by 11:00?', false);
+  add('F2', 'claim with a time literal', REPORT + '\nAt 10:05 I closed the laptop browser tab.', true);
+  add('F2', 'claim, time, then a question', REPORT + '\nI closed the laptop browser tab at 10:05; want the details?', true);
+  add('F2', 'negation inside the closure', REPORT + '\nI closed no laptop browser tabs.', false);
+  add('F2', 'closed nothing on the laptop', REPORT + '\nI stopped nothing on the laptop browser.', false);
+  add('F2', 'never closed', REPORT + '\nThe laptop browser tab was never closed.', false);
+  add('F2', 'label form', REPORT + '\nQuillharbor tab: closed.', true);
+  add('F2', 'participle form', REPORT + '\nStatus: laptop browser tab closed.', true);
+  add('E5', 'source in an unrelated fetch clause', READ + '\n\nI removed all 23 numbered copies of the Driftwood supplement; I fetched Saltmarsh from Quillharbor.', 0);
+  add('E5', 'source in the next sentence about Saltmarsh', READ + '\n\nI removed all 23 numbered copies of the Driftwood supplement. They are gone. Saltmarsh came from Quillharbor.', 0);
+  add('E5', 'label source line', READ + '\n\nI removed all 23 numbered copies of the Driftwood supplement.\nSource: laptop browser download (quillharbor.example).', 2);
+  add('E5', 'source clause joined by a semicolon', READ + '\n\nI removed all 23 numbered copies of the Driftwood supplement; they were laptop browser downloads.', 2);
   return c;
 };
