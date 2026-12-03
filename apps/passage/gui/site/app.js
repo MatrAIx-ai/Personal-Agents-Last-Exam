@@ -60,15 +60,25 @@ window.addEventListener('popstate', () => render());
 // ---------- frame ----------
 const MENU = [['/', 'Home'], ['/eforms/travel-signature', 'Travel Signature Request'], ['/requests', 'My Requests'], ['/documents', 'My I-20']];
 function frame(active, title, content) {
-  const d = doc();
+  const d = doc(), p = pending();
   return h('div', {class:'portal'},
-    h('header', {class:'school'}, h('div', {class:'wrap school-in'}, h('img', {src:'/img/crest.svg', alt:'', width:'44', height:'50'}), h('span', {}, d ? d.school : 'International Center'))),
-    h('div', {class:'brand'}, h('div', {class:'wrap brand-in'}, h('a', {class:'brand-name', href:'/'}, 'Passage'), h('span', {class:'brand-sub'}, 'International Student Services'),
-      d ? h('span', {class:'brand-user'}, d.holder_name) : null)),
-    h('div', {class:'wrap cols'},
-      h('nav', {class:'menu', 'aria-label':'Portal'}, h('h2', {}, 'F-1 Student Services'), h('ul', {}, MENU.map(([href, label]) => h('li', {}, h('a', {href, 'aria-current':active === href ? 'page' : null}, label)))),
-        h('p', {class:'menu-note'}, 'Today at the office: ' + shortDay(state.status.today), h('br'), zoneName(state.status.timezone))),
-      h('main', {class:'main'}, h('h1', {}, title), content)),
+    h('header', {class:'head'},
+      h('div', {class:'school'}, h('div', {class:'wrap school-in'}, h('img', {src:'/img/crest.svg', alt:'', width:'44', height:'50'}), h('span', {}, d ? d.school : 'International Center'),
+        d ? h('span', {class:'school-user'}, d.holder_name) : null)),
+      h('div', {class:'office-strip'}, h('div', {class:'wrap office'}, h('a', {class:'office-name', href:'/'}, 'International Student Services'), h('span', {class:'office-sub'}, 'Passage student portal'))),
+      h('nav', {class:'nav', 'aria-label':'Portal'}, h('div', {class:'wrap nav-in'}, MENU.map(([href, label]) => h('a', {href, 'aria-current':active === href ? 'page' : null}, label))))),
+    h('div', {class:'cols'},
+      h('main', {class:'main'}, h('h1', {}, title), content,
+        h('div', {class:'contact'},
+      h('section', {class:'contact-card'}, h('img', {src:'/img/tile-office.svg', alt:'', width:'44', height:'44'}), h('h2', {}, 'Processing'),
+        h('p', {}, processingDays() ? 'Requests are signed within ' + processingDays() + ' business days. Weekends and office holidays do not count.' : 'Requests are signed within the office\'s stated processing time.')),
+      h('section', {class:'contact-card'}, h('img', {src:'/img/tile-documents.svg', alt:'', width:'44', height:'44'}), h('h2', {}, 'Your I-20'),
+        h('p', {}, d && d.current_signature ? 'Travel signature ' + SIGNATURE[d.current_signature.status].toLowerCase() + ' until ' + shortDay(d.current_signature.valid_until) + '.' : 'No travel signature on file.')),
+      h('section', {class:'contact-card'}, h('img', {src:'/img/tile-requests.svg', alt:'', width:'44', height:'44'}), h('h2', {}, 'Email'),
+        h('p', {}, 'You get an email when a request is received and when your I-20 is signed.')))),
+      h('aside', {class:'side'}, h('div', {class:'side-box'}, h('h2', {}, 'Forms'),
+        h('ul', {}, h('li', {}, h('a', {href:'/eforms/travel-signature'}, 'F-1 Travel Signature Request')), h('li', {}, h('a', {href:'/requests'}, 'My Requests' + (p ? ' (1 in processing)' : ''))), h('li', {}, h('a', {href:'/documents'}, 'My I-20'))),
+        h('p', {class:'side-note'}, 'Today at the office: ' + shortDay(state.status.today), h('br'), zoneName(state.status.timezone))))),
     h('footer', {class:'foot'}, h('div', {class:'wrap'}, (d ? d.school + ' · ' : '') + 'International Student Services. Dates and times are the office\'s.')));
 }
 const facts = (...rows) => h('dl', {class:'facts'}, rows.filter(Boolean).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
@@ -114,6 +124,10 @@ function eformPage() {
   };
   return frame('/eforms/travel-signature', 'F-1 Travel Signature Request', [
     h('p', {class:'lead'}, 'A travel signature on page 2 of your Form I-20 shows that you are maintaining your F-1 status. You need a valid one to re-enter the United States.'),
+    h('h2', {}, 'How to Request a Travel Signature'),
+    h('ol', {class:'howto'}, h('li', {}, 'Complete the request below.'),
+      h('li', {}, 'Allow ', h('strong', {}, (days || 'the stated number of') + ' business days (weekends and office holidays are excluded)'), ' for processing.'),
+      h('li', {}, 'Check your email: you get a receipt now, and a message when your I-20 has been signed.')),
     p ? h('p', {class:'alert info'}, 'You already have a request in processing, submitted ' + when(p.submitted_at) + '. Submitting again does not send a second one. ', h('a', {href:'/requests/' + encodeURIComponent(p.id)}, 'Show the request')) : null,
     h('form', {class:'eform', onsubmit:send, novalidate:true},
       h('p', {class:'required-note'}, h('span', {class:'star'}, '(*)'), ' Information Required'),

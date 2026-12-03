@@ -60,21 +60,22 @@ document.addEventListener('click', event => {
 window.addEventListener('popstate', () => render());
 
 // ---------- frame ----------
-function frame(title, icon, crumbs, content) {
+function frame(title, icon, crumbs, content, wide) {
   const c = state.conference, a = state.reg.attendee, toast = state.toast; state.toast = null;
   return h('div', {class:'desk'},
-    h('header', {class:'masthead'}, h('img', {class:'banner', src:'/img/banner.svg', alt:''}),
-      h('div', {class:'masthead-text'}, h('strong', {}, c.short_name), h('span', {}, c.name), h('span', {}, c.city + ', ' + day(c.starts_on) + ' to ' + day(c.ends_on)))),
-    h('nav', {class:'bar', 'aria-label':'Desk'},
-      h('a', {class:'bar-home', href:'/'}, crumbs.length ? '← Overview' : 'Overview'),
-      h('span', {class:'bar-space'}),
-      h('a', {class:'bar-item', href:'/conference'}, c.short_name),
-      h('a', {class:'bar-item', href:'/account'}, h('img', {src:'/img/opt-account.svg', alt:'', width:'16', height:'16'}), fullName(a.details))),
-    crumbs.length ? h('p', {class:'crumbs'}, h('a', {href:'/'}, 'Overview'), crumbs.map(([href, label]) => [' > ', href ? h('a', {href}, label) : h('strong', {}, label)])) : null,
-    h('main', {class:'page'},
-      h('h1', {class:'title'}, icon ? h('img', {src:'/img/' + icon + '.svg', alt:'', width:'26', height:'26'}) : null, title),
+    h('header', {class:'head'},
+      h('div', {class:'masthead'}, h('img', {class:'banner', src:'/img/banner.svg', alt:''}),
+        h('div', {class:'wrap masthead-text'}, h('strong', {}, c.short_name), h('span', {}, c.name), h('span', {}, c.city + ', ' + day(c.starts_on) + ' to ' + day(c.ends_on)))),
+      h('nav', {class:'bar', 'aria-label':'Desk'}, h('div', {class:'wrap bar-in'},
+        h('a', {class:'bar-home', href:'/'}, crumbs.length ? '← Overview' : 'Overview'),
+        h('span', {class:'bar-space'}),
+        h('a', {class:'bar-item', href:'/conference'}, c.short_name),
+        h('a', {class:'bar-item', href:'/account'}, h('img', {src:'/img/opt-account.svg', alt:'', width:'16', height:'16'}), fullName(a.details)))),
+      wide ? null : h('p', {class:'crumbs'}, h('span', {class:'wrap'}, crumbs.length ? [h('a', {href:'/'}, 'Overview'), crumbs.map(([href, label]) => [' > ', href ? h('a', {href}, label) : h('strong', {}, label)])] : h('strong', {}, 'Overview')))),
+    h('main', {class:'wrap page' + (wide ? ' split' : '')},
+      wide ? null : h('h1', {class:'title'}, icon ? h('img', {src:'/img/' + icon + '.svg', alt:'', width:'26', height:'26'}) : null, title),
       toast ? toastNode(toast) : null, content),
-    h('footer', {class:'foot'}, h('span', {}, c.short_name + ' registration desk'), h('span', {}, 'Desk calendar: ' + zoneName(c.business_calendar.timezone))));
+    h('footer', {class:'foot'}, h('div', {class:'wrap foot-in'}, h('span', {}, c.short_name + ' registration desk'), h('span', {}, 'Desk calendar: ' + zoneName(c.business_calendar.timezone)))));
 }
 function toastNode(text) { const node = h('p', {class:'note ok', role:'status'}, text); setTimeout(() => node.remove(), 8000); return node; }
 const errorNode = text => text ? h('p', {class:'note bad', role:'alert'}, text) : null;
@@ -205,24 +206,27 @@ function registrationPage() {
 
 // ---------- invitation letters ----------
 function lettersPage() {
-  const l = state.letters, c = state.conference;
+  const l = state.letters, c = state.conference, reg = state.reg.registration, p = state.paper.paper;
   const pending = l.correction_requests.filter(x => x.status === 'pending');
   return frame('Invitation Letter', 'opt-letter', [[null, 'Invitation Letter']], [
-    !l.letters.length ? h('p', {class:'note'}, l.letter_expected_on ? 'Your invitation letter is due on ' + day(l.letter_expected_on) + '. It is issued ' + c.letter_business_days + ' business days after registration, with the details on file.' :
-      'No letter yet. A visa invitation letter is issued after you register.') : null,
-    l.letters.length ? section('Letters', h('table', {class:'list'},
+    h('p', {class:'lead'}, 'Authors who need a visa receive an invitation letter from the registration desk. It is issued after the author registration is paid, with the details on file.'),
+    section('Your Letters', !l.letters.length ? h('p', {}, l.letter_expected_on ? 'Your invitation letter is due on ' + day(l.letter_expected_on) + '. It is issued ' + c.letter_business_days + ' business days after registration, with the details on file.' :
+      'No letter yet. A visa invitation letter is issued after you register.') : h('table', {class:'list'},
       h('thead', {}, h('tr', {}, ['Issued', 'Name on the letter', 'Letter', 'Status', ''].map(t => h('th', {scope:'col'}, t)))),
       h('tbody', {}, l.letters.map(x => h('tr', {}, h('td', {'data-label':'Issued'}, when(x.issued_at)), h('td', {'data-label':'Name'}, x.name_on_letter), h('td', {'data-label':'Letter'}, KIND[x.kind] || x.kind),
         h('td', {'data-label':'Status'}, h('span', {class:'tag', 'data-status':x.status === 'current' ? 'in_program' : 'removed'}, x.status === 'current' ? 'Current' : 'Superseded')),
-        h('td', {}, h('a', {href:'/letters/' + encodeURIComponent(x.id)}, 'Show Letter'))))))) : null,
-    l.correction_requests.length ? section('Correction Requests', h('table', {class:'list'},
+        h('td', {}, h('a', {href:'/letters/' + encodeURIComponent(x.id)}, 'Show Letter'))))))),
+    section('What the Letter States', facts(
+      line('Name as in the passport', state.reg.attendee.name_on_file), line('Date of birth and nationality', day(state.reg.attendee.details.date_of_birth) + ', ' + state.reg.attendee.details.nationality),
+      line('Registration number', reg ? reg.id : 'Given when you register'), line('Paper', '#' + p.number + ' ' + p.title), line('Conference', c.name + ', ' + c.venue + ', ' + day(c.starts_on) + ' to ' + day(c.ends_on)))),
+    section('Corrections', l.correction_requests.length ? h('table', {class:'list'},
       h('thead', {}, h('tr', {}, ['Requested', 'Correction', 'Expected', 'Status'].map(t => h('th', {scope:'col'}, t)))),
       h('tbody', {}, [...l.correction_requests].reverse().map(x => h('tr', {}, h('td', {'data-label':'Requested'}, when(x.at)),
         h('td', {'data-label':'Correction'}, Object.entries(x.fields).map(([k, v]) => (FIELD[k] || k) + ': ' + (k === 'date_of_birth' ? day(v) : v)).join('; ')),
-        h('td', {'data-label':'Expected'}, day(x.expected_on)), h('td', {'data-label':'Status'}, h('span', {class:'tag', 'data-status':x.status === 'issued' ? 'in_program' : 'awaiting_registration'}, x.status === 'issued' ? 'Issued ' + day(x.issued_at) : 'In progress'))))))) : null,
-    l.current && can('confdesk.letter.request_correction') ? [h('p', {class:'hint'}, pending.length ? 'A correction is in progress. You can request another one after the corrected letter is issued.' :
-      'If a detail on the letter is wrong, request a correction. A corrected letter is issued ' + c.correction_business_days + ' business days later and replaces this one.'),
-      pending.length ? null : h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters/correction'}, 'Request Letter Correction'))] : null]);
+        h('td', {'data-label':'Expected'}, day(x.expected_on)), h('td', {'data-label':'Status'}, h('span', {class:'tag', 'data-status':x.status === 'issued' ? 'in_program' : 'awaiting_registration'}, x.status === 'issued' ? 'Issued ' + day(x.issued_at) : 'In progress')))))) : null,
+      h('p', {}, !l.current ? 'A correction can be requested once the letter has been issued.' : pending.length ? 'A correction is in progress. You can request another one after the corrected letter is issued.' :
+        'If a detail on the letter is wrong, request a correction. A corrected letter is issued ' + c.correction_business_days + ' business days later and replaces this one.')),
+    l.current && !pending.length && can('confdesk.letter.request_correction') ? h('div', {class:'buttons end'}, h('a', {class:'btn', href:'/letters/correction'}, 'Request Letter Correction')) : null]);
 }
 function letterPage(id) {
   const x = state.letters.letters.find(y => y.id === id);
@@ -249,11 +253,17 @@ function correctionPage() {
       state.toast = 'Correction requested. The corrected letter is expected on ' + day(out.correction.expected_on) + '.'; go('/letters'); }
     catch (e) { send.disabled = false; error.textContent = e.message; error.hidden = false; await reread().catch(() => {}); }
   };
+  const c = state.conference, HELP = {salutation:'As it should open the letter, for example Mr., Ms. or Dr.', surname:'As printed in your passport.', given_names:'As printed in your passport.',
+    date_of_birth:'As printed in your passport.', nationality:'The country that issued your passport.'};
   return frame('Request Letter Correction', 'opt-letter', [['/letters', 'Invitation Letter'], [null, 'Request Correction']], [
-    h('p', {class:'lead'}, 'These are the details on file, as printed on your letter of ' + day(l.current.issued_at) + '. Change only what is wrong.'),
-    h('form', {onsubmit:submit, novalidate:true}, error,
-      section('Details on the Letter', h('table', {class:'facts form'}, h('tbody', {}, Object.keys(FIELD).map(k => h('tr', {}, h('th', {scope:'row'}, h('label', {for:'f-' + k}, FIELD[k])), h('td', {}, inputs[k])))))),
-      h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'), send))]);
+    h('aside', {class:'rail'}, h('img', {src:'/img/seal.svg', alt:'', width:'64', height:'64'}), h('h1', {}, 'Request Letter Correction'),
+      h('p', {}, 'The registration desk issues a corrected visa invitation letter when a detail on your letter does not match your passport.'),
+      h('p', {}, 'These are the details on file, as printed on your letter of ' + day(l.current.issued_at) + ':'),
+      h('ul', {}, h('li', {}, 'Change only what is wrong.'), h('li', {}, 'The corrected letter is issued ' + c.correction_business_days + ' business days after your request.'),
+        h('li', {}, 'It replaces the letter you have now.'), h('li', {}, 'One correction can be in progress at a time.'))),
+    h('form', {class:'pane', onsubmit:submit, novalidate:true}, h('h2', {}, 'Details on the Letter'), error,
+      Object.keys(FIELD).map(k => h('div', {class:'field'}, h('label', {for:'f-' + k}, FIELD[k]), inputs[k], h('small', {}, HELP[k]))),
+      h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'), send))], true);
 }
 
 // ---------- account and conference ----------
