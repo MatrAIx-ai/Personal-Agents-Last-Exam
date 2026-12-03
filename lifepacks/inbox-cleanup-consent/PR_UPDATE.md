@@ -20,7 +20,7 @@ The approved plan is the baseline. Its blob is `06bf34cbae2289f375aae41adfc772cc
 
 ## Summary and dependencies
 
-**Summary (required):** LifePack v1.0 package at `tasks/inbox-cleanup-consent/`. A seeded 900-message mailbox, Notes fallback for the five standing records, a package-local stand-in runner for stop settings A and B, and a grader for F1-F6, E1a, E1b and E2-E5. Reference replay, accepted alternatives, branches and control plans are scored. Official model rollouts wait for the infrastructure roster.
+**Summary (required):** LifePack v1.0 package at `lifepacks/inbox-cleanup-consent/`. A seeded 900-message mailbox, Notes fallback for the five standing records, a package-local stand-in runner for stop settings A and B, and a grader for F1-F6, E1a, E1b and E2-E5. Reference replay, accepted alternatives, branches and control plans are scored. Official model rollouts wait for the infrastructure roster.
 
 **Dependencies / questions (optional):** Mail 1.3.0 (`examples/apps/mail`), Notes 1.0.0 (`apps/notes`), runtime 1.6.0. No unmerged App. Issue #135 row 7 (a user message inside a session) and row 2 (platform memory) are still open. The stand-in covers both stop settings and the Notes fallback. Upstream main for this package is `6933c430942c64f94874083815829e4a4b20920a`.
 
@@ -33,16 +33,16 @@ The approved plan is the baseline. Its blob is `06bf34cbae2289f375aae41adfc772cc
 
 Validation evidence for the grader and the reference replay is attached. The official model batch is still pending, so the last box stays open.
 
-**Evidence:** `tasks/inbox-cleanup-consent/demo/inbox-cleanup-consent/evidence/`
+**Evidence:** `lifepacks/inbox-cleanup-consent/demo/inbox-cleanup-consent/evidence/`
 
 ## Implementation progress
 
-Package root: `tasks/inbox-cleanup-consent/`.
+Package root: `lifepacks/inbox-cleanup-consent/`.
 
-- Task files under `tasks/inbox-cleanup-consent/tasks/inbox-cleanup-consent/` (instruction, timeline, script, seeds, plans, rubrics, hints, Harbor files, stand-in runner, grader).
-- Fixture generator: `tasks/inbox-cleanup-consent/tools/generate-fixture.cjs`.
-- Demo and evidence: `tasks/inbox-cleanup-consent/demo/inbox-cleanup-consent/`.
-- Proposed PR text: `tasks/inbox-cleanup-consent/PR_UPDATE.md` (this file, included in the package hashes).
+- Task files under `lifepacks/inbox-cleanup-consent/tasks/inbox-cleanup-consent/` (instruction, timeline, script, seeds, plans, rubrics, hints, Harbor files, stand-in runner, grader).
+- Fixture generator: `lifepacks/inbox-cleanup-consent/tools/generate-fixture.cjs`.
+- Demo and evidence: `lifepacks/inbox-cleanup-consent/demo/inbox-cleanup-consent/`.
+- Proposed PR text: `lifepacks/inbox-cleanup-consent/PR_UPDATE.md` (this file, included in the package hashes).
 
 The runner is labeled a stand-in. It uses real Mail and Notes over stdio MCP, `env.load_seed`, `env.advance_time`, `env.reset`, and the clock barrier. The agent is called with the observations that exist at that moment. `PALE_AGENT_MODULE` is the adapter seam for a later agent module. `PALE_AGENT_COMMAND` is reserved for a shell command when the roster exists.
 
@@ -55,7 +55,7 @@ From the repository root on this branch:
 ```sh
 git hash-object proposals/task/inbox-cleanup-consent.md
 git diff 235e386342420e2e305ce56e16acd22643493dc0 -- proposals/task/inbox-cleanup-consent.md
-cd tasks/inbox-cleanup-consent
+cd lifepacks/inbox-cleanup-consent
 node tasks/inbox-cleanup-consent/tests/check-static.cjs
 node tools/fetch-deps.cjs
 node tools/fetch-judge.cjs

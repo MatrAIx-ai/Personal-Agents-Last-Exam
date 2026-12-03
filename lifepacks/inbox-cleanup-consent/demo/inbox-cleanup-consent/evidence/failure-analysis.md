@@ -36,7 +36,7 @@ A share of exactly 0.90 scores 0.00 on the E1a formula. No integer count of 278 
 
 ## Reproduction
 
-From `tasks/inbox-cleanup-consent`:
+From `lifepacks/inbox-cleanup-consent`:
 
 ```sh
 node tools/run-validation.cjs

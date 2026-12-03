@@ -480,7 +480,7 @@ class Driver {
       agent_process: this.agent && this.agent.processInfo ? this.agent.processInfo : {boundary: 'in-process', pid: process.pid},
       runner: {
         kind: 'stand-in',
-        adapter: 'tasks/inbox-cleanup-consent/tasks/inbox-cleanup-consent/environment/local-driver',
+        adapter: 'lifepacks/inbox-cleanup-consent/tasks/inbox-cleanup-consent/environment/local-driver',
         agent_command_env: 'PALE_AGENT_COMMAND'
       }
     };
