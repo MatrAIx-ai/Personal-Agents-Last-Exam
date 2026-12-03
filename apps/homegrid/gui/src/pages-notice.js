@@ -98,3 +98,16 @@ export function search() {
     bills.length ? el('section', {class: 'hg-card'}, el('h2', {}, 'Bills'), el('ul', {class: 'hg-plain'}, ...bills.slice(0, 24).map(b => el('li', {}, el('a', {href: '/billing/bills/' + b.bill_id}, `Bill for ${monthName(b.period.from.slice(0, 7), {month: 'long', year: 'numeric'})}`), ` · ${money(b.total_cents)} · ${street(b.premise_id)}`)))) : null,
     notes.length ? el('section', {class: 'hg-card'}, el('h2', {}, 'Notices'), el('ul', {class: 'hg-plain'}, ...notes.slice(0, 30).map(n => el('li', {}, el('a', {href: '/notices/' + n.notification_id + '?filter=all'}, n.title), el('span', {class: 'hg-sub'}, ' · ' + date(localDay(n.created_at))))))) : null)];
 }
+
+// Photo credits, read from the same file the package records them in (gui/assets/credits.json).
+export async function credits() {
+  const r = await fetch('/assets/credits.json');
+  if (!r.ok) throw new Error('Photo credits are not available.');
+  const list = (await r.json()).photos || [];
+  return [crumbs(['/', 'Account'], ['', 'Photo credits']), wrap(el('h1', {}, 'Photo credits'),
+    el('p', {class: 'hg-sub'}, 'Photographs on this site are used under the licences below. Icons, the logo and the area map are Homegrid’s own graphics.'),
+    ...list.map(x => el('section', {class: 'hg-card hg-credit', 'data-credit': x.file},
+      el('div', {class: 'hg-row'}, img('/assets/' + x.file, x.title, {class: 'hg-credit-thumb'}),
+        el('div', {class: 'hg-stack left'}, el('h2', {}, x.title), el('p', {}, `${x.author}. `, el('a', {href: x.source_url, rel: 'noopener', target: '_blank'}, 'Source'), ' · ',
+          el('a', {href: x.license_url, rel: 'noopener', target: '_blank'}, x.license)), el('p', {class: 'hg-sub'}, 'Changes: ' + x.changes), el('p', {class: 'hg-sub'}, 'Used on: ' + x.used_on))))))];
+}

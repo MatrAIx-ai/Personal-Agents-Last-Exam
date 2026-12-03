@@ -13,7 +13,7 @@ import {routes, start} from './src/shell.js';
 import {home, billing, statement, pay, usage} from './src/pages-account.js';
 import {services, request, order} from './src/pages-service.js';
 import {outages, report} from './src/pages-outage.js';
-import {notices, account, search} from './src/pages-notice.js';
+import {notices, account, search, credits} from './src/pages-notice.js';
 import {monthName, billById} from './src/core.js';
 
 const billTitle = m => { const b = billById(m[1]); return b ? 'Bill for ' + monthName(b.period.from.slice(0, 7), {month: 'long', year: 'numeric'}) : 'Bill'; };
@@ -30,5 +30,6 @@ routes.push(
   [/^\/outages\/report$/, report, {section: 'outages', title: 'Report an outage', outageSite: true}],
   [/^\/notices(?:\/([\w-]+))?$/, notices, {section: 'notices', title: 'Notices'}],
   [/^\/account$/, account, {section: 'account', title: 'Profile & alerts'}],
-  [/^\/search$/, search, {section: 'search', title: 'Search'}]);
+  [/^\/search$/, search, {section: 'search', title: 'Search'}],
+  [/^\/credits$/, credits, {section: 'credits', title: 'Photo credits'}]);
 start();

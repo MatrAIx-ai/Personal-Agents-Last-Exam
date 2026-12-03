@@ -76,7 +76,7 @@ function footer() {
       col('Service', [['/services', 'Start, stop or move'], ['/services/move', 'Move my services'], ['/services/hotspot', 'Borrow a hotspot']]),
       col('Outages', [['/outages', 'Outage center'], ['/outages/report', 'Report an outage'], ['/notices?filter=outage', 'Outage notices']]),
       col('Help', [['/notices', 'Notices'], ['/account#alerts', 'Alerts & preferences'], ['/account#autopay', 'Autopay']])),
-    el('div', {class: 'hg-wrap hg-footnote'}, el('p', {}, 'Homegrid is a fictional utility and internet provider. Every account, address, bill and outage on this site is synthetic.'),
+    el('div', {class: 'hg-wrap hg-footnote'}, el('p', {}, el('a', {href: '/credits'}, 'Photo credits')),
       el('p', {}, `© 2026 Homegrid Utilities · Customer service 1-800-555-0142, Monday to Saturday, 7 AM – 8 PM`)));
 }
 export function crumbs(...items) {

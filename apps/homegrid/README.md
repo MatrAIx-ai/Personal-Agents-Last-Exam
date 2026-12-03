@@ -37,11 +37,13 @@ The second covers four delivery cases, all from the proposal: a boil-water notic
 
 ## Web site
 
-Homegrid has a business web site served by the shared Web Host (`runtime/web/server.cjs`). `contribution/gui.json` declares the `pale.web` extension with `root: gui` and `spa: true`, so every page has a real URL and reload, Back/Forward and direct links return the same page. `gui/index.html` is the page, `gui/src/app.js` the controller (it imports the modules in `gui/src/`), `gui/src/style.css` the stylesheet and `gui/img/` the pictures (Homegrid's own drawings; no provider logo or name). From the repository root:
+Homegrid has a business web site served by the shared Web Host (`runtime/web/server.cjs`). `contribution/gui.json` declares the `pale.web` extension with `root: gui` and `spa: true`, so every page has a real URL and reload, Back/Forward and direct links return the same page. `gui/index.html` is the page, `gui/src/app.js` the controller (it imports the modules in `gui/src/`), `gui/src/style.css` the stylesheet, `gui/img/` the icons and logo (Homegrid's own graphics; no provider logo or name), and `gui/assets/` the real photographs with their source, author, licence and changes in [`gui/assets/CREDITS.md`](gui/assets/CREDITS.md) and `credits.json` (shown at `/credits`, linked from the footer). From the repository root:
 
 ```sh
 node runtime/web/server.cjs --app homegrid --registry <registry listing apps/homegrid> --run web-demo --profile sandbox
 ```
+
+Homegrid is a fictional utility and internet provider: every account, address, bill, outage and notice on the site is synthetic, and no payment is processed or delivered anywhere. The pages do not say so, as a real provider's site would not; this README is where it is stated.
 
 It is laid out like a utility's customer site (the PG&E pages compared in [`evidence/layout/`](evidence/layout/)): a utility bar (search, Outages, phone, Refresh), the logo and main navigation, an account button, breadcrumbs, and a four-column footer. One page per workflow:
 
@@ -55,11 +57,12 @@ It is laid out like a utility's customer site (the PG&E pages compared in [`evid
 | `/services` | Start, stop or move service: three request cards, then your services (connection test, report a problem, stop, plans), open orders, equipment (arrange a return) and history |
 | `/services/move`, `/start`, `/stop`, `/hotspot` | A guided request with steps on the left: what you will need, the request (`premises.search` for the address), the review of `orders.preview`, the confirmation |
 | `/services/orders/<order>` | An order: details, history, installation windows from `appointments.slots` (book, change, cancel), change a date, cancel the order (each destructive action asks first) |
-| `/outages` | Outage center: status by address, safety notice, current situation, crew picture with the latest outage, three cards (current outages, water advisories, restoration and credits), outage history and a map of the service area drawn from `premises.search` |
+| `/outages` | Outage center: status by address, safety notice, current situation, a photograph of a line crew beside the latest outage, three cards (current outages, water advisories, restoration and credits), outage history and a map of the service area drawn from `premises.search` |
 | `/outages/report` | Report an outage |
 | `/notices`, `/notices/<notice>` | Inbox, unread first, filtered by type, Mark as read |
 | `/account` | Profile & alerts: addresses, payment methods, autopay, alert preferences (only changed settings are sent), address lookup |
 | `/search?q=` | Bills, notices and pages matching the header search |
+| `/credits` | Photo credits, from `gui/assets/credits.json` |
 
 Every page reads the account from the Agent MCP tools when it opens; nothing business-related is kept in the browser (half-filled forms are kept per tab in `sessionStorage` so a reload keeps them). Writes carry the version the page loaded with and a request ID that is reused on retry, so a page opened before an event or another write gets `stale_version`, keeps the form and asks for Refresh. Calendar dates are shown as written, and times in the account's time zone.
 

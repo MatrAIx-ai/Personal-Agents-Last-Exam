@@ -63,7 +63,7 @@ export function outages() {
       el('div', {class: 'hg-stat'}, el('strong', {'data-current-outages': String(live.length)}, String(live.length)), el('span', {}, live.length === 1 ? 'current outage' : 'current outages')),
       el('div', {class: 'hg-stat'}, el('strong', {}, String(a.advisories.filter(v => ['in_effect', 'upcoming'].includes(v.status)).length)), el('span', {}, 'water advisories')))),
     wide(
-      el('div', {class: 'hg-media'}, img('/img/crew.svg', 'A line crew working on a utility pole from a bucket truck', {width: 527, height: 300}),
+      el('div', {class: 'hg-media'}, img('/assets/line-crew-bucket-truck.jpg', 'A line crew raises a bucket truck to work on a power line', {width: 527, height: 300}),
         el('div', {}, live.length ? [el('h2', {class: 'hg-h1'}, 'Crews are working on your outage'),
           ...live.map(o => el('p', {}, `${SERVICE[o.service_type]} at ${street(o.premise_id)}: ${o.cause ? cap(o.cause) + '. ' : ''}${o.etr ? 'Estimated restoration ' + when(o.etr) + '.' : 'We will post an estimate as soon as crews assess the damage.'}`))]
           : [el('h2', {class: 'hg-h1'}, 'Your service is running normally'),

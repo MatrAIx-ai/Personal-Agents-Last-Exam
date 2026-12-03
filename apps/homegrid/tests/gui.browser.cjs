@@ -199,6 +199,7 @@ async function main() {
 
     // 6. Outages: report with no known outage, the outage arrives, an advisory as text.
     await open('/outages');
+    record('The outage photograph loads', await page.locator('.hg-media img').evaluate(i => i.complete && i.naturalWidth === 1012 && i.currentSrc.endsWith('/assets/line-crew-bucket-truck.jpg')));
     record('The outage center shows the current situation and three information cards', await page.locator('.hg-situation .hg-stat').count() === 3 && await page.locator('.hg-infocard').count() === 3 && await page.locator('svg.hg-map').count() === 1);
     await page.locator('[data-check=address]').selectOption('pr-maple-22'); await click(page.locator('[data-check=go]'));
     record('Checking an address shows its status at its own URL', path_() === '/outages?address=pr-maple-22' && (await text('[data-status]')).includes('22 Maple St'));
@@ -261,9 +262,14 @@ async function main() {
     // 9. Search, a missing page, and every link on every page.
     await page.locator('.hg-search input').fill('November 2026'); await page.locator('.hg-search button').click(); await ready();
     record('Site search finds the bill', path_().startsWith('/search?q=November') && await page.locator('a[href="/billing/bills/bl-maple-2611"]').count() === 1);
+    await click(page.locator('footer a', {hasText: 'Photo credits'}));
+    const credits = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/assets/credits.json'))).photos;
+    record('Photo credits list every photograph with author, source and licence, and each loads', path_() === '/credits' && await page.locator('[data-credit]').count() === credits.length &&
+      (await text('main')).includes(credits[0].license) && (await page.$$eval('[data-credit] img', is => is.every(i => i.complete && i.naturalWidth > 0))));
+    record('Every photograph in gui/assets is credited', fs.readdirSync(path.join(pkg, 'gui/assets')).filter(f => /\.(jpe?g|png|webp)$/.test(f)).every(f => credits.some(c => c.file === f)));
     await open('/no-such-page');
     record('An unknown address shows Page not found', (await text('h1')) === 'Page not found');
-    const routes = ['/', '/billing', '/billing/pay', '/billing/bills/bl-maple-2601', '/usage', '/services', '/services/move', '/services/start?step=details', '/services/stop?step=details', '/services/orders/or-pr-linden-14-internet-1', '/outages', '/outages/report', '/notices', '/account', '/search?q=water'];
+    const routes = ['/', '/billing', '/billing/pay', '/billing/bills/bl-maple-2601', '/usage', '/services', '/services/move', '/services/start?step=details', '/services/stop?step=details', '/services/orders/or-pr-linden-14-internet-1', '/outages', '/outages/report', '/notices', '/account', '/search?q=water', '/credits'];
     const links = new Set();
     for (const r of routes) {
       await open(r);
