@@ -1,5 +1,5 @@
 'use strict';
-// Declared reviewer placeholder. This delivery is MCP-only and has no business page.
+// Compact snapshot summary for reviewer integrations.
 function render(snapshot) {
   const data = snapshot && snapshot.data ? snapshot.data : {};
   return {

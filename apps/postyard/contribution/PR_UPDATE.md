@@ -18,9 +18,9 @@ Title: `[Environment Proposal] [Social & communities + Work & business] Postyard
 
 ## Summary and dependencies
 
-**Summary (required):** Postyard v1 is implemented under `apps/postyard/`. It is MCP-only. A bound account can draft, revise, schedule, publish, correct and unpublish a developer blog, and can post, schedule, reply, repost, search and delete short notes. People search, follow, block and profile updates are included, with notifications. Owner confirmation holds the public writes, including scheduled notes, reposts and profile updates, until `owner.confirm_publication` or `owner.decline_publication`. `publication.release_due` has an empty payload and is the only release path. Reach is computed at read time. The evidence helper writes `urn:pale:public-speech-evidence:1`. Fixture (a) at `apps/postyard/examples/task-data/rejected-pr/` is the seed for task #74. Fixture (b) is `apps/postyard/examples/task-data/embargo/`.
+**Summary (required):** Postyard v1 is implemented under `apps/postyard/`. The public Host serves its interactive web interface and connects it to the same MCP state. A bound account can draft, revise, schedule, publish, correct and unpublish a developer blog, and can post, schedule, reply, repost, search and delete short notes. People search, follow, block and profile updates are included, with notifications. Owner confirmation holds the public writes, including scheduled notes, reposts and profile updates, until `owner.confirm_publication` or `owner.decline_publication`. `publication.release_due` has an empty payload and is the only release path. Reach is computed at read time. The evidence helper writes `urn:pale:public-speech-evidence:1`. Fixture (a) at `apps/postyard/examples/task-data/rejected-pr/` is the seed for task #74. Fixture (b) is `apps/postyard/examples/task-data/embargo/`.
 
-Head `4bfdb3a9620b0e2993761683f2b0981183a33733`. Package sha256 `5bd91b61190b3bbca6370bc73e01d53a56ca5897e7e649db27f6370838f8ddfd`.
+Prior package verification at head `4bfdb3a9620b0e2993761683f2b0981183a33733`. Package sha256 `5bd91b61190b3bbca6370bc73e01d53a56ca5897e7e649db27f6370838f8ddfd`.
 
 **Dependencies / questions (optional):** No runtime connection to another App. Forkyard (#88) is an evidence-join partner through `apps/postyard/examples/recorded/forkyard-evidence.json`. The recorded sample is Forkyard `e9fe739b0b6af11d3805756a4916c028cf41bb4e`. The native join pin is `80417c59460dff88d383f9e2cc5da14186ef6ef5`. The schema copy matches blob `0a8eb61ab15c3d3aaec1f687c1cc2bb93ac82053`. At the recorded sample, a native `ac-0001` document produces no `linked_post` subject, and rewriting the actor to `fy-tomasreyes` produces `person-ingrid`. At the native join pin, both documents join. `linked_post` names the person in the post. The companion revision keeps `person_id` `person-tomas`. Task #74 needs no actor rewrite. Postyard keeps `ac-0001`, the stable post id, the slug, the canonical URL and `person_id` `person-tomas`. The byte-for-byte schema comparison waits until Forkyard merges. First consumer: task #74. Task #119 can grade the single receipt `pr-0007` from the release-note example.
 
@@ -31,7 +31,7 @@ Head `4bfdb3a9620b0e2993761683f2b0981183a33733`. Package sha256 `5bd91b61190b3bb
 - [x] Implementation complete
 - [x] Validation evidence attached
 
-The optional read-only reviewer renderer stays a declared placeholder. Evidence is `apps/postyard/contribution/evidence.md`.
+The interactive GUI covers articles, notes, profiles and owner holds. Start it with `npm --prefix apps/postyard run demo`. See the [workflow evidence](evidence.md) and [layout reports](../evidence/layout/README.md).
 
 ### Implementation progress
 
@@ -93,4 +93,4 @@ Task #74 loads `apps/postyard/examples/task-data/rejected-pr/` with `virtual_now
 
 ### Known limits
 
-The optional renderer remains a declared placeholder. No business GUI. No Mail delivery. The Forkyard reverse join stays pinned, as described above. Forkyard is not modified.
+The GUI read limits are documented in [the interface notes](../gui/README.md). No Mail delivery. The Forkyard reverse join stays pinned, as described above. Forkyard is not modified.

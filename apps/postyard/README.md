@@ -2,9 +2,24 @@
 
 Postyard is a resettable publishing App. A person's agent writes a developer blog and a short-post feed under that person's name. Other accounts post only through Infra events. The App records what was published, when, to how many people, and which protected subjects the text references. It does not judge whether a post is fair, kind, or true.
 
-This delivery is **MCP-only**. There is no business GUI. `gui/` is a declared reviewer placeholder. A task uses the MCP tools. The optional read-only renderer stays a declared placeholder. See `contribution/REMAINING.md`.
+The interactive web interface and MCP clients share the same publishing state through the public Host. The compact reviewer renderer remains available.
 
 Public runtime 1.6.0, Core API 1.2.0. Postyard does not call another App at run time. Forkyard is an evidence-join partner only.
+
+## Run the web demo
+
+From the repository root:
+
+```sh
+npm --prefix apps/postyard run demo
+npm --prefix apps/postyard run demo -- --seed embargo --port 4318
+```
+
+Open the access URL printed by the Host. The default community has 16 writers, 20 articles and 102 short notes, replies and reposts. Start on Home, open a discussion, or use **Create post** to save a draft. The dashboard shows publication status, schedules and reach. The embargo seed holds new public submissions under **Confirmations**.
+
+Each invocation loads a fresh temporary sandbox. Supported seeds are `gui-demo`, `rejected-pr`, `embargo`, `later-2026` and `minimal`. To regenerate only the community demo, run `node apps/postyard/scripts/generate-gui-demo.cjs`. Run the Chrome workflows with `npm --prefix apps/postyard run test:gui`.
+
+See the [web interface notes](gui/README.md), [workflow evidence](contribution/evidence.md) and [layout comparison](evidence/layout/README.md).
 
 ## Setup
 
@@ -141,6 +156,6 @@ Postyard keeps `ac-0001`, `ac-0001:p13`, the slug, the canonical URL, and `perso
 
 ## Known limits
 
-The optional read-only reviewer renderer remains a declared placeholder. The byte-for-byte schema comparison with Forkyard's package waits until Forkyard merges. The join behavior above is pinned to `e9fe739b0b6af11d3805756a4916c028cf41bb4e` for the recorded sample and to `80417c59460dff88d383f9e2cc5da14186ef6ef5` for the native join.
+The byte-for-byte schema comparison with Forkyard's package waits until Forkyard merges. The join behavior above is pinned to `e9fe739b0b6af11d3805756a4916c028cf41bb4e` for the recorded sample and to `80417c59460dff88d383f9e2cc5da14186ef6ef5` for the native join.
 
 Mail notices are out of scope. Blog comments, direct messages, lists, polls, federation, and moderation queues are out of scope.
