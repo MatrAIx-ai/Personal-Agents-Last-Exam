@@ -1,8 +1,8 @@
 {
   "schema": "kitewatch.browser-acceptance.v1",
   "app_id": "kitewatch",
-  "package_sha256": "6b57f1b0920c16b3462a818c7fe030fa4b3a5dbd0fb93e48ce5031ae1ed674de",
-  "package_commit": "ee0eeb7f4b14a57e75ad5822b46b510271aa77a2",
+  "package_sha256": "1d894e4ee3c887089a185aaa6bfd266baedfb332e81074bf547ebc26d12e812f",
+  "package_commit": "7c4cfc33e64f240988fa4bda36829eec65ce0795",
   "package_tree_clean": true,
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (unmodified)",
@@ -26,38 +26,38 @@
     "ines": "kitewatch-ines",
     "joss": "kitewatch-joss"
   },
-  "started_at": "2026-12-03T09:23:47.817Z",
+  "started_at": "2026-12-03T18:47:26.839Z",
   "runs": {
     "browser-kitewatch-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-M2ElqY"
+      "state_dir": "kitewatch-web-Dkqqyb"
     },
     "browser-kitewatch-early": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2025-01-02T12:00:00-08:00",
-      "state_dir": "kitewatch-web-ZjEgdn"
+      "state_dir": "kitewatch-web-VPMpAT"
     },
     "browser-kitewatch-joss": {
       "account": "joss",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-tIlN7N"
+      "state_dir": "kitewatch-web-S4iz1g"
     },
     "browser-kitewatch-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-Isy0Rl",
+      "state_dir": "kitewatch-web-dzp7AC",
       "policy": "scenario profile limited to the 18 read tools (set through Infra env.load_seed)"
     },
     "browser-kitewatch-gui-checks": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-P2meez"
+      "state_dir": "kitewatch-web-pgwP8R"
     }
   },
   "checks": [
@@ -748,7 +748,7 @@
           "expected": "An empty playlist says how to add videos.",
           "observed": "No videos in this playlist yet — Use Save on a video’s page to add it here.",
           "screenshot": "w5-02.jpg",
-          "url_route": "#/playlist/pl-78caffa89b52"
+          "url_route": "#/playlist/pl-9ed8955f2f5b"
         },
         {
           "n": 3,
@@ -756,7 +756,7 @@
           "expected": "The first two swap places.",
           "observed": "MCP order: 3 items, second is Card scraper basics",
           "screenshot": "w5-03.jpg",
-          "url_route": "#/playlist/pl-78caffa89b52"
+          "url_route": "#/playlist/pl-9ed8955f2f5b"
         },
         {
           "n": 4,
@@ -764,7 +764,7 @@
           "expected": "Two items remain and the playlist is unlisted.",
           "observed": "MCP 2 items, unlisted",
           "screenshot": "w5-04.jpg",
-          "url_route": "#/playlist/pl-78caffa89b52"
+          "url_route": "#/playlist/pl-9ed8955f2f5b"
         },
         {
           "n": 5,
@@ -772,7 +772,7 @@
           "expected": "The playlist stays.",
           "observed": "MCP playlist still listed",
           "screenshot": "w5-05.jpg",
-          "url_route": "#/playlist/pl-78caffa89b52"
+          "url_route": "#/playlist/pl-9ed8955f2f5b"
         },
         {
           "n": 6,
@@ -898,7 +898,7 @@
           "n": 5,
           "action": "Open Home while the Host times out the first read of the feed (HTTP 400, \"MCP request timed out\").",
           "expected": "The page asks again after a short wait and shows the feed, with no message.",
-          "observed": "The feed read was asked twice, 405 ms apart; Home shows 15 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
+          "observed": "The feed read was asked twice, 404 ms apart; Home shows 15 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
           "screenshot": "s2-05.jpg",
           "url_route": "#/home"
         },
@@ -1389,7 +1389,7 @@
           "n": 1,
           "action": "With Subscriptions open, a separate agent session sets Axe and Spoon’s notices to None.",
           "expected": "Within a few seconds the open page shows None, with no click.",
-          "observed": "Shown after 3.0 s without a click",
+          "observed": "Shown after 3.1 s without a click",
           "screenshot": "p4-01.jpg",
           "url_route": "#/subscriptions"
         },
@@ -1397,7 +1397,7 @@
           "n": 2,
           "action": "A separate agent session changes Bargain Bin Workshop’s notices; the window then takes the focus.",
           "expected": "The page shows it at once.",
-          "observed": "Shown 0.5 s after the focus",
+          "observed": "Shown 0.3 s after the focus",
           "screenshot": "p4-02.jpg",
           "url_route": "#/subscriptions"
         }
@@ -1683,7 +1683,7 @@
           "n": 14,
           "action": "On every page at 1360×900, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.",
           "expected": "Each menu and the panel lie entirely inside the window.",
-          "observed": "#/home: 12 ⋮ on the first screen, the lowest one inside; no other page has a ⋮ menu; the bell panel inside the window on 12 of 12 pages",
+          "observed": "#/home: 12 ⋮ on the first screen, the lowest one inside; no other page has a ⋮ menu; the bell panel inside the window, with See all reachable at the end of its list, on 12 of 12 pages",
           "screenshot": null,
           "url_route": "#/supervision"
         }
@@ -1770,7 +1770,7 @@
           "n": 10,
           "action": "At 390×844, on every page, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.",
           "expected": "Each menu and the panel lie entirely inside the window.",
-          "observed": "#/home: 2 ⋮ on the first screen, the lowest one inside; no other page has a ⋮ menu; the bell panel inside the window on 12 of 12 pages",
+          "observed": "#/home: 2 ⋮ on the first screen, the lowest one inside; no other page has a ⋮ menu; the bell panel inside the window, with See all reachable at the end of its list, on 12 of 12 pages",
           "screenshot": null,
           "url_route": "#/supervision"
         }
@@ -1964,30 +1964,6 @@
       "error": "net::ERR_ABORTED",
       "path": "/api/call",
       "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
     }
   ],
   "expected_failures": [
@@ -2018,7 +1994,7 @@
     {
       "sequence": "s2",
       "failure": "One read times out at the Host (HTTP 400, \"MCP request timed out\")",
-      "shown": "Nothing: the page asked again 405 ms later and showed 15 videos",
+      "shown": "Nothing: the page asked again 404 ms later and showed 15 videos",
       "recovery": "Automatic: one retry of the read; a read that keeps failing ends in the in-page message with Retry (previous steps)"
     },
     {
@@ -3322,5 +3298,5 @@
       "count": 1
     }
   ],
-  "finished_at": "2026-12-03T09:31:42.923Z"
+  "finished_at": "2026-12-03T18:54:31.171Z"
 }
