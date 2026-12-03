@@ -149,6 +149,9 @@ BLUR = r"""(name) => {
   hide('the account', '[class*="Menu__Item--User" i], .global-user, .display-user, [class*="userName" i], [class*="user-name" i], [class*="avatar" i]');
   if (name === 'espn-favorites') {
     hide("modules built from the account's follows", '.scores-carousel, .favItem__container');
+    // The homepage's game card behind the editor (score, buttons and its story), whole: the picture cannot show whether
+    // ESPN chose it or the account's follows did, so it is blurred either way.
+    hide("the homepage's game card", 'section.contentItem--game-strip');
     for (const a of document.querySelectorAll('a.open-favs')) { const m = a.closest('article, .module'); if (m && !m.closest('[data-blur-done]')) { blur("modules built from the account's follows", m); m.setAttribute('data-blur-done', ''); } }
     for (const h of document.querySelectorAll('section.contentItem h2')) if (/^\s*My (Games|News)\s*$/i.test(h.textContent)) { const s = h.closest('section.contentItem'); if (!s.closest('[data-blur-done]')) { blur("modules built from the account's follows", s); s.setAttribute('data-blur-done', ''); } }
   }

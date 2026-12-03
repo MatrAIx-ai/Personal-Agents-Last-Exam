@@ -24,7 +24,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 | fantasy-team | ESPN Fantasy's team page (`https://fantasy.espn.com/basketball/team`): a 10-team league's roster after its draft, starters by slot and then the bench, before the season starts on Monday 7 December | `#/team`: the Alder Street Hoopers, week 7 (Nov 30 – Dec 6), starters by slot and then the bench | 0.38 | **0.52** |
 | fantasy-players | Add Players (`https://fantasy.espn.com/basketball/players/add`): the free agents | `#/players`: the free agents, 1–50 of 60 | 0.47 | **0.45** |
 | fantasy-claims | Recent Activity (`https://fantasy.espn.com/basketball/recentactivity`): one entry, "Draft completed" | `#/claims`: one pending claim, then the past claims | 0.37 | **0.36** |
-| fantasy-trade | Propose Trade (`https://fantasy.espn.com/basketball/team/trade`): both rosters, nothing sent | `#/trades`: Propose a trade with Glass Cleaners, both rosters, nothing sent | 0.49 | **0.92** |
+| fantasy-trade | Propose Trade (`https://fantasy.espn.com/basketball/team/trade`): both rosters, one player chosen on each side (J. Brunson and T. Young), nothing sent | `#/trades`: Propose a trade with Glass Cleaners, both rosters, nothing sent | 0.49 | **0.92** |
 | fantasy-matchup | The league's Scoreboard (`https://fantasy.espn.com/basketball/league/scoreboard`): week 1's five matchups before the first game, all 0–0 | `#/matchup`: week 7 as it starts, the Alder Street Hoopers against Glass Cleaners, 0.0–0.0 | 0.62 | **0.63** |
 | fantasy-standings | League Standings (`https://fantasy.espn.com/basketball/league/standings`): 10 teams, all 0–0 | `#/league`: the Mossgate League's 8 teams after week 6, with the waiver order | 0.72 | **0.72** |
 | **Average** | | | **0.57: pass** | **0.68: pass** |
@@ -151,7 +151,7 @@ The same treatment is used on every reference picture and both viewports: the CS
   - the team page's block of team name, league and manager;
   - the league's name beside each page heading;
   - the account's name and avatar;
-  - on espn.com, every module built from the account's follows (the followed teams' scores, games and news, the Following links and the fantasy team), and inside the favourites editor, the account's own lists (My Teams, My Players, My Reporters, My Leagues, My Fantasy) row by row. The editor's headings, search box and suggested teams stay readable.
+  - on espn.com, every module built from the account's follows (the followed teams' scores, games and news, the Following links and the fantasy team), the homepage's game card behind the editor, whole (its score, buttons and story: the picture cannot show whether ESPN chose it or the follows did), and inside the favourites editor, the account's own lists (My Teams, My Players, My Reporters, My Leagues, My Fantasy) row by row. The editor's headings, search box and suggested teams stay readable.
 - On the six ESPN Fantasy pages, the rule for reporter notes also catches the footer's copyright paragraph, through its licence line ("Officially Licensed Product of the National Basketball Players Association"). It is blurred too, and `reference.cleaning.json` counts it as a "note crediting a reporter".
 
 What stays readable:
@@ -197,7 +197,7 @@ Following the skill and the GUI standard, these are left out of both measurement
 | --- | --- | --- |
 | Settings (`#/settings`), favourite teams | espn.com's favourites editor ("Following") | The editor is not a page: it is a 720 × 440 dialog in its own frame over the signed-in homepage. Measuring the top page measures the homepage behind the dialog, and the skill measures both sides of a pair at one viewport, which the dialog's frame is not. Instead, the editor is shown beside Settings as a reference picture (see below), with the ESPN app's Manage Following screen. |
 | Trades (`#/trades`), an incoming offer | ESPN Fantasy's screen for reviewing an offer | No trade offer has been received in the contributor's league; the propose-trade screen is paired (`fantasy-trade`). |
-| Trades (`#/trades`) | NFL Fantasy's trade offer screen | The contributor's league is basketball; ESPN Fantasy's trade screens are the same across sports, and the basketball propose-trade screen is paired (`fantasy-trade`). |
+| Trades (`#/trades`) | NFL Fantasy's trade offer screen | NFL Fantasy (fantasy.nfl.com, named in the proposal) is a separate product from ESPN Fantasy; the contributor is in no NFL Fantasy league and has received no trade offer there. The trade pair uses ESPN Fantasy's propose-trade screen. |
 | Notices (`#/notices`) | A list of past ESPN alerts | ESPN sends alerts as push notifications from its app; no ESPN web page lists them |
 | Where to watch on the game page, with a blackout (`#/game/g-20261202-rsb-pah`) | NBA League Pass's blackout guide | NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser). Instead, ESPN's Where to Watch is measured for the channels of a day (`watch`, 0.75); the blackout itself is shown in sequence E2 and covered by business tests T03 and T04. |
 
@@ -205,8 +205,8 @@ No help or support article is used as a pair.
 
 ## Compared by picture, not measured: the ESPN app's screens and two signed-in ESPN screens
 
-Five Tallyhorn screens are shown beside a screen of the ESPN mobile app. Settings is also shown beside espn.com's favourites editor, and the claim step on Players beside ESPN Fantasy's claim screen. Each is a reference picture in the GUI evidence index, not a layout pair.
-- **The app's screens:** the contributor took them in the ESPN app on an iPhone, signed in, on 2026-12-03 (UTC). The skill measures web pages only.
+Five Tallyhorn screens are shown beside six screens of the ESPN mobile app; Alerts has two. Settings is also shown beside espn.com's favourites editor, and the claim step on Players beside ESPN Fantasy's claim screen. Each is a reference picture in the GUI evidence index, not a layout pair.
+- **The app's screens:** the contributor took them on an iPhone in the ESPN app, signed in, on 2026-12-03 (UTC): five as iPhone screenshots, and the followed team's alert settings as a macOS screenshot of the iPhone through iPhone Mirroring, which holds the phone screen only. The skill measures web pages only.
 - **Where the app is the only original:** Alerts, Spoiler mode and the game page's Where to watch. The day's Where to Watch is also measured as a layout pair (`watch`).
 - **The favourites editor:** a dialog over espn.com's signed-in homepage, saved by hand with the editor open on 2026-12-03 (UTC); why it is not a pair is in the table above.
 - **The claim screen:** ESPN Fantasy's "Adjust Roster" screen for claiming one player on waivers (`https://fantasy.espn.com/basketball/rosterfix`), saved by hand on 2026-12-03 at 07:06 UTC with nothing submitted. Tallyhorn's claim form is on Players, which is paired with ESPN's player list, and Claims is paired with Recent Activity; each route has one pair. So the claim screen is shown beside the claim step.
@@ -214,7 +214,8 @@ Five Tallyhorn screens are shown beside a screen of the ESPN mobile app. Setting
 
 | Tallyhorn screen | ESPN screen | Picture in the evidence index |
 | --- | --- | --- |
-| Alerts (`#/alerts`) | Settings → Trending Alerts: the alert toggles | `reference-app-trending-alerts.jpg` |
+| Alerts (`#/alerts`) | Settings → Manage Following → the bell on the followed team: its alert settings, "Choose the alerts you want to receive" (Live Activities, Team News Alerts, and Game Alerts: Game Start, Quarter & Final, Scoring Play, Close Game, Final) | `reference-app-team-alerts.jpg` |
+| Alerts (`#/alerts`) | Settings → Trending Alerts: the app-wide news alerts (Breaking News, Kinda Sorta Sports), switched on or off | `reference-app-trending-alerts.jpg` |
 | Settings (`#/settings`), favourite teams | Settings → Manage Following: the followed teams, "Tap to customize alerts" | `reference-app-manage-following.jpg` |
 | Settings (`#/settings`), favourite teams | espn.com's favourites editor (web, signed in): Suggested Teams to follow, and the account's own lists | `reference-web-favorites-editor.jpg` |
 | Players (`#/players`, On waivers), the claim step: choose a player to drop, then Claim | ESPN Fantasy's claim screen (web, signed in): the incoming player, the account's players with Drop, "Select any players to conditionally drop if this claim is successful", Cancel and Continue | `reference-web-fantasy-claim.jpg` |
@@ -225,11 +226,11 @@ Five Tallyhorn screens are shown beside a screen of the ESPN mobile app. Setting
 The pictures of the favourites editor and the claim screen are made by `capture/measure.py picture NAME`: the first window at 1360 × 900, from the saved page, with the blur of the signed-in pages described under [Blur](#blur-the-published-reference-pictures). The editor keeps its headings, search box and suggested teams readable; the account's lists are blurred row by row. The claim screen keeps the players' names readable; the team header, the matchups' team names and the account are blurred.
 
 `capture/blur-app.py` makes the published pictures from the screenshots, which stay outside the repository:
-- each screenshot is drawn at phone width, 466 px (932 pixels at 2×);
+- each screenshot is drawn 932 pixels wide: the phone's width, 466 points at 2×, for the five portrait screenshots, and the same width for the landscape iPhone Mirroring screenshot;
 - each area listed for it in `capture/app-blur.json` is blurred with the treatment of the reference pages, `blur(10px)` at that scale;
 - the result is saved as JPEG at quality 70.
 
-The areas cover the top strip (the screen behind a sheet, which can show account rows), the followed team (account data), the watch region (the contributor's location), and the team, channel and league logos (third-party artwork). The interface text and each game's broadcasters stay readable. Each picture was checked by eye, whole and zoomed.
+The areas cover the top strip (the screen behind a sheet, which can show account rows), the followed team on Manage Following and on its alert screen, its name and logo (account data), the watch region (the contributor's location), and the team, channel and league logos (third-party artwork). The interface text and each game's broadcasters stay readable. Each picture was checked by eye, whole and zoomed.
 
 ## Privacy
 

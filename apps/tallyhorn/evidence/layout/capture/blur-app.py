@@ -6,11 +6,12 @@ Tallyhorn's screens, not layout pairs: the skill measures web pages only).
 
 SCREENSHOT_DIR holds the contributor's iPhone screenshots (outside the repository; they are never committed). For each
 file named in app-blur.json, beside this script, the picture is drawn at 466 px wide (the phone's width in points; 932
-pixels at 2x) and each rectangle listed for it is blurred with the same treatment as the reference pages, blur(10px)
-(drawn on a canvas, scaled to the drawn size). It covers the screen behind each sheet, account data
-(a followed team), the contributor's location (the watch region) and third-party artwork (team and channel logos).
-Interface text and the per-game broadcasters stay readable. The result is OUT_DIR/reference-app-<name>.jpg (JPEG,
-quality 70). Each output is also checked by eye, whole and zoomed.
+pixels at 2x; a landscape screenshot, such as one taken through iPhone Mirroring, is drawn at the same width) and each
+rectangle listed for it is blurred with the same treatment as the reference pages, blur(10px) (drawn on a canvas,
+scaled to the drawn size). It covers the screen behind each sheet, account data (a followed team), the contributor's
+location (the watch region) and third-party artwork (team and channel logos). Interface text and the per-game
+broadcasters stay readable. The result is OUT_DIR/reference-app-<name>.jpg (JPEG, quality 70). Each output is also
+checked by eye, whole and zoomed.
 """
 import asyncio, base64, json, os, struct, sys
 from pathlib import Path
