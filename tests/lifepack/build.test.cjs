@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 const { SOURCE_ROOTS, sourceHash, packageHashes, verifyDependencies } = require('../../scripts/lifepack/integrity.cjs');
 
 const repo = path.resolve(__dirname, '../..');
-const packageDir = path.join(repo, 'lifepacks/offer-start-date');
+const packageDir = path.join(repo, 'examples/lifepacks/offer-start-date');
 const builder = path.join(repo, 'scripts/lifepack/to-harbor.cjs');
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const write = (p, value) => fs.writeFileSync(p, JSON.stringify(value, null, 2) + '\n');
@@ -27,7 +27,7 @@ function fixture(t) {
   return { root, task: path.join(root, 'tasks/offer-start-date'), out: path.join(root, '../built') };
 }
 
-function addTaskApp(root, task, { appId = 'task-notes', reuseExisting = false } = {}) {
+function addTaskApp(root, task, { appId = 'tasknotes', reuseExisting = false } = {}) {
   const source = path.join(repo, 'apps/notes');
   const packageDir = path.join(task, 'environment/task-apps', appId);
   fs.cpSync(source, packageDir, { recursive: true });
@@ -57,7 +57,8 @@ function addTaskApp(root, task, { appId = 'task-notes', reuseExisting = false } 
   const metaFile = path.join(task, 'environment/workspace/meta.json');
   const meta = read(metaFile);
   const app = reuseExisting ? meta.apps.find((item) => item.app_id === appId) : null;
-  const entry = app || { app_id: appId, version: appManifest.version, account_id: `${appId}-test`, dir: appId };
+  const seed = read(path.join(packageDir, appManifest.fixtures.seed));
+  const entry = app || { app_id: appId, version: appManifest.version, account_id: seed.account_id, dir: appId };
   entry.package_dir = `task-apps/${appId}`;
   if (!app) meta.apps.push(entry);
   write(metaFile, meta);
@@ -215,19 +216,31 @@ test('task-scoped App packages are copied, registered and loaded by the standard
   assert.equal(result.status, 0, result.stderr);
   const registryFile = path.join(out, 'environment/pale/apps.registry.json');
   const registry = read(registryFile);
-  assert.ok(registry.apps.some((app) => app.app_id === 'task-notes'
-    && app.version === '1.0.0' && app.path === 'task-apps/task-notes'));
-  assert.ok(fs.existsSync(path.join(out, 'environment/pale/task-apps/task-notes/plugin.cjs')));
+  assert.ok(registry.apps.some((app) => app.app_id === 'tasknotes'
+    && app.version === '1.0.0' && app.path === 'task-apps/tasknotes'));
+  assert.ok(fs.existsSync(path.join(out, 'environment/pale/task-apps/tasknotes/plugin.cjs')));
   assert.equal(fs.existsSync(path.join(out, 'environment/task-apps')), false);
-  const privateSeed = read(path.join(out, 'environment/pale-task/private/seed/task-notes.json'));
+  const privateSeed = read(path.join(out, 'environment/pale-task/private/seed/tasknotes.json'));
   assert.ok(privateSeed.data);
   const loaded = require(path.join(repo, 'runtime/core/registry.cjs')).load(registryFile);
-  assert.ok(loaded.apps.has('task-notes'));
+  assert.ok(loaded.apps.has('tasknotes'));
   assert.ok(loaded.apps.has('notes'));
+  // Exercise the actual Core runtime, not only registry metadata.
+  const runtime = require(path.join(repo, 'runtime/core/runtime.cjs')).createRuntime({ registryFile });
+  const initial = runtime.create('tasknotes', 'task-app-test', 'sandbox');
+  const listed = runtime.execute(initial, 'agent', 'tasknotes.list', {});
+  assert.equal(listed.result.status, 'ok');
+  const args = { title: 'Task App runtime proof', body: 'Created through Core', expected_version: listed.result.version, request_id: 'task-app-write-1' };
+  const created = runtime.execute(listed.state, 'agent', 'tasknotes.create', args);
+  assert.equal(created.result.status, 'committed', JSON.stringify(created.result));
+  const replayed = runtime.execute(created.state, 'agent', 'tasknotes.create', args);
+  assert.equal(replayed.result.duplicate, true);
+  assert.equal(replayed.result.id, created.result.id);
+  assert.deepEqual(replayed.state.data, created.state.data);
   const marker = read(path.join(out, 'lifepack-build.json'));
   assert.deepEqual(marker.task_apps, [{
-    app_id: 'task-notes', version: '1.0.0',
-    package_dir: 'task-apps/task-notes', registry_path: 'task-apps/task-notes',
+    app_id: 'tasknotes', version: '1.0.0',
+    package_dir: 'task-apps/tasknotes', registry_path: 'task-apps/tasknotes',
   }]);
 });
 
@@ -246,7 +259,7 @@ test('task-scoped App packages reject mismatched identity and package path trave
     const added = addTaskApp(root, task);
     const manifestFile = path.join(added.packageDir, 'app.json');
     const manifest = read(manifestFile);
-    manifest.app_id = 'not-task-notes';
+    manifest.app_id = 'not-tasknotes';
     write(manifestFile, manifest);
     refresh(root);
     const result = build(task, out);
@@ -259,7 +272,7 @@ test('task-scoped App packages reject mismatched identity and package path trave
     addTaskApp(root, task);
     const metaFile = path.join(task, 'environment/workspace/meta.json');
     const meta = read(metaFile);
-    meta.apps.find((app) => app.app_id === 'task-notes').package_dir = '../outside';
+    meta.apps.find((app) => app.app_id === 'tasknotes').package_dir = '../outside';
     write(metaFile, meta);
     refresh(root);
     const result = build(task, out);
@@ -314,6 +327,6 @@ test('task-local App copies exclude ignored development directories', (t) => {
   fs.writeFileSync(path.join(ignored, 'index.cjs'), 'module.exports = {};\n');
   const result = build(task, out);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(fs.existsSync(path.join(out, 'environment/pale/task-apps/task-notes/node_modules')), false);
+  assert.equal(fs.existsSync(path.join(out, 'environment/pale/task-apps/tasknotes/node_modules')), false);
 });
 
