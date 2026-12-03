@@ -1,8 +1,8 @@
 {
   "schema": "dayline.browser-acceptance.v1",
   "app_id": "dayline",
-  "package_sha256": "8f038be2977166b7e67b32708a84e3c319e8e3c714a84587ee436c0858ac2cb7",
-  "package_commit": "b5682046288bae043a5d6bc92b1f4a6860310162",
+  "package_sha256": "512f91fb7b91f9c83f06f78b5520bc4a8080ef1ed96c274cd1035114e810539c",
+  "package_commit": "a9ddfe9fee50a26459b3f9344129e7d109cf8f92",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -22,27 +22,27 @@
   "account_time_zone": "America/Los_Angeles",
   "dataset_clock": "2026-10-14T07:00:00-07:00",
   "reader_account": "dayline-ana",
-  "started_at": "2026-12-03T00:06:03.862Z",
+  "started_at": "2026-12-03T04:42:21.604Z",
   "runs": {
     "browser-dayline-a": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-zKKfXk"
+      "state_dir": "dayline-web-8CXQpj"
     },
     "browser-dayline-b": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-iok5o5"
+      "state_dir": "dayline-web-mUa0pZ"
     },
     "browser-dayline-new-reader": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-6qNtxq"
+      "state_dir": "dayline-web-nESybt"
     },
     "browser-dayline-read-only": {
       "profile": "scenario",
-      "state_dir": "dayline-web-nABJlF"
+      "state_dir": "dayline-web-t73qag"
     },
     "browser-dayline-controls": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-qepkiP"
+      "state_dir": "dayline-web-JgyDzO"
     }
   },
   "checks": [
@@ -174,7 +174,9 @@
     "No page state shows a Dayline ID (1353 IDs watched) in text, labels, placeholders, tooltips, options or inputs",
     "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses",
     "No unexpected console errors, CSP warnings or page errors",
-    "No failed request and no HTTP error response, other than the failures S2 and S4 provoke and lock or timeout answers the page made again successfully (13 recorded, 0 of them repeated successfully; 0 cancelled by the test's own reloads)",
+    "S2's failed requests are exactly the 12 it provoked: one dropped connection, and timeout or lock replies",
+    "S4's only failed request is its refused write (HTTP 403 \"Business operation not permitted\")",
+    "No failed request and no HTTP error response, other than the failures S2 and S4 provoke and lock or timeout answers the page made again successfully (13 recorded, 0 of them repeated successfully; 3 cancelled by the test's own reloads)",
     "Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback",
     "Every provoked failure is recorded with the message shown and the recovery, and the only failed requests and console errors are theirs"
   ],
@@ -447,7 +449,7 @@
           "n": 3,
           "action": "Click \"Save to reading list\" again.",
           "expected": "The same request ID is resent; Dayline returns the original result; one save exists.",
-          "observed": "Request IDs web-c9b31c71-0280-4fef-b243-1a5150e7dc04 = web-c9b31c71-0280-4fef-b243-1a5150e7dc04; MCP saved.list still 20 entries",
+          "observed": "Request IDs web-f1aceaec-7c50-474f-92a2-d3729e0929ec = web-f1aceaec-7c50-474f-92a2-d3729e0929ec; MCP saved.list still 20 entries",
           "screenshot": "s2-03.png",
           "url_route": "#/edition/library-1"
         },
@@ -479,7 +481,7 @@
           "n": 7,
           "action": "Open \"Burn ban stays in place in Valley County for another week\" and click \"Save to reading list\" while Dayline answers the first try that the App is locked.",
           "expected": "The page repeats the save as the same request; the edition is saved once.",
-          "observed": "Notice \"Saved to your reading list.\"; request IDs web-457b5e61-d25d-42c9-9795-9cec7e83ab52 = web-457b5e61-d25d-42c9-9795-9cec7e83ab52; MCP saved.list 20 → 21 entries",
+          "observed": "Notice \"Saved to your reading list.\"; request IDs web-53513bd7-4b2d-4993-90e7-7fa75953802b = web-53513bd7-4b2d-4993-90e7-7fa75953802b; MCP saved.list 20 → 21 entries",
           "screenshot": null,
           "url_route": "#/edition/burnban-valley-1"
         },
@@ -901,6 +903,7 @@
   "console": [
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
       "path": "/api/call",
@@ -908,6 +911,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -915,6 +919,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -922,6 +927,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -929,6 +935,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -936,6 +943,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -943,6 +951,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -950,6 +959,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -957,6 +967,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -964,6 +975,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -971,6 +983,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -978,6 +991,7 @@
     },
     {
       "run": "browser-dayline-a",
+      "sequence": "s2",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "path": "/api/call",
@@ -985,6 +999,7 @@
     },
     {
       "run": "browser-dayline-read-only",
+      "sequence": "s4",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "path": "/api/call",
@@ -1006,7 +1021,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796256389819,
+      "at": 1796272969076,
       "expected": true
     },
     {
@@ -1016,7 +1031,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796256390501,
+      "at": 1796272969860,
       "expected": true
     },
     {
@@ -1026,7 +1041,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796256390502,
+      "at": 1796272969860,
       "expected": true
     },
     {
@@ -1036,7 +1051,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796256390804,
+      "at": 1796272970166,
       "expected": true
     },
     {
@@ -1046,7 +1061,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796256390805,
+      "at": 1796272970167,
       "expected": true
     },
     {
@@ -1056,7 +1071,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796256391709,
+      "at": 1796272971079,
       "expected": true
     },
     {
@@ -1066,7 +1081,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796256391709,
+      "at": 1796272971079,
       "expected": true
     },
     {
@@ -1076,7 +1091,7 @@
       "status": 400,
       "body": "{\"error\":\"App is locked; retry later. No write was committed.\"}",
       "tool": "dayline.saved.add",
-      "at": 1796256392760,
+      "at": 1796272972437,
       "expected": true
     },
     {
@@ -1086,7 +1101,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796256396566,
+      "at": 1796272975410,
       "expected": true
     },
     {
@@ -1096,7 +1111,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796256396868,
+      "at": 1796272975713,
       "expected": true
     },
     {
@@ -1106,7 +1121,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796256397770,
+      "at": 1796272976617,
       "expected": true
     },
     {
@@ -1116,7 +1131,31 @@
       "status": 403,
       "body": "{\"error\":\"Business operation not permitted\"}",
       "tool": "dayline.saved.add",
-      "at": 1796256404226,
+      "at": 1796272985073,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260904-preview.svg",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260902-recap.svg",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260904-recap.svg",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close",
       "expected": true
     }
   ],
@@ -1290,7 +1329,7 @@
         "gone": [],
         "response_ms": {
           "median": 31,
-          "max": 623
+          "max": 1834
         }
       },
       {
@@ -1303,8 +1342,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 31,
-          "max": 647
+          "median": 30,
+          "max": 1834
         }
       },
       {
@@ -1317,8 +1356,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 32,
-          "max": 644
+          "median": 644,
+          "max": 658
         }
       },
       {
@@ -1331,8 +1370,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 31,
-          "max": 465
+          "median": 29,
+          "max": 774
         }
       },
       {
@@ -1346,7 +1385,7 @@
         "gone": [],
         "response_ms": {
           "median": 31,
-          "max": 691
+          "max": 982
         }
       },
       {
@@ -1359,8 +1398,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 29,
-          "max": 724
+          "median": 30,
+          "max": 705
         }
       },
       {
@@ -1374,7 +1413,7 @@
         "gone": [],
         "response_ms": {
           "median": 3,
-          "max": 415
+          "max": 580
         }
       },
       {
@@ -1387,8 +1426,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 27,
-          "max": 423
+          "median": 32,
+          "max": 625
         }
       },
       {
@@ -1401,8 +1440,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 32,
-          "max": 32
+          "median": 34,
+          "max": 34
         }
       },
       {
@@ -1415,8 +1454,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 40,
-          "max": 852
+          "median": 38,
+          "max": 1742
         }
       },
       {
@@ -1429,8 +1468,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 36,
-          "max": 343
+          "median": 33,
+          "max": 519
         }
       }
     ],
@@ -1590,5 +1629,5 @@
     "editions_in_dataset": 940,
     "outlet_marks": 6
   },
-  "finished_at": "2026-12-03T00:11:45.121Z"
+  "finished_at": "2026-12-03T04:49:34.350Z"
 }

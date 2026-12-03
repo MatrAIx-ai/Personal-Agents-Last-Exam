@@ -5,11 +5,18 @@ menu, with failed requests, HTTP errors, console errors, page errors, the favico
     node apps/dayline/examples/web.cjs --port 4422 &      # prints the access link
     python3 docs/validation/dayline/evidence/chrome-sweep.py "<access link>" > docs/validation/dayline/evidence/chrome-sweep.txt
 
-Needs Python with Playwright 1.56 and Google Chrome installed (channel "chrome"). chrome-sweep.txt is its output for this
-evidence commit."""
+Run from the repository root. Needs Python with Playwright 1.56, Node, and Google Chrome installed (channel "chrome").
+chrome-sweep.txt is its output for this evidence commit; its first lines name the browser and the package it ran on."""
 # python3 chrome-sweep.py ACCESS_LINK
-import asyncio, sys
+import asyncio, subprocess, sys
 from playwright.async_api import async_playwright
+
+
+def package():
+    # The package under test, as the browser test reports it: its last commit and SHA-256 (runtime/verify.cjs).
+    commit = subprocess.run(["git", "log", "-1", "--format=%H", "--", "apps/dayline"], capture_output=True, text=True).stdout.strip()
+    sha = subprocess.run(["node", "-e", "process.stdout.write(require('./runtime/verify.cjs').digestTree('apps/dayline'))"], capture_output=True, text=True).stdout.strip()
+    return commit, sha
 
 ROUTES = ["#/front/local", "#/front/state", "#/front/national", "#/front/world", "#/front/sports", "#/story/gulls-owls",
           "#/story/gulls-owls/gulls-recap-1", "#/edition/gulls-recap-1", "#/edition/strike-faro-1", "#/search/Gulls",
@@ -21,7 +28,9 @@ async def main():
     access = sys.argv[1]
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(channel="chrome", headless=True)
-        print("browser:", browser.version)
+        commit, sha = package()
+        print("browser: Google Chrome " + browser.version + " (installed, channel chrome)")
+        print("package: apps/dayline at " + commit + ", SHA-256 " + sha)
         page = await browser.new_page(viewport={"width": 1360, "height": 900})
         console, failed, errors, icons = [], [], [], []
         page.on("console", lambda m: console.append(m.text) if m.type in ("error", "warning") else None)

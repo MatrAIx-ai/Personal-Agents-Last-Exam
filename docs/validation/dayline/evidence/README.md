@@ -2,7 +2,7 @@
 
 Dayline's approved delivery was MCP only. On 2026-11-29 the reviewer asked on [#213](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213) for an interactive GUI in addition, and the proposed scope was posted there for the maintainer to record ([scope comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213#issuecomment-7263731662)). On 2026-12-02 the reviewer asked for the page to meet the GUI standard and for the layout to be measured against Google News ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213#issuecomment-7336829046)). This index follows [`docs/gui-standard.md`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7/docs/gui-standard.md) and [`docs/submission-evidence.md` §1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7/docs/submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence) on `main` at `4d815e7`. It gives the reference product, the implemented pages, an ordered sequence for each core workflow and for the error, empty and read-only states, the test that produced each step, and the layout measurement. The page and its use are described in the App README's [Web page](../../../../apps/dayline/README.md#web-page) section.
 
-**Update of 2026-12-02 (packages `5df8b36`, `64dae0c`, `4c51787`, `e13dc74`, `5dfd72f`, `4e8b6c1`, `f885745` and `b568204`).**
+**Update of 2026-12-02 (packages `5df8b36`, `64dae0c`, `4c51787`, `e13dc74`, `5dfd72f`, `4e8b6c1`, `f885745`, `b568204` and `a9ddfe9`).**
 - **Layout like Google News:**
   - one centred column of story clusters, each lead with its picture and the other outlets' editions beside it;
   - a "Full coverage of this story" button under each cluster;
@@ -27,15 +27,15 @@ The checks of 2026-12-01 still run: every step is scanned for UTC, raw ISO times
 
 | Item | Value |
 | --- | --- |
-| App package commit | `b5682046288bae043a5d6bc92b1f4a6860310162` (tree clean: yes) |
-| Package SHA-256 | `8f038be2977166b7e67b32708a84e3c319e8e3c714a84587ee436c0858ac2cb7` |
+| App package commit | `a9ddfe9fee50a26459b3f9344129e7d109cf8f92` (tree clean: yes) |
+| Package SHA-256 | `512f91fb7b91f9c83f06f78b5520bc4a8080ef1ed96c274cd1035114e810539c` |
 | Host | `runtime/web/server.cjs` of `main` at `a53babc`, merged into this branch (`db11a25`); later `main` commits change documentation only |
 | Browser | Chromium 141.0.7390.37 (Playwright 1.56.1), on Node v22.23.2 (also run on Node v18.20.8, from a fresh clone); the installed-Chrome route sweep is described below |
 | Viewports | Desktop 1360×900; phone 390×844 |
 | Browser time zone | `Asia/Kolkata` (S5 also `Asia/Tokyo`), while the page shows every time in the reader's account zone (`America/Los_Angeles`). Every step is scanned for UTC, raw ISO times, clock times without PST or PDT, and Dayline IDs |
 | Data and clock | The evaluation dataset (`apps/dayline/data/evaluation/`, synthetic), loaded through Infra `env.load_seed` by `apps/dayline/examples/web.cjs`; reader Ana Torres. Clock `2026-10-14T07:00:00-07:00`. |
 | Runs | `browser-dayline-a` (sandbox), `browser-dayline-b` (sandbox), `browser-dayline-new-reader` (sandbox), `browser-dayline-read-only` (scenario), `browser-dayline-controls` (sandbox); one reader account instance each, all synthetic |
-| Result | PASS: 131 checks over 67 steps in 12 sequences ([report.json](report.json)) |
+| Result | PASS: 133 checks over 67 steps in 12 sequences ([report.json](report.json)) |
 
 Reproduce from the repository root (after `npm ci` and `npx playwright install chromium`):
 
@@ -47,8 +47,8 @@ node apps/dayline/tests/browser.cjs --out docs/validation/dayline/evidence
 
 The Layout column gives each workflow's pairs in the layout run ([`apps/dayline/evidence/layout/`](../../../../apps/dayline/evidence/layout/README.md)). The run measures Google News pages saved signed in on 2026-12-02 against Dayline at 1360×900.
 - **Result:** complete. All four expected pairs are scored: average **0.78** (0.82 per distinct Google News page), against 0.44 for package `69c0e26`.
-- **Not scored:** the empty Saved stories page is a justified N/A. Measured, the skill reports "unscored: the reference shows no content column, card grid or list", so the pair is left out of both lists, and its side-by-side stays below.
-- **Measured package:** measured on `4e8b6c1`; candidate facts byte-identical on `b568204` (cmp).
+- **Also measured as context:** the empty Saved stories page (S3 step 3) is not one of the expected pairs. The skill leaves it unscored ("the reference shows no content column, card grid or list"), so it is kept in `saved-empty/`, in neither list, and its side-by-side stays below.
+- **Measured package:** measured on `4e8b6c1`; candidate facts byte-identical on `a9ddfe9` (cmp).
 - **Not acceptance:** the scores support layout review. The report opens from a checkout, since GitHub shows HTML files as source.
 
 | Workflow / requirement | Scope | Reference screenshots | Layout ([report](../../../../apps/dayline/evidence/layout/report/index.html)) | Implemented sequence | Business and MCP tests | Dependency result | Date report | Verdict |
@@ -59,7 +59,7 @@ The Layout column gives each workflow's pairs in the layout run ([`apps/dayline/
 | Private reading lists in two account instances | Required (approved proposal check: private state across two account instances) | N/A: Google News has no matching page | N/A: no Google News page shows two accounts; a Dayline-only sequence | [W4](#w4-private-reading-lists-in-two-account-instances) (3 steps) | Browser test W4: `dayline.saved.list` in both runs; business test B10 “two reader instances share the public catalog but keep private state separate” | N/A: no App dependencies | N/A | Passed |
 | Changes made elsewhere while the page is open | Required (stale/conflicting case; an independent MCP write shown on the open page) | N/A: an error or empty state of Dayline's own | N/A: no Google News page (a state of Dayline's own) | [S1](#s1-changes-made-elsewhere-while-the-page-is-open) (5 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | Retry after a lost response | Required (invalid/retry case; a slow or busy Dayline) | N/A: an error or empty state of Dayline's own | N/A: no Google News page (a state of Dayline's own) | [S2](#s2-retry-after-a-lost-response) (8 steps) | Browser test S2: the retried save keeps its request ID and is saved once (MCP `dayline.saved.list`); a read the Host answers with its timeout is repeated; when reads keep timing out the page shows an in-page error with Retry, and Retry recovers; a save meeting Core's lock answer is repeated as the same request and saved once; failed background checks are shown on the status line and cleared by the next good one | N/A: no App dependencies | N/A | Passed |
-| Unknown edition, no results and empty lists | Required (not-found and empty states) | Google News's empty Saved stories ([reference-w3-05](reference-w3-05.jpg)) for step 3; the other states are Dayline's own | N/A for scoring: measured, the skill reports "unscored: the reference shows no content column, card grid or list" for the empty Saved stories page, so the pair is left out of both lists ([saved-empty/](../../../../apps/dayline/evidence/layout/saved-empty/layout-compare.txt)); the side-by-side stays (step 3) | [S3](#s3-unknown-edition-no-results-and-empty-lists) (4 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
+| Unknown edition, no results and empty lists | Required (not-found and empty states) | Google News's empty Saved stories ([reference-w3-05](reference-w3-05.jpg)) for step 3; the other states are Dayline's own | Not an expected pair (an empty state): measured as context, unscored by the skill ([saved-empty/](../../../../apps/dayline/evidence/layout/saved-empty/layout-compare.txt)); the side-by-side stays (step 3) | [S3](#s3-unknown-edition-no-results-and-empty-lists) (4 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | Read-only account (scenario profile) | Required (denied case: read-only Task policy) | N/A: an error or empty state of Dayline's own | N/A: no Google News page (a state of Dayline's own) | [S4](#s4-read-only-account-scenario-profile) (4 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | Times in the account zone; names, not IDs | Added 2026-12-01 (times in the account zone, no internal IDs), extended 2026-12-02 (relative times from `as_of`) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S5](#s5-times-in-the-account-zone-names-not-ids) (7 steps) | Browser test S5: read times equal `dayline.history.list` in the account zone; card times equal the labels computed from MCP `as_of` in two browser zones; after Infra's `env.advance_time` the labels follow the new clock; the date filter equals `dayline.search` from Pacific midnight | N/A: no App dependencies | N/A | Passed |
 | Every route survives a reload, Back/Forward and a direct visit | Required by the GUI standard (every route survives a reload, Back/Forward and a direct visit) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S6](#s6-every-route-survives-a-reload-backforward-and-a-direct-visit) (16 steps) | Browser test S6: each route shows the same records after a reload and on a direct visit; pictures load (0 broken); lists longer than a fetch say so | N/A: no App dependencies | N/A | Passed |
@@ -90,7 +90,7 @@ Each failure the test provokes on purpose, with the message the page shows and t
 | S2 | The test answers the page's background re-reads with the Host's timeout reply, HTTP 400 (step 8) | HTTP 400 on /api/call; the console logs the failed loads | Dayline did not answer, so this page may be out of date. It is checked again every few seconds. | The page keeps what it shows; the next check that works clears the notice |
 | S4 | A save is sent straight to the Host in a read-only run (bypassing the page, which offers no write control there) | HTTP 403; the console logs the refused load | The Host answers "Business operation not permitted"; the page itself shows no write control and its note "Read-only access: this account cannot mark editions read or save them." | None needed: nothing is saved (MCP saved.list unchanged) |
 
-The report's `network` and `console` lists hold only these failures, each marked expected: S2's dropped connection, its timeout and lock replies, and S4's 403. 0 other lock or timeout answers occurred and were repeated successfully; any such answer would be listed above with its count. A failed request is expected only if its body is Core's lock reply or the Host's timeout reply, the page made the same call again, and that call was answered 200; any other failed request fails the test. S1's refused save is Dayline's answer (`stale_version`), not a failed request. Page errors: 0. The test's own MCP clients repeated Core's lock answer 0 times.
+The report's `network` and `console` lists hold only these failures, each marked expected: S2's dropped connection, its timeout and lock replies, and S4's 403. The network list also holds 3 picture loads the browser cancelled because the test itself reloaded or closed the tab (`net::ERR_ABORTED`); they are marked `cancelled_by` and not counted as failures, and how many are in flight at a reload depends on timing. 0 other lock or timeout answers occurred and were repeated successfully; any such answer would be listed above with its count. A failed request is expected only if its body is Core's lock reply or the Host's timeout reply, the page made the same call again, and that call was answered 200; any other failed request fails the test. S1's refused save is Dayline's answer (`stale_version`), not a failed request. Page errors: 0. The test's own MCP clients repeated Core's lock answer 0 times.
 
 ## Reference product
 
@@ -190,11 +190,11 @@ Steps 1 to 3: the test drops the response to a save after Dayline commits it; th
 | ---: | --- | --- | --- | --- |
 | 1 | Open "Valley libraries add Sunday hours starting Nov. 1"; the next response to a save is dropped after Dayline commits it. | Unsaved. | You — Not read yet | (no visible change) |
 | 2 | Click "Save to reading list" (the response is lost). | The page reports the dropped connection and that a retry cannot apply the save twice. | Notice "The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice."; MCP shows the save committed | [s2-02](s2-02.png) |
-| 3 | Click "Save to reading list" again. | The same request ID is resent; Dayline returns the original result; one save exists. | Request IDs web-c9b31c71-0280-4fef-b243-1a5150e7dc04 = web-c9b31c71-0280-4fef-b243-1a5150e7dc04; MCP saved.list still 20 entries | [s2-03](s2-03.png) |
+| 3 | Click "Save to reading list" again. | The same request ID is resent; Dayline returns the original result; one save exists. | Request IDs web-f1aceaec-7c50-474f-92a2-d3729e0929ec = web-f1aceaec-7c50-474f-92a2-d3729e0929ec; MCP saved.list still 20 entries | [s2-03](s2-03.png) |
 | 4 | Click the Calder tab while the Host answers Dayline's next read with a timeout (HTTP 400). | The page repeats the read and shows the Calder front page, with no error. | Calder front page shown, 3 editions; 1 read answered 400 and repeated | (no visible change) |
 | 5 | Click the National tab while the Host answers every read with a timeout. | After two repeats the page says in place that Dayline did not answer, with Retry; nothing is changed. | This page could not be loaded — Dayline did not answer in time. Nothing was changed; try again. — Retry; 6 reads answered 400 | [s2-05](s2-05.png) |
 | 6 | The Host answers again; click "Retry". | The National front page is shown. | National front page, 2 editions | [s2-06](s2-06.png) |
-| 7 | Open "Burn ban stays in place in Valley County for another week" and click "Save to reading list" while Dayline answers the first try that the App is locked. | The page repeats the save as the same request; the edition is saved once. | Notice "Saved to your reading list."; request IDs web-457b5e61-d25d-42c9-9795-9cec7e83ab52 = web-457b5e61-d25d-42c9-9795-9cec7e83ab52; MCP saved.list 20 → 21 entries | (no visible change) |
+| 7 | Open "Burn ban stays in place in Valley County for another week" and click "Save to reading list" while Dayline answers the first try that the App is locked. | The page repeats the save as the same request; the edition is saved once. | Notice "Saved to your reading list."; request IDs web-53513bd7-4b2d-4993-90e7-7fa75953802b = web-53513bd7-4b2d-4993-90e7-7fa75953802b; MCP saved.list 20 → 21 entries | (no visible change) |
 | 8 | Leave the page open while the Host answers every background re-read with a timeout (HTTP 400) for a while, then answers again. | The page keeps the edition; the status line says the page may be out of date while the checks fail, never "Up to date.", and clears once a check works. | Status while failing: "Dayline did not answer, so this page may be out of date. It is checked again every few seconds."; after: "Up to date." | [s2-08](s2-08.png) |
 
 ### S3. Unknown edition, no results and empty lists
@@ -283,10 +283,10 @@ Phone viewport 390×844.
 
 ## Results by layer
 
-| Layer | Command | Result at `b568204` |
+| Layer | Command | Result at `a9ddfe9` |
 | --- | --- | --- |
-| GUI (browser acceptance) | `node apps/dayline/tests/browser.cjs` | PASS, 131 checks over 67 steps in 12 sequences, Node 22.23.2 and 18.20.8 |
-| Layout (`gui-layout-compare`) | `apps/dayline/evidence/layout/capture/measure.sh` | Complete: average 0.78 over all 4 expected pairs, pass mark 0.50; 0.44 for `69c0e26`; the empty Saved stories page is a justified N/A ([README](../../../../apps/dayline/evidence/layout/README.md)) |
+| GUI (browser acceptance) | `node apps/dayline/tests/browser.cjs` | PASS, 133 checks over 67 steps in 12 sequences, Node 22.23.2 and 18.20.8 |
+| Layout (`gui-layout-compare`) | `apps/dayline/evidence/layout/capture/measure.sh` | Complete: average 0.78 over all 4 expected pairs, pass mark 0.50; 0.44 for `69c0e26`; the empty Saved stories page, an empty state measured as context, is unscored by the skill and outside the expected pairs ([README](../../../../apps/dayline/evidence/layout/README.md)) |
 | MCP | `npm run app:verify -- --app apps/dayline`; `node apps/dayline/examples/mcp-walkthrough.cjs`; `node apps/dayline/examples/dataset-demo.cjs` | Verifier 42 checks; walkthrough 45 checks; dataset demo 24 checks |
 | Business (App only) | `cd apps/dayline && npm test` | 25/25, Node 22.23.2 and 18.20.8 |
 
