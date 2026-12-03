@@ -9,7 +9,8 @@ and shot_name (capture/skill.py), in installed Google Chrome, and write the fact
 Pages:
 - Public pages, signed out, live: search results, the channel's Videos tab, the watch page (as it opens, with its
   transcript open, and with its comments loaded) and a public playlist of the same channel.
-- Signed-in pages, from MHTML files the contributor saved in their own Chrome ("Webpage, Single File"):
+- Signed-in pages, from MHTML files saved by hand in the contributor's Brave browser (Chromium), "Webpage, Single File"
+  (Brave's ad blocking may have removed ad slots before the save; ADS below removes any that remain):
   - desktop: Home, All subscriptions, the You page with the Notifications panel open, History, Playlists and Watch later;
   - phone: Home, All subscriptions, History, Playlists and Watch later of YouTube's phone site (m.youtube.com, which
     `?app=m&persist_app=1` serves in a normal tab), rendered at 390x844. The phone site has no notifications to measure: no bell, and

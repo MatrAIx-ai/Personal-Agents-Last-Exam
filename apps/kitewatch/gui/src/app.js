@@ -586,16 +586,21 @@ const SECTION_OF = {playlist: 'playlists', search: null, video: null, channel: n
 function markNav(section) {
   for (const a of nav.querySelectorAll('[data-nav]')) { if (a.dataset.nav === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
 }
-function renderHeader(r) {
+// The guide, from static data, so that it needs no read: it is drawn at start-up, before anything is read, and a page that
+// cannot load still shows it with its section marked. The Supervision item needs the account, or an address that asks for it.
+function renderNav(r, supervising) {
   const current = Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view;
   const item = (view, icon, text) => link([view], {'aria-current': view === current ? 'page' : false, 'data-nav': view}, el('span', {class: 'ico', 'aria-hidden': 'true'}, icon), text);
   nav.replaceChildren(item('home', '⌂', 'Home'), item('subscriptions', '▤', 'Subscriptions'), item('notices', '🔔', 'Notifications'), el('hr'),
     item('history', '↺', 'History'), item('playlists', '☰', 'Playlists'), item('feedback', '⊘', 'Feedback'),
-    ...(account.supervised.length ? [el('hr'), item('supervision', '👪', 'Supervision')] : []));
-  who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, account.owner.name), el('small', {}, account.supervised.length ? 'Supervising ' + account.supervised.map(s => s.display_name).join(', ') : 'Your account')),
-    personPic(account.owner.name));
+    ...(supervising ? [el('hr'), item('supervision', '👪', 'Supervision')] : []));
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+function renderHeader(r) {
+  renderNav(r, account.supervised.length > 0);
+  who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, account.owner.name), el('small', {}, account.supervised.length ? 'Supervising ' + account.supervised.map(s => s.display_name).join(', ') : 'Your account')),
+    personPic(account.owner.name));
 }
 
 function showToast(text, code) {
@@ -1397,7 +1402,8 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     // guide marks the section of the address that failed, not the page before it.
     if (!page.childElementCount || page.querySelector('[data-loading]')) {
       lastRecord = null; paint(loadFailed(error, () => refresh()));
-      markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);
+      if (!account) renderNav(r, r.view === 'supervision');   // nothing read yet: the static guide, with this section marked
+      else markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);
     }
   }
   finally { refreshing--; if (mine === ticket) loading(false); }
@@ -1430,6 +1436,7 @@ window.addEventListener('focus', poll);
 
 // ---------- start ----------
 (async () => {
+  renderNav(route(), route().view === 'supervision');   // before any read
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
     if (token) {

@@ -870,6 +870,35 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('S2 the next good background re-read clears the message', cleared && after_.sync === 'ok' && !after_.upToDate && (await count(page, '[data-feed] [data-video]')) === feedBefore);
       return '#app[data-sync=' + after_.sync + ']; no message; Home shows ' + plural(await count(page, '[data-feed] [data-video]'), 'video');
     });
+    // Lesson 24: a fresh document load with every read cut still shows the navigation, the top bar and the guide, with the
+    // requested section marked (none for an address that is no page), at both sizes.
+    await step(page, 'Load Home, History, a playlist, Notifications and an address that is no page, each fresh, with every read cut, at 1360×900 and 390×844.',
+      'Each says it couldn’t load, with Retry, and still shows the top bar and the guide with its section marked.', async () => {
+      const FRESH = [['#/home', 'home'], ['#/history', 'history'], ['#/playlist/pl-ines-joinery', 'playlists'], ['#/notices', 'notices'], ['#/nonsense', null]];
+      const rows = []; let cuts = 0;
+      for (const vp of [DESKTOP, PHONE]) {
+        const fresh = await open(a, vp);
+        fresh.expected.push(/ERR_CONNECTION_RESET/);
+        await fresh.route('**/api/call', r => { cuts++; return r.abort('connectionreset'); });
+        for (const [hash, section] of FRESH) {
+          await fresh.goto('about:blank'); await fresh.goto(new URL(a.accessUrl).origin + '/' + hash);   // a new document, not a hash change
+          await fresh.locator('[data-load-error]').waitFor({state: 'visible', timeout: 20000});
+          rows.push({size: vp.width + '×' + vp.height, hash, section: section || 'none', ...await fresh.evaluate(() => {
+            const vis = e => { if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+            const items = [...document.querySelectorAll('.kw-nav [data-nav]')];
+            return {top: vis(document.querySelector('.kw-top')) && vis(document.querySelector('.kw-brand')), guide: vis(document.querySelector('.kw-nav')), items: items.length,
+                    marked: items.filter(x => x.getAttribute('aria-current') === 'page').map(x => x.dataset.nav).join(',') || 'none',
+                    retry: !!document.querySelector('[data-load-error] [data-action=retry]')};
+          })});
+        }
+        await fresh.unroute('**/api/call'); await fresh.context().close();
+      }
+      check('S2 a fresh load with every read cut still shows the top bar and the guide with the requested section marked, at 1360×900 and 390×844',
+        rows.length === 10 && rows.every(x => x.top && x.guide && x.items >= 6 && x.marked === x.section && x.retry));
+      provoked('s2', 'A fresh load of five addresses with every read cut (connection reset, ' + cuts + ' reads), at 1360×900 and 390×844', 'This page couldn’t load, with Retry; the top bar and the guide, with the requested section marked',
+        'Retry once the connection is back, as above');
+      return rows.map(x => x.size + ' ' + x.hash + ': guide ' + x.items + ' items, marked ' + x.marked + (x.top ? ', top bar' : ', NO top bar')).join('; ');
+    }, {shot: false});
 
     // ---------- S3: not found ----------
     sequence('s3', 'Links to records that do not exist', null);
