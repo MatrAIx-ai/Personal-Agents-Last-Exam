@@ -140,12 +140,13 @@ const carrierZone = () => state.parcels[0]?.time_zone || state.points[0]?.time_z
 const pointZone = id => pointOf(id)?.time_zone || carrierZone();
 const addressLabel = id => { const a = state.addresses.find(x => x.id === id); return a ? a.label + ' — ' + a.line1 + ', ' + a.city : id; };
 const parcelName = id => state.parcels.find(s => s.id === id)?.contents_label || id;
-function planText(plan) {
+// A plan in words. A plan without a date says so only while a date can still be set.
+function planText(plan, open = true) {
   if (!plan) return '—';
   if (plan.mode === 'pickup') return 'Pickup at ' + pointName(plan.point_id);
   const where = addressLabel(plan.address_id);
   if (plan.mode === 'hold') return 'On hold until ' + day(plan.hold_until) + ', then delivery to ' + where;
-  return 'Home delivery to ' + where + (plan.delivery_date ? ' on ' + day(plan.delivery_date) : ' (date to be scheduled)');
+  return 'Home delivery to ' + where + (plan.delivery_date ? ' on ' + day(plan.delivery_date) : open ? ' (date to be scheduled)' : '');
 }
 function hoursText(point) {
   const groups = new Map();
@@ -476,7 +477,7 @@ async function tracking(r) {
     s.status === 'at_pickup' && has(TOOL.pass) ? call(TOOL.pass, {id: s.id}).then(x => x.pass).catch(() => null) : null]);
   const details = el('dl', {class: 'facts'},
     recipient ? fact('From', s.sender_label) : null,
-    recipient ? fact('Delivery plan', planText(s.plan)) : null,
+    recipient ? fact('Delivery plan', planText(s.plan, ['in_transit', 'attempt_failed'].includes(s.status))) : null,
     s.point ? fact('Pickup point', s.point.name + ' — ' + s.point.address_text) : null,
     s.point ? fact('Point status', (s.point.status === 'closed' ? 'Closed' : s.point.open_now ? 'Open now' : 'Closed at this hour') + (s.point.status_note ? ' — ' + s.point.status_note : '')) : null,
     s.point ? fact('Opening hours', hoursText(s.point)) : null,
@@ -485,16 +486,19 @@ async function tracking(r) {
     s.return_info ? fact('Return', s.return_info.reason + (s.return_info.completed_at ? ' Completed ' + when(s.return_info.completed_at, s.time_zone) + '.' : '')) : null,
     s.received && receivedText(s.received) ? fact('Received', receivedText(s.received)) : null,
     s.completed_at ? fact('Closed', when(s.completed_at, s.time_zone)) : null);
-  // Tracking history, newest day first: one heading per day, then the time and what happened.
+  // Tracking history, newest first, as a table: a heading row per day, then one row per event
+  // with its time, what happened and the carrier's own sentence.
   const days = new Map();
   for (const e of [...s.timeline].reverse()) { const key = localDay(e.at, s.time_zone); days.set(key, [...(days.get(key) || []), e]); }
+  const plain = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
   const history = s.timeline.length ? panel('timeline', 'Tracking history', el('p', {class: 'muted small'}, 'Newest first. Times are ' + zoneName(s.time_zone) + '.'),
-    el('div', {class: 'history'}, [...days].map(([key, entries]) => [el('h3', {'data-day': key}, dayAnd(key, s)),
-      el('ul', {}, entries.map(e => {
-        const name = EVENT[e.kind] || null, same = name && e.summary.startsWith(name);
-        // The event is named in bold; the carrier's own sentence follows, without repeating the name.
-        return el('li', {'data-event': e.kind}, el('time', {}, hm(e.at, s.time_zone)), el('p', {}, name ? el('strong', {}, name) : null, same ? e.summary.slice(name.length) : (name ? ' — ' : '') + e.summary));
-      }))]))) : null;
+    el('table', {class: 'history'}, el('thead', {}, el('tr', {}, el('th', {scope: 'col'}, 'Time'), el('th', {scope: 'col'}, 'Event'), el('th', {scope: 'col'}, 'Details'))),
+      el('tbody', {}, [...days].map(([key, entries]) => [el('tr', {class: 'day', 'data-day': key}, el('th', {colspan: 3, scope: 'colgroup'}, dayAnd(key, s))),
+        entries.map(e => {
+          const name = EVENT[e.kind] || 'Update';
+          // The carrier's sentence is left out only where it says no more than the name of the event.
+          return el('tr', {class: 'event', 'data-event': e.kind}, el('td', {class: 'at'}, el('time', {}, hm(e.at, s.time_zone))), el('th', {scope: 'row'}, name), el('td', {}, plain(e.summary) === plain(name) ? '' : e.summary));
+        })])))) : null;
   const side = [s.pending_change ? pendingPanel(s, readAt) : null, recipient && !CLOSED.includes(s.status) && options ? optionsPanel(s, options) : null,
     s.status === 'at_pickup' || (recipient && state.grants.some(g => g.shipment_id === s.id)) ? collectionPanel(s, options, pass, readAt) : null].filter(Boolean);
   return el('article', {'data-title': s.contents_label, 'data-parcel': s.id, 'data-status': s.status},

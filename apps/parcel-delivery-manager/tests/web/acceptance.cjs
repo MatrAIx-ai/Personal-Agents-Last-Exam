@@ -213,9 +213,10 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
       gauge.now === '2' && gauge.max === '4' && gauge.words === 'Stage 2 of 4: In transit' && gauge.width > 300 && Math.abs(gauge.width - gauge.room) < 2 &&
       Math.abs(gauge.filled / gauge.width - 1 / 3) < 0.01 && /27 Feb, 11:00/.test(await stages.first().innerText()));
     record('A picture of the stage stands beside the date', await hero.locator('img').getAttribute('data-art') === 'transit' && await hero.locator('img').evaluate(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width > 150));
-    const entries = await page.locator('[data-panel=timeline] .history').evaluate(list => [...list.children].flatMap(x => (x.dataset.day ? ['day:' + x.dataset.day] : [...x.querySelectorAll('[data-event]')].map(e => e.querySelector('time').textContent + ' ' + e.dataset.event))));
+    const entries = await page.locator('[data-panel=timeline] .history tbody tr').evaluateAll(rows => rows.map(x => (x.dataset.day ? 'day:' + x.dataset.day : x.querySelector('time').textContent + ' ' + x.dataset.event)));
     record('Tracking history is grouped by day, newest first, each entry with its time and what happened',
-      same(entries, ['day:2026-03-01', '07:00 in_transit', 'day:2026-02-27', '11:00 label_created']) && /Sun 1 Mar 2026 — yesterday/.test(await page.locator('[data-day="2026-03-01"]').innerText()));
+      same(entries, ['day:2026-03-01', '07:00 in_transit', 'day:2026-02-27', '11:00 label_created']) && /Sun 1 Mar 2026 — yesterday/.test(await page.locator('[data-day="2026-03-01"]').innerText()) &&
+      same(await page.locator('[data-event=in_transit]').first().locator('th, td').allInnerTexts(), ['07:00', 'In transit', 'Departed regional sort facility.']));
 
     // ---- View 3: delivery options; view 4: a change, on a page of its own, reviewed before it is sent ----
     record('Options offer only what the policy and plan allow', await page.locator('[data-change]').count() === 4 && await page.locator('[data-change=home_delivery]').count() === 0);

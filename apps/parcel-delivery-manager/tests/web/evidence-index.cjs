@@ -1,8 +1,8 @@
 'use strict';
-// Writes evidence/README.md from what evidence.cjs observed (evidence/sequences.json) and from
-// the record of the reference captures (evidence/reference/references.json). Nothing here is
-// typed in by hand except the comparison notes; every claim in a step comes from an assertion
-// that passed.
+// Writes evidence/README.md from what evidence.cjs observed (evidence/sequences.json), from the
+// record of the reference captures (evidence/reference/references.json) and from what the layout
+// comparison measured (evidence/layout). Nothing here is typed in by hand except the comparison
+// notes; every claim in a step comes from an assertion that passed.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -84,6 +84,28 @@ function write() {
   L.push('### Why the captures were made by hand', '', 'On ' + refs.automated.tried_on + ' an automated session (' + refs.automated.browser + ') could not open any of the cited pages. `scripts/probe-references.cjs` records what each returned:', '');
   table(['Page', 'What an automated session got'], refs.automated.results.map(r => ['<' + r.url + '>', r.observed.replace(/\|/g, '/')]));
   L.push('The screenshots under `reference/` belong to their owners, and the names and logos in them are their trade marks. They are review evidence only, are not part of the runtime package and are not covered by this package\'s licence.', '');
+
+  // The layout comparison, read from what the gui-layout-compare skill wrote into evidence/layout.
+  const plan = refs.layout, inLayout = f => path.join(out, 'layout', f);
+  const facts = f => fs.existsSync(inLayout(f)) ? JSON.parse(fs.readFileSync(inLayout(f), 'utf8')) : null;
+  const candidate = facts('candidate.json'), reference = facts('reference.json');
+  const result = reference && fs.existsSync(inLayout('layout-compare.txt')) ? fs.readFileSync(inLayout('layout-compare.txt'), 'utf8') : '';
+  const score = name => (result.match(new RegExp('^' + name + ' +([\\d.]+) +\\(similarity', 'm')) || [])[1];
+  const verdict = result.match(/^average ([\d.-]+) over (\d+) page\(s\), pass mark ([\d.]+) +-> +(\w+)/m);
+  const scored = plan.pairs.filter(pair => score(pair.name));
+  const measured = name => candidate && candidate[name] && !candidate[name].measurement_error;
+  L.push('## Layout comparison', '',
+    'The repository\'s `gui-layout-compare` skill (`' + plan.skill + '`) measures in a real browser the structure a page was laid out with, on this App\'s page and on the reference page it corresponds to, ' +
+    'and scores each pair from 0 to 1. The files, the commands and what the numbers say are in [layout/README.md](layout/README.md). It supports the comparison above; it says nothing about whether controls work.', '');
+  L.push(verdict && scored.length === plan.pairs.length
+    ? '**Result: ' + verdict[4] + '.** ' + scored.length + ' of ' + plan.pairs.length + ' pairs scored, average ' + verdict[1] + ' (pass mark ' + verdict[3] + '). The report page is `layout/report/index.html`; GitHub shows an HTML file as source, so open it from a checkout.'
+    : '**Result: incomplete.** ' + plan.pairs.filter(pair => measured(pair.name)).length + ' of ' + plan.pairs.length + ' of this App\'s pages are measured ([layout/candidate.json](layout/candidate.json)), at ' + plan.viewport.replace('x', ' by ') +
+      ', the viewport of the screenshots below. ' + (reference ? scored.length + ' of ' + plan.pairs.length + ' pairs are scored.' : 'No reference page is measured yet, so no pair has a score.') +
+      ' The skill measures a live page or a copy of one saved from a browser; like the screens listed under "Not yet captured" above, these are still to be captured by the author.', '');
+  table(['Pair', 'Workflows', 'This App\'s page', 'Reference page', 'Score'], plan.pairs.map(pair => ['`' + pair.name + '`', pair.workflows.join(', '), '`' + pair.app_page + '`: ' + pair.app_state + (measured(pair.name) ? '' : ' (not measured)'),
+    pair.reference + (pair.source ? ': <' + pair.source + '>, captured ' + pair.captured_on : '. Not captured yet'), score(pair.name) ? '**' + score(pair.name) + '**' : 'Not scored']));
+  L.push('### Pages with no layout pair', '', 'A page is left out of both measurement lists when its counterpart cannot be opened without an account and a real parcel. Such a page is compared in words and by screenshot above, not by this measurement.', '');
+  table(['This App\'s page', 'Workflows', 'Counterpart in the reference products', 'Layout'], plan.not_applicable.map(x => [x.page, x.workflows.join(', '), x.counterpart, 'N/A: ' + x.reason]));
 
   for (const w of record.workflows) {
     L.push('## ' + w.id + ' · ' + w.title, '');

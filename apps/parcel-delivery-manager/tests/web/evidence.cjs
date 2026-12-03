@@ -158,7 +158,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
           'Top of the page: "Estimated delivery — Wed 4 Mar 2026", "In transit to Home — 418 Larchmere Row, Harlow Bay.", beside a picture of a van on the road');
         see(await page.locator('[data-stage="In transit"]').getAttribute('data-state') === 'current' && await page.locator('[data-panel=progress] .bar').getAttribute('aria-valuenow') === '2', 'Progress bar at stage 2 of 4: Label created ✓, In transit ●, Out for delivery ○, Delivered ○');
         see(/Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026/.test(text) && /Tracking number NL5728083762/.test(text), 'Tracking number NL5728083762; delivery plan "Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026"');
-        see(await page.locator('[data-panel=timeline] [data-day]').count() === 2 && /Sun 1 Mar 2026 — yesterday/.test(await page.locator('[data-panel=timeline] [data-day]').first().innerText()), 'Tracking history by day, newest first: "Sun 1 Mar 2026 — yesterday", then Fri 27 Feb 2026');
+        see(await page.locator('[data-panel=timeline] [data-day]').count() === 2 && /Sun 1 Mar 2026 — yesterday/.test(await page.locator('[data-panel=timeline] [data-day]').first().innerText()), 'Tracking history, newest first, a row per event under its day: "Sun 1 Mar 2026 — yesterday", 07:00, In transit, "Departed regional sort facility."; then Fri 27 Feb 2026');
         see(await page.locator('[data-change]').count() === 4, '"Manage delivery" offers four changes: date, address, hold, pickup point');
         see(w.where() === '/track/S001', 'Address "/track/S001"');
         read(s.status === 'in_transit' && s.plan.revision === 1 && s.plan.delivery_date === '2026-03-04' && s.pending_change === null, 'Agent MCP shipments.get S001: status in_transit, plan revision 1, delivery_date 2026-03-04, no pending change');
@@ -214,7 +214,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await w.gone('[data-panel=pending]');
       await step(w, {title: 'Independent update: the carrier applies it', action: 'Infra applies the trusted event carrier.change_resolved (applied) through MCP. Nothing is clicked in the page.',
         expected: 'Within a few seconds the page follows the ledger. Only now does the delivery plan change to Fri 6 Mar 2026, and the history records the carrier\'s decision.',
-        highlight: [page.locator('[data-hero]'), page.locator('[data-panel=timeline] li').first()], tests: ['Carrier decision is applied through Infra MCP', 'The page follows the ledger: the carrier\'s decision and its timeline entry show with nothing clicked']}, async ({see, read}) => {
+        highlight: [page.locator('[data-hero]'), page.locator('[data-panel=timeline] [data-event]').first()], tests: ['Carrier decision is applied through Infra MCP', 'The page follows the ledger: the carrier\'s decision and its timeline entry show with nothing clicked']}, async ({see, read}) => {
         const text = await w.detail(), s = (await agent.call(T('shipments.get'), {id: 'S001'})).shipment;
         see(/Home delivery to Home — 418 Larchmere Row, Harlow Bay on Fri 6 Mar 2026/.test(text) && !/Request waiting for the carrier/.test(text), 'Delivery plan reads Fri 6 Mar 2026; the pending panel is gone');
         see(await page.locator('[data-hero-headline]').innerText() === 'Fri 6 Mar 2026', 'Top of the page: "Estimated delivery — Fri 6 Mar 2026"');
@@ -234,7 +234,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       });
       await submit.click(); await w.closed();
       await step(w, {title: 'Cancel outcome: withdrawn, plan unchanged', action: 'Press "Withdraw request" in the dialog.', expected: 'The request is withdrawn; the plan stays Fri 6 Mar 2026 and changes are offered again.',
-        highlight: [page.locator('[data-panel=options]'), page.locator('[data-panel=timeline] li').first()], tests: ['Withdrawing in the browser cancels the request in the App']}, async ({see, read}) => {
+        highlight: [page.locator('[data-panel=options]'), page.locator('[data-panel=timeline] [data-event]').first()], tests: ['Withdrawing in the browser cancels the request in the App']}, async ({see, read}) => {
         const text = await w.detail();
         see(!/Request waiting for the carrier/.test(text) && /Change request withdrawn; the delivery plan is unchanged/.test(text), 'History entry "Change request withdrawn; the delivery plan is unchanged."');
         see(await page.locator('[data-change]').count() === 4, 'The four change controls are back');
@@ -380,7 +380,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await w.shows('[data-parcel=S001][data-status=collected]');
       await step(w, {title: 'Outcome: handed over', action: 'Infra applies carrier.collected with the pass shown in the page. Nothing is clicked in the page.',
         expected: 'The parcel is collected, the history says where and by whom, and the pass is gone.',
-        highlight: [page.locator('[data-hero]'), page.locator('[data-panel=timeline] li').first()], tests: ['The handoff is shown with who collected and where']}, async ({see, read}) => {
+        highlight: [page.locator('[data-hero]'), page.locator('[data-panel=timeline] [data-event]').first()], tests: ['The handoff is shown with who collected and where']}, async ({see, read}) => {
         const text = await w.detail(), ledger = (await w.state()).data;
         see(/Collected at Quay Street depot counter by Maya Chen/.test(text) && await page.locator('[data-pass]').count() === 0, 'History: "Collected at Quay Street depot counter by Maya Chen."; no pass shown');
         see(await page.locator('[data-stage][data-state=done]').count() === 4, 'All four stages are ticked: Label created, In transit, Ready for pickup, Collected');
@@ -531,7 +531,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await w.shows('[data-parcel=S002][data-status=collected]');
       await step(w, {title: 'Outcome: the collector takes the parcel', action: 'Authorize Alex Rivera again. Infra applies carrier.collected with Alex\'s pass. Nothing is clicked in the page.',
         expected: 'The parcel is collected by the collector. The authorization is marked as used and every other pass for the parcel has ended.',
-        highlight: [page.locator('[data-panel=timeline] li').first(), page.locator('[data-grant=G003]')], tests: ['The handoff is shown with who collected and where']}, async ({see, read}) => {
+        highlight: [page.locator('[data-panel=timeline] [data-event]').first(), page.locator('[data-grant=G003]')], tests: ['The handoff is shown with who collected and where']}, async ({see, read}) => {
         const text = await w.detail(), now = (await w.state()).data;
         see(/Collected at Larchmere Pharmacy counter by Alex Rivera/.test(text), 'History: "Collected at Larchmere Pharmacy counter by Alex Rivera."');
         see(/Used for collection/.test(await page.locator('[data-grant=G003]').innerText()) && await page.locator('[data-pass]').count() === 0, 'Authorization G003 reads "Used for collection"; no pass is shown any more');
@@ -628,7 +628,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await w.shows('[data-parcel=S001][data-status=returned]');
       await step(w, {title: 'Outcome: returned to the sender', action: 'Infra applies carrier.return_completed. Nothing is clicked in the page.',
         expected: 'The parcel is closed as returned. The failure reason and the whole history remain visible.',
-        highlight: [page.locator('[data-hero]'), page.locator('[data-panel=timeline] li').first()], tests: ['Returned parcel leaves the active list', 'Terminal outcome keeps the failure reason and timeline visible']}, async ({see, read}) => {
+        highlight: [page.locator('[data-hero]'), page.locator('[data-panel=timeline] [data-event]').first()], tests: ['Returned parcel leaves the active list', 'Terminal outcome keeps the failure reason and timeline visible']}, async ({see, read}) => {
         const text = await w.detail();
         see(/Returned to sender/.test(text) && /Returned to the sender\./.test(text) && /Return to sender started/.test(text), 'Status "Returned to sender"; the history shows the return starting and completing');
         read((await w.state()).data.shipments.find(s => s.id === 'S001').status === 'returned', 'Infra snapshot: S001 returned');

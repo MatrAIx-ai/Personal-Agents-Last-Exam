@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const dir = path.join(__dirname, '../evidence');
 const record = JSON.parse(fs.readFileSync(path.join(dir, 'sequences.json'), 'utf8'));
@@ -73,4 +74,40 @@ test('reference screenshots are recorded with their source, date and how they we
   }
   const images = fs.readdirSync(path.join(dir, 'reference')).filter(f => !f.endsWith('.json'));
   assert.deepEqual(images.sort(), captures.map(c => c.file).sort(), 'No reference image without a record, and no record without its image');
+});
+
+test('the layout comparison measures the pages the index names, and claims a score only for a measured pair', () => {
+  const plan = references.layout, layout = path.join(dir, 'layout');
+  const read = file => fs.existsSync(path.join(layout, file)) ? fs.readFileSync(path.join(layout, file), 'utf8') : null;
+  const names = plan.pairs.map(pair => pair.name), guide = read('README.md');
+  assert.ok(record.viewport.startsWith(plan.viewport.replace('x', ' x ') + ' CSS px'), 'Measured at the viewport of the screenshots');
+  assert.ok(index.includes('## Layout comparison') && index.includes('](layout/README.md)') && guide, 'The index has the comparison and links its record');
+  const candidate = JSON.parse(read('candidate.json'));
+  assert.deepEqual(Object.keys(candidate), names, 'This App\'s side has exactly the pages of the pairs');
+  for (const pair of plan.pairs) {
+    const page = candidate[pair.name];
+    assert.ok(!page.measurement_error && page.viewport === Number(plan.viewport.split('x')[0]) && new URL(page.url).pathname === pair.app_page, pair.name + ' is measured at ' + pair.app_page);
+    assert.ok(pair.workflows.length && index.includes('`' + pair.name + '`') && guide.includes('`' + pair.name + '`'), pair.name + ' is in the index and in the record');
+    // The report keeps its own copy of each picture, named by the pair and the file it came from.
+    const copy = 'report/shots/app-' + crypto.createHash('sha256').update(pair.name + '\0' + page.shot).digest('hex') + path.extname(page.shot);
+    assert.ok(fs.statSync(path.join(layout, read('reference.json') ? copy : page.shot)).size > 5000, pair.name + ' has its picture');
+  }
+  // Every core workflow has a pair, or says why its main page has none.
+  for (const id of ['W1', 'W2', 'W3', 'W4']) assert.ok([...plan.pairs, ...plan.not_applicable].some(x => x.workflows.includes(id)), id);
+  for (const none of plan.not_applicable) assert.ok(none.reason && none.counterpart && index.includes('N/A: ' + none.reason), none.page + ' is listed as not applicable with its reason');
+  if (read('reference.json')) {
+    const result = read('layout-compare.txt');
+    assert.deepEqual(Object.keys(JSON.parse(read('reference.json'))).sort(), [...names].sort(), 'The reference side has the same pages');
+    assert.ok(result && read('report/index.html'), 'A measured reference comes with its scores and its report page');
+    for (const pair of plan.pairs) {
+      assert.match(pair.source || '', /^https:\/\//, pair.name + ' names the page it was captured from'); assert.match(pair.captured_on || '', /^\d{4}-\d{2}-\d{2}$/);
+      const score = (result.match(new RegExp('^' + pair.name + ' +([\\d.]+) +\\(similarity', 'm')) || [])[1];
+      if (score) assert.ok(index.includes('**' + score + '**'), pair.name + ' is in the index with the score that was measured');
+    }
+    assert.match(index, new RegExp('\\*\\*Result: ' + result.match(/-> +(\w+)\s*$/)[1] + '\\.\\*\\*'), 'The index states the verdict that was measured');
+  } else {
+    for (const pair of plan.pairs) assert.ok(pair.source === null && pair.captured_on === null, pair.name + ' has no capture recorded before its reference is measured');
+    assert.ok(index.includes('**Result: incomplete.**') && !/\*\*Result: (pass|fail)/.test(index) && /incomplete/i.test(guide), 'No score is claimed before the reference side is measured');
+    for (const file of ['layout-compare.txt', 'report/index.html']) assert.equal(read(file), null, file + ' is not kept without a measured reference');
+  }
 });

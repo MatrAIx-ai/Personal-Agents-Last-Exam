@@ -1,5 +1,5 @@
 {
-  "schema": "parcel-delivery-manager.reference-captures.v2",
+  "schema": "parcel-delivery-manager.reference-captures.v3",
   "manual": {
     "captured_by": "The author, by hand in an ordinary browser window, not signed in.",
     "captured_on": "2026-11-29",
@@ -125,6 +125,96 @@
       }
     ]
   },
+  "layout": {
+    "skill": "skills/env/skills/gui-layout-compare",
+    "viewport": "1280x800",
+    "seed": "history",
+    "pairs": [
+      {
+        "name": "tracking",
+        "workflows": [
+          "W1",
+          "W4"
+        ],
+        "app_page": "/track/S1230",
+        "app_state": "A parcel on its way to a home address, with its estimated delivery date, progress and four days of tracking history",
+        "reference": "A carrier's public tracking page for a parcel that is on its way",
+        "source": null,
+        "captured_on": null
+      },
+      {
+        "name": "tracking-delivered",
+        "workflows": [
+          "W1"
+        ],
+        "app_page": "/track/S1215",
+        "app_state": "A delivered parcel, with where it was left and seven entries of tracking history",
+        "reference": "A carrier's public tracking page for a delivered parcel",
+        "source": null,
+        "captured_on": null
+      },
+      {
+        "name": "locations",
+        "workflows": [
+          "W2"
+        ],
+        "app_page": "/locations",
+        "app_state": "Pickup points: six cards with address, distance and opening hours beside the map with a numbered pin for each",
+        "reference": "A carrier's public location finder showing its results for one place",
+        "source": null,
+        "captured_on": null
+      }
+    ],
+    "not_applicable": [
+      {
+        "page": "My deliveries, `/`",
+        "workflows": [
+          "W1",
+          "W2",
+          "W3",
+          "W4"
+        ],
+        "counterpart": "The list of incoming parcels in UPS My Choice or FedEx Delivery Manager",
+        "reason": "Behind a sign-in, and it lists the account holder's own parcels and address: a private record."
+      },
+      {
+        "page": "The change pages, `/track/:id/change/date`, `/address`, `/hold` and `/home-delivery`",
+        "workflows": [
+          "W1",
+          "W4"
+        ],
+        "counterpart": "Change delivery in UPS My Choice, Manage delivery in FedEx Delivery Manager",
+        "reason": "Behind a sign-in, and offered only for a real parcel that is on its way to the signed-in recipient."
+      },
+      {
+        "page": "Choosing a pickup point for a parcel, `/track/:id/change/pickup-point`",
+        "workflows": [
+          "W2"
+        ],
+        "counterpart": "Redirecting a parcel to a pickup location in the same two products",
+        "reason": "Behind a sign-in, for a real parcel. The public page with the same cards beside a map, the location finder, is measured as `locations`."
+      },
+      {
+        "page": "Authorizing a collector, `/track/:id/authorize`, and Collectors, `/collectors`",
+        "workflows": [
+          "W3"
+        ],
+        "counterpart": "Letting someone else pick up a package, in FedEx Delivery Manager",
+        "reason": "Behind a sign-in, for a real parcel that is held at a pickup location."
+      },
+      {
+        "page": "Requests, `/requests`, and Notices, `/notices`",
+        "workflows": [
+          "W1",
+          "W2",
+          "W3",
+          "W4"
+        ],
+        "counterpart": "The account's activity and notifications in the same two products",
+        "reason": "Behind a sign-in: the account holder's own history and messages."
+      }
+    ]
+  },
   "pending": {
     "asked_in": "Review of 2026-11-30, must fix 1",
     "what": "Screens of the two products in use, beside the service pages captured so far.",
@@ -136,6 +226,6 @@
       "The signed-in list of parcels"
     ],
     "why_not_yet": "Each needs a signed-in account with a real parcel in transit. They are to be captured by hand by the author, with personal data masked, or replaced by the carriers' own published help or demo screens, labelled as such. None is included or imitated here.",
-    "implemented_side": "The implemented page for each of these screens is in the sequences below: tracking detail W1.1, W1.12 and W1.13; change form W1.2 and W1.3; pickup point choice W2.1; failed delivery W4.1; parcel list W1.1, W1.12 and D1.1."
+    "implemented_side": "The implemented page for each of these screens is in the sequences below: tracking detail W1.2, W1.14 and W1.16; change form W1.3 and W1.4; pickup point choice W2.1 and W2.2; failed delivery W4.1; parcel list W1.1, W1.13, W1.15 and D1.1."
   }
 }

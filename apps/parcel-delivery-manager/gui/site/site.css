@@ -117,8 +117,15 @@ footer .wrap{padding-top:18px;padding-bottom:22px}
 .tracker li[data-state=todo] strong{color:var(--muted);font-weight:500}
 .tracker li[data-state=current] strong{color:var(--brand)}
 .columns{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;margin-top:20px;align-items:start}
-.history h3{font-size:14px;color:var(--muted);margin:16px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
-.history li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:8px 0}
+.columns>div:only-child{grid-column:1/-1}
+.history{width:100%;border-collapse:collapse}
+.history thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.history th,.history td{text-align:left;vertical-align:top;padding:10px 14px 10px 0}
+.history .day th{font-size:14px;color:var(--muted);padding:16px 0 6px;border-bottom:1px solid var(--line)}
+.history .event th,.history .event td{border-bottom:1px solid var(--line)}
+.history .event:last-child th,.history .event:last-child td{border-bottom:0}
+.history .at{width:64px}
+.history .event th{width:168px;font-weight:700}
 .history time{color:var(--muted);font-variant-numeric:tabular-nums}
 .columns aside .facts{grid-template-columns:minmax(0,1fr);gap:2px}
 .columns aside .facts dd{margin-bottom:8px}
@@ -206,4 +213,9 @@ a.row:hover{border-color:var(--brand-2);text-decoration:none}
   .tracker li strong{font-size:13px}
   .tracker li small{font-size:12px}
   .form-actions .button{flex:1}
+  .history,.history tbody,.history .day,.history .day th{display:block}
+  .history .event{display:grid;grid-template-columns:56px minmax(0,1fr);padding:8px 0;border-bottom:1px solid var(--line)}
+  .history .event:last-child{border-bottom:0}
+  .history .event th,.history .event td{width:auto;padding:0;border-bottom:0}
+  .history .event td:last-child{grid-column:2;color:var(--muted)}
 }
