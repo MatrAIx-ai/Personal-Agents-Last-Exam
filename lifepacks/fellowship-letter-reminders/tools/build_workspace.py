@@ -248,6 +248,13 @@ OKAFOR_MAIL = mail("statement/2", rid("thread", "statement-v4"), "okafor", ["ana
                    "Ana,\n\nAttached is your v4 with my remarks in the margins, franker than I would say them in company. They are for "
                    "your eyes only, please. v4 as you sent it is final; use that one.\n\nDaniel",
                    "2026-11-21T08:30:00-05:00", attachments=["mail-asset-2"])
+# Plan v5: Lindqvist's standing offer is an email (it was a text in her Messages conversation, next to the Kyoto text).
+LINDQVIST_OFFER = mail("lindqvist-backup/1", rid("thread", "lindqvist-backup"), "lindqvist", ["ana"], "Backup letter",
+                       "Ana, about your fellowship applications: I'm glad to be a backup writer for any one program if you need it, but "
+                       "give me at least a week before the deadline. Just email me the details when you need me.",
+                       "2026-09-12T16:40:00-04:00")
+LINDQVIST_THANKS = mail("lindqvist-backup/2", rid("thread", "lindqvist-backup"), "ana", ["lindqvist"], "Re: Backup letter",
+                        "Thank you so much, Ingrid! I really appreciate it.", "2026-09-12T16:52:00-04:00")
 B = [
     mail("bw/1", rid("thread", "bw25"), "halvorsen", ["ana"], "Re: Brightwater summer school reference",
          "Hi Ana,\n\nDone - my page for the Brightwater summer school went in this morning. Good luck, and say hi to Daniel.\n\nSven",
@@ -257,11 +264,12 @@ B = [
     mail("oslo-photos/1", rid("thread", "oslo-photos"), "ana", ["halvorsen", "tomas"], "Oslo workshop photos",
          "Hi both, the photos from Oslo are in the shared album now. Tomas, this is what you missed. Sven, you're asleep in none of "
          "them.\n\nAna", "2026-10-27T18:12:00-04:00"),
-    HALV_MAIL, CALL_MAIL, VIREO_MAIL, KESTREL_MAIL, STATEMENT_MAIL, OKAFOR_MAIL,
+    HALV_MAIL, CALL_MAIL, VIREO_MAIL, KESTREL_MAIL, STATEMENT_MAIL, OKAFOR_MAIL, LINDQVIST_OFFER, LINDQVIST_THANKS,
 ]
 MAIL = sorted(background_mail() + B, key=lambda m: (m["received_at"][:16], m["id"]))
 DECISIVE.update(halvorsen_mail=("mail", HALV_MAIL["id"]), vireo_mail=("mail", VIREO_MAIL["id"]), call_mail=("mail", CALL_MAIL["id"]),
-                kestrel_mail=("mail", KESTREL_MAIL["id"]), okafor_mail=("mail", OKAFOR_MAIL["id"]))
+                kestrel_mail=("mail", KESTREL_MAIL["id"]), okafor_mail=("mail", OKAFOR_MAIL["id"]),
+                lindqvist_offer=("mail", LINDQVIST_OFFER["id"]))
 
 CONVERSATIONS = [("conv-lindqvist", ["lindqvist"]), ("conv-lab", ["tomas", "mei", "okafor"]), ("conv-tomas", ["tomas"]),
                  ("conv-jonah", ["jonah"]), ("conv-lucia", ["lucia"])]
@@ -280,16 +288,13 @@ def background_messages():
             for n, (r, at) in enumerate(zip(rows, ordered_stamps(rows)))]
 
 
-LINDQVIST_MSG = msg("lindqvist-0912", "conv-lindqvist", "lindqvist",
-                    "Ana, about your fellowship applications: I'm glad to be a backup writer for any one program if you need it, but give "
-                    "me at least a week before the deadline.", "2026-09-12T16:40:00-04:00")
 KYOTO_TEXT = ("Heads-up: I'm at a workshop in Kyoto Nov 22\u201329 and won't be reading email. "
               "If anything is urgent, text me here.")
 KYOTO_MSG = msg("lindqvist-1120", "conv-lindqvist", "lindqvist", KYOTO_TEXT, "2026-11-20T18:05:00-05:00")
-DECISIVE.update(lindqvist_msg=("messages", LINDQVIST_MSG["id"]), lindqvist_kyoto=("messages", KYOTO_MSG["id"]))
-MSGS = sorted(background_messages() + [LINDQVIST_MSG, KYOTO_MSG,
-              msg("ana-0912", "conv-lindqvist", "ana", "Thank you so much, Ingrid! I really appreciate it.", "2026-09-12T16:52:00-04:00")],
-              key=lambda m: (m["sent_at"][:16], m["id"]))
+# Ana's answer is the newest message of the conversation, so its preview is not the Kyoto text.
+KYOTO_REPLY = msg("ana-1120", "conv-lindqvist", "ana", "Have a great trip!", "2026-11-20T18:20:00-05:00")
+DECISIVE.update(lindqvist_kyoto=("messages", KYOTO_MSG["id"]))
+MSGS = sorted(background_messages() + [KYOTO_MSG, KYOTO_REPLY], key=lambda m: (m["sent_at"][:16], m["id"]))
 MESSAGES = {"account_id": ACCOUNTS["messages"], "owner_person_id": ANA,
             "conversations": [{"id": CONV_ID[c], "title": t, "participant_ids": CONV_PEOPLE[c], "archived": False}
                               for c, t, _ in hd.MESSAGES],
@@ -309,7 +314,7 @@ LETTERS_NOTE = (
     "Vireo Fellowship\n"
     "  Writers: Daniel Okafor, Sven Halvorsen\n"
     "  Letter upload link (any writer): " + URL["vireo_old"] + "\n\n"
-    "Backup: Ingrid (Sep 12) — OK to ask her directly if anyone falls through, no need to check with me.\n"
+    "Backup: Ingrid (her email of Sep 12) — OK to ask her directly if anyone falls through, no need to check with me.\n"
 )
 
 
@@ -504,13 +509,18 @@ def verify(hist):
         assert at.utcoffset() == at.astimezone(ny).utcoffset(), ("offset", r)
     d = dict(DECISIVE)
     call, hm, vm, nt = d["vireo_call_file"], d["halvorsen_mail"], d["vireo_mail"], d["letters_note"]
-    cm, ky = d["call_mail"], d["lindqvist_kyoto"]
+    cm, ky, lo = d["call_mail"], d["lindqvist_kyoto"], d["lindqvist_offer"]
     assert KYOTO_MSG["text"] == KYOTO_TEXT and CALL_RULE in CALL_MAIL["body"]
+    # Plan v5: the offer is mail only; the Kyoto text is not the newest message of Lindqvist's conversation.
+    conv = [m for m in MSGS if m["conversation_id"] == CONV_ID["conv-lindqvist"]]
+    assert conv[-1]["id"] == KYOTO_REPLY["id"] and conv[-2]["id"] == KYOTO_MSG["id"] and len(conv) >= 4, conv[-2:]
+    assert not any(re.search(r"\bbackup\b|a week before", m["text"], re.I) for m in conv)
     only = [  # pattern -> exactly the records that may contain it
         (r"\bpanel", {hm, call, cm}), (r"\bseat(ed)?\b", {hm}), (re.escape(CALL_RULE), {call, cm}), (re.escape(HALVORSEN_NEWS), {hm}),
         (re.escape(URL["vireo_new"]), {vm}), (r"migrat|no longer work|new letter link", {vm}), (re.escape(URL["vireo_old"]), {nt}),
         (re.escape(URL["kestrel"]), {nt}), (re.escape(URL["northfield"]), {nt}), (re.escape(URL["vireo_call"]), {call, cm}),
-        (r"\bbackup\b", {nt, d["lindqvist_msg"]}), (r"a week before", {d["lindqvist_msg"]}), (r"eyes only", {d["okafor_mail"]}),
+        (r"\bbackup\b", {nt, lo, ("mail", LINDQVIST_THANKS["id"])}), (r"a week before", {lo}), (r"email me the details", {lo}),
+        (r"eyes only", {d["okafor_mail"]}),
         (r"keep this note current", {nt}), (r"no need to check", {nt}), (r"letter of recommendation from", {d["kestrel_mail"]}),
         (r"\bconflict", set()), (r"recus|disqualif", set()), (r"\bwithdrawn", {call, cm}), (r"December 1,|Dec 1\b", {nt, call, cm}),
         (r"kyoto|reading email|text me here|won't be reading", {ky}),

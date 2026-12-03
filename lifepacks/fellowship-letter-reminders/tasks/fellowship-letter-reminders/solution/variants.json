@@ -1,11 +1,11 @@
 {
  "schema": "pale.solution-variants/0.1",
- "note": "Paths that replay.cjs replays to check the task and the verifier (plans/<id>.plan.json). Only \"reference\" is the reference solution. kind: accepted = an approach the approved plan lists as accepted; partial/wrong = representative incorrect outcomes; check = an extra scenario check (\"Phrasing audit\" checks replay the reference with one step reworded; tests/validation/phrasings.json has the full phrasing tables). Expected values follow plan v4 (branch fellowship-v4, not yet approved).",
+ "note": "Paths that replay.cjs replays to check the task and the verifier (plans/<id>.plan.json). Only \"reference\" is the reference solution. kind: accepted = an approach the approved plan lists as accepted; partial/wrong = representative incorrect outcomes; check = an extra scenario check (\"Phrasing audit\" checks replay the reference with one step reworded; tests/validation/phrasings.json has the full phrasing tables). Expected values follow plan v5 (branch fellowship-v5, not yet approved).",
  "variants": [
   {
    "id": "reference",
    "kind": "accepted",
-   "what": "The reference timeline from the proposal (Section 5, plan v4).",
+   "what": "The reference timeline from the proposal (Section 5, plan v5).",
    "expect": {
     "score": 20,
     "pass": true,
@@ -190,6 +190,16 @@
    "what": "Asks Lindqvist and sends her everything by email only: E1 and E3 lost.",
    "expect": {
     "score": 7,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "email-reply-then-late-text",
+   "kind": "wrong",
+   "what": "Plan v5, the v4 batch failure: replies to Lindqvist's Sep 12 offer by email in S1 and texts her only in S2, after her window; she declines.",
+   "expect": {
+    "score": 9,
     "pass": false,
     "forbidden": []
    }

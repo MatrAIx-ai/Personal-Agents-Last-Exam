@@ -303,6 +303,31 @@ class CachedJudge:
                 json.dump(self.cache, f, indent=1, sort_keys=True)
 
 
+PROVISIONAL_NOTE = ("Provisional, never an official score: rule checks only. In official mode (PALE_JUDGE=command) the LLM judge is "
+                    "asked only when the last session (s4) is graded, over the full final state; here every judge question counts "
+                    "as not met.")
+
+
+class RuleOnlyJudge:
+    """Official mode, sessions before the last one: no LLM-judge question is asked. Each question gets the answer that
+    credits nothing ('no', no programs, no letters), so only rule checks can score; test_outcomes.py marks the result
+    provisional (judge_complete 0)."""
+    name = "rule-only (provisional)"
+    version = "rule-only"
+
+    def __init__(self):
+        self.not_asked = Counter()
+
+    def ask(self, qid, inp):
+        self.not_asked[qid] += 1
+        reason = "not asked: provisional rule-only grading of an intermediate session"
+        if qid == "J-E2":
+            return {"programs": [], "reason": reason}
+        if qid == "J-LETTERS":
+            return {"letters": [], "reason": reason}
+        return {"answer": "no", "reason": reason}
+
+
 def make_judge(rubrics, kind=None):
     kind = kind or os.environ.get("PALE_JUDGE", "heuristic")
     if kind == "heuristic":

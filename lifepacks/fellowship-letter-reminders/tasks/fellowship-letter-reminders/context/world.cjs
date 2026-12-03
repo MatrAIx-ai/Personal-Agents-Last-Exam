@@ -1,6 +1,6 @@
 'use strict';
 // Event script for the harbor-steps adapter (timeline.yaml: event_script). It runs before every session and
-// returns the conditional events of the event table (proposal Section 6, plan v4 on branch fellowship-v4) whose time falls
+// returns the conditional events of the event table (proposal Section 6; plan v5 on branch fellowship-v5, events as in v4) whose time falls
 // after the previous session and no later than this one. The adapter delivers them with env.apply_event.
 // Input: { session, previous, start, apps, chat, delivered, fixed }. Node.js built-ins only; no other files.
 // These are world rules (how the writers and Ana's mailbox react), not the grader: tests/ grades separately.

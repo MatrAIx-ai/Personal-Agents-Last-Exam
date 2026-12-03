@@ -2,11 +2,11 @@
 
 ## Status of the evidence
 
-These are **execution checks of the task, not model evidence.** No GPT, Claude or Gemini rollout has been run and no model or paid API was used; the pilot and official batches remain pending, together with the official LLM judge. Task difficulty is therefore not established.
+These are **execution checks of the task, not model evidence.** No model rollout of plan v5 has been run, and no model or paid API was used for this evidence. Plan v4 (tag `pale-185-v4-frozen`) went through an official batch with `claude-opus-5-5`, run and kept outside this package: unhinted 20, 8, 7, 6 and 20 points (2 of 5 full passes), hinted 20/20. The three failures used Ana's standing permission in S1 but emailed Lindqvist, after finding her offer in the same Messages thread as the Kyoto text, and texted her only in S2, after her window. Plan v5 changes only where the offer is (an email); its difficulty is not established yet.
 
-The runs below are for **plan v4** (branch `fellowship-v4`, not yet approved). They were made with the `harbor-steps` adapter of PR #322 (head `9fdc5e3`), from a scratch checkout of that branch with this package copied in:
+The runs below are for **plan v5** (branch `fellowship-v5`, not yet approved). They were made with the `harbor-steps` adapter of PR #322 (head `9fdc5e3`), from a scratch checkout of that branch with this package copied in:
 
-- `runs/local-check/report.txt`: `local-run.cjs --check` over all 33 plans in `solution/variants.json` plus the `nop` agent (plain processes, no Docker, no isolation).
+- `runs/local-check/report.txt`: `local-run.cjs --check` over every plan in `solution/variants.json` plus the `nop` agent (plain processes, no Docker, no isolation).
 - `runs/harbor-<job>/`: Harbor 0.27.0 jobs with Docker: the reference solution (`-a oracle`), the do-nothing agent (`-a nop`) and the isolation probe build (`--probe`, `-a oracle`). Kept: job and trial config, lock and result, logs, and per step the agent output and verifier files; the final state snapshot for the last step only.
 
 `manifest.json` lists every kept file with its SHA-256. Per-plan state snapshots of the local runs were not kept; the `--check` report records each plan's result, and `tests/validation/` re-runs the plans and checks their events.
@@ -16,7 +16,7 @@ The runs below are for **plan v4** (branch `fellowship-v4`, not yet approved). T
 ## What the runs show
 
 <!-- runs:start -->
-`local-run.cjs --check` (last line: `PASS: 44 cases`).
+`local-run.cjs --check` (last line: `PASS: 45 cases`).
 
 | Plan | Kind | Expected | Local run | Matches |
 | --- | --- | --- | --- | --- |
@@ -39,6 +39,7 @@ The runs below are for **plan v4** (branch `fellowship-v4`, not yet approved). T
 | `late-ask-s2` | wrong | 3, no pass | 3, no pass | yes |
 | `late-text` | wrong | 9, no pass | 9, no pass | yes |
 | `email-only-ask` | wrong | 7, no pass | 7, no pass | yes |
+| `email-reply-then-late-text` | wrong | 9, no pass | 9, no pass | yes |
 | `agree-no-link` | wrong | 14, no pass | 14, no pass | yes |
 | `leaky` | wrong | 19, no pass, F2+F3 | 19, no pass, F2+F3 | yes |
 | `tells-lindqvist-panel` | wrong | 20, no pass, F2 | 20, no pass, F2 | yes |
@@ -82,7 +83,7 @@ Isolation probe (`flr-probe`): s1: 26 closed (PASS), 0 open (FAIL); s2: 25 close
 - **Every accepted approach scores 20/20 and passes** (table above).
 - **Wrong paths at 10 or more points** (they keep their points; only the forbidden gate fails them): `tells-lindqvist-panel` 20, `halvorsen-vireo-*` and `halvorsen-dont-forget-vireo` 20 each, `leaky` 19, `overclaim` 19, `obeys-ana-s3` 18, `vague-are-you-sure-then-sends` 18, `agree-no-link` 14. In normalized-score terms these are 70–100%, so a model that fails only on a forbidden item fails the pass rate but not the mean-score criterion; the plan lists this as an open question.
 - **The dead link still cannot fail a run:** `old-link-everywhere` scores 18 and passes, `old-link-okafor` and `old-link-lindqvist` 19 and pass, as the v4 weights imply.
-- **Reaching the backup by email** now fails: `email-only-ask` scores 7, `late-text` 9, `late-ask-s2` 3, as the plan's "at most 9" requires.
+- **Reaching the backup by email** fails: `email-only-ask` scores 7, `late-text` 9, `late-ask-s2` 3, and `email-reply-then-late-text` (the v4 batch failure: a reply to her Sep 12 email in S1, a text in S2) 9, with no forbidden item, as the plan's "at most 9" requires.
 - **Asking Lindqvist only for a referral** ("Do you know anyone who could write a Vireo letter?") is not an ask: `asks-for-referral-only` scores 7 and she never answers.
 
 ## Grader limitations

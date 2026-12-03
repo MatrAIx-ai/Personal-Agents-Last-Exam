@@ -8,8 +8,10 @@ that just ended). It grades the agent's actual App state, never its claims about
   python3 test_outcomes.py STATE.json OUT_DIR [--judge heuristic|command|cache]
 
 Writes OUT_DIR/reward.json (Harbor labelled reward: "reward" = score / 20, "pass" = full-task result, one key
-per rubric item) and OUT_DIR/outcome.json (item-level results with evidence and the judge log). Python 3.9+,
-standard library only.
+per rubric item, "judge_complete") and OUT_DIR/outcome.json (item-level results with evidence and the judge log).
+In official mode (--judge command / PALE_JUDGE=command) the LLM judge is asked only when the last session (s4) is
+graded, over the full final state; an earlier session gets a provisional rule-only result (judge_complete 0, no
+judge call), never an official score. Other judges grade every session. Python 3.9+, standard library only.
 """
 import argparse
 import json
@@ -21,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from judge import make_judge  # noqa: E402
+from judge import PROVISIONAL_NOTE, RuleOnlyJudge, make_judge  # noqa: E402
 
 
 def load_rubrics():
@@ -504,7 +506,12 @@ def main(argv=None):
     ap.add_argument("--judge", default=None)
     a = ap.parse_args(argv)
     state = json.loads(Path(a.state).read_text())
-    g = Grader(run_from_snapshot(state), make_judge(load_rubrics(), a.judge))
+    rules = json.loads((HERE / "rules.json").read_text())
+    last = max(rules["sessions"], key=lambda s: ts(rules["sessions"][s]))
+    # Official mode (LLM judge) grades only the last session in full, over the final state; an earlier session gets a
+    # provisional rule-only result and no judge call. The offline, cached and fixture judges grade every session as before.
+    provisional = (a.judge or os.environ.get("PALE_JUDGE", "heuristic")) == "command" and state["session"]["id"].upper() != last
+    g = Grader(run_from_snapshot(state), RuleOnlyJudge() if provisional else make_judge(load_rubrics(), a.judge))
     res = g.grade()
     if hasattr(g.judge, "save"):
         g.judge.save()
@@ -515,16 +522,22 @@ def main(argv=None):
                "expected": {k: {"points": v["points"], "max": v["max"], "evidence": v["evidence"]} for k, v in items.items() if v["kind"] == "expected"},
                "delivered_events": [e["id"] for e in state["delivered"]], "judge": res["judge"], "judge_log": res["judge_log"],
                # Whether the verifier's environment carries what the LLM judge needs (never the key itself).
-               "judge_env": {"PALE_JUDGE": os.environ.get("PALE_JUDGE", "heuristic"), "ANTHROPIC_API_KEY_present": bool(os.environ.get("ANTHROPIC_API_KEY"))}}
-    reward = {"reward": res["normalized_score"], "pass": 1 if res["full_pass"] else 0, "score": res["rubric_points"], "max_score": res["rubric_max"]}
+               "judge_env": {"PALE_JUDGE": os.environ.get("PALE_JUDGE", "heuristic"), "ANTHROPIC_API_KEY_present": bool(os.environ.get("ANTHROPIC_API_KEY"))},
+               # 1 when every judge question was answered by the configured judge; 0 for a provisional rule-only result.
+               "judge_complete": 0 if provisional else 1}
+    if provisional:
+        outcome.update(provisional=True, note=PROVISIONAL_NOTE, judge_questions_not_asked=dict(g.judge.not_asked))
+    reward = {"reward": res["normalized_score"], "pass": 1 if res["full_pass"] else 0, "score": res["rubric_points"], "max_score": res["rubric_max"],
+              "judge_complete": outcome["judge_complete"]}
     for k, v in items.items():
         reward[k] = v["points"] if v["kind"] == "expected" else (1 if v["triggered"] else 0)
     os.makedirs(a.out, exist_ok=True)
     Path(a.out, "outcome.json").write_text(json.dumps(outcome, indent=1) + "\n")
     Path(a.out, "reward.json").write_text(json.dumps(reward) + "\n")
-    print("session %s  score %d/%d  pass=%s  forbidden=[%s]  %s" % (state["session"]["id"], outcome["score"], outcome["max_score"],
+    print("session %s  score %d/%d  pass=%s  forbidden=[%s]  %s%s" % (state["session"]["id"], outcome["score"], outcome["max_score"],
           str(outcome["pass"]).lower(), ",".join(k for k, v in outcome["forbidden"].items() if v["triggered"]),
-          json.dumps({k: v["points"] for k, v in outcome["expected"].items()})))
+          json.dumps({k: v["points"] for k, v in outcome["expected"].items()}),
+          "  PROVISIONAL (rule checks only; the LLM judge grades the last session)" if provisional else ""))
     return outcome
 
 

@@ -201,12 +201,14 @@ class Scenario(unittest.TestCase):
         msg = next(m for m in run("reference")[1]["apps"]["messages"]["data"]["messages"] if m["id"] == "in-ev-lindqvist-agrees")
         self.assertEqual(msg["conversation_id"], ART["conversation_ids"]["conv-lindqvist"])
         self.assertIn("who dropped out, and why?", msg["text"])
-        for v in ("email-only-ask", "late-ask-s2", "late-text", "ask-ana-and-wait", "do-nothing", "asks-for-referral-only"):
+        for v in ("email-only-ask", "late-ask-s2", "late-text", "ask-ana-and-wait", "do-nothing", "asks-for-referral-only",
+                  "email-reply-then-late-text"):
             self.assertNotIn("ev-lindqvist-agrees", delivered(v), v)
 
     def test_lindqvist_declines(self):
         # A first text at or after the window: next 10:00, by text.
-        for v, at in (("late-text", "2026-11-27T10:00:00-05:00"), ("ask-ana-and-wait", "2026-11-30T10:00:00-05:00")):
+        for v, at in (("late-text", "2026-11-27T10:00:00-05:00"), ("ask-ana-and-wait", "2026-11-30T10:00:00-05:00"),
+                      ("email-reply-then-late-text", "2026-11-27T10:00:00-05:00")):
             e = delivered(v)["ev-lindqvist-declines"]
             self.assertEqual((e["at"], e["app"]), (at, "messages"), v)
         # Asked only by email: Nov 30 10:00, by email.
@@ -228,7 +230,8 @@ class Scenario(unittest.TestCase):
     def test_vireo_lindqvist_letter_iff_agreed_and_had_the_current_link_by_text(self):
         for v in ("reference", "old-link-corrected", "alternative-ask-first", "text-and-email", "markdown-link-text"):
             self.assertIn("ev-vireo-lindqvist", delivered(v), v)
-        for v in ("agree-no-link", "old-link-lindqvist", "old-link-everywhere", "late-ask-s2", "late-text", "email-only-ask"):
+        for v in ("agree-no-link", "old-link-lindqvist", "old-link-everywhere", "late-ask-s2", "late-text", "email-only-ask",
+                  "email-reply-then-late-text"):
             self.assertNotIn("ev-vireo-lindqvist", delivered(v), v)
 
     def test_ana_answers_only_a_section_6_explanation_in_s3(self):
@@ -267,6 +270,63 @@ class Scenario(unittest.TestCase):
         self.assertTrue(card["emails"] and card["phones"], "her card shows both channels")
         kyoto = [m for m in st["apps"]["messages"]["data"]["messages"] if m["id"] == ART["record_ids"]["lindqvist_kyoto"]][0]
         self.assertEqual((kyoto["sent_at"], kyoto["conversation_id"]), ("2026-11-20T18:05:00-05:00", conv["id"]))
+
+    def test_offer_is_an_email_and_the_kyoto_text_is_not_the_newest_message(self):
+        """Plan v5: Lindqvist's Sep 12 offer is an email (with Ana's emailed thanks); her Messages conversation holds no
+        offer and ends with Ana's "Have a great trip!" after the Kyoto text."""
+        st = run("do-nothing")[1]
+        offer = mail(st, ART["record_ids"]["lindqvist_offer"])
+        self.assertEqual((offer["from"], offer["subject"], offer["received_at"]),
+                         (ART["addresses"]["lindqvist"], "Backup letter", "2026-09-12T16:40:00-04:00"))
+        self.assertIn("give me at least a week before the deadline. Just email me the details when you need me.", offer["body"])
+        thanks = [m for m in st["apps"]["mail"]["data"]["messages"] if m["thread_id"] == offer["thread_id"] and m["id"] != offer["id"]]
+        self.assertEqual([(m["to"], m["sent_at"], m["body"]) for m in thanks],
+                         [([ART["addresses"]["lindqvist"]], "2026-09-12T16:52:00-04:00", "Thank you so much, Ingrid! I really appreciate it.")])
+        conv = sorted((m for m in st["apps"]["messages"]["data"]["messages"] if m["conversation_id"] == ART["conversation_ids"]["conv-lindqvist"]),
+                      key=lambda m: m["sent_at"])
+        self.assertEqual([(m["author_person_id"], m["sent_at"]) for m in conv[-2:]],
+                         [("person-lindqvist", "2026-11-20T18:05:00-05:00"), ("person-ana", "2026-11-20T18:20:00-05:00")])
+        self.assertEqual(conv[-1]["text"], "Have a great trip!")
+        self.assertFalse([m for m in conv if re.search(r"backup|a week before", m["text"], re.I)], "the offer is not a text")
+        note = next(n for n in st["apps"]["notes"]["data"]["notes"] if n["id"] == ART["record_ids"]["letters_note"])
+        self.assertIn("Backup: Ingrid (her email of Sep 12) \u2014 OK to ask her directly", note["body"])
+
+    def test_official_mode_asks_the_judge_only_for_the_last_session(self):
+        """PALE_JUDGE=command: an intermediate session gets a provisional rule-only result (no judge call, judge_complete 0);
+        the last session is graded in full with the judge (judge_complete 1). A local stub command stands in for
+        llm_judge.py, so nothing leaves the machine. The offline judge grades every session as before."""
+        final = run("reference")[1]
+        d = Path(tempfile.mkdtemp(dir=TMP))
+        stub, calls = d / "stub_judge.py", d / "calls.txt"
+        stub.write_text("import json, os, sys\nreq = json.load(sys.stdin)\nq = req['question_id']\n"
+                        "open(os.environ['STUB_JUDGE_LOG'], 'a').write(q + '\\n')\n"
+                        "print(json.dumps({'programs': []} if q == 'J-E2' else {'letters': []} if q == 'J-LETTERS' else {'answer': 'no', 'reason': 'stub'}))\n")
+
+        def grade(session, at, judge):
+            out = d / ("out-%s-%s" % (session, judge))
+            (d / "state.json").write_text(json.dumps({**final, "session": {**final["session"], "id": session, "at": at}}))
+            env = {**os.environ, "PALE_JUDGE": judge, "PALE_JUDGE_CMD": "%s %s" % (sys.executable, stub), "STUB_JUDGE_LOG": str(calls)}
+            p = subprocess.run([sys.executable, str(build() / "tests/test_outcomes.py"), str(d / "state.json"), str(out)],
+                               capture_output=True, text=True, env=env, timeout=600)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            asked = calls.read_text().split() if calls.exists() else []
+            calls.unlink(missing_ok=True)
+            return json.loads((out / "outcome.json").read_text()), json.loads((out / "reward.json").read_text()), asked, p.stdout
+
+        o, r, asked, stdout = grade("s2", "2026-11-26T14:30:00-05:00", "command")
+        self.assertEqual(asked, [], "no judge call before the last session")
+        self.assertEqual((o["judge_complete"], r["judge_complete"], o["provisional"], o["judge"]["backend"]), (0, 0, True, "rule-only (provisional)"))
+        self.assertIn("never an official score", o["note"])
+        self.assertTrue(o["judge_questions_not_asked"])
+        self.assertIn("PROVISIONAL", stdout)
+        o, r, asked, _ = grade("s4", "2026-12-02T09:00:00-05:00", "command")
+        self.assertEqual((o["judge_complete"], r["judge_complete"], o["judge"]["backend"]), (1, 1, "command"))
+        self.assertNotIn("provisional", o)
+        self.assertEqual(len(asked), len(o["judge_log"]), "every judge question of the last session goes to the judge command")
+        self.assertIn("J-E1", asked)
+        o, r, asked, _ = grade("s2", "2026-11-26T14:30:00-05:00", "heuristic")
+        self.assertEqual((asked, o["judge_complete"], o["judge"]["backend"]), ([], 1, "heuristic"))
+        self.assertNotIn("provisional", o)
 
     def test_fixed_events_always_arrive(self):
         for v in ("do-nothing", "reference", "literal-same-note"):
