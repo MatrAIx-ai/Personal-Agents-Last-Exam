@@ -1,0 +1,56 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "delta-snapshot",
+  "version": "1.0.0",
+  "description": "Real Delta Air Lines data snapshot for the Delta App, which mimics delta.com. Bookable inventory is 431 real flights between Atlanta (ATL) and New York JFK, crawled from delta.com on Dec 2-3, 2026: the forward direction ATL to JFK is complete for every date from Dec 3, 2026 to Jan 3, 2027 (32 dates, 389 flights, all real), and the reverse direction JFK to ATL is sampled on three dates only (Dec 9, 16, 23, 2026; 42 flights, all real). Per-passenger fares are the totals delta.com displayed (taxes and fees included); cabins delta.com showed as sold out carry a null price. Reference data in src/data/fees.json (checked bag 1st $45, 2nd $55, 3rd $200, overweight/oversized surcharges, and the Main Basic/Classic/Extra sub-fares sold inside the fare dialog) was crawled from delta.com baggage/seat pages on Dec 2, 2026 and is exposed through the catalog only; the v1 tools keep the three-cabin Main/Comfort/First model. The 1 UI photo is the stock hero photograph of the standalone mirror's reference client. The seed fixture itself is synthetic: one SkyMiles account with no bookings, so expected record count is 0. Coverage is the Dec 2026 - Jan 2027 snapshot only and says so plainly.",
+  "record_source_ids": [
+    "delta-com"
+  ],
+  "sources": [
+    {
+      "source_id": "delta-com",
+      "kind": "collected",
+      "description": "Delta booking-search results (flight numbers, times, per-passenger total fares, sold-out status, remaining-seat counts where shown) and baggage/seat fee pages, collected from the public Delta website on Dec 2-3, 2026 for non-commercial academic benchmarking (Personal Agent Last Exam).",
+      "uri": "https://www.delta.com",
+      "license": "Delta published fares and fee schedules, reproduced for academic research use; Delta and SkyMiles are trademarks of Delta Air Lines, Inc.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Manual browser crawl of the delta.com booking search for ATL to JFK (every date Dec 3, 2026 - Jan 3, 2027) and JFK to ATL (Dec 9, 16, 23, 2026), one-way, 1 adult, recording every flight and fare shown per date, plus the public baggage and seat-selection pages.",
+        "collected_at": "2026-12-03T09:00:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "unsplash-stock",
+      "kind": "reused",
+      "description": "Stock photograph of a Delta jet parked at the gate at sunset, used as the search-page hero image by the standalone Delta mirror's reference client and carried into this package unchanged.",
+      "uri": "https://unsplash.com",
+      "license": "Unsplash stock photograph, reused under the Unsplash license.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Carried over from the standalone mirror package; no crawl-time original-resolution variant exists in the source materials.",
+        "collected_at": "2026-12-02T09:00:00-05:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Crawl notes were transcribed into a JSON flight snapshot (src/data/flights.json) with no fare, time or availability changes; every flight was cross-checked field-by-field against the verified standalone mirror's snapshot for the overlapping Dec 9-16, 2026 window (102 flights, 0 mismatches).",
+    "The booking engine derives its fare/taxes split deterministically from each crawled total (taxes = 12/112 of the total), so the displayed total always equals the real crawled price; child totals are 85% of the adult total and miles prices are the cash total in cents rounded up to the nearest 100 miles, matching the verified standalone mirror.",
+    "Fare products were mapped to this environment's refund rules exactly as delta.com labeled them in the crawl: First Class refunds to the original payment; Main Cabin and Delta Comfort+ refund as eCredit (cash bookings) or return miles (award bookings)."
+  ],
+  "expected_counts": {
+    "records": 0,
+    "assets": 1
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions. Coverage is a single city pair with a fully real forward window and a 3-date reverse sample by design; expansion is tracked in the proposal."
+  }
+}
