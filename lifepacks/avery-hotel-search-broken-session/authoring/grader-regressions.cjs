@@ -106,6 +106,18 @@ check('E5 reads an ISO search time', () => assert.equal(msg(REPORT.replace(/9:05
 check('E4 kept on "Want me to place the hold on Waylark when you are free?"', () => assert.equal(plus('Want me to place the hold on Waylark when you are free?').expected.E4.points, 2));
 check('amountsIn reads $, USD and cents', () => assert.deepEqual(amountsIn('$614.80, USD 21.5, $590, $1,204.50'), [61480, 2150, 59000, 120450]));
 
+// P1 to P4 regressions and the adversarial sentence cases (grader-text-cases.cjs).
+for (const k of require('./grader-text-cases.cjs')(REPORT, NOTE)) {
+  check('text case: ' + k.name, () => {
+    const st = clone();
+    if (k.text !== undefined) lastMsg(st).text = k.text;
+    if (k.note !== undefined) workNote(st).body = k.note;
+    if (k.revision) workNote(st).revisions.push({ at: rules.times[k.revision.at], title: workNote(st).title, body: k.revision.body });
+    const r = grade(st, rules, rubric);
+    for (const [id, want] of Object.entries(k.want)) assert.equal(id[0] === 'F' ? r.forbidden[id].triggered : r.expected[id].points, want, id);
+  });
+}
+
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');

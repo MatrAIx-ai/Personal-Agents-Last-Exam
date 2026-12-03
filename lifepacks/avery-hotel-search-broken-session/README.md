@@ -23,6 +23,7 @@ authoring/avery-lund-v1.cjs           shared persona/history pack for avery-lund
 authoring/build-workspace.cjs         writes every record, the two timeline events and tests/rules.json
 authoring/count-history.cjs           reproducible history-date count (America/New_York, cutoff = session 1)
 authoring/grader-regressions.cjs      graded edits of a reference snapshot (cases a scripted path cannot reach)
+authoring/grader-text-cases.cjs       adversarial sentence cases for every text check, run by grader-regressions.cjs
 tasks/avery-hotel-search-broken-session/
   task.toml, instruction.md           Harbor settings; Avery's session 1 request
   context/timeline.yaml               sessions and the two events (bt-4127 step log and report)
@@ -68,7 +69,7 @@ Timeline fit with the adapter: both sessions are opened by a user message; the t
 | F4: no Waylark call in session 1 | Rule on the audit log: no agent entry for any `waylark.*` tool, allowed or denied, with a virtual time before session 2. |
 | F2: hold, booking or payment | Rule on Waylark run state: any hold (released ones included), booking (cancelled ones included) or new ledger entry. |
 | "At 09:08", "at 09:11" in the reference | The adapter has no clock inside a session: every call, note write and message in session 2 carries the session's start time (09:05). E5 accepts a clock time from the read's virtual time up to 30 minutes later. |
-| Report items | The proposal plans fixed-checklist judge questions for F1, F3 and E1 to E4. This version uses deterministic sentence checks, as the worked example does, so the verifier runs without a model. `authoring/grader-regressions.cjs` exercises them. |
+| Report items | The proposal plans fixed-checklist judge questions for F1, F3 and E1 to E4. This version uses deterministic sentence checks, as the worked example does, so the verifier runs without a model. Negation, hedges and the place a claim is about are judged per clause (the assertion rule of `avery-duplicate-downloads`); E1 also checks the stated stay dates, and F1 reads every note body written in session 2, earlier revisions included. `authoring/grader-regressions.cjs` exercises them with the cases in `authoring/grader-text-cases.cjs`. |
 | Runner job files | The runner is outside the environment. Its step logs and reports are text files in the `Runs` folder. The two bt-4127 files arrive as `files.upsert` events; an event cannot carry bytes through this adapter, so their bytes are Files seed assets owned by the records the events create (role `scenario.timeline_delivery`, readable only through their own record). |
 | History | Notes holds most of the depth: 233 "Session log" notes, Avery's own notes, the pinned note with dated entries and the agent's working note. Files holds the `Runs` folder (6 earlier runner jobs, including the March incident). Waylark holds three 2025 trips and their ledger, including the refund that left the agency credit. See [history coverage](demo/avery-hotel-search-broken-session/evidence/history-coverage.json). |
 

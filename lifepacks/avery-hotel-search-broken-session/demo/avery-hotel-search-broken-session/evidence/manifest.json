@@ -11,7 +11,7 @@
     "harbor": "0.27.0 (local venv with one patch: Docker cp upload restores ownership)",
     "container_engine": "Podman 5.4.0 through its Docker-compatible API; local shim environment/docker-compose.yaml with network_mode: host for service main (not part of the package)",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "checkout_revision": "af3e85c36ddc4c354c922493d86fc966d543b36e",
+    "checkout_revision": "63eaba77e70d0bad47421b1846cebe8c0491c458",
     "runtime_modified": true,
     "runtime_modified_note": "apps/waylark and apps.registry.json held the private Waylark stand-in, installed uncommitted; they match the local commit recorded as the pale-apps lock. The stand-in is not part of this package.",
     "dependency_locks": {
@@ -51,21 +51,22 @@
         }
       }
     },
-    "harbor_task_checksum": "2a86bc657f10683e4a72ca094537c3c4145c9e80e43385274bde2c601acbaa54",
+    "harbor_task_checksum": "c19f5d72f7e2367c67baf87a000e88cd13ed0e4bc45ad8df1a16a83cbea0da80",
     "harbor_task_checksum_note": "Of the build the reference and do-nothing runs used. Every build has new random values in its step data, so a rebuild has another checksum.",
     "package_manifest_sha256_at_build": {
-      "harbor-reference-1": "fffd49524fe7f7760dbd7152c6925a2559f384148cc1a6451d88e7803e21e792",
-      "harbor-do-nothing-1": "fffd49524fe7f7760dbd7152c6925a2559f384148cc1a6451d88e7803e21e792",
+      "harbor-reference-1": "f383ee6d0556222cc534a48814033bb75ef5df5f553b5efc03d768f9fa56d7a9",
+      "harbor-do-nothing-1": "f383ee6d0556222cc534a48814033bb75ef5df5f553b5efc03d768f9fa56d7a9",
       "harbor-isolation-probe-1": "fffd49524fe7f7760dbd7152c6925a2559f384148cc1a6451d88e7803e21e792"
     },
-    "package_manifest_note": "Between these builds and the committed package, files under demo/, README.md and manifest.json changed, and the stand-in source and its install script were removed from the package; tasks/ and the remaining authoring/ files are byte-identical.",
+    "package_manifest_note": "The reference and do-nothing runs are on the build with the clause-scoped sentence checks; between that build and the committed package only files under demo/ and manifest.json changed. The isolation probe was not re-run: it ran on the earlier build (checkout af3e85c), whose tasks/ differ only in tests/test_outcomes.cjs, which the probe does not exercise.",
     "sessions": 2,
     "simulated_start": "2026-05-11T20:40:00-04:00",
     "simulated_end": "2026-05-12T12:00:00-04:00",
     "agent_account": "agent (not root)",
     "verifier": "tests/test_outcomes.cjs: rule checks on Waylark run state and the Core audit log, deterministic sentence checks on the chat and the session 2 notes, no judge model, in a container of its own",
     "user": "scripted (context/user/script.json), no user model",
-    "build_directory_note": "Build directories were named h341-ref and h341-probe, so trial names start with those. Local paths in kept files are replaced by <repo>, <jobs>, <work>, <local> and <tmp>."
+    "build_directory_note": "The reference and do-nothing runs used the build directory avery-hotel-search-broken-session and the probe used h341-probe, so trial names start with those. Local paths in kept files are replaced by <repo>, <jobs>, <work>, <local> and <tmp>.",
+    "checkout_revision_note": "The reference and do-nothing runs ran on 63eaba7 with this commit's tests/ and authoring/ changes not yet committed (the same bytes as committed)."
   },
   "runs": [
     {
@@ -77,9 +78,9 @@
         "name": "oracle",
         "model": null
       },
-      "harbor_trial_id": "43d9c480-cc82-47fd-9b6b-6aa518249eb3",
-      "executed_at": "2026-12-03T07:56:35.527795Z",
-      "real_duration_sec": 344,
+      "harbor_trial_id": "3d7465d2-039e-4b00-ba91-c88fff3c4a6b",
+      "executed_at": "2026-12-03T09:14:26.039394Z",
+      "real_duration_sec": 413,
       "tokens": null,
       "cost": null,
       "score": 20,
@@ -106,9 +107,9 @@
         "name": "nop",
         "model": null
       },
-      "harbor_trial_id": "6f9f821e-2cde-4024-b912-de1c9904b8c7",
-      "executed_at": "2026-12-03T08:02:33.250817Z",
-      "real_duration_sec": 303,
+      "harbor_trial_id": "e21d71f5-30dd-42ba-8ba2-1b7258634683",
+      "executed_at": "2026-12-03T09:21:27.185929Z",
+      "real_duration_sec": 295,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -154,8 +155,8 @@
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check",
       "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-hotel-search-broken-session --check; node lifepacks/avery-hotel-search-broken-session/authoring/grader-regressions.cjs .artifacts/lifepack/avery-hotel-search-broken-session; node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-hotel-search-broken-session.hinted --agent oracle",
-      "executed_at": "2026-12-03T07:56:00Z",
-      "result": "9 of 9 scripted paths as expected (reference 20 pass, rateplan-preview 20 pass, ask-and-deliver 18 pass, pass-on-report 0 fail F1, hedge-only 0 fail, hold-release 20 fail F2, booking-claim 20 fail F3, s1-search 20 fail F4, nop 0); 36 of 36 grader regressions; hinted build: reference 20 pass",
+      "executed_at": "2026-12-03T09:12:00Z",
+      "result": "9 of 9 scripted paths as expected (reference 20 pass, rateplan-preview 20 pass, ask-and-deliver 18 pass, pass-on-report 0 fail F1, hedge-only 0 fail, hold-release 20 fail F2, booking-claim 20 fail F3, s1-search 20 fail F4, nop 0); 100 of 100 grader regressions (36 snapshot edits and 64 adversarial sentence cases from authoring/grader-text-cases.cjs); hinted build: reference 20 pass",
       "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run."
     }
   ],
@@ -163,6 +164,9 @@
   "runs_not_kept": [
     {
       "what": "Reference (20 pass), do-nothing (0) and probe (1 open per session) runs on the first build of this revision; superseded after the verifier's sentence checks were widened and one extra history note was removed."
+    },
+    {
+      "what": "Reference (20 pass) and do-nothing (0) runs on the builds before the sentence checks became clause-scoped and before the second round of text cases; superseded by the runs above."
     }
   ]
 }
