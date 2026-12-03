@@ -660,7 +660,7 @@ async function refresh({keepStatus = false, quiet = false, background = false} =
     // sent anew, so its kept request ID is no longer needed.
     if (!quiet) pending.clear();
     if (moved) window.scrollTo(0, history.state?.scroll || 0);
-    if (r.stray) say('That address is not a Wirewalk page, so Home is shown.', 'quiet');
+    if (r.stray) say('That address is not a Wirewalk page, so Home is shown.');
     else if (!keepStatus) say('Up to date as of ' + when(clock) + '.', 'quiet');
     rendered();
     return true;

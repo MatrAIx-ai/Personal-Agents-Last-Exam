@@ -5,7 +5,7 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Wirewalk is a fi
 - **Proposal:** [Environment proposal #209](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209) (`proposals/environment/wirewalk.md`), plan approved at `ef524fc1b1882ead45879862862b96b360ee8cfc`. The approval keeps Wirewalk a standalone reader rather than an extension of Postyard (#168). Postyard and Belltower (#172) remain related, independent work.
 - **Domains:** News & information (primary); Social & communities.
 - **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page for the public Web Host (`gui/`, see [Web page](#web-page)). The web page was added after plan approval, at the reviewer's request on #209; it uses only the Agent tools below.
-- **Package dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. No other Apps, packages, network access or credentials. `app.json` declares no dependencies.
+- **Package dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0), as on `main` at `a53babc`, which the branch merged. No other Apps, packages, network access or credentials. `app.json` declares no dependencies.
 - **Scenario dependencies (walkthrough only):** Mail 1.3.0 (`examples/apps/mail`), Calendar 1.3.0 (`examples/apps/calendar`) and Messaging (`runtime/messaging`), all from this checkout. Wirewalk neither publishes nor receives cross-App notifications (proposal §3). The train and wildfire alerts are ordinary Mail messages: the agent sends them from a sending mailbox, and the host relays them to the user's inbox over Mail's own Mail-to-Mail channel. Following the [integration guide](../../docs/app-integrations.md), a scenario-specific recipient belongs in the run assembly, so Mail is not pinned as a package dependency.
 
 ## Model
@@ -271,7 +271,7 @@ The walkthrough runs these over real MCP:
 
 Each run has its own run ID and state. A scripted reference agent acts at each turn from what it can read. Its replies are reference evidence for the data and tools, not model-agent trials. Whether maintainers also expect a model-agent rollout for this PR is an open question for @byshail.
 
-Results from each run are recorded outside this file, because the package SHA-256 covers this README. The verifier report and the walkthrough's JSON carry the package SHA-256, runtime 1.6.0 / Core API 1.2.0 at reference revision `a4bce02`, the Mail and Calendar versions and the Node version. The PR body carries these for Node 18 and 22, with the test, verifier and walkthrough counts.
+Results from each run are recorded outside this file, because the package SHA-256 covers this README. The verifier report and the walkthrough's JSON carry the package SHA-256, runtime 1.6.0 / Core API 1.2.0, the Mail and Calendar versions and the Node version; the validation report under `docs/validation/` gives them for Node 18 and 22.
 
 | Proposal item | Evidence |
 | --- | --- |
@@ -300,7 +300,7 @@ Results from each run are recorded outside this file, because the package SHA-25
 | One PNG under 128 KiB with a stable asset ID and checksum; image and text agree | Test *the cropped photo and its alt text agree…*; Core quality check at registration |
 | Package runs standalone on the public Core runtime | `npm test` and `npm run example` import no runtime; `npm run app:verify` passes |
 | Calendar 1.3.0 and Mail 1.3.0 as scenario dependencies | The walkthrough's first check asserts both versions; the files it loads are listed under Commands |
-| Publish reproducible commands and results against pinned app/runtime revisions | Commands above. The results for Node 18 and Node 22 go in the PR body: test, verifier and walkthrough counts, package SHA-256, runtime 1.6.0 at `a4bce02`. The verifier and walkthrough reports record the same fields |
+| Publish reproducible commands and results against pinned app/runtime revisions | Commands above. The results for Node 18 and Node 22, with the package SHA-256 and runtime 1.6.0, are in the validation report under `docs/validation/`; the verifier and walkthrough reports record the same fields |
 
 ### Evidence join and counting (approval suggestion 1)
 
@@ -383,4 +383,4 @@ These fill in details the proposal leaves open; none adds a workflow or a depend
 - **One reader per instance.** Each App instance holds one reader account. The public history is copied into each instance, so Infra applies every `post.publish` event to every reader instance in the run.
 - **Search.** Search matches the start of words, ignoring case and accents. There is no ranking, recommendation or trending.
 - **Notifications.** Wirewalk neither publishes nor receives cross-App notifications; alerts are drafted and sent with Mail.
-- **Web page.** A local, single-reader page for the loopback Web Host: no sign-in, notifications or following, and no reviewer console. Its pictures are original artwork made for Wirewalk, not photographs of real people, places or the posted image: a post's image is redrawn from its description, and each account's avatar and banner are drawn for that account. Link-card pictures are drawn from the link's title, not taken from the linked page. The author filter takes a handle, since no tool lists accounts.
+- **Web page.** A local, single-reader page for the loopback Web Host: no sign-in, notifications or following, and no reviewer console. Its pictures are original artwork made for Wirewalk, not photographs of real people or places: a post's image is the dataset's own rendered PNG (the Fennick St board), and each account's avatar and banner are drawn for that account. Link-card pictures are drawn from the link's title, not taken from the linked page. The author filter takes a handle, since no tool lists accounts.

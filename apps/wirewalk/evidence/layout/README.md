@@ -11,7 +11,7 @@ The score supports layout review; it is not App acceptance, which follows the im
 | Pair | X page (saved file) | Wirewalk page and state | Evidence screens | Before (`aa22794`) | Layout (2854118a) |
 | --- | --- | --- | --- | ---: | ---: |
 | home | Home, "For you", signed in: https://x.com/home (`home.mhtml`) | Home, `#/feed`, run A | reference-w1-01 · w1-01 | 0.27 | **0.56** |
-| post | A NASA post with its replies: https://x.com/NASA/status/2127855687975747659 (`post.mhtml`) | Tessa Lu's reply and its conversation, `#/feed//p10`, run A | reference-w1-03, -04 · w1-03, w1-04 | 0.41 | **0.55** |
+| post | A NASA post with its replies: https://x.com/NASA/status/2127855687975747659 (`post.mhtml`) | Tessa Lu's reply and its conversation, `#/feed//p10`, run A | reference-w1-03 · w1-03, w1-04 | 0.41 | **0.55** |
 | profile | NASA's profile: https://x.com/NASA (`profile.mhtml`) | Tessa Lu's profile, `#/account/tessa-lu`, run A | reference-w1-05 · w1-05 | 0.55 | **0.67** |
 | search | Search "train canceled", Latest, with the filters panel: https://x.com/search?q=train%20canceled&src=typed_query&f=live (`search.mhtml`) | Results for "Quillfeather", `#/search/q%3DQuillfeather`, run A | reference-w2-01 · w2-01 | 0.54 | **0.88** |
 | bookmarks | History → Bookmarks, signed in: https://x.com/i/history (`bookmarks.mhtml`) | Bookmarks after a bookmark is added, `#/bookmarks`, run B | reference-w3-02 · w3-03 | 0.27 | **0.37** |

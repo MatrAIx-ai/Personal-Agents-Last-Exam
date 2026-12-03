@@ -8,7 +8,7 @@
 // directory out of the repository: the access links open a session.
 'use strict';
 const fs = require('fs'), path = require('path');
-const [W, OUT, STATE, PA = '4450', PB = '4451'] = process.argv.slice(2);
+const [W0, OUT, STATE, PA = '4450', PB = '4451'] = process.argv.slice(2), W = path.resolve(W0);
 const {startWirewalk} = require(path.join(W, 'apps/wirewalk/examples/web.cjs'));
 const {Client} = require(path.join(W, 'runtime/client.cjs'));
 (async () => {

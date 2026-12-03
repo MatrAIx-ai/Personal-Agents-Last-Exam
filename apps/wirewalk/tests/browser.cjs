@@ -605,6 +605,8 @@ function atOffset(iso, minutes) {
       await act(page, () => page.click('nav a[href="#/bookmarks"]'));
       const list = await shown(page), saved = await marks(a.agent);
       await classifyBusy();
+      const row = report.expected_failures.find(f => f.retried && f.sequence === 's2');
+      if (row) row.cause = 'the test made the Host answer the page\'s next read with its timeout, as when an MCP call takes longer than 6 seconds';
       const mine = report.requests.filter(x => x.sequence === 's2' && x.step === seq.steps.length + 1 && x.failure === 'HTTP 400');
       check('S2 a read the Host answers with its timeout is asked again by the page, which then shows Bookmarks as bookmarks.list returns them, with no error',
         answered === 1 && same(list, saved) && (await page.getAttribute('#status', 'data-tone')) !== 'error' && !(await page.$('[data-state=error]')));
@@ -836,7 +838,7 @@ function atOffset(iso, minutes) {
         // the package: the artwork in gui/public/img, and a post image's catalogued file from assets/.
         check('R1 ' + what + ': its pictures are image files from the package with alt text, and every one in view loaded',
           (hash === '#/search' || imgs.length > 0) && broken.length === 0 && imgs.every(i => /^\/(img\/(avatars|banners|links)\/[^/]+\.svg|img\/default-avatar\.svg|[^/]+\.png)$/.test(i.src) && i.alt.trim()));
-        return 'Route ' + first.route + ': header "' + first.header + '", ' + first.posts.length + ' posts' + (first.focal ? ' with one in focus' : '') + (first.filters ? ', filters "' + first.filters + '"' : '') +
+        return 'Route ' + first.route + ': ' + (first.header ? 'header "' + first.header + '"' : 'the header holds the empty search box') + ', ' + first.posts.length + ' posts' + (first.focal ? ' with one in focus' : '') + (first.filters ? ', filters "' + first.filters + '"' : '') +
           ', ' + imgs.length + ' pictures (' + new Set(imgs.map(i => i.src)).size + ' different files)' +
           '; the same after a direct visit, a reload, Back from ' + away + ', and Back after Forward; ' + unclean(q.run, hash).length + ' console errors or failed requests';
       }, {shot: false});
@@ -847,7 +849,7 @@ function atOffset(iso, minutes) {
       'Home each time, highlighted in the navigation, under the address #/feed, with the note "' + 'That address is not a Wirewalk page, so Home is shown.' + '"; Back returns to Bookmarks.', async () => {
       const NOTE = 'That address is not a Wirewalk page, so Home is shown.', STRAY = ['#/nonsense/x/p10', '#/constructor', '#/%E0'];
       const look = tab => tab.evaluate(() => ({hash: location.hash, current: [...document.querySelectorAll('nav [aria-current="page"]')].map(a => a.getAttribute('href')),
-        status: document.querySelector('#status').textContent}));
+        status: document.querySelector('#status').textContent, noteSeen: (b => b.width > 1 && b.height > 1)(document.querySelector('#status').getBoundingClientRect())}));
       const homeTab = await open(q, DESKTOP, {context: pageQ.context(), hash: '#/feed'}), home = await stateOf(homeTab);
       await navigate(homeTab, () => homeTab.close());
       const seen = [];
@@ -863,11 +865,11 @@ function atOffset(iso, minutes) {
       await act(tab, () => navigate(tab, () => tab.goBack()));
       const backTo = await look(tab);
       await navigate(tab, () => tab.close());
-      const homeLike = x => x.look.hash === '#/feed' && same(x.look.current, ['#/feed']) && x.look.status === NOTE && x.state.route === '#/feed' && same(x.state.posts, home.posts);
-      check('R1 an address that names no page (' + STRAY.join(', ') + ', and #/elsewhere typed on Bookmarks) shows Home under #/feed, highlighted, with a note; Back from it returns to Bookmarks',
+      const homeLike = x => x.look.hash === '#/feed' && same(x.look.current, ['#/feed']) && x.look.status === NOTE && x.look.noteSeen && x.state.route === '#/feed' && same(x.state.posts, home.posts);
+      check('R1 an address that names no page (' + STRAY.join(', ') + ', and #/elsewhere typed on Bookmarks) shows Home under #/feed, highlighted, with a visible note; Back from it returns to Bookmarks',
         [...seen, typed].every(homeLike) && backTo.hash === '#/bookmarks' && same(backTo.current, ['#/bookmarks']));
       check('R1 addresses that name no page: no console error and no failed request', [...STRAY, '#/elsewhere', '#/feed'].every(h => unclean(q.run, h).length === 0));
-      return [...seen, typed].map(x => x.hash + ' showed ' + x.look.hash + ' (' + x.state.posts.length + ' posts, highlighted ' + (x.look.current.join(', ') || 'nothing') + ', note "' + x.look.status + '")').join('; ') +
+      return [...seen, typed].map(x => x.hash + ' showed ' + x.look.hash + ' (' + x.state.posts.length + ' posts, highlighted ' + (x.look.current.join(', ') || 'nothing') + ', note "' + x.look.status + '"' + (x.look.noteSeen ? ', visible' : ', NOT visible') + ')').join('; ') +
         '; Back from it returned to ' + backTo.hash + ' with ' + (backTo.current.join(', ') || 'nothing') + ' highlighted';
     }, {shot: false});
 
