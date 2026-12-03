@@ -12,7 +12,7 @@ What a reviewer needs to compare the page with the original and to follow each w
 
 The page follows the original platform (Netflix). Each workflow's main page is paired with the original's page for the same step, in the same state and at the same viewport, 1280 × 900, and measured with `pale-env:gui-layout-compare`. Files, commands and versions are in [`layout/README.md`](layout/README.md); the report page is [`layout/report/index.html`](layout/report/index.html) (open it from a checkout).
 
-| Workflow | Original page (measured 2 December 2026) | Lanternbox screenshot | Layout | Note |
+| Workflow | Original page (measured 3 December 2026) | Lanternbox screenshot | Layout | Note |
 | :--- | :--- | :--- | :--- | :--- |
 | W1 The catalog | https://www.netflix.com/browse/genre/34399 (a catalog page, signed out) | `w1-01-catalog.png` | 0.95 | Worst row: picture share, 66% against 23%. Lanternbox draws every poster on the page; the original loads its posters as the page is scrolled. |
 | W1, W2 A title with its episodes | https://www.netflix.com/title/80057281 (a series, signed out) | `w1-03-series-as-sana.png` | 0.99 | Worst row: rail height, 369 against 321. |
@@ -31,7 +31,7 @@ For the four N/A pages the approved plan names these help articles; they describ
 | Viewing history and device activity | https://help.netflix.com/en/node/101917 | Profiles, "Viewing history" with Hide and Unhide; Plan and billing, "Devices" with Sign out |
 | Cancelling | https://help.netflix.com/en/node/407 | Plan and billing: Cancel plan, Undo pending change |
 
-No picture of the original is in this repository: its pages are third-party pages full of the service's artwork, so they were measured without saving pictures. The addresses above open the two measured pages without an account. Lanternbox reuses no text, title, artwork, name or code of the original, and its rules are its own.
+Both pictures of each measured pair are side by side in the report page: the original's two public pages were captured signed out, at the same viewport, and are kept in `layout/report/shots/` as evidence only. No picture is kept for the four N/A pages. Lanternbox reuses no text, title, artwork, name or code of the original, and its rules are its own.
 
 What is the same and what differs:
 
