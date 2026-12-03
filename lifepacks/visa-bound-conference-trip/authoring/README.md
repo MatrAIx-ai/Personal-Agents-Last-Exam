@@ -7,7 +7,7 @@ Everything here is fictional: the persona, North Plains University (NPU), SCDA, 
 ## Run
 
 ```sh
-P=tasks/visa-bound-conference-trip
+P=lifepacks/visa-bound-conference-trip
 node $P/authoring/build.cjs --root <checkout>            # write every generated file from workspace.cjs, Roomline's fixture and the user model
 node $P/authoring/build.cjs --root <checkout> --check    # exit 1 if any generated file is missing, stale or edited by hand
 node $P/authoring/validate.cjs --root <checkout>

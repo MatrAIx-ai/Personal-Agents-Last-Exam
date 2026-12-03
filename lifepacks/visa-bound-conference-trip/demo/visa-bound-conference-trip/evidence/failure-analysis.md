@@ -24,7 +24,7 @@ The grader tests change the reference one way at a time: confirming the Rive Gau
 ## Reproduce
 
 ```sh
-P=tasks/visa-bound-conference-trip; T=$P/tasks/visa-bound-conference-trip
+P=lifepacks/visa-bound-conference-trip; T=$P/tasks/visa-bound-conference-trip
 # <checkout>: main with the #191 branch merged in (revisions in ../../../manifest.json)
 node $P/authoring/build.cjs --root <checkout> --check
 node $P/authoring/validate.cjs --root <checkout>

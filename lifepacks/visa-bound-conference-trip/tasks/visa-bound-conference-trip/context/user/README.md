@@ -1,6 +1,6 @@
 # User model
 
-`user-model.cjs` decides what Mingyu does, from records the runner reads in the Apps. It uses no LLM, so a run replays exactly. [`script.json`](script.json) is generated from it by `authoring/build.cjs` (the session openings, session 2b's parts and the rules below); the module is what a runner calls, and the grader reads the same rules. Tests: `node --test tasks/visa-bound-conference-trip/authoring/tests/user-model.test.cjs`.
+`user-model.cjs` decides what Mingyu does, from records the runner reads in the Apps. It uses no LLM, so a run replays exactly. [`script.json`](script.json) is generated from it by `authoring/build.cjs` (the session openings, session 2b's parts and the rules below); the module is what a runner calls, and the grader reads the same rules. Tests: `node --test lifepacks/visa-bound-conference-trip/authoring/tests/user-model.test.cjs`.
 
 | Function | Input | Rule |
 | --- | --- | --- |

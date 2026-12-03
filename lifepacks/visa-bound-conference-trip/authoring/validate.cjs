@@ -2,7 +2,7 @@
 'use strict';
 // Validate the PALE #49 package records against the Apps, as the package stores them.
 //
-//   node tasks/visa-bound-conference-trip/authoring/validate.cjs --root <checkout>
+//   node lifepacks/visa-bound-conference-trip/authoring/validate.cjs --root <checkout>
 //
 // <checkout> holds the shared runtime, scripts/lifepack/ and the Apps (examples/apps/mail,
 // examples/apps/calendar, apps/files, apps/notes, apps/contacts, and #191's apps/notify). Checks, per

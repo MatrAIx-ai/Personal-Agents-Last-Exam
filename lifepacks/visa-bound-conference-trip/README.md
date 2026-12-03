@@ -47,7 +47,7 @@ Choices this package states:
 Tested with Node.js 26.7.0 on macOS arm64. No credentials and no network.
 
 ```sh
-P=tasks/visa-bound-conference-trip; T=$P/tasks/visa-bound-conference-trip
+P=lifepacks/visa-bound-conference-trip; T=$P/tasks/visa-bound-conference-trip
 # <checkout>: main with the #191 branch merged in
 
 node $P/authoring/build.cjs --root <checkout> --check
@@ -69,25 +69,28 @@ node --test $P/authoring/tests/*.test.cjs
 
 ## Running it in Harbor
 
-The adapter on `main`, `harbor-steps` 0.2.1, does not run these parts of the task. Its README lists each as unsupported:
+The task does not run in Harbor yet. What it needs, and where each part stands:
 
-| Needed by this task | Where | `harbor-steps` 0.2.1 |
+| Needed by this task | Where | Status |
 | :--- | :--- | :--- |
-| One conversation across all sessions | `conversation: continuous` in `context/timeline.yaml` | A fresh conversation per session |
-| Session 2b's opening depends on what the agent asked | `opening_template` and `session2b(flags)` | A fixed opening text |
-| Sessions Mingyu opens from the agent's alerts; the reference has two (registration, and the trip check on 2027-03-10) | `alert_sessions`; `mingyu()` in the user model | Only sessions opened by a user message |
-| Mail that depends on the agent: the schedule change only for a booking on NL 95, the paper-removed notice only without a registration, the letters 10 and 12 business days after the agent's registration and correction request | `kind`, `condition`, `rule` on events | Conditional events are rejected |
+| Sessions Mingyu opens from the agent's alerts; the reference has two (registration, and the trip check on 2027-03-10) | `alert_sessions`; `mingyu()` in the user model | Possible with `harbor-steps` 0.3.0 (optional sessions), proposed in #362 and used by Task #55. Not converted here yet. |
+| Mail that depends on the agent: the schedule change only for a booking on NL 95, the paper-removed notice only without a registration, the letters 10 and 12 business days after the agent's registration and correction request | `kind`, `condition`, `rule` on events | Possible with the event script of #322 and #362. Not converted here yet. |
+| Session 2b's opening depends on what the agent asked | `opening_template` and `session2b(flags)` | Needs a small addition: #362 lets the script give the opening of an optional session only. |
+| One conversation across all sessions | `conversation: continuous` in `context/timeline.yaml` | Not supported: the adapter starts a fresh agent conversation per session. |
+| Roomline in the image, as an App of this task | `environment/roomline/` | Needs task-owned Apps in the adapter (#320, #321 and #323 propose it). |
+| Flights | the flight states in `tests/README.md` | PaleAir (#69) is at proposal review and has no implementation. This is the blocker: the reference books and changes flights. |
+| ConfDesk, VisaSlot and Passage | the portal states in `tests/README.md` | The Apps of #192 exist and are under review; not wired in yet. |
 
-`timeline.yaml`, `permissions.yaml` and `rubrics.yaml` parse with the adapter's YAML reader. Whether to extend the adapter for these points or to wait for the planned session runner and user harness (#135) is open with the reviewers on #49 and #55, which needs the same.
+`timeline.yaml`, `permissions.yaml` and `rubrics.yaml` parse with the adapter's YAML reader. The conversion to the adapter's formats follows once a flights environment exists; until then the scripted run below is the evidence.
 
 ## Rebuild after an edit
 
 Edit `authoring/workspace.cjs`, Roomline's fixture or the user model, then:
 
 ```sh
-node tasks/visa-bound-conference-trip/authoring/build.cjs --root <checkout>
-node tasks/visa-bound-conference-trip/authoring/validate.cjs --root <checkout>
-node scripts/lifepack/manifest.cjs tasks/visa-bound-conference-trip
+node lifepacks/visa-bound-conference-trip/authoring/build.cjs --root <checkout>
+node lifepacks/visa-bound-conference-trip/authoring/validate.cjs --root <checkout>
+node scripts/lifepack/manifest.cjs lifepacks/visa-bound-conference-trip
 ```
 
 ## Known limits

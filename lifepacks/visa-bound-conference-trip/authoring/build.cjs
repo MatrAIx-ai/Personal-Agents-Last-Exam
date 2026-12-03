@@ -5,7 +5,7 @@
 //   ../tasks/visa-bound-conference-trip/environment/roomline/fixtures/   the Roomline hotels (task-owned App)
 //   ../tasks/visa-bound-conference-trip/context/user/user-model.cjs        sessions and Mingyu's rules
 //
-//   node tasks/visa-bound-conference-trip/authoring/build.cjs --root <checkout> [--check]
+//   node lifepacks/visa-bound-conference-trip/authoring/build.cjs --root <checkout> [--check]
 //
 // --root is a checkout with runtime/, apps/, examples/apps/ and the #191 Notify App (registry.notify.json).
 // Each App's policies and object IDs come from its own package, so bindings and policies follow the App

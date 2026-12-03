@@ -9,8 +9,8 @@ A rule-based grader for F1 to F5 and E1 to E6, the full pass and the reference. 
 The grader has no dependencies and needs Node 18 or newer.
 
 ```sh
-node --test tasks/visa-bound-conference-trip/authoring/tests/grader.test.cjs
-PALE_RUN_FILE=<run.json> PALE_LOG_DIR=<dir> bash tasks/visa-bound-conference-trip/tasks/visa-bound-conference-trip/tests/test.sh
+node --test lifepacks/visa-bound-conference-trip/authoring/tests/grader.test.cjs
+PALE_RUN_FILE=<run.json> PALE_LOG_DIR=<dir> bash lifepacks/visa-bound-conference-trip/tasks/visa-bound-conference-trip/tests/test.sh
 ```
 
 `test.sh` runs the grader through `test_outcomes.cjs`, which writes `reward.json` (`reward`, `pass`, `final`) and `outcome.json`. The run file is the object `grade(run)` takes; `solution/reference-run.cjs` writes it for the reference and for doing nothing.

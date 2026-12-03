@@ -1,5 +1,5 @@
 'use strict';
-// node --test tasks/visa-bound-conference-trip/authoring/tests/grader.test.cjs
+// node --test lifepacks/visa-bound-conference-trip/authoring/tests/grader.test.cjs
 // The reference run comes from solution/reference-run.cjs: Roomline end states built through the App's own
 // harness; flight (#69) and portal (#192) inputs hand-written in the planned shapes of tests/README.md.
 const test = require('node:test');
