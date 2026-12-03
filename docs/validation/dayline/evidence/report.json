@@ -1,12 +1,13 @@
 {
   "schema": "dayline.browser-acceptance.v1",
   "app_id": "dayline",
-  "package_sha256": "da4d86a6b284e924ac317fd05bdb5b30b2b1958c692c72f5cbba1c04dfb18428",
-  "package_commit": "e13dc749e529a46b7c32714a8fd4463492359cfc",
+  "package_sha256": "8f038be2977166b7e67b32708a84e3c319e8e3c714a84587ee436c0858ac2cb7",
+  "package_commit": "b5682046288bae043a5d6bc92b1f4a6860310162",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
-  "browser": "Chromium 141.0.7390.37",
+  "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
+  "browser_channel": "bundled",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -21,31 +22,32 @@
   "account_time_zone": "America/Los_Angeles",
   "dataset_clock": "2026-10-14T07:00:00-07:00",
   "reader_account": "dayline-ana",
-  "started_at": "2026-12-02T12:32:28.116Z",
+  "started_at": "2026-12-03T00:06:03.862Z",
   "runs": {
     "browser-dayline-a": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-xecXxl"
+      "state_dir": "dayline-web-zKKfXk"
     },
     "browser-dayline-b": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-bqH2VQ"
+      "state_dir": "dayline-web-iok5o5"
     },
     "browser-dayline-new-reader": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-KqrHKs"
+      "state_dir": "dayline-web-6qNtxq"
     },
     "browser-dayline-read-only": {
       "profile": "scenario",
-      "state_dir": "dayline-web-iNsArY"
+      "state_dir": "dayline-web-nABJlF"
     },
     "browser-dayline-controls": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-lf3wE5"
+      "state_dir": "dayline-web-qepkiP"
     }
   },
   "checks": [
     "The access link opens a session and lands on the first front page",
+    "The empty-value scan finds a planted \"null\" in text, \"undefined\" in a tooltip and \"NaN\" in a link address",
     "W1 the Valley front page shows its five entries as story clusters, in editorial order",
     "W1 the gulls-owls cluster on the Valley page groups the editions front_page.get returns for that story",
     "W1 the two Valley Line editions on the Valley page share one cluster, the earlier entry leading",
@@ -87,6 +89,12 @@
     "S2 the save committed although the page lost the response",
     "S2 the retry resends the same request ID",
     "S2 the retry does not save twice",
+    "S2 a read that times out once is repeated, and the page shows the Calder front page with no error",
+    "S2 when reads keep timing out, the page shows an in-page error with Retry after three tries, and no stories",
+    "S2 Retry shows the National front page once Dayline answers",
+    "S2 a save that meets the lock answer is repeated as the same request and saved once",
+    "S2 while the background checks fail, the page keeps what it shows and its status line says it may be out of date, not \"Up to date.\"",
+    "S2 once a background check works again, the status line no longer says the page may be out of date",
     "S3 an unknown edition shows a not-found message",
     "S3 a search with no hits says so",
     "S3 setup: a third run holds a reader with no history and no saves",
@@ -132,6 +140,8 @@
     "S6 Outlets: the same page and state after a reload and on a direct visit",
     "S6 Outlets: shows pictures, none broken",
     "S6 an unknown edition: the same page and state after a reload and on a direct visit",
+    "S6 an address that names no page: the same page and state after a reload and on a direct visit",
+    "S6 an address that names no page shows the not-found page, with no tab current and no stories",
     "S6 Back and Forward return each route's page and state",
     "S6 while a page loads, its tab is highlighted over a loading notice and no story of the old page remains",
     "S6 after loading, the Calder page shows its stories",
@@ -160,10 +170,11 @@
     "M Reading list fits a 390 px screen",
     "M Credited El Faro edition fits a 390 px screen",
     "M an opened edition is its own page on a phone: its headline is in the first screen, with no list above it",
-    "Every page state (62 scanned, 1547 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "Every page state (68 scanned, 1571 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Dayline ID (1353 IDs watched) in text, labels, placeholders, tooltips, options or inputs",
+    "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses",
     "No unexpected console errors, CSP warnings or page errors",
-    "No failed request and no HTTP error response, other than the lost response of S2 and the refused write of S4 (2 recorded; 0 cancelled by the test's own reloads)",
+    "No failed request and no HTTP error response, other than the failures S2 and S4 provoke and lock or timeout answers the page made again successfully (13 recorded, 0 of them repeated successfully; 0 cancelled by the test's own reloads)",
     "Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback",
     "Every provoked failure is recorded with the message shown and the recovery, and the only failed requests and console errors are theirs"
   ],
@@ -436,9 +447,49 @@
           "n": 3,
           "action": "Click \"Save to reading list\" again.",
           "expected": "The same request ID is resent; Dayline returns the original result; one save exists.",
-          "observed": "Request IDs web-a5218899-8dca-4eab-9e02-81652aaa28fa = web-a5218899-8dca-4eab-9e02-81652aaa28fa; MCP saved.list still 20 entries",
+          "observed": "Request IDs web-c9b31c71-0280-4fef-b243-1a5150e7dc04 = web-c9b31c71-0280-4fef-b243-1a5150e7dc04; MCP saved.list still 20 entries",
           "screenshot": "s2-03.png",
           "url_route": "#/edition/library-1"
+        },
+        {
+          "n": 4,
+          "action": "Click the Calder tab while the Host answers Dayline's next read with a timeout (HTTP 400).",
+          "expected": "The page repeats the read and shows the Calder front page, with no error.",
+          "observed": "Calder front page shown, 3 editions; 1 read answered 400 and repeated",
+          "screenshot": null,
+          "url_route": "#/front/state"
+        },
+        {
+          "n": 5,
+          "action": "Click the National tab while the Host answers every read with a timeout.",
+          "expected": "After two repeats the page says in place that Dayline did not answer, with Retry; nothing is changed.",
+          "observed": "This page could not be loaded — Dayline did not answer in time. Nothing was changed; try again. — Retry; 6 reads answered 400",
+          "screenshot": "s2-05.png",
+          "url_route": "#/front/national"
+        },
+        {
+          "n": 6,
+          "action": "The Host answers again; click \"Retry\".",
+          "expected": "The National front page is shown.",
+          "observed": "National front page, 2 editions",
+          "screenshot": "s2-06.png",
+          "url_route": "#/front/national"
+        },
+        {
+          "n": 7,
+          "action": "Open \"Burn ban stays in place in Valley County for another week\" and click \"Save to reading list\" while Dayline answers the first try that the App is locked.",
+          "expected": "The page repeats the save as the same request; the edition is saved once.",
+          "observed": "Notice \"Saved to your reading list.\"; request IDs web-457b5e61-d25d-42c9-9795-9cec7e83ab52 = web-457b5e61-d25d-42c9-9795-9cec7e83ab52; MCP saved.list 20 → 21 entries",
+          "screenshot": null,
+          "url_route": "#/edition/burnban-valley-1"
+        },
+        {
+          "n": 8,
+          "action": "Leave the page open while the Host answers every background re-read with a timeout (HTTP 400) for a while, then answers again.",
+          "expected": "The page keeps the edition; the status line says the page may be out of date while the checks fail, never \"Up to date.\", and clears once a check works.",
+          "observed": "Status while failing: \"Dayline did not answer, so this page may be out of date. It is checked again every few seconds.\"; after: \"Up to date.\"",
+          "screenshot": "s2-08.png",
+          "url_route": "#/edition/burnban-valley-1"
         }
       ]
     },
@@ -648,7 +699,7 @@
           "n": 8,
           "action": "Open the reading list (#/saved), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "saved \"Reading list\", 21 editions listed, 42 pictures; identical after the reload and on the direct visit",
+          "observed": "saved \"Reading list\", 22 editions listed, 44 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/saved"
         },
@@ -694,14 +745,22 @@
         },
         {
           "n": 14,
-          "action": "Go Back through every route opened above, then Forward again to the last.",
-          "expected": "Each Back and each Forward shows the page and state that route showed.",
-          "observed": "12 steps back and 12 forward, each matching the state recorded when the route was opened",
+          "action": "Open an address that names no page (#/nonsense), reload it, then visit the same address directly in a new tab of the same session.",
+          "expected": "The same page in the same state each time, with no error.",
+          "observed": "front \"Not found\", 0 editions listed, 0 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
-          "url_route": "#/edition/no-such-edition"
+          "url_route": "#/nonsense"
         },
         {
           "n": 15,
+          "action": "Go Back through every route opened above, then Forward again to the last.",
+          "expected": "Each Back and each Forward shows the page and state that route showed.",
+          "observed": "13 steps back and 13 forward, each matching the state recorded when the route was opened",
+          "screenshot": null,
+          "url_route": "#/nonsense"
+        },
+        {
+          "n": 16,
           "action": "From the Sports front page, click the Calder tab while Dayline is slow to answer (its front-page read is held for a second).",
           "expected": "At once the Calder tab is highlighted over a loading notice, and no story of the Sports page stays on screen; then Calder's stories appear.",
           "observed": "While loading: tab \"Calder\", 0 stories on screen, page busy; then 2 Calder stories",
@@ -719,7 +778,7 @@
           "n": 1,
           "action": "On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control.",
           "expected": "Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why.",
-          "observed": "456 controls clicked of 456 seen on 11 routes and panels, each responding; 0 disabled (); 13 clickable-looking non-controls (span.section-symbol, img.outlet-mark, img.pic), none changing the page",
+          "observed": "456 controls clicked of 456 seen on 11 routes and panels, each responding; 0 disabled; 13 clickable-looking non-controls (span.section-symbol, img.outlet-mark, img.pic), none changing the page",
           "screenshot": null,
           "url_route": "#/outlets"
         }
@@ -811,6 +870,27 @@
       "recovery": "Save again (step 3): the same request ID is resent, Dayline returns the original result, and one save exists (MCP saved.list)"
     },
     {
+      "sequence": "s2",
+      "provoked": "The test answers Dayline's reads with the Host's timeout reply, HTTP 400 (steps 4 to 6)",
+      "failure": "HTTP 400 on /api/call; the console logs the failed load",
+      "message_shown": "This page could not be loaded — Dayline did not answer in time. Nothing was changed; try again. — Retry",
+      "recovery": "One timeout: the page repeats the read and shows the page (step 4). Repeated timeouts: Retry shows the page once Dayline answers (step 6)"
+    },
+    {
+      "sequence": "s2",
+      "provoked": "The test answers the first try of a save with Core's lock reply, HTTP 400 (step 7)",
+      "failure": "HTTP 400 \"App is locked; retry later. No write was committed.\" on /api/call; the console logs the failed load",
+      "message_shown": "None needed: the page repeats the save at once",
+      "recovery": "The repeated save, the same request ID, commits once (MCP saved.list)"
+    },
+    {
+      "sequence": "s2",
+      "provoked": "The test answers the page's background re-reads with the Host's timeout reply, HTTP 400 (step 8)",
+      "failure": "HTTP 400 on /api/call; the console logs the failed loads",
+      "message_shown": "Dayline did not answer, so this page may be out of date. It is checked again every few seconds.",
+      "recovery": "The page keeps what it shows; the next check that works clears the notice"
+    },
+    {
       "sequence": "s4",
       "provoked": "A save is sent straight to the Host in a read-only run (bypassing the page, which offers no write control there)",
       "failure": "HTTP 403; the console logs the refused load",
@@ -823,12 +903,91 @@
       "run": "browser-dayline-a",
       "type": "error",
       "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
       "expected": true
     },
     {
       "run": "browser-dayline-read-only",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
       "expected": true
     }
   ],
@@ -841,13 +1000,127 @@
       "expected": true
     },
     {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.front_pages.list",
+      "at": 1796256389819,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.front_pages.list",
+      "at": 1796256390501,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.outlets.list",
+      "at": 1796256390502,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.front_pages.list",
+      "at": 1796256390804,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.outlets.list",
+      "at": 1796256390805,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.front_pages.list",
+      "at": 1796256391709,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.outlets.list",
+      "at": 1796256391709,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"App is locked; retry later. No write was committed.\"}",
+      "tool": "dayline.saved.add",
+      "at": 1796256392760,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.front_pages.list",
+      "at": 1796256396566,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.front_pages.list",
+      "at": 1796256396868,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s2",
+      "path": "/api/call",
+      "status": 400,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": "dayline.front_pages.list",
+      "at": 1796256397770,
+      "expected": true
+    },
+    {
       "run": "browser-dayline-read-only",
       "sequence": "s4",
       "path": "/api/call",
       "status": 403,
+      "body": "{\"error\":\"Business operation not permitted\"}",
+      "tool": "dayline.saved.add",
+      "at": 1796256404226,
       "expected": true
     }
   ],
+  "test_client_lock_retries": 0,
   "routes": [
     {
       "route": "#/front/local",
@@ -930,8 +1203,8 @@
       "route": "#/saved",
       "what": "the reading list",
       "view": "saved",
-      "records": 21,
-      "images": 42,
+      "records": 22,
+      "images": 44,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -991,6 +1264,17 @@
       "truncation_note": null,
       "same_after_reload": true,
       "same_on_direct_visit": true
+    },
+    {
+      "route": "#/nonsense",
+      "what": "an address that names no page",
+      "view": "front",
+      "records": 0,
+      "images": 0,
+      "broken_images": 0,
+      "truncation_note": null,
+      "same_after_reload": true,
+      "same_on_direct_visit": true
     }
   ],
   "controls": {
@@ -1006,7 +1290,7 @@
         "gone": [],
         "response_ms": {
           "median": 31,
-          "max": 760
+          "max": 623
         }
       },
       {
@@ -1019,8 +1303,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 32,
-          "max": 865
+          "median": 31,
+          "max": 647
         }
       },
       {
@@ -1033,8 +1317,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 31,
-          "max": 596
+          "median": 32,
+          "max": 644
         }
       },
       {
@@ -1047,8 +1331,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 30,
-          "max": 581
+          "median": 31,
+          "max": 465
         }
       },
       {
@@ -1061,8 +1345,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 30,
-          "max": 743
+          "median": 31,
+          "max": 691
         }
       },
       {
@@ -1075,8 +1359,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 30,
-          "max": 693
+          "median": 29,
+          "max": 724
         }
       },
       {
@@ -1090,7 +1374,7 @@
         "gone": [],
         "response_ms": {
           "median": 3,
-          "max": 498
+          "max": 415
         }
       },
       {
@@ -1103,8 +1387,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 32,
-          "max": 445
+          "median": 27,
+          "max": 423
         }
       },
       {
@@ -1117,8 +1401,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 33,
-          "max": 33
+          "median": 32,
+          "max": 32
         }
       },
       {
@@ -1131,8 +1415,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 39,
-          "max": 924
+          "median": 40,
+          "max": 852
         }
       },
       {
@@ -1145,8 +1429,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 39,
-          "max": 778
+          "median": 36,
+          "max": 343
         }
       }
     ],
@@ -1294,9 +1578,9 @@
     ]
   },
   "visible_scan": {
-    "states": 62,
+    "states": 68,
     "ids_watched": 1353,
-    "times_seen": 1547,
+    "times_seen": 1571,
     "hits": []
   },
   "passed": true,
@@ -1306,5 +1590,5 @@
     "editions_in_dataset": 940,
     "outlet_marks": 6
   },
-  "finished_at": "2026-12-02T12:38:46.309Z"
+  "finished_at": "2026-12-03T00:11:45.121Z"
 }

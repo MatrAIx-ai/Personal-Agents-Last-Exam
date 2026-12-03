@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Route sweep in installed Google Chrome, the browser reviewers use: every route of a running Dayline page, then the lead's
+menu, with failed requests, HTTP errors, console errors, page errors, the favicon and broken pictures listed.
+
+    node apps/dayline/examples/web.cjs --port 4422 &      # prints the access link
+    python3 docs/validation/dayline/evidence/chrome-sweep.py "<access link>" > docs/validation/dayline/evidence/chrome-sweep.txt
+
+Needs Python with Playwright 1.56 and Google Chrome installed (channel "chrome"). chrome-sweep.txt is its output for this
+evidence commit."""
+# python3 chrome-sweep.py ACCESS_LINK
+import asyncio, sys
+from playwright.async_api import async_playwright
+
+ROUTES = ["#/front/local", "#/front/state", "#/front/national", "#/front/world", "#/front/sports", "#/story/gulls-owls",
+          "#/story/gulls-owls/gulls-recap-1", "#/edition/gulls-recap-1", "#/edition/strike-faro-1", "#/search/Gulls",
+          "#/search/%2A/section%3Dsports%26published_after%3D2026-10-13", "#/saved", "#/history", "#/history/100",
+          "#/history/200", "#/outlets", "#/edition/no-such-edition", "#/front/nope", "#/nonsense"]
+
+
+async def main():
+    access = sys.argv[1]
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(channel="chrome", headless=True)
+        print("browser:", browser.version)
+        page = await browser.new_page(viewport={"width": 1360, "height": 900})
+        console, failed, errors, icons = [], [], [], []
+        page.on("console", lambda m: console.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("requestfailed", lambda r: failed.append(r.url.split("#")[0] + " " + (r.failure or "")))
+        page.on("response", lambda r: failed.append(str(r.status) + " " + r.url.split("#")[0]) if r.status >= 400 else None)
+        page.on("response", lambda r: icons.append(str(r.status) + " " + r.url.split("/")[-1]) if "favicon" in r.url else None)
+        await page.goto(access)
+        await page.wait_for_function("() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false'")
+        base = access.split("#")[0]
+        for h in ROUTES:
+            await page.goto(base + h)
+            await page.wait_for_function("h => document.querySelector('#app').dataset.rendered === h && document.querySelector('#app').getAttribute('aria-busy') === 'false'", arg=h, timeout=60000)
+            r = await page.evaluate("""async () => {
+              const imgs = [...document.querySelectorAll('main img')];
+              await Promise.all(imgs.map(i => { i.loading = 'eager'; return i.complete ? 0 : new Promise(d => { i.onload = i.onerror = d; }); }));
+              return {title: document.querySelector('#page-title')?.textContent || document.querySelector('.detail h2')?.textContent || '',
+                      tab: document.querySelector('.dl-tabs [aria-current=page]')?.textContent || null,
+                      imgs: imgs.length, broken: imgs.filter(i => i.naturalWidth === 0).length};
+            }""")
+            print(h, r)
+        # The lead edition's menu on the Valley page, then Escape.
+        await page.goto(base + "#/front/local")
+        await page.wait_for_function("() => document.querySelector('#app').dataset.rendered === '#/front/local' && document.querySelector('#app').getAttribute('aria-busy') === 'false'")
+        await page.locator("button[aria-label^='More actions']").first.click()
+        print("menu:", await page.locator("[role=menu]:not([hidden]) [role=menuitem], [role=menu]:not([hidden]) button").all_inner_texts())
+        await page.keyboard.press("Escape")
+        await page.wait_for_timeout(4000)  # one idle re-read (every 3 s)
+        print("favicon requests:", icons or "none")
+        print("console errors/warnings:", console or "none")
+        print("page errors:", errors or "none")
+        print("failed requests or HTTP errors:", failed or "none")
+        await browser.close()
+
+asyncio.run(main())

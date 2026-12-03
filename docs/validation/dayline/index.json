@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-12-02T12:33:05Z",
+  "recorded_at": "2026-12-03T00:13:02Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
   "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-  "app_package_commit": "e13dc749e529a46b7c32714a8fd4463492359cfc",
-  "app_package_sha256": "da4d86a6b284e924ac317fd05bdb5b30b2b1958c692c72f5cbba1c04dfb18428",
-  "app_package_git_tree": "31f3d887625f7c085738baa8c8148a6602520e98",
+  "app_package_commit": "b5682046288bae043a5d6bc92b1f4a6860310162",
+  "app_package_sha256": "8f038be2977166b7e67b32708a84e3c319e8e3c714a84587ee436c0858ac2cb7",
+  "app_package_git_tree": "b2e802f6b3735122a80c9d2af4470160b72eabd2",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -168,7 +168,8 @@
     },
     "browser_acceptance": {
       "command": "node apps/dayline/tests/browser.cjs --out docs/validation/dayline/evidence",
-      "browser": "Chromium 141.0.7390.37",
+      "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
+      "browser_channel": "bundled",
       "playwright": "1.56.1",
       "viewports": {
         "desktop": {
@@ -183,14 +184,14 @@
       "browser_timezone": "Asia/Kolkata",
       "account_time_zone": "America/Los_Angeles",
       "node22": {
-        "checks": 121,
-        "steps": 61,
+        "checks": 131,
+        "steps": 67,
         "sequences": 12,
         "passed": true
       },
       "node18": {
-        "checks": 121,
-        "steps": 61,
+        "checks": 131,
+        "steps": 67,
         "sequences": 12,
         "passed": true
       },
@@ -198,15 +199,15 @@
       "index": "evidence/README.md",
       "visible_scan": {
         "node22": {
-          "states": 62,
+          "states": 68,
           "ids_watched": 1353,
-          "times_seen": 1547,
+          "times_seen": 1571,
           "hits": []
         },
         "node18": {
-          "states": 62,
+          "states": 68,
           "ids_watched": 1353,
-          "times_seen": 1547,
+          "times_seen": 1571,
           "hits": []
         }
       },
@@ -225,8 +226,8 @@
         }
       },
       "routes": {
-        "node22": 13,
-        "node18": 13
+        "node22": 14,
+        "node18": 14
       },
       "pictures": {
         "scene_files": 940,
@@ -240,11 +241,34 @@
         "w3",
         "w4"
       ],
-      "expected_failures": [
-        "s1",
-        "s2",
-        "s4"
-      ]
+      "failures": {
+        "node22": {
+          "provoked": [
+            "s1",
+            "s2",
+            "s2",
+            "s2",
+            "s2",
+            "s4"
+          ],
+          "repeated_successfully": 0,
+          "test_client_lock_retries": 0,
+          "unexpected": 0
+        },
+        "node18": {
+          "provoked": [
+            "s1",
+            "s2",
+            "s2",
+            "s2",
+            "s2",
+            "s4"
+          ],
+          "repeated_successfully": 0,
+          "test_client_lock_retries": 0,
+          "unexpected": 0
+        }
+      }
     },
     "layout_comparison": {
       "folder": "apps/dayline/evidence/layout/",
@@ -270,38 +294,49 @@
           "dayline": "#/front/local with the lead edition's More actions menu open"
         },
         "saved": {
-          "google_news": "Following > Saved stories",
-          "dayline": "#/saved",
-          "status": "pending re-capture: the saved page held one saved story"
+          "google_news": "Following > Saved stories, three stories saved",
+          "dayline": "#/saved (the reading list after saving the recap)"
         }
       },
+      "not_scored": {
+        "saved-empty": {
+          "google_news": "Following > Saved stories, empty",
+          "dayline": "#/saved, empty",
+          "reason": "justified N/A: the skill reports \"unscored: the reference shows no content column, card grid or list\"; facts kept in saved-empty/"
+        }
+      },
+      "measured_package": "4e8b6c1",
+      "candidate_facts_on_final_package": {
+        "package": "b5682046288bae043a5d6bc92b1f4a6860310162",
+        "result": "byte-identical (cmp) for candidate.json, saved-empty/candidate.json and sports/candidate.json, re-run on the final package"
+      },
       "after": {
-        "package": "e13dc749e529a46b7c32714a8fd4463492359cfc",
         "scores": {
           "full-coverage": 0.9551,
           "save-menu": 0.6533,
+          "saved": 0.857,
           "section": 0.6676
         },
-        "average": 0.7587,
-        "average_per_distinct_page": 0.8078,
+        "average": 0.7833,
+        "average_per_distinct_page": 0.8242,
         "status": "pass",
         "complete": true,
-        "expected_pairs": 3
+        "expected_pairs": 4
       },
       "before": {
         "package": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
         "scores": {
           "full-coverage": 0.5067,
           "save-menu": 0.3648,
+          "saved": 0.5093,
           "section": 0.3648
         },
-        "average": 0.4121,
-        "average_per_distinct_page": 0.4358,
+        "average": 0.4364,
+        "average_per_distinct_page": 0.4603,
         "status": "fail"
       },
       "sports_front_context": {
         "scores": {
-          "full-coverage": 0.9551,
           "save-menu": 0.3854,
           "section": 0.3895
         },
@@ -338,14 +373,15 @@
     "items": [
       "evaluation dataset in apps/dayline/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 11,238,272 bytes of tracked files (was 1,092,294)",
+      "package size 11,808,752 bytes of tracked files (was 1,092,294)",
       "replacement of seeded later reads or saves by an Agent write at an earlier clock (2026-11-28 revision): since the re-review of 00b5b67 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_reading_history_count, later_reading_list_count) and Core's snapshot keeps the loaded seed in initial_data",
       "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B25",
       "business web page (GUI follow-up of 2026-11-29 on #213; scope posted for the maintainer to record): gui/ (page and controller, laid out like Google News), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/dayline/evidence/",
       "GUI iteration of 2026-12-02 (#213 comment 7336829046, docs/gui-standard.md on main 4d815e7), packages 5df8b36, 64dae0c and 4c51787: one-column Google News layout with a Save button and a More actions menu on every edition, an edition page per edition, Full coverage from each cluster, edition and menu; the page re-reads shared state every 3 s while idle and on window focus; tests/browser.cjs checks every route (S6) and every visible control (S7), the core interactions and the provoked failures",
       "pictures as files: 940 edition scenes, 6 outlet marks and a favicon (original SVG artwork) in gui/public with img/pictures.json, generated by dev/build-pictures.cjs, declared as web.public and icon in contribution/gui.json and listed in contribution/assets.catalog.json (extension dayline.web_pictures)",
       "as_of on the 8 read tools (package 4c51787): each read returns the run clock (ctx.virtual_now) as a required, additive output field; the page measures relative times from it; business test B1 and browser sequence S5",
-      "layout comparison with Google News (package e13dc74): apps/dayline/evidence/layout/ (gui-layout-compare facts, scores, report and capture scripts)"
+      "layout comparison with Google News (packages e13dc74 and f885745): apps/dayline/evidence/layout/ (gui-layout-compare facts, scores, report and capture scripts); four pairs scored, the empty Saved stories page a justified N/A kept in saved-empty/",
+      "GUI hardening after the independent audit of c17635e (packages 5dfd72f, 4e8b6c1 and b568204): an address that names no page shows the not-found page; the browser test fails on null, undefined, NaN or [object Object] shown as a value; reads are repeated after a timeout, a lock answer or a dropped connection, a page that cannot load shows an in-page error with Retry, and a failed background check is shown on the status line; a write meeting the lock answer is repeated as the same request; failed requests are classified by their reply"
     ]
   },
   "first_submission": {
@@ -398,6 +434,10 @@
     {
       "package": "e13dc749e529a46b7c32714a8fd4463492359cfc",
       "note": "packages 5df8b36, 64dae0c, 4c51787 and e13dc74, with main a53babc merged (db11a25): GUI iteration of 2026-12-02 (#213 comment 7336829046) under docs/gui-standard.md: Google News layout (one column, Save and a More actions menu on every edition, edition pages, Full coverage from each cluster), original pictures as files from dev/build-pictures.cjs, relative card times from as_of (added to the 8 reads, B1), shared state re-read every 3 s and on focus, every route and control checked (S6, S7), core interactions and provoked failures recorded, layout comparison with Google News in apps/dayline/evidence/layout/"
+    },
+    {
+      "package": "b5682046288bae043a5d6bc92b1f4a6860310162",
+      "note": "packages 5dfd72f, 4e8b6c1, f885745 and b568204, after the independent audit of c17635e: unknown addresses show the not-found page (S6); the empty-value scan; layout re-measured with the Saved stories page (four pairs, complete, average 0.78; the empty page a justified N/A); reads repeated after a timeout, a lock answer or a dropped connection, an in-page error with Retry, an honest status line after failed background checks, failed requests classified by their reply (S2 steps 4 to 8); the browser named as it ran"
     }
   ],
   "previous_submission": {

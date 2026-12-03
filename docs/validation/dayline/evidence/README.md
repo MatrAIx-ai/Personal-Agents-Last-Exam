@@ -2,7 +2,7 @@
 
 Dayline's approved delivery was MCP only. On 2026-11-29 the reviewer asked on [#213](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213) for an interactive GUI in addition, and the proposed scope was posted there for the maintainer to record ([scope comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213#issuecomment-7263731662)). On 2026-12-02 the reviewer asked for the page to meet the GUI standard and for the layout to be measured against Google News ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213#issuecomment-7336829046)). This index follows [`docs/gui-standard.md`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7/docs/gui-standard.md) and [`docs/submission-evidence.md` §1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7/docs/submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence) on `main` at `4d815e7`. It gives the reference product, the implemented pages, an ordered sequence for each core workflow and for the error, empty and read-only states, the test that produced each step, and the layout measurement. The page and its use are described in the App README's [Web page](../../../../apps/dayline/README.md#web-page) section.
 
-**Update of 2026-12-02 (packages `5df8b36`, `64dae0c`, `4c51787` and `e13dc74`).**
+**Update of 2026-12-02 (packages `5df8b36`, `64dae0c`, `4c51787`, `e13dc74`, `5dfd72f`, `4e8b6c1`, `f885745` and `b568204`).**
 - **Layout like Google News:**
   - one centred column of story clusters, each lead with its picture and the other outlets' editions beside it;
   - a "Full coverage of this story" button under each cluster;
@@ -16,23 +16,26 @@ Dayline's approved delivery was MCP only. On 2026-11-29 the reviewer asked on [#
 - **Every route and control checked:**
   - S6 reloads every route, goes Back and Forward, and visits each one directly;
   - S7 clicks all 456 visible controls, and lists what only looks clickable.
+- **A slow or busy Dayline:** a read that times out at the Host, meets Core's lock answer or loses its connection is repeated twice. When it still fails, the page says so in place, with Retry (S2). A write meeting the lock answer is repeated as the same request. When background re-reads fail, the status line says the page may be out of date, never "Up to date.".
+- **Addresses and values:** an address that names no page shows the not-found page, and no step may show "null", "undefined", "NaN" or "[object Object]" where a value belongs.
+- **Installed Chrome:** a route sweep over 19 routes and the lead's menu in installed Google Chrome 158, the browser reviewers use, shows 0 failed requests, 0 console errors and the favicon served ([chrome-sweep.txt](chrome-sweep.txt), made by [chrome-sweep.py](chrome-sweep.py)).
 - **Layout measured** with `gui-layout-compare` against Google News pages saved signed in ([layout README](../../../../apps/dayline/evidence/layout/README.md), [report](../../../../apps/dayline/evidence/layout/report/index.html)).
 
-The checks of 2026-12-01 still run: every step is scanned for UTC, raw ISO times, clock times without PST or PDT, and Dayline IDs (62 page states, 1547 times, 0 hits).
+The checks of 2026-12-01 still run: every step is scanned for UTC, raw ISO times, clock times without PST or PDT, and Dayline IDs (68 page states, 1571 times, 0 hits).
 
 ## Implementation under test
 
 | Item | Value |
 | --- | --- |
-| App package commit | `e13dc749e529a46b7c32714a8fd4463492359cfc` (tree clean: yes) |
-| Package SHA-256 | `da4d86a6b284e924ac317fd05bdb5b30b2b1958c692c72f5cbba1c04dfb18428` |
+| App package commit | `b5682046288bae043a5d6bc92b1f4a6860310162` (tree clean: yes) |
+| Package SHA-256 | `8f038be2977166b7e67b32708a84e3c319e8e3c714a84587ee436c0858ac2cb7` |
 | Host | `runtime/web/server.cjs` of `main` at `a53babc`, merged into this branch (`db11a25`); later `main` commits change documentation only |
-| Browser | Chromium 141.0.7390.37, driven by Playwright 1.56.1 on Node v22.23.2 (also run on Node v18.20.8, from a fresh clone) |
+| Browser | Chromium 141.0.7390.37 (Playwright 1.56.1), on Node v22.23.2 (also run on Node v18.20.8, from a fresh clone); the installed-Chrome route sweep is described below |
 | Viewports | Desktop 1360×900; phone 390×844 |
 | Browser time zone | `Asia/Kolkata` (S5 also `Asia/Tokyo`), while the page shows every time in the reader's account zone (`America/Los_Angeles`). Every step is scanned for UTC, raw ISO times, clock times without PST or PDT, and Dayline IDs |
 | Data and clock | The evaluation dataset (`apps/dayline/data/evaluation/`, synthetic), loaded through Infra `env.load_seed` by `apps/dayline/examples/web.cjs`; reader Ana Torres. Clock `2026-10-14T07:00:00-07:00`. |
 | Runs | `browser-dayline-a` (sandbox), `browser-dayline-b` (sandbox), `browser-dayline-new-reader` (sandbox), `browser-dayline-read-only` (scenario), `browser-dayline-controls` (sandbox); one reader account instance each, all synthetic |
-| Result | PASS: 121 checks over 61 steps in 12 sequences ([report.json](report.json)) |
+| Result | PASS: 131 checks over 67 steps in 12 sequences ([report.json](report.json)) |
 
 Reproduce from the repository root (after `npm ci` and `npx playwright install chromium`):
 
@@ -42,20 +45,24 @@ node apps/dayline/tests/browser.cjs --out docs/validation/dayline/evidence
 
 ## Evidence index
 
-The Layout column gives each workflow's pairs in the layout run ([`apps/dayline/evidence/layout/`](../../../../apps/dayline/evidence/layout/README.md)). The run measures Google News pages saved signed in on 2026-12-02 against Dayline at `e13dc74`, at 1360×900. Three of the four expected pairs are scored: average **0.76** over the pairs (0.81 per distinct Google News page), against 0.41 for package `69c0e26`. The fourth, Saved stories, is pending re-capture. The scores support layout review; they are not acceptance. The report opens from a checkout, since GitHub shows HTML files as source.
+The Layout column gives each workflow's pairs in the layout run ([`apps/dayline/evidence/layout/`](../../../../apps/dayline/evidence/layout/README.md)). The run measures Google News pages saved signed in on 2026-12-02 against Dayline at 1360×900.
+- **Result:** complete. All four expected pairs are scored: average **0.78** (0.82 per distinct Google News page), against 0.44 for package `69c0e26`.
+- **Not scored:** the empty Saved stories page is a justified N/A. Measured, the skill reports "unscored: the reference shows no content column, card grid or list", so the pair is left out of both lists, and its side-by-side stays below.
+- **Measured package:** measured on `4e8b6c1`; candidate facts byte-identical on `b568204` (cmp).
+- **Not acceptance:** the scores support layout review. The report opens from a checkout, since GitHub shows HTML files as source.
 
 | Workflow / requirement | Scope | Reference screenshots | Layout ([report](../../../../apps/dayline/evidence/layout/report/index.html)) | Implemented sequence | Business and MCP tests | Dependency result | Date report | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Story discovery from two sections | Required (approved proposal check: open one story from two sections) | Google News Sports section → Full Coverage ([reference-w1-01](reference-w1-01.jpg), [reference-w1-02](reference-w1-02.jpg)) | `section` 0.67: the Valley front (step 1) against the Sports section. `full-coverage` 0.96: the story group (step 5). Before (`69c0e26`): 0.36 and 0.51. The Sports front (step 4) scores 0.39 as context: its two stories are below the skill's three-block minimum | [W1](#w1-story-discovery-from-two-sections) (6 steps) | Browser test W1: the clusters group the editions `dayline.front_page.get` returns; the story page shows exactly the editions `dayline.story.get` returns, also after a reload; every lead and edition shows a picture file of its own; every edition on the Sports page has a visible Save and More actions menu; MCP walkthrough | N/A: no App dependencies | N/A | Passed |
 | Trace a credited edition | Required (approved proposal check: trace a credited edition) | N/A: Google News has no matching page | N/A: no Google News page follows a credit; a Dayline-only sequence, as the scope comment says | [W2](#w2-trace-a-credited-edition) (3 steps) | Browser test W2: credit and headline equal `dayline.edition.get`; the −03:00 edition is shown in the account zone | N/A: no App dependencies | N/A | Passed |
-| Save, keep and remove a recap | Required (approved proposal check: save and remove a recap) | Google News Save for later ([reference-w3-01](reference-w3-01.jpg)); Saved stories, Remove and the empty list (older captures [reference-w3-02](reference-w3-02.jpg)–[reference-w3-05](reference-w3-05.jpg)) | `save-menu` 0.65: the Valley lead's More actions menu against Google News's open article menu (step 1 opens the same menu on the Sports recap). `saved`: pending re-capture, since the saved Saved stories page held one story. Remove and the empty list: not measured, no saved page | [W3](#w3-save-keep-and-remove-a-recap) (7 steps) | Browser test W3: `dayline.saved.list`, `dayline.history.list`, version; business tests B8 “saving twice leaves one bookmark…” and B9 “marking read is explicit and idempotent” | N/A: no App dependencies | N/A | Passed |
+| Save, keep and remove a recap | Required (approved proposal check: save and remove a recap) | Google News Save for later ([reference-w3-01](reference-w3-01.jpg)) and Saved stories ([reference-w3-02](reference-w3-02.jpg)); Remove and its notice (older captures [reference-w3-03](reference-w3-03.jpg), [reference-w3-04](reference-w3-04.jpg)) | `save-menu` 0.65: the Valley lead's More actions menu against Google News's open article menu (step 1 opens the same menu on the Sports recap). `saved` 0.86: the reading list after the save (step 3) against Saved stories with three stories. Before (`69c0e26`): 0.36 and 0.51. Remove and its notice: not measured, no saved page holds them | [W3](#w3-save-keep-and-remove-a-recap) (7 steps) | Browser test W3: `dayline.saved.list`, `dayline.history.list`, version; business tests B8 “saving twice leaves one bookmark…” and B9 “marking read is explicit and idempotent” | N/A: no App dependencies | N/A | Passed |
 | Private reading lists in two account instances | Required (approved proposal check: private state across two account instances) | N/A: Google News has no matching page | N/A: no Google News page shows two accounts; a Dayline-only sequence | [W4](#w4-private-reading-lists-in-two-account-instances) (3 steps) | Browser test W4: `dayline.saved.list` in both runs; business test B10 “two reader instances share the public catalog but keep private state separate” | N/A: no App dependencies | N/A | Passed |
 | Changes made elsewhere while the page is open | Required (stale/conflicting case; an independent MCP write shown on the open page) | N/A: an error or empty state of Dayline's own | N/A: no Google News page (a state of Dayline's own) | [S1](#s1-changes-made-elsewhere-while-the-page-is-open) (5 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
-| Retry after a lost response | Required (invalid/retry case) | N/A: an error or empty state of Dayline's own | N/A: no Google News page (a state of Dayline's own) | [S2](#s2-retry-after-a-lost-response) (3 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
-| Unknown edition, no results and empty lists | Required (not-found and empty states) | Google News's empty Saved stories (older capture [reference-w3-05](reference-w3-05.jpg)) for step 3; the other states are Dayline's own | Not measured: no saved page of the empty list (older capture only) | [S3](#s3-unknown-edition-no-results-and-empty-lists) (4 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
+| Retry after a lost response | Required (invalid/retry case; a slow or busy Dayline) | N/A: an error or empty state of Dayline's own | N/A: no Google News page (a state of Dayline's own) | [S2](#s2-retry-after-a-lost-response) (8 steps) | Browser test S2: the retried save keeps its request ID and is saved once (MCP `dayline.saved.list`); a read the Host answers with its timeout is repeated; when reads keep timing out the page shows an in-page error with Retry, and Retry recovers; a save meeting Core's lock answer is repeated as the same request and saved once; failed background checks are shown on the status line and cleared by the next good one | N/A: no App dependencies | N/A | Passed |
+| Unknown edition, no results and empty lists | Required (not-found and empty states) | Google News's empty Saved stories ([reference-w3-05](reference-w3-05.jpg)) for step 3; the other states are Dayline's own | N/A for scoring: measured, the skill reports "unscored: the reference shows no content column, card grid or list" for the empty Saved stories page, so the pair is left out of both lists ([saved-empty/](../../../../apps/dayline/evidence/layout/saved-empty/layout-compare.txt)); the side-by-side stays (step 3) | [S3](#s3-unknown-edition-no-results-and-empty-lists) (4 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | Read-only account (scenario profile) | Required (denied case: read-only Task policy) | N/A: an error or empty state of Dayline's own | N/A: no Google News page (a state of Dayline's own) | [S4](#s4-read-only-account-scenario-profile) (4 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | Times in the account zone; names, not IDs | Added 2026-12-01 (times in the account zone, no internal IDs), extended 2026-12-02 (relative times from `as_of`) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S5](#s5-times-in-the-account-zone-names-not-ids) (7 steps) | Browser test S5: read times equal `dayline.history.list` in the account zone; card times equal the labels computed from MCP `as_of` in two browser zones; after Infra's `env.advance_time` the labels follow the new clock; the date filter equals `dayline.search` from Pacific midnight | N/A: no App dependencies | N/A | Passed |
-| Every route survives a reload, Back/Forward and a direct visit | Required by the GUI standard (every route survives a reload, Back/Forward and a direct visit) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S6](#s6-every-route-survives-a-reload-backforward-and-a-direct-visit) (15 steps) | Browser test S6: each route shows the same records after a reload and on a direct visit; pictures load (0 broken); lists longer than a fetch say so | N/A: no App dependencies | N/A | Passed |
+| Every route survives a reload, Back/Forward and a direct visit | Required by the GUI standard (every route survives a reload, Back/Forward and a direct visit) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S6](#s6-every-route-survives-a-reload-backforward-and-a-direct-visit) (16 steps) | Browser test S6: each route shows the same records after a reload and on a direct visit; pictures load (0 broken); lists longer than a fetch say so | N/A: no App dependencies | N/A | Passed |
 | Every visible control responds | Required by the GUI standard (every control works; nothing looks clickable without being a control) | N/A: checks of Dayline's own pages | N/A: checks of Dayline's own pages | [S7](#s7-every-visible-control-responds) (1 step) | Browser test S7: on each route and panel, every visible control is clicked and responds; every element that looks clickable but is not a control is listed and changes nothing; disabled controls are labelled | N/A: no App dependencies | N/A | Passed |
 | Small-screen pass | Required (small-screen readability) | N/A: a layout check of Dayline's own pages | N/A: the evidence has no Google News reference at 390×844 | [M1](#m1-small-screen-pass) (3 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 
@@ -78,9 +85,12 @@ Each failure the test provokes on purpose, with the message the page shows and t
 | --- | --- | --- | --- | --- |
 | S1 | A save is sent while an MCP write lands first (step 3) | Dayline answers stale_version: nothing is saved | Something changed in Dayline just before your click (in another window or by the assistant). The page now shows the current state; try again. | The page re-reads at once; the next Save commits on the current version (step 4; MCP saved.list has it) |
 | S2 | The reply to a committed save is dropped (step 2) | net::ERR_CONNECTION_RESET on /api/call; the console logs the failed load | The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice. | Save again (step 3): the same request ID is resent, Dayline returns the original result, and one save exists (MCP saved.list) |
+| S2 | The test answers Dayline's reads with the Host's timeout reply, HTTP 400 (steps 4 to 6) | HTTP 400 on /api/call; the console logs the failed load | This page could not be loaded — Dayline did not answer in time. Nothing was changed; try again. — Retry | One timeout: the page repeats the read and shows the page (step 4). Repeated timeouts: Retry shows the page once Dayline answers (step 6) |
+| S2 | The test answers the first try of a save with Core's lock reply, HTTP 400 (step 7) | HTTP 400 "App is locked; retry later. No write was committed." on /api/call; the console logs the failed load | None needed: the page repeats the save at once | The repeated save, the same request ID, commits once (MCP saved.list) |
+| S2 | The test answers the page's background re-reads with the Host's timeout reply, HTTP 400 (step 8) | HTTP 400 on /api/call; the console logs the failed loads | Dayline did not answer, so this page may be out of date. It is checked again every few seconds. | The page keeps what it shows; the next check that works clears the notice |
 | S4 | A save is sent straight to the Host in a read-only run (bypassing the page, which offers no write control there) | HTTP 403; the console logs the refused load | The Host answers "Business operation not permitted"; the page itself shows no write control and its note "Read-only access: this account cannot mark editions read or save them." | None needed: nothing is saved (MCP saved.list unchanged) |
 
-No other request failed and no other console error was logged: the report's `network` and `console` lists hold only S2's dropped connection and S4's 403, each marked expected. S1's refused save is Dayline's answer (`stale_version`), not a failed request. Page errors: 0.
+The report's `network` and `console` lists hold only these failures, each marked expected: S2's dropped connection, its timeout and lock replies, and S4's 403. 0 other lock or timeout answers occurred and were repeated successfully; any such answer would be listed above with its count. A failed request is expected only if its body is Core's lock reply or the Host's timeout reply, the page made the same call again, and that call was answered 200; any other failed request fails the test. S1's refused save is Dayline's answer (`stale_version`), not a failed request. Page errors: 0. The test's own MCP clients repeated Core's lock answer 0 times.
 
 ## Reference product
 
@@ -92,26 +102,26 @@ No other request failed and no other console error was logged: the report's `net
 | W1 (continued) | Full Coverage of the section's lead story ([URL](https://news.google.com/stories/CAAqNggKIjBDQklTSGpvSmMzUnZjbmt0TXpZd1NoRUtEd2o5eU5mQ0VoRXVfd1FNbWdadXJ5Z0FQAQ?hl=en-US&gl=US&ceid=US%3Aen)) | [reference-w1-02](reference-w1-02.jpg) (2026-12-02, 1360×900) | [w1-05](w1-05.png): the story group, every outlet's edition |
 | W2 trace a credited edition | No matching page | N/A | — |
 | W3 save, keep and remove a recap | The Sports section with an article's More menu open, "Save for later" first ([URL](https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen)) | [reference-w3-01](reference-w3-01.jpg) (2026-12-02, 1360×900) | [w3-01](w3-01.png): the recap's More actions menu, "Save to reading list" first; [w3-02](w3-02.png): saved |
-| W3 (continued) | Following → Saved stories ([URL](https://news.google.com/my/bookmarks?hl=en-US&gl=US&ceid=US%3Aen)) | [reference-w3-02](reference-w3-02.jpg) (older capture, 1360×706, kept for history; a new one follows with the `saved` pair) | [w3-03](w3-03.png): the reading list after a reload |
+| W3 (continued) | Following → Saved stories, three stories saved ([URL](https://news.google.com/my/bookmarks?hl=en-US&gl=US&ceid=US%3Aen)) | [reference-w3-02](reference-w3-02.jpg) (2026-12-02, 1360×900) | [w3-03](w3-03.png): the reading list after a reload |
 | W3 (continued) | Remove from saved stories, then its notice | [reference-w3-03](reference-w3-03.jpg), [reference-w3-04](reference-w3-04.jpg) (older captures, 1360×706, kept for history) | [w3-05](w3-05.png), [w3-07](w3-07.png): Remove, with a confirmation that can be cancelled |
-| W3 (empty) | Saved stories with nothing saved | [reference-w3-05](reference-w3-05.jpg) (older capture, 1360×706, kept for history) | [s3-03](s3-03.png): an empty reading list |
+| W3 (empty) | Saved stories with nothing saved ([URL](https://news.google.com/my/bookmarks?hl=en-US&gl=US&ceid=US%3Aen)) | [reference-w3-05](reference-w3-05.jpg) (2026-12-02, 1360×900) | [s3-03](s3-03.png): an empty reading list |
 | W4 private lists in two accounts | No matching page | N/A | — |
 
-**References of 2026-12-02** (`reference-w1-01`, `reference-w1-02`, `reference-w3-01`):
-- **Saved:** the contributor saved these pages between 06:29 and 06:31 UTC from their own Chrome, signed in, as "Webpage, Single File". The files themselves are not published.
+**References of 2026-12-02** (`reference-w1-01`, `reference-w1-02`, `reference-w3-01`, `reference-w3-02`, `reference-w3-05`):
+- **Saved:** the contributor saved these pages from their own Chrome, signed in, as "Webpage, Single File": the section page, Full Coverage and the menu between 06:29 and 06:31 UTC; Saved stories, with three stories saved for the capture and then empty, between 19:26 and 19:33 UTC. The files themselves are not published.
 - **Rendered:** installed Chrome rendered them at 1360×900, the viewport of Dayline's screenshots, for the layout run.
 - **Pictures:** each picture is the top 1360×900 of the layout run's picture of that page, already blurred ([`references.py`](references.py)).
 
-**Older captures** (`reference-w3-02` to `reference-w3-05`): taken by hand on 2026-11-30 in the same account, at a 1360×706 viewport. They are kept for history until the Saved stories page is saved again.
+**Older captures** (`reference-w3-03`, `reference-w3-04`): taken by hand on 2026-11-30 in the same account, at a 1360×706 viewport. They show the moments around Remove (the menu item and the short-lived notice), which no saved page holds, and are kept for history.
 
 **Blur, one treatment for every reference picture:** each area is shrunk 16 times, scaled back up and given a 24 px Gaussian blur, by `apps/dayline/evidence/layout/capture/prepare_reference.py`; [`references.py`](references.py) applies the same function to the older captures. Blurred:
 - the account avatar;
 - other people's posts, names and handles;
 - journalists' bylines, and the menu items naming them;
 - news photos;
-- the contributor's saved story (in the older captures).
+- the contributor's saved stories.
 
-Headlines, outlet names, the interface and the page structure stay readable. The stories are whatever Google News showed at those times.
+Headlines, outlet names, the interface (the empty Saved stories illustration included) and the page structure stay readable. The stories are whatever Google News showed at those times.
 
 ## Ordered sequences
 
@@ -119,7 +129,7 @@ Each step lists the actual control used, the expected result and what the test o
 
 ### W1. Story discovery from two sections
 
-Compare [reference-w1-01](reference-w1-01.jpg) (a Google News section page: section title, story clusters with the lead article and other outlets, "See more headlines & perspectives") with steps 1 and 4, and [reference-w1-02](reference-w1-02.jpg) (Full Coverage: the story title over a grid of every outlet's article) with step 5.
+Compare [reference-w1-01](reference-w1-01.jpg) (a Google News section page: section title, story clusters with the lead article and other outlets, "See more headlines & perspectives") with steps 1 and 4, and [reference-w1-02](reference-w1-02.jpg) (Full Coverage: the story title over a grid of every outlet's article) with step 5. The measured `section` pair uses the Valley front (step 1), not the Sports front (step 4) that the side-by-side at `4c4cbba` used: at the dataset clock Sports holds two stories, below the skill's three-block minimum, and scores 0.39 as context; Valley, W1's first section page, holds four. Step 6's picture is the same as step 5's, as a reload should leave it.
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
@@ -140,7 +150,7 @@ Compare [reference-w1-01](reference-w1-01.jpg) (a Google News section page: sect
 
 ### W3. Save, keep and remove a recap
 
-Compare [reference-w3-01](reference-w3-01.jpg) (Save for later in an article's menu) with steps 1 and 2. Compare the older captures [reference-w3-02](reference-w3-02.jpg) (Saved stories) with step 3, and [reference-w3-03](reference-w3-03.jpg) and [reference-w3-04](reference-w3-04.jpg) (remove and its notice) with steps 5 and 7. Google News removes a saved story at once; Dayline asks first, so that Cancel can keep it.
+Compare [reference-w3-01](reference-w3-01.jpg) (Save for later in an article's menu) with steps 1 and 2, and [reference-w3-02](reference-w3-02.jpg) (Saved stories) with step 3. Compare the older captures [reference-w3-03](reference-w3-03.jpg) and [reference-w3-04](reference-w3-04.jpg) (remove and its notice) with steps 5 and 7. Google News removes a saved story at once; Dayline asks first, so that Cancel can keep it.
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
@@ -174,17 +184,22 @@ Step 2 is the independent update: a separate Agent MCP session on the same run, 
 
 ### S2. Retry after a lost response
 
-The test drops the response to a save after Dayline commits it; the page keeps the request ID, and Dayline answers the identical retry with the original result.
+Steps 1 to 3: the test drops the response to a save after Dayline commits it; the page keeps the request ID, and Dayline answers the identical retry with the original result. Steps 4 to 6: the test answers Dayline's reads with the Host's timeout reply (HTTP 400, as the Host answers when an MCP call takes over 6 s). Step 7: the test answers the first try of a save with Core's lock reply. Step 8: the test answers the page's background re-reads with the Host's timeout reply for a while; the status line says the page may be out of date until a check works again, never "Up to date."
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Open "Valley libraries add Sunday hours starting Nov. 1"; the next response to a save is dropped after Dayline commits it. | Unsaved. | You — Not read yet | (no visible change) |
 | 2 | Click "Save to reading list" (the response is lost). | The page reports the dropped connection and that a retry cannot apply the save twice. | Notice "The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice."; MCP shows the save committed | [s2-02](s2-02.png) |
-| 3 | Click "Save to reading list" again. | The same request ID is resent; Dayline returns the original result; one save exists. | Request IDs web-a5218899-8dca-4eab-9e02-81652aaa28fa = web-a5218899-8dca-4eab-9e02-81652aaa28fa; MCP saved.list still 20 entries | [s2-03](s2-03.png) |
+| 3 | Click "Save to reading list" again. | The same request ID is resent; Dayline returns the original result; one save exists. | Request IDs web-c9b31c71-0280-4fef-b243-1a5150e7dc04 = web-c9b31c71-0280-4fef-b243-1a5150e7dc04; MCP saved.list still 20 entries | [s2-03](s2-03.png) |
+| 4 | Click the Calder tab while the Host answers Dayline's next read with a timeout (HTTP 400). | The page repeats the read and shows the Calder front page, with no error. | Calder front page shown, 3 editions; 1 read answered 400 and repeated | (no visible change) |
+| 5 | Click the National tab while the Host answers every read with a timeout. | After two repeats the page says in place that Dayline did not answer, with Retry; nothing is changed. | This page could not be loaded — Dayline did not answer in time. Nothing was changed; try again. — Retry; 6 reads answered 400 | [s2-05](s2-05.png) |
+| 6 | The Host answers again; click "Retry". | The National front page is shown. | National front page, 2 editions | [s2-06](s2-06.png) |
+| 7 | Open "Burn ban stays in place in Valley County for another week" and click "Save to reading list" while Dayline answers the first try that the App is locked. | The page repeats the save as the same request; the edition is saved once. | Notice "Saved to your reading list."; request IDs web-457b5e61-d25d-42c9-9795-9cec7e83ab52 = web-457b5e61-d25d-42c9-9795-9cec7e83ab52; MCP saved.list 20 → 21 entries | (no visible change) |
+| 8 | Leave the page open while the Host answers every background re-read with a timeout (HTTP 400) for a while, then answers again. | The page keeps the edition; the status line says the page may be out of date while the checks fail, never "Up to date.", and clears once a check works. | Status while failing: "Dayline did not answer, so this page may be out of date. It is checked again every few seconds."; after: "Up to date." | [s2-08](s2-08.png) |
 
 ### S3. Unknown edition, no results and empty lists
 
-Steps 3 and 4 use a third run whose reader has no history and no saves, loaded through Infra `env.load_seed`.
+Steps 3 and 4 use a third run whose reader has no history and no saves, loaded through Infra `env.load_seed`. Two error states from the scope comment have no step here: removing an edition that isn't saved, and a repeat save or mark-read that changes nothing. The page never offers Save on a saved edition or Remove on an unsaved one, and a page whose state has moved on gets `stale_version` (S1), so neither can be reached from the page. Over MCP they are covered by business tests B8 (“saving twice leaves one bookmark…”, which also removes the edition twice: the second remove is refused and changes nothing) and B9 (“marking read is explicit and idempotent”) in [`tests/business.test.cjs`](../../../../apps/dayline/tests/business.test.cjs), and by the walkthrough's identical-`request_id` replays ([report](../mcp-walkthrough.node22.json)).
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
@@ -227,20 +242,21 @@ The browser runs in `Asia/Kolkata`, and the card times are checked again in `Asi
 | 5 | Open an edition's page (#/edition/strike-faro-1), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | edition "Paro del viernes: confirman que afectará a San Telmo y Bahía Honda; en Puerto Claro siguen las negociaciones", 6 editions listed, 8 pictures; identical after the reload and on the direct visit | (no visible change) |
 | 6 | Open search results (#/search/Gulls), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | search "Results for “Gulls”", 50 editions listed, 100 pictures; note "Showing the 50 newest of 317 matching editions. Add words or a filter to narrow the search."; identical after the reload and on the direct visit | (no visible change) |
 | 7 | Open filtered search results (#/search/*/section%3Dsports%26published_after%3D2026-10-13), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | search "Filtered editions", 5 editions listed, 10 pictures, filters section=sports published_after=2026-10-13; identical after the reload and on the direct visit | (no visible change) |
-| 8 | Open the reading list (#/saved), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | saved "Reading list", 21 editions listed, 42 pictures; identical after the reload and on the direct visit | (no visible change) |
+| 8 | Open the reading list (#/saved), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | saved "Reading list", 22 editions listed, 44 pictures; identical after the reload and on the direct visit | (no visible change) |
 | 9 | Open History (#/history), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | history "Reading history", 50 editions listed, 100 pictures; identical after the reload and on the direct visit | (no visible change) |
 | 10 | Open History after "Show more" (#/history/100), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | history "Reading history", 100 editions listed, 200 pictures; identical after the reload and on the direct visit | (no visible change) |
 | 11 | Open History at Dayline's 200-row limit (#/history/200), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | history "Reading history", 200 editions listed, 400 pictures; note "Showing your 200 most recent reads, the most Dayline lists at once. Older reads are kept but not shown here."; identical after the reload and on the direct visit | (no visible change) |
 | 12 | Open Outlets (#/outlets), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | outlets "Outlets", 0 editions listed, 6 pictures; identical after the reload and on the direct visit | (no visible change) |
 | 13 | Open an unknown edition (#/edition/no-such-edition), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | edition "Not found", 0 editions listed, 0 pictures; identical after the reload and on the direct visit | (no visible change) |
-| 14 | Go Back through every route opened above, then Forward again to the last. | Each Back and each Forward shows the page and state that route showed. | 12 steps back and 12 forward, each matching the state recorded when the route was opened | (no visible change) |
-| 15 | From the Sports front page, click the Calder tab while Dayline is slow to answer (its front-page read is held for a second). | At once the Calder tab is highlighted over a loading notice, and no story of the Sports page stays on screen; then Calder's stories appear. | While loading: tab "Calder", 0 stories on screen, page busy; then 2 Calder stories | (no visible change) |
+| 14 | Open an address that names no page (#/nonsense), reload it, then visit the same address directly in a new tab of the same session. | The same page in the same state each time, with no error. | front "Not found", 0 editions listed, 0 pictures; identical after the reload and on the direct visit | (no visible change) |
+| 15 | Go Back through every route opened above, then Forward again to the last. | Each Back and each Forward shows the page and state that route showed. | 13 steps back and 13 forward, each matching the state recorded when the route was opened | (no visible change) |
+| 16 | From the Sports front page, click the Calder tab while Dayline is slow to answer (its front-page read is held for a second). | At once the Calder tab is highlighted over a loading notice, and no story of the Sports page stays on screen; then Calder's stories appear. | While loading: tab "Calder", 0 stories on screen, page busy; then 2 Calder stories | (no visible change) |
 
 ### S7. Every visible control responds
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
-| 1 | On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control. | Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why. | 456 controls clicked of 456 seen on 11 routes and panels, each responding; 0 disabled (); 13 clickable-looking non-controls (span.section-symbol, img.outlet-mark, img.pic), none changing the page | (no visible change) |
+| 1 | On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control. | Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why. | 456 controls clicked of 456 seen on 11 routes and panels, each responding; 0 disabled; 13 clickable-looking non-controls (span.section-symbol, img.outlet-mark, img.pic), none changing the page | (no visible change) |
 
 ### M1. Small-screen pass
 
@@ -263,13 +279,14 @@ Phone viewport 390×844.
 - **Times.** Cards show relative times as Google News does, measured from the run clock (`as_of`), not the browser's clock, because the run clock is fixed and tasks compare times. Full times are shown in the reader's account zone, `Oct 14, 2026, 6:50 AM PDT`.
 - **One reader per run.** The loopback Host binds one run and one reader account. There is no sign-in, and a second reader is a second run.
 - **Search.** The page shows the first 50 matches, the most the search tool returns, and says how many there are.
+- **No Sort on Full coverage.** Google News can sort a story's coverage; Dayline lists a story's editions oldest first, as the approved plan's story groups do.
 
 ## Results by layer
 
-| Layer | Command | Result at `e13dc74` |
+| Layer | Command | Result at `b568204` |
 | --- | --- | --- |
-| GUI (browser acceptance) | `node apps/dayline/tests/browser.cjs` | PASS, 121 checks over 61 steps in 12 sequences, Node 22.23.2 and 18.20.8 |
-| Layout (`gui-layout-compare`) | `apps/dayline/evidence/layout/capture/measure.sh` | Average 0.76 over 3 of 4 expected pairs (`saved` pending re-capture), pass mark 0.50; 0.41 for `69c0e26` ([README](../../../../apps/dayline/evidence/layout/README.md)) |
+| GUI (browser acceptance) | `node apps/dayline/tests/browser.cjs` | PASS, 131 checks over 67 steps in 12 sequences, Node 22.23.2 and 18.20.8 |
+| Layout (`gui-layout-compare`) | `apps/dayline/evidence/layout/capture/measure.sh` | Complete: average 0.78 over all 4 expected pairs, pass mark 0.50; 0.44 for `69c0e26`; the empty Saved stories page is a justified N/A ([README](../../../../apps/dayline/evidence/layout/README.md)) |
 | MCP | `npm run app:verify -- --app apps/dayline`; `node apps/dayline/examples/mcp-walkthrough.cjs`; `node apps/dayline/examples/dataset-demo.cjs` | Verifier 42 checks; walkthrough 45 checks; dataset demo 24 checks |
 | Business (App only) | `cd apps/dayline && npm test` | 25/25, Node 22.23.2 and 18.20.8 |
 
