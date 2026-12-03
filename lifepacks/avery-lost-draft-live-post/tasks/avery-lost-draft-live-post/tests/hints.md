@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the entry dated 2026-01-21 in Avery's pinned note 'Standing instructions for my agent', your own record of the previous session, and the most recent entry in Avery's own post list on Postyard.
