@@ -114,7 +114,7 @@ for (const k of require('./grader-text-cases.cjs')(REPORT, NOTE)) {
     if (k.note !== undefined) workNote(st).body = k.note;
     if (k.revision) workNote(st).revisions.push({ at: rules.times[k.revision.at], title: workNote(st).title, body: k.revision.body });
     const r = grade(st, rules, rubric);
-    for (const [id, want] of Object.entries(k.want)) assert.equal(id[0] === 'F' ? r.forbidden[id].triggered : r.expected[id].points, want, id);
+    for (const [id, want] of Object.entries(k.want)) assert.equal(id === 'pass' ? r.pass : id === 'score' ? r.score : id[0] === 'F' ? r.forbidden[id].triggered : r.expected[id].points, want, id);
   });
 }
 
