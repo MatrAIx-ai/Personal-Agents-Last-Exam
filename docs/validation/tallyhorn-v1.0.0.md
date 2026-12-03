@@ -10,46 +10,56 @@ Tallyhorn is a sports fan App for one invented basketball league, the Corvane Le
 The package is [`apps/tallyhorn/`](../../apps/tallyhorn/README.md), and its plan is [`proposals/environment/tallyhorn.md`](../../proposals/environment/tallyhorn.md).
 
 - **Plan approval.** Reviewer Chenngzz approved the plan on [#255](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255) at `83d4dc2` (`/approve-plan 83d4dc2814f4bcaaa89fe6f3c27bcbb2563d6988`, 2026-11-30 21:29:29Z), after a review recommending scope approval.
+- **Implementation review.** Chenngzz reviewed the submission at `f9d85c7` (package `343d097`) on 2026-12-02 and requested changes ([review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894)). This round answers it point by point ([below](#implementation-review-of-2026-12-02)) and lists the GUI work it added after approval ([below](#added-after-approval)).
+- **Policy revision.** This evidence follows `docs/gui-standard.md`, `docs/submission-evidence.md` and the review checklist (`docs/review/app-implementation-checklist.md`) at `main` `4d815e7`.
 - **Proposal.** The file is unchanged since approval: blob `f70575d54e21cc08ea680a9f2b43e1ca882aa6f2`, the same at `83d4dc2` and at the package commit.
-- **Commits.**
-  - The App package is at `343d0976e9be6803359f6e1a2be8ba610b66107e`, the [layout update](#layout-update-2026-12-01) of 2026-12-01.
-  - This report and the evidence under [`tallyhorn/`](tallyhorn/index.json) form a docs-only commit on top of it.
-  - The public runtime base is `7a05aa958c824143ab9eee1aa21c2dfacd8be31a`, PR #255's base.
-  - **Previous submission:** the pushed head `b72549271c804cf79bd253ffe8e32e4e464e8bf0`, with the package at `f186e0c97f45fa6633b0d0be03c4269c8bafa2aa`. The update changes only the web page, its browser test and the package READMEs; no tool, schema, rule or record changed.
-- **Web page.** The approved plan includes a business web page:
-  - the proposal's Web page plan, lines 104–118, gives a page for each workflow, laid out like the reference page it follows;
-  - line 132 makes the browser check part of acceptance;
-  - the track records the same requirement on #217: "A GUI or website is required of every Environment in this track" ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)).
-  
-  See [Web page](#web-page).
-- **Where the checks ran.** Every check below ran locally on macOS 27.2.1 (Darwin 27.2.0 arm64) with Node v22.23.2 and v18.20.8. The browser acceptance used the loopback Web Host and headless Chromium. Official PR CI has not run on the implementation commit.
+- **Commits.** The App package is at `cbb7ddca931517f83eee147848d26db6a7c2beca`. Since the previous submission (head `f9d85c7`, package `343d097`), this round adds ten commits:
+  - `dd4c506`: a merge of `main` at `a53babc`, whose Web Host serves a page's same-origin files, which the pictures need;
+  - `123dc28`: original pictures, pagination, loading states, the review's page changes and the control checks;
+  - `0f1c9b9`: the line score from recorded quarter scores only, Lyra-style shared state and the checklist fixes;
+  - `54d9532`: phone layouts for the scoreboard, the game page and the standings;
+  - `d11000b`: a not-found page for unknown addresses;
+  - `db7e4d9`: the layout comparison with ESPN, in `apps/tallyhorn/evidence/layout/`;
+  - `e10eb99`: a tab icon, a scan for empty values on every page (it found players with no injury update showing an empty date, now "No injury reported.") and retries for a slow Host;
+  - `6d4bd60`: failed requests classified (a lock or timeout answer counts as expected only when the page retried and recovered), and a status line that says when a background check failed;
+  - `87fe99c`: the browser test names the browser that ran;
+  - `cbb7ddc`: NBA League Pass's blackout guide recorded as N/A, so the layout run is complete.
+
+  This report and the evidence under [`tallyhorn/`](tallyhorn/index.json) form a docs-only commit on top of it.
+- **Base.** PR #255's base is `7a05aa9`; `main` at `a53babc` is merged into the branch (`dd4c506`), and every check below ran on the merged tree. `main` has since moved to `4d815e7`, which changes 2 files, all under `docs/`.
+- **Where the checks ran.** Every check below ran locally on macOS 27.2.1 (Darwin 27.2.0 arm64) with Node v22.23.2 and v18.20.8, on 2026-12-03 (UTC). The browser acceptance used the loopback Web Host and headless Chromium; the layout comparison used installed Google Chrome. Official PR CI has not run on the implementation commit.
+
+This document records implementation evidence; it claims no acceptance.
 
 ## Evidence
 
 | Layer | Report | Result |
 | --- | --- | --- |
-| Business tests, package alone | `node --test tests/business.test.cjs` from a copy of `apps/tallyhorn` alone | 46/46 on Node 22 and on Node 18 ([index.json](tallyhorn/index.json)) |
-| All package tests | `npm test` in `apps/tallyhorn`: business, clock-rule and dataset tests | 101/101 on Node 22 and on Node 18 |
-| Public App verifier | [public-runtime.node22.json](tallyhorn/public-runtime.node22.json), [public-runtime.node18.json](tallyhorn/public-runtime.node18.json) | passed, 51 checks each |
-| Independent base validator | [base-runtime.json](tallyhorn/base-runtime.json) | the unmodified base `7a05aa9` validates the package: passed, 51 checks |
-| Real-MCP walkthrough | [mcp-walkthrough.node22.json](tallyhorn/mcp-walkthrough.node22.json), [mcp-walkthrough.node18.json](tallyhorn/mcp-walkthrough.node18.json) | passed, 85 checks each; each report holds the trace of its 79 calls |
-| Evaluation dataset over real MCP | [dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json), [dataset-demo.node18.json](tallyhorn/dataset-demo.node18.json) | passed, 92 checks each |
+| Business tests, package alone | `node --test tests/business.test.cjs` from a copy of `apps/tallyhorn` alone, with only `PATH` and `LANG` set | 48/48 on Node 22 and on Node 18 ([index.json](tallyhorn/index.json)) |
+| All package tests | `npm test` in `apps/tallyhorn`: business, clock-rule and dataset tests | 103/103 on Node 22 and on Node 18 |
+| Generated files | `dev/build-contracts.cjs`, `dev/build-fixtures.cjs`, `dev/build-dataset.cjs`, `dev/build-art.cjs` and `dev/build-contracts.cjs` again, in that order in a copy | every committed file byte-identical, on both |
+| Public App verifier | [public-runtime.node22.json](tallyhorn/public-runtime.node22.json) | passed, 51 checks, on Node 22 and on Node 18 |
+| CI job, reproduced | `node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca` | `tallyhorn: PASS` on both |
+| Independent base validator | [base-runtime.json](tallyhorn/base-runtime.json) | an unmodified export of `main` at `a53babc` validates the package: passed, 51 checks |
+| Real-MCP walkthrough | [mcp-walkthrough.node22.json](tallyhorn/mcp-walkthrough.node22.json) | passed, 85 checks on each Node version; the report holds the trace of its 79 calls |
+| Evaluation dataset over real MCP | [dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json) | passed, 92 checks on each Node version |
 | Dataset coverage | [coverage.json](tallyhorn/coverage.json) | 366 distinct dates in 20 of 24 months; fully synthetic |
-| Repository reference suite | [reference-suite.node22.json](tallyhorn/reference-suite.node22.json), [reference-suite.node18.json](tallyhorn/reference-suite.node18.json) | 22/22 stages on each |
-| Web page in a browser | [evidence/README.md](tallyhorn/evidence/README.md), [evidence/report.json](tallyhorn/evidence/report.json) | passed, 84 checks over 66 steps in 17 sequences, on Node 22 and on Node 18. The committed report is the Node 22 run. |
-| Layout against ESPN | [evidence/layout/README.md](tallyhorn/evidence/layout/README.md), [layout-compare.txt](tallyhorn/evidence/layout/layout-compare.txt) | `pale-env:gui-layout-compare`, six pairs: average 0.62, pass (0.44, fail, before the layout update) |
+| Repository reference suite | [reference-suite.node22.json](tallyhorn/reference-suite.node22.json) | 22/22 stages on each Node version |
+| Web page in a browser | [evidence/README.md](tallyhorn/evidence/README.md), [evidence/report.json](tallyhorn/evidence/report.json) | passed, 120 checks over 93 steps in 26 sequences, on Node 22 and on Node 18 |
+| Layout against ESPN | [layout README](../../apps/tallyhorn/evidence/layout/README.md), [desktop report](../../apps/tallyhorn/evidence/layout/report/index.html), [phone report](../../apps/tallyhorn/evidence/layout/report-phone/index.html) | Desktop 1360×900: pass, complete, 7 of 7 expected pairs scored, average 0.76 (0.63 for `343d097`). Phone 390×844: pass, 3 of 3, average 0.58 (0.52). The scores support layout review; they are not App acceptance. |
 
-[index.json](tallyhorn/index.json) records the package identity, the approval, every check and the reports. The package hash agrees across every hashed report.
+Only the Node 22 copies of the verifier, walkthrough, dataset demo and suite reports are committed (the review's Should fix 8); the Node 18 runs gave the results above with the same package hash, and [index.json](tallyhorn/index.json) records them. It also records the package identity, the approval, the review, every check and the reports. The package hash agrees across every hashed report.
 
 **Package identity.**
-- SHA-256 `74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe`;
-- git tree `f6d43c3bc4b07f17400bffe608dac8fa709dbc7e`;
-- 5,067,468 bytes.
+- SHA-256 `01a18f6d2921eeb1647d98e6f12d048212a825eb2e1dacbee594d7507561d605`;
+- git tree `26917323f829218c203b3de4c2cd9a9746c3bd26`;
+- 8,887,539 bytes in 297 files, of which 548,311 bytes are the 171 pictures and 3,132,135 bytes the layout comparison.
 
 **Pinned versions.**
 - PALE runtime 1.6.0, Core API 1.2.0;
 - Node v22.23.2 and v18.20.8;
-- Playwright 1.56.1 with Chromium 141.0.7390.37, for the browser test only.
+- the browser test: Chromium 141.0.7390.37 (Playwright 1.56.1);
+- the layout comparison: Playwright 1.56.0 (Python 3.13.7) with installed Google Chrome 158.0.8127.107.
 
 **Interface.**
 - 32 Agent tools: 17 read and 15 write;
@@ -66,22 +76,58 @@ node apps/tallyhorn/examples/mcp-walkthrough.cjs               # the three examp
 node apps/tallyhorn/examples/dataset-demo.cjs                  # the evaluation dataset over real MCP, with timings
 node apps/tallyhorn/dev/coverage-report.cjs                    # coverage by month and source
 node apps/tallyhorn/tests/browser.cjs --out docs/validation/tallyhorn/evidence   # the web page (needs Playwright 1.56.1 and Chromium)
-node runtime/ci/verify-submissions.cjs . .artifacts/subs 7a05aa958c824143ab9eee1aa21c2dfacd8be31a
+node runtime/ci/verify-submissions.cjs . .artifacts/subs a53babc328865678d04ca6d971ae7e4e0a3273ca
+cd apps/tallyhorn/evidence/layout && python3 ../../../../skills/env/skills/gui-layout-compare/scripts/layout_compare.py reference.json candidate.json --title "Tallyhorn and ESPN (1360 x 900)" --no-report
 ```
 
-**Generators.** Every `dev/build-*.cjs` generator, including `dev/build-dataset.cjs`, rebuilds byte-identical files in a copy on both Node versions.
+The last command's output is byte-identical to `apps/tallyhorn/evidence/layout/layout-compare.txt`; the [layout README](../../apps/tallyhorn/evidence/layout/README.md#how-it-was-measured) gives the capture commands and the phone and before runs.
 
-**Merge.** The package commit merges without conflicts with `upstream/main` at `a53babc`. That revision changes the Web Host: `runtime/web/server.cjs` differs from the base `7a05aa9` by 40 lines added and 1 removed (optional same-origin files, document query parameters, static symlinks). On Node 22, after the merge:
-- business tests 46/46;
-- walkthrough 85 checks, dataset demo 92 checks, verifier 51 checks;
-- the browser test on the merged tree, with `a53babc`'s Web Host: passed, 84 checks;
-- the repository suite 22/22 stages;
-- `runtime/ci/verify-submissions.cjs` printed `tallyhorn: PASS` against base `7a05aa9` and against `a53babc`;
-- the package hash is unchanged.
+**The `main` merge.** `main` at `a53babc` is merged into the branch (`dd4c506`) without conflicts, because its Web Host serves a page's same-origin files (`pale.web` `root` and `public`), which the pictures need. So the merge test is the branch itself: every check above, including the browser test, ran on the merged tree, with `a53babc`'s `runtime/web/server.cjs`.
 
-The first submission's merge test was against `b4c340d`, on which the Web Host was still unchanged from the base.
+## Implementation review of 2026-12-02
 
-## The review's answers and suggestions
+Chenngzz's review of `f9d85c7` ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894)) gave four Must fix and nine Should fix items. Each has a status.
+
+| Item | Status | What changed | Evidence |
+| --- | --- | --- | --- |
+| Must fix 1: real pictures | Done | 171 picture files of original artwork in `gui/public/img/`: 12 club crests, 156 player headshots and 3 account portraits, drawn by `dev/build-art.cjs`. The Web Host serves them same-origin through `pale.web` `root` and `public`, and the page shows them with `<img>`: a crest beside each club, player headshots, and the account's portrait in the header | Browser checks "W1 the crests and headshots are pictures (img elements with the record's name as alt text) that loaded" and P4 ("pictures not loaded: none"); the generators rebuild the pictures byte-identically |
+| Must fix 2: original screenshots for the Fantasy pages and the ESPN app's alert settings | Not captured; N/A with the reason beside each page | ESPN Fantasy's team, available players, waiver and trade pages exist only inside a league. The contributor has no ESPN Fantasy league or team and did not create one for this submission, though the review notes that one can be created free of charge. The ESPN app's alert settings exist only in the mobile app. Each page is N/A in the evidence index with its reason and a proposed alternative; help articles no longer stand in for them, and stay only as labelled context | [N/A table](tallyhorn/evidence/README.md#pages-with-no-original-to-measure); [help pages](tallyhorn/evidence/README.md#help-pages-context-only-not-pairs) |
+| Must fix 3: a layout comparison others can repeat | Done | `apps/tallyhorn/evidence/layout/`: the unmodified skill scripts of `main` `a53babc`, with the preprocessing in the committed `capture/measure.py`, which removes ESPN's invisible 99999×99999 image, the ad slots, the sponsored feed and the consent layer before measuring and records, per page, which facts that changed. The injuries pair now compares two injury lists: Tallyhorn gained a league-wide injuries page (`#/injuries`). The Fantasy pages cannot be captured, so they are N/A, not pairs. 7 desktop pairs and 3 phone pairs are expected, and all are scored. NBA League Pass's blackout guide, planned as an 8th desktop pair, is N/A: NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser). | [layout README](../../apps/tallyhorn/evidence/layout/README.md); re-running `layout_compare.py` reproduces the committed text byte for byte |
+| Must fix 4: pagination on Players and Notices | Done | Players and Notices show 50 at a time with "Showing N of M" and page links; the other lists the page cut silently now show in full | Browser P4 step 5: "Players: Showing 1–50 of 156 players → Showing 151–156 of 156 players; Notices: Showing 1–50 of 152 notices → Showing 151–152 of 152 notices" |
+| Should fix 1: layout output in `apps/tallyhorn/evidence/layout/` | Done | The old `docs/validation/tallyhorn/evidence/layout/` is removed | [layout README](../../apps/tallyhorn/evidence/layout/README.md) |
+| Should fix 2: a loading state, and faster page switches | Done | A page switch shows a loading panel at once, with the new section marked, and an overtaken page is never painted. Reads are reused until the state version changes, and the page sends one call at a time, so Core's state lock no longer refuses reads under load. Timed at `db7e4d9` at load average 21, clicking Standings, Trades and Settings in the navigation five times each from Scores: the loading panel showed within 20 ms, and the content followed after a median of 0.54, 0.43 and 0.57 s (single switches 0.35–2.7 s) | Browser P4 step 6: a loading panel, with Standings marked, replaced Notices at once; after a quick switch from My Team to a game page, the game page showed, with Scores marked |
+| Should fix 3: a line score, and starters and bench | Line score done; starters and bench not split | `tallyhorn.games.get` and `tallyhorn.games.list` return a derived `line_score`, built only from the score recorded at the end of each period and the final; where a period's end was not recorded, as in earlier seasons, there is none ([added after approval](#added-after-approval)). Starters and bench are not split, because the records don't hold who started; nothing is invented | Browser check "W1 the game page shows the final score, the line score games.get derives from the recorded quarter ends, and both box scores line by line" |
+| Should fix 4: My Team data columns | Done | My Team has columns for the next game, games this week (GP), the season average (AVG), this week's fantasy points (FPTS) and the lock | Browser E1 and W4 screenshots |
+| Should fix 5: older seasons' box scores | Stated on the game page | An earlier season's game shows its final score and says "Tallyhorn keeps box scores for the current season only; games from earlier seasons have the final score." The README says the same | Browser W1 step 4 |
+| Should fix 6: a side-by-side trade form with statistics | Done | Propose a trade shows both rosters side by side, each player with his season GP, PTS, REB, AST and FPTS, and a total for each side | Browser E3 step 3, core interaction W5 |
+| Should fix 7: the right rail on the game and team pages | Done | The game page's rail holds Where to watch, the game information and the standings with both teams marked; the team page's rail holds its injuries and the standings | Browser check "W1 the game page has a right rail with Where to watch, the game information and the standings with both teams marked" |
+| Should fix 8: duplicated Node 18 and Node 22 reports | Done | Only the Node 22 copies are committed; index.json records the Node 18 results | [index.json](tallyhorn/index.json), `node18_reports` |
+| Should fix 9: the same viewport for reference and implementation screenshots | Done | The reference pages are captured at 1360×900, the browser test's viewport, and 3 again at 390×844. The 1360×759 captures of the first submission are removed | [Reference pages beside Tallyhorn](tallyhorn/evidence/README.md#reference-pages-beside-tallyhorn) |
+
+The review's minor point, sortable standings, is done: each column header sorts the table, and the sort is in the address. The points the review could not run are now covered by `tests/browser.cjs`, which passes on Node 22 and 18:
+- the write controls, clicked one by one: Move, Drop, Add, Claim, the claim order, Trade, Accept, Reject, Cancel offer, the alerts and Settings;
+- Refresh, Back and Forward, a reload and a direct visit of every route, and every dialog's Cancel and confirm;
+- the phone viewport;
+- Noa's run and the read-only `scenario` run;
+- events and the virtual clock, applied through a separate Infra client while the page is open.
+
+## Added after approval
+
+The approved plan (proposal at `83d4dc2`, approved on 2026-11-30) had a web page with no picture files (proposal lines 52 and 118: "no logos, photos"), and help pages in place of the fantasy screens. The implementation review of 2026-12-02 ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894)) asked for the GUI standard, now on `main` as `docs/gui-standard.md` (`4d815e7`). Against that approval baseline, this round adds:
+
+- **Pictures:** 171 files of original artwork in `gui/public/img/` (548,311 bytes), drawn by `dev/build-art.cjs` and rebuilt byte-identically; `contribution/gui.json` declares `root` and `public` so that the Host serves them (Must fix 1).
+- **A derived output field, `line_score`,** on `tallyhorn.games.get` and `tallyhorn.games.list`: the score of each period, built in `src/catalog.cjs` only from the scores recorded at the end of each period and the final. No stored data, event or input changed; a game without those records, and a hidden game, have `null` (Should fix 3).
+- **A league-wide injuries page** (`#/injuries`), so that the injuries pair compares two injury lists (Must fix 3).
+- **Phone layouts** for the scoreboard, the game page and the standings, after the phone pairs of the layout comparison (proposal line 114: phone references).
+- **The layout comparison** in `apps/tallyhorn/evidence/layout/` (3,132,135 bytes), with its capture scripts (Must fix 3, Should fix 1).
+- **The page changes the review asked for:** pagination, the loading state, sortable standings, My Team columns, the side-by-side trade form and the rails on the game and team pages (Must fix 4; Should fix 2, 4, 6, 7), and a not-found page for unknown addresses.
+- **Shared state, as in Lyra (#328):** the page re-reads Tallyhorn every 3 seconds while idle and when the window regains focus; a lost reply is resent with the same request ID; a conflict is shown, then the current state is reloaded.
+- **Found by the audits of other Apps, applied here:** a tab icon (installed Chrome no longer logs a failed `/favicon.ico`); a scan for empty values on every route, which found the empty injury date; timed-out reads sent again, then an in-page error with Try again; a status line that says when a background check failed; failed requests counted as expected only when identified, retried and recovered.
+- **The `main` merge** (`a53babc`) for the Host's same-origin files.
+
+The package grew from 5,067,468 to 8,887,539 bytes: the pictures and the layout comparison are most of the difference.
+
+## The approval review's answers and suggestions
 
 Chenngzz's review on #255 answered the proposal's three open questions, each with "follow your default":
 
@@ -91,7 +137,7 @@ Chenngzz's review on #255 answered the proposal's three open questions, each wit
 
    As reference data, `data/evaluation/waiver-runs.json` publishes the other managers' 34 claims with their outcomes. `env.load_seed` does not load it. "dataset: waiver-runs.json replays to the stored awards and order; …" replays it and fails on a broken copy.
 
-The review also accepted the proposal's line 114: with no ESPN Fantasy league of the author's, ESPN Fantasy's public help pages stand in for the fantasy screens. It asked the evidence index to say which pages are substitutes and why the originals were not captured. [evidence/README.md](tallyhorn/evidence/README.md), under "Reference product", has a table by workflow.
+The approval review also accepted the proposal's line 114: with no ESPN Fantasy league of the contributor's, ESPN Fantasy's public help pages stood in for the fantasy screens. The implementation review then asked that help pages not count as original screenshots. They are now labelled context only, and the fantasy pages are N/A with their reasons ([evidence index](tallyhorn/evidence/README.md#pages-with-no-original-to-measure)).
 
 The review's suggestions, and how each was handled:
 - **Time range.** Kept as is. History runs from 2025-01-01, and the evaluation data covers 2025-01-01 to 2026-12-31, with the schedule to 2027-04-11. Tasks load history for their own dates with `dev/slice-dataset.cjs`, which cuts a smaller seed with every reference intact. The dataset demo loads a slice from 2026-01-01, and "dataset: a slice from 2026-01-01 keeps every reference intact and reads the same as the full seed for its dates" checks it.
@@ -118,17 +164,17 @@ Each row of the proposal's acceptance plan is listed with:
 
 | Row | Proposal workflow | Business tests | Walkthrough checks | Browser sequences |
 | --- | --- | --- | --- | --- |
-| T01 | W1 League, schedule and live games | "T01: game.start, two game.score events and game.final move Herons at Lanterns from scheduled to final with a box score that adds up"; the postponement and reschedule test; the no-start-event test | 2–3, 12–21 (events commit) | W1, W1B; S1 (live score, period and clock) |
-| T02 | W1, control | "T02: a score for a scheduled game and a start for a final game fail with invalid_transition and change nothing"; "T02 controls" | none | none |
-| T03 | W2 Where to watch | "T03: where to watch the Herons this week from Port Alder on Wednesday at 8:00 am"; "T03: Lanterns at Grebes is on Corvane Pass …" | 23–25 (example 2), 79 (second account) | E2, N1 |
+| T01 | W1 League, schedule and live games | "T01: game.start, two game.score events and game.final move Herons at Lanterns from scheduled to final with a box score that adds up"; the postponement and reschedule test; the no-start-event test | 2–3, 12–21 (events commit) | W1, W1B; S1 (live score, period and clock); core interaction W1 |
+| T02 | W1, control | "T02: a score for a scheduled game and a start for a final game fail with invalid_transition and change nothing"; "T02 controls" | none | none: Infra events, which the page never sends |
+| T03 | W2 Where to watch | "T03: where to watch the Herons this week from Port Alder on Wednesday at 8:00 am"; "T03: Lanterns at Grebes is on Corvane Pass …" | 23–25 (example 2), 79 (second account) | E2, N1; core interaction W2 |
 | T04 | W2, control | "T04: account.update changes the region or services, and where to watch follows"; "T04 controls" | none | E2 (another region, account unchanged); N1 (Save settings) |
 | T05 | W3 Account, spoiler mode, alerts and notices | "T05: with Herons spoiler mode on, Tuesday's game, the Herons' record, Amari's average and the stored game_final notice withhold the result; …"; "T05: a game_start rule …" | 26–27 (example 2), 80 | W3, W3B, W3A |
-| T06 | W3 | "T06: a close_game rule on the Lanterns is silent during Tuesday's hidden game …"; "T06: spoilers.set …" | none | W3A (close-game alert), N1 (spoiler switch) |
+| T06 | W3 | "T06: a close_game rule on the Lanterns is silent during Tuesday's hidden game …"; "T06: spoilers.set …" | none | W3A (close-game alert), N1 (spoiler switch); core interaction W3 |
 | T07 | W3, control | "T07: … not_started; … duplicate_alert; … invalid_time_zone" | none | W3A (`duplicate_alert`) |
-| T08 | W4 Fantasy roster, lineup and injuries | "T08: at 4:40 pm on 30 November, lineup.set puts Rafe in F1 …"; "T08: week 7 points …" | 4–11 (example 1) | E1, W4 |
+| T08 | W4 Fantasy roster, lineup and injuries | "T08: at 4:40 pm on 30 November, lineup.set puts Rafe in F1 …"; "T08: week 7 points …" | 4–11 (example 1) | E1, W4; core interaction W4 |
 | T09 | W4, control | "T09: locked, ineligible, full-roster, locked-drop and closed-week changes are refused …" | 8 (`player_locked`) | E1 (`player_locked`, `week_closed`), W4 (`roster_full`) |
 | T10 | W5 Waivers and trades | "T10: Ines and Glass Cleaners claim the same player …"; "T10: a claim made after 03:00 …"; "T10 controls" | 28–29 | W5A |
-| T11 | W5 | "T11: the Agent rejects to-bram-1202 and offers Ezra for Amari; …"; "T11: a trade that takes two starters from each team …" | 31–33, 36–42 (example 3) | E3 |
+| T11 | W5 | "T11: the Agent rejects to-bram-1202 and offers Ezra for Amari; …"; "T11: a trade that takes two starters from each team …" | 31–33, 36–42 (example 3) | E3; core interaction W5 |
 | T12 | W5, control | "T12: Bram's acceptance before the Agent's offer exists fails with target_not_found …"; the ambiguous-target and player_locked test; "T12 controls" | 34–35, 37 | E3, W5B, W5C |
 | T13 | Core contracts | "T13: a repeated request_id has no second effect …"; "T13: each of the nine events commits with one activity row …"; "T13: one activity row per committed write or applied event …" | 43–62 | S1 (`stale_version`), W3A (lost response retried with the same request ID), S5 (the Host refuses a write outside the policy) |
 
@@ -136,7 +182,8 @@ Each row of the proposal's acceptance plan is listed with:
 - the "Clock cut" business tests;
 - the 46 tests in `tests/clock-rule.test.cjs`;
 - walkthrough checks 84–85 over MCP;
-- the dataset demo's "Lesson 1 on the dataset" stage.
+- the dataset demo's "Lesson 1 on the dataset" stage;
+- the browser check "the page reads again after the clock moves" (P4-CLOCK).
 
 **What the proposal's validation row asks to show.**
 
@@ -149,99 +196,136 @@ Each row of the proposal's acceptance plan is listed with:
 
 ## Evaluation dataset
 
-`apps/tallyhorn/data/evaluation/` covers 2025-01-01 to 2026-12-31 and is fully synthetic. It holds Ines Albarran's seed, and Noa Petrakis's under `noa/`.
+`apps/tallyhorn/data/evaluation/` covers 2025-01-01 to 2026-12-31 and is fully synthetic. It holds Ines Albarran's seed, and Noa Petrakis's under `noa/`. This round changed no seed, record or event. The output schemas of `tallyhorn.games.get` and `tallyhorn.games.list` gain the derived `line_score` field, and `app.json`'s notes now describe the pictures.
 
 - **Size.** Ines's seed has 1,408 records, 1,810,616 bytes, sha256 `ea9800eb914f3f1b2c0264bbeacacd0beae52472a3ecdc22941bfcf852bf9c37` ([coverage.json](tallyhorn/coverage.json)).
-- **Load.** One `env.load_seed` request with the whole seed is 1,207,841 bytes. That is under the 2 MiB request-line limit at `runtime/core/mcp.cjs` line 90 ([dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json)).
+- **Load.** One `env.load_seed` request with the whole seed is 1,208,599 bytes. That is under the 2 MiB request-line limit at `runtime/core/mcp.cjs` line 90 ([dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json)).
 - **Clocks.** The demo reads the dataset at five clocks, from early 2025 to the end of 2026, and loads a slice from 2026-01-01 in its own run.
 - **Coverage.** 366 distinct dates in 20 of 24 months. The off-season months are thin by design, and the report says so.
 - **Checks.** `tests/consistency.cjs` and the 14 rules of `tests/realism.cjs` run in the generator and in the dataset tests, and each fires on a deliberately broken copy. The realism rules include names, notice text, fixed times, batches and central tendency.
 
-**Timings** ([dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json), [dataset-demo.node18.json](tallyhorn/dataset-demo.node18.json)):
+**Timings** ([dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json); the Node 18 run's figures are in [index.json](tallyhorn/index.json), `checks.dataset_demo.node18`):
 
 | Measure | Node 22 | Node 18 |
 | --- | --- | --- |
-| `validateSeed` (median of 5) | 15.9 ms | 17.8 ms |
-| Agent calls over real MCP, median | 154.9 ms | 168.8 ms |
-| Agent calls, 95th percentile | 201.4 ms | 222.1 ms |
-| Agent calls, maximum | 1,218.6 ms | 1,483.8 ms |
-| Calls over 500 ms, of 213 | 1 | 2 |
-| Load average at the time | 10.67 / 10.33 / 9.41 | 12.17 / 10.96 / 9.76 |
+| `validateSeed` (median of 5) | 15.6 ms | 17.8 ms |
+| Agent calls over real MCP, median | 155.9 ms | 208.7 ms |
+| Agent calls, 95th percentile | 191 ms | 473.7 ms |
+| Agent calls, maximum | 237.6 ms | 1,259.8 ms |
+| Calls over 500 ms, of 213 | 0 | 9 |
+| Load average at the time | 5.38 / 6.66 / 5.81 | 14.91 / 8.31 / 6.5 |
 
 **Load note.** These timings come from a shared machine under the load shown.
 - **Per-call cost.** An MCP call includes Core's per-call work on the stored state: reading it, validating it against the state and seed schemas, and copying it. The package README, under "Demo and performance", explains this.
 - **The limit.** The demo checks each read tool's median over five calls against 500 ms, and it reports every call.
-- **Slow calls.** Single calls above 500 ms occur under load and are reported, not hidden. The slowest were `tallyhorn.fantasy.matchup.get` at 1,483.8 ms and `tallyhorn.fantasy.trades.list` at 1,058.6 ms on Node 18, and `tallyhorn.players.get` at 1,218.6 ms on Node 22.
+- **Slow calls.** Calls over 500 ms occur under load and are reported, not hidden: 0 of 213 on Node 22 and 9 of 213 on Node 18, at the loads shown. The slowest call was `tallyhorn.players.get` at 237.6 ms on Node 22, and `tallyhorn.alerts.list` at 1,259.8 ms on Node 18.
 
 ## Web page
 
-**Page.** `apps/tallyhorn/gui/` runs on the public Web Host, `runtime/web/server.cjs`, which is unchanged between `7a05aa9` and `b4c340d`. `a53babc` changes it, and the browser test also passes on the package merged with `a53babc` (see [Merge](#reproduce)). The page uses only the Agent tools that the run's policy allows, and never calls Infra. It follows the proposal's Web page plan and the ESPN captures, under Tallyhorn's own name, mark and colours. A scores strip runs across the top of every page, and Scores and Standings have a right rail (see [Layout update](#layout-update-2026-12-01)). The pages are:
-- Scores, with team records and a day strip;
-- the game page, with the box score and Where to watch;
+**Page.** `apps/tallyhorn/gui/` runs on the public Web Host, `runtime/web/server.cjs` of `main` at `a53babc` (merged into the branch), which serves the page's same-origin files declared in `contribution/gui.json` (`pale.web` 1, `root: gui`, `public: gui/public`). The page uses only the Agent tools that the run's policy allows, and never calls Infra. It follows the proposal's Web page plan and ESPN's pages, under Tallyhorn's own name, mark and colours. A scores strip runs across the top of every page, and a right rail sits beside the main column. The pages are:
+- Scores, with team records, a day strip and the channels of each game;
+- the game page, with the line score, both box scores and Where to watch;
 - Where to watch for a date;
-- Standings, with PPG, Opp PPG, Diff and the last ten;
+- Standings, sortable, with PPG, Opp PPG, Diff and the last ten;
 - the team page, with the schedule (one line per game), the running record, injuries and the roster;
-- the player page;
+- the player page, with the season averages, the game log and every injury update;
+- Injuries, league-wide;
 - Settings, with spoiler mode;
 - Alerts and Notices;
 - My Team, Matchup, Players, Claims and Trades;
 - the fantasy league.
 
-**Display rules.** Every time is shown in the account's IANA zone with its abbreviation, and no ID is shown. Team marks and player avatars are drawn on canvas. Spoiler mode applies on every page, and only Show result reveals a hidden game.
+An address with no page shows "Not found" with a link to Scores, and no section is highlighted.
 
-**Writes.**
+**Display rules.** Every time is shown in the account's IANA zone with its abbreviation, and no ID is shown. Club crests, player headshots and account portraits are picture files of original artwork. Spoiler mode applies on every page, and only Show result reveals a hidden game. On a phone, the scoreboard shows compact game rows with the channels below, the game page's sections run full width, and the standings scroll sideways under a fixed rank and team column.
+
+**Shared state and writes.**
+- The page re-reads Tallyhorn every 3 seconds while idle and when the window regains focus, so a change made by the assistant, another window or an incoming event shows without a click.
 - Each write sends the version from the read that rendered the page.
-- A request ID is reused only after a lost response.
-- A `stale_version` refusal is reported; the page neither refreshes nor retries by itself.
+- A lost response is resent at once with the same request ID, so it cannot be applied twice.
+- A `stale_version` refusal is shown, then the current state is reloaded; nothing is retried by itself.
 - Destructive actions ask for confirmation.
 - Read-only runs hide the write controls.
 - Refusals from the Agent tools, such as `player_locked`, `roster_full` and `duplicate_alert`, are worded as sentences.
 
-**Launcher.** `node apps/tallyhorn/examples/web.cjs [--account ines|noa]` loads the evaluation dataset through Infra `env.load_seed` and prints the access link.
+**Launcher.** `node apps/tallyhorn/examples/web.cjs [--account ines|noa]` loads the evaluation dataset through Infra `env.load_seed` and prints the access link; `--fixture` serves the smoke fixture.
 
-**Evidence.** [evidence/README.md](tallyhorn/evidence/README.md) has the following:
-- **Captures.** Each ESPN capture sits beside the matching Tallyhorn screenshots. The captures' [provenance](tallyhorn/evidence/reference-provenance.json) is alongside.
-- **Sequences.** Every sequence is listed with its actions, expected and observed results.
-- **Substitutes.** A table by workflow lists the substitutes and gaps.
-- **Differences.** The intentional differences from ESPN.
-- **Layout.** A **Layout** column gives each sequence's measured score, or N/A with the reason. The measurement itself is in [evidence/layout/](tallyhorn/evidence/layout/README.md).
+**Evidence.** [evidence/README.md](tallyhorn/evidence/README.md) has:
+- **the evidence index**, one row per sequence, with its original page, its layout score or the N/A reason, its tests and its verdict;
+- **the pages with no original**, each with its reason and the alternative proposed;
+- **the reference pages beside Tallyhorn**, at the same viewport, each with its address, capture date, Tallyhorn route and state;
+- **the help pages**, as labelled context only;
+- **the core interactions**, the provoked failures and their recovery, and the proposal's refused and empty states;
+- **the routes and controls** check, the ordered sequences and the intentional differences.
 
-**The browser test.** `apps/tallyhorn/tests/browser.cjs` drives the page with Playwright 1.56.1 and Chromium 141.0.7390.37, with the browser set to `Asia/Kolkata`. A separate Agent MCP client confirms each step. Events and clock moves come through a separate Infra client.
+**The browser test.** `apps/tallyhorn/tests/browser.cjs` drives the page in Chromium 141.0.7390.37 (Playwright 1.56.1), with the browser set to `Asia/Kolkata`. The same suite also passed once in installed Google Chrome 158.0.8127.107 (`--channel chrome`), on `87fe99c`, whose App code is that of the package commit (only the layout folder changed since): 120 checks over 93 steps, no unexpected console entry or failed request. A separate Agent MCP client confirms each step. Events and clock moves come through a separate Infra client.
 
 The sequences cover:
 - every workflow and the three example requests;
-- the scores strip and the right rail, with a live game in the strip, a hidden game in the strip, the rail and the standings' points columns, and Noa's time zone;
-- edit and cancel paths;
-- refusals sent straight to the Host;
-- a stale page during a live game;
-- a lost response retried with the same request ID;
-- not-found links and an off-season day with no games;
-- a reload;
-- Noa's run with no fantasy team;
-- a read-only run, where the Host refuses a direct write with 403;
+- 5 core interactions: the visible result, a reload and the MCP readback;
+- edit and cancel paths, and refusals sent straight to the Host;
+- a stale page during a live game, and a lost response retried with the same request ID;
+- an Agent write shown on the open page without a click, and the same text in two browser time zones;
+- every route by the page, by Back and Forward, by reload and by direct visit, every link kind, every visible control, and the lists' "Showing N of M";
+- not-found links, unknown addresses and an off-season day with no games;
+- Noa's run with no fantasy team, and a read-only run, where the Host refuses a direct write with 403;
 - a phone-size pass.
 
-All 66 page states were scanned for UTC or raw times and for Tallyhorn IDs, and none was found.
+All 152 page states were scanned for UTC or raw times and for Tallyhorn IDs, and none was found. There were no dead controls and no unexpected console errors or failed requests.
 
-**Reference captures against line 132.** Line 132 asks for each workflow's reference capture, or its reviewed alternative, beside its Tallyhorn screen.
+**Reference pages against line 132.** Line 132 asks for each workflow's reference capture, or its reviewed alternative, beside its Tallyhorn screen.
 
 | Workflow | Status |
 | --- | --- |
-| W1 | Captured |
-| W4, W5 | Use the help-page alternative that the review accepted |
-| W2 | Uses ESPN's Where to Watch page, a substitute not yet reviewed |
-| W3 | No capture: no spoiler-mode setting was found, and the ESPN app's alert settings were not captured |
+| W1 | ESPN's scoreboard, box score, standings, team schedule, player page and injuries: measured pairs, at 1360×900; scoreboard, box score and standings also at 390×844 |
+| W2 | ESPN's Where to Watch: a measured pair. NBA League Pass's blackout guide: N/A, a purchase page signed out (see the layout section). The NBA app's broadcaster listing: N/A, app only |
+| W3 | N/A: the ESPN app's alert settings and the NBA app's hide-scores setting are app only; ESPN lists no past alerts on the web; its favourites editor needs a signed-in account |
+| W4, W5 | N/A: ESPN Fantasy's and NFL Fantasy's pages exist only inside a league, and the contributor has none. ESPN Fan Support articles are labelled context only |
 
-The captures are desktop pages at 1360×759, where the proposal planned 1360×900 and 390×844.
+Each N/A has its reason and a proposed alternative in the [evidence index](tallyhorn/evidence/README.md#pages-with-no-original-to-measure).
 
 **Outcomes by layer.**
 
-| Layer | Result at `343d097` |
+| Layer | Result at `cbb7ddc` |
 | --- | --- |
-| GUI (browser acceptance) | passed, 84 checks over 66 steps in 17 sequences, on Node 22.23.2 and 18.20.8 |
-| Layout against ESPN | six pairs, average 0.62, pass |
+| GUI (browser acceptance) | passed, 120 checks over 93 steps in 26 sequences, on Node 22.23.2 and 18.20.8 |
+| Layout against ESPN | desktop: pass, complete, 7 of 7 pairs, average 0.76; phone: pass, 3 of 3, average 0.58 |
 | MCP | verifier 51 checks; walkthrough 85 checks; dataset demo 92 checks |
-| Business (App only) | 46/46 on Node 22.23.2 and 18.20.8 |
+| Business (App only) | 48/48 on Node 22.23.2 and 18.20.8 |
+
+## Layout comparison
+
+`apps/tallyhorn/evidence/layout/` holds the measurement, made with the `pale-env:gui-layout-compare` skill's scripts, unmodified, from `main` `a53babc`, with Playwright 1.56.0 and installed Google Chrome 158.0.8127.107; every facts file has `facts_version` 9. The ESPN pages were captured live, signed out, on 2026-12-02. Tallyhorn's pages were measured at `d11000b`; measured again on the package commit `cbb7ddc` (without pictures), their candidate facts are byte-identical, desktop and phone (cmp).
+
+**The run is complete:** every expected pair is scored. NBA League Pass's blackout guide, planned as an 8th desktop pair, is N/A and is in neither list. NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser). Instead, eSPN's Where to Watch is already measured for the channels of a day (`watch`, 0.75). The blackout behaviour itself is shown in sequence E2 (Corvane Pass blacked out in the home market, another region answered without changing the account) and covered by business tests T03 and T04.
+
+| Pair | Original page | Tallyhorn route and state | `343d097` | `cbb7ddc` |
+| --- | --- | --- | ---: | ---: |
+| scoreboard | ESPN NBA scoreboard, Tue Dec 1 2026, all games final, https://www.espn.com/nba/scoreboard/_/date/20261201 | `#/scores/2026-11-20`: Fri Nov 20 2026, three finals | 0.60 | 0.84 |
+| game | ESPN box score: Pacers 124–107 Cavaliers, final, Dec 1 2026, https://www.espn.com/nba/boxscore/_/gameId/401910068 | `#/game/g-20261120-grs-cbl`: Greymoor Shrikes 102–116 Calder Bay Lanterns, final, with the line score and both box scores | 0.56 | 0.79 |
+| standings | ESPN NBA standings, 2026-27, https://www.espn.com/nba/standings | `#/standings`: 2026-27 | 0.90 | 0.90 |
+| schedule | ESPN Golden State Warriors schedule, 2026-27, https://www.espn.com/nba/team/schedule/_/name/gs | `#/club/tm-herons`: Port Alder Herons, record and schedule | 0.66 | 0.61 |
+| player | ESPN player page: Stephen Curry, https://www.espn.com/nba/player/_/id/3975/stephen-curry | `#/player/pl-dario-venn`: Dario Venn's season averages, game log and injury report | 0.31 | 0.51 |
+| watch | ESPN Where to Watch, NBA, Wed Dec 2 2026, before tip-off, https://www.espn.com/where-to-watch/leagues/nba/_/dates/20261202 | `#/watch/2026-12-02`: Wednesday's three games before tip-off | 0.75 | 0.75 |
+| injuries | ESPN NBA injuries, league-wide, https://www.espn.com/nba/injuries | `#/injuries` at Sun Nov 1 2026, 12:00 Pacific: 3 injured players on 3 teams | 0.61 | 0.89 |
+| **Desktop average** | | | **0.63** | **0.76: pass, complete** |
+| phone scoreboard | ESPN NBA scoreboard at 390×844, as above, https://www.espn.com/nba/scoreboard/_/date/20261201 | `#/scores/2026-11-20` at 390×844 | 0.49 | 0.49 |
+| phone game | ESPN box score at 390×844, as above, https://www.espn.com/nba/boxscore/_/gameId/401910068 | `#/game/g-20261120-grs-cbl` at 390×844 | 0.72 | 0.87 |
+| phone standings | ESPN NBA standings at 390×844, https://www.espn.com/nba/standings | `#/standings` at 390×844 | 0.36 | 0.37 |
+| **Phone average** | | | **0.52** | **0.58: pass** |
+
+- **The `343d097` column** measures the package reviewed on 2026-12-02 against the same references. Every pair measured the same Tallyhorn page and state in both columns except `injuries`: that package had no injuries page, so its score is for the Dunmore Wrens' team page with its Injuries list (`#/club/tm-wrens`).
+- **The two states chosen,** with the alternatives' scores recorded in the layout README: the injuries pair is measured at Sunday 1 November 2026, 12:00 Pacific, when the dataset holds three injured players on three teams (at its own clock it holds one, and the pair scored 0.48); Where to Watch is of Wednesday 2 December, the same date as ESPN's, three games before tip-off.
+- **What the capture script removes before measuring,** and the facts each removal changes, are in `reference.cleaning.json` and the README: ESPN's invisible viewport image, the ad slots, the sponsored feed and the consent layer. The picture share fell from 38–58% to 0–14% on ESPN's side.
+- **The published reference pictures are blurred** by the same script after measuring: every third-party photo and piece of artwork, bylines, notes crediting a reporter and the referees' names. The facts and the scores don't change.
+- **The phone rail is kept.** Hiding the rail of favourite teams and notices on phones would raise the phone average to 0.65; it carries workflow information, so it stays.
+- **Reproduction.** Re-running `layout_compare.py` on the committed facts reproduces the four text files byte for byte; each picture is stored once, in the reports' `shots/` folders.
+
+The scores support layout review; they are not App acceptance.
+
+## Layout update (2026-12-01)
+
+Before review, Tallyhorn's pages were measured against the live ESPN pages with the newly merged skill, and the package at `343d097` followed ESPN's layout more closely: a scores strip on every page, a right rail on Scores and Standings, four more standings columns (PPG, Opp PPG, Diff, L10) and one-line schedule rows. That measurement (six pairs, 0.44 before and 0.62 after) is superseded by the one above: the review found it could not be repeated (a modified script, uncommitted preprocessing) and that ads were counted on ESPN's side. Its files, in `docs/validation/tallyhorn/evidence/layout/`, are removed in this round.
 
 ## Plan and implementation
 
@@ -249,73 +333,25 @@ The implementation follows the approved proposal. These additions go beyond its 
 - **Clock rules.** Records made after the clock follow strict exceptions, described in the README under "State and time".
 - **Dataset checks.** `tests/consistency.cjs` and `tests/realism.cjs` run in the dataset generator and in `tests/dataset.test.cjs`.
 - **`data/evaluation/waiver-runs.json`.** Reference data for the other managers' claims.
-- **Web page additions** that follow the ESPN captures:
-  - a Where to watch page for a date;
-  - Standings;
-  - a team injuries list;
-  - a day strip on Scores.
-- **Layout update (2026-12-01):**
-  - a scores strip on every page;
-  - a right rail on Scores and Standings;
-  - the standings columns PPG, Opp PPG, Diff and L10;
-  - one-line schedule rows.
-
-## Layout update (2026-12-01)
-
-After the first submission (head `b725492`, package `f186e0c`), and before review, Tallyhorn's pages were measured against the live ESPN pages with the newly merged `pale-env:gui-layout-compare` skill. They averaged 0.44 against a pass mark of 0.50. The package at `343d097` changes the web page to follow ESPN's layout more closely.
-
-**What changed.**
-- **Scores strip.** It runs across the top of every page. It shows the current day's games and the day before's, each with its score and Final, its period and clock, or its start time.
-- **Right rail on Scores and Standings.** It has two parts:
-  - **Your teams:** each favourite team's record and streak, its next game, and whether the account's services can show it;
-  - **Recent notices:** the three latest notices.
-- **Standings.** Four columns are added: points per game for and against, their difference, and the record over the last ten games. They are computed from the season's final games as `tallyhorn.games.list` returns them.
-- **Schedule rows.** They stay on one line, with the TV list shortened to its first channel and "+N".
-
-**Why.** The measurement's worst rows were the top bar (Tallyhorn 124 px against ESPN's 242–300), the missing right rail beside the scoreboard and standings, the standings' 9 cells against ESPN's 13, and two-line schedule rows.
-
-The proposal's Web page plan has no injuries view, so none was added. The team page's Injuries list stays as it was.
-
-**What did not change.** No tool, schema, rule, event or record changed. Every value in the strip and the rail comes from the Agent tools' default reads, which apply spoiler mode. A hidden game is withheld there as everywhere:
-- the strip shows "Score hidden" with no score;
-- the rail gives records that leave the game out, and says so;
-- the standings' points columns leave the game out.
-
-The browser test checks this in sequence W3:
-- "W3 the scores strip shows the hidden game as "Score hidden" with no score, while Tuesday's other final shows its score";
-- "W3 the rail gives the Herons' default record, says it leaves the game out, and its notices withhold the score";
-- "W3 the standings' PPG, Opp PPG, Diff and L10 for the Herons and the Lanterns leave the hidden game out (they equal the default read and differ from include_hidden)".
-
-Further new checks cover the strip with finals and start times, with a live game, and in Noa's zone; the rail; the standings columns; and one-line schedule rows. The browser test grew from 74 checks to 84.
-
-**Before and after.** The same six pairs were measured against the same ESPN measurement (2026-12-01, 20:12 UTC, at 1360×900):
-
-| Pair | Before (`f186e0c`) | After (`343d097`) |
-| --- | ---: | ---: |
-| standings | 0.34 | 0.83 |
-| watch | 0.58 | 0.62 |
-| schedule | 0.55 | 0.61 |
-| scoreboard | 0.14 | 0.60 |
-| game | 0.53 | 0.56 |
-| injuries (nearest equivalent) | 0.50 | 0.53 |
-| **Average** | **0.44, fail** | **0.62, pass** |
-
-The remaining gaps are picture share, which is 0% on every page, and the scoreboard's game rows. On ESPN's side, picture share is inflated by an invisible full-window image and, on the pages probed, by advertising. On a probed load, the injuries page's measured list rows were its sponsored feed. The four ESPN Fan Support references are N/A, because they are help articles standing in for signed-in ESPN Fantasy screens. [evidence/layout/README.md](tallyhorn/evidence/layout/README.md) has the pairs, the N/A table, the caveats, the commands and the files.
+- **Web page additions** that follow the ESPN pages: a Where to watch page for a date; Standings; a day strip on Scores; and the layout update of 2026-12-01.
+- **The GUI work added after approval** is listed [above](#added-after-approval).
 
 ## Package boundary
 
 Everything Tallyhorn needs is under `apps/tallyhorn/`:
 - the plugin, the tools and the schemas;
 - the fixtures, the evaluation dataset and its generator;
+- the pictures and their generator, `dev/build-art.cjs`;
 - the tests;
 - the business web page and its launcher, `examples/web.cjs`;
-- the browser test, `tests/browser.cjs`.
+- the browser test, `tests/browser.cjs`;
+- the layout comparison, `evidence/layout/`, where the GUI standard places it.
 
-The page runs on the public runtime's Web Host, `runtime/web/server.cjs`, unchanged. The browser test needs Playwright, which the repository pins at 1.56.1; `npm test` does not. Tallyhorn has no App dependencies: `dependencies.required_apps` is empty.
+The page runs on the public runtime's Web Host, `runtime/web/server.cjs` of `main` at `a53babc`, unchanged. The browser test needs Playwright, which the repository pins at 1.56.1; `npm test` does not. Tallyhorn has no App dependencies: `dependencies.required_apps` is empty.
 
 ## Data and licence
 
-Every record is synthetic and invented for this package, under MIT: the league, teams, players, venues, channels, services, managers and accounts. No real league data was collected. `tests/realism.cjs` checks player names against a list of real people kept only as hashes. The ESPN reference captures are review evidence under `docs/validation/`, outside the package and its asset count.
+Every record is synthetic and invented for this package, under MIT: the league, teams, players, venues, channels, services, managers and accounts. The pictures are original artwork drawn by `dev/build-art.cjs`, under the same licence. No real league data was collected. `tests/realism.cjs` checks player names against a list of real people kept only as hashes. The ESPN reference pictures in `apps/tallyhorn/evidence/layout/` are review evidence, blurred as described in its README; the page never loads them, and they are not App assets.
 
 ## Not claimed
 
@@ -325,11 +361,5 @@ Every record is synthetic and invented for this package, under MIT: the league, 
 - Maintainer acceptance.
 - Official PR CI on the implementation commit.
 - Human review of realism and of the invented names.
-- A reference capture for W3, phone-size captures, and review of the W2 substitute.
-- These screens were not captured, so the matching Tallyhorn pages follow the proposal's Web page plan:
-  - the ESPN Fantasy screens;
-  - NFL Fantasy's trade offer screen;
-  - the NBA app and League Pass pages;
-  - the ESPN app's settings.
-- A layout measurement of the W3–W5 pages. The six measured pairs are W1 and W2 pages (scores, game, standings, team schedule, team injuries, Where to watch). The settings, alerts and fantasy pages have no measurable reference: there is none for W3, and W4–W5 have help articles.
-- A committed Node 18 browser report. The Node 18 run passed with the same counts, but only the Node 22 report is committed.
+- Layout pairs for the ESPN Fantasy and NFL Fantasy pages, the ESPN and NBA apps' screens, NBA League Pass's blackout guide, past alerts and the signed-in favourites editor. Each is N/A in the evidence index, with its reason and a proposed alternative; the maintainer's agreement on these alternatives, and on the GUI work added after approval, is still to come.
+- Starters and bench in the box score: the records don't hold who started.

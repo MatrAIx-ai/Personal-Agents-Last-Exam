@@ -1,10 +1,11 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-01T20:16:45Z",
+ "recorded_at": "2026-12-03T00:48:16Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
  "core_api_version": "1.2.0",
+ "policy_revision": "docs/gui-standard.md, docs/submission-evidence.md and docs/review/app-implementation-checklist.md at main 4d815e7c733d100a6783b1d59048c7eb0e450af6",
  "proposal": "proposals/environment/tallyhorn.md",
  "proposal_commit": "83d4dc2814f4bcaaa89fe6f3c27bcbb2563d6988",
  "proposal_blob_sha": "f70575d54e21cc08ea680a9f2b43e1ca882aa6f2",
@@ -22,37 +23,54 @@
    "Q2": "a game postponed after its start time with no start event releases its players' locks",
    "Q3": "the account cannot see other managers' pending waiver claims; they enter only through the tallyhorn.fantasy.waivers.process payload"
   },
-  "line_114": "ESPN Fantasy public help pages accepted in place of the fantasy screens; the evidence index notes which pages are substitutes and why the originals were not captured (evidence/README.md, Reference product)",
-  "suggestions": {
-   "history": "kept as is: history from 2025-01-01, evaluation data 2025-01-01 to 2026-12-31; tasks can load history for their own dates with dev/slice-dataset.cjs",
-   "synthetic": "marked fully synthetic in both evaluation dataset.json files, contribution/dataset.json and the coverage report, which gives coverage by month",
-   "close_checks": "hidden-game leaks, lock time and week after a postponement or reschedule, and waiver order rotation; tests named in tallyhorn-v1.0.0.md"
-  },
+  "line_114": "the approval accepted ESPN Fantasy help pages in place of the fantasy screens; the implementation review of 2026-12-02 asked that help pages not stand in as originals, so they are now labelled context only, and the pages with no original are N/A with their reasons (evidence/README.md)",
   "decisions": {
    "D6_2": "fully synthetic data accepted"
   },
-  "gui": "in scope: the approved proposal has a Web page plan (lines 104-118) and a web page acceptance check (line 132); the track requirement is recorded on #217, \"A GUI or website is required of every Environment in this track\" (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)",
-  "reference_captures": "W1 captured; W4 and W5 use the reviewed help-page alternative; W2 uses ESPN Where to Watch, a substitute not yet reviewed; W3 has no capture; captures are desktop only at 1360x759"
+  "gui": "in scope: the approved proposal has a Web page plan (lines 104-118) and a web page acceptance check (line 132)"
  },
- "public_runtime_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+ "implementation_review": {
+  "id": 7337594894,
+  "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894",
+  "reviewer": "Chenngzz",
+  "posted_at": "2026-12-02T06:57:04Z",
+  "reviewed_commit": "f9d85c7c5f521463485b2af9cccee6ee66052461",
+  "recommendation": "changes requested",
+  "answered_in": "tallyhorn-v1.0.0.md, section \"Implementation review of 2026-12-02\""
+ },
+ "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+ "pr_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+ "main_merge": {
+  "main": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+  "merge_commit": "dd4c50674aa56738362d2fbbe25d15bf879f580a",
+  "reason": "the Web Host of a53babc serves a page's same-origin files (pale.web root and public), which the pictures need",
+  "merged_tree_is_the_branch": "every check in this index ran on the branch, which contains the merge",
+  "later_main": {
+   "commit": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+   "files_changed": 2,
+   "files_changed_outside_docs": 0
+  }
+ },
  "previous_submission": {
-  "head": "b72549271c804cf79bd253ffe8e32e4e464e8bf0",
-  "app_package_commit": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
-  "app_package_sha256": "fa650c3ecae664065a827c86b3dfc448a26d092dd87d8425a4af11d3fb0729c8"
+  "head": "f9d85c7c5f521463485b2af9cccee6ee66052461",
+  "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
+  "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
- "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe",
- "app_package_git_tree": "f6d43c3bc4b07f17400bffe608dac8fa709dbc7e",
- "app_package_bytes": 5067468,
+ "app_package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
+ "app_package_sha256": "01a18f6d2921eeb1647d98e6f12d048212a825eb2e1dacbee594d7507561d605",
+ "app_package_git_tree": "26917323f829218c203b3de4c2cd9a9746c3bd26",
+ "app_package_bytes": 8887539,
+ "app_package_files": 297,
  "package_hash_agrees_in": [
   "public-runtime.node22.json",
-  "public-runtime.node18.json",
+  "public-runtime.node18.json (not committed)",
   "base-runtime.json",
   "mcp-walkthrough.node22.json",
-  "mcp-walkthrough.node18.json",
+  "mcp-walkthrough.node18.json (not committed)",
   "dataset-demo.node22.json",
-  "dataset-demo.node18.json",
-  "evidence/report.json"
+  "dataset-demo.node18.json (not committed)",
+  "evidence/report.json",
+  "Node 18 browser report (not committed)"
  ],
  "tested_node": {
   "18": "v18.20.8",
@@ -67,24 +85,27 @@
   "web_page": {
    "page": "gui/index.html",
    "controller": "gui/src/app.js",
-   "declaration": "contribution/gui.json",
-   "host": "runtime/web/server.cjs of the base 7a05aa9 (unchanged up to upstream/main b4c340d; a53babc changes it, see checks.merge_test)",
+   "declaration": "contribution/gui.json (pale.web 1, root gui, public gui/public)",
+   "pictures": {
+    "files": 171,
+    "bytes": 548311,
+    "generator": "dev/build-art.cjs"
+   },
+   "host": "runtime/web/server.cjs of main a53babc, merged at dd4c506",
    "tools": "Agent tools only, filtered by the run policy"
   }
  },
  "checks": {
   "standalone_business": {
    "node22": {
-    "tests": 46,
-    "pass": 46,
-    "fail": 0,
-    "skipped": 0
+    "tests": 48,
+    "pass": 48,
+    "fail": 0
    },
    "node18": {
-    "tests": 46,
-    "pass": 46,
-    "fail": 0,
-    "skipped": 0
+    "tests": 48,
+    "pass": 48,
+    "fail": 0
    }
   },
   "package_tests": {
@@ -94,26 +115,26 @@
     "tests/dataset.test.cjs"
    ],
    "node22": {
-    "tests": 101,
-    "pass": 101,
+    "tests": 103,
+    "pass": 103,
     "fail": 0
    },
    "node18": {
-    "tests": 101,
-    "pass": 101,
+    "tests": 103,
+    "pass": 103,
     "fail": 0
    }
   },
   "standalone_event_example": "examples/run.cjs passed from a copy of apps/tallyhorn alone, with only PATH and LANG set, on both Node versions",
-  "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+  "generators_reproduce_committed_files": "dev/build-contracts.cjs, dev/build-fixtures.cjs, dev/build-dataset.cjs, dev/build-art.cjs and dev/build-contracts.cjs again, run in that order in a copy, left every committed file byte-identical on both Node versions",
   "public_app_verifier": {
    "node22": 51,
    "node18": 51,
    "passed": true
   },
-  "ci_reproduction": "node runtime/ci/verify-submissions.cjs . <out> 7a05aa958c824143ab9eee1aa21c2dfacd8be31a printed \"tallyhorn: PASS\" on both Node versions",
+  "ci_reproduction": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca printed \"tallyhorn: PASS\" on both Node versions",
   "independent_base_validator": {
-   "base": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+   "base": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
    "result": "PASS",
    "checks": 51
   },
@@ -133,27 +154,43 @@
    "node22": {
     "checks": 92,
     "passed": true,
-    "load_request_bytes": 1207841,
-    "agent_call_median_ms": 154.9,
-    "agent_call_max_ms": 1218.6,
-    "calls_over_500_ms": 1,
+    "load_request_bytes": 1208599,
+    "validate_seed_median_ms": 15.6,
+    "agent_calls": 213,
+    "agent_call_median_ms": 155.9,
+    "agent_call_p95_ms": 191,
+    "agent_call_max_ms": 237.6,
+    "calls_over_500_ms": 0,
+    "slowest_call": {
+     "run": "timing",
+     "tool": "tallyhorn.players.get",
+     "ms": 237.6
+    },
     "load_average": [
-     10.67,
-     10.33,
-     9.41
+     5.38,
+     6.66,
+     5.81
     ]
    },
    "node18": {
     "checks": 92,
     "passed": true,
-    "load_request_bytes": 1207841,
-    "agent_call_median_ms": 168.8,
-    "agent_call_max_ms": 1483.8,
-    "calls_over_500_ms": 2,
+    "load_request_bytes": 1208599,
+    "validate_seed_median_ms": 17.8,
+    "agent_calls": 213,
+    "agent_call_median_ms": 208.7,
+    "agent_call_p95_ms": 473.7,
+    "agent_call_max_ms": 1259.8,
+    "calls_over_500_ms": 9,
+    "slowest_call": {
+     "run": "timing",
+     "tool": "tallyhorn.alerts.list",
+     "ms": 1259.8
+    },
     "load_average": [
-     12.17,
-     10.96,
-     9.76
+     14.91,
+     8.31,
+     6.5
     ]
    }
   },
@@ -175,118 +212,131 @@
   },
   "browser_acceptance": {
    "node22": {
-    "checks": 84,
-    "steps": 66,
-    "sequences": 17,
-    "passed": true
+    "checks": 120,
+    "steps": 93,
+    "sequences": 26,
+    "passed": true,
+    "core_interactions": 5,
+    "dead_controls": 0,
+    "unexpected_console": 0,
+    "expected_console": 24,
+    "cancelled_when_page_moved_on": {
+     "fetch": 5
+    },
+    "visible_scan_hits": 0
    },
    "node18": {
-    "checks": 84,
-    "steps": 66,
-    "sequences": 17,
+    "checks": 120,
+    "steps": 93,
+    "sequences": 26,
     "passed": true,
+    "core_interactions": 5,
+    "dead_controls": 0,
+    "unexpected_console": 0,
+    "expected_console": 24,
+    "cancelled_when_page_moved_on": {
+     "fetch": 4
+    },
+    "visible_scan_hits": 0,
     "report": "not committed; the committed evidence/report.json is the Node 22 run"
-   }
-  },
-  "merge_test": {
-   "target": "upstream/main a53babc328865678d04ca6d971ae7e4e0a3273ca",
-   "merged": "merged without conflicts: merged 14cbb78 parents 343d097 a53babc",
-   "node": "v22.23.2",
-   "web_host_changed": "runtime/web/server.cjs differs from the base 7a05aa9 by 40 insertions(+), 1 deletion(-)",
-   "business": "# tests 46 # pass 46 # fail 0",
-   "walkthrough": {
-    "checks": 85,
-    "passed": true
    },
-   "dataset_demo": {
-    "checks": 92,
-    "passed": true
-   },
-   "verifier": {
-    "checks": 51,
-    "passed": true
-   },
-   "browser_acceptance": {
-    "checks": 84,
-    "passed": true,
-    "note": "run on the merged tree, whose Web Host is a53babc's runtime/web/server.cjs"
-   },
-   "repository_suite": "22/22 stages passed",
-   "submissions": {
-    "base 7a05aa9": [
-     "calendar: PASS",
-     "contacts: PASS",
-     "files: PASS",
-     "lyra: PASS",
-     "mail: PASS",
-     "messages: PASS",
-     "notes: PASS",
-     "tallyhorn: PASS",
-     "tasks: PASS"
-    ],
-    "a53babc": [
-     "tallyhorn: PASS"
-    ]
-   },
-   "package_hash_unchanged": true
+   "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
+   "playwright": "1.56.1",
+   "screenshots": "JPEG, converted from the test's PNG files after the run; report.json names the JPEG files"
   },
   "layout_comparison": {
-   "skill": "pale-env:gui-layout-compare, skills/env/skills/gui-layout-compare at upstream/main a53babc",
-   "viewport": "1360x900",
-   "pairs": 6,
-   "before": {
-    "app_package_commit": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
-    "average": 0.4415,
-    "status": "fail",
-    "scores": {
-     "game": 0.5345,
-     "injuries": 0.4997,
-     "schedule": 0.5525,
-     "scoreboard": 0.1416,
-     "standings": 0.3364,
-     "watch": 0.5843
-    }
+   "skill": "pale-env:gui-layout-compare, skills/env/skills/gui-layout-compare at main a53babc, unmodified",
+   "files": "apps/tallyhorn/evidence/layout/",
+   "measured": {
+    "app": "Tallyhorn's pages were measured at d11000b; measured again on the package commit cbb7ddc (without pictures), their candidate facts are byte-identical, desktop and phone (cmp).",
+    "references": "live ESPN pages, signed out, 2026-12-02, final capture 12:46 UTC",
+    "playwright": "1.56.0",
+    "browser": "Google Chrome 158.0.8127.107 (channel chrome, headless)",
+    "facts_version": 9
    },
-   "after": {
-    "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
-    "average": 0.6247,
+   "desktop_1360x900": {
     "status": "pass",
+    "complete": true,
+    "expected_pairs": 7,
+    "scored_pairs": 7,
+    "average": 0.7553,
     "scores": {
-     "game": 0.5607,
-     "injuries": 0.5271,
-     "schedule": 0.609,
-     "scoreboard": 0.6014,
-     "standings": 0.827,
-     "watch": 0.6231
+     "game": 0.7932,
+     "injuries": 0.8857,
+     "player": 0.5075,
+     "schedule": 0.6082,
+     "scoreboard": 0.8422,
+     "standings": 0.9014,
+     "watch": 0.7489
+    },
+    "unscored": [],
+    "before": {
+     "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
+     "status": "pass",
+     "average": 0.6281,
+     "scores": {
+      "game": 0.5604,
+      "injuries": 0.6091,
+      "player": 0.3108,
+      "schedule": 0.6643,
+      "scoreboard": 0.6021,
+      "standings": 0.9014,
+      "watch": 0.7489
+     }
+    },
+    "not_applicable": "NBA League Pass's blackout guide (planned as watch-blackout): NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser)."
+   },
+   "phone_390x844": {
+    "status": "pass",
+    "complete": true,
+    "expected_pairs": 3,
+    "scored_pairs": 3,
+    "average": 0.5754,
+    "scores": {
+     "game": 0.8673,
+     "scoreboard": 0.4888,
+     "standings": 0.3701
+    },
+    "unscored": [],
+    "before": {
+     "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
+     "status": "pass",
+     "average": 0.5243,
+     "scores": {
+      "game": 0.7204,
+      "scoreboard": 0.4888,
+      "standings": 0.3636
+     }
     }
    },
    "pass_mark": 0.5,
-   "files": "evidence/layout/ (reference.json, candidate.json, layout-compare.txt, report/index.html, README.md)"
+   "note": "the scores support layout review; they are not App acceptance"
   }
  },
+ "node18_reports": "not committed (review Should fix 8): the Node 18 verifier, walkthrough, dataset demo and suite reports and the Node 18 browser report gave the results recorded under checks, with the same package hash; only the Node 22 copies are committed",
  "reports": [
   "base-runtime.json",
   "coverage.json",
-  "dataset-demo.node18.json",
   "dataset-demo.node22.json",
   "evidence/README.md",
-  "evidence/layout/README.md",
-  "evidence/layout/candidate.before.json",
-  "evidence/layout/candidate.json",
-  "evidence/layout/layout-compare.before.txt",
-  "evidence/layout/layout-compare.txt",
-  "evidence/layout/reference.json",
-  "evidence/layout/report/index.html",
-  "evidence/reference-provenance.json",
   "evidence/report.json",
-  "mcp-walkthrough.node18.json",
   "mcp-walkthrough.node22.json",
-  "public-runtime.node18.json",
   "public-runtime.node22.json",
-  "reference-suite.node18.json",
   "reference-suite.node22.json"
  ],
- "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+ "report_edits": "In reference-suite.node22.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. In evidence/report.json, each screenshot name was changed from .png to .jpg when the screenshots were converted. No other report was edited.",
+ "added_after_approval": {
+  "baseline": "the plan approved at 83d4dc2 on 2026-11-30",
+  "asked_in": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894",
+  "items": [
+   "pictures: 171 files of original artwork (club crests, player headshots, account portraits) in gui/public/img/, drawn by dev/build-art.cjs, served same-origin by the Web Host",
+   "a derived line_score output field on tallyhorn.games.get and tallyhorn.games.list, built only from the recorded quarter scores (no new stored data; overtime games have none)",
+   "a league-wide injuries page (#/injuries)",
+   "phone layouts for the scoreboard, the game page and the standings",
+   "the layout comparison in apps/tallyhorn/evidence/layout/, with its capture scripts",
+   "the GUI points of the review: pagination with \"Showing N of M\" on Players and Notices, a loading state, sortable standings, My Team data columns, a side-by-side trade form, right rails on the game and team pages, Lyra-style shared state and a not-found page for unknown addresses"
+  ]
+ },
  "not_claimed": [
   "agent or model trials",
   "reviewer console",
@@ -294,14 +344,7 @@
   "maintainer acceptance",
   "official PR CI on the implementation commit",
   "human review of realism and invented names",
-  "a reference capture for W3, phone-size captures, and review of the W2 substitute"
- ],
- "additions_to_proposal_wording": [
-  "clock rules and the strict exceptions for records made after the clock (README \"State and time\")",
-  "tests/consistency.cjs and tests/realism.cjs, run by the dataset generator and tests/dataset.test.cjs",
-  "data/evaluation/waiver-runs.json, reference data for the other managers' claims",
-  "the Where to watch day page and the standings, team injuries and day strip, following the ESPN captures",
-  "layout update (2026-12-01): a scores strip on every page, a right rail on Scores and Standings, and the standings columns PPG, Opp PPG, Diff and L10"
+  "the maintainer's agreement on the GUI work added after approval and on the N/A alternatives"
  ],
  "revisions": [
   {
@@ -310,8 +353,13 @@
    "note": "first v1 submission: package, evaluation dataset and business web page"
   },
   {
+   "head": "f9d85c7c5f521463485b2af9cccee6ee66052461",
    "package": "343d0976e9be6803359f6e1a2be8ba610b66107e",
-   "note": "layout update before review: scores strip, right rail on Scores and Standings, fuller standings and one-line schedule rows; layout comparison 0.4415 (fail) to 0.6247 (pass)"
+   "note": "layout update before review: scores strip, right rail on Scores and Standings, fuller standings and one-line schedule rows"
+  },
+  {
+   "package": "cbb7ddca931517f83eee147848d26db6a7c2beca",
+   "note": "answers the implementation review of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894): pictures, line score, injuries page, pagination, loading state, rails, My Team columns, trade form, phone layouts, not-found page, layout comparison in apps/tallyhorn/evidence/layout/ (desktop 0.76, pass, 7 of 7 pairs; phone 0.58, pass; NBA League Pass's blackout guide N/A)"
   }
  ]
 }
