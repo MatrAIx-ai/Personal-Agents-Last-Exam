@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 'use strict';
-// Writes the package's own vector drawings (gui/assets/sources/*.svg, CC0, drawn for Northlake) that make-images.cjs
+// Writes the package's own vector drawings (scripts/gui-images/sources/*.svg, CC0, drawn for Northlake) that make-images.cjs
 // renders to the PNG files the pages show: the wordmark, the navigation and action icons, the home and billing
 // illustrations, the empty-state pictures, one portrait per provider (shape and colours derived from the provider ID,
 // so no two providers share a picture) and the insurance card art. No generative model and no third-party source.
-//   node apps/northlake-portal/gui/assets/draw-sources.cjs
+//   node apps/northlake-portal/scripts/gui-images/draw-sources.cjs
 const fs = require('node:fs'), path = require('node:path');
 const out = path.join(__dirname, 'sources');
 fs.mkdirSync(out, {recursive:true});

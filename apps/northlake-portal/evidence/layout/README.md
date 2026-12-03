@@ -45,6 +45,18 @@ Candidate (starts the Host on a fresh sandbox run of the committed fixture, run 
 node apps/northlake-portal/evidence/layout/candidate.cjs apps/northlake-portal/evidence/layout/candidate.json
 ```
 
+`candidate.cjs` measures all 21 pages into one file. The five N/A pairs above are then moved into `candidate-unscored.json`, so that the scoring run holds only the 16 pairs with a measurable reference (an unscored pair would make the run incomplete):
+
+```sh
+python3 - <<'EOF'
+import json
+L = 'apps/northlake-portal/evidence/layout/'; NA = ['care-team', 'letters', 'schedule-step', 'scheduling', 'test-result']
+c = json.load(open(L + 'candidate.json'))
+json.dump({k: c[k] for k in NA}, open(L + 'candidate-unscored.json', 'w'), indent=2)
+json.dump({k: v for k, v in c.items() if k not in NA}, open(L + 'candidate.json', 'w'), indent=2)
+EOF
+```
+
 Score and report:
 
 ```sh

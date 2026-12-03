@@ -48,25 +48,31 @@ data.providers.push(
   {provider_id:'prov-mendes', name:'Tiago Mendes', credentials:'DPT', specialty:'Physical Therapy', clinic_id:'clinic-westhills', networks:net('in_network'), rating:4.3, review_count:39, accepting_new_patients:true, languages:['English', 'Portuguese'], bio:'Physical therapist; vestibular and balance rehabilitation.'}
 );
 
-// ---- slot calendars: four weeks from Nov 18, 2026, plus the historical slots the record references ----
+// ---- slot calendars: from the clock through 2027-03-31, plus the historical slots the record references ----
+// The first four weeks are drawn from the fixture's main random stream exactly as before, so every slot a test or an
+// example names keeps its ID and status; the months after them come from a second stream. The booking window the tools
+// and pages use rolls with the clock (appointments.slots defaults to the 28 days after `from`, which defaults to now),
+// so a task that moves the clock forward always finds open times until the calendar's published end.
 const DAYS = 28, START = Date.parse('2026-11-19T00:00:00-08:00');
 const schedules = {'prov-okafor':['09:00', '09:30', '10:30', '11:00', '14:00', '15:30'], 'prov-lindqvist':['08:30', '10:00', '13:30', '15:00'], 'prov-bhatt':['07:30', '08:30', '12:00', '16:00', '17:00'],
   'prov-castellanos':['08:00', '11:30', '14:30'], 'prov-haddad':['09:30', '13:00'], 'prov-whitfield':['10:00', '14:00'], 'prov-nakamura':['08:30', '10:30', '13:30', '15:30'], 'prov-reyes':['09:00', '11:00', '14:00', '16:00'], 'prov-singh':['08:00', '12:30', '15:00'], 'prov-mendes':['07:00', '12:30', '17:30']};
 const slotId = (prov, start) => 'slot-' + prov.slice(5) + '-' + start.slice(0, 10) + 'T' + start.slice(11, 13) + start.slice(14, 16);
-for (const p of data.providers) {
-  for (let d = 0; d < DAYS; d++) {
-    const dayMs = START + d * 86400000, dow = new Date(dayMs + 8 * 3600000).getUTCDay();
-    if (dow === 0 || (dow === 6 && p.clinic_id !== 'clinic-northlake-main')) continue;
-    const day = new Date(dayMs + 8 * 3600000).toISOString().slice(0, 10);
-    for (const hm of schedules[p.provider_id]) {
-      if (rand() < 0.45) continue;                       // the clinic is busy; roughly half the template times are open
-      const start = T(day, hm, TZ), end = T(day, String(Number(hm.slice(0, 2)) + (hm.endsWith('30') ? 1 : 0)).padStart(2, '0') + ':' + (hm.endsWith('30') ? '00' : '30'), TZ);
-      const types = p.specialty === 'Physical Therapy' ? ['follow_up'] : (rand() < 0.5 ? ['new_patient', 'follow_up'] : ['follow_up']);
-      if (!p.accepting_new_patients && types.includes('new_patient')) types.shift();
-      data.slots.push({slot_id:slotId(p.provider_id, start), provider_id:p.provider_id, clinic_id:p.clinic_id, start, end, visit_types:types, status:rand() < 0.3 ? 'taken' : 'open'});
-    }
+const CALENDAR_END = Date.parse('2027-04-01T00:00:00-07:00');  // first day not in the calendar
+let state2 = 20270331; const rand2 = () => {state2 = (state2 * 1103515245 + 12345) % 2147483648; return state2 / 2147483648;};
+function daySlots(p, dayMs, r) {
+  const dow = new Date(dayMs + 8 * 3600000).getUTCDay();
+  if (dow === 0 || (dow === 6 && p.clinic_id !== 'clinic-northlake-main')) return;
+  const day = new Date(dayMs + 8 * 3600000).toISOString().slice(0, 10);
+  for (const hm of schedules[p.provider_id]) {
+    if (r() < 0.45) continue;                       // the clinic is busy; roughly half the template times are open
+    const start = T(day, hm, TZ), end = T(day, String(Number(hm.slice(0, 2)) + (hm.endsWith('30') ? 1 : 0)).padStart(2, '0') + ':' + (hm.endsWith('30') ? '00' : '30'), TZ);
+    const types = p.specialty === 'Physical Therapy' ? ['follow_up'] : (r() < 0.5 ? ['new_patient', 'follow_up'] : ['follow_up']);
+    if (!p.accepting_new_patients && types.includes('new_patient')) types.shift();
+    data.slots.push({slot_id:slotId(p.provider_id, start), provider_id:p.provider_id, clinic_id:p.clinic_id, start, end, visit_types:types, status:r() < 0.3 ? 'taken' : 'open'});
   }
 }
+for (const p of data.providers) for (let d = 0; d < DAYS; d++) daySlots(p, START + d * 86400000, rand);
+for (const p of data.providers) for (let t = START + DAYS * 86400000; t < CALENDAR_END; t += 86400000) daySlots(p, t, rand2);
 // Historical and booked slots referenced by appointments (added explicitly so every appointment matches a slot).
 function slotFor(prov, start, end, status, types = ['follow_up']) {
   const p = data.providers.find(x => x.provider_id === prov);

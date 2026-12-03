@@ -52,9 +52,12 @@ const ROUTES = [
   [/^\/insurance$/, 'insurance'], [/^\/profile$/, 'profile']
 ];
 let renderNumber = 0;
-export function navigate(href, {replace = false} = {}) {
+// Every navigation that adds a history entry (a link, a form, an action's result page) starts at the top, so a notice
+// placed at the head of the new page is on screen; a replace keeps the position, as does a link to an anchor.
+export async function navigate(href, {replace = false} = {}) {
   if (replace) history.replaceState(null, '', href); else history.pushState(null, '', href);
-  return render();
+  await render();
+  if (!replace && !href.includes('#')) window.scrollTo(0, 0);
 }
 export async function render() {
   const ticket = ++renderNumber, app = document.querySelector('#app');
@@ -78,7 +81,7 @@ export async function render() {
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const href = a.getAttribute('href'); if (!href.startsWith('/') || a.hasAttribute('download') || a.target === '_blank') return;
-  e.preventDefault(); navigate(href).then(() => {if (!href.includes('#')) window.scrollTo(0, 0);});
+  e.preventDefault(); navigate(href);
 });
 window.addEventListener('popstate', () => {render();});
 document.addEventListener('submit', e => {
