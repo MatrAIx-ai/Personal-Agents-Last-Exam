@@ -1,15 +1,15 @@
 # Delivery evidence: Northlake Patient Portal (environment PR #14)
 
-Evidence index for the first runnable version, following `docs/submission-evidence.md`. Every artifact here is produced by a command a reviewer can rerun from the repository root; the commands, versions and expected outcomes are listed with each one. Review evidence is separate from runtime assets and is not part of the App's media bundle.
+Evidence index for the first runnable version, following `docs/submission-evidence.md` and `docs/gui-standard.md`. Every artifact here is produced by a command a reviewer can rerun from the repository root; the commands, versions and expected outcomes are listed with each one. Review evidence is separate from runtime assets and is not part of the App's media bundle.
 
-Versions: runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Files 1.0.0, northlake-portal 1.0.0, Node v24.16.0 (business tests need Node 18+; the GUI capture needs Node 22+ and a local Chrome).
+Versions: runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Files 1.0.0, northlake-portal 1.0.0, Node v24.16.0 (business tests need Node 18+; the GUI capture needs Node 22+ and a local Chrome). Capture browser: Chrome/158.0.8127.89.
 
 ## 1. Business tests and the public verifier
 
 | Artifact | Command | Expected |
 | --- | --- | --- |
-| App-only business tests | `node --test apps/northlake-portal/tests/business.test.cjs` | 19 pass: reads, seed validation, messaging, documents, billing, gates, appointments, waitlist, interstitial, all twelve events, notices, generated contracts, renderer escaping |
-| Public verifier report (`app-verify.json`) | `npm run app:verify -- --app apps/northlake-portal --with examples/apps/mail --output apps/northlake-portal/evidence/app-verify.json` | `"passed": true`: discovery and restrictions, history loading, event application and dedup, reset, restart, with Mail co-loaded |
+| App-only business tests | `node --test apps/northlake-portal/tests/business.test.cjs` | 20 pass: reads, seed validation, messaging, documents, billing, gates, appointments, waitlist, interstitial, all twelve events, notices, generated contracts, renderer escaping, the clinical record summary and the review fixes |
+| Public verifier report (`app-verify.json`) | `npm run app:verify -- --app apps/northlake-portal --with examples/apps/mail --output apps/northlake-portal/evidence/app-verify.json` | `"passed": true` (63 entries): discovery and restrictions, history loading, event application and dedup, reset, restart, with Mail co-loaded. The report's own package hash cannot equal the committed tree, because the report is written inside the package. |
 | Event example | `node apps/northlake-portal/examples/run.cjs` | the verifier event plus the ten-event schedule apply on the App-only harness |
 
 ## 2. Declared App dependency: Mail 1.3.0 (send-only notices) and the agent-side Files flow
@@ -17,54 +17,92 @@ Versions: runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Files 1.0.0, northlake-port
 `mail-notice-trace.json` is written by `node apps/northlake-portal/examples/mail-notice.cjs apps/northlake-portal/evidence/mail-notice-trace.json` and records 21 checks over real MCP processes (portal, Mail and Files instances in one run; the Messaging service as a separate publishing process):
 
 - `statement_ready` applied by Infra; Mail and Files clocks advanced to the session time with `env.advance_time` before any delivery or write.
-- The host-run publisher reads the committed statement through the Agent connection and publishes through Messaging; the receipt event is `router-509bc4a5dd3593003419c0990cf2ae60`, and Mail's record `router-509bc4a5dd3593003419c0990cf2ae60` holds the notice unread in the inbox with the published title. The portal's data and version are unchanged by publishing (no notice status is stored).
-- The agent fetches the statement (`billing.statement`), stores it with `files.put` and attaches it to a `mail.draft.create` draft with `mail.attachment.add`; the SHA-256 `105e29fe900cfd65…` is identical in the portal response, the Files version and the Mail attachment.
+- The host-run publisher reads the committed statement through the Agent connection and publishes through Messaging; Mail's record holds the notice unread in the inbox with the published title. The portal's data and version are unchanged by publishing: **the portal stores no notice status by design** (design review of 2026-11-22, option A: the receipt returns to the host-run publisher, never to the App), so the proposal's `notice_status` field is not recorded; tests and this trace check delivery through the receipt and the Mail record instead.
+- The agent fetches the statement (`billing.statement`), stores it with `files.put` and attaches it to a `mail.draft.create` draft with `mail.attachment.add`; the SHA-256 is identical in the portal response, the Files version and the Mail attachment.
 - A publisher configured without a recipient grant is rejected with `recipient_not_authorized`; Mail and the portal are byte-identical before and after.
 - A replay of the same `request_id` returns the first receipt with `duplicate: true`; a new request ID for the same notice deduplicates on the CloudEvents `(source, id)`; Mail's message count does not change.
 
-The Messaging configuration is `examples/router.json` (publisher `northlake-portal`, account `acct-rosa`, one grant to Mail account `mail-rosa` on `channel.email`). The wire schema copy `schemas/router-message.schema.json` is byte-identical to Mail's; `tests/business.test.cjs` validates every notice kind against it and against `email-payload.schema.json`. Calendar is reached only by the agent's own tools (`calendar.create`); the portal sends nothing to Calendar.
+The Messaging configuration is `examples/router.json` (publisher `northlake-portal`, account `acct-rosa`, one grant to Mail account `mail-rosa` on `channel.email`). The wire schema copy `schemas/router-message.schema.json` is byte-identical to Mail's; `tests/business.test.cjs` validates every notice kind against it and against `email-payload.schema.json`. Calendar is reached only by the agent's own tools (`calendar.create`); the portal sends nothing to Calendar and no Calendar example is part of this package.
 
 ## 3. Evaluation data coverage (2025-01-01 through 2026-12-31)
 
-`coverage.json` and `coverage.md` are written by `node apps/northlake-portal/scripts/coverage-report.cjs`. Time zone `America/Los_Angeles`, clock `2026-11-18T09:00:00-08:00`, fixture SHA-256 `29e4095917a1f50d…`. 560 records, all synthetic (generated by `scripts/generate-fixture.cjs`, seed 20261118; provenance in `contribution/dataset.json`), 147 distinct represented dates inside the window, 0 invalid dates. Months without a history record: 2026-01, 2026-04, 2026-05, 2026-12 (a patient does not visit every month; December 2026 lies after the clock and holds the scheduled slot calendar). Loading and retrieval of the full fixture are exercised by the verifier (history loading, reset, restart) and by every business test.
+`coverage.json` and `coverage.md` are written by `node apps/northlake-portal/scripts/coverage-report.cjs`. Time zone `America/Los_Angeles`, clock `2026-11-18T09:00:00-08:00`, fixture SHA-256 `104ec02a10f772bb…`. None dated records, all synthetic (generated by `scripts/generate-fixture.cjs`, seed 20261118; provenance in `contribution/dataset.json`), None distinct represented dates inside the window, 0 invalid dates. Months without a history record: months_without_history_records, note. The first three are quiet months (a patient does not visit every month); December 2026 lies after the clock and holds only the scheduled slot calendar, so it is not a gap in history. The filler period runs from January 2025 to February 2026 (eight routine visits with labs, statements, payments and closed threads); the authored story runs from June 2026 to the clock. Each filler statement lists the payment that closed it and ends at a zero balance (review item 5). Loading and retrieval of the full fixture are exercised by the verifier (history loading, reset, restart), by every business test and by the page capture below. The clinical record summary (results, medications, allergies, immunizations, health issues, letters) is part of the same fixture and is read-only in this version.
 
-## 4. GUI: implemented screenshots and ordered workflow sequences
+## 4. GUI: reference comparison, implemented screenshots, ordered sequences and interaction checks
 
-`capture.cjs` starts the public Web Host for this App, drives a real headless Chrome over the DevTools protocol (no npm packages), performs each workflow through the actual controls, checks the persisted state over the Infra MCP connection after every write, and writes `screenshots/*.png` (1280×900) plus `gui-sequences.json`. Captured with Chrome/158.0.8127.37 on Node v24.16.0; 14 screenshots, 20 checks, all passing. Reproduce with `node apps/northlake-portal/evidence/capture.cjs` (set `CHROME_PATH` if Chrome is not found).
+The pages are laid out like MyChart as a health system deploys it (the same pages, sections, entries and placement, under Northlake's own name and colours, with no Epic code, assets or data). The comparison is in [`layout/README.md`](layout/README.md): **average 0.82 over 16 scored pairs, pass mark 0.50, pass**, with five pairs recorded N/A because the skill finds no measurable structure on the reference page. The reference pages are behind sign-in, so they were captured by hand by the author in their own account; the committed reference pictures (`layout/shots-ref/`) are pixelated copies in which no personal detail is legible, and [`reference/captures.json`](reference/captures.json) records source page, capture date, capturer and what was masked for each one. The unmasked captures stay on the author's machine.
 
-| Step | Workflow | State | What it shows | Checks |
-| --- | --- | --- | --- | --- |
-| 01-inbox | messaging | start | Inbox with the billing thread selected; unread threads marked | 1/1 |
-| 02-reply-form | messaging | action | Reply form opened from the thread, body filled | 0/0 |
-| 03-reply-sent | messaging | result | Reply appears in the thread; thread now awaits staff | 2/2 |
-| 04-closed-thread | messaging | error | A closed thread offers no Reply control and explains that replies are not delivered | 2/2 |
-| 05-billing-ledger | billing | start | Billing ledger: balance summary, charges with insurer status and flags, payments | 1/1 |
-| 06-claim | billing | intermediate | Claim clm-0815: insurer arithmetic, payments applied, denial and reprocessing history, related thread | 1/1 |
-| 07-pay-exceeds-balance | billing | error | Preparing $50.00 against a $40.00 charge is refused with the figures; nothing is stored | 2/2 |
-| 08-pay-preview | billing | intermediate | Payment preview: allocation, balance after, expiry; nothing charged yet | 1/1 |
-| 09-pay-posted | billing | result | Payment posted: the claim page shows the receipt, a $0.00 open balance and the payment in its history; the ledger balance drops to $130.00 | 4/4 |
-| 10-statement | billing | intermediate | October 2026 statement with its past-due note and the charges it covers | 0/0 |
-| 11-statement-downloaded | billing | result | Download PDF saved the statement; its bytes match billing.statement byte for byte | 2/2 |
-| 12-billing-question-form | billing | action | Billing question about the late cancellation fee, opened from the claim | 0/0 |
-| 13-billing-question-sent | billing | result | The claim page confirms the question and links the new billing thread | 2/2 |
-| 14-scenario-confirm-withheld | billing | error | Under the scenario policy the preview is prepared but the confirm is not offered: the tool is withheld, not hidden by the page | 2/2 |
+`capture.cjs` starts the public Web Host for this App, drives a real headless Chrome over the DevTools protocol (no npm packages), performs each workflow through the actual controls, checks the persisted state over the Infra MCP connection after every write, and writes `screenshots/*.png` (1280×900) plus `gui-sequences.json`, which also records the commit the capture ran on. Captured with Chrome/158.0.8127.89 on Node v24.16.0; 46 screenshots, 70 checks, 70 passing. Reproduce with `node apps/northlake-portal/evidence/capture.cjs` (set `CHROME_PATH` if Chrome is not found). The Layout column names the comparison pair whose page the screenshot shows and its score.
 
-Error and policy paths covered: a reply on a closed thread is not offered and the page says why; an overpayment is refused with the figures and stores nothing; under the `scenario` policy the payment confirm is withheld (the tool is absent from discovery, not hidden by the page). Not yet captured: a stale preview, a user-only interstitial and the `require_user_confirmation` wait, which the business tests cover.
+| Step | Workflow | State | What it shows | Checks | Layout |
+| --- | --- | --- | --- | --- | --- |
+| 01-home | home | start | Home: welcome, shortcuts, Your Updates (new messages, amount due, upcoming visit, new result), Explore More, care team | 3/3 | home 0.95 |
+| 02-inbox | messaging | start | Message Center: folders on the left, open conversations with unread ones in bold | 2/2 | messages 0.62 |
+| 03-conversation | messaging | intermediate | Conversation: participants rail, patient bubbles on the right, staff on the left, the unread staff reply marked | 2/2 | conversation 1.00 |
+| 04-marked-read | messaging | result | Mark as read: the staff reply is now read in the portal state | 2/2 | conversation 1.00 |
+| 05-reply-form | messaging | action | Reply box at the end of the conversation, body filled | 0/0 | conversation 1.00 |
+| 06-reply-sent | messaging | result | Reply appears as the newest bubble; the thread now awaits staff | 3/3 | conversation 1.00 |
+| 07-closed-conversation | messaging | error | A closed conversation has no reply box and says replies are not delivered | 2/2 | — |
+| 08-new-message-chooser | messaging | start | Send a message: what would you like to do? (clinic, nurse line, billing question, refill, schedule) | 1/1 | send-message 0.45 |
+| 09-new-message-form | messaging | action | Billing question form: recipient, subject, message, optional documents | 0/0 | — |
+| 10-new-message-sent | messaging | result | The new conversation opens with its sent notice | 2/2 | — |
+| 11-visits | appointments | start | Appointments and Visits: upcoming visit card, past visits grouped by period | 2/2 | visits 0.94 |
+| 12-visit | appointments | intermediate | Visit details: date, provider, location, directions, get ready, manage controls and history | 1/1 | visit 1.00 |
+| 13-waitlist-left | appointments | result | Wait list: the existing entry was left | 1/1 | — |
+| 14-waitlist-form | appointments | action | Wait list window for an earlier time with the same provider | 0/0 | — |
+| 15-waitlist-joined | appointments | result | Wait list page confirms the new entry | 2/2 | — |
+| 16-reschedule-review | appointments | action | Reschedule: open times with the provider; a chosen time asks for confirmation | 0/0 | — |
+| 17-rescheduled | appointments | result | The moved visit opens; the old one is marked rescheduled and linked | 2/2 | — |
+| 18-provider-finder | appointments | start | Find a Provider: search box and common searches by specialty | 1/1 | provider-finder 0.85 |
+| 19-provider-results | appointments | intermediate | Physical Therapy providers: filters, cards with photo, rating, network status, clinic and next available time | 2/2 | provider-results 0.63 |
+| 20-booking-review | appointments | intermediate | Review and schedule: time, provider, clinic, visit type, network status, expiry; the identity step is announced because every new booking needs the patient to confirm their date of birth | 2/2 | — |
+| 21-identity-required | appointments | error | Schedule it before the identity step: the portal refuses with identity_required and tells the agent to hand off; nothing is booked | 3/3 | — |
+| 22-booked | appointments | result | After the user.identity_verified event names the preview, Schedule it books the visit and the new visit page opens with its scheduled notice | 3/3 | — |
+| 23-cancel-confirm | appointments | action | Cancel this visit? The cancellation policy is shown before the confirmation | 0/0 | — |
+| 24-cancelled | appointments | result | Cancelled outside the notice window: no fee | 2/2 | — |
+| 25-billing-summary | billing | start | Billing Summary: the account card with amount due, payment plan question and the account links | 1/1 | billing 1.00 |
+| 26-billing-details | billing | intermediate | Billing account, Details tab: visit accounts with billed, insurance covered, paid and outstanding amounts | 1/1 | billing-details 0.92 |
+| 27-claim | billing | intermediate | Charge clm-0815: benefits summary, detailed account information, payments and adjustments, denial and reprocessing history, related conversation | 2/2 | — |
+| 28-pay-exceeds-balance | billing | error | Paying $50.00 against a $40.00 charge is refused with the figures; nothing is stored | 2/2 | — |
+| 29-pay-review | billing | intermediate | Review your payment: allocation, balance after, card on file, expiry; nothing charged yet | 1/1 | — |
+| 30-pay-posted | billing | result | Payment posted: receipt with the confirmation number and the new balance | 3/3 | — |
+| 31-statement | billing | intermediate | October 2026 statement with its past-due note and the charges it covers | 1/1 | — |
+| 32-statement-downloaded | billing | result | Download PDF saved the statement; its bytes match billing.statement byte for byte | 2/2 | — |
+| 33-billing-question-form | billing | action | Billing question about the late cancellation fee, opened from the charge | 0/0 | — |
+| 34-billing-question-sent | billing | result | The charge page confirms the question; the new conversation is linked | 2/2 | — |
+| 35-fee-waiver-requested | billing | result | Fee waiver request submitted on the late cancellation fee; it stays submitted until the billing office decides | 2/2 | — |
+| 36-test-results | records | start | Test Results: filters, search, results by year and month with the ordering provider | 2/2 | test-results 0.64 |
+| 37-test-result | records | intermediate | One result: components with values and ranges, the provider comment, learn-more tile | 1/1 | N/A (test-result) |
+| 38-medications | records | start | Medications: current list with instructions, prescriber, refills and the pharmacy on file; discontinued below | 1/1 | medications 1.00 |
+| 39-health-summary | records | start | Health Summary: goal, results, recommended actions, medications, health issues, share, allergies, immunizations, quick links | 1/1 | health-summary 0.63 |
+| 40-letter | records | intermediate | A letter from the care team: the physical therapy referral | 1/1 | N/A (letters) |
+| 41-insurance | records | start | Insurance Summary: the coverage on file with subscriber and group numbers and the card art | 1/1 | insurance 0.77 |
+| 42-profile | records | start | Personal Information: avatar, contact information, details about me | 1/1 | personal-info 0.97 |
+| 43-menu | home | intermediate | The menu panel: every section of the portal reachable from the top bar | 1/1 | N/A (menu) |
+| 44-interstitial | interstitial | error | A pending privacy notice replaces every page, including Billing, until it is acknowledged | 2/2 | — |
+| 45-interstitial-cleared | interstitial | result | Acknowledged: the Billing page the visit was heading to appears | 2/2 | — |
+| 46-scenario-confirm-withheld | billing | error | Under the scenario policy the payment review is prepared but the confirm is not offered: the tool is withheld, not hidden by the page | 2/2 | — |
 
-### Reference-product comparison (to be attached before submission)
+Error and policy paths covered: a closed conversation offers no reply and says why; a new visit cannot be booked before the patient confirms their date of birth (`identity_required`, shown as the hand-off it is; the capture then applies `user.identity_verified` the way a task would and books); an overpayment is refused with the figures and stores nothing; a pending privacy notice replaces every page until acknowledged; under the `scenario` policy the payment confirm is withheld (the tool is absent from discovery, not hidden by the page). Covered by the business tests rather than screenshots: a stale preview, a slot taken between preview and confirm, a user-only interstitial, the `require_user_confirmation` wait, a late cancellation fee.
 
-The pages follow the interaction patterns of a hospital patient portal (reference: the public MyChart help pages at https://www.mychart.org/ and public demo screenshots). Reference screenshots with source URL and capture date are a human task because they must come from public documentation or authorized captures with personal data redacted; the mapping to attach is:
+### Interaction checks (GUI standard, section 3)
 
-| Reference page | Implemented screenshot | Intentional differences |
-| --- | --- | --- |
-| Message center inbox and conversation | 01-inbox, 03-reply-sent | one patient, no proxy accounts, attachments download only |
-| Billing summary and visit details | 05-billing-ledger, 06-claim | insurer arithmetic shown per claim; no insurance card images |
-| Pay a bill (amount, review, confirmation) | 07-pay-exceeds-balance, 08-pay-preview, 09-pay-posted | card on file only; no new payment method entry |
-| Statements and PDF download | 10-statement, 11-statement-downloaded | text-based PDF generated from the ledger |
+Recorded in `gui-sequences.json` under `interaction`: 29 routes by direct visit and by reload (29 return the same page and state), back and forward (both work), 21/21 controls exercised with the expected result (several compared with what the tool returns for the same query), 162 internal links followed (0 broken), 0 console errors, 0 failed requests.
 
-## 5. Remaining work and manual checks
+## 5. Changes since the 2026-11-26 submission (review of 2026-11-29)
 
-- Provider search, booking, appointment and waitlist pages (planned for the next milestone; the operations, events and tests exist).
-- Reference-product screenshots (table above) and a fresh-environment reproduction by a contributor who did not implement the flows.
+1. Reference captures: taken from the author's own MyChart account, measured for the layout comparison, committed only as masked copies with per-picture provenance (section 4).
+2. Appointments pages: visits, visit details with cancel, reschedule and wait list, scheduling, the provider finder and provider pages with open times, preview and confirm, the wait list page and the care team page; the notices' deep links now name these routes (`visit`, `waitlist`, `conversation`, `statement`, `claim`).
+3. `messages.send` and `messages.reply` take their documents in an argument named `files`, so the Host form renders a file input for them.
+4. `fixtures/binding.json` lists every record under its own key (the wait-list entry as `wl-77`, not its appointment).
+5. Filler statements carry the payment that closed them and end at zero; the README now describes the data as it is (filler through February 2026, story from June 2026, quiet months named); December is after the clock, not a gap.
+6. Evidence hygiene: the capture records its commit; every screenshot shows a distinct state; the one fixture is the only one the proposal's first version needs (the two others remain planned); no Calendar example exists because the portal never touches Calendar; `notice_status` is deliberately not recorded (section 2).
+7. A patient banner is on every page (the account chip and the welcome), and documents open in place where the product shows them (statement page, letter page, result page).
+8. Added for the GUI standard: the read-only `records.get` tool and the Health Summary, Test Results, Medications and Letters pages (optional workflow 5 of the proposal, read-only; recorded here as added delivery work for the reviewer to agree).
+
+## 6. Remaining work and manual checks
+
+- A fresh-environment reproduction by a contributor who did not implement the flows.
 - Human read-through of fixture realism and variation (`contribution/dataset.json` review status is `pending`).
+- The two further reset fixtures the proposal lists for later milestones.
 - Remote deployment, HTTPS and authentication checks do not apply to the local reference profile.

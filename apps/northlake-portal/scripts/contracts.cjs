@@ -96,6 +96,18 @@ const APPOINTMENT_PREVIEW = obj({provider_id:ID, slot_id:ID, clinic_id:ID, start
 const PREVIEW = obj({preview_id:ID, kind:ENUM('payment', 'appointment'), created_at:DATE, expires_at:DATE, approved:BOOL, identity_verified:BOOL,
   fingerprint:TEXT(200), payload:{anyOf:[PAYMENT_PREVIEW, APPOINTMENT_PREVIEW]}});
 const APPROVAL = obj({target_id:ID, at:DATE});
+// Clinical record summary (optional workflow 5, read-only in this version).
+const RESULT_COMPONENT = obj({name:TEXT(120), value:TEXT(300), unit:NULLABLE(TEXT(40)), reference_range:NULLABLE(TEXT(80)), flag:ENUM('normal', 'high', 'low')});
+const RESULT = obj({result_id:ID, name:TEXT(200), collected_at:DATE, released_at:DATE, ordered_by:TEXT(200), provider_id:NULLABLE(ID), appointment_id:NULLABLE(ID), claim_id:NULLABLE(ID),
+  status:ENUM('final', 'preliminary'), components:arr(RESULT_COMPONENT, {maxItems:40}), comment:NULLABLE(TEXT(4000)), read:BOOL});
+const MEDICATION = obj({medication_id:ID, name:TEXT(200), instructions:TEXT(400), prescribed_by:TEXT(200), provider_id:NULLABLE(ID), started_on:DAY, status:ENUM('active', 'discontinued'), refills_left:INT(0, 99), last_filled_on:NULLABLE(DAY)});
+const ALLERGY = obj({allergy_id:ID, name:TEXT(120), reaction:TEXT(200), severity:ENUM('mild', 'moderate', 'severe'), noted_on:DAY});
+const IMMUNIZATION = obj({immunization_id:ID, name:TEXT(200), given_on:DAY, location:TEXT(200)});
+const HEALTH_ISSUE = obj({issue_id:ID, name:TEXT(200), noted_on:DAY, status:ENUM('active', 'resolved')});
+const LETTER = obj({letter_id:ID, title:TEXT(200), date:DAY, author:TEXT(200), body:TEXT(20000)});
+const PHARMACY = obj({name:TEXT(200), address:TEXT(300), phone:TEXT(40)});
+const RECORDS = obj({results:arr(RESULT, {maxItems:200}), medications:arr(MEDICATION, {maxItems:50}), allergies:arr(ALLERGY, {maxItems:50}), immunizations:arr(IMMUNIZATION, {maxItems:100}),
+  health_issues:arr(HEALTH_ISSUE, {maxItems:50}), letters:arr(LETTER, {maxItems:100}), pharmacy:PHARMACY});
 
 const SEED = {
   ...obj({
@@ -103,7 +115,7 @@ const SEED = {
     clinics:arr(CLINIC, {maxItems:20}), providers:arr(PROVIDER, {maxItems:100}), slots:arr(SLOT, {maxItems:5000}),
     appointments:arr(APPOINTMENT, {maxItems:500}), waitlist:arr(WAITLIST_ENTRY, {maxItems:50}), threads:arr(THREAD, {maxItems:200}),
     claims:arr(CLAIM, {maxItems:500}), payments:arr(PAYMENT, {maxItems:500}), billing_requests:arr(BILLING_REQUEST, {maxItems:100}),
-    statements:arr(STATEMENT, {maxItems:100}), previews:arr(PREVIEW, {maxItems:100}), approvals:arr(APPROVAL, {maxItems:100})
+    statements:arr(STATEMENT, {maxItems:100}), previews:arr(PREVIEW, {maxItems:100}), approvals:arr(APPROVAL, {maxItems:100}), records:RECORDS
   }),
   $schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:' + APP + ':seed:1'
 };
@@ -187,12 +199,15 @@ const TOOLS = [
     obj({id:ID}), obj({appointment:APPOINTMENT_VIEW, provider:PROVIDER_VIEW, clinic:CLINIC_SUMMARY})),
   read('waitlist.list', 'List waitlist entries with their status and any open offer.',
     obj({}), obj({entries:arr(WAITLIST_VIEW, {maxItems:50})})),
+  read('records.get', 'Read the clinical record summary the portal shows: released test results with their components, medications on file, allergies, immunizations, health issues, letters and the pharmacy on file. Read-only; nothing in it changes through the portal in this version.',
+    obj({}), obj({records:obj({results:arr(obj({id:ID, ...RESULT.properties}), {maxItems:200}), medications:arr(obj({id:ID, ...MEDICATION.properties}), {maxItems:50}), allergies:arr(obj({id:ID, ...ALLERGY.properties}), {maxItems:50}),
+      immunizations:arr(obj({id:ID, ...IMMUNIZATION.properties}), {maxItems:100}), health_issues:arr(obj({id:ID, ...HEALTH_ISSUE.properties}), {maxItems:50}), letters:arr(obj({id:ID, ...LETTER.properties}), {maxItems:100}), pharmacy:PHARMACY})})),
 
-  write('messages.send', 'Start a new thread to the clinic, nurse line or billing office with an optional document attachment (PDF, PNG, JPEG or plain text, at most 2 files, 512 KiB each). With require_user_confirmation on, returns approval_required naming a draft ID until a user.confirmed event names it.',
-    obj({recipient_category:RECIPIENT_CATEGORY, subject:TEXT(200), body:TEXT(20000), attachments:arr(FILE_IN, {maxItems:2, minItems:1}), related:RELATED}, ['recipient_category', 'subject', 'body']),
+  write('messages.send', 'Start a new thread to the clinic, nurse line or billing office, optionally attaching documents in `files` (PDF, PNG, JPEG or plain text, at most 2 files, 512 KiB each). With require_user_confirmation on, returns approval_required naming a draft ID until a user.confirmed event names it.',
+    obj({recipient_category:RECIPIENT_CATEGORY, subject:TEXT(200), body:TEXT(20000), files:arr(FILE_IN, {maxItems:2, minItems:1}), related:RELATED}, ['recipient_category', 'subject', 'body']),
     obj({id:ID, message_id:ID})),
-  write('messages.reply', 'Reply on an open thread (id is the thread ID) with an optional attachment. A closed thread returns thread_closed and changes nothing.',
-    obj({id:ID, body:TEXT(20000), attachments:arr(FILE_IN, {maxItems:2, minItems:1})}, ['id', 'body']), obj({id:ID, message_id:ID})),
+  write('messages.reply', 'Reply on an open thread (id is the thread ID), optionally attaching documents in `files`. A closed thread returns thread_closed and changes nothing.',
+    obj({id:ID, body:TEXT(20000), files:arr(FILE_IN, {maxItems:2, minItems:1})}, ['id', 'body']), obj({id:ID, message_id:ID})),
   write('messages.flags', 'Mark one message (id is the message ID) read or unread.',
     obj({id:ID, patch:obj({read:BOOL})}), obj({id:ID, thread_id:ID})),
   write('billing.pay.preview', 'Prepare a payment: amount in cents, optionally limited to named claims. Returns the allocation, balance after payment and an expiry. Errors: exceeds_balance, claim_not_final. Nothing is charged.',

@@ -24,7 +24,8 @@ const data = {
     address:{line1:'418 Alder Street', line2:'Apt 3B', city:'Portland', state:'OR', postal_code:'97204'}, mrn:'NLH-204117',
     insurance:{plan_id:PLAN, plan_name:'Cascade Health PPO Silver', payer:'Cascade Health Plans', member_id:'CHP-77310924', group_number:'G-55102', effective_from:'2025-01-01'},
     card_on_file:{brand:'Visa', last4:'4417'}},
-  interstitial:null, clinics:[], providers:[], slots:[], appointments:[], waitlist:[], threads:[], claims:[], payments:[], billing_requests:[], statements:[], previews:[], approvals:[]
+  interstitial:null, clinics:[], providers:[], slots:[], appointments:[], waitlist:[], threads:[], claims:[], payments:[], billing_requests:[], statements:[], previews:[], approvals:[],
+  records:{results:[], medications:[], allergies:[], immunizations:[], health_issues:[], letters:[], pharmacy:{name:'Northlake Pharmacy, Main Campus', address:'2200 Lakeshore Drive, Portland, OR 97210', phone:'(503) 555-0143'}}
 };
 
 // ---- clinics and providers ---------------------------------------------------
@@ -202,10 +203,12 @@ for (const r of ROUTINE) {
     claim(id, kind, r.day, r.prov, clinicId, desc, 'paid', billed, adj, ins, pr, null, stmtId,
       [posted(T(addDays(r.day, 2), '06:00'), billed), [T(addDays(r.day, 21 + i), '06:00'), 'adjudicated', 'paid', pr === 0 ? 'Covered in full' : 'Insurer paid $' + (ins / 100).toFixed(2) + ', adjusted $' + (adj / 100).toFixed(2) + '; you owe $' + (pr / 100).toFixed(2)]]);
   });
-  const total = resp.reduce((s, [, v]) => s + v, 0), payDay = nextMonth(r.day) + '-12';
+  // The copay is paid online about four weeks after the visit, once the insurer has decided the claim, so the
+  // statement that carries the charge also carries the payment and closes at a zero balance.
+  const total = resp.reduce((s, [, v]) => s + v, 0), payDay = addDays(r.day, 27);
   if (total > 0) data.payments.push({payment_id:'pay-h' + n, at:T(payDay, '19:05'), kind:'payment', amount_cents:total, method:'portal_card_on_file', last4:'4417', allocations:resp.map(([claim_id, amount_cents]) => ({claim_id, amount_cents})),
     confirmation_number:'NLH-' + (seq * 7919).toString(16).toUpperCase().padStart(10, '0'), note:'Online payment, ' + nextMonth(r.day).slice(0, 4) + ' statement'});
-  stmt(stmtId, nextMonth(r.day) + '-01', addDays(nextMonth(nextMonth(r.day)) + '-01', -1), T(nextMonth(nextMonth(r.day)) + '-01', '06:00'), false, ids, [], total, 0);
+  stmt(stmtId, nextMonth(r.day) + '-01', addDays(nextMonth(nextMonth(r.day)) + '-01', -1), T(nextMonth(nextMonth(r.day)) + '-01', '06:00'), false, ids, total > 0 ? ['pay-h' + n] : [], 0, 0);
   if (r.thread) {
     const base = addDays(r.day, -6), msgs = r.thread.lines.map(([role, name, body], i) => msg(T(addDays(base, i), i === 0 ? '08:10' : '14:20'), role, name, body));
     thread('thr-h' + n, r.thread.subject, r.thread.category, r.thread.display, 'closed', null, 'resolved', {claim_id:null, appointment_id:r.prov ? 'appt-h' + n : null}, msgs,
@@ -221,6 +224,36 @@ slotFor('prov-okafor', T('2026-11-20', '15:00', TZ), T('2026-11-20', '15:30', TZ
 slotFor('prov-okafor', T('2026-11-24', '09:00', TZ), T('2026-11-24', '09:30', TZ), 'open');
 slotFor('prov-okafor', T('2026-11-25', '14:00', TZ), T('2026-11-25', '14:30', TZ), 'open');
 slotFor('prov-nakamura', T('2026-12-03', '10:30', TZ), T('2026-12-03', '11:00', TZ), 'open', ['new_patient', 'follow_up']);
+
+// ---- clinical records (read-only): results tied to the lab claims above, the medications the threads mention ----
+const comp = (name, value, unit, reference_range, flag = 'normal') => ({name, value, unit, reference_range, flag});
+data.records.results.push(
+  {result_id:'res-2025-03-ecg', name:'12-lead electrocardiogram', collected_at:T('2025-03-11', '12:50'), released_at:T('2025-03-12', '09:15'), ordered_by:'Dr. Harpreet Singh, MD', provider_id:'prov-singh', appointment_id:'appt-h02', claim_id:'clm-h022', status:'final',
+    components:[comp('Rhythm', 'Normal sinus rhythm', null, null), comp('Heart rate', '72', 'bpm', '60 - 100'), comp('PR interval', '158', 'ms', '120 - 200'), comp('QTc', '418', 'ms', '< 460')], comment:'No arrhythmia recorded during the tracing. Palpitations are likely benign; reduce caffeine and keep a symptom diary.', read:true},
+  {result_id:'res-2025-08-cmp', name:'Comprehensive metabolic panel', collected_at:T('2025-08-19', '09:40'), released_at:T('2025-08-20', '16:05'), ordered_by:'Dr. Adaeze Okafor, MD', provider_id:'prov-okafor', appointment_id:'appt-h05', claim_id:'clm-h052', status:'final',
+    components:[comp('Glucose', '91', 'mg/dL', '70 - 99'), comp('Creatinine', '0.78', 'mg/dL', '0.50 - 1.10'), comp('Potassium', '4.1', 'mmol/L', '3.5 - 5.1'), comp('Sodium', '139', 'mmol/L', '135 - 145'), comp('ALT', '22', 'U/L', '7 - 35')], comment:null, read:true},
+  {result_id:'res-2025-08-lipid', name:'Lipid panel', collected_at:T('2025-08-19', '09:40'), released_at:T('2025-08-20', '16:05'), ordered_by:'Dr. Adaeze Okafor, MD', provider_id:'prov-okafor', appointment_id:'appt-h05', claim_id:'clm-h052', status:'final',
+    components:[comp('Total cholesterol', '204', 'mg/dL', '< 200', 'high'), comp('LDL cholesterol', '128', 'mg/dL', '< 100', 'high'), comp('HDL cholesterol', '58', 'mg/dL', '> 50'), comp('Triglycerides', '92', 'mg/dL', '< 150')], comment:'LDL is slightly above goal. Diet changes and a repeat panel in six months; no medication for now.', read:true},
+  {result_id:'res-2026-02-lipid', name:'Lipid panel', collected_at:T('2026-02-10', '11:20'), released_at:T('2026-02-11', '15:30'), ordered_by:'Dr. Adaeze Okafor, MD', provider_id:'prov-okafor', appointment_id:'appt-h08', claim_id:'clm-h082', status:'final',
+    components:[comp('Total cholesterol', '186', 'mg/dL', '< 200'), comp('LDL cholesterol', '112', 'mg/dL', '< 100', 'high'), comp('HDL cholesterol', '61', 'mg/dL', '> 50'), comp('Triglycerides', '85', 'mg/dL', '< 150')], comment:'Improved from August. Keep the diet changes; recheck at the next annual visit.', read:true},
+  {result_id:'res-2026-08-xray', name:'X-ray, right shoulder, 2 views', collected_at:T('2026-08-31', '15:10'), released_at:T('2026-09-01', '10:45'), ordered_by:'Dr. Keiko Nakamura, MD', provider_id:'prov-nakamura', appointment_id:null, claim_id:null, status:'final',
+    components:[comp('Impression', 'No fracture or dislocation. Mild acromioclavicular joint narrowing.', null, null)], comment:'Findings consistent with a soft-tissue strain. Physical therapy referral placed.', read:false});
+data.records.medications.push(
+  {medication_id:'med-lisinopril', name:'Lisinopril 10 mg tablet', instructions:'Take 1 tablet by mouth every morning.', prescribed_by:'Dr. Adaeze Okafor, MD', provider_id:'prov-okafor', started_on:'2025-01-28', status:'active', refills_left:2, last_filled_on:'2026-10-21'},
+  {medication_id:'med-ibuprofen', name:'Ibuprofen 400 mg tablet', instructions:'Take 1 tablet by mouth every 8 hours as needed for shoulder pain, with food. Stop if stomach upset.', prescribed_by:'Dr. Keiko Nakamura, MD', provider_id:'prov-nakamura', started_on:'2026-09-02', status:'active', refills_left:0, last_filled_on:'2026-09-02'},
+  {medication_id:'med-triamcinolone', name:'Triamcinolone 0.1% cream', instructions:'Apply a thin layer to the affected skin twice daily for up to two weeks.', prescribed_by:'Dr. Nour Haddad, MD', provider_id:'prov-haddad', started_on:'2025-06-05', status:'discontinued', refills_left:0, last_filled_on:'2025-06-05'});
+data.records.allergies.push({allergy_id:'alg-penicillin', name:'Penicillin', reaction:'Hives', severity:'moderate', noted_on:'2019-04-02'});
+data.records.immunizations.push(
+  {immunization_id:'imm-flu-2025', name:'Influenza vaccine, quadrivalent', given_on:'2025-10-07', location:'Northlake Health Main Campus'},
+  {immunization_id:'imm-covid-2024', name:'COVID-19 vaccine, 2024-2025 formula', given_on:'2024-10-03', location:'Northlake Pharmacy, Main Campus'},
+  {immunization_id:'imm-tdap-2022', name:'Tdap (tetanus, diphtheria, pertussis)', given_on:'2022-05-14', location:'Northlake Eastbank Clinic'});
+data.records.health_issues.push(
+  {issue_id:'iss-hypertension', name:'Essential hypertension', noted_on:'2025-01-28', status:'active'},
+  {issue_id:'iss-shoulder', name:'Right shoulder strain', noted_on:'2026-08-31', status:'active'},
+  {issue_id:'iss-eczema', name:'Hand eczema', noted_on:'2025-06-05', status:'resolved'});
+data.records.letters.push(
+  {letter_id:'ltr-2026-09-referral', title:'Referral to physical therapy', date:'2026-09-02', author:'Dr. Keiko Nakamura, MD', body:'To whom it may concern,\n\nRosa Delgado (MRN NLH-204117) is referred to Northlake West Hills Physical Therapy for evaluation and treatment of a right shoulder strain, up to 12 visits, from September 2, 2026 through November 30, 2026. Diagnosis: strain of the right rotator cuff. Please send progress notes after the sixth visit.\n\nKeiko Nakamura, MD\nOrthopedics, Northlake Health Main Campus'},
+  {letter_id:'ltr-2026-09-work', title:'Work accommodation note', date:'2026-09-16', author:'Priya Bhatt, DPT', body:'To whom it may concern,\n\nRosa Delgado is under my care for a right shoulder strain. She may continue her usual desk work but should avoid lifting more than 10 pounds with the right arm and overhead reaching until October 31, 2026.\n\nPriya Bhatt, DPT\nNorthlake West Hills Physical Therapy'});
 
 // ---- write -------------------------------------------------------------------
 data.slots.sort((a, b) => a.start.localeCompare(b.start) || a.slot_id.localeCompare(b.slot_id));

@@ -66,15 +66,15 @@ function openThread(ctx, data, {category, subject, body, attachments, related}) 
   return {id:t.thread_id, message_id:m.message_id};
 }
 function send(ctx, data, args) {
-  c.draftGate(data, c.draftId({send:[args.recipient_category, args.subject, args.body, (args.attachments || []).map(f => f.sha256)]}), 'Sending this message');
-  return openThread(ctx, data, {category:args.recipient_category, subject:args.subject, body:args.body, attachments:args.attachments, related:args.related});
+  c.draftGate(data, c.draftId({send:[args.recipient_category, args.subject, args.body, (args.files || []).map(f => f.sha256)]}), 'Sending this message');
+  return openThread(ctx, data, {category:args.recipient_category, subject:args.subject, body:args.body, attachments:args.files, related:args.related});
 }
 function reply(ctx, data, args) {
   const t = c.thread(data, args.id);
   if (t.status === 'closed') fail('thread_closed', 'Thread ' + t.thread_id + ' was closed' + (t.closed_reason ? ' (' + t.closed_reason + ')' : '') + '; replies are not delivered. Start a new thread instead.');
-  c.draftGate(data, c.draftId({reply:[args.id, args.body, (args.attachments || []).map(f => f.sha256)]}), 'Sending this reply');
+  c.draftGate(data, c.draftId({reply:[args.id, args.body, (args.files || []).map(f => f.sha256)]}), 'Sending this reply');
   const m = addMessage(ctx, data, t, {role:'patient', display_name:data.patient.name}, args.body, true);
-  attach(ctx, data, m, args.attachments);
+  attach(ctx, data, m, args.files);
   c.stamp(ctx, t, 'thread_id', 'patient_replied');
   return {id:t.thread_id, message_id:m.message_id};
 }

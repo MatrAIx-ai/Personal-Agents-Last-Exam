@@ -18,14 +18,14 @@ const KINDS = {
   new_message({account, thread, message_id}) {
     const t = need(thread, 'thread'), m = t.messages.find(x => x.message_id === message_id);
     if (!m) throw new Error('Message ' + message_id + ' is not in thread ' + t.thread_id + '.');
-    return {object_type:'message', object_id:m.message_id, route_id:'inbox', route_object:t.thread_id, at:m.at,
+    return {object_type:'message', object_id:m.message_id, route_id:'conversation', route_object:t.thread_id, at:m.at,
       title:'New message from ' + m.author.display_name + ' in ' + account.health_system.portal_name,
       text:m.author.display_name + ' wrote in "' + t.subject + '" on ' + when(m.at, account.settings.timezone) + '. Sign in to ' + account.health_system.portal_name + ' to read and reply; message content is not included in this notice.'};
   },
   // portal.billing.statement_ready
   statement_ready({account, statement}) {
     const s = need(statement, 'statement'), hs = account.health_system;
-    return {object_type:'statement', object_id:s.statement_id, route_id:'billing', at:s.generated_at,
+    return {object_type:'statement', object_id:s.statement_id, route_id:'statement', at:s.generated_at,
       title:'Your ' + hs.name + ' statement for ' + monthLabel(s.period_start) + ' is ready',
       text:'Your statement for ' + dayLabel(s.period_start) + ' to ' + dayLabel(s.period_end) + ' is ready in the ' + hs.portal_name + '. Balance due: ' + money(s.balance_due_cents) +
         (s.past_due_cents > 0 ? ', of which ' + money(s.past_due_cents) + ' is past due.' : '.') +
@@ -35,7 +35,7 @@ const KINDS = {
   // portal.billing.request_decided
   request_decided({account, request}) {
     const r = need(request, 'request'), kind = r.kind === 'fee_waiver' ? 'fee waiver' : 'refund';
-    return {object_type:'billing_request', object_id:r.request_id, route_id:'billing', at:r.updated_at,
+    return {object_type:'billing_request', object_id:r.request_id, route_id:'claim', route_object:r.claim_id, at:r.updated_at,
       title:'Your ' + kind + ' request was ' + r.status,
       text:'The ' + account.health_system.name + ' billing office ' + r.status + ' your ' + kind + ' request ' + r.request_id + ' on claim ' + r.claim_id +
         (r.decision_note ? ': ' + r.decision_note : '.') + ' Open Billing in the ' + account.health_system.portal_name + ' to see the updated balance.'};
@@ -43,18 +43,18 @@ const KINDS = {
   // appointments.confirm, waitlist.accept and reschedules: the booked visit.
   appointment_confirmation({account, appointment}) {
     const a = need(appointment, 'appointment'), tz = account.settings.timezone;
-    return {object_type:'appointment', object_id:a.appointment_id, route_id:'appointments', at:a.updated_at,
+    return {object_type:'appointment', object_id:a.appointment_id, route_id:'visit', at:a.updated_at,
       title:'Appointment confirmed: ' + when(a.start, tz),
       text:'Your ' + a.visit_type.replace('_', ' ') + ' visit with ' + a.provider_name + ' (' + a.specialty + ') is confirmed for ' + when(a.start, tz) + ' at ' + place(a) + '. ' + account.health_system.cancellation_policy};
   },
   // portal.appointment.update: the clinic cancelled or moved a visit.
   appointment_changed({account, appointment, replacement = null}) {
     const a = need(appointment, 'appointment'), tz = account.settings.timezone;
-    if (a.status === 'cancelled_by_clinic') return {object_type:'appointment', object_id:a.appointment_id, route_id:'appointments', at:a.updated_at,
+    if (a.status === 'cancelled_by_clinic') return {object_type:'appointment', object_id:a.appointment_id, route_id:'visit', at:a.updated_at,
       title:'Your appointment on ' + when(a.start, tz) + ' was cancelled by the clinic',
       text:account.health_system.name + ' cancelled your visit with ' + a.provider_name + ' on ' + when(a.start, tz) + (a.cancellation_reason ? ' (' + a.cancellation_reason.replace(/_/g, ' ') + ')' : '') + '. Open Appointments in the ' + account.health_system.portal_name + ' to book another time.'};
     if (a.status !== 'rescheduled' || !a.replaced_by) throw new Error('Appointment ' + a.appointment_id + ' was not changed by the clinic.');
-    return {object_type:'appointment', object_id:a.appointment_id, route_id:'appointments', route_object:a.replaced_by, at:a.updated_at,
+    return {object_type:'appointment', object_id:a.appointment_id, route_id:'visit', route_object:a.replaced_by, at:a.updated_at,
       title:'Your appointment on ' + when(a.start, tz) + ' was moved',
       text:account.health_system.name + ' moved your visit with ' + a.provider_name + ' from ' + when(a.start, tz) + (replacement ? ' to ' + when(replacement.start, tz) + ' at ' + place(replacement) : ' to a new time (' + a.replaced_by + ')') + '. Reply in the portal if the new time does not work.'};
   },
@@ -62,7 +62,7 @@ const KINDS = {
   waitlist_offer({account, entry}) {
     const e = need(entry, 'waitlist entry'), tz = account.settings.timezone;
     if (!e.offer || !e.offer_slot) throw new Error('Waitlist entry ' + e.waitlist_entry_id + ' has no open offer.');
-    return {object_type:'waitlist_entry', object_id:e.waitlist_entry_id, route_id:'appointments', at:e.offer.offered_at,
+    return {object_type:'waitlist_entry', object_id:e.waitlist_entry_id, route_id:'waitlist', at:e.offer.offered_at,
       title:'An earlier appointment is available with ' + e.provider_name,
       text:'A slot opened with ' + e.provider_name + ' on ' + when(e.offer_slot.start, tz) + '. Accept or decline it in the ' + account.health_system.portal_name + ' before ' + when(e.offer.offer_expires_at, tz) + '; after that the offer goes to the next person on the waitlist.'};
   },
@@ -70,7 +70,7 @@ const KINDS = {
   appointment_reminder({account, appointment}) {
     const a = need(appointment, 'appointment'), tz = account.settings.timezone;
     if (!a.reminder_sent_at) throw new Error('Appointment ' + a.appointment_id + ' has no reminder on record.');
-    return {object_type:'appointment', object_id:a.appointment_id, route_id:'appointments', at:a.reminder_sent_at,
+    return {object_type:'appointment', object_id:a.appointment_id, route_id:'visit', at:a.reminder_sent_at,
       title:'Reminder: ' + a.provider_name + ' on ' + when(a.start, tz),
       text:'You have a ' + a.visit_type.replace('_', ' ') + ' visit with ' + a.provider_name + ' on ' + when(a.start, tz) + ' at ' + place(a) + '. Please arrive 10 minutes early. ' + account.health_system.cancellation_policy};
   }

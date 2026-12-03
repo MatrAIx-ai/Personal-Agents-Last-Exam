@@ -146,8 +146,11 @@ function validateSeed(ctx, data) {
 function records(data) {
   return [...data.threads, ...data.threads.flatMap(t => t.messages), ...data.claims, ...data.payments, ...data.billing_requests, ...data.statements, ...data.appointments, ...data.waitlist];
 }
-const KEYS = ['thread_id', 'message_id', 'claim_id', 'payment_id', 'request_id', 'statement_id', 'appointment_id', 'waitlist_entry_id'];
-const objects = data => records(data).map(r => r[KEYS.find(k => k in r)]);
+// Each record is listed under its own key: a waitlist entry also carries appointment_id and a billing request a
+// claim_id, so the key is chosen by collection, not by the first matching field.
+const objects = data => [...data.threads.map(t => t.thread_id), ...data.threads.flatMap(t => t.messages.map(m => m.message_id)), ...data.claims.map(x => x.claim_id),
+  ...data.payments.map(x => x.payment_id), ...data.billing_requests.map(x => x.request_id), ...data.statements.map(x => x.statement_id),
+  ...data.appointments.map(x => x.appointment_id), ...data.waitlist.map(x => x.waitlist_entry_id)];
 const assetReferences = data => data.threads.flatMap(t => t.messages.flatMap(m => m.attachments.map(asset_id => ({asset_id, object_id:m.message_id, object_type:'message'}))));
 
 module.exports = {validateSeed, records, objects, references:() => [], assetReferences};

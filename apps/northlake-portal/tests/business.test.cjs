@@ -75,16 +75,16 @@ test('messaging: send, reply, closed threads, flags and a deterministic export',
 
 test('messaging: documents are checked and tied to their message', () => {
   const f = fixture();
-  const reply = f.call(T + 'messages.reply', {id:'thr-billing-0928', body:'Attached is the referral letter.', attachments:[blob()]});
+  const reply = f.call(T + 'messages.reply', {id:'thr-billing-0928', body:'Attached is the referral letter.', files:[blob()]});
   const m = f.call(T + 'messages.get', {id:'thr-billing-0928'}).thread.messages.find(x => x.message_id === reply.message_id);
   assert.equal(m.attachments.length, 1);
   const got = f.call(T + 'messages.attachment.get', {id:reply.message_id, asset_id:m.attachments[0]});
   assert.equal(got.file.base64, blob().base64); assert.equal(got.file.filename, 'referral.txt');
   unchanged(f, () => f.call(T + 'messages.attachment.get', {id:'msg-0001', asset_id:m.attachments[0]}), /does not belong/);
-  assert.equal(code(() => f.call(T + 'messages.reply', {id:'thr-billing-0928', body:'x', attachments:[blob('a', 'a.gif', 'image/gif')]}), 'attachment_invalid').includes('not accepted'), true);
-  assert.equal(code(() => f.call(T + 'messages.reply', {id:'thr-billing-0928', body:'x', attachments:[{...blob(), sha256:'0'.repeat(64)}]}), 'attachment_invalid').includes('SHA-256'), true);
-  assert.equal(code(() => f.call(T + 'messages.reply', {id:'thr-billing-0928', body:'x', attachments:[blob('x'.repeat(512 * 1024 + 1), 'big.txt')]}), 'attachment_invalid').includes('512 KiB'), true);
-  unchanged(f, () => f.call(T + 'messages.send', {recipient_category:'clinic', subject:'s', body:'b', attachments:[blob(), blob('second'), blob('third')]}), /Input schema/);
+  assert.equal(code(() => f.call(T + 'messages.reply', {id:'thr-billing-0928', body:'x', files:[blob('a', 'a.gif', 'image/gif')]}), 'attachment_invalid').includes('not accepted'), true);
+  assert.equal(code(() => f.call(T + 'messages.reply', {id:'thr-billing-0928', body:'x', files:[{...blob(), sha256:'0'.repeat(64)}]}), 'attachment_invalid').includes('SHA-256'), true);
+  assert.equal(code(() => f.call(T + 'messages.reply', {id:'thr-billing-0928', body:'x', files:[blob('x'.repeat(512 * 1024 + 1), 'big.txt')]}), 'attachment_invalid').includes('512 KiB'), true);
+  unchanged(f, () => f.call(T + 'messages.send', {recipient_category:'clinic', subject:'s', body:'b', files:[blob(), blob('second'), blob('third')]}), /Input schema/);
 });
 
 test('billing: a preview allocates oldest first, confirm posts the payment and the receipt, and stale previews are refused', () => {
@@ -358,7 +358,7 @@ test('notices: each kind builds a valid, deterministic Mail wire message from pu
 test('generated contract files match scripts/contracts.cjs and the fixture matches its generator', () => {
   require('../scripts/build.cjs').build({check:true});
   const tools = require('../tools.json');
-  assert.equal(tools.length, 31); assert.equal(tools.filter(t => t.read_only).length, 15);
+  assert.equal(tools.length, 32); assert.equal(tools.filter(t => t.read_only).length, 16);
   assert.ok(tools.every(t => t.name.startsWith('northlake-portal.')));
   assert.ok(tools.filter(t => !t.read_only).every(t => t.inputSchema.required.includes('expected_version') && t.inputSchema.required.includes('request_id')));
 });
@@ -367,4 +367,23 @@ test('reviewer renderer escapes untrusted content', () => {
   const view = require('../gui/src/view.js');
   const html = view.render([{id:'test', title:'<img src=x onerror=alert(1)>', text:'<script>bad</script>'}]);
   assert.ok(!html.includes('<img')); assert.ok(!html.includes('<script>')); assert.ok(html.includes('&lt;'));
+});
+
+test('records.get is a read-only clinical summary with ids and the lab results tied to their claims', () => {
+  const f = fixture();
+  const r = f.call(T + 'records.get', {}).records;
+  assert.equal(r.results.length, 5);
+  assert.equal(r.results[0].id, r.results[0].result_id);
+  assert.ok(r.results.every(x => x.claim_id === null || f.data.claims.some(c => c.claim_id === x.claim_id)), 'every result claim exists');
+  assert.ok(r.results.every(x => x.appointment_id === null || f.data.appointments.some(a => a.appointment_id === x.appointment_id)), 'every result appointment exists');
+  assert.equal(r.medications.filter(m => m.status === 'active').length, 2);
+  assert.equal(r.letters.length, 2);
+  assert.equal(r.pharmacy.name, 'Northlake Pharmacy, Main Campus');
+  // The filler statements carry the payment that closed them (review item 5).
+  const paid = f.data.statements.filter(s => s.statement_id.startsWith('stmt-2025') && s.payment_ids.length);
+  assert.ok(paid.length >= 4, 'filler statements list their payment');
+  assert.ok(paid.every(s => s.balance_due_cents === 0), 'a statement whose payment posted in its period closes at zero');
+  // Binding objects use each record's own key (review item 4).
+  const objects = require('../src/model.cjs').objects(f.data);
+  assert.ok(objects.includes('wl-77') && objects.filter(x => x === 'appt-5102').length === 1, 'the waitlist entry is listed as wl-77 and the appointment once');
 });

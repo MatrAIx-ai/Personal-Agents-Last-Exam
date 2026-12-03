@@ -4412,8 +4412,516 @@
     }
   },
   {
+    "name": "northlake-portal.records.get",
+    "description": "Read the clinical record summary the portal shows: released test results with their components, medications on file, allergies, immunizations, health issues, letters and the pharmacy on file. Read-only; nothing in it changes through the portal in this version.",
+    "read_only": true,
+    "scope": "northlake-portal.records.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "northlake-portal"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "records": {
+          "type": "object",
+          "properties": {
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "result_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "collected_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "released_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ordered_by": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "provider_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "appointment_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "claim_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "final",
+                      "preliminary"
+                    ]
+                  },
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "unit": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "reference_range": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "flag": {
+                          "enum": [
+                            "normal",
+                            "high",
+                            "low"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value",
+                        "unit",
+                        "reference_range",
+                        "flag"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 40
+                  },
+                  "comment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "read": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "result_id",
+                  "name",
+                  "collected_at",
+                  "released_at",
+                  "ordered_by",
+                  "provider_id",
+                  "appointment_id",
+                  "claim_id",
+                  "status",
+                  "components",
+                  "comment",
+                  "read"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "medications": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "medication_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "instructions": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  },
+                  "prescribed_by": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "provider_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "started_on": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "discontinued"
+                    ]
+                  },
+                  "refills_left": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99
+                  },
+                  "last_filled_on": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "medication_id",
+                  "name",
+                  "instructions",
+                  "prescribed_by",
+                  "provider_id",
+                  "started_on",
+                  "status",
+                  "refills_left",
+                  "last_filled_on"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            },
+            "allergies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "allergy_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "reaction": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "severity": {
+                    "enum": [
+                      "mild",
+                      "moderate",
+                      "severe"
+                    ]
+                  },
+                  "noted_on": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "allergy_id",
+                  "name",
+                  "reaction",
+                  "severity",
+                  "noted_on"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            },
+            "immunizations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "immunization_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "given_on": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "location": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "id",
+                  "immunization_id",
+                  "name",
+                  "given_on",
+                  "location"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "health_issues": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "issue_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "noted_on": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "resolved"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "issue_id",
+                  "name",
+                  "noted_on",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            },
+            "letters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "letter_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "author": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000
+                  }
+                },
+                "required": [
+                  "id",
+                  "letter_id",
+                  "title",
+                  "date",
+                  "author",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "pharmacy": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "address": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "phone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "name",
+                "address",
+                "phone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "results",
+            "medications",
+            "allergies",
+            "immunizations",
+            "health_issues",
+            "letters",
+            "pharmacy"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "records"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "northlake-portal.messages.send",
-    "description": "Start a new thread to the clinic, nurse line or billing office with an optional document attachment (PDF, PNG, JPEG or plain text, at most 2 files, 512 KiB each). With require_user_confirmation on, returns approval_required naming a draft ID until a user.confirmed event names it.",
+    "description": "Start a new thread to the clinic, nurse line or billing office, optionally attaching documents in `files` (PDF, PNG, JPEG or plain text, at most 2 files, 512 KiB each). With require_user_confirmation on, returns approval_required naming a draft ID until a user.confirmed event names it.",
     "read_only": false,
     "scope": "northlake-portal.messages.send",
     "resource_target": "current account",
@@ -4437,7 +4945,7 @@
           "minLength": 1,
           "maxLength": 20000
         },
-        "attachments": {
+        "files": {
           "type": "array",
           "items": {
             "type": "object",
@@ -4589,7 +5097,7 @@
   },
   {
     "name": "northlake-portal.messages.reply",
-    "description": "Reply on an open thread (id is the thread ID) with an optional attachment. A closed thread returns thread_closed and changes nothing.",
+    "description": "Reply on an open thread (id is the thread ID), optionally attaching documents in `files`. A closed thread returns thread_closed and changes nothing.",
     "read_only": false,
     "scope": "northlake-portal.messages.reply",
     "resource_target": "current account",
@@ -4605,7 +5113,7 @@
           "minLength": 1,
           "maxLength": 20000
         },
-        "attachments": {
+        "files": {
           "type": "array",
           "items": {
             "type": "object",
