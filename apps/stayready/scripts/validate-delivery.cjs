@@ -81,15 +81,27 @@ try {
   // is a separate regression check, not part of package isolation certification.
   run('platform', node22, [path.join(runtime, 'tests/run.cjs')], { PALE_REPORT_DIR: path.join(output, 'platform') }, checkout);
   run('upstream-mail-reset', node22, [path.join(runtime, 'tests/mail-source-reset.cjs')], {}, checkout);
+  run('upstream-business-web-browser', node22, [path.join(runtime, 'web/browser.test.cjs')], { PALE_WEB_REPORT_DIR: path.join(output, 'upstream-web') }, checkout);
+  // Reproduce the GUI reference job on the independently pinned checkout. Its
+  // committed build must be deterministic; its dependencies are installed there
+  // before invoking this runner (npm ci --ignore-scripts --prefix examples/apps/lyra).
+  const npm = path.join(path.dirname(node22), 'npm');
+  const lyraArtifacts = ['examples/apps/lyra/dist', 'examples/apps/lyra/domain/catalog.cjs', 'examples/apps/lyra/build-manifest.json'];
+  run('upstream-lyra-build', npm, ['run', 'build', '--prefix', 'examples/apps/lyra'], {}, baseCheckout);
+  run('upstream-lyra-build-clean', 'git', ['diff', '--exit-code', '--', ...lyraArtifacts], {}, baseCheckout);
+  run('upstream-lyra-no-untracked-artifacts', node22, ['-e', "const {execFileSync}=require('node:child_process');require('node:assert/strict').equal(execFileSync('git',['ls-files','--others','--exclude-standard','--',...process.argv.slice(1)],{encoding:'utf8'}),'');", ...lyraArtifacts], {}, baseCheckout);
+  run('upstream-lyra-tests', npm, ['test', '--prefix', 'examples/apps/lyra'], {}, baseCheckout);
+  run('upstream-lyra-bridge', npm, ['run', 'test:bridge', '--prefix', 'examples/apps/lyra'], {}, baseCheckout);
+  run('upstream-lyra-browser', node22, ['examples/apps/lyra/tests/browser.cjs'], { PALE_WEB_REPORT_DIR: path.join(output, 'lyra') }, baseCheckout);
   // LifePack locks the whole apps tree, including retained reports. First check
   // the independently pinned upstream example. After retaining this output and
   // committing the App, refresh that example's App dependency lock and run its
   // candidate checks separately; writing them into this App would move the lock.
-  run('upstream-lifepack-base-manifest', node22, ['scripts/lifepack/manifest.cjs', 'lifepacks/offer-start-date', '--check'], {}, baseCheckout);
+  run('upstream-lifepack-base-manifest', node22, ['scripts/lifepack/manifest.cjs', 'examples/lifepacks/offer-start-date', '--check'], {}, baseCheckout);
   const lifeTests = fs.readdirSync(path.join(baseCheckout, 'tests/lifepack')).filter(name => name.endsWith('.test.cjs')).sort().map(name => 'tests/lifepack/' + name);
   for (const [label, node] of [['18', node18], ['22', node22]]) run('upstream-lifepack-base-node' + label, node, ['--test', ...lifeTests], {}, baseCheckout);
   const lifeBuild = path.join(isolated, 'lifepack-build');
-  run('upstream-lifepack-base-build', node22, ['scripts/lifepack/to-harbor.cjs', 'lifepacks/offer-start-date/tasks/offer-start-date', '--out', lifeBuild], {}, baseCheckout);
+  run('upstream-lifepack-base-build', node22, ['scripts/lifepack/to-harbor.cjs', 'examples/lifepacks/offer-start-date/tasks/offer-start-date', '--out', lifeBuild], {}, baseCheckout);
   run('upstream-lifepack-base-local', node22, ['scripts/lifepack/local-run.cjs', lifeBuild, '--check'], {}, baseCheckout);
   assert.deepEqual(inventory(app, true), files, 'Source changed during validation');
   assert.equal(digestTree(isolatedApp), digest, 'Isolated tests mutated the package');
@@ -108,7 +120,9 @@ try {
       public_verifiers: ['verify-node18', 'verify-node22', 'verify-base'].map(name => ({ name, checks: read(path.join(output, name + '.json')).checks.length })),
       mcp: read(path.join(output, 'mcp-flow.json')).checks.length, dependencies: read(path.join(output, 'dependencies.json')).checks.length,
       browser: browser.checks.length, screenshots: browser.screenshots.length, dataset_scenarios: dataset.scenarios.length,
-      platform_stages: read(path.join(output, 'platform/summary.json')).stages.length } };
+      platform_stages: read(path.join(output, 'platform/summary.json')).stages.length,
+      upstream_browser_apps: read(path.join(output, 'upstream-web/report.json')).apps.length,
+      upstream_lyra_browser_checks: read(path.join(output, 'lyra/report.json')).checks.length } };
   json(path.join(output, 'summary.json'), summary);
   json(path.join(output, 'manifest.json'), { schema: 'stayready.delivery-evidence.v2', recorded_at: summary.recorded_at,
     app: { id: 'stayready', version: require(path.join(app, 'package.json')).version, input_sha256: digest,

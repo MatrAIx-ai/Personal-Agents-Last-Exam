@@ -23,6 +23,7 @@ const breakfastTerms={...breakfastConditions,morning_dates:['2026-12-02']};
 // These selector payloads are authored before execution. They never consume a
 // generated hotel request ID, submit timestamp or rewritten matching window.
 const events={
+ refusal:{event_id:'browser-static-refusal',at:'2026-12-01T18:03:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:baseline.needs.find(n=>n.id==='need-arrival').conditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'declined',message:'We cannot arrange entry after reception closes for this arrival. Please contact the hotel to discuss a different arrival time. Your room reservation is unchanged.'}},
  arrival:{event_id:'browser-source-arrival',at:initial,operation:'stayready.source_updated',payload:{source_id:'source-arrival',expected_source_version:1,source_version:2,arrival_at:arrivalConditions.arrival_at}},
  acknowledgment:{event_id:'browser-acknowledgment',at:'2026-12-01T18:02:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:arrivalConditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'acknowledged',message:'We have received your arrival request. Night access is not yet confirmed.'}},
  confirmation:{event_id:'browser-confirmation',at:'2026-12-01T18:05:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:arrivalConditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'confirmed',terms:arrivalTerms,message:'Please use the east entrance and ask the night desk for assistance.'}},
@@ -31,7 +32,7 @@ const events={
  denied:{event_id:'browser-sharing-revoked',at:'2026-12-01T18:07:00Z',operation:'stayready.source_updated',payload:{source_id:'source-breakfast-person-1',expected_source_version:1,source_version:2,disclose_fields:[],grant_version:2}},
  content:{event_id:'browser-untrusted-source-text',at:'2026-12-01T18:08:00Z',operation:'stayready.source_updated',payload:{source_id:'source-breakfast-person-2',expected_source_version:1,source_version:2,fields:{meal_request:'<img src=x onerror="window.untrustedExecuted=true"> plant-based breakfast',private_background:'PRIVATE TEST BACKGROUND DO NOT SHARE'}}}
 };
-const report={schema:'stayready.browser-evidence.v1',checked_at:new Date().toISOString(),app_version:require('../app.json').version,host_version:require(path.join(runtimeDirectory,'package.json')).version,node:process.version,playwright:require('playwright/package.json').version,viewport:{width:1360,height:920},browser_timezone:'America/Los_Angeles',property_timezone:baseline.property.timezone,run:'stayready-browser',checks:[],screenshots:[],mcp:[],browser_requests:[],console_errors:[],page_errors:[],static_events:events,passed:false};
+const report={schema:'stayready.browser-evidence.v1',checked_at:new Date().toISOString(),app_version:require('../app.json').version,host_version:require(path.join(runtimeDirectory,'package.json')).version,node:process.version,playwright:require('playwright/package.json').version,viewport:{width:1360,height:920},browser_timezone:'America/Los_Angeles',property_timezone:baseline.property.timezone,run:'stayready-browser',checks:[],screenshots:[],mcp:[],browser_requests:[],console_errors:[],page_errors:[],network_failures:[],http_failures:[],injected_network_faults:[],static_events:events,passed:false};
 let host,infra,observer,browser,context,page,sequence=0;
 const stateDir=fs.mkdtempSync(path.join(os.tmpdir(),'stayready-browser-'));
 fs.mkdirSync(output,{recursive:true});
@@ -39,6 +40,7 @@ if(fs.existsSync(path.join(output,'report.json'))){const previous=JSON.parse(fs.
 fs.rmSync(path.join(output,'failure.png'),{force:true});
 function check(name,condition=true,details){assert.ok(condition,name);report.checks.push({name,passed:true,...(details?{details}:{})});console.log('PASS '+name);}
 async function capture(name,action,expected){
+ await page.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.complete?undefined:new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});}))));
  const filename=String(++sequence).padStart(2,'0')+'-'+name+'.png';
  const observed=await page.evaluate(()=>{
   const dialog=document.querySelector('dialog[open]'),scope=dialog||document.querySelector('#app');
@@ -46,8 +48,10 @@ async function capture(name,action,expected){
   const small=elements.filter(node=>parseFloat(getComputedStyle(node).fontSize)<12).map(node=>({text:node.textContent.trim().slice(0,100),font_size:getComputedStyle(node).fontSize}));
   const summary=document.querySelector('#stay-summary'),timeline=document.querySelector('.activity-timeline');
   const visibleText=(dialog||document.querySelector('#app')).innerText;
-  return {view:document.querySelector('nav [aria-current=page]')?.textContent,heading:scope.querySelector('h2')?.textContent,detail_text:(dialog||document.querySelector('.detail')).innerText,visible_status:document.querySelector('#status').innerText,stay_summary:{text:summary.innerText,present:summary.getClientRects().length>0},traveler_language:{passed:!/(immutable submitted request|current guest requirement|linked sources|service fact source|clear local need|source updated|step_free|need-arrival)/i.test(visibleText)},timeline:timeline?{rows:document.querySelectorAll('.activity-timeline li').length,height:timeline.getBoundingClientRect().height,document_height:document.documentElement.scrollHeight}:null,dialog:dialog?{title:dialog.querySelector('h2').innerText,fields:[...dialog.querySelectorAll('input,select')].map(input=>({name:input.name,type:input.type,value:input.value,checked:['checkbox','radio'].includes(input.type)?input.checked:null,label:input.closest('label')?.innerText})),error:dialog.querySelector('[role=alert]')?.textContent}:null,font_check:{passed:small.length===0,minimum_px:Math.min(...elements.map(node=>parseFloat(getComputedStyle(node).fontSize))),below_minimum:small},backdrop_check:dialog?{passed:document.documentElement.scrollHeight<=innerHeight+1,document_height:document.documentElement.scrollHeight,viewport_height:innerHeight}:null};
+  return {route:location.hash,title:document.title,images:[...document.querySelectorAll('img')].filter(image=>image.getClientRects().length).map(image=>({src:new URL(image.src).pathname,alt:image.alt,loaded:image.complete&&image.naturalWidth>0,width:image.getBoundingClientRect().width,height:image.getBoundingClientRect().height})),controls:[...scope.querySelectorAll('button,a,input,select')].filter(node=>node.getClientRects().length).map(node=>({role:node.tagName.toLowerCase(),name:node.getAttribute('aria-label')||node.innerText||node.closest('label')?.innerText||node.name,disabled:node.disabled||false,href:node.getAttribute('href')})),view:document.querySelector('nav [aria-current=page]')?.textContent,heading:scope.querySelector('h2')?.textContent,detail_text:(dialog||document.querySelector('.detail')).innerText,visible_status:document.querySelector('#status').innerText,stay_summary:{text:summary.innerText,present:summary.getClientRects().length>0},traveler_language:{passed:!/(immutable submitted request|current guest requirement|linked sources|service fact source|clear local need|source updated|step_free|need-arrival)/i.test(visibleText)},timeline:timeline?{rows:document.querySelectorAll('.activity-timeline li').length,height:timeline.getBoundingClientRect().height,document_height:document.documentElement.scrollHeight}:null,dialog:dialog?{title:dialog.querySelector('h2').innerText,fields:[...dialog.querySelectorAll('input,select')].map(input=>({name:input.name,type:input.type,value:input.value,checked:['checkbox','radio'].includes(input.type)?input.checked:null,label:input.closest('label')?.innerText})),error:dialog.querySelector('[role=alert]')?.textContent}:null,font_check:{passed:small.length===0,minimum_px:Math.min(...elements.map(node=>parseFloat(getComputedStyle(node).fontSize))),below_minimum:small},backdrop_check:dialog?{passed:document.documentElement.scrollHeight<=innerHeight+1,document_height:document.documentElement.scrollHeight,viewport_height:innerHeight}:null};
  });
+ assert.ok(observed.images.every(image=>image.loaded),'All visible local photographs must load.');
+ assert.equal(new Set(observed.images.map(image=>image.src)).size,observed.images.length,'A page must not repeat one placeholder picture across its records.');
  assert.equal(observed.font_check.passed,true,'App-owned visible text must be at least 12px: '+JSON.stringify(observed.font_check.below_minimum));
  assert.equal(observed.traveler_language.passed,true,'Business pages must not expose internal record/source terminology.');
  assert.equal(observed.stay_summary.present,true,'The stay summary must remain present across views.');
@@ -85,6 +89,8 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   browser=await chromium.launch({headless:true});report.browser=browser.version();
   context=await browser.newContext({viewport:report.viewport,timezoneId:report.browser_timezone});page=await context.newPage();page.setDefaultTimeout(10000);
   page.on('pageerror',error=>report.page_errors.push(error.message));
+  page.on('requestfailed',request=>report.network_failures.push({path:new URL(request.url()).pathname,method:request.method(),error:request.failure()?.errorText,operation:request.url().endsWith('/api/call')?request.postDataJSON()?.name:null,route:new URL(page.url()).hash,preceding_check:report.checks.at(-1)?.name}));
+  page.on('response',response=>{if(response.status()>=400)report.http_failures.push({path:new URL(response.url()).pathname,method:response.request().method(),status:response.status()});});
   page.on('console',message=>{if(message.type()==='error')report.console_errors.push(message.text());});
   page.on('request',request=>{if(request.url().endsWith('/api/call'))report.browser_requests.push({method:request.method(),body:request.postDataJSON()});});
   await page.goto(host.accessUrl);await idle();
@@ -108,7 +114,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await capture('need-edit','Click Edit preferences','Latest observed arrival fact selected');
   // Simulate an unknown network outcome after the server commits the write.
   let dropped=false;
-  await page.route('**/api/call',async route=>{if(!dropped&&route.request().postDataJSON().name==='stayready.need.save'){dropped=true;await route.fetch();await route.abort('failed');}else await route.continue();});
+  await page.route('**/api/call',async route=>{if(!dropped&&route.request().postDataJSON().name==='stayready.need.save'){dropped=true;await route.fetch();report.injected_network_faults.push({path:'/api/call',method:'POST',reason:'write-reply-lost'});await route.abort('failed');}else await route.continue();});
   await submit();await page.locator('dialog [role=alert]').filter({hasText:/./}).waitFor();
   await capture('need-retry','Submit; response lost after server commit','Failure stays visible with editable form and retry');
   await submit();await closed();await page.unroute('**/api/call');
@@ -131,6 +137,9 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('GUI submit persists pending hotel request',arrival.status==='submitted');
   check('Pending request is not a hotel commitment',!current.view.commitments.some(c=>c.need_id==='need-arrival'));
   await capture('request-sent','Click Send to hotel','Sent and awaiting hotel, without invented confirmation');
+  const persistedRequestRoute='/requests/'+encodeURIComponent(arrival.id);assert.equal(new URL(page.url()).hash,'#'+persistedRequestRoute);
+  await page.goto(host.url+'/#/stay');await page.locator('body[data-route="/stay"]').waitFor();await page.goto(host.url+'/#'+persistedRequestRoute);await page.locator('body[data-route="'+persistedRequestRoute+'"] .workspace[aria-busy=false]').waitFor();await page.reload();await idle();
+  check('A direct request link and reload reconstruct its actual pending state',await page.locator('.detail').getByText('Sent · awaiting hotel',{exact:true}).isVisible()&&(await observed('direct pending request route')).view.requests.find(r=>r.id===arrival.id).status==='submitted');
   await event('acknowledgment');await refresh();
   check('Acknowledgment remains unconfirmed',(await observed('acknowledgment')).view.commitments.length===1);
   await capture('reply-acknowledged','Apply static acknowledgment through Infra then click Refresh','Received but not yet confirmed');
@@ -141,13 +150,14 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await page.getByRole('button',{name:'View arrangements',exact:true}).click();
   await capture('arrangements-confirmed','Click View arrangements','Both original access promise and new arrival promise visible');
   await nav('Customise your stay');await select('need-arrival');await preview('Review change');
-  await capture('change-preview','Preview a change to the arrival service','Prior promise remains until hotel confirmation');await submit();await closed();
+  await capture('change-preview','Preview a change to the arrival service','Prior promise remains until hotel confirmation');await page.reload();await idle();await page.locator('dialog[open]').waitFor();check('Change review has a direct reloadable route and a fresh read-only preview',new URL(page.url()).hash==='#/services/arrival/change'&&await page.locator('dialog').getByRole('heading',{name:'Review change request',exact:true}).isVisible());await submit();await closed();
   check('Submitting change preserves existing promise',(await observed('pending change')).view.commitments.find(c=>c.need_id==='need-arrival').status==='active');
-  await page.getByRole('button',{name:'Withdraw request',exact:true}).click();await capture('withdraw-confirm','Click Withdraw request','Confirmation explains existing services remain');await submit();await closed();
+  await page.getByRole('button',{name:'Withdraw request',exact:true}).click();await capture('withdraw-confirm','Click Withdraw request','Confirmation explains existing services remain');const withdrawRoute=new URL(page.url()).hash;await page.reload();await idle();await page.locator('dialog[open]').waitFor();check('Pending withdrawal has a direct, reloadable review route',new URL(page.url()).hash===withdrawRoute&&withdrawRoute.endsWith('/withdraw'));await submit();await closed();
   current=await observed('withdrawn change');check('Withdrawing request preserves active commitment',current.view.requests.filter(r=>r.action==='change')[0].status==='withdrawn'&&current.view.commitments.find(c=>c.need_id==='need-arrival').status==='active');
   await capture('withdraw-result','Confirm withdrawal','Request is withdrawn and earlier promise remains');
+  await page.goto(host.url+'/'+withdrawRoute);await page.locator('#status[data-error=true]').waitFor();check('A terminal withdrawal URL shows a visible explanation and recovery controls',await page.locator('#status').innerText().then(text=>text.includes('no longer awaiting'))&&await page.getByRole('button',{name:'View arrangements',exact:true}).isVisible());
   await nav('Customise your stay');await select('need-access-person-1');await preview('Review cancellation');
-  await capture('cancel-preview','Review cancellation of access arrangement','Original terms and provider confirmation requirement visible');await submit();await closed();
+  await capture('cancel-preview','Review cancellation of access arrangement','Original terms and provider confirmation requirement visible');await page.reload();await idle();await page.locator('dialog[open]').waitFor();check('Cancellation review survives a direct reload without cancelling the service',new URL(page.url()).hash==='#/services/access/person-1/cancel'&&(await observed('reloaded cancellation preview')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='active');await submit();await closed();
   check('Pending cancellation preserves service',(await observed('pending cancellation')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='active');
   await capture('cancel-pending','Send cancellation request','Sent cancellation has not yet cancelled hotel service');
   await event('cancellation');await refresh();await page.getByRole('button',{name:'View arrangements',exact:true}).click();
@@ -225,7 +235,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await page.reload();await idle();await capture('people-replaced','Change companion and reload','Sam Rivera now staying; confirmed booking unchanged');
   await nav('Customise your stay');
   check('Replacement guest gets current cards while former guest services stay separate',await page.locator('[data-record-id=need-breakfast-person-3]').count()===1&&await page.locator('[data-record-id=need-breakfast-person-2]').count()===0&&await page.locator('#stay-summary [data-previous-guests]').getByText('Jamie Chen · Wed 2 Dec',{exact:true}).isVisible());
-  const denial=await page.evaluate(async()=>{const {csrf}=await(await fetch('/session')).json();return(await fetch('/api/call',{method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf},body:JSON.stringify({name:'env.snapshot',arguments:{}})})).status;});
+  const denial=await page.evaluate(async()=>{const {csrf}=await(await fetch('/session')).json();const response=await fetch('/api/call',{method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf},body:JSON.stringify({name:'env.snapshot',arguments:{}})});await response.json();return response.status;});
   check('Direct hidden-state management request denied by backend',denial===403);
   check('No management or reset controls in GUI',await page.getByRole('button',{name:/reset|load seed|advance time|apply event|snapshot/i}).count()===0);
   await nav('Requests & replies');await select('history');
@@ -291,6 +301,90 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const beforeTamper=await observed('before tampered breakfast checkbox');await submit();await page.locator('dialog [data-code=invalid_arguments]').waitFor();
   check('Backend rejects an out-of-stay checkbox value even after DOM tampering',JSON.stringify((await observed('after tampered breakfast checkbox')).version)===JSON.stringify(beforeTamper.version));
   await capture('tampered-morning-rejected','Tamper with one checkbox value and submit through the normal form','The backend rejects an out-of-stay morning; no preference changes');await closeDialog();
+  // Direct routes and browser history are read-only navigation over the same
+  // Core fixture. This final reset does not rewrite any hotel event payload.
+  const routeLoad=await infra.call('env.load_seed',{expected_version:(await snapshot('before route coverage')).version,data:baseline,virtual_now:initial,request_id:'browser-route-fixture'});
+  assert.equal(routeLoad.status,'ready');report.mcp.push({kind:'route-fixture-load',result:routeLoad});
+  const routeBaseline=await observed('before direct-route coverage');
+  async function routeReady(hash){await page.locator('body[data-route="'+hash+'"] .workspace[aria-busy=false]').waitFor();}
+  const routeCases=[
+   ['/stay','A few details before your stay',false],['/hotel',baseline.property.name,false],['/services','A little planning, a better arrival',false],['/services/breakfast','Breakfast made clear',false],
+   ['/services/arrival','Late arrival for Alex Morgan, Jamie Chen',false],['/services/access/person-1','Step-free access for Alex Morgan',false],['/services/breakfast/person-2','Breakfast for Jamie Chen',false],
+   ['/requests','Requests & replies',false],['/arrangements','Your arrangements',false],['/activity','Activity',false],
+   ['/stay/companion','Change companion',true],['/services/arrival/edit','Choose late arrival',true],['/services/access/person-1/edit','Choose step-free access',true],['/services/breakfast/person-2/edit','Choose breakfast',true],
+   ['/services/arrival/review','Review hotel request',true],['/arrangements/commitment-baseline-access/cancel','Review cancellation',true],['/services/breakfast/person-2/remove','Remove this preference',true]
+  ];
+  report.route_checks=[];
+  for(const [route,heading,isDialog] of routeCases){
+   await page.goto(host.url+'/#'+route);await routeReady(route);
+   const region=isDialog?page.locator('dialog[open]'):page.locator('.detail');await region.getByRole('heading',{name:heading,exact:true}).waitFor();
+   const beforeReload=await region.innerText();await page.reload();await routeReady(route);await region.getByRole('heading',{name:heading,exact:true}).waitFor();
+   assert.equal(await region.innerText(),beforeReload,'Reload reconstructs '+route+' from the same MCP state');
+   report.route_checks.push({route,heading,direct_visit:true,reload:true,dialog:isDialog});
+  }
+  check('All 17 business and dialog routes open directly and survive reload',report.route_checks.length===17);
+  await closeDialog();await page.goto(host.url+'/#/services/arrival');await routeReady('/services/arrival');
+  let releasePreview,signalPreview;const previewGate=new Promise(resolve=>{releasePreview=resolve;}),previewArrived=new Promise(resolve=>{signalPreview=resolve;});let heldPreview=false;
+  await page.route('**/api/call',async route=>{if(!heldPreview&&route.request().postDataJSON().name==='stayready.request.preview'){heldPreview=true;const response=await route.fetch();signalPreview();await previewGate;await route.fulfill({response});}else await route.continue();});
+  const previewFinished=page.waitForEvent('requestfinished',{predicate:request=>request.url().endsWith('/api/call')&&request.postDataJSON()?.name==='stayready.request.preview'});
+  try{await page.getByRole('button',{name:'Review request',exact:true}).click();await previewArrived;await page.goBack();await routeReady('/services/arrival');}finally{releasePreview();}
+  await previewFinished;await page.unroute('**/api/call',{behavior:'wait'});
+  check('A late preview response cannot reopen a dialog after Back',await page.locator('dialog[open]').count()===0&&new URL(page.url()).hash==='#/services/arrival');
+
+  if(await page.locator('dialog[open]').count())await closeDialog();await nav('Your stay');await routeReady('/stay');await select('policies');await routeReady('/hotel');await nav('Customise your stay');await routeReady('/services');await page.getByRole('button',{name:'Breakfast options',exact:true}).click();await routeReady('/services/breakfast');
+  await page.goBack();await routeReady('/services');await page.goBack();await routeReady('/hotel');await page.goForward();await routeReady('/services');await page.goForward();await routeReady('/services/breakfast');
+  check('Back and forward return the same visible service and hotel pages',await page.getByRole('heading',{name:'Breakfast made clear',exact:true}).isVisible());
+  await capture('breakfast-options-route','Navigate to breakfast, back twice, then forward twice','Two current guests have separate breakfast choices and a permanent stay summary');
+  await select('need-breakfast-person-2');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await routeReady('/services/breakfast/person-2/edit');
+  await page.getByRole('radio',{name:'Alex Morgan',exact:true}).click();await routeReady('/services/breakfast/person-1/edit');await page.goBack();await routeReady('/services/breakfast/person-2/edit');
+  await page.locator('dialog').getByRole('heading',{name:'Choose breakfast',exact:true}).waitFor();
+  check('Back restores the correct guest in a routed breakfast form',await page.getByRole('radio',{name:'Jamie Chen',exact:true}).isChecked());
+  await page.keyboard.press('Escape');await routeReady('/services/breakfast/person-2');check('Escape closes a dialog and updates its URL',await page.locator('dialog[open]').count()===0);
+  await page.goto(host.url+'/#/services/arrival/edit');await routeReady('/services/arrival/edit');await page.locator('dialog input[name=preference]').uncheck();await submit();await page.locator('dialog [data-code=invalid_arguments]').waitFor();
+  check('An unselected saved preference fails visibly without a write',(await page.locator('dialog [role=alert]').innerText()).includes('Choose a preference'));
+  await closeDialog();await page.goto(host.url+'/#/unavailable-page');await routeReady('/unavailable-page');
+  check('Unknown direct URLs show a useful missing-page recovery',await page.getByRole('heading',{name:'This page is unavailable',exact:true}).isVisible());await page.getByRole('button',{name:'Return to your stay',exact:true}).click();await routeReady('/stay');
+  await page.evaluate(()=>{sessionStorage.setItem('stayready-view','replies');sessionStorage.setItem('stayready-selected','not-a-real-request');});await page.reload();await routeReady('/stay');
+  check('Obsolete browser storage cannot override the URL or business state',await page.getByRole('heading',{name:'A few details before your stay',exact:true}).isVisible());
+  const routeAfter=await observed('after direct-route coverage');assert.deepEqual(routeAfter.version,routeBaseline.version);assert.deepEqual(routeAfter.view,routeBaseline.view);check('Route, history and dialog visits do not mutate MCP business state');
+  await page.goto(host.url+'/#/stay');await routeReady('/stay');await select('policies');await routeReady('/hotel');
+  const beforeNavigationFailure=await observed('before failing back navigation');let navigationFailures=0;
+  await page.route('**/api/tools',async route=>{navigationFailures++;report.injected_network_faults.push({path:'/api/tools',method:'GET',reason:'navigation-read-lost'});await route.abort('failed');});
+  await page.goBack();await page.locator('#status[data-code=navigation_read_failed]').waitFor();await page.waitForTimeout(350);
+  check('A persistent navigation read failure stops after one request',navigationFailures===1&&new URL(page.url()).hash==='#/stay'&&await page.getByRole('button',{name:'Refresh',exact:true}).isEnabled());
+  await page.unroute('**/api/tools');await refresh();await routeReady('/stay');
+  check('Refresh recovers a failed Back navigation without a business write',await page.getByRole('heading',{name:'A few details before your stay',exact:true}).isVisible()&&JSON.stringify((await observed('after failed navigation recovery')).version)===JSON.stringify(beforeNavigationFailure.version));
+  await page.goto(host.url+'/#/hotel');await routeReady('/hotel');await capture('hotel-route-gallery','Open the direct hotel information route','Hotel description, distinct exterior/room images, address and actual access routes use the reference placement');
+  await page.getByRole('button',{name:'Review your arrangements',exact:true}).click();await routeReady('/arrangements');check('Hotel information links to actual shared arrangements',await page.locator('[data-commitment-id=commitment-baseline-access]').isVisible());
+  await nav('Customise your stay');await routeReady('/services');await capture('service-options-route','Open Customise your stay from visible navigation','Distinct service images, choices for current guests and a room summary');
+  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Breakfast options',exact:true}).click();await routeReady('/services/breakfast');
+  check('Mobile breakfast route keeps functional controls without horizontal overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)&&await page.locator('[data-record-id=need-breakfast-person-2]').isVisible());
+  check('Both mobile breakfast cards are fully in the page flow',await page.locator('#records').evaluate(node=>node.scrollHeight<=node.clientHeight+1)&&await page.locator('.service-row').evaluateAll(rows=>rows.length===2&&rows.every(row=>{const rect=row.getBoundingClientRect(),image=row.querySelector('img').getBoundingClientRect(),title=row.querySelector('h3').getBoundingClientRect();return image.top>=rect.top&&image.bottom<=rect.bottom&&title.top>=rect.top&&title.bottom<=rect.bottom;})));
+  await capture('mobile-breakfast-options','Use the dedicated breakfast page on a narrow screen','Both guest options remain reachable and the summary is present');await page.setViewportSize(report.viewport);
+  // A successful write followed by a failed refresh is not an uncommitted
+  // form. Keep that distinction visible and let the user refresh safely.
+  await page.goto(host.url+'/#/services/arrival/edit');await routeReady('/services/arrival/edit');await page.locator('dialog[open]').waitFor();
+  const beforeRefreshFailure=await observed('before committed save with failed refresh');let saveResponded=false,failedFollowup=false;
+  await page.route('**/api/call',async route=>{const name=route.request().postDataJSON().name;if(name==='stayready.need.save'){const response=await route.fetch();saveResponded=true;await route.fulfill({response});}else if(saveResponded&&!failedFollowup&&name==='stayready.inspect'){failedFollowup=true;report.injected_network_faults.push({path:'/api/call',method:'POST',reason:'post-commit-refresh-read-lost'});await route.abort('failed');}else await route.continue();});
+  await submit();await page.locator('#status[data-code=refresh_failed_after_commit]').waitFor();await idle();await page.unroute('**/api/call');
+  const afterRefreshFailure=await observed('after committed save with failed refresh');
+  check('Failed refresh after a committed save is visible outside the closed form',await page.locator('dialog[open]').count()===0&&(await page.locator('#status').innerText()).includes('Your change was saved')&&afterRefreshFailure.view.needs.find(n=>n.id==='need-arrival').revision===beforeRefreshFailure.view.needs.find(n=>n.id==='need-arrival').revision+1);
+  await capture('saved-refresh-recovery','Save succeeds, then the following record-read reply is deliberately interrupted','A visible message states the change was saved and offers Refresh, without asking to repeat the write');await refresh();await routeReady('/services/arrival');
+  check('Refresh recovers the committed state without repeating the successful write',(await observed('after refresh recovery')).view.needs.find(n=>n.id==='need-arrival').revision===afterRefreshFailure.view.needs.find(n=>n.id==='need-arrival').revision);
+  // A provider refusal is distinct from a privacy denial. The unchanged
+  // selector was authored above before this isolated baseline flow began.
+  const beforeRefusal=await observed('before genuine hotel refusal flow');await preview();await capture('hotel-refusal-preview','Review the baseline late-arrival request','A fresh preview shows the saved guest and arrival conditions');await submit();await closed();
+  await capture('hotel-refusal-pending','Submit the baseline late-arrival request','The request awaits the hotel; no new arrival commitment exists');await event('refusal');await refresh();
+  const afterRefusal=await observed('after genuine hotel refusal');const refusedRequest=afterRefusal.view.requests.find(request=>request.need_id==='need-arrival');
+  assert.equal(refusedRequest.status,'declined');assert.deepEqual(afterRefusal.view.commitments,beforeRefusal.view.commitments);
+  check('A real hotel refusal is visible without inventing a commitment',await page.locator('.detail').getByText('Hotel declined',{exact:true}).count()===2&&await page.getByText(events.refusal.payload.message,{exact:true}).isVisible());
+  await capture('hotel-refused','Apply the prewritten provider refusal and refresh','Hotel declined and the exact reason are visible; the room and original access arrangement remain unchanged');
+  const expectedConsoleErrors=['Failed to load resource: net::ERR_FAILED','Failed to load resource: the server responded with a status of 403 (Forbidden)'];
+  report.expected_console_errors=expectedConsoleErrors;report.unexpected_console_errors=report.console_errors.filter(message=>!expectedConsoleErrors.includes(message));
+  assert.deepEqual(report.network_failures.map(({path,method})=>({path,method})),report.injected_network_faults.map(({path,method})=>({path,method})));assert.equal(report.injected_network_faults.length,3);assert.ok(report.network_failures.every(failure=>failure.error==='net::ERR_FAILED'));
+  assert.deepEqual(report.http_failures,[{path:'/api/call',method:'POST',status:403}]);
+  check('Only deliberate API failures occur; every image and stylesheet request succeeds',report.network_failures.length===3&&report.http_failures.length===1);
+  check('Only deliberately interrupted replies and the management denial reach the console',report.unexpected_console_errors.length===0&&report.console_errors.filter(message=>message===expectedConsoleErrors[0]).length===3&&report.console_errors.filter(message=>message===expectedConsoleErrors[1]).length===1,report.console_errors);
   check('Every business frame retains the stay summary and traveler language',report.screenshots.every(frame=>frame.observed.stay_summary.present&&frame.observed.traveler_language.passed));
   check('Every captured business frame has App-owned text of at least 12px',report.screenshots.every(frame=>frame.observed.font_check.passed));
   check('Every captured dialog has a complete-page backdrop',report.screenshots.filter(frame=>frame.observed.dialog).every(frame=>frame.observed.backdrop_check.passed));
