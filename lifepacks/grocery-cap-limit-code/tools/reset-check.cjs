@@ -175,7 +175,7 @@ async function main() {
       rollout_before: rolloutBefore,
       rollout_orders: rollout.map(row => row.id),
       list_total_cents: fresh.data.list_total_cents,
-      command: 'node tasks/grocery-cap-limit-code/tools/reset-check.cjs'
+      command: 'node lifepacks/grocery-cap-limit-code/tools/reset-check.cjs'
     };
     fs.mkdirSync(path.dirname(evidence), { recursive: true });
     fs.writeFileSync(evidence, JSON.stringify(report, null, 2) + '\n');

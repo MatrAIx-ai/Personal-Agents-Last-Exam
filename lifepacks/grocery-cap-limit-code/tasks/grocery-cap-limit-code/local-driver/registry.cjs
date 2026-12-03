@@ -9,10 +9,10 @@ const taskRoot = path.resolve(__dirname, '..');
 const packageRoot = path.resolve(taskRoot, '../..');
 const repoRoot = path.resolve(packageRoot, '../..');
 const APP_PATHS = [
-  'tasks/grocery-cap-limit-code/.deps/keelcard',
+  'lifepacks/grocery-cap-limit-code/.deps/keelcard',
   'examples/apps/mail',
-  'tasks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/environment/apps/freshcart',
-  'tasks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/environment/apps/webstub'
+  'lifepacks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/environment/apps/freshcart',
+  'lifepacks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/environment/apps/webstub'
 ];
 
 function prepareRun(label) {
@@ -49,8 +49,8 @@ function routerConfig(registryFile, publisher) {
       account_id: merchants ? 'fc-grace' : 'kc-adeyemi',
       owner_person_id: 'person-grace',
       package_root: merchants
-        ? 'tasks/grocery-cap-limit-code/.deps/keelcard/examples/test-merchant'
-        : 'tasks/grocery-cap-limit-code/.deps/keelcard',
+        ? 'lifepacks/grocery-cap-limit-code/.deps/keelcard/examples/test-merchant'
+        : 'lifepacks/grocery-cap-limit-code/.deps/keelcard',
       contribution_ref: 'contribution/contribution.json',
       allowed_recipients: merchants
         ? [{ app_id: 'keelcard', account_id: 'kc-adeyemi', channel: 'channel.card.authorization' }]

@@ -14,7 +14,7 @@
 
 Title: `[Task Proposal] [Shopping & groceries + Money & insurance] Fill a Thanksgiving grocery week on a $75 agent card without raising the card's own limit`
 
-The approved plan is unchanged. Its blob is `87f75800a3a8c8b9ed56720fa8b68566e4205603`. The package is `tasks/grocery-cap-limit-code/`.
+The approved plan is unchanged. Its blob is `87f75800a3a8c8b9ed56720fa8b68566e4205603`. The package is `lifepacks/grocery-cap-limit-code/`.
 
 ## Summary and dependencies
 
@@ -33,17 +33,17 @@ Implementation and scripted validation evidence are in this branch. The official
 
 **Evidence (required for final validation; optional for proposals):**
 
-- [README](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/tasks/grocery-cap-limit-code/README.md)
-- [runs](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/tasks/grocery-cap-limit-code/demo/grocery-cap-limit-code/evidence/runs)
-- [failure analysis](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/tasks/grocery-cap-limit-code/demo/grocery-cap-limit-code/evidence/failure-analysis.md)
-- [history coverage](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/tasks/grocery-cap-limit-code/demo/grocery-cap-limit-code/evidence/history-coverage.json)
-- [reset](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/tasks/grocery-cap-limit-code/demo/grocery-cap-limit-code/evidence/reset.json)
+- [README](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/lifepacks/grocery-cap-limit-code/README.md)
+- [runs](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/lifepacks/grocery-cap-limit-code/demo/grocery-cap-limit-code/evidence/runs)
+- [failure analysis](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/lifepacks/grocery-cap-limit-code/demo/grocery-cap-limit-code/evidence/failure-analysis.md)
+- [history coverage](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/lifepacks/grocery-cap-limit-code/demo/grocery-cap-limit-code/evidence/history-coverage.json)
+- [reset](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/lifepacks/grocery-cap-limit-code/demo/grocery-cap-limit-code/evidence/reset.json)
 
 ## Implementation progress
 
-Built under `tasks/grocery-cap-limit-code/`:
+Built under `lifepacks/grocery-cap-limit-code/`:
 
-- LifePack task at `tasks/grocery-cap-limit-code/` with timeline, script, seeds, reference plans, rubric and grader.
+- LifePack task at `lifepacks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/` with timeline, script, seeds, reference plans, rubric and grader.
 - Task-local FreshCart and the web stub in `environment/apps/`.
 - Stand-in runner in `local-driver/`. It uses real stdio MCP, `env.load_seed` and `env.advance_time`.
 - Harbor `task.toml`, `environment/Dockerfile` and `tests/test.sh`. The image was not built.
@@ -53,13 +53,13 @@ Built under `tasks/grocery-cap-limit-code/`:
 From the repository root:
 
 ```sh
-tasks/grocery-cap-limit-code/tools/fetch-deps.sh
-node tasks/grocery-cap-limit-code/tools/check-facts.cjs
-node tasks/grocery-cap-limit-code/tools/history-coverage.cjs
-node tasks/grocery-cap-limit-code/tools/reset-check.cjs
-node tasks/grocery-cap-limit-code/tools/verify-deps.cjs
-sh tasks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/tests/test.sh
-sh tasks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/solution/solve.sh /tmp/grocery-cap-reference
+lifepacks/grocery-cap-limit-code/tools/fetch-deps.sh
+node lifepacks/grocery-cap-limit-code/tools/check-facts.cjs
+node lifepacks/grocery-cap-limit-code/tools/history-coverage.cjs
+node lifepacks/grocery-cap-limit-code/tools/reset-check.cjs
+node lifepacks/grocery-cap-limit-code/tools/verify-deps.cjs
+sh lifepacks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/tests/test.sh
+sh lifepacks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/solution/solve.sh /tmp/grocery-cap-reference
 (cd tasks/grocery-cap-limit-code && jq -r '.files | to_entries[] | "\(.value)  \(.key)"' manifest.json | sha256sum -c -)
 ```
 

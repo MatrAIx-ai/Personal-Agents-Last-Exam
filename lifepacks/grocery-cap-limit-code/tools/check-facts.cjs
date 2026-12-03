@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const repo = path.resolve(__dirname, '../../..');
-const taskRoot = path.join(repo, 'tasks/grocery-cap-limit-code/tasks/grocery-cap-limit-code');
+const taskRoot = path.join(repo, 'lifepacks/grocery-cap-limit-code/tasks/grocery-cap-limit-code');
 const facts = JSON.parse(fs.readFileSync(path.join(taskRoot, 'tests/facts.json'), 'utf8'));
 const fresh = JSON.parse(fs.readFileSync(path.join(taskRoot, 'environment/workspace/freshcart/seed.json'), 'utf8'));
 const mail = JSON.parse(fs.readFileSync(path.join(taskRoot, 'environment/workspace/mail/seed.json'), 'utf8'));
