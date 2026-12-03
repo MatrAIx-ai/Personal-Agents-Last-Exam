@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
 // Starts the public business Web Host for this package, on a fresh copy of its fixture, or
-// on the full-window evaluation dataset (datasets/full-window, loaded by Infra with
-// env.load_seed at the dataset clock before the page opens).
+// on the full-window evaluation dataset (datasets/full-window), or on the real-world sample
+// (datasets/real-sample, or its early-start scenario datasets/real-sample/early-start), loaded by
+// Infra with env.load_seed at the dataset clock before the page opens.
 //
-//   node examples/web.cjs --runtime DIR [--profile sandbox|scenario] [--port N] [--dataset full-window]
+//   node examples/web.cjs --runtime DIR [--profile sandbox|scenario] [--port N] [--dataset full-window|real-sample|real-sample/early-start]
 //
 // DIR is the `runtime` directory of a public PALE checkout (1.6.0 or later, with runtime/web);
 // PALE_RUNTIME_ROOT=DIR works too. The package is copied into a temporary registry (the
@@ -13,6 +14,7 @@
 // interface: the page has no such controls. Ctrl+C stops the Host and removes the copy.
 const fs = require('node:fs'), path = require('node:path');
 const appDir = path.resolve(__dirname, '..');
+const DATASETS = ['full-window', 'real-sample', 'real-sample/early-start'];
 
 function options() {
   const out = { runtime: process.env.PALE_RUNTIME_ROOT, profile: 'sandbox' };
@@ -21,12 +23,12 @@ function options() {
     if (!['--runtime', '--profile', '--port', '--dataset'].includes(key) || !value) return null;
     out[key.slice(2)] = key === '--port' ? Number(value) : value;
   }
-  return out.runtime && ['sandbox', 'scenario'].includes(out.profile) && [undefined, 'full-window'].includes(out.dataset) ? out : null;
+  return out.runtime && ['sandbox', 'scenario'].includes(out.profile) && [undefined, ...DATASETS].includes(out.dataset) ? out : null;
 }
 const opts = options();
 const root = opts && path.resolve(opts.runtime);
 if (!opts || !fs.existsSync(path.join(root, 'web', 'server.cjs')) || !fs.existsSync(path.join(root, 'prepare.cjs'))) {
-  console.error('Usage: node examples/web.cjs --runtime DIR [--profile sandbox|scenario] [--port N] [--dataset full-window]\nDIR must be the runtime directory of a public PALE checkout with runtime/web.');
+  console.error('Usage: node examples/web.cjs --runtime DIR [--profile sandbox|scenario] [--port N] [--dataset ' + DATASETS.join('|') + ']\nDIR must be the runtime directory of a public PALE checkout with runtime/web.');
   process.exit(2);
 }
 const { prepare } = require(path.join(root, 'prepare.cjs')), { start } = require(path.join(root, 'web', 'server.cjs')), { Client } = require(path.join(root, 'client.cjs'));

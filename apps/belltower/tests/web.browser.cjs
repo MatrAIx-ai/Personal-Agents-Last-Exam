@@ -51,7 +51,10 @@ const SEQUENCES = {
   'read-mark': 'Reading a corrected item and marking it read', 'clipping': 'Clipping: refused, saved, moved, edited, cancelled, watched, removed',
   'follow': 'Following: saved, edited, stale, retried, refused, paused, removed', 'correction': 'A correction arrives on a watched clipping',
   'retraction': 'A retraction arrives on a clipped item', 'settings': 'Settings: saved, refused', 'restricted-policy': 'A Task-like policy',
-  'full-window': 'The full-window dataset in the web pages', phone: 'On a phone: reading states, a correction, what changed, an earlier version',
+  'full-window': 'The full-window dataset in the web pages', phone: 'On a phone: reading states, a correction with what changed, the comparison page, an earlier revision',
+  'real-sample': 'Real public items on a wide screen: an illustrated story at its correction, an earlier revision, the comparison, a text-only notice',
+  'real-sample-phone': 'Real public items on a phone: the illustrated story at its correction, its photo, the comparison, an earlier revision, a text-only notice',
+  'early-start': 'An early start on the real sample: a later correction is not there until it arrives',
 };
 
 async function main() {
@@ -61,7 +64,7 @@ async function main() {
   const checks = [], screenshots = [];
   const check = (name, ok) => { assert.ok(ok, name); checks.push(name); };
   const equal = (name, actual, expected) => { assert.deepEqual(actual, expected, name); checks.push(name); };
-  let browser, host, restricted, infra, restrictedInfra, full, fullInfra, phone;
+  let browser, host, restricted, infra, restrictedInfra, full, fullInfra, phone, real, realInfra, early, earlyInfra;
   const sequences = [], evidence = opts.evidence ? path.resolve(opts.evidence) : null;
   if (evidence) fs.mkdirSync(evidence, { recursive: true });
   const pages = []; // for a screenshot of each open page when a check fails
@@ -81,6 +84,7 @@ async function main() {
     const errors = [], calls = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/call')) calls.push(r.postDataJSON()); });
+    const notFound = []; page.on('response', r => { if (r.status() === 404) notFound.push(new URL(r.url()).pathname); });
     const ready = () => page.locator('#app[aria-busy=false]').waitFor();
     const nav = async name => { await page.locator('nav').getByRole('button', { name: new RegExp(name) }).click(); await ready(); };
     const itemPage = id => page.locator('.detail article[data-item-id="' + id + '"][data-loaded="true"]');
@@ -114,6 +118,17 @@ async function main() {
     const alertOf = async code => { const a = dialog.locator('[role=alert][data-code="' + code + '"]'); await a.waitFor(); return said(a); };
     const receipt = name => 'request ' + lastCall(name).arguments.request_id;
     const cancel = async () => { await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await dialog.waitFor({ state: 'detached' }); };
+    // News has its own search box beside the filters (as on GOV.UK); Enter hands the words to the Host's search, which asks the App.
+    const searchFor = async (p, text) => { const box = p.locator('#bt-search-input'); await box.fill(text); await box.press('Enter'); await p.locator('#app[aria-busy=false]').waitFor(); };
+    // Whether a part of the page is on the first screen: at the top of the page, inside the window and, on a phone,
+    // above the actions held at the bottom of the screen.
+    const firstScreen = async (p, locator, phoneSize = false) => {
+      await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
+      const b = await locator.boundingBox(), vh = p.viewportSize().height;
+      let limit = vh;
+      if (phoneSize) { const bar = p.locator('.detail .bt-actions').filter({ visible: true }); if (await bar.count()) { const bb = await bar.first().boundingBox(); if (bb && bb.y < vh) limit = bb.y; } }
+      return !!b && b.y >= 0 && b.y + b.height <= limit;
+    };
 
     // ---- the pages and what the Host offers them ------------------------------------------------------------
     await page.goto(host.accessUrl);
@@ -129,8 +144,8 @@ async function main() {
     const marksBefore = (await mcp('reading.list', { limit: 100 })).marks;
     const tagsOf = async id => (await page.locator('#records [data-record-id="' + id + '"] .bt-tag').allTextContents()).join(' ');
     const fresh = (await mcp('items.list', { limit: 100 })).items.find(i => i.revision === 1 && i.last_read_revision == null);
-    check('the list says in words whether an item is unread, updated since read or read, and whether it is the original or revised',
-      (await tagsOf(BRIDGE)) === 'Updated since you read it Revised · corrected, revision 2' && (await tagsOf(fresh.id)) === 'Unread Original');
+    check('the list says in words whether an item is unread or changed since it was read, and whether the publisher revised it',
+      (await tagsOf(BRIDGE)) === 'Changed since you read it Corrected' && (await tagsOf(fresh.id)) === 'Unread');
     const bar = await page.locator('.sidebar').boundingBox(), menu = await page.locator('.sidebar nav').boundingBox();
     check('on a wide screen the page has a banner and a menu across the top, not a side column', bar.width >= 1300 && bar.height <= 80 && menu.y < bar.y + bar.height && menu.x > bar.x + 100);
     check('on a wide screen News is a list page: the filters beside the results, no item beside them', await page.locator('details.bt-filters[open] select[data-field=status]').isVisible()
@@ -142,14 +157,18 @@ async function main() {
     check('an item opens at its latest revision with the publisher\'s correction note', (await bridgePage.locator('section[aria-label="Revision text"]').getAttribute('data-revision')) === String(bridge.latest_revision)
       && (await bridgePage.locator('section[aria-label="Correction"]').innerText()).includes(bridge.note));
     check('times are shown in the account\'s zone, not the browser\'s', (await bridgePage.locator('section[aria-label="Revision text"]').innerText()).includes(await inZone(bridge.received_at)));
+    const bridgeWhat = bridgePage.locator('section[aria-label="What changed"][data-loaded="true"]');
+    await bridgeWhat.waitFor();
+    check('the correction and its old and new wording are on the first screen, under the headline', await bridgeWhat.locator('.bt-before del').count() > 0 && await bridgeWhat.locator('.bt-after ins').count() > 0 && await firstScreen(page, bridgeWhat.locator('.bt-change').first()));
     await shot('news');
-    await step(page, 'read-mark', 'The bridge notice opens at its correction, with the publisher\'s note', { action: 'News: open “' + bridge.headline + '” (' + BRIDGE + ').', expected: 'Revision ' + bridge.latest_revision + ' (a correction) with the publisher\'s note; times in ' + ZONE + ' although the browser runs in Asia/Tokyo; the list row says Changed since read.', observed: await head(bridgePage) + ' · ' + await said(page.locator('#records [data-record-id="' + BRIDGE + '"]')), state: { 'items.get': BRIDGE + ' latest revision ' + bridge.latest_revision + ' (' + bridge.type + '), last read revision ' + bridge.last_read_revision }, check: 'an item opens at its latest revision with the publisher\'s correction note' });
-    await bridgePage.locator('button.bt-rev[data-revision="1"]').click();
+    await step(page, 'read-mark', 'The bridge notice opens at its correction, with the publisher\'s note and what changed', { action: 'News: open “' + bridge.headline + '” (' + BRIDGE + ').', expected: 'Revision ' + bridge.latest_revision + ' (a correction): under the headline the publisher\'s note and, read from the App, the old wording struck through and the new underlined, all on the first screen; times in ' + ZONE + ' although the browser runs in Asia/Tokyo; the list row says Changed since you read it.', observed: await head(bridgePage) + ' · ' + await said(page.locator('#records [data-record-id="' + BRIDGE + '"]')), state: { 'items.get': BRIDGE + ' latest revision ' + bridge.latest_revision + ' (' + bridge.type + '), last read revision ' + bridge.last_read_revision }, check: 'an item opens at its latest revision with the publisher\'s correction note' });
+    await bridgePage.locator('nav.bt-versions button.bt-ver[data-revision="1"]').click();
     await itemPage(BRIDGE).locator('section[aria-label="Revision text"][data-revision="1"]').waitFor();
     const first = (await mcp('items.get', { id: BRIDGE, revision: 1 })).item;
     check('an earlier revision is shown as such, with its own text', (await itemPage(BRIDGE).locator('section[aria-label="Earlier revision"]').innerText()).includes('revision 1 of ' + bridge.latest_revision)
-      && (await itemPage(BRIDGE).locator('h2').innerText()) === first.headline && (await itemPage(BRIDGE).locator('section[aria-label="Revision text"]').innerText()).includes(first.body));
-    await step(page, 'read-mark', 'Revision 1 is shown as an earlier revision, with its own text', { action: 'Click revision 1 in the list of revisions.', expected: 'The page says it shows revision 1 of ' + bridge.latest_revision + ' and shows that revision\'s headline and text.', observed: await said(itemPage(BRIDGE).locator('section[aria-label="Earlier revision"]')) + ' · ' + await said(itemPage(BRIDGE).locator('h2')), state: { 'items.get': BRIDGE + ' revision 1: “' + first.headline + '”' }, check: 'an earlier revision is shown as such, with its own text' });
+      && (await itemPage(BRIDGE).locator('h2').innerText()) === first.headline && (await itemPage(BRIDGE).locator('section[aria-label="Revision text"]').innerText()).includes(first.body)
+      && new URL(page.url()).hash === '#/news/' + BRIDGE + '/revision/1');
+    await step(page, 'read-mark', 'Revision 1 is shown as an earlier revision, with its own text', { action: 'Click Revision 1 in the bar of revisions under the headline.', expected: 'The address ends /revision/1; a banner says this is revision 1 of ' + bridge.latest_revision + ' with a button to the latest; the page shows that revision\'s headline and text.', observed: await said(itemPage(BRIDGE).locator('section[aria-label="Earlier revision"]')) + ' · ' + await said(itemPage(BRIDGE).locator('h2')), state: { 'items.get': BRIDGE + ' revision 1: “' + first.headline + '”' }, check: 'an earlier revision is shown as such, with its own text' });
     await openItem(LIBRARY); await openItem(BULLETIN);
     equal('opening items marks nothing as read', (await mcp('reading.list', { limit: 100 })).marks, marksBefore);
     await openItem(BRIDGE);
@@ -159,17 +178,17 @@ async function main() {
     await page.locator('#status').filter({ hasText: 'marked as read' }).waitFor(); await ready();
     equal('marking sends the revision on the page', args(lastCall('belltower.reading.mark')), { id: BRIDGE, revision: bridge.latest_revision });
     check('the read mark is the App\'s record and the list no longer says changed since read', (await data()).read_marks.some(m => m.item_id === BRIDGE && m.revision === bridge.latest_revision)
-      && (await page.locator('#records [data-record-id="' + BRIDGE + '"]').getAttribute('data-read-state')) === 'read' && !(await page.locator('#records [data-record-id="' + BRIDGE + '"]').innerText()).includes('Updated since you read it'));
-    check('after marking, the row says Read and still says the item was revised', (await tagsOf(BRIDGE)) === 'Read Revised · corrected, revision 2');
+      && (await page.locator('#records [data-record-id="' + BRIDGE + '"]').getAttribute('data-read-state')) === 'read' && !(await page.locator('#records [data-record-id="' + BRIDGE + '"]').innerText()).includes('Changed since you read it'));
+    check('after marking, the row drops its reading tag and still says the publisher corrected the item', (await tagsOf(BRIDGE)) === 'Corrected');
     await toList();
-    await step(page, 'read-mark', 'Marked as read: the App records revision ' + bridge.latest_revision + ' and the list stops saying changed', { action: 'Show the latest revision, then Mark revision ' + bridge.latest_revision + ' as read; back to the list with ‹ News. (Opening three items before marked nothing.)', expected: 'belltower.reading.mark records revision ' + bridge.latest_revision + '; the list row no longer says Changed since read.', observed: await said(page.locator('#status')) + ' · ' + await said(page.locator('#records [data-record-id="' + BRIDGE + '"]')), state: { 'reading.list': (await mcp('reading.list', { limit: 1 })).marks.map(m => m.item_id + '@' + m.revision).join(), receipt: receipt('belltower.reading.mark'), version: await version() }, check: 'the read mark is the App\'s record and the list no longer says changed since read' });
+    await step(page, 'read-mark', 'Marked as read: the App records revision ' + bridge.latest_revision + ' and the list stops saying changed', { action: 'Show the latest revision, then Mark revision ' + bridge.latest_revision + ' as read; back to the list with ‹ News. (Opening three items before marked nothing.)', expected: 'belltower.reading.mark records revision ' + bridge.latest_revision + '; the list row no longer says Changed since you read it and still says Corrected.', observed: await said(page.locator('#status')) + ' · ' + await said(page.locator('#records [data-record-id="' + BRIDGE + '"]')), state: { 'reading.list': (await mcp('reading.list', { limit: 1 })).marks.map(m => m.item_id + '@' + m.revision).join(), receipt: receipt('belltower.reading.mark'), version: await version() }, check: 'the read mark is the App\'s record and the list no longer says changed since read' });
 
-    await page.locator('.toolbar input[type=search]').fill('Thursday'); await ready();
+    await searchFor(page, 'Thursday');
     const thursday = (await mcp('items.list', { query: 'Thursday', limit: 100 })).items;
     equal('search is the App\'s word search over every revision', await listIds(), thursday.map(i => i.id));
     check('an item found only in an earlier revision says so', thursday.find(i => i.id === BRIDGE).matched_revisions.join() === '1'
-      && (await page.locator('#records [data-record-id="' + BRIDGE + '"]').innerText()).includes('Found in revision 1'));
-    await page.locator('.toolbar input[type=search]').fill(''); await ready();
+      && (await page.locator('#records [data-record-id="' + BRIDGE + '"]').innerText()).includes('Search found revision 1'));
+    await searchFor(page, '');
     await openFilters();
     await page.locator('details.bt-filters select[data-field=status]').selectOption('corrected'); await ready();
     equal('a filter is the App\'s filter', await listIds(), (await mcp('items.list', { status: 'corrected', limit: 100 })).items.map(i => i.id));
@@ -447,8 +466,9 @@ async function main() {
     check('a retraction of an item that no rule matches and no watched clipping holds writes no notification', notesAfter === notesBefore);
     await step(page, 'retraction', 'The publisher retracts it: the clipping keeps the text it held', { action: 'Infra applies belltower.item.retracted (event web-retraction, with the publisher\'s note); Refresh.', expected: 'The clipping still holds revision 1 and its text, and says that revision 2 (a retraction) arrived, quoting the note. No notification is written: no rule matches the item and the clipping is not watched.', observed: await head(clippingPage(MARKET_CLIP)), state: { 'env.event_status': 'web-retraction ' + (await infra.call('env.event_status', { event_id: 'web-retraction' })).receipt.status, 'items.get': MARKET + ' latest revision ' + market2.latest_revision + ', ' + market2.status, 'notifications.list': 'for ' + MARKET + ': ' + notesAfter + ' (before: ' + notesBefore + ')', version: await version() }, check: 'after Refresh the clipping of a retracted item keeps the text it held and quotes the retraction' });
     await nav('News'); await openItem(MARKET);
-    check('the retracted item shows the publisher\'s note and no text of its own', (await itemPage(MARKET).locator('section[aria-label="Retraction"]').innerText()).includes(retraction.payload.revision.note) && (await itemPage(MARKET).locator('section[aria-label="Revision text"]').innerText()).includes('No text in this revision.') && /Revised · retracted/.test(await page.locator('#records [data-record-id="' + MARKET + '"]').innerText()));
-    await step(page, 'retraction', 'The item: retracted, with the note and no text of its own', { action: 'News: open “' + market1.headline + '”.', expected: 'The list row says it was revised: retracted; the page shows the publisher\'s note and no text for revision 2.', observed: await head(itemPage(MARKET)) + ' · ' + await said(page.locator('#records [data-record-id="' + MARKET + '"]')), state: { 'items.get': MARKET + ' revision ' + market2.latest_revision + ' (' + market2.type + ')' }, check: 'the retracted item shows the publisher\'s note and no text of its own' });
+    check('the retracted item shows the publisher\'s note and no text of its own', (await itemPage(MARKET).locator('section[aria-label="Retraction"]').innerText()).includes(retraction.payload.revision.note) && (await itemPage(MARKET).locator('section[aria-label="Revision text"]').innerText()).includes('No text in this revision.') && (await tagsOf(MARKET)).split(' ').includes('Retracted')
+      && (await page.locator('#records [data-record-id="' + MARKET + '"] .bt-summary').innerText()).includes(retraction.payload.revision.note));
+    await step(page, 'retraction', 'The item: retracted, with the note and no text of its own', { action: 'News: open “' + market1.headline + '”.', expected: 'The list row says Retracted and gives the publisher\'s note in place of a summary; the page shows the note and no text for revision 2.', observed: await head(itemPage(MARKET)) + ' · ' + await said(page.locator('#records [data-record-id="' + MARKET + '"]')), state: { 'items.get': MARKET + ' revision ' + market2.latest_revision + ' (' + market2.type + ')' }, check: 'the retracted item shows the publisher\'s note and no text of its own' });
     await itemPage(MARKET).locator('button.bt-rev[data-revision="1"]').click();
     await itemPage(MARKET).locator('section[aria-label="Revision text"][data-revision="1"]').waitFor();
     check('revision 1 of the retracted item stays readable', (await itemPage(MARKET).locator('section[aria-label="Revision text"]').innerText()).includes('cheese stall'));
@@ -495,6 +515,8 @@ async function main() {
     check('a link to a section opens that section', (await linkPage.locator('.sidebar nav button[aria-current=page]').innerText()).includes('Notifications'));
     await linkPage.close(); pages.splice(pages.indexOf(linkPage), 1);
     equal('no JavaScript errors in the browser', errors, []);
+    check('the page names the App\'s icon, and the Host serves it', await page.locator('link[rel=icon][href="/favicon.svg"]').count() === 1 && await page.evaluate(async () => { const r = await fetch('/favicon.svg'); return r.ok && r.headers.get('content-type').startsWith('image/svg+xml'); }));
+    equal('no file the pages ask for is missing', notFound, []);
     await context.close();
 
     // ---- a Task-like policy: only what the scenario profile allows -------------------------------------------------
@@ -562,7 +584,7 @@ async function main() {
     const fmcp = async (name, a = {}) => { const r = await full.client.call('belltower.' + name, a); assert.equal(r.status, 'ok', name); return r; };
     const fitem = id => fpage.locator('.detail article[data-item-id="' + id + '"][data-loaded="true"]');
     const fopen = async id => { if (!(await fpage.locator('.collection').isVisible())) { await fpage.locator('.detail .bt-back').filter({ visible: true }).first().click(); await fpage.locator('#app[aria-busy=false]').waitFor(); } await fpage.locator('#records [data-record-id="' + id + '"]').click(); await fready(); await fitem(id).waitFor(); };
-    const fsearch = async words => { await fpage.locator('.toolbar input[type=search]').fill(words); await fready(); };
+    const fsearch = async words => { if (!(await fpage.locator('.collection').isVisible())) { await fpage.locator('.detail .bt-back').filter({ visible: true }).first().click(); await fready(); } await searchFor(fpage, words); };
     await fpage.goto(full.accessUrl); await fpage.locator('#records .record').first().waitFor(); await fready();
     const newest = (await fmcp('items.list', { limit: 5 })).items;
     await fopen(newest[0].id);
@@ -598,23 +620,29 @@ async function main() {
     check('on a phone the news opens on its list, each item unread, updated since read or read', await ppage.locator('.collection').isVisible() && !(await ppage.locator('.detail').isVisible())
       && states.join() === 'read,unread,updated' && (await prow(BRIDGE).getAttribute('data-read-state')) === 'updated' && pbridge.changed_since_read);
     await prow(BRIDGE).scrollIntoViewIfNeeded();
-    await step(ppage, 'phone', 'The news on a phone: unread, updated since read and read look different', { action: 'A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link and scroll to the bridge notice.', expected: 'The list alone, by day: unread items bold with a blue dot, items changed since they were read with an orange dot and a chip, read items plain.', observed: await said(prow(BRIDGE)), state: { 'items.list': BRIDGE + ' last read revision ' + pbridge.last_read_revision + ' of ' + pbridge.revision + ', changed_since_read ' + pbridge.changed_since_read }, check: 'on a phone the news opens on its list, each item unread, updated since read or read' });
+    await step(ppage, 'phone', 'The news on a phone: unread, updated since read and read look different', { action: 'A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link and scroll to the bridge notice.', expected: 'The list alone, newest first: each row says in words Unread or Changed since you read it, and Corrected, Updated or Retracted when the publisher revised it, with the opening of the text; read rows carry no reading tag.', observed: await said(prow(BRIDGE)), state: { 'items.list': BRIDGE + ' last read revision ' + pbridge.last_read_revision + ' of ' + pbridge.revision + ', changed_since_read ' + pbridge.changed_since_read }, check: 'on a phone the news opens on its list, each item unread, updated since read or read' });
     await prow(BRIDGE).click(); await pitem(BRIDGE).waitFor();
+    const changes = pitem(BRIDGE).locator('section[aria-label="What changed"][data-loaded="true"]');
+    await changes.waitFor();
     const pmark = pitem(BRIDGE).getByRole('button', { name: 'Mark revision ' + pbridge.revision + ' as read', exact: true });
     const markOnScreen = await onScreen(pmark), noticeText = await pitem(BRIDGE).locator('section[aria-label="Correction"]').innerText();
-    check('on a phone the corrected item opens alone with its correction notice, and Mark as read is on screen', !(await ppage.locator('.collection').isVisible()) && noticeText.includes(pbridge.note) && markOnScreen);
-    await step(ppage, 'phone', 'The corrected notice: the correction first, Mark as read at the bottom', { action: 'Tap the bridge notice.', expected: 'The item alone with a way back: the correction notice with the publisher\'s note, the text, and the actions held at the bottom of the screen.', observed: await head(pitem(BRIDGE)), state: { 'items.get': BRIDGE + ' revision ' + pbridge.revision + ' (correction)' }, check: 'on a phone the corrected item opens alone with its correction notice, and Mark as read is on screen' });
-    await pitem(BRIDGE).getByRole('button', { name: 'See what changed', exact: true }).click();
-    const changes = pitem(BRIDGE).locator('section[aria-label="What changed"][data-loaded="true"]');
-    await changes.waitFor(); await ppage.waitForTimeout(600);
     const pfirst = (await pmcp('items.get', { id: BRIDGE, revision: 1 })).item, pnow = (await pmcp('items.get', { id: BRIDGE })).item;
-    check('what changed shows the words the correction removed and added', await changes.locator('del').count() > 0 && await changes.locator('ins').count() > 0 && pfirst.body !== pnow.body);
-    await step(ppage, 'phone', 'What changed: removed words struck through, added words underlined', { action: 'Tap See what changed.', expected: 'The text of revision 1 against revision 2, word by word, read from the App.', observed: await said(changes), state: { 'items.get': 'revision 1 and revision 2 of ' + BRIDGE }, check: 'what changed shows the words the correction removed and added' });
-    await pitem(BRIDGE).getByRole('button', { name: 'Read the earlier version', exact: true }).click();
+    check('on a phone the corrected item opens alone with its correction notice, and Mark as read is on screen', !(await ppage.locator('.collection').isVisible()) && noticeText.includes(pbridge.note) && markOnScreen);
+    check('on a phone the old and new wording of the correction are on the first screen, above the actions', await changes.locator('.bt-before del').count() > 0 && await changes.locator('.bt-after ins').count() > 0 && pfirst.body !== pnow.body
+      && await firstScreen(ppage, changes.locator('.bt-change').first(), true));
+    await step(ppage, 'phone', 'The corrected notice: the correction and what changed first, Mark as read at the bottom', { action: 'Tap the bridge notice.', expected: 'The item alone with a way back: under the headline the correction with the publisher\'s note and, read from the App, the old wording struck through and the new underlined, above the actions held at the bottom of the screen.', observed: await head(pitem(BRIDGE)), state: { 'items.get': BRIDGE + ' revision ' + pbridge.revision + ' (correction); the text of revision 1 differs' }, check: 'on a phone the old and new wording of the correction are on the first screen, above the actions' });
+    await pitem(BRIDGE).getByRole('button', { name: 'Compare revisions 1 and 2', exact: true }).click();
+    const pcompare = pitem(BRIDGE).locator('section.bt-cmp');
+    await pcompare.waitFor();
+    check('on a phone the comparison page shows the words the correction removed and added, at an address of its own', await pcompare.locator('del').count() > 0 && await pcompare.locator('ins').count() > 0
+      && new URL(ppage.url()).hash === '#/news/' + BRIDGE + '/changes/1-2' && await ppage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await ppage.evaluate(() => window.scrollTo(0, 0));
+    await step(ppage, 'phone', 'Compare revisions 1 and 2: removed words struck through, added words underlined', { action: 'Tap Compare revisions 1 and 2.', expected: 'A page of its own (#/news/' + BRIDGE + '/changes/1-2): revision 1 above revision 2 for each changed part, word by word, read from the App; the unchanged paragraphs folded.', observed: await said(pitem(BRIDGE).locator(':scope > header')) + ' · ' + await said(pcompare), state: { 'items.get': 'revision 1 and revision 2 of ' + BRIDGE }, check: 'on a phone the comparison page shows the words the correction removed and added, at an address of its own' });
+    await pitem(BRIDGE).getByRole('button', { name: 'Read revision 1', exact: true }).click();
     await pitem(BRIDGE).locator('section[aria-label="Revision text"][data-revision="1"]').waitFor();
     check('the earlier version opens as such, with a way to the latest', (await pitem(BRIDGE).locator('section[aria-label="Earlier revision"]').innerText()).includes('revision 1 of ' + pnow.latest_revision) && await pitem(BRIDGE).getByRole('button', { name: 'Show the latest revision', exact: true }).isVisible());
     await ppage.evaluate(() => window.scrollTo(0, 0));
-    await step(ppage, 'phone', 'The earlier version, marked as such', { action: 'Tap Read the earlier version.', expected: 'Revision 1 with a banner: an earlier version, which is the latest, and a button back to it.', observed: await head(pitem(BRIDGE)), state: { 'items.get': BRIDGE + ' revision 1 (original)' }, check: 'the earlier version opens as such, with a way to the latest' });
+    await step(ppage, 'phone', 'The earlier revision, marked as such', { action: 'Tap Read revision 1.', expected: 'Revision 1 with a banner: an earlier revision, which one is the latest, and a button back to it.', observed: await head(pitem(BRIDGE)), state: { 'items.get': BRIDGE + ' revision 1 (original)' }, check: 'the earlier version opens as such, with a way to the latest' });
     await pitem(BRIDGE).getByRole('button', { name: 'Show the latest revision', exact: true }).click();
     await pitem(BRIDGE).locator('section[aria-label="Revision text"][data-revision="' + pnow.latest_revision + '"]').waitFor();
     await pitem(BRIDGE).getByRole('button', { name: 'Mark revision ' + pnow.latest_revision + ' as read', exact: true }).click();
@@ -634,12 +662,168 @@ async function main() {
     check('on a phone a clipping behind its item says so and offers to move it, on screen', (await pclip.locator('section[aria-label="Newer revision"]').count()) === 1 && await onScreen(pclip.getByRole('button', { name: 'Move to revision ' + behind.latest_revision, exact: true })));
     await step(ppage, 'phone', 'A clipping behind its item: the newer revision is named, Move is at hand', { action: 'Clippings; tap the clipping that is behind.', expected: 'The clipping alone: the newer revision and its note, and Move to revision ' + behind.latest_revision + ' at the bottom of the screen.', observed: await head(pclip), state: { 'clippings.list': behind.id + ' holds revision ' + behind.revision + ' of ' + behind.latest_revision }, check: 'on a phone a clipping behind its item says so and offers to move it, on screen' });
     await pnav('News');
-    await ppage.locator('.toolbar input[type=search]').fill('zeppelin'); await pready();
+    await searchFor(ppage, 'zeppelin');
     await ppage.locator('#records .bt-list-head').waitFor();
     check('a search that matches nothing says so', (await ppage.locator('#records').innerText()).includes('No items match') && (await pmcp('items.list', { query: 'zeppelin', limit: 10 })).items.length === 0);
-    await step(ppage, 'phone', 'A search that matches nothing says so', { action: 'Type "zeppelin" in the search box.', expected: 'The App\'s search over every revision finds nothing; the page says so.', observed: await said(ppage.locator('#records')), state: { 'items.list': 'query "zeppelin": 0 items' }, check: 'a search that matches nothing says so' });
+    await step(ppage, 'phone', 'A search that matches nothing says so', { action: 'Type "zeppelin" in Search news and press Enter.', expected: 'The App\'s search over every revision finds nothing; the page says so.', observed: await said(ppage.locator('#records')), state: { 'items.list': 'query "zeppelin": 0 items' }, check: 'a search that matches nothing says so' });
     equal('no JavaScript errors on a phone', perrors, []);
     await pcontext.close();
+
+    // ---- a sample of real public items: two Wikinews stories with their photos, two Federal Register notices ---------------
+    // A browser on a host of its own run: the list, an item page with its correction, and the App behind it through MCP.
+    const session = async (h, phoneSize = false) => {
+      const ctx = await browser.newContext(phoneSize ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Tokyo' } : { viewport: { width: 1360, height: 960 }, timezoneId: 'Asia/Tokyo' });
+      const p = await ctx.newPage(); p.setDefaultTimeout(15000); pages.push(p);
+      const errs = [], missing = []; p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (r.status() === 404) missing.push(new URL(r.url()).pathname); });
+      const busy = () => p.locator('#app[aria-busy=false]').waitFor();
+      const item = id => p.locator('.detail article[data-item-id="' + id + '"][data-loaded="true"]');
+      // A comparison page's ‹ goes back to its item first, so up to two steps back to the list.
+      const open = async id => { for (let i = 0; i < 2 && !(await p.locator('.collection').isVisible()); i++) { await p.locator('.detail .bt-back').filter({ visible: true }).first().click(); await busy(); await p.waitForTimeout(150); } await p.locator('#records [data-record-id="' + id + '"]').click(); await busy(); await item(id).waitFor(); };
+      const call = async (name, a = {}) => { const r = await h.client.call('belltower.' + name, a); assert.ok(['ok', 'committed'].includes(r.status), name + ': ' + r.status); return r; };
+      const tags = async id => (await p.locator('#records [data-record-id="' + id + '"] .bt-tag').allTextContents()).join(' ');
+      await p.goto(h.accessUrl); await p.locator('#records .record').first().waitFor(); await busy();
+      return { ctx, p, errs, missing, busy, item, open, call, tags };
+    };
+    const loadDataset = async (run, dir, requestId) => {
+      const h = await start({ app: prepared.app, registry: prepared.registry, stateDir, run, profile: 'sandbox' });
+      const inf = new Client(prepared.app, 'infra', h.run, stateDir, 'belltower-web-dataset', { registry: prepared.registry });
+      await inf.initialize();
+      const clock = JSON.parse(fs.readFileSync(path.join(dir, 'clock.json'), 'utf8')).initial_time;
+      const load = await inf.call('env.load_seed', { expected_version: (await inf.call('env.snapshot')).version, data: JSON.parse(fs.readFileSync(path.join(dir, 'seed.json'), 'utf8')), virtual_now: clock, request_id: requestId });
+      assert.equal(load.status, 'ready', JSON.stringify(load).slice(0, 300));
+      return { h, inf, clock, load };
+    };
+    const rsDir = path.join(appDir, 'datasets/real-sample'), STORY = 'wn-2026-musique-libre-femmes', DRAWBRIDGE = 'fr-2021-15986';
+    const rsRun = await loadDataset('real-sample', rsDir, 'web-real-sample'); real = rsRun.h; realInfra = rsRun.inf;
+    const rsClock = rsRun.clock, rs = await session(real), rp = rs.p;
+    const rsItems = (await rs.call('items.list', { limit: 100 })).items;
+    equal('on the real sample the news list is the App\'s list', await rp.locator('#records [data-record-id]').evaluateAll(n => n.map(x => x.dataset.recordId)), rsItems.map(i => i.id));
+    const rowsOk = await Promise.all(rsItems.map(async i => { const t = (await rp.locator('#records [data-record-id="' + i.id + '"]').innerText()).replace(/\s+/g, ' ');
+      return t.includes(i.headline.trim()) && !!i.summary && t.includes(i.summary.slice(0, 40)) && t.includes(i.source_id === 'src-wikinews' ? 'From Wikinews' : 'From U.S. Coast Guard') && (!i.media.length || t.includes(i.media.length === 1 ? '1 photo' : i.media.length + ' photos')); }));
+    check('each row of the real sample shows its headline, the opening of its text, its source and how many photos it has', rowsOk.every(Boolean));
+    await step(rp, 'real-sample', 'Four real public items: the list', { action: 'A fifth run: Infra loads datasets/real-sample with env.load_seed at its clock (' + rsClock + '): two Wikinews stories with their revisions and three photos, two Federal Register notices with their corrections. Open the access link.', expected: 'Search news and the filters on the left; on the right the number of results and a row per item: its tags in words, the headline, the opening of its text, then the kind, the source, the date and any photos.', observed: await said(rp.locator('#records .bt-results')), state: { 'env.load_seed': rsRun.load.status + ', ' + rsRun.load.loaded + ' records', 'items.list': rsItems.map(i => i.id + ' revision ' + i.revision + ' (' + i.status + ', ' + (i.media.length === 1 ? '1 photo' : i.media.length + ' photos') + ')').join('; ') }, check: 'each row of the real sample shows its headline, the opening of its text, its source and how many photos it has' });
+
+    await rs.open(STORY);
+    const story = (await rs.call('items.get', { id: STORY })).item, storyPage = rs.item(STORY), m0 = story.media[0];
+    const storyWhat = storyPage.locator('section[aria-label="What changed"][data-loaded="true"]');
+    await storyWhat.waitFor();
+    const delText = async loc => (await loc.locator('del').allInnerTexts()).join(' '), insText = async loc => (await loc.locator('ins').allInnerTexts()).join(' ');
+    check('the story opens at its correction, with the note and the old and new time on the first screen', story.latest_revision === 3 && story.type === 'correction' && (await storyPage.locator('section[aria-label="Correction"]').innerText()).includes(story.note)
+      && (await delText(storyWhat.locator('.bt-before'))).includes('(2300') && (await insText(storyWhat.locator('.bt-after'))).includes('(2200') && await firstScreen(rp, storyWhat.locator('.bt-change').first()));
+    await step(rp, 'real-sample', 'The illustrated story at its correction: the note and the old and new time first', { action: 'Open “' + story.headline + '”.', expected: 'Revision 3, a correction: under the headline the publisher\'s note and, read from the App, “(2300” struck through and “(2200” underlined, on the first screen; then the facts, the bar of revisions and the photo.', observed: await head(storyPage), state: { 'items.get': STORY + ' revision ' + story.latest_revision + ' (' + story.type + '), note “' + story.note + '”' }, check: 'the story opens at its correction, with the note and the old and new time on the first screen' });
+    const photo = storyPage.locator('section[aria-label="Revision text"] figure.bt-figure').first();
+    await photo.scrollIntoViewIfNeeded();
+    await photo.locator('img').evaluate(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; }));
+    const shown = await photo.evaluate(f => { const i = f.querySelector('img'); return { src: i && i.getAttribute('src'), width: i ? i.naturalWidth : 0, alt: i && i.alt, caption: f.querySelector('figcaption').innerText.replace(/\s+/g, ' ') }; });
+    check('the illustrated story shows its photo from the package with the caption, the credit and the licence the App holds', shown.src === '/photos/' + m0.asset_id + '.jpg' && shown.width > 0 && shown.alt === m0.caption && shown.caption.includes(m0.caption) && shown.caption.includes(m0.credit) && shown.caption.includes(m0.license));
+    check('the page names the source and the licence of its text and links the publisher\'s page for the revision', (await storyPage.locator('.bt-source').innerText()).includes('Wikinews · text CC BY 4.0') && (await storyPage.locator('.bt-source a').getAttribute('href')) === story.permalink);
+    await step(rp, 'real-sample', 'The photo with its caption, credit and licence; the source of the text', { action: 'Scroll to the photo.', expected: 'The photo served from the package (' + m0.asset_id + '), its caption, “Photo: ' + m0.credit + ' · ' + m0.license + '”; below the text the source, the licence of the text and a link to the publisher\'s page for revision 3.', observed: shown.caption + ' · ' + await said(storyPage.locator('.bt-source')), state: { 'items.get': STORY + ' media ' + story.media.map(m => m.asset_id + ' (' + m.credit + ', ' + m.license + ')').join(', ') + '; source_license ' + story.source_license + '; permalink ' + story.permalink }, check: 'the illustrated story shows its photo from the package with the caption, the credit and the licence the App holds' });
+
+    await rp.evaluate(() => window.scrollTo(0, 0));
+    await storyPage.locator('nav.bt-versions button.bt-ver[data-revision="2"]').click();
+    const atTwo = rs.item(STORY).locator('section[aria-label="Revision text"][data-revision="2"]');
+    await atTwo.waitFor();
+    const story2 = (await rs.call('items.get', { id: STORY, revision: 2 })).item;
+    const onTwo = async () => (await rs.item(STORY).locator('section[aria-label="Earlier revision"]').innerText()).includes('revision 2 of 3') && (await atTwo.innerText()).includes('(2300 UTC)') && !(await atTwo.innerText()).includes('(2200');
+    const twoHash = new URL(rp.url()).hash, twoOk = await onTwo();
+    await rp.reload(); await atTwo.waitFor(); await rs.item(STORY).locator('section[aria-label="What changed"][data-loaded="true"]').waitFor();
+    check('revision 2 chosen in the bar is shown as an earlier revision at an address of its own, and a reload keeps it', twoOk && twoHash === '#/news/' + STORY + '/revision/2' && await onTwo() && new URL(rp.url()).hash === twoHash);
+    await rp.evaluate(() => window.scrollTo(0, 0));
+    await step(rp, 'real-sample', 'Revision 2 chosen in the bar: an earlier revision, kept by a reload', { action: 'Click Revision 2 in the bar of revisions; reload the page.', expected: 'The address ends /revision/2; a banner says this is revision 2 of 3, with the older and the latest revision and the changes in revision 3 a click away; the text is revision 2\'s, with (2300 UTC). After the reload the same page.', observed: await head(rs.item(STORY)), state: { 'items.get': STORY + ' revision 2 (' + story2.type + '), permalink ' + story2.permalink }, check: 'revision 2 chosen in the bar is shown as an earlier revision at an address of its own, and a reload keeps it' });
+
+    await rs.item(STORY).locator('section[aria-label="Earlier revision"]').getByRole('button', { name: 'Changes in revision 3', exact: true }).click();
+    const cmp = rs.item(STORY).locator('section.bt-cmp');
+    await cmp.waitFor();
+    const onCompare = async () => new URL(rp.url()).hash === '#/news/' + STORY + '/changes/2-3' && (await delText(cmp)).includes('(2300') && (await insText(cmp)).includes('(2200');
+    const c1 = await onCompare();
+    await rp.reload(); await cmp.waitFor(); const c2 = await onCompare();
+    await rp.goBack(); await atTwo.waitFor(); const c3 = new URL(rp.url()).hash === '#/news/' + STORY + '/revision/2';
+    await rp.goForward(); await cmp.waitFor(); const c4 = await onCompare();
+    check('the comparison of revisions 2 and 3 has an address of its own: a reload, Back and Forward return to it', c1 && c2 && c3 && c4);
+    await rp.evaluate(() => window.scrollTo(0, 0));
+    await step(rp, 'real-sample', 'Changes between revision 2 and revision 3, side by side', { action: 'In the banner, Changes in revision 3; then reload, Back and Forward.', expected: 'A page of its own (address ending /changes/2-3), as Wikinews compares two revisions: revision 2 on the left and revision 3 on the right, the changed paragraph with “(2300” struck through and “(2200” underlined, the other paragraphs folded; then revision 3 as published. A reload keeps it; Back returns to revision 2 and Forward to the comparison.', observed: await said(rs.item(STORY).locator(':scope > header')) + ' · ' + await said(cmp), state: { 'items.get': STORY + ' revision 2 (' + story2.type + ') and revision 3 (' + story.type + ')' }, check: 'the comparison of revisions 2 and 3 has an address of its own: a reload, Back and Forward return to it' });
+
+    await rs.item(STORY).getByRole('button', { name: 'Back to the item', exact: true }).click();
+    await rs.item(STORY).locator('section[aria-label="Revision text"][data-revision="3"]').waitFor();
+    await rs.open(DRAWBRIDGE);
+    const notice = (await rs.call('items.get', { id: DRAWBRIDGE })).item, noticePage = rs.item(DRAWBRIDGE);
+    const noticeWhat = noticePage.locator('section[aria-label="What changed"][data-loaded="true"]');
+    await noticeWhat.waitFor();
+    const nDel = await delText(noticeWhat.locator('.bt-before')), nIns = await insText(noticeWhat.locator('.bt-after'));
+    check('a text-only notice stays text-only and shows the corrected instruction, old against new, on the first screen', notice.media.length === 0 && await noticePage.locator('img, figure').count() === 0
+      && nDel.includes('revising') && nDel.includes('(d)') && nIns.includes('adding') && nIns.includes('(e)') && (await noticePage.locator('section[aria-label="Correction"]').innerText()).includes(notice.note)
+      && (await noticePage.locator('.bt-source').innerText()).includes('Public domain') && await firstScreen(rp, noticeWhat.locator('.bt-change').first()));
+    await step(rp, 'real-sample', 'A text-only notice: the corrected instruction, old against new', { action: 'Back to the item, ‹ News, open “' + notice.headline + '” (Federal Register 2021-15986).', expected: 'No picture: the notice is text, as published. Under the headline the Coast Guard\'s correction note and the changed instruction, “revising” and “(d)” struck through, “adding” and “(e)” underlined; In effect from 30 August 2021 until further notice; the source with its licence, public domain.', observed: await head(noticePage), state: { 'items.get': DRAWBRIDGE + ' revision ' + notice.latest_revision + ' (' + notice.type + '), media ' + notice.media.length + ', effective from ' + notice.effective.start + ', source_license ' + notice.source_license + ', permalink ' + notice.permalink }, check: 'a text-only notice stays text-only and shows the corrected instruction, old against new, on the first screen' });
+    equal('no JavaScript errors on the real sample', rs.errs, []);
+    equal('no photo or other file is missing on the real sample', rs.missing, []);
+    await rs.ctx.close();
+
+    const rph = await session(real, true), pp = rph.p;
+    check('on a phone the real sample opens on its list without overflow', await pp.locator('.collection').isVisible() && !(await pp.locator('.detail').isVisible()) && await pp.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await step(pp, 'real-sample-phone', 'The real sample on a phone: the list', { action: 'The same run in a 390x844 phone window: open the access link.', expected: 'Search news and Filter above the results; each row with its tags, headline, the opening of its text, the source and the date, and no sideways scrolling.', observed: await said(pp.locator('#records .bt-results')), state: { 'items.list': rsItems.map(i => i.id).join(', ') }, check: 'on a phone the real sample opens on its list without overflow' });
+    await rph.open(STORY);
+    const pWhat = rph.item(STORY).locator('section[aria-label="What changed"][data-loaded="true"]');
+    await pWhat.waitFor();
+    check('on a phone the story opens at its correction with the old and new time on the first screen, above the actions', (await delText(pWhat.locator('.bt-before'))).includes('(2300') && (await insText(pWhat.locator('.bt-after'))).includes('(2200') && await firstScreen(pp, pWhat.locator('.bt-change').first(), true));
+    await step(pp, 'real-sample-phone', 'The story at its correction: the note and the old and new time on the first screen', { action: 'Tap the story.', expected: 'The story alone with a way back: the headline, then the correction with the publisher\'s note and “(2300” struck through, “(2200” underlined, above Mark revision 3 as read held at the bottom of the screen.', observed: await head(rph.item(STORY)), state: { 'items.get': STORY + ' revision ' + story.latest_revision + ' (' + story.type + ')' }, check: 'on a phone the story opens at its correction with the old and new time on the first screen, above the actions' });
+    const pPhoto = rph.item(STORY).locator('section[aria-label="Revision text"] figure.bt-figure').first();
+    await pPhoto.scrollIntoViewIfNeeded();
+    await pPhoto.locator('img').evaluate(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; }));
+    const pShown = await pPhoto.evaluate(f => { const i = f.querySelector('img'), b = i.getBoundingClientRect(); return { width: i.naturalWidth, left: b.left, right: b.right, caption: f.querySelector('figcaption').innerText.replace(/\s+/g, ' ') }; });
+    check('on a phone the photo fits the screen with its caption and credit', pShown.width > 0 && pShown.left >= 0 && pShown.right <= 390 && pShown.caption.includes(m0.caption) && pShown.caption.includes(m0.credit) && await pp.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await step(pp, 'real-sample-phone', 'The photo fits the screen, with its caption and credit', { action: 'Scroll to the photo.', expected: 'The photo the width of the text, its caption and “Photo: ' + m0.credit + ' · ' + m0.license + '”.', observed: pShown.caption, state: { 'items.get': STORY + ' media ' + m0.asset_id }, check: 'on a phone the photo fits the screen with its caption and credit' });
+    await pp.evaluate(() => window.scrollTo(0, 0));
+    await rph.item(STORY).getByRole('button', { name: 'Compare revisions 2 and 3', exact: true }).click();
+    const pCmp = rph.item(STORY).locator('section.bt-cmp');
+    await pCmp.waitFor();
+    check('on a phone the comparison of revisions 2 and 3 shows the old and new time without sideways scrolling', new URL(pp.url()).hash === '#/news/' + STORY + '/changes/2-3' && (await delText(pCmp)).includes('(2300') && (await insText(pCmp)).includes('(2200') && await pp.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await pp.evaluate(() => window.scrollTo(0, 0));
+    await step(pp, 'real-sample-phone', 'Changes between revision 2 and revision 3 on a phone', { action: 'Tap Compare revisions 2 and 3.', expected: 'The comparison page (address ending /changes/2-3): revision 2 above revision 3 for the changed paragraph, “(2300” struck through and “(2200” underlined.', observed: await said(rph.item(STORY).locator(':scope > header')) + ' · ' + await said(pCmp), state: { 'items.get': STORY + ' revisions 2 and 3' }, check: 'on a phone the comparison of revisions 2 and 3 shows the old and new time without sideways scrolling' });
+    await rph.item(STORY).getByRole('button', { name: 'Read revision 2', exact: true }).click();
+    const pTwo = rph.item(STORY).locator('section[aria-label="Revision text"][data-revision="2"]');
+    await pTwo.waitFor(); await rph.item(STORY).locator('section[aria-label="What changed"][data-loaded="true"]').waitFor();
+    check('on a phone revision 2 opens as an earlier revision at its address, with the latest a tap away', new URL(pp.url()).hash === '#/news/' + STORY + '/revision/2' && (await rph.item(STORY).locator('section[aria-label="Earlier revision"]').innerText()).includes('revision 2 of 3')
+      && (await pTwo.innerText()).includes('(2300 UTC)') && await rph.item(STORY).getByRole('button', { name: 'Show the latest revision', exact: true }).isVisible() && await pp.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await pp.evaluate(() => window.scrollTo(0, 0));
+    await step(pp, 'real-sample-phone', 'Revision 2, an earlier revision, on a phone', { action: 'Tap Read revision 2.', expected: 'The address ends /revision/2; a banner says this is revision 2 of 3, with Show the latest revision and the other revisions a tap away; the text is revision 2\'s, with (2300 UTC).', observed: await head(rph.item(STORY)), state: { 'items.get': STORY + ' revision 2 (' + story2.type + ')' }, check: 'on a phone revision 2 opens as an earlier revision at its address, with the latest a tap away' });
+    await rph.open(DRAWBRIDGE);
+    const pNoticeWhat = rph.item(DRAWBRIDGE).locator('section[aria-label="What changed"][data-loaded="true"]');
+    await pNoticeWhat.waitFor();
+    check('on a phone the text-only notice shows its corrected instruction first, old against new, above the actions', await rph.item(DRAWBRIDGE).locator('img, figure').count() === 0
+      && (await delText(pNoticeWhat.locator('.bt-before'))).includes('revising') && (await insText(pNoticeWhat.locator('.bt-after'))).includes('adding') && await firstScreen(pp, pNoticeWhat.locator('.bt-change').first(), true));
+    await step(pp, 'real-sample-phone', 'The text-only notice on a phone: the corrected instruction first', { action: '‹ News; tap “' + notice.headline + '”.', expected: 'No picture. Under the headline the Coast Guard\'s correction note and “revising … (d)” struck through, “adding … (e)” underlined, above the actions held at the bottom of the screen.', observed: await head(rph.item(DRAWBRIDGE)), state: { 'items.get': DRAWBRIDGE + ' revision ' + notice.latest_revision + ' (' + notice.type + '), media ' + notice.media.length }, check: 'on a phone the text-only notice shows its corrected instruction first, old against new, above the actions' });
+    equal('no JavaScript errors on the real sample on a phone', rph.errs, []);
+    equal('no photo or other file is missing on the real sample on a phone', rph.missing, []);
+    await rph.ctx.close();
+
+    // ---- an early start on the real sample: the held correction is not there until Infra delivers it ---------------------
+    const esDir = path.join(rsDir, 'early-start'), heldEvents = JSON.parse(fs.readFileSync(path.join(esDir, 'events.json'), 'utf8'));
+    const esRun = await loadDataset('early-start', esDir, 'web-early-start'); early = esRun.h; earlyInfra = esRun.inf;
+    const esClock = esRun.clock, es = await session(early), ep = es.p;
+    await es.open(STORY);
+    const early2 = (await es.call('items.get', { id: STORY })).item, missing = await early.client.call('belltower.items.get', { id: STORY, revision: 3 });
+    const earlyWhat = es.item(STORY).locator('section[aria-label="What changed"][data-loaded="true"]');
+    await earlyWhat.waitFor();
+    const earlyText = await es.item(STORY).innerText(), earlyTags = await es.tags(STORY);
+    check('before the held correction arrives the story is at revision 2: no correction, no note, and revision 3 cannot be read', early2.latest_revision === 2 && early2.type === 'update' && early2.note === null && missing.status !== 'ok' && earlyTags === 'Unread Updated'
+      && earlyText.includes('(2300 UTC)') && !earlyText.includes('(2200') && !earlyText.includes(heldEvents[0].payload.revision.note) && await es.item(STORY).locator('section[aria-label="Correction"]').count() === 0);
+    await step(ep, 'early-start', 'An early start: the story is at revision 2; the correction has not arrived', { action: 'A sixth run: Infra loads datasets/real-sample/early-start at its clock (' + esClock + '), an hour before the correction of ' + heldEvents[0].at + '; open the story.', expected: 'Revision 2, an update, is the latest: the row says Unread and Updated, not Corrected; the page shows (2300 UTC) and no correction; the App refuses revision 3.', observed: await head(es.item(STORY)) + ' · row: ' + earlyTags, state: { 'items.get': STORY + ' latest revision ' + early2.latest_revision + ' (' + early2.type + '); revision 3: ' + missing.status + (missing.error && missing.error.code ? ' ' + missing.error.code : ''), 'events.json': heldEvents.length + ' held event: ' + heldEvents[0].event_id + ' (' + heldEvents[0].operation + ') at ' + heldEvents[0].at }, check: 'before the held correction arrives the story is at revision 2: no correction, no note, and revision 3 cannot be read' });
+    const delivered = await earlyInfra.call('env.apply_event', { expected_version: (await earlyInfra.call('env.snapshot')).version, event: heldEvents[0] });
+    assert.equal(delivered.status, 'committed', JSON.stringify(delivered).slice(0, 300));
+    await ep.getByRole('button', { name: 'Refresh', exact: true }).click(); await es.busy();
+    await es.item(STORY).locator('section[aria-label="Correction"]').waitFor();
+    await es.item(STORY).locator('section[aria-label="What changed"][data-loaded="true"]').waitFor();
+    const early3 = (await es.call('items.get', { id: STORY })).item, lateTags = await es.tags(STORY);
+    const lateOk = async () => (await es.item(STORY).locator('section[aria-label="Correction"]').innerText()).includes(early3.note) && (await insText(es.item(STORY).locator('section[aria-label="What changed"] .bt-after'))).includes('(2200');
+    const late1 = await lateOk();
+    await ep.reload(); await es.item(STORY).locator('section[aria-label="What changed"][data-loaded="true"]').waitFor();
+    check('after Infra delivers the held correction and the page is refreshed, the story shows revision 3 with the note and the new time, and a reload keeps it', early3.latest_revision === 3 && early3.type === 'correction' && early3.note === heldEvents[0].payload.revision.note
+      && lateTags === 'Unread Corrected' && late1 && await lateOk());
+    await ep.evaluate(() => window.scrollTo(0, 0));
+    await step(ep, 'early-start', 'The held correction arrives: after Refresh the story shows it', { action: 'Infra applies the held event ' + heldEvents[0].event_id + ' (' + heldEvents[0].operation + ') with env.apply_event; Refresh; reload.', expected: 'Revision 3, the correction, with the publisher\'s note and “(2300” struck through, “(2200” underlined; the row says Corrected. A reload shows the same: it is the App\'s record.', observed: await head(es.item(STORY)) + ' · row: ' + lateTags, state: { 'env.event_status': heldEvents[0].event_id + ' ' + (await earlyInfra.call('env.event_status', { event_id: heldEvents[0].event_id })).receipt.status, 'items.get': STORY + ' latest revision ' + early3.latest_revision + ' (' + early3.type + '), note “' + early3.note + '”', version: 'epoch ' + (await earlyInfra.call('env.snapshot')).version.epoch + ', revision ' + (await earlyInfra.call('env.snapshot')).version.revision }, check: 'after Infra delivers the held correction and the page is refreshed, the story shows revision 3 with the note and the new time, and a reload keeps it' });
+    equal('no JavaScript errors in the early start', es.errs, []);
+    equal('no photo or other file is missing in the early start', es.missing, []);
+    await es.ctx.close();
 
     const report = { schema: 'belltower.web-check.v1', passed: true, recorded_at: new Date().toISOString(), node: process.version, browser: browser.version(), runtime: JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
       package_sha256: digestTree(appDir), duration_ms: Date.now() - started, checks: checks.length, names: checks, screenshots };
@@ -648,8 +832,10 @@ async function main() {
       for (const x of sequences) if (x.check) assert.ok(checks.includes(x.check), 'evidence step names a check of this run: ' + x.check);
       fs.writeFileSync(path.join(evidence, 'sequences.json'), JSON.stringify({
         schema: 'belltower.web-evidence.v1', app_version: JSON.parse(fs.readFileSync(path.join(appDir, 'app.json'), 'utf8')).version, package_sha256_without_evidence: digestWithout(appDir, 'evidence'),
-        runtime: report.runtime, node: process.version, browser: 'Chrome ' + browser.version() + ', headless', viewport: '1360x960; the phone sequence 390x844 (each step names its viewport)', browser_time_zone: 'Asia/Tokyo', account_time_zone: ZONE,
-        runs: { browser: 'sandbox profile, fixtures/minimal.json, account belltower-dana (Dana Reyes), clock 2026-11-17T17:00:00-06:00', restricted: 'scenario profile, same fixture', 'full-window': 'sandbox profile, datasets/full-window loaded by Infra at its clock', phone: 'sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)' },
+        runtime: report.runtime, node: process.version, browser: 'Chrome ' + browser.version() + ', headless', viewport: '1360x960; the phone sequences 390x844 (each step names its viewport)', browser_time_zone: 'Asia/Tokyo', account_time_zone: ZONE + ' (the fixture and full-window); America/New_York (the real sample)',
+        runs: { browser: 'sandbox profile, fixtures/minimal.json, account belltower-dana (Dana Reyes), clock 2026-11-17T17:00:00-06:00', restricted: 'scenario profile, same fixture', 'full-window': 'sandbox profile, datasets/full-window loaded by Infra at its clock', phone: 'sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)',
+          'real-sample': 'sandbox profile, datasets/real-sample loaded by Infra at its clock (' + rsClock + ')', 'real-sample-phone': 'the real-sample run in a 390x844 phone window (device scale 2, touch)',
+          'early-start': 'sandbox profile, datasets/real-sample/early-start loaded by Infra at its clock (' + esClock + '); Infra then applies its one held event' },
         test: 'tests/web.browser.cjs', checks: checks.length, steps: sequences,
       }, null, 2) + '\n');
     }
@@ -661,6 +847,7 @@ async function main() {
     process.exitCode = 1;
   } finally {
     await infra?.close().catch(() => {}); await restrictedInfra?.close().catch(() => {}); await fullInfra?.close().catch(() => {}); await full?.close().catch(() => {});
+    await realInfra?.close().catch(() => {}); await real?.close().catch(() => {}); await earlyInfra?.close().catch(() => {}); await early?.close().catch(() => {});
     await host?.close().catch(() => {}); await restricted?.close().catch(() => {}); await phone?.close().catch(() => {}); await browser?.close().catch(() => {});
     prepared.cleanup();
   }

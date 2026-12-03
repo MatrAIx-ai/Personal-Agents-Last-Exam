@@ -13,6 +13,8 @@ function presentRevision(item, revision, now) {
     revision: revision.number, type: revision.type, headline: c.headline, topics: c.topics, area_ids: c.area_ids, priority: c.priority,
     note: revision.note ?? null, published_at: revision.published_at, received_at: revision.received_at,
     effective: revision.effective ?? null, effect: effectOf(revision, now), based_on: revision.based_on ?? null,
+    // A retraction shows no picture, as it shows no text: both belong to the revision it withdraws.
+    permalink: revision.permalink ?? null, media: revision.type === 'retraction' ? [] : (c.media || []),
   };
 }
 // What the account's own records say about an item: the newest revision marked as read and the clipping, if any.
@@ -22,13 +24,25 @@ function accountView(data, item) {
   return view(item, lastRead(data, item.id), clipping ? clipping.id : null);
 }
 
+// The opening of a text for a list: its first paragraph of 60 characters or more (a heading line such as
+// a docket number is passed over), cut at a word before 220 characters.
+function summaryOf(body) {
+  if (typeof body !== 'string') return null;
+  const paragraphs = body.split(/\n\s*\n/).map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const first = paragraphs.find(p => p.length >= 60) || paragraphs[0] || '';
+  if (!first) return null;
+  if (first.length <= 220) return first;
+  const cut = first.slice(0, 220), space = cut.lastIndexOf(' ');
+  return (space > 120 ? cut.slice(0, space) : cut).replace(/[\s,;:.\u2013\u2014-]+$/, '') + '\u2026';
+}
+
 // Plain word matching: letters and digits form words, everything else separates them.
 const words = text => String(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 
 function sources(ctx, data, args) {
   const counts = new Map();
   for (const item of data.items) counts.set(item.source_id, (counts.get(item.source_id) || 0) + 1);
-  return { sources: data.sources.filter(s => args.kind === undefined || s.kind === args.kind).map(s => ({ ...s, items: counts.get(s.id) || 0 })) };
+  return { sources: data.sources.filter(s => args.kind === undefined || s.kind === args.kind).map(s => ({ ...s, license: s.license ?? null, items: counts.get(s.id) || 0 })) };
 }
 
 function areas(ctx, data, args) {
@@ -78,6 +92,7 @@ function list(ctx, data, args) {
   return {
     items: items.map(({ item, mine, matched }) => ({
       id: item.id, source_id: item.source_id, kind: item.kind, status: itemStatus(item), ...presentRevision(item, latest(item), now),
+      summary: latest(item).type === 'retraction' ? null : summaryOf(latest(item).body),
       matched_revisions: matched.map(r => r.number), ...mine,
     })),
     next_cursor,
@@ -105,7 +120,7 @@ function get(ctx, data, args) {
   const source = ix.sources.get(item.source_id);
   return {
     item: {
-      id: item.id, source_id: item.source_id, source_name: source.name, source_kind: source.kind, kind: item.kind, status: itemStatus(item), latest_revision: last,
+      id: item.id, source_id: item.source_id, source_name: source.name, source_kind: source.kind, source_license: source.license ?? null, kind: item.kind, status: itemStatus(item), latest_revision: last,
       ...presentRevision(item, revision, now), is_latest: number === last, body: revision.body ?? null,
       revisions: item.revisions.map(r => ({ revision: r.number, type: r.type, published_at: r.published_at, received_at: r.received_at, note: r.note ?? null, effective: r.effective ?? null })),
       referenced_by: referencedBy(data, item),
@@ -115,4 +130,4 @@ function get(ctx, data, args) {
   };
 }
 
-module.exports = { sources, areas, list, get, presentRevision, accountView, words };
+module.exports = { sources, areas, list, get, presentRevision, accountView, words, summaryOf };

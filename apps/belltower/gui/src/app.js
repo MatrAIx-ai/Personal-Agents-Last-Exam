@@ -123,8 +123,9 @@ dialog.bt-dialog{max-width:min(740px,94vw);max-height:90vh;overflow:auto}
 .bt-timeline .bt-rev[data-type=correction]>b{background:#fef0c7;color:#b54708}
 .bt-timeline .bt-rev[data-type=retraction]>b{background:#fee4e2;color:#b42318}
 .bt-actions{display:grid;gap:.45rem}
-.bt-back{display:none;justify-self:start;align-items:center;gap:.3rem;border:0;background:transparent;color:var(--accent);font-weight:600;padding:.2rem 0}
+.bt-back{display:none;justify-self:start;align-items:center;gap:.3rem;border:0;background:transparent;color:var(--accent);font-weight:600;padding:.2rem 0;text-align:left}
 @media(min-width:761px){.detail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}}
+  .bt-figure{max-width:300px}
 @media(max-width:760px){
   .bt-pair,.bt-triple{grid-template-columns:1fr}
   .sidebar nav{flex-wrap:wrap;overflow:visible;gap:4px}
@@ -237,6 +238,106 @@ dialog.bt-dialog{max-width:min(740px,94vw);max-height:90vh;overflow:auto}
   .detail .bt-body .body-text{font-size:1rem;line-height:1.6}
   .detail .bt-timeline .bt-rev{padding:.4rem .55rem}
 }
+/* After the GUI review of 3 December. News follows GOV.UK's finder: search and filters in one column beside the
+   results; each result is a headline, its summary and one line of facts, with at most two short labels. An item page
+   opens on what changed (the publisher's note and the old and new values), switches revisions from a bar under the
+   headline, prints a photograph with its caption and credit, and names its source's licence and the publisher's page.
+   An earlier revision and the comparison of two revisions are pages of their own, as on Wikinews. */
+.bt-search{display:grid;gap:.35rem;margin:0}
+.bt-search label{font-weight:700;font-size:19px;color:#0b0c0c}
+.bt-search div{display:flex;min-width:0}
+.bt-search input{flex:1 1 auto;min-width:0;width:auto;max-width:none;border:2px solid #0b0c0c;border-radius:0;padding:6px 8px;font-size:16px;height:40px;background:#fff}
+.bt-search button{flex:0 0 42px;height:40px;border:0;border-radius:0;background:#1d70b8;color:#fff;font-size:20px;font-weight:700;padding:0;line-height:1}
+.bt-search small{color:#505a5f;font-size:14px}
+body[data-section=news] .toolbar input[type=search]{display:none}
+body[data-section=news] .toolbar{width:auto;justify-content:flex-end}
+.bt-results-head{display:grid;gap:.25rem}
+.bt-results-head .bt-legend-line{font-size:14px;color:#505a5f}
+.bt-noresults{padding:16px 0;border-top:1px solid #b1b4b6;color:#0b0c0c}.bt-noresults p{margin:0 0 .4rem}
+.record.bt-item .bt-summary{display:block;color:#0b0c0c;font-size:16px;line-height:1.45;font-weight:400}
+.record.bt-item .bt-meta{display:block;color:#505a5f;font-size:14px;line-height:1.45;font-weight:400}
+.record.bt-item .bt-tags:empty{display:none}
+.bt-linkbtn{display:inline;border:0;background:none;padding:0;margin:0;font:inherit;color:#1d70b8;text-decoration:underline;text-underline-offset:.15em;cursor:pointer;text-align:left}
+.bt-linkbtn:hover{color:#003078;text-decoration-thickness:2px}
+.bt-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.15rem .8rem;margin:.6rem 0 0;padding-top:12px;border-top:1px solid #b1b4b6;font-size:16px;line-height:1.4}
+.bt-facts dt{color:#505a5f}
+.bt-facts dd{margin:0;color:#0b0c0c;overflow-wrap:anywhere}
+.bt-state{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;font-size:15px;color:#505a5f}
+.bt-versions{display:grid;gap:.35rem}
+.bt-versions-label{font-weight:700;font-size:16px;color:#0b0c0c}
+.bt-versions-row{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #b1b4b6}
+.bt-ver{display:grid;gap:.05rem;text-align:left;border:1px solid transparent;border-bottom:0;background:#f3f2f1;color:#1d70b8;padding:.45rem .8rem;margin:0 .3rem -1px 0;font:inherit;font-size:16px;cursor:pointer;border-radius:0}
+.bt-ver strong{font-weight:700}
+.bt-ver small{color:#505a5f;font-size:13px;font-weight:400}
+.bt-ver[aria-current=true]{background:#fff;border-color:#b1b4b6;color:#0b0c0c}
+.bt-ver[data-type=correction]:not([aria-current=true]) strong{text-decoration:underline;text-decoration-color:#f47738}
+.bt-fix{display:grid;gap:.55rem}
+.bt-fix h4{margin:0;font-size:16px;color:#0b0c0c}
+.bt-fix .bt-more{display:none;justify-self:start}
+.bt-changes{display:grid;gap:.6rem}
+.bt-change{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.15rem .7rem;font-size:16px;line-height:1.5;border-left:4px solid #b1b4b6;padding-left:.7rem}
+.bt-change>.bt-change-what{grid-column:1/-1;font-size:15px}
+.bt-change>span{color:#505a5f;font-weight:700;font-size:14px;padding-top:.12rem}
+.bt-change>p{margin:0;overflow-wrap:anywhere}
+.bt-change del,.bt-cmp del{background:#fee4e2;color:#912018;text-decoration:line-through;padding:0 .12rem}
+.bt-change ins,.bt-cmp ins{background:#dcfae6;color:#05603a;text-decoration:none;border-bottom:2px solid #17b26a;padding:0 .12rem}
+.bt-figure{margin:0 0 .4rem;display:grid;gap:.45rem}
+.bt-figure img{display:block;width:100%;height:auto;background:#f3f2f1}
+.bt-figure figcaption{font-size:14px;line-height:1.45;color:#0b0c0c;display:grid;gap:.1rem;border-bottom:1px solid #b1b4b6;padding-bottom:.45rem}
+.bt-figure figcaption small{color:#505a5f;font-size:13px}
+.bt-photo-missing{display:grid;place-items:center;aspect-ratio:16/9;background:#f3f2f1;color:#505a5f;font-size:14px}
+.bt-text p{margin:0 0 .9em;font-size:19px;line-height:1.55;color:#0b0c0c;overflow-wrap:anywhere}
+.bt-text p.bt-lede{font-size:22px;line-height:1.45}
+.bt-inset{border-left:10px solid #b1b4b6;padding:10px 16px;margin:.2rem 0;font-size:17px}
+.bt-source{font-size:14px;color:#505a5f;margin:.3rem 0 0;padding-top:10px;border-top:1px solid #b1b4b6}
+.bt-source a{color:#1d70b8}
+.bt-oldrev nav{display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;align-items:center}
+.bt-cmp{display:grid;border:1px solid #b1b4b6;min-width:0}
+.bt-cmp-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid #e5e6e7}
+.bt-cmp-row:first-child{border-top:0}
+.bt-cmp-row>div{padding:8px 12px;min-width:0;overflow-wrap:anywhere;font-size:16px;line-height:1.55;display:grid;gap:.15rem;align-content:start}
+.bt-cmp-row>div+div{border-left:1px solid #e5e6e7}
+.bt-cmp-head>div{background:#f3f2f1;font-size:14px;color:#505a5f}
+.bt-cmp-head strong{font-size:16px;color:#0b0c0c}
+.bt-cmp-change .bt-cmp-old{background:#fff8f7}
+.bt-cmp-change .bt-cmp-new{background:#f4fbf6}
+.bt-cmp-ctx>div{color:#505a5f}
+.bt-cmp-skip{padding:6px 12px;color:#505a5f;font-size:14px;background:#fafafa;border-top:1px solid #e5e6e7;text-align:center}
+.bt-cmp-label{display:none;font-size:13px;font-weight:700;color:#505a5f}
+.bt-cmp-nav{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;font-size:16px}
+.bt-cmp-text{margin:0;white-space:normal}
+.bt-results-head .bt-count{color:#0b0c0c;font-size:19px}
+.bt-head-facts .bt-facts{margin-top:0}
+@media(min-width:761px){
+  body[data-section=news] .bt-fix{border:5px solid #1d70b8;padding:16px 20px;background:#fff}
+  body[data-section=news] .bt-fix[data-type=update]{border-color:#00703c}
+  body[data-section=news] .bt-fix[data-type=retraction]{border-color:#d4351c}
+  body[data-section=news] .bt-fix h3{font-size:24px;line-height:1.2;letter-spacing:0;text-transform:none;color:#0b0c0c;margin:0}
+  body[data-section=news] .bt-oldrev{border:1px solid #b1b4b6;border-left:10px solid #f47738;background:#fffbf5;padding:12px 16px}
+  body[data-section=news] .detail article.bt-page:has(.bt-cmp){max-width:960px}
+  .bt-news .bt-side{gap:22px}
+  .bt-news .bt-search{padding:0 0 4px}
+}
+@media(max-width:760px){
+  .bt-cmp-row{grid-template-columns:minmax(0,1fr)}
+  .bt-cmp-row>div+div{border-left:0;border-top:1px dashed #e5e6e7}
+  .bt-cmp-label{display:block}
+  .bt-cmp-ctx>div+div{display:none}
+  .bt-cmp-head{display:none}
+  .bt-fix{border:4px solid #1d70b8;padding:12px 14px;background:#fff}
+  .bt-fix[data-type=update]{border-color:#00703c}
+  .bt-fix[data-type=retraction]{border-color:#d4351c}
+  .bt-fix h3{font-size:19px;letter-spacing:0;text-transform:none;color:#0b0c0c;margin:0}
+  .bt-fix .bt-note.bt-clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .bt-fix .bt-more{display:inline}
+  .bt-change{grid-template-columns:minmax(0,1fr);gap:.05rem}
+  .bt-text p{font-size:16px;line-height:1.6}
+  .bt-text p.bt-lede{font-size:19px}
+  .bt-versions-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .bt-ver{flex:0 0 auto;font-size:15px}
+  .bt-facts{font-size:15px}
+  .bt-news .bt-search{padding:0}
+}
 `);
 document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 
@@ -252,10 +353,9 @@ const dayOf=(iso,tz)=>formatter(tz,{weekday:'long',month:'short',day:'numeric',.
 const zoneLong=(tz,iso)=>formatter(tz,{timeZoneName:'long'}).formatToParts(iso?new Date(iso):new Date(0)).find(p=>p.type==='timeZoneName')?.value||tz;
 // Where the reader stands with an item: never marked, marked at its latest revision, or marked before a newer one arrived.
 const readState=item=>item.last_read_revision===null||item.last_read_revision===undefined?'unread':item.changed_since_read?'updated':'read';
-const READ_TEXT={unread:'Unread',updated:'Updated since you read it',read:'Read'};
-// What an item's latest revision is, in words: the original text, or revised and how.
-const revTag=item=>item.revision>1?'Revised · '+({update:'updated',correction:'corrected',retraction:'retracted'}[item.type]||item.type)+', revision '+item.revision:'Original';
-const STATUS_OF={correction:'corrected',retraction:'retracted'};
+const READ_TEXT={unread:'Unread',updated:'Changed since you read it',read:'Read'};
+// What the publisher did to an item since it was first published, in one word, or nothing for an untouched item.
+const revLabel=item=>item.status==='retracted'?['retraction','Retracted']:item.status==='corrected'?['correction','Corrected']:item.revision>1?['update','Updated']:null;
 
 const TOPICS=['water','power','roads','transit','schools','libraries','health','safety','weather','government','community','business'];
 const PRIORITIES=['routine','important','urgent'];
@@ -293,12 +393,21 @@ function setView(next,quiet){
 }
 // ---- the address: #/<section>[/<record>] names the page on view, so a reload, Back and Forward and a link return to it.
 // The record is the item on a news page, or the rule, clipping, notification or read mark open in its section.
-const ROUTE=/^#\/([a-z]+)(?:\/([^/]+))?$/,SEL={following:'follow',clippings:'clipping',notifications:'notification',reading:'mark'};
-const routeOf=()=>{const m=ROUTE.exec(location.hash);return m?{section:m[1],id:m[2]?decodeURIComponent(m[2]):null}:null;};
+// On a news page #/news/<item> is the item's latest revision, #/news/<item>/revision/<n> an earlier one and
+// #/news/<item>/changes/<a>-<b> the page that compares two revisions.
+const ROUTE=/^#\/([a-z]+)(?:\/([^/]+)(?:\/(revision|changes)\/(\d+)(?:-(\d+))?)?)?$/,SEL={following:'follow',clippings:'clipping',notifications:'notification',reading:'mark'};
+const routeOf=()=>{const m=ROUTE.exec(location.hash);return m?{section:m[1],id:m[2]?decodeURIComponent(m[2]):null,mode:m[3]||null,a:m[4]?Number(m[4]):null,b:m[5]?Number(m[5]):null}:null;};
+// What an address says about the item on view: which revision, or which two revisions compared.
+function routeMode(r){
+  state.compare=r.mode==='changes'&&r.a&&r.b&&r.a<r.b?{id:r.id,a:r.a,b:r.b}:null;
+  if(r.mode==='revision'&&r.a)state.revision.set(r.id,r.a);else state.revision.delete(r.id);
+}
 let theUi=null,routing=false,routeId=null;
 function routeNow(){
   const id=view!=='detail'||SINGLE.has(section)?null:section==='news'?routeId||theUi?.selected?.id:state[SEL[section]];
-  return '#/'+section+(id?'/'+encodeURIComponent(id):'');
+  let tail='';
+  if(id&&section==='news'){const c=state.compare;if(c&&c.id===id)tail='/changes/'+c.a+'-'+c.b;else if(state.revision.has(id))tail='/revision/'+state.revision.get(id);}
+  return '#/'+section+(id?'/'+encodeURIComponent(id)+tail:'');
 }
 function syncRoute(){
   if(routing||!theUi)return;
@@ -310,10 +419,13 @@ async function applyRoute(r){
   routing=true;
   try{
     const k=SEL[r.section];if(k&&r.id)state[k]=r.id;
-    if(r.section==='news')routeId=r.id;
+    if(r.section==='news'){routeId=r.id;if(r.id)routeMode(r);}
     view=r.id?'detail':'list';
     if(r.section!==theUi.section||k)await theUi.navigate(r.section);
-    if(r.section==='news'&&r.id&&theUi.selected?.id!==r.id)await theUi.select(r.id);
+    if(r.section==='news'&&r.id){
+      if(theUi.selected?.id!==r.id)await theUi.select(r.id);
+      else{const page=[...document.querySelectorAll('.detail article.bt-page')].find(a=>a.dataset.itemId===r.id);if(page)renderItemPage(page,r.id,theUi);}
+    }
     setView(view,true);
   }finally{routing=false;}
   if(view==='list')requestAnimationFrame(()=>window.scrollTo(0,listScroll));
@@ -327,7 +439,7 @@ const actionBar=toolbar=>toolbar.children.length?el('div',{class:'bt-actions'},t
 // ---- UI state: what is selected and filtered. Business data is always read again. --------------
 const wide=matchMedia('(min-width:761px)');
 const state={filters:{source_id:'',area_id:'',topic:'',kind:'',status:'',min_priority:'',changed:''},filtersOpen:null,
-  revision:new Map(),follow:null,clipping:null,clipState:'',notification:null,nKind:'',nState:'',mark:null};
+  revision:new Map(),compare:null,follow:null,clipping:null,clipState:'',notification:null,nKind:'',nState:'',mark:null};
 // What the page holds itself (filters, the revision on view) is kept for a reload of this tab.
 const UI_KEY='belltower-ui';
 try{const saved=JSON.parse(sessionStorage.getItem(UI_KEY)||'null');if(saved){Object.assign(state.filters,saved.filters||{});state.filtersOpen=saved.filtersOpen??null;
@@ -431,33 +543,44 @@ function newsList(shown,ui){
   const a=aux(ui),tz=accountZone(ui),f=state.filters;
   const filter=(name,label,options)=>{const s=select(name,options,f[name]);s.setAttribute('aria-label',label);s.addEventListener('change',()=>{f[name]=s.value;ui.refresh().catch(ui.error);});return el('label',{class:'bt-facet'},el('span',{'aria-hidden':'true'},label),s);};
   const on=Object.values(f).filter(Boolean).length;
-  const box=el('details',{class:'bt-filters'},el('summary',{},'Filters'+(on?' · '+on+' on':'')),el('div',{class:'bt-filter-grid'},
-    filter('source_id','Source',[['','All sources'],...(a.sources||[]).map(s=>[s.id,s.name])]),
-    filter('area_id','Area',[['','All areas'],...(a.areas||[]).map(x=>[x.id,'  '.repeat(levelOf(x))+x.name])]),
+  // The search box sits with the filters, as on GOV.UK; it hands its words to the Host's search, which asks the App.
+  const host=document.querySelector('.toolbar input[type=search]');
+  const q=el('input',{type:'search',id:'bt-search-input',name:'q',value:host?.value||'',placeholder:'Words in any revision','aria-describedby':'bt-search-hint'});
+  const search=el('form',{class:'bt-search',role:'search'},el('label',{for:'bt-search-input'},'Search news'),el('div',{},q,el('button',{type:'submit','aria-label':'Search'},'⌕')),
+    el('small',{id:'bt-search-hint'},'Searches every revision of every item.'));
+  search.addEventListener('submit',e=>{e.preventDefault();if(host&&host.value!==q.value){host.value=q.value;host.dispatchEvent(new Event('input'));}});
+  const box=el('details',{class:'bt-filters'},el('summary',{},'Filter'+(on?' · '+on+' selected':'')),el('div',{class:'bt-filter-grid'},
+    filter('kind','Type',[['','News stories and notices'],['article','News stories'],['notice','Public notices']]),
+    filter('source_id','From',[['','All sources'],...(a.sources||[]).map(s=>[s.id,s.name])]),
+    filter('area_id','Area',[['','All areas'],...(a.areas||[]).map(x=>[x.id,'  '.repeat(levelOf(x))+x.name])]),
     filter('topic','Topic',[['','All topics'],...TOPICS.map(t=>[t,words(t)])]),
-    filter('kind','Kind',[['','Articles and notices'],['article','Articles'],['notice','Public notices']]),
-    filter('status','Status',[['','Any status'],['current','Current'],['corrected','Corrected'],['retracted','Retracted']]),
+    filter('status','Revised',[['','Any'],['current','Not corrected'],['corrected','Corrected'],['retracted','Retracted']]),
     filter('min_priority','Priority',[['','Any priority'],['important','Important or urgent'],['urgent','Urgent']]),
     filter('changed','Reading',[['','Read or not'],['yes','Changed since I read it'],['no','Not changed since I read it']])),
     on?button('Clear filters',()=>{for(const k of Object.keys(f))f[k]='';ui.refresh().catch(ui.error);}):null);
   box.open=state.filtersOpen??wide.matches;box.addEventListener('toggle',()=>{state.filtersOpen=box.open;});
-  const side=el('div',{class:'bt-side'},box),results=el('div',{class:'bt-results'},el('div',{class:'bt-list-head'},el('p',{class:'bt-count'},el('strong',{},shown.length+(shown.length===100?'+':'')+' item'+(shown.length===1?'':'s'))),el('p',{},shown.length?'Newest first, by when each item last changed. Search and filters look at every revision. Times are '+zoneLong(tz,a.preferences?.next_digest_at)+'.':'No items match.')));
+  const side=el('div',{class:'bt-side'},search,box);
+  const results=el('div',{class:'bt-results'},el('div',{class:'bt-list-head bt-results-head'},
+    el('p',{class:'bt-count'},el('strong',{},shown.length+(shown.length===100?'+':'')+' result'+(shown.length===1?'':'s'))),
+    el('p',{},'Newest first, by when each item last changed. Times are '+zoneLong(tz,a.preferences?.next_digest_at)+'.'),
+    shown.length?el('p',{class:'bt-legend-line'},'Unread and Changed since you read it mark what is new to you; Corrected, Updated and Retracted mark what the publisher revised.'):null));
   const list=el('div',{class:'bt-list bt-news'},side,results);
-  if(shown.length)side.append(el('div',{class:'bt-legend','aria-label':'What the labels say'},
-    el('span',{},...['unread','updated','read'].map(k=>el('strong',{class:'bt-tag','data-read':k},READ_TEXT[k]))),
-    el('span',{},el('span',{class:'bt-tag','data-rev':'original'},'Original'),el('span',{class:'bt-tag','data-rev':'correction'},'Revised · corrected, revision 2'))));
-  let day=null;
   for(const item of shown){
-    const matched=item.matched_revisions||[],rs=readState(item),d=dayOf(item.received_at,tz);
-    if(d!==day){results.append(el('h3',{class:'bt-group'},d));day=d;}
-    const chips=[effectChip(item),item.status!=='current'&&STATUS_OF[item.type]!==item.status?chip(item.status):null,item.priority!=='routine'?chip(item.priority):null,
-      item.clipping_id?chip('Clipped','quiet'):null,
-      matched.length&&!matched.includes(item.revision)?chip('Found in revision '+matched.join(', '),'warn'):null];
-    const b=ui.record(item,el('span',{class:'bt-row'},el('span',{class:'bt-tags'},el('strong',{class:'bt-tag','data-read':rs},READ_TEXT[rs]),el('span',{class:'bt-tag','data-rev':item.revision>1?item.type:'original'},revTag(item))),
-      el('span',{class:'record-title'},item.headline),el('span',{class:'record-subtitle'},sourceName(ui,item.source_id)+' · '+when(item.received_at,tz)),el('span',{class:'bt-chips'},chips)));
+    const rs=readState(item),rev=revLabel(item),matched=item.matched_revisions||[];
+    const facts=[item.kind==='notice'?'Public notice':'News story','From '+sourceName(ui,item.source_id),(item.revision>1?'Updated ':'Published ')+when(item.published_at,tz)];
+    if(item.kind==='notice'&&item.effect)facts.push(item.effect==='in_effect'?'In effect':item.effect==='upcoming'?'Starts '+when(item.effective?.start,tz):'Ended');
+    if(item.priority!=='routine')facts.push(words(item.priority));
+    if(item.media?.length)facts.push(item.media.length===1?'1 photo':item.media.length+' photos');
+    if(item.clipping_id)facts.push('Clipped');
+    if(matched.length&&!matched.includes(item.revision))facts.push('Search found revision '+matched.join(', '));
+    const tags=el('span',{class:'bt-tags'},rs!=='read'?el('strong',{class:'bt-tag','data-read':rs},READ_TEXT[rs]):null,rev?el('span',{class:'bt-tag','data-rev':rev[0]},rev[1]):null);
+    const summary=item.summary?el('span',{class:'bt-summary'},item.summary):item.status==='retracted'&&item.note?el('span',{class:'bt-summary'},'Retracted by the publisher: '+item.note):null;
+    const b=ui.record(item,el('span',{class:'bt-row'},tags,el('span',{class:'record-title'},item.headline),summary,el('span',{class:'bt-meta'},facts.join(' · '))));
     b.classList.add('bt-item');b.dataset.readState=rs;b.dataset.status=item.status;
     results.append(b);
   }
+  if(!shown.length)results.append(el('div',{class:'bt-noresults'},el('p',{},el('strong',{},on||q.value?'No items match.':'No news yet.')),
+    el('p',{},on||q.value?'Try other words or fewer of them'+(on?', or clear the filters':'')+'. The search looks at every revision of every item.':'Items arrive from the sources as they are published.')));
   if(shown.length===100)results.append(el('p',{class:'bt-muted bt-area'},'The newest 100 are shown. Narrow with search or filters.'));
   return list;
 }
@@ -558,13 +681,17 @@ async function openItem(ui,id,revision){
   await ui.select(id);
 }
 
-// An item at one revision, with every revision of it, what it copies and who copied it.
+// An item at one revision, with every revision of it, what it copies and who copied it; or two of its revisions compared.
 function itemView(item,ui){
   if(view==='detail'&&routeId!==item.id){routeId=item.id;syncRoute();}
   const page=el('article',{class:'bt-page','data-item-id':item.id},el('p',{class:'bt-muted'},'Loading…'));
-  const wanted=state.revision.get(item.id);
-  showRevision(page,item.id,wanted,ui).catch(e=>{if(page.isConnected)page.replaceChildren(el('p',{role:'alert',class:'bt-error'},e.message));});
+  renderItemPage(page,item.id,ui);
   return page;
+}
+function renderItemPage(page,id,ui){
+  page.removeAttribute('data-loaded');
+  const c=state.compare,job=c&&c.id===id?compareView(page,id,c.a,c.b,ui):showRevision(page,id,state.revision.get(id),ui);
+  job.catch(e=>{if(page.isConnected)page.replaceChildren(el('p',{role:'alert',class:'bt-error'},e.message));});
 }
 async function showRevision(page,id,revision,ui){
   const r=await ui.call(TOOL.item,revision?{id,revision}:{id});
@@ -585,57 +712,129 @@ function diffWords(a,b){
   while(i<n)push('del',A[i++]);while(j<m)push('ins',B[j++]);
   return out;
 }
-const diffNode=parts=>el('p',{class:'bt-diff'},parts.map(x=>x.t==='same'?x.s:el(x.t,{},x.s)));
-// What this revision changed against the one before it, read from the App: the headline and the text.
-function changesCard(it,ui){
-  const card=el('section',{class:'bt-card','aria-label':'What changed','id':'bt-changes'},el('h3',{},'What changed from revision '+(it.revision-1)),el('p',{class:'bt-muted'},'Loading…'));
-  ui.call(TOOL.item,{id:it.id,revision:it.revision-1}).then(r=>{
-    if(!card.isConnected)return;
-    const before=r.item,parts=[el('h3',{},'What changed from revision '+before.revision+' ('+TYPE[before.type].toLowerCase()+')')];
-    if(before.headline!==it.headline)parts.push(el('p',{},el('strong',{},'Headline: '),diffNode(diffWords(before.headline,it.headline)||[{t:'del',s:before.headline},{t:'ins',s:' '+it.headline}])));
-    if(it.body===null)parts.push(el('p',{class:'bt-muted'},'This revision has no text of its own; the text of revision '+before.revision+' stays readable in the version history.'));
-    else if(before.body===null)parts.push(el('p',{class:'bt-muted'},'Revision '+before.revision+' had no text to compare with.'));
-    else if(before.body===it.body)parts.push(el('p',{class:'bt-muted'},'The text is the same; '+(before.headline!==it.headline?'only the headline changed.':'the details above changed.')));
-    else{const d=diffWords(before.body,it.body);parts.push(d?diffNode(d):el('p',{class:'bt-muted'},'The texts are too long to compare here; open each revision below.'),el('p',{class:'bt-muted'},'Struck through: removed. Underlined: added.'));}
-    card.replaceChildren(...parts);loaded(card);
-  }).catch(e=>{if(card.isConnected)card.replaceChildren(el('p',{role:'alert',class:'bt-error'},e.message));});
-  return card;
+// Paragraphs of two texts lined up (longest common subsequence); the runs that differ are paired in order.
+const paras=text=>String(text??'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+function alignParas(A,B){
+  const n=A.length,m=B.length,dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const out=[];let i=0,j=0,del=[],ins=[];
+  const flush=()=>{for(let k=0;k<Math.max(del.length,ins.length);k++)out.push({t:'change',a:del[k]??null,b:ins[k]??null});del=[];ins=[];};
+  while(i<n||j<m){
+    if(i<n&&j<m&&A[i]===B[j]){flush();out.push({t:'same',a:A[i],b:B[j]});i++;j++;}
+    else if(j>=m||(i<n&&dp[i+1][j]>=dp[i][j+1]))del.push(A[i++]);
+    else ins.push(B[j++]);
+  }
+  flush();return out;
+}
+const wordsDiff=(a,b)=>diffWords(a??'',b??'')||[...(a?[{t:'del',s:a}]:[]),...(b?[{t:'ins',s:b}]:[])];
+// Around each change, a few words either side; a long unchanged run between changes is cut in the middle.
+function compact(d,keep=7){
+  return d.map((x,i)=>{
+    if(x.t!=='same')return x;
+    const tok=x.s.split(/(\s+)/),n=tok.length,k=keep*2;
+    if(n<=k*2+1)return x;
+    const before=i>0,after=i<d.length-1;
+    if(before&&after)return {t:'same',s:tok.slice(0,k).join('')+' … '+tok.slice(n-k).join('')};
+    if(after)return {t:'same',s:'… '+tok.slice(n-k).join('')};
+    if(before)return {t:'same',s:tok.slice(0,k).join('')+' …'};
+    return x;
+  });
+}
+// One side of a word diff: the unchanged words with the removed (del) or the added (ins) ones; a space between two
+// changed words joins them, so a changed phrase is marked once.
+const side=(d,which)=>{
+  const runs=[];
+  for(const x of d.filter(x=>x.t==='same'||x.t===which)){const l=runs.at(-1);if(l&&l.t===x.t)l.s+=x.s;else runs.push({...x});}
+  for(let i=1;i<runs.length-1;i++)if(runs[i].t==='same'&&!runs[i].s.trim()&&runs[i-1].t===which&&runs[i+1].t===which){runs[i-1].s+=runs[i].s+runs[i+1].s;runs.splice(i,2);i--;}
+  const out=runs.map(x=>x.t==='same'?x.s:el(x.t,{},x.s));return out.some(x=>typeof x!=='string'||x.trim())?out:[el('em',{},which==='del'?'(not there)':'(removed)')];};
+function changeRow(label,d){
+  return el('div',{class:'bt-change'},label?el('strong',{class:'bt-change-what'},label):null,el('span',{},'Before'),el('p',{class:'bt-before'},side(d,'del')),el('span',{},'After'),el('p',{class:'bt-after'},side(d,'ins')));
+}
+const textParas=text=>{const list=paras(text);return el('div',{class:'bt-text'},list.map((p,i)=>el('p',i===0&&list.length>1?{class:'bt-lede'}:{},p)));};
+const linkButton=(label,onclick,extra={})=>el('button',{type:'button',class:'bt-linkbtn',onclick,...extra},label);
+const shortDay=(iso,tz)=>formatter(tz,{month:'short',day:'numeric',year:'numeric'}).format(new Date(iso));
+// A photograph the publisher printed with the revision: a package asset, served as /photos/<asset_id>.jpg.
+function figure(m){
+  const img=el('img',{src:'/photos/'+encodeURIComponent(m.asset_id)+'.jpg',alt:m.caption});
+  img.addEventListener('error',()=>img.replaceWith(el('div',{class:'bt-photo-missing',role:'img','aria-label':m.caption},'Photo unavailable')),{once:true});
+  return el('figure',{class:'bt-figure','data-asset-id':m.asset_id},img,el('figcaption',{},el('span',{},m.caption),el('small',{},'Photo: '+m.credit+' · '+m.license)));
+}
+// Every revision of the item, newest first, as a bar under the headline: the one on view is marked.
+function versionBar(it,tz,pick){
+  const row=el('div',{class:'bt-versions-row'});
+  for(const v of [...it.revisions].reverse())row.append(el('button',{type:'button',class:'bt-ver','data-revision':String(v.revision),'data-type':v.type,'aria-current':v.revision===it.revision?'true':'false',onclick:()=>pick(v.revision)},
+    el('strong',{},'Revision '+v.revision+' · '+TYPE[v.type]),el('small',{},shortDay(v.published_at,tz)+(v.revision===it.latest_revision?' · latest':''))));
+  return el('nav',{class:'bt-versions','aria-label':'Revisions of this item'},el('span',{class:'bt-versions-label'},'Revisions'),row);
+}
+// What a revision did, on the first screen: the publisher's note and, read from the App, the old and new values.
+function changeBox(it,ui,tz,pick,compare){
+  const n=it.revision,label={correction:'Correction',update:'Update',retraction:'Retraction'}[it.type]||TYPE[it.type];
+  const what=el('section',{class:'bt-changes','aria-label':'What changed'},el('p',{class:'bt-muted'},'Loading what changed…'));
+  // A long publisher's note is cut to three lines on a phone, so what changed stays on the first screen; the whole
+  // note is in the page and one tap away.
+  const long=!!it.note&&it.note.length>200;
+  const note=it.note?el('p',{class:'bt-note'+(long?' bt-clamp':'')},el('strong',{},it.type==='retraction'?'Retracted by the publisher: ':'Correction from the publisher: '),it.note):null;
+  const more=long?linkButton('Show the full note',e=>{const open=!note.classList.toggle('bt-clamp');e.currentTarget.textContent=open?'Show less of the note':'Show the full note';e.currentTarget.setAttribute('aria-expanded',String(open));},{class:'bt-linkbtn bt-more','aria-expanded':'false'}):null;
+  const box=el('section',{class:'bt-notice bt-fix','data-type':it.type,'data-tone':it.type==='retraction'?'bad':null,'aria-label':label,id:'bt-changes'},
+    el('h3',{},(it.type==='retraction'?'Retracted':label)+' · '+when(it.published_at,tz)),
+    note,more,
+    it.type==='retraction'?el('p',{},'A retraction has no text of its own. The text of revision '+(n-1)+' stays readable.'):what,
+    el('div',{class:'bt-toolbar'},it.type==='retraction'?null:linkButton('Compare revisions '+(n-1)+' and '+n,()=>compare(n-1,n)),linkButton('Read revision '+(n-1),()=>pick(n-1))));
+  if(it.type==='retraction')return box;
+  ui.call(TOOL.item,{id:it.id,revision:n-1}).then(r=>{
+    if(!what.isConnected)return;
+    const before=r.item,rows=[],eff=x=>x?span(x.start,x.end,tz):'none';
+    if(before.headline!==it.headline)rows.push(changeRow('Headline',wordsDiff(before.headline,it.headline)));
+    if(it.kind==='notice'&&JSON.stringify(before.effective)!==JSON.stringify(it.effective))rows.push(changeRow('In effect',wordsDiff(eff(before.effective),eff(it.effective))));
+    const pairs=alignParas(paras(before.body),paras(it.body)).filter(p=>p.t==='change');
+    for(const p of pairs.slice(0,3))rows.push(changeRow(null,compact(wordsDiff(p.a,p.b))));
+    if(pairs.length>3)rows.push(el('p',{class:'bt-muted'},(pairs.length-3)+' more changed paragraph'+(pairs.length===4?'':'s')+': compare the revisions to see every change.'));
+    if(!rows.length)rows.push(el('p',{class:'bt-muted'},'The headline and the text are the same as in revision '+(n-1)+'.'));
+    what.replaceChildren(el('h4',{},'What changed from revision '+(n-1)),...rows);loaded(what);
+  }).catch(e=>{if(what.isConnected)what.replaceChildren(el('p',{role:'alert',class:'bt-error'},e.message));});
+  return box;
 }
 function itemParts(it,ui,page){
-  const a=aux(ui),tz=accountZone(ui),latest=it.revisions.at(-1),read=it.read_revisions.includes(it.revision);
-  const pick=n=>{state.revision.set(it.id,n);page.removeAttribute('data-loaded');showRevision(page,it.id,n,ui).catch(ui.error);};
-  const rs=readState(it);
+  const tz=accountZone(ui),latest=it.revisions.at(-1),first=it.revisions[0],read=it.read_revisions.includes(it.revision),rs=readState(it);
+  const top=()=>{if(page.getBoundingClientRect().top<0)page.scrollIntoView({block:'start'});};
+  const pick=n=>{state.compare=null;if(n===it.latest_revision)state.revision.delete(it.id);else state.revision.set(it.id,n);syncRoute();renderItemPage(page,it.id,ui);top();};
+  const compare=(x,y)=>{state.compare={id:it.id,a:x,b:y};syncRoute();renderItemPage(page,it.id,ui);top();};
   const actions=el('div',{class:'bt-toolbar'});
   if(read)actions.append(chip('You marked revision '+it.revision+' as read','good'));
   else if(ui.has(TOOL.mark))actions.append(button('Mark revision '+it.revision+' as read',e=>markRead(ui,it,e.currentTarget),true));
   if(it.clipping_id){if(ui.has(TOOL.clippings))actions.append(button('Open clipping',()=>{state.clipping=it.clipping_id;setView('detail');ui.navigate('clippings').catch(ui.error);}));}
   else if(ui.has(TOOL.clip))actions.append(button('Clip this item',()=>clipDialog(ui,it).catch(ui.error)));
-  const first=it.revisions[0],kindText=it.kind==='notice'?'Public notice':'Article';
-  const parts=[backButton(),el('header',{class:'bt-head bt-article'},el('span',{class:'bt-kicker'},kindText+' · '+it.topics.map(words).join(', ')),el('h2',{},it.headline),
-      el('p',{class:'bt-byline'},it.source_name+' ('+(it.source_kind==='official'?'official body':words(it.source_kind).toLowerCase())+') · '+it.area_ids.map(x=>areaName(ui,x)).join(', ')),
-      el('p',{class:'bt-dateline'},'Published '+when(first.published_at,tz)+(it.latest_revision>1?' · last changed '+when(latest.received_at,tz)+' ('+TYPE[latest.type].toLowerCase()+')':''))),
-    el('div',{class:'bt-chips'},chip(it.status),it.priority!=='routine'?chip(it.priority):null,effectChip(it),
-      chip(rs==='unread'?'Unread':rs==='updated'?'Updated since you read revision '+it.last_read_revision:'Read',rs==='updated'?'warn':rs==='read'?'good':'quiet'))];
-  if(!it.is_latest)parts.push(el('section',{class:'bt-banner','data-tone':'warn','aria-label':'Earlier revision'},
-    el('p',{},el('strong',{},'You are reading revision '+it.revision+' of '+it.latest_revision+', an earlier version.'),' The latest is revision '+it.latest_revision+' ('+TYPE[latest.type].toLowerCase()+', received '+when(latest.received_at,tz)+').'),
-    el('div',{class:'bt-toolbar'},button('Show the latest revision',()=>pick(it.latest_revision),true))));
-  const prior=it.revision>1?()=>pick(it.revision-1):null,jump=()=>document.getElementById('bt-changes')?.scrollIntoView({block:'start',behavior:'smooth'});
-  if(it.type==='correction')parts.push(el('section',{class:'bt-notice','aria-label':'Correction'},el('h3',{},'Correction · '+when(it.published_at,tz)),el('p',{},el('strong',{},'Correction from the publisher: '),it.note),
-    el('div',{class:'bt-toolbar'},prior?button('See what changed',jump):null,prior?button('Read the earlier version',prior):null)));
-  if(it.type==='retraction')parts.push(el('section',{class:'bt-notice','data-tone':'bad','aria-label':'Retraction'},el('h3',{},'Retracted · '+when(it.published_at,tz)),el('p',{},el('strong',{},'Retracted by the publisher: '),it.note),
-    el('p',{},'A retraction has no text of its own. The earlier revisions stay readable in the version history.'),el('div',{class:'bt-toolbar'},prior?button('Read the earlier version',prior):null)));
-  if(it.type==='update'&&it.note)parts.push(el('section',{class:'bt-banner','aria-label':'Update'},el('p',{},el('strong',{},'Updated by the publisher: '),it.note)));
+  const facts=[['From',it.source_name],['Published',when(first.published_at,tz)]];
+  if(it.latest_revision>1)facts.push(['Last updated',when(latest.published_at,tz)+' ('+TYPE[latest.type].toLowerCase()+')']);
+  const parts=[backButton()];
+  if(!it.is_latest)parts.push(el('section',{class:'bt-banner bt-oldrev','data-tone':'warn','aria-label':'Earlier revision'},
+    el('p',{},el('strong',{},'This is an earlier revision of this item: revision '+it.revision+' of '+it.latest_revision+','),' published '+when(it.published_at,tz)+'. The latest is revision '+it.latest_revision+' ('+TYPE[latest.type].toLowerCase()+', '+when(latest.published_at,tz)+').'),
+    el('nav',{'aria-label':'Other revisions'},it.revision>1?linkButton('← Older revision',()=>pick(it.revision-1)):null,button('Show the latest revision',()=>pick(it.latest_revision),true),
+      it.revision+1<it.latest_revision?linkButton('Newer revision →',()=>pick(it.revision+1)):null,linkButton('Changes in revision '+(it.revision+1),()=>compare(it.revision,it.revision+1)))));
+  // As GOV.UK puts a page's important notice under its title, what this revision changed comes right after the headline.
+  parts.push(el('header',{class:'bt-head bt-article'},el('span',{class:'bt-kicker'},it.kind==='notice'?'Public notice':'News story'),el('h2',{},it.headline)));
+  if(it.revision>1)parts.push(changeBox(it,ui,tz,pick,compare));
+  parts.push(el('div',{class:'bt-head bt-head-facts'},el('dl',{class:'bt-facts'},facts.flatMap(([k,v])=>[el('dt',{},k),el('dd',{},v)])),
+    el('p',{class:'bt-byline'},it.topics.map(words).join(', ')+' · '+it.area_ids.map(x=>areaName(ui,x)).join(', '))));
+  const notes=[];
+  if(it.kind==='notice'&&it.effect)notes.push(it.effect==='in_effect'?'In effect':words(it.effect));
+  if(it.priority!=='routine')notes.push(words(it.priority));
+  parts.push(el('div',{class:'bt-chips bt-state','data-read':rs},rs==='read'?el('span',{},'Read'):el('strong',{class:'bt-tag','data-read':rs},rs==='unread'?'Unread':'Changed since you read revision '+it.last_read_revision),...notes.map(t=>el('span',{},t))));
+  if(it.latest_revision>1)parts.push(versionBar(it,tz,pick));
   const bar=actionBar(actions);if(bar)parts.push(bar);
+  const media=it.media||[];
   parts.push(el('section',{class:'bt-card bt-body','aria-label':'Revision text','data-revision':String(it.revision)},
-    el('h3',{},'Revision '+it.revision+' of '+it.latest_revision+' · '+TYPE[it.type]+(it.is_latest?' (latest)':'')),
-    it.body===null?el('p',{class:'bt-muted'},'No text in this revision.'):textBlock(it.body),
-    definition([['Published',when(it.published_at,tz)+' (as the publisher states)'],['Received',when(it.received_at,tz)],
-      it.kind==='notice'&&it.effective?['In effect',span(it.effective.start,it.effective.end,tz)]:null,['Priority',words(it.priority)]])));
-  if(it.revision>1)parts.push(changesCard(it,ui));
+    media[0]?figure(media[0]):null,
+    it.body===null?el('p',{class:'bt-muted'},'No text in this revision.'):textParas(it.body),
+    ...media.slice(1).map(figure),
+    it.kind==='notice'&&it.effective?el('p',{class:'bt-inset'},el('strong',{},'In effect: '),span(it.effective.start,it.effective.end,tz)):null,
+    el('p',{class:'bt-source'},'Source: '+it.source_name+(it.source_license?' · text '+it.source_license:'')+'. ',it.permalink?el('a',{href:it.permalink,target:'_blank',rel:'noopener noreferrer'},'The publisher’s page for revision '+it.revision):null),
+    definition([['Published',when(it.published_at,tz)+' (as the publisher states)'],['Received',when(it.received_at,tz)],['Priority',words(it.priority)]])));
   const revs=el('ol',{class:'bt-revisions bt-timeline'});
   for(const v of [...it.revisions].reverse())revs.append(el('li',{},el('button',{type:'button',class:'bt-rev','data-revision':String(v.revision),'data-type':v.type,'aria-pressed':String(v.revision===it.revision),onclick:()=>pick(v.revision)},
     el('b',{'aria-hidden':'true'},String(v.revision)),el('strong',{},'Revision '+v.revision+' · '+TYPE[v.type]+(v.revision===it.latest_revision?' (latest)':'')+(v.revision===it.revision?' · showing':'')),el('span',{class:'bt-muted'},'Published '+when(v.published_at,tz)+' · received '+when(v.received_at,tz)),
-    v.note?el('span',{class:'bt-muted'},'Note: '+v.note):null,it.read_revisions.includes(v.revision)?el('span',{class:'bt-chips'},chip('You read this','good')):null)));
+    v.note?el('span',{class:'bt-muted'},'Note: '+v.note):null,it.read_revisions.includes(v.revision)?el('span',{class:'bt-chips'},chip('You read this','good')):null),
+    v.revision>1?linkButton('Changes in revision '+v.revision,()=>compare(v.revision-1,v.revision),{class:'bt-linkbtn bt-rev-diff'}):null));
   parts.push(el('section',{class:'bt-card','aria-label':'Revisions'},el('h3',{},'Version history ('+it.revisions.length+' revision'+(it.revisions.length===1?'':'s')+')'),revs,
     el('p',{class:'bt-muted'},it.read_revisions.length?'Marked as read: revision '+it.read_revisions.join(', ')+'.'+(it.changed_since_read?' A newer revision arrived since.':''):'Not marked as read. Opening an item does not mark it.')));
   if(it.based_on){
@@ -670,6 +869,45 @@ function itemParts(it,ui,page){
   }
   parts.push(el('p',{class:'bt-muted'},'Times are '+zoneLong(tz,it.received_at)+' ('+zoneName(tz,it.received_at)+').'));
   return parts;
+}
+// Two revisions side by side, as Wikinews compares two revisions of a page: what each removed and added, with the
+// unchanged paragraphs next to a change shown for context and the others folded away; then the newer one in full.
+async function compareView(page,id,a,b,ui){
+  const tz=accountZone(ui),[ra,rb]=await Promise.all([ui.call(TOOL.item,{id,revision:a}),ui.call(TOOL.item,{id,revision:b})]);
+  if(!page.isConnected)return;
+  const A=ra.item,B=rb.item,latest=B.latest_revision;
+  const go=(x,y)=>{state.compare={id,a:x,b:y};syncRoute();renderItemPage(page,id,ui);};
+  const leave=n=>{state.compare=null;if(n&&n!==latest)state.revision.set(id,n);else state.revision.delete(id);syncRoute();renderItemPage(page,id,ui);};
+  const head=r=>el('div',{class:r===A?'bt-cmp-old':'bt-cmp-new'},el('strong',{},'Revision '+r.revision+' · '+TYPE[r.type]+(r.is_latest?' (latest)':'')),el('span',{},'Published '+when(r.published_at,tz)),r.note?el('span',{},'Note: '+r.note):null);
+  const cell=(r,nodes)=>el('div',{class:r===A?'bt-cmp-old':'bt-cmp-new'},el('span',{class:'bt-cmp-label'},'Revision '+r.revision),el('p',{class:'bt-cmp-text'},...nodes));
+  const rows=[el('div',{class:'bt-cmp-row bt-cmp-head'},head(A),head(B))];
+  const change=(label,d)=>rows.push(el('div',{class:'bt-cmp-row bt-cmp-change'},cell(A,[label?el('strong',{},label+': '):null,...side(d,'del')]),cell(B,[label?el('strong',{},label+': '):null,...side(d,'ins')])));
+  if(A.headline!==B.headline)change('Headline',wordsDiff(A.headline,B.headline));
+  const eff=x=>x?span(x.start,x.end,tz):'none';
+  if(B.kind==='notice'&&JSON.stringify(A.effective)!==JSON.stringify(B.effective))change('In effect',wordsDiff(eff(A.effective),eff(B.effective)));
+  let changed=0;
+  if(B.body===null)rows.push(el('div',{class:'bt-cmp-row bt-cmp-change'},cell(A,[el('span',{},'The text below.')]),cell(B,[el('em',{},'No text of its own: a retraction.')])));
+  else{
+    const al=alignParas(paras(A.body),paras(B.body)),near=i=>al[i-1]?.t==='change'||al[i+1]?.t==='change';
+    for(let i=0,skipped=0;i<=al.length;i++){
+      const p=al[i];
+      if(p&&p.t==='same'&&!near(i)){skipped++;continue;}
+      if(skipped){rows.push(el('div',{class:'bt-cmp-skip'},skipped+' unchanged paragraph'+(skipped===1?'':'s')));skipped=0;}
+      if(!p)break;
+      if(p.t==='same')rows.push(el('div',{class:'bt-cmp-row bt-cmp-ctx'},cell(A,[p.a]),cell(B,[p.b])));
+      else{changed++;change(null,wordsDiff(p.a,p.b));}
+    }
+  }
+  page.replaceChildren(
+    el('button',{type:'button',class:'bt-back',onclick:()=>leave(null)},'‹ '+B.headline),
+    el('header',{class:'bt-head bt-article'},el('span',{class:'bt-kicker'},(B.kind==='notice'?'Public notice':'News story')+' · comparing revisions'),el('h2',{},'Changes between revision '+a+' and revision '+b),
+      el('p',{class:'bt-byline'},B.headline+' · '+B.source_name)),
+    el('nav',{class:'bt-cmp-nav','aria-label':'Other changes'},a>1?linkButton('← Older change',()=>go(a-1,a)):null,linkButton('Revision '+b+' on its own',()=>leave(b)),b<latest?linkButton('Newer change →',()=>go(b,b+1)):null),
+    el('section',{class:'bt-cmp','aria-label':'Revision '+a+' and revision '+b+' side by side','data-changed':String(changed)},rows),
+    el('p',{class:'bt-muted'},'Struck through: what revision '+b+' removed. Underlined: what it added. Unchanged paragraphs are shown only next to a change.'),
+    el('section',{class:'bt-card bt-body','aria-label':'Revision '+b+' as published'},el('h3',{},'Revision '+b+' as published'),(B.media||[])[0]?figure(B.media[0]):null,B.body===null?el('p',{class:'bt-muted'},'No text of its own.'):textParas(B.body)),
+    el('div',{class:'bt-toolbar'},button('Back to the item',()=>leave(null)),button('Read revision '+a,()=>leave(a))));
+  loaded(page);
 }
 async function markRead(ui,it,node){
   node.disabled=true;
@@ -923,7 +1161,7 @@ export const config={
 };
 const startRoute=routeOf();
 if(startRoute){sessionStorage.setItem(config.id+'-section',startRoute.section);const k=SEL[startRoute.section];
-  if(startRoute.section==='news'&&startRoute.id){sessionStorage.setItem(config.id+'-selected',startRoute.id);routeId=startRoute.id;}
+  if(startRoute.section==='news'&&startRoute.id){sessionStorage.setItem(config.id+'-selected',startRoute.id);routeId=startRoute.id;routeMode(startRoute);}
   if(k&&startRoute.id)state[k]=startRoute.id;view=startRoute.id?'detail':'list';}
 mount(config);
 // On a phone: a tap on a row opens the record over the list; a tap on a section shows its list.

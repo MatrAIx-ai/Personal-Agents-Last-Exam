@@ -9,7 +9,11 @@
 //     revisions received in the month), compared with datasets/full-window/coverage.json;
 //   - both ends of the window, a corrected item with its revisions and the copies that name it,
 //     read marks, clippings, follow rules, notifications, sources and preferences;
-//   - one write on the loaded data, and reset back to the loaded data and clock.
+//   - one write on the loaded data, and reset back to the loaded data and clock;
+//   - the real sample (datasets/real-sample): every revision's text, address and photos read back exactly as collected,
+//     each photo the package file its catalog entry names, and the licences of sources and photos;
+//   - its early start (datasets/real-sample/early-start): the later correction cannot be read until Infra applies the
+//     held event, and then reads back as collected.
 //
 //   node tests/dataset.integration.cjs --runtime DIR [--report FILE]
 //
@@ -48,7 +52,8 @@ async function main() {
   const prepared = prepare(appDir), clients = [], checks = [], started = Date.now(), monthly = [];
   const check = (name, ok) => { assert.ok(ok, name); checks.push(name); };
   const equal = (name, actual, expected) => { assert.deepEqual(actual, expected, name); checks.push(name); };
-  const client = async role => { const c = new Client(prepared.app, role, 'dataset', path.join(prepared.root, 'state'), 'belltower-dataset', { registry: prepared.registry }); clients.push(c); await c.initialize(); return c; };
+  const client = async (role, run = 'dataset') => { const c = new Client(prepared.app, role, run, path.join(prepared.root, 'state'), 'belltower-dataset', { registry: prepared.registry }); clients.push(c); await c.initialize(); return c; };
+  let realSample = null;
   try {
     const sha = crypto.createHash('sha256').update(bytes).digest('hex');
     equal('coverage.json counts this seed.json (same SHA-256 and size)', [coverage.dataset.files['seed.json'].sha256, coverage.dataset.files['seed.json'].bytes], [sha, bytes.length]);
@@ -107,13 +112,56 @@ async function main() {
     check('Dana marks a December 2026 item as read through MCP: committed, one revision later, stored', marked.status === 'committed' && written.version.revision === before.revision + 1 && written.snapshot.data.read_marks.some(m => m.item_id === unread.id && m.read_at === clock));
     check('reset returns to the loaded dataset and clock', (await infra.call('env.reset', { expected_version: await version() })).status === 'ready' && JSON.stringify((await snap()).snapshot.data) === JSON.stringify(seed) && (await snap()).snapshot.virtual_now === clock);
 
+    // ---- the real sample: real public items with their revisions and photos, separate from the synthetic corpus ----------
+    const rsDir = path.join(appDir, 'datasets/real-sample'), collected = JSON.parse(fs.readFileSync(path.join(rsDir, 'collected.json'), 'utf8'));
+    const rsSeed = JSON.parse(fs.readFileSync(path.join(rsDir, 'seed.json'), 'utf8')), rsClock = JSON.parse(fs.readFileSync(path.join(rsDir, 'clock.json'), 'utf8')).initial_time;
+    const rsDataset = JSON.parse(fs.readFileSync(path.join(rsDir, 'dataset.json'), 'utf8')), catalog = JSON.parse(fs.readFileSync(path.join(appDir, 'contribution/assets.catalog.json'), 'utf8'));
+    const rsInfra = await client('infra', 'real-sample'), rsAgent = await client('agent', 'real-sample');
+    const rsRead = async (name, a = {}) => { const r = await rsAgent.call(A + name, a); assert.equal(r.status, 'ok', name + ' ' + JSON.stringify(r).slice(0, 300)); return r; };
+    const rsLoaded = await rsInfra.call('env.load_seed', { expected_version: (await rsInfra.call('env.snapshot')).version, data: rsSeed, virtual_now: rsClock, request_id: 'real-sample' });
+    equal('Infra loads the real sample with its clock: every record', [rsLoaded.status, rsLoaded.loaded], ['ready', rsDataset.expected_counts.records]);
+    const texts = [], photos = [];
+    for (const it of collected.items) for (const [i, c] of it.revisions.entries()) {
+      const got = (await rsRead('items.get', { id: it.id, revision: i + 1 })).item;
+      texts.push([it.id, i + 1, got.headline === c.headline && got.body === c.body && got.permalink === c.permalink && got.type === c.type && Date.parse(got.published_at) === Date.parse(c.published_at)]);
+      for (const m of got.media) photos.push([it.id, i + 1, m]);
+      if (!c.media) check('a notice of the real sample has no photo: ' + it.id + ' revision ' + (i + 1), got.media.length === 0);
+    }
+    equal('every revision of the real sample reads back with the collected headline, text, address, type and date', texts.filter(t => !t[2]).map(t => t[0] + '@' + t[1]), []);
+    const byAsset = new Map(catalog.assets.map(a => [a.asset_id, a])), byPhoto = new Map(collected.photos.map(p => [p.asset_id, p]));
+    const photoOk = ([id, , m]) => { const a = byAsset.get(m.asset_id), p = byPhoto.get(m.asset_id), file = a && path.join(appDir, a.storage.path);
+      return !!(a && p && fs.existsSync(file)) && crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') === a.integrity.sha256 && a.subjects.some(s => s.object_id === id) && p.item_id === id
+        && m.caption === a.presentation.caption && m.credit.startsWith(p.author) && m.license === p.license.replace(/-/g, ' '); };
+    check('every photo of the real sample is a package file whose bytes match its catalog entry, about its item, with the collected author and licence', photos.length > 0 && photos.every(photoOk));
+    equal('the real sample shows ' + new Set(photos.map(p => p[2].asset_id)).size + ' photos, as the dataset declares', new Set(photos.map(p => p[2].asset_id)).size, rsDataset.expected_counts.assets);
+    const rsSources = (await rsRead('sources.list')).sources;
+    equal('each source of the real sample names the licence of its text', rsSources.map(x => [x.id, x.license]).sort(), collected.sources.map(x => [x.id, x.license]).sort());
+    check('nothing of the real sample was received after its clock', (await rsRead('items.list', { start: rsClock })).items.length === 0);
+
+    // ---- its early start: the later correction is not there until it arrives ---------------------------------------------
+    const esDir = path.join(rsDir, 'early-start'), esSeed = JSON.parse(fs.readFileSync(path.join(esDir, 'seed.json'), 'utf8'));
+    const esClock = JSON.parse(fs.readFileSync(path.join(esDir, 'clock.json'), 'utf8')).initial_time, heldEvents = JSON.parse(fs.readFileSync(path.join(esDir, 'events.json'), 'utf8'));
+    const esInfra = await client('infra', 'early-start'), esAgent = await client('agent', 'early-start');
+    const esLoaded = await esInfra.call('env.load_seed', { expected_version: (await esInfra.call('env.snapshot')).version, data: esSeed, virtual_now: esClock, request_id: 'early-start' });
+    check('Infra loads the early start with its clock', esLoaded.status === 'ready');
+    const heldIds = heldEvents.map(e => e.payload.item_id + '@' + e.payload.revision.number);
+    const visible = async () => { const out = []; for (const e of heldEvents) { const r = await esAgent.call(A + 'items.get', { id: e.payload.item_id, revision: e.payload.revision.number }); out.push(r.status === 'ok'); } return out; };
+    const story = heldEvents[0].payload.item_id, beforeIt = (await esAgent.call(A + 'items.get', { id: story })).item;
+    check('at the early start no held revision can be read (' + heldIds.join(', ') + '), and the item shows its earlier latest revision', (await visible()).every(v => !v) && beforeIt.latest_revision === heldEvents[0].payload.revision.number - 1 && beforeIt.note === null);
+    check('at the early start nothing was received after its clock, and the held corrections come after it', (await esAgent.call(A + 'items.list', { start: esClock, limit: 10 })).items.length === 0 && heldEvents.every(e => Date.parse(e.at) > Date.parse(esClock)));
+    for (const e of heldEvents) { const r = await esInfra.call('env.apply_event', { expected_version: (await esInfra.call('env.snapshot')).version, event: e }); assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300)); }
+    const afterIt = (await esAgent.call(A + 'items.get', { id: story })).item, want = collected.items.find(i => i.id === story).revisions[heldEvents[0].payload.revision.number - 1];
+    check('after Infra applies the held event the correction reads back as collected', (await visible()).every(Boolean) && afterIt.latest_revision === heldEvents[0].payload.revision.number && afterIt.type === 'correction' && afterIt.note === want.note && afterIt.body === want.body && afterIt.permalink === want.permalink);
+    check('reset returns the early start to its baseline, before the correction', (await esInfra.call('env.reset', { expected_version: (await esInfra.call('env.snapshot')).version })).status === 'ready' && (await visible()).every(v => !v));
+    realSample = { dataset_id: rsDataset.dataset_id, version: rsDataset.version, records: rsLoaded.loaded, clock: rsClock, revisions_read: texts.length, photos: rsDataset.expected_counts.assets, early_start: { clock: esClock, held_events: heldEvents.map(e => e.event_id) } };
+
     const report = {
       schema: 'belltower.dataset-integration.v1', app_version: require('../app.json').version, runtime_version: runtime.version, node: process.version,
       dataset: { dataset_id: dataset.dataset_id, version: dataset.version, seed_sha256: sha, seed_bytes: bytes.length, records: loaded.loaded, clock },
-      load_request_bytes: requestBytes, mcp_message_limit_bytes: LIMIT, monthly, checks: checks.length, passed: true, duration_ms: Date.now() - started, names: checks,
+      load_request_bytes: requestBytes, mcp_message_limit_bytes: LIMIT, monthly, real_sample: realSample, checks: checks.length, passed: true, duration_ms: Date.now() - started, names: checks,
     };
     if (opts.report) fs.writeFileSync(path.resolve(opts.report), JSON.stringify(report, null, 2) + '\n');
-    console.log('PASS: ' + checks.length + ' dataset checks for belltower ' + report.app_version + ' on runtime ' + report.runtime_version + ': ' + loaded.loaded + ' records loaded with clock ' + clock + ' (' + requestBytes + ' byte request), ' + monthly.length + ' months read back (' + report.duration_ms + ' ms).');
+    console.log('PASS: ' + checks.length + ' dataset checks for belltower ' + report.app_version + ' on runtime ' + report.runtime_version + ': ' + loaded.loaded + ' records loaded with clock ' + clock + ' (' + requestBytes + ' byte request), ' + monthly.length + ' months read back; the real sample: ' + realSample.records + ' records, ' + realSample.revisions_read + ' revisions and ' + realSample.photos + ' photos read back, its held correction hidden until applied (' + report.duration_ms + ' ms).');
   } finally {
     await Promise.allSettled(clients.map(c => c.close()));
     prepared.cleanup();

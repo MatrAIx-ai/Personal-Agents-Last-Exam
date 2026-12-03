@@ -25,7 +25,7 @@ function append(data, ix, item, type, event) {
   if (ms(given.published_at) > ms(event.at)) reject(what + ' cannot be published after the event that delivers it.');
   if (previous && ms(given.published_at) < ms(previous.published_at)) reject(what + ' cannot be published before the revision it follows.');
   const revision = { number: given.number, type, published_at: given.published_at, received_at: event.at };
-  for (const key of ['note', 'headline', 'body', 'topics', 'area_ids', 'priority', 'effective', 'based_on']) if (given[key] !== undefined) revision[key] = given[key];
+  for (const key of ['note', 'headline', 'body', 'topics', 'area_ids', 'priority', 'effective', 'based_on', 'permalink', 'media']) if (given[key] !== undefined) revision[key] = given[key];
   const problem = revisionProblem(ix, item, revision);
   if (problem) reject(what + ' ' + problem);
   item.revisions.push(revision);

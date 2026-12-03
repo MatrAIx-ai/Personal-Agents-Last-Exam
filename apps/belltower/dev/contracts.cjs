@@ -56,14 +56,22 @@ const areaIds = arr(id, { minItems: 1, maxItems: 20, uniqueItems: true });
 const effective = obj({ start: ts, end: nullable(ts) });
 // The publisher's own statement of what a revision copied or reported on: one revision of another item.
 const basedOn = obj({ item_id: id, revision: revisionNumber, relation: en(...RELATION) });
+// Where a record came from, for records taken from a real publisher (the real-world sample):
+// the terms its text is published under, and the publisher's own page for one revision.
+const licence = str(1, 120);
+const permalink = { type: 'string', pattern: '^https://[^\\s]{1,490}$' };
+// A picture the publisher printed with a revision: a package asset (contribution/assets.catalog.json,
+// readable as an MCP resource), with its caption and who took it under which licence.
+const mediaItem = obj({ asset_id: id, caption: str(1, 300), credit: str(1, 160), license: licence });
+const media = arr(mediaItem, { minItems: 1, maxItems: 4 });
 
-const source = obj({ id, name: str(1, 120), kind: en(...SOURCE_KIND) });
+const source = obj({ id, name: str(1, 120), kind: en(...SOURCE_KIND), license: licence }, ['id', 'name', 'kind']);
 const area = obj({ id, name: str(1, 120), level: en(...AREA_LEVEL), parent_id: nullable(id) });
 // A retraction carries its number, its two times and the publisher's note, and nothing else. Every
 // other revision carries the full text, topics, areas and priority; a correction also carries the note.
 const revision = obj({
   number: revisionNumber, type: en(...REVISION_TYPE), published_at: ts, received_at: ts, note,
-  headline, body, topics, area_ids: areaIds, priority: en(...PRIORITY), effective, based_on: basedOn,
+  headline, body, topics, area_ids: areaIds, priority: en(...PRIORITY), effective, based_on: basedOn, permalink, media,
 }, ['number', 'type', 'published_at', 'received_at']);
 const item = obj({ id, source_id: id, kind: en(...ITEM_KIND), revisions: arr(revision, { minItems: 1, maxItems: 50 }) });
 
@@ -109,7 +117,7 @@ const seed = {
 
 // ---- incoming events ------------------------------------------------------------
 const envelope = (operation, payload) => obj({ event_id: str(1, 100), at: ts, operation: { const: operation }, payload });
-const content = { number: revisionNumber, published_at: ts, headline, body, topics, area_ids: areaIds, priority: en(...PRIORITY), effective, based_on: basedOn };
+const content = { number: revisionNumber, published_at: ts, headline, body, topics, area_ids: areaIds, priority: en(...PRIORITY), effective, based_on: basedOn, permalink, media };
 const full = ['number', 'published_at', 'headline', 'body', 'topics', 'area_ids', 'priority'];
 const events = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -120,29 +128,33 @@ const events = {
     envelope(EVENTS[0], obj({ item_id: id, source_id: id, kind: en(...ITEM_KIND), revision: obj(content, full) })),
     envelope(EVENTS[1], obj({ item_id: id, revision: obj(content, full) })),
     envelope(EVENTS[2], obj({ item_id: id, revision: obj({ ...content, note }, [...full, 'note']) })),
-    envelope(EVENTS[3], obj({ item_id: id, revision: obj({ number: revisionNumber, published_at: ts, note }) })),
+    envelope(EVENTS[3], obj({ item_id: id, revision: obj({ number: revisionNumber, published_at: ts, note, permalink }, ['number', 'published_at', 'note']) })),
   ],
 };
 
 // ---- tool results ---------------------------------------------------------------------
 const version = obj({ epoch: int(1), revision: int(0) });
-const sourceOut = obj({ ...source.properties, items: int(0) });
+const sourceOut = obj({ ...source.properties, license: nullable(licence), items: int(0) });
 const areaOut = obj({ ...area.properties, path: arr(id, { minItems: 1 }) });
 // One revision as a read returns it. A retraction has no text of its own: its headline, topics, areas and
 // priority are those of the revision before it, and its body and effective period are null.
 const revisionFields = {
   revision: revisionNumber, type: en(...REVISION_TYPE), headline, topics, area_ids: areaIds, priority: en(...PRIORITY),
   note: nullable(note), published_at: ts, received_at: ts, effective: nullable(effective), effect: nullable(en(...EFFECT)), based_on: nullable(basedOn),
+  permalink: nullable(permalink), media: arr(mediaItem, { maxItems: 4 }),
 };
 const account = { last_read_revision: nullable(revisionNumber), changed_since_read: bool, clipping_id: nullable(id) };
 const itemBrief = obj({
   id, source_id: id, kind: en(...ITEM_KIND), status: en(...ITEM_STATUS), ...revisionFields,
+  // The opening of the latest revision's text, for scanning a list: its first paragraph of 60 characters or more,
+  // cut at a word before 220 characters; null when it has no text (a retraction).
+  summary: nullable(str(1, 240)),
   matched_revisions: arr(revisionNumber, { minItems: 1, uniqueItems: true }), ...account,
 });
 const revisionRow = obj({ revision: revisionNumber, type: en(...REVISION_TYPE), published_at: ts, received_at: ts, note: nullable(note), effective: nullable(effective) });
 const reference = obj({ item_id: id, source_id: id, revision: revisionNumber, relation: en(...RELATION), used_revision: revisionNumber, published_at: ts, received_at: ts });
 const itemDetail = obj({
-  id, source_id: id, source_name: str(1, 120), source_kind: en(...SOURCE_KIND), kind: en(...ITEM_KIND), status: en(...ITEM_STATUS), latest_revision: revisionNumber,
+  id, source_id: id, source_name: str(1, 120), source_kind: en(...SOURCE_KIND), source_license: nullable(licence), kind: en(...ITEM_KIND), status: en(...ITEM_STATUS), latest_revision: revisionNumber,
   ...revisionFields, is_latest: bool, body: nullable(body), revisions: arr(revisionRow, { minItems: 1 }), referenced_by: arr(reference),
   read_revisions: arr(revisionNumber, { uniqueItems: true }), ...account,
 });

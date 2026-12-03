@@ -32,6 +32,11 @@
               "newsroom",
               "aggregator"
             ]
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "required": [
@@ -237,6 +242,46 @@
                     "relation"
                   ],
                   "additionalProperties": false
+                },
+                "permalink": {
+                  "type": "string",
+                  "pattern": "^https://[^\\s]{1,490}$"
+                },
+                "media": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "asset_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "caption": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "credit": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "license": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "asset_id",
+                      "caption",
+                      "credit",
+                      "license"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 4
                 }
               },
               "required": [

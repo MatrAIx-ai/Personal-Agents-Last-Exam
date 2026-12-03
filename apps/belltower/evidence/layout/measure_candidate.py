@@ -4,7 +4,8 @@
     python3 measure_candidate.py OUT.json SHOTS_DIR TOOL_DIR --access URL [--phone] [--width 1360 --height 960]
 
 TOOL_DIR is the skill's scripts folder (skills/env/skills/gui-layout-compare/scripts). URL is the access link that
-`node apps/belltower/examples/web.cjs --runtime runtime` prints. A state that needs clicks is reached with Playwright
+`node apps/belltower/examples/web.cjs --runtime runtime --dataset real-sample` prints: the pages show the real sample
+(datasets/real-sample), so the story and its revisions are the very ones the Wikinews reference pages show. A state that needs clicks is reached with Playwright
 as a person would reach it; then the tool's own FACTS is evaluated on the page after the tool's own settle time, and
 the tool's own shoot() saves a picture of the first 2400 px. Writes the JSON shape of layout_facts.py.
 """
@@ -20,7 +21,7 @@ spec = importlib.util.spec_from_file_location('layout_facts', os.path.join(a.too
 lf = importlib.util.module_from_spec(spec); spec.loader.exec_module(lf)
 from playwright.async_api import async_playwright
 
-BRIDGE, RETRACTED = 'it-roads-0031', 'it-ledg-0421'   # the corrected bridge notice; a retracted item of the fixture
+STORY, NOTICE = 'wn-2026-musique-libre-femmes', 'fr-2021-15986'   # the Wikinews story (3 revisions) and a Coast Guard notice
 async def ready(page):
     await page.wait_for_selector('#app[aria-busy=false]', timeout=20000)
 def item(page, id_):
@@ -28,35 +29,32 @@ def item(page, id_):
 async def open_item(page, id_):
     await page.locator('#records [data-record-id="%s"]' % id_).click(); await ready(page)
     await item(page, id_).wait_for(timeout=20000)
+async def changes_loaded(page, id_):
+    await item(page, id_).locator('section[aria-label="What changed"][data-loaded="true"]').wait_for(timeout=20000)
 
 # The states: what each layout pair shows of Belltower, reached as a person would.
-async def news(page):      # News, the list page
-    await page.locator('#records .bt-list-head').wait_for(timeout=20000)
-async def opened(page):    # the corrected bridge notice, at its correction
-    await open_item(page, BRIDGE)
-async def earlier(page):   # its revision 1, an earlier version
-    await open_item(page, BRIDGE)
-    await item(page, BRIDGE).get_by_role('button', name='Read the earlier version', exact=True).click()
-    await page.wait_for_selector('.detail section[aria-label="Revision text"][data-revision="1"]', timeout=20000)
-    await item(page, BRIDGE).wait_for(timeout=20000)
-async def retracted(page): # a retracted item: the notice and no text of its own
-    box = page.locator('details.bt-filters')
-    if await box.get_attribute('open') is None:   # the filters are open beside the list on a wide screen
-        await box.locator('summary').click()
-    await page.locator('details.bt-filters select[data-field=status]').select_option('retracted'); await ready(page)
-    await open_item(page, RETRACTED)
-async def changes(page):   # the bridge notice, at What changed
-    await open_item(page, BRIDGE)
-    await item(page, BRIDGE).get_by_role('button', name='See what changed', exact=True).click()
-    await page.wait_for_selector('#bt-changes[data-loaded="true"]', timeout=20000)
-DESKTOP = {'list': news, 'item': opened, 'earlier': earlier, 'withdrawn': retracted}
-PHONE = {'list': news, 'item': opened, 'diff': changes, 'earlier': earlier}
+async def news(page):      # News, the list page with its search and filters
+    await page.locator('#records .bt-results-head').wait_for(timeout=20000)
+async def article(page):   # the story at its correction (revision 3): the note and what changed under the headline, the photo
+    await open_item(page, STORY); await changes_loaded(page, STORY)
+async def notice(page):    # the Coast Guard notice at its correction (revision 2), text only
+    await open_item(page, NOTICE); await changes_loaded(page, NOTICE)
+async def earlier(page):   # the story at revision 2, chosen in the bar of revisions: the revision Wikinews shows as oldid 5001456
+    await open_item(page, STORY)
+    await item(page, STORY).locator('nav.bt-versions button.bt-ver[data-revision="2"]').click()
+    await page.wait_for_selector('.detail section[aria-label="Revision text"][data-revision="2"]', timeout=20000)
+    await changes_loaded(page, STORY)
+async def diff(page):      # the comparison of revisions 2 and 3: the change Wikinews shows as diff 5001601
+    await open_item(page, STORY)
+    await item(page, STORY).get_by_role('button', name='Compare revisions 2 and 3', exact=True).click()
+    await item(page, STORY).locator('section.bt-cmp').wait_for(timeout=20000)
+STATES = {'list': news, 'article': article, 'notice': notice, 'earlier': earlier, 'diff': diff}
 
 async def main():
     base = a.access.split('#')[0]
     os.makedirs(a.shots, exist_ok=True)
     rel = os.path.relpath(a.shots, os.path.dirname(os.path.abspath(a.out)))
-    states = PHONE if a.phone else DESKTOP
+    states = STATES
     names = [n for n in states if not a.only or n in a.only.split(',')]
     got = {}
     async with async_playwright() as p:
@@ -65,7 +63,7 @@ async def main():
         for name in names:
             # Each state in a fresh browser session. None of them writes anything, so none carries over.
             ctx = await b.new_context(viewport={'width': a.width, 'height': a.height}, device_scale_factor=1,
-                                      timezone_id='America/Chicago', **({'is_mobile': True, 'has_touch': True} if a.phone else {}))
+                                      timezone_id='America/New_York', **({'is_mobile': True, 'has_touch': True} if a.phone else {}))
             page = await ctx.new_page()
             await page.goto(a.access); await ready(page)
             await page.goto(base); await ready(page)

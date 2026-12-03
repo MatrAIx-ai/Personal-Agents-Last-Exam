@@ -309,7 +309,7 @@ test('T05 [W2] links: based_on as the publisher declared it; referenced_by on th
   collect(app.call('sources.list', {}));
   assert.deepEqual([...keys].filter(k => /outdated|stale|obsolete|duplicate|story|cluster|rank|score|trust|reliab|verified|accura/i.test(k)), []);
   assert.deepEqual([...keys].sort(), ['area_ids', 'based_on', 'body', 'changed_since_read', 'clipping_id', 'effect', 'effective', 'end', 'headline', 'id', 'is_latest', 'item_id', 'items', 'kind', 'last_read_revision', 'latest_revision',
-    'matched_revisions', 'name', 'note', 'priority', 'published_at', 'read_revisions', 'received_at', 'referenced_by', 'relation', 'revision', 'revisions', 'source_id', 'source_kind', 'source_name', 'sources', 'start', 'status', 'topics', 'type', 'used_revision']);
+    'license', 'matched_revisions', 'media', 'name', 'note', 'permalink', 'priority', 'published_at', 'read_revisions', 'received_at', 'referenced_by', 'relation', 'revision', 'revisions', 'source_id', 'source_kind', 'source_license', 'source_name', 'sources', 'start', 'status', 'summary', 'topics', 'type', 'used_revision']);
 });
 
 test('T06 [W2] listing and search: every filter, the window over received_at, pagination; a word found only in an earlier revision is attributed to that revision', () => {
@@ -323,7 +323,7 @@ test('T06 [W2] listing and search: every filter, the window over received_at, pa
   const entry = first.items[0];
   assert.deepEqual(entry, {
     id: BRIDGE, source_id: WORKS, kind: 'notice', status: 'corrected', revision: 2, type: 'correction', headline: 'Kestrel Bridge closed for deck repairs from Wednesday', topics: ['roads'], area_ids: [MB, FH], priority: 'important',
-    note: item(app, BRIDGE).note, published_at: at(TUE, '16:30'), received_at: at(TUE, '16:30'), effective: { start: at(WED, '07:00'), end: at(SAT, '18:00') }, effect: 'upcoming', based_on: null,
+    note: item(app, BRIDGE).note, published_at: at(TUE, '16:30'), received_at: at(TUE, '16:30'), effective: { start: at(WED, '07:00'), end: at(SAT, '18:00') }, effect: 'upcoming', based_on: null, permalink: null, media: [], summary: require('../src/items.cjs').summaryOf(app.data.items.find(i => i.id === BRIDGE).revisions[1].body),
     matched_revisions: [1, 2], last_read_revision: 1, changed_since_read: true, clipping_id: null,
   }, 'an entry shows the item as it stands now; without a revision filter every revision matches');
 
@@ -1237,7 +1237,18 @@ test('contracts, fixture and declarations are in step', () => {
   assert.deepEqual(declared.events.accepts.map(e => e.type), manifest.event_types);
   assert.deepEqual(manifest.event_types.map(e => e.slice(10)), ['item.published', 'item.updated', 'item.corrected', 'item.retracted'], 'four events and no clock event');
   assert.deepEqual(require('../schemas/events.schema.json').oneOf.map(e => e.properties.operation.const), manifest.event_types);
-  assert.deepEqual([declared.app_id, declared.messaging.receives, declared.dependencies.required_apps, declared.shared_data.cross_app_references, manifest.dependencies, manifest.capabilities.resources], ['belltower', [], [], false, [], false]);
+  assert.deepEqual([declared.app_id, declared.messaging.receives, declared.dependencies.required_apps, declared.shared_data.cross_app_references, manifest.dependencies, manifest.capabilities.resources], ['belltower', [], [], false, [], true]);
+  // The photographs of the real-world sample are the package's only assets: each file is where the catalog says,
+  // with its size and SHA-256, and each is named in the media of a revision of the item it is bound to.
+  const catalog = require('../contribution/assets.catalog.json'), sample = require('../datasets/real-sample/seed.json');
+  const named = new Set(sample.items.flatMap(i => i.revisions.flatMap(r => (r.media || []).map(m => i.id + ' ' + m.asset_id))));
+  assert.deepEqual([manifest.resources, declared.asset_runtime.implemented_mime_types, catalog.assets.length], [{ catalog: 'contribution/assets.catalog.json', directory: 'assets' }, ['image/jpeg'], 3]);
+  for (const a of catalog.assets) {
+    const bytes = require('node:fs').readFileSync(path.join(__dirname, '..', a.storage.path));
+    assert.deepEqual([bytes.length, require('node:crypto').createHash('sha256').update(bytes).digest('hex'), named.has(a.subjects[0].object_id + ' ' + a.asset_id)], [a.integrity.bytes, a.integrity.sha256, true], a.asset_id);
+  }
+  assert.deepEqual(plugin.assetReferences(sample).length, 3, 'the sample names each photograph once');
+  assert.deepEqual(plugin.assetReferences(seedCopy()), [], 'the synthetic fixture prints no photograph');
   assert.deepEqual(declared.messaging.publishes.map(p => [p.channel, p.schema_id, p.event_type, p.payload_schema_id, p.status]), [['channel.email', 'urn:pale:email-message:2', 'org.pale.mail.notification.v1', 'urn:pale:email-payload:1', 'implemented']]);
   assert.deepEqual([policies.sandbox.allow.slice().sort(), policies.scenario.allow.every(name => tools.some(t => t.name === name)), Object.keys(policies.scenario.constraints).every(name => policies.scenario.allow.includes(name))], [tools.map(t => t.name).sort(), true, true]);
   // Every stored wire message passes the package's copy of Mail's wire schema (urn:pale:email-message:2).
@@ -1318,6 +1329,38 @@ test('the full-window dataset is valid at its clock, declared, and counted by it
   assert.equal(app.call('items.list', { start: clock }).items.length, 0);
   const jan = app.call('items.list', { start: at('2025-01-01', '00:00'), end: at('2025-02-01', '00:00'), limit: 100 }).items;
   assert.deepEqual([jan.filter(i => i.matched_revisions.includes(1)).length], [coverage.monthly[0].publications]);
+});
+
+test('the real-world sample and its early start are valid, declared, and the early start reaches the sample with its one held event', () => {
+  // datasets/real-sample: real public items, labelled apart from the synthetic data; `node dev/real-sample.cjs --check`
+  // rebuilds it from collected.json, and tests/dataset.integration.cjs loads it through the public runtime.
+  const dir = path.join(__dirname, '../datasets/real-sample'), read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  const seed = read('seed.json'), clock = read('clock.json').initial_time, declared = read('dataset.json'), collected = read('collected.json');
+  const app = fixture({ seed, now: clock });                                   // seed schema and seed rules
+  const { compile } = require('./schema-validator.cjs');
+  assert.ok(compile(require('../schemas/dataset.schema.json'), path.join(__dirname, '../schemas'))(declared), 'dataset.json matches the dataset contract');
+  assert.equal(declared.expected_counts.records, plugin.objects(seed).length);
+  // Every collected document and photograph is declared as a collected source with its licence and collection date.
+  const kinds = new Set(declared.sources.filter(x => x.kind === 'collected').map(x => x.uri));
+  for (const doc of collected.documents) assert.ok(kinds.has(doc.uri), 'declared: ' + doc.uri);
+  for (const photo of collected.photos) assert.ok(kinds.has(photo.uri), 'declared: ' + photo.uri);
+  assert.ok(declared.sources.filter(x => x.kind === 'collected').every(x => x.license && x.collection && x.collection.collected_at));
+  // The texts read back exactly as collected, revision by revision, with the publisher's page; notices carry no photograph.
+  for (const it of collected.items) it.revisions.forEach((r, i) => {
+    const got = app.call('items.get', { id: it.id, revision: i + 1 }).item;
+    assert.deepEqual([got.headline, got.body, got.permalink, got.type], [r.headline, r.body, r.permalink, r.type], it.id + ' revision ' + (i + 1));
+    assert.equal(got.media.length, (r.media || []).length);
+  });
+  assert.equal(app.call('items.list', { start: clock }).items.length, 0, 'nothing received after the clock');
+  // The early start: valid at its own clock, the correction not there, then applied as the one held event.
+  const es = path.join(dir, 'early-start'), early = fixture({ seed: JSON.parse(fs.readFileSync(path.join(es, 'seed.json'), 'utf8')), now: JSON.parse(fs.readFileSync(path.join(es, 'clock.json'), 'utf8')).initial_time });
+  const held = JSON.parse(fs.readFileSync(path.join(es, 'events.json'), 'utf8'));
+  assert.equal(held.length, 1);
+  const story = held[0].payload.item_id;
+  assert.equal(early.call('items.get', { id: story }).item.latest_revision, held[0].payload.revision.number - 1);
+  rejects(early, () => early.call('items.get', { id: story, revision: held[0].payload.revision.number }), 'not_found');
+  early.event(held[0]);
+  assert.deepEqual(early.call('items.get', { id: story }).item, app.call('items.get', { id: story }).item, 'after the held event the story is the sample\'s');
 });
 
 test('the package runs on its own: no import or file path leaves its folder', () => {

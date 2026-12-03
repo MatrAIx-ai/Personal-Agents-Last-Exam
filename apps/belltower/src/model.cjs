@@ -81,12 +81,13 @@ const TEXT = ['headline', 'body', 'topics', 'area_ids', 'priority'];
 function revisionProblem(ix, item, r) {
   if (r.type === 'retraction') {
     if (r.note === undefined) return 'is a retraction and needs the publisher\'s note.';
-    if ([...TEXT, 'effective', 'based_on'].some(key => r[key] !== undefined)) return 'is a retraction: it carries the publisher\'s note and no text, topics, areas, priority, effective period or basis.';
+    if ([...TEXT, 'effective', 'based_on', 'media'].some(key => r[key] !== undefined)) return 'is a retraction: it carries the publisher\'s note and no text, topics, areas, priority, effective period, basis or picture.';
     return null;
   }
   if (TEXT.some(key => r[key] === undefined)) return 'needs a headline, a body, topics, areas and a priority.';
   if (r.type === 'correction' && r.note === undefined) return 'is a correction and needs the publisher\'s note.';
   if (r.type !== 'correction' && r.note !== undefined) return 'carries a publisher\'s note, which only a correction or a retraction has.';
+  if (r.media !== undefined && new Set(r.media.map(m => m.asset_id)).size !== r.media.length) return 'names the same picture twice.';
   const unknown = r.area_ids.find(a => !ix.areas.has(a));
   if (unknown !== undefined) return 'names an unknown area (' + unknown + ').';
   if (r.effective !== undefined) {

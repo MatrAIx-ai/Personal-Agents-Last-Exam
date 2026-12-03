@@ -77,6 +77,18 @@
                       "aggregator"
                     ]
                   },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "items": {
                     "type": "integer",
                     "minimum": 0
@@ -86,6 +98,7 @@
                   "id",
                   "name",
                   "kind",
+                  "license",
                   "items"
                 ],
                 "additionalProperties": false
@@ -650,6 +663,64 @@
                       }
                     ]
                   },
+                  "permalink": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^https://[^\\s]{1,490}$"
+                      }
+                    ]
+                  },
+                  "media": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "asset_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "caption": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "credit": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "license": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "asset_id",
+                        "caption",
+                        "credit",
+                        "license"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 4
+                  },
+                  "summary": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 240
+                      }
+                    ]
+                  },
                   "matched_revisions": {
                     "type": "array",
                     "items": {
@@ -704,6 +775,9 @@
                   "effective",
                   "effect",
                   "based_on",
+                  "permalink",
+                  "media",
+                  "summary",
                   "matched_revisions",
                   "last_read_revision",
                   "changed_since_read",
@@ -880,6 +954,18 @@
                     "aggregator"
                   ]
                 },
+                "source_license": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  ]
+                },
                 "kind": {
                   "enum": [
                     "article",
@@ -1053,6 +1139,52 @@
                       "additionalProperties": false
                     }
                   ]
+                },
+                "permalink": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^https://[^\\s]{1,490}$"
+                    }
+                  ]
+                },
+                "media": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "asset_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "caption": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "credit": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "license": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "asset_id",
+                      "caption",
+                      "credit",
+                      "license"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 4
                 },
                 "is_latest": {
                   "type": "boolean"
@@ -1243,6 +1375,7 @@
                 "source_id",
                 "source_name",
                 "source_kind",
+                "source_license",
                 "kind",
                 "status",
                 "latest_revision",
@@ -1258,6 +1391,8 @@
                 "effective",
                 "effect",
                 "based_on",
+                "permalink",
+                "media",
                 "is_latest",
                 "body",
                 "revisions",
