@@ -53,28 +53,119 @@ function badge(text, variant) {
 }
 
 function applyLayoutStyles() {
+  const isMobile = window.innerWidth <= 900;
+  Object.assign(document.body.style, { background: '#f7f7fa', color: '#253144', margin: '0' });
+
+  const topbar = document.getElementById('topbar');
+  if (topbar) {
+    Object.assign(topbar.style, {
+      position: 'sticky',
+      top: '0',
+      zIndex: '10',
+      height: isMobile ? 'auto' : '56px',
+      background: '#ffffff',
+      borderBottom: '1px solid #e7eaf0',
+      display: 'flex',
+      alignItems: 'center'
+    });
+  }
+  const topbarInner = document.getElementById('topbar-inner');
+  if (topbarInner) {
+    Object.assign(topbarInner.style, {
+      width: '100%',
+      maxWidth: '1200px',
+      margin: '0 auto',
+      padding: isMobile ? '10px 16px 0' : '0 24px',
+      display: 'flex',
+      flexWrap: isMobile ? 'wrap' : 'nowrap',
+      alignItems: 'center',
+      gap: isMobile ? '8px 12px' : '24px'
+    });
+  }
+  const brand = document.getElementById('topbar-brand');
+  if (brand) {
+    Object.assign(brand.style, { padding: '0', display: 'flex', alignItems: 'center', gap: '10px', flexShrink: '0' });
+    const h1 = brand.querySelector('h1');
+    if (h1) Object.assign(h1.style, { fontSize: '18px', fontWeight: '700', margin: '0', whiteSpace: 'nowrap' });
+  }
+  const topnav = document.getElementById('topnav');
+  if (topnav) {
+    Object.assign(topnav.style, {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+      order: isMobile ? '3' : '0',
+      width: isMobile ? '100%' : 'auto',
+      overflowX: isMobile ? 'auto' : 'visible',
+      flexWrap: 'nowrap'
+    });
+    for (const btn of topnav.querySelectorAll('.nav-btn')) {
+      const active = btn.getAttribute('aria-current') === 'page';
+      Object.assign(btn.style, {
+        border: '0',
+        borderBottom: active ? '2px solid #3269c9' : '2px solid transparent',
+        borderRadius: '0',
+        background: 'transparent',
+        padding: isMobile ? '10px 12px' : '16px 12px',
+        fontSize: '13px',
+        fontWeight: active ? '600' : '500',
+        color: active ? '#3269c9' : '#475569',
+        whiteSpace: 'nowrap',
+        flexShrink: '0'
+      });
+    }
+  }
+  const topbarRight = document.getElementById('topbar-right');
+  if (topbarRight) {
+    Object.assign(topbarRight.style, { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px', flexShrink: '0' });
+  }
+  const refreshBtn = document.getElementById('refresh-btn');
+  if (refreshBtn) {
+    Object.assign(refreshBtn.style, { whiteSpace: 'nowrap', flexShrink: '0' });
+  }
+  const statusEl = document.getElementById('status');
+  if (statusEl) {
+    Object.assign(statusEl.style, { height: 'auto', padding: '4px 10px', borderRadius: '6px', fontSize: '11px', background: '#f1f5f9', color: '#475569', whiteSpace: 'nowrap' });
+  }
+
+  const main = document.getElementById('hub-main');
+  if (main) {
+    Object.assign(main.style, { maxWidth: '1200px', margin: '0 auto', padding: isMobile ? '16px' : '24px' });
+  }
+
   for (const panel of document.querySelectorAll('.view-panel')) {
-    Object.assign(panel.style, { padding: '24px 28px', display: panel.hidden ? 'none' : 'flex', flexDirection: 'column', gap: '20px' });
+    Object.assign(panel.style, { display: panel.hidden ? 'none' : 'flex', flexDirection: 'column', gap: '20px' });
   }
-  const metricsGrid = document.getElementById('overview-metrics');
-  if (metricsGrid) {
-    Object.assign(metricsGrid.style, { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' });
+
+  const col3 = document.getElementById('overview-3col');
+  if (col3) {
+    Object.assign(col3.style, {
+      display: 'grid',
+      gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : '280px minmax(0, 1fr) 280px',
+      gap: isMobile ? '16px' : '20px',
+      alignItems: 'stretch'
+    });
   }
-  const split = document.getElementById('overview-split');
-  if (split) {
-    Object.assign(split.style, { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' });
+  for (const col of document.querySelectorAll('.col-profile, .col-feed, .col-aside')) {
+    Object.assign(col.style, { display: 'flex', flexDirection: 'column', gap: '16px', minHeight: isMobile ? 'auto' : '580px', minWidth: '0' });
   }
+
+  const profHead = document.querySelector('.profile-head');
+  if (profHead) Object.assign(profHead.style, { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' });
+  const profStats = document.querySelector('.profile-stats');
+  if (profStats) Object.assign(profStats.style, { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', paddingTop: '12px', borderTop: '1px solid #f1f3f7' });
+
   for (const card of document.querySelectorAll('.card')) {
     Object.assign(card.style, {
       background: '#fff',
       border: '1px solid #e7eaf0',
-      borderRadius: '12px',
-      padding: '20px',
-      boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
+      borderRadius: '10px',
+      padding: '18px',
+      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)'
     });
   }
   for (const val of document.querySelectorAll('.metric-val')) {
-    Object.assign(val.style, { fontSize: '28px', fontWeight: '700', letterSpacing: '-0.02em', margin: '8px 0 4px', color: '#1e293b' });
+    Object.assign(val.style, { fontSize: '26px', fontWeight: '700', letterSpacing: '-0.02em', margin: '8px 0 4px', color: '#1e293b' });
   }
   for (const sub of document.querySelectorAll('.subtext')) {
     Object.assign(sub.style, { fontSize: '12px', color: '#64748b', margin: '0' });
@@ -83,9 +174,27 @@ function applyLayoutStyles() {
     Object.assign(head.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' });
   }
   for (const form of document.querySelectorAll('.inline-form')) {
-    Object.assign(form.style, { display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', marginTop: '10px' });
+    const isFilter = form.id === 'metrics-filter-form';
+    Object.assign(form.style, {
+      display: 'flex',
+      flexWrap: (isFilter && !isMobile) ? 'nowrap' : 'wrap',
+      gap: '12px',
+      alignItems: 'flex-end',
+      marginTop: isFilter ? '0' : '10px'
+    });
     for (const lbl of form.querySelectorAll('label')) {
-      Object.assign(lbl.style, { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', fontWeight: '600', color: '#475569', flex: '1 1 160px' });
+      Object.assign(lbl.style, {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+        fontSize: '12px',
+        fontWeight: '600',
+        color: '#475569',
+        flex: isFilter ? '0 0 auto' : '1 1 160px'
+      });
+    }
+    for (const btn of form.querySelectorAll('button')) {
+      Object.assign(btn.style, { whiteSpace: 'nowrap', flexShrink: '0' });
     }
   }
   for (const wrap of document.querySelectorAll('.table-wrap')) {
@@ -128,8 +237,13 @@ function styleTableCells(tbody) {
 function setStatus(message, isError = false) {
   const statusEl = document.getElementById('status');
   statusEl.textContent = message;
-  if (isError) statusEl.dataset.error = 'true';
-  else delete statusEl.dataset.error;
+  if (isError) {
+    statusEl.dataset.error = 'true';
+    Object.assign(statusEl.style, { background: '#fee2e2', color: '#991b1b' });
+  } else {
+    delete statusEl.dataset.error;
+    Object.assign(statusEl.style, { background: '#f1f5f9', color: '#475569' });
+  }
 }
 
 async function authenticate() {
@@ -263,7 +377,7 @@ function renderApp(state) {
     }
     document.getElementById('val-strain').textContent = day_strain != null ? `${day_strain}` : '--';
     document.getElementById('val-weight').textContent = body_weight_kg != null ? `${body_weight_kg} kg` : '-- kg';
-    document.getElementById('val-latest-date').textContent = `Date: ${latest.date}`;
+    document.getElementById('val-latest-date').textContent = latest.date;
   }
 
   // Biometrics Table
@@ -362,7 +476,20 @@ function renderApp(state) {
     recentWorkoutsList.append(el('li', { class: 'empty-state', style: { color: '#64748b' } }, 'No upcoming planned workouts'));
   }
 
-  // Goals
+  // Goals (Overview snapshot + Goals tab)
+  const overviewGoals = document.getElementById('overview-goals-list');
+  if (overviewGoals) {
+    overviewGoals.replaceChildren();
+    for (const g of state.goals || []) {
+      overviewGoals.append(
+        el('li', { style: { padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+          el('strong', {}, g.title),
+          badge(g.status, g.status)
+        )
+      );
+    }
+  }
+
   const goalsList = document.getElementById('goals-list');
   goalsList.replaceChildren();
   for (const g of state.goals || []) {
@@ -388,14 +515,27 @@ function renderApp(state) {
             el('strong', {}, g.title),
             badge(g.status + (g.derived ? ' (derived)' : ''), g.status)
           ),
-          el('p', { class: 'subtext', style: { fontSize: '12px', color: '#64748b' } }, `Target: ${g.target_value} (${g.metric_type}) · Due: ${g.due_date || 'Open'}`)
+          el('p', { class: 'subtext', style: { fontSize: '12px', color: '#64748b' } }, `Target: ${g.target_value} (${g.metric_type.replace(/_/g, ' ')}) · Due: ${g.due_date || 'Open'}`)
         ),
         btnGroup
       )
     );
   }
 
-  // Routine Templates
+  // Routine Templates (Overview snapshot + Routines tab)
+  const overviewRoutines = document.getElementById('overview-routines-list');
+  if (overviewRoutines) {
+    overviewRoutines.replaceChildren();
+    for (const rtn of state.routine_templates || []) {
+      overviewRoutines.append(
+        el('li', { style: { padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+          el('strong', {}, rtn.title),
+          badge(rtn.status, rtn.status)
+        )
+      );
+    }
+  }
+
   const routinesContainer = document.getElementById('routines-container');
   routinesContainer.replaceChildren();
   for (const rtn of state.routine_templates || []) {
@@ -476,7 +616,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const navBtns = document.querySelectorAll('.nav-btn');
   const panels = document.querySelectorAll('.view-panel');
-  const pageTitle = document.getElementById('page-title');
 
   navBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -487,9 +626,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       const target = document.getElementById(tabId);
       target.hidden = false;
       target.style.display = 'flex';
-      pageTitle.textContent = btn.querySelector('span:last-child')?.textContent || btn.textContent;
+      applyLayoutStyles();
     });
   });
+
+  window.addEventListener('resize', applyLayoutStyles);
 
   document.getElementById('refresh-btn').addEventListener('click', () => refresh());
   document.getElementById('metrics-filter-form').addEventListener('submit', (e) => {
@@ -502,9 +643,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('plan-workout-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    const rawDt = document.getElementById('wkt-scheduled').value;
+    const scheduledAt = rawDt.endsWith('Z') ? rawDt : (rawDt.length === 16 ? `${rawDt}:00Z` : rawDt);
     runAction(() => callTool('health-hub.plan_workout', {
       activity_type: document.getElementById('wkt-activity').value,
-      scheduled_at: document.getElementById('wkt-scheduled').value,
+      scheduled_at: scheduledAt,
       duration_minutes: Number(document.getElementById('wkt-duration').value)
     }));
   });
@@ -517,7 +660,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       metric_type: document.getElementById('goal-metric').value,
       target_value: Number(document.getElementById('goal-target').value)
     };
-    if (due) args.due_date = due;
+    if (due) args.due_date = due.includes('T') ? due : `${due}T23:59:59Z`;
     runAction(() => callTool('health-hub.create_goal', args));
   });
 
