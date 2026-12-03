@@ -1,0 +1,27 @@
+# Harbor configuration for PR #333 (tomas-fieldwork-equipment-handover).
+# Sessions and MCP App connections come from context/timeline.yaml and environment/workspace/meta.json
+# when scripts/lifepack/to-harbor.cjs builds the runnable Harbor directory.
+schema_version = "1.4"
+
+[task]
+name = "pale/tomas-fieldwork-equipment-handover"
+version = "0.1.0"
+description = "Reconcile cold-chain sensor handover and hazmat dispatch under an advanced cutoff"
+authors = []
+keywords = ["learning-research", "travel-commuting", "work-business", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

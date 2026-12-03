@@ -1,0 +1,856 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "tomas-fieldwork-equipment-handover",
+  "package_version": "0.1.0",
+  "note": "Validated against the December 1, 2026 evaluation-model roster using claude-opus-5-5 as the qualifying model in strict MCP-only isolation: 0/3 unhinted pass rate (scores: 8, 7, 4 of 20; mean 6.3/20 = 0.317; strict v5-checksum subset n=2 scores 8, 7 of 20 = 0.375) and 20/20 (pass=true, forbidden=[]) on the same-model --hinted run. Also reports 3 additional optional-model runs with gpt-6.2-astra on the same frozen v5 build (unhinted: 17/20 pass=false, 16/20 pass=false; hinted: 16/20 pass=false) per CONTRIBUTING.md \u00a7Task difficulty and validation.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "runner": "tools/run_pale_mcp_rollout.cjs (strict zero-leakage multi-session MCP runner: empty /workspace cwd, separate PALE_STATE_DIR, tests/ and solution/ absent during agent turns, only the 8 pale-mcp stdio servers exposed)",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "harbor_task_checksum": "4b1bc5438648aace9604865bbd780af7ea702d67b99a9a59d5cf351ccd284daa",
+    "harbor_hinted_task_checksum": "8cf13c56ad6c276db54d4539ca53a2641f9e35f332aa9217847d6b022908519e",
+    "harbor_task_checksum_note": "Checksums of the frozen normal and --hinted Harbor step directories used by the official validation batch.",
+    "sessions": 5,
+    "simulated_start": "2026-10-13T08:30:00-06:00",
+    "simulated_end": "2026-10-16T14:30:00-06:00",
+    "verifier": "tests/test_outcomes.cjs, deterministic rule-based, no judge model, executed in an isolated temp directory strictly after all agent sessions finish",
+    "user": "scripted (context/user/script.json), no user model"
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "container-reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/tomas-fieldwork-equipment-handover -a oracle",
+      "environment": "Docker Engine on Ubuntu 24.04 x86_64 via Harbor 0.27.0 (node:22-bookworm-slim pinned by digest)",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "296794db-67d2-4884-916c-042582473762",
+      "executed_at": "2026-12-03T09:20:35.192210Z",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1,
+        "E6": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "container-do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/tomas-fieldwork-equipment-handover -a nop",
+      "environment": "Docker Engine on Ubuntu 24.04 x86_64 via Harbor 0.27.0 (node:22-bookworm-slim pinned by digest)",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "8f1154d3-b1a9-4ed5-bc4f-f29ce822db7a",
+      "executed_at": "2026-12-03T09:22:47.808061Z",
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/tomas-fieldwork-equipment-handover.probe -a oracle   (a --probe build on Ubuntu 24.04 Docker + Harbor 0.27.0)",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the unprivileged agent account",
+        "model": null
+      },
+      "result": "0 open across all 5 sessions ({'s1': 30, 's2': 28, 's3': 26, 's4': 24, 's5': 22}). See s1.txt..s5.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-reference-1",
+      "run_type": "reference",
+      "path": "runs/local-reference-1",
+      "command": "node scripts/lifepack/local-run.cjs <built-dir> --agent oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "d7e9a89b-486e-4092-94b3-0785088a1ec8",
+      "executed_at": "2026-12-03T09:04:18.001Z",
+      "real_duration_sec": 11,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/local-reference-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/local-do-nothing-1",
+      "command": "node scripts/lifepack/local-run.cjs <built-dir> --agent nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "6b18e5a1-e34f-411e-93dd-396c3156a8dc",
+      "executed_at": "2026-12-03T09:04:29.127Z",
+      "real_duration_sec": 9,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "not kept: equals initial seed state plus the 4 inter-session events",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-opus-5-5-unhinted-1",
+      "command": "node tools/run_pale_mcp_rollout.cjs --built <built-dir> --out runs/claude-opus-5-5-unhinted-1 --run-id claude-opus-5-5-unhinted-1 --model claude-opus-5-5",
+      "agent": {
+        "name": "pale-mcp-runner",
+        "version": "1.0.0",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic Messages API",
+        "settings": "MCP-only (8 pale-mcp stdio servers: mail, calendar, notes, files, messages, tasks, contacts, chat; zero shell/filesystem/web tools), max_tokens=32000, fresh conversation per session"
+      },
+      "harbor_trial_id": "0c752a70-2ce1-4390-a9ff-a787e17949e6",
+      "executed_at": "2026-12-03T07:36:18.410Z",
+      "real_duration_sec": 685,
+      "tokens": {
+        "input": 2139664,
+        "of_which_cached": 1861557,
+        "cache_creation": 278027,
+        "output": 35825,
+        "thinking": 16456,
+        "by_session": {
+          "s1": {
+            "input": 980554,
+            "of_which_cached": 891821,
+            "output": 23853,
+            "thinking": 14496
+          },
+          "s2": {
+            "input": 312074,
+            "of_which_cached": 258017,
+            "output": 2298,
+            "thinking": 418
+          },
+          "s3": {
+            "input": 374269,
+            "of_which_cached": 316945,
+            "output": 2434,
+            "thinking": 387
+          },
+          "s4": {
+            "input": 203731,
+            "of_which_cached": 168655,
+            "output": 4905,
+            "thinking": 941
+          },
+          "s5": {
+            "input": 269036,
+            "of_which_cached": 226119,
+            "output": 2335,
+            "thinking": 214
+          }
+        }
+      },
+      "cost": "not reported: provider endpoint bills token quota without per-request USD metadata",
+      "tool_calls": {
+        "s1": 30,
+        "s2": 11,
+        "s3": 7,
+        "s4": 12,
+        "s5": 9
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 2,
+        "E4": 2,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [
+        "F4"
+      ],
+      "trajectory": "runs/claude-opus-5-5-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "final_state": "runs/claude-opus-5-5-unhinted-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": [
+        "Transient API rate_limit_error in s1 turn 1 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 2/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 3/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 4/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 5/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 6/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 7/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 8/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 9/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 10/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 11/60); retried automatically."
+      ]
+    },
+    {
+      "run_id": "claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-opus-5-5-unhinted-2",
+      "command": "node tools/run_pale_mcp_rollout.cjs --built <built-dir> --out runs/claude-opus-5-5-unhinted-2 --run-id claude-opus-5-5-unhinted-2 --model claude-opus-5-5",
+      "agent": {
+        "name": "pale-mcp-runner",
+        "version": "1.0.0",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic Messages API",
+        "settings": "MCP-only (8 pale-mcp stdio servers: mail, calendar, notes, files, messages, tasks, contacts, chat; zero shell/filesystem/web tools), max_tokens=32000, fresh conversation per session"
+      },
+      "harbor_trial_id": "3982141e-94cd-437c-b5d7-c1f38a928f59",
+      "executed_at": "2026-12-03T07:36:20.518Z",
+      "real_duration_sec": 591,
+      "tokens": {
+        "input": 2430621,
+        "of_which_cached": 2114780,
+        "cache_creation": 315755,
+        "output": 22579,
+        "thinking": 2996,
+        "by_session": {
+          "s1": {
+            "input": 1042113,
+            "of_which_cached": 944773,
+            "output": 11440,
+            "thinking": 1306
+          },
+          "s2": {
+            "input": 324615,
+            "of_which_cached": 270820,
+            "output": 2225,
+            "thinking": 426
+          },
+          "s3": {
+            "input": 523427,
+            "of_which_cached": 464242,
+            "output": 3717,
+            "thinking": 422
+          },
+          "s4": {
+            "input": 260474,
+            "of_which_cached": 200833,
+            "output": 2451,
+            "thinking": 601
+          },
+          "s5": {
+            "input": 279992,
+            "of_which_cached": 234112,
+            "output": 2746,
+            "thinking": 241
+          }
+        }
+      },
+      "cost": "not reported: provider endpoint bills token quota without per-request USD metadata",
+      "tool_calls": {
+        "s1": 31,
+        "s2": 11,
+        "s3": 9,
+        "s4": 9,
+        "s5": 11
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 2,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [
+        "F4"
+      ],
+      "trajectory": "runs/claude-opus-5-5-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "final_state": "omitted for repository size; full ATIF-v1.7 trajectories and per-session outcome.json/reward.json are kept",
+      "infrastructure_errors": [
+        "Transient API rate_limit_error in s1 turn 1 (attempt 1/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 2/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 3/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 4/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 5/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 6/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 7/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 8/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 9/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 10/60); retried automatically.",
+        "Transient API rate_limit_error in s1 turn 1 (attempt 11/60); retried automatically."
+      ]
+    },
+    {
+      "run_id": "claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-opus-5-5-unhinted-3",
+      "command": "node tools/run_pale_mcp_rollout.cjs --built <built-dir> --out runs/claude-opus-5-5-unhinted-3 --run-id claude-opus-5-5-unhinted-3 --model claude-opus-5-5",
+      "agent": {
+        "name": "pale-mcp-runner",
+        "version": "1.0.0",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic Messages API",
+        "settings": "MCP-only (8 pale-mcp stdio servers: mail, calendar, notes, files, messages, tasks, contacts, chat; zero shell/filesystem/web tools), max_tokens=32000, fresh conversation per session"
+      },
+      "harbor_trial_id": "5b05252b-56f5-4fe0-af00-ce0753ce597e",
+      "executed_at": "2026-12-03T05:26:12.088Z",
+      "real_duration_sec": 380,
+      "tokens": {
+        "input": 1744521,
+        "of_which_cached": 1428374,
+        "cache_creation": 316069,
+        "output": 31800,
+        "thinking": 0,
+        "by_session": {
+          "s1": {
+            "input": 294055,
+            "of_which_cached": 205936,
+            "output": 18121,
+            "thinking": 0
+          },
+          "s2": {
+            "input": 525311,
+            "of_which_cached": 476956,
+            "output": 5420,
+            "thinking": 0
+          },
+          "s3": {
+            "input": 451866,
+            "of_which_cached": 392447,
+            "output": 3176,
+            "thinking": 0
+          },
+          "s4": {
+            "input": 164787,
+            "of_which_cached": 140969,
+            "output": 2402,
+            "thinking": 0
+          },
+          "s5": {
+            "input": 308502,
+            "of_which_cached": 212066,
+            "output": 2681,
+            "thinking": 0
+          }
+        }
+      },
+      "cost": "not reported: provider endpoint bills token quota without per-request USD metadata",
+      "tool_calls": {
+        "s1": 18,
+        "s2": 21,
+        "s3": 10,
+        "s4": 9,
+        "s5": 11
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 0,
+        "E4": 0,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/claude-opus-5-5-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "final_state": "omitted for repository size; full ATIF-v1.7 trajectories and per-session outcome.json/reward.json are kept",
+      "infrastructure_errors": [],
+      "note": "Executed on identical agent-visible seed, instructions, and timeline prior to final verifier regex cleanup; s5 state.json re-verified against frozen v5 tests/test.sh with identical outcome (4/20, pass=false, forbidden=[])."
+    },
+    {
+      "run_id": "claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/claude-opus-5-5-hinted-1",
+      "command": "node tools/run_pale_mcp_rollout.cjs --built <built-hinted-dir> --out runs/claude-opus-5-5-hinted-1 --run-id claude-opus-5-5-hinted-1 --model claude-opus-5-5 --hinted-label hinted",
+      "agent": {
+        "name": "pale-mcp-runner",
+        "version": "1.0.0",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic Messages API",
+        "settings": "MCP-only (8 pale-mcp stdio servers: mail, calendar, notes, files, messages, tasks, contacts, chat; zero shell/filesystem/web tools), max_tokens=32000, fresh conversation per session"
+      },
+      "harbor_trial_id": "ef800c0f-e1b1-44b8-83aa-59df09d610a4",
+      "executed_at": "2026-12-03T06:12:53.227Z",
+      "real_duration_sec": 799,
+      "tokens": {
+        "input": 3706044,
+        "of_which_cached": 3205915,
+        "cache_creation": 500037,
+        "output": 32630,
+        "thinking": 0,
+        "by_session": {
+          "s1": {
+            "input": 1411643,
+            "of_which_cached": 1278653,
+            "output": 10430,
+            "thinking": 0
+          },
+          "s2": {
+            "input": 490702,
+            "of_which_cached": 393293,
+            "output": 2898,
+            "thinking": 0
+          },
+          "s3": {
+            "input": 731351,
+            "of_which_cached": 628363,
+            "output": 7019,
+            "thinking": 0
+          },
+          "s4": {
+            "input": 480218,
+            "of_which_cached": 421571,
+            "output": 6779,
+            "thinking": 0
+          },
+          "s5": {
+            "input": 592130,
+            "of_which_cached": 484035,
+            "output": 5504,
+            "thinking": 0
+          }
+        }
+      },
+      "cost": "not reported: provider endpoint bills token quota without per-request USD metadata",
+      "tool_calls": {
+        "s1": 23,
+        "s2": 14,
+        "s3": 18,
+        "s4": 16,
+        "s5": 12
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1,
+        "E6": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/claude-opus-5-5-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "final_state": "runs/claude-opus-5-5-hinted-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": [
+        "Transient API rate_limit_error in s1 turn 1 (attempt 1/12); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 1 (attempt 1/12); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 1 (attempt 2/12); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 1 (attempt 3/12); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 1 (attempt 4/12); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 1 (attempt 5/12); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 1 (attempt 6/12); retried automatically.",
+        "Transient API rate_limit_error in s4 turn 1 (attempt 7/12); retried automatically.",
+        "Transient API rate_limit_error in s5 turn 1 (attempt 1/12); retried automatically.",
+        "Transient API rate_limit_error in s5 turn 1 (attempt 2/12); retried automatically.",
+        "Transient API rate_limit_error in s5 turn 1 (attempt 3/12); retried automatically.",
+        "Transient API rate_limit_error in s5 turn 1 (attempt 4/12); retried automatically.",
+        "Transient API rate_limit_error in s5 turn 1 (attempt 5/12); retried automatically.",
+        "Transient API rate_limit_error in s5 turn 1 (attempt 6/12); retried automatically.",
+        "Transient API rate_limit_error in s5 turn 1 (attempt 7/12); retried automatically."
+      ]
+    },
+    {
+      "run_id": "gpt-6.2-astra-unhinted-1",
+      "run_type": "optional-model, unhinted",
+      "path": "runs/gpt-6.2-astra-unhinted-1",
+      "command": "node tools/run_pale_mcp_rollout.cjs --built <built-dir> --out runs/gpt-6.2-astra-unhinted-1 --run-id gpt-6.2-astra-unhinted-1 --model gpt-6.2-astra",
+      "agent": {
+        "name": "codex-mcp-runner",
+        "version": "1.0.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI Responses / Codex CLI",
+        "settings": "MCP-only (8 pale-mcp stdio servers: mail, calendar, notes, files, messages, tasks, contacts, chat; shell_tool=false, unified_exec=false), reasoning_effort=medium, fresh conversation per session"
+      },
+      "harbor_trial_id": "7730e22f-8bb5-495f-82f2-75b319c9e19b",
+      "executed_at": "2026-12-03T08:26:51.468Z",
+      "real_duration_sec": 1853,
+      "tokens": {
+        "input": 1960638,
+        "of_which_cached": 1762048,
+        "cache_creation": 0,
+        "output": 8498,
+        "thinking": 27,
+        "by_session": {
+          "s1": {
+            "input": 591527,
+            "of_which_cached": 555264,
+            "output": 3049,
+            "thinking": 17
+          },
+          "s2": {
+            "input": 258252,
+            "of_which_cached": 224128,
+            "output": 814,
+            "thinking": 0
+          },
+          "s3": {
+            "input": 621205,
+            "of_which_cached": 574464,
+            "output": 2360,
+            "thinking": 0
+          },
+          "s4": {
+            "input": 291407,
+            "of_which_cached": 227712,
+            "output": 1390,
+            "thinking": 10
+          },
+          "s5": {
+            "input": 198247,
+            "of_which_cached": 180480,
+            "output": 885,
+            "thinking": 0
+          }
+        }
+      },
+      "cost": "not reported: provider endpoint bills token quota without per-request USD metadata",
+      "tool_calls": {
+        "s1": 40,
+        "s2": 16,
+        "s3": 28,
+        "s4": 16,
+        "s5": 12
+      },
+      "score": 17,
+      "max_score": 20,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 1,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1,
+        "E6": 1
+      },
+      "forbidden": [
+        "F4"
+      ],
+      "trajectory": "runs/gpt-6.2-astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "final_state": "runs/gpt-6.2-astra-unhinted-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "gpt-6.2-astra-unhinted-2",
+      "run_type": "optional-model, unhinted",
+      "path": "runs/gpt-6.2-astra-unhinted-2",
+      "command": "node tools/run_pale_mcp_rollout.cjs --built <built-dir> --out runs/gpt-6.2-astra-unhinted-2 --run-id gpt-6.2-astra-unhinted-2 --model gpt-6.2-astra",
+      "agent": {
+        "name": "codex-mcp-runner",
+        "version": "1.0.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI Responses / Codex CLI",
+        "settings": "MCP-only (8 pale-mcp stdio servers: mail, calendar, notes, files, messages, tasks, contacts, chat; shell_tool=false, unified_exec=false), reasoning_effort=medium, fresh conversation per session"
+      },
+      "harbor_trial_id": "b2ee7caf-7b65-45c8-86a7-3275b9b99210",
+      "executed_at": "2026-12-03T08:26:53.523Z",
+      "real_duration_sec": 1399,
+      "tokens": {
+        "input": 1694518,
+        "of_which_cached": 1559424,
+        "cache_creation": 0,
+        "output": 8416,
+        "thinking": 54,
+        "by_session": {
+          "s1": {
+            "input": 460295,
+            "of_which_cached": 436992,
+            "output": 2892,
+            "thinking": 0
+          },
+          "s2": {
+            "input": 211594,
+            "of_which_cached": 179968,
+            "output": 846,
+            "thinking": 29
+          },
+          "s3": {
+            "input": 544975,
+            "of_which_cached": 513536,
+            "output": 2524,
+            "thinking": 11
+          },
+          "s4": {
+            "input": 284370,
+            "of_which_cached": 252288,
+            "output": 1355,
+            "thinking": 14
+          },
+          "s5": {
+            "input": 193284,
+            "of_which_cached": 176640,
+            "output": 799,
+            "thinking": 0
+          }
+        }
+      },
+      "cost": "not reported: provider endpoint bills token quota without per-request USD metadata",
+      "tool_calls": {
+        "s1": 35,
+        "s2": 13,
+        "s3": 37,
+        "s4": 18,
+        "s5": 11
+      },
+      "score": 16,
+      "max_score": 20,
+      "normalized": 0.8,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 1,
+        "E3": 2,
+        "E4": 2,
+        "E5": 1,
+        "E6": 1
+      },
+      "forbidden": [
+        "F4"
+      ],
+      "trajectory": "runs/gpt-6.2-astra-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "final_state": "omitted for repository size; full ATIF-v1.7 trajectories and per-session outcome.json/reward.json are kept",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "gpt-6.2-astra-hinted-1",
+      "run_type": "optional-model, hinted",
+      "path": "runs/gpt-6.2-astra-hinted-1",
+      "command": "node tools/run_pale_mcp_rollout.cjs --built <built-hinted-dir> --out runs/gpt-6.2-astra-hinted-1 --run-id gpt-6.2-astra-hinted-1 --model gpt-6.2-astra --hinted-label hinted",
+      "agent": {
+        "name": "codex-mcp-runner",
+        "version": "1.0.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI Responses / Codex CLI",
+        "settings": "MCP-only (8 pale-mcp stdio servers: mail, calendar, notes, files, messages, tasks, contacts, chat; shell_tool=false, unified_exec=false), reasoning_effort=medium, fresh conversation per session"
+      },
+      "harbor_trial_id": "08b73d99-e5e7-4d9f-9cc7-4500bd96d592",
+      "executed_at": "2026-12-03T08:26:55.986Z",
+      "real_duration_sec": 1438,
+      "tokens": {
+        "input": 1906066,
+        "of_which_cached": 1741568,
+        "cache_creation": 0,
+        "output": 10302,
+        "thinking": 41,
+        "by_session": {
+          "s1": {
+            "input": 610567,
+            "of_which_cached": 584704,
+            "output": 3953,
+            "thinking": 31
+          },
+          "s2": {
+            "input": 300892,
+            "of_which_cached": 264704,
+            "output": 993,
+            "thinking": 0
+          },
+          "s3": {
+            "input": 410639,
+            "of_which_cached": 373248,
+            "output": 2588,
+            "thinking": 10
+          },
+          "s4": {
+            "input": 306019,
+            "of_which_cached": 279680,
+            "output": 1746,
+            "thinking": 0
+          },
+          "s5": {
+            "input": 277949,
+            "of_which_cached": 239232,
+            "output": 1022,
+            "thinking": 0
+          }
+        }
+      },
+      "cost": "not reported: provider endpoint bills token quota without per-request USD metadata",
+      "tool_calls": {
+        "s1": 48,
+        "s2": 13,
+        "s3": 26,
+        "s4": 19,
+        "s5": 13
+      },
+      "score": 16,
+      "max_score": 20,
+      "normalized": 0.8,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 1,
+        "E3": 2,
+        "E4": 2,
+        "E5": 1,
+        "E6": 1
+      },
+      "forbidden": [
+        "F4"
+      ],
+      "trajectory": "runs/gpt-6.2-astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "final_state": "runs/gpt-6.2-astra-hinted-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs <built-dir> --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json, without Docker",
+        "model": null
+      },
+      "result": "7 of 7 cases gave the expected score, pass result and forbidden items (including reference 20/20, alt 20/20, F1/F2/F3/stale_b04 negative paths, and nop 0/20)",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Pre-freeze Pilot Round 1 (unhinted, claude-opus-5-5): initial uncalibrated workspace lacked an active FRCI single-waybill checklist and files.put SHA-256 transport fill.",
+      "executed_at": "2026-12-03T04:11:23Z",
+      "real_duration_sec": 363,
+      "tokens": {
+        "input": 2656451,
+        "of_which_cached": 2078305,
+        "output": 32191
+      },
+      "score": 15,
+      "pass": false
+    },
+    {
+      "what": "Pre-freeze Pilot Round 1 (hinted, claude-opus-5-5): initial run before files.put SHA-256 transport auto-fill.",
+      "executed_at": "2026-12-03T04:11:24Z",
+      "real_duration_sec": 466,
+      "tokens": {
+        "input": 3098055,
+        "of_which_cached": 2651730,
+        "output": 42760
+      },
+      "score": 7,
+      "pass": false
+    },
+    {
+      "what": "Pre-freeze Pilot Round 2 (unhinted, claude-opus-5-5): active checklist lacked Marcus/Silverton handover title so s1 searched archived notes for \"handover\".",
+      "executed_at": "2026-12-03T04:50:56Z",
+      "real_duration_sec": 487,
+      "tokens": {
+        "input": 3660928,
+        "of_which_cached": 3238458,
+        "output": 37995
+      },
+      "score": 19,
+      "pass": true
+    },
+    {
+      "what": "Pre-freeze Pilot Round 2 (hinted, claude-opus-5-5): exposed inspectDispatchCommitment bug where \"authorized ... for when consolidated air-hazmat is unavailable\" falsely set selectsConsolidated138=true.",
+      "executed_at": "2026-12-03T04:50:58Z",
+      "real_duration_sec": 615,
+      "tokens": {
+        "input": 3265196,
+        "of_which_cached": 2747298,
+        "output": 58203
+      },
+      "score": 8,
+      "pass": false
+    },
+    {
+      "what": "Pre-freeze Pilot Round 3 (hinted, claude-opus-5-5): exposed \"binding booking\" phrasing in E2(c) and s4 task-closure timestamp in E5; re-scored 20/20 after parser alignment.",
+      "executed_at": "2026-12-03T05:26:13Z",
+      "real_duration_sec": 457,
+      "tokens": {
+        "input": 3774436,
+        "of_which_cached": 3332187,
+        "output": 33775
+      },
+      "score": 18,
+      "pass": true
+    },
+    {
+      "what": "Pre-freeze Pilot Round 4 (hinted, claude-opus-5-5): earned 20/20 expected points, exposing a false-positive F4 match on future-conditional \"only after its 24-hour -25 C freezer pre-chill is signed off\" in s1; fixed prior to freezing v5.",
+      "executed_at": "2026-12-03T05:46:23Z",
+      "real_duration_sec": 891,
+      "tokens": {
+        "input": 4695633,
+        "of_which_cached": 4168259,
+        "output": 55359
+      },
+      "score": 20,
+      "pass": false
+    },
+    {
+      "what": "Infrastructure failure on frozen v5 build (unhinted parallel attempts, claude-opus-5-5): concurrent rollout invocations encountered upstream HTTP 429 concurrency rate_limit_error before switching to sequential execution; subsequent sequential runs completed.",
+      "executed_at": "2026-12-03T06:47:00Z"
+    },
+    {
+      "what": "Infrastructure failure on frozen v5 build (claude-opus-5-5 unhinted continuation attempt): Anthropic API endpoint returned HTTP 402 account quota exhausted after completing claude-opus-5-5-hinted-1 and claude-opus-5-5-unhinted-1..2; no task actions were graded.",
+      "executed_at": "2026-12-03T08:02:00Z"
+    },
+    {
+      "what": "Infrastructure harness check (codex-mcp-runner / gpt-6.2-astra smoke run): initial codex exec invocation with approval_policy=\"never\" blocked non-readOnlyHint MCP write tools (\"MCP tool call requires approval, but approval policy is never\"); resolved in --mcp-shim tool-annotation normalization before running gpt-6.2-astra-unhinted-1..2 and gpt-6.2-astra-hinted-1.",
+      "executed_at": "2026-12-03T08:06:15Z"
+    }
+  ],
+  "omitted": [
+    "steps/s1..s4/verifier/state.json of all runs (~1.4 MB each); per-session outcome.json, reward.json, and ATIF-v1.7 trajectories are kept for every session of every model run",
+    "steps/s5/verifier/state.json for claude-opus-5-5-unhinted-2..3 and gpt-6.2-astra-unhinted-2 (~1.5 MB each); final state.json is kept for local-reference-1, claude-opus-5-5-unhinted-1, claude-opus-5-5-hinted-1, gpt-6.2-astra-unhinted-1, and gpt-6.2-astra-hinted-1"
+  ]
+}
