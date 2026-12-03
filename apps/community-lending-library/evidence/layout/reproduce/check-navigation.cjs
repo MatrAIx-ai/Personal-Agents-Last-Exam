@@ -1,0 +1,73 @@
+'use strict';
+const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const {chromium}=require(process.env.PALE_PLAYWRIGHT_MODULE);
+const rt=process.env.PALE_RUNTIME_ROOT, {prepare}=require(path.join(rt,'prepare.cjs')), {start}=require(path.join(rt,'web/server.cjs')), {Client}=require(path.join(rt,'client.cjs'));
+const dir=path.resolve(__dirname,'../../..'),out=process.env.PALE_LENDING_LAYOUT_DIR||path.join(dir,'evidence/layout/navigation');
+const APP='community-lending-library', run='lending-public-layout';
+const {datasetFor}=require(path.join(dir,'data/provenance.cjs'));
+const evalData=require(path.join(dir,'data/evaluation-v1.json'));
+async function main(){
+ const p=prepare(dir), stateDir=p.root+'/layout';
+ let host, browser, infra, agent;
+ try{
+  infra=new Client(APP,'infra',run,stateDir,run+'-infra',{registry:p.registry,initialProfile:'sandbox'});
+  await infra.initialize();
+  const before=await infra.call('env.snapshot');
+  const load=await infra.call('env.load_seed',{data:evalData,binding:require(path.join(dir,'data/evaluation-binding-v1.json')),virtual_now:evalData.materialized_at,bundle:{...before.snapshot.resources.bundle,dataset:datasetFor(evalData)},expected_version:before.version,request_id:'load-layout'});
+  assert.equal(load.status,'ready',JSON.stringify(load));
+  host=await start({app:APP,registry:p.registry,run,stateDir,profile:'sandbox'});
+  browser=await chromium.launch({chromiumSandbox:true,executablePath:process.env.CHROMIUM_PATH});
+  console.log(browser.version());
+  agent=new Client(APP,'agent',run,stateDir,run+'-agent',{registry:p.registry});
+  await agent.initialize();
+  const catalog=(await agent.call(APP+'.search_items',{})).items;
+  assert.equal(catalog.length,44);
+  const all=catalog.map(i=>i.name).sort((a,b)=>a.localeCompare(b));
+  const beforeNav=await infra.call('env.snapshot');
+  const proof={browser:browser.version(),node:process.version,total:all.length,virtual_now:beforeNav.snapshot.virtual_now,viewports:[]};
+  fs.mkdirSync(out,{recursive:true});
+  for (const viewport of [{width:1280,height:850},{width:390,height:820}]){
+   const page=await browser.newPage({viewport,deviceScaleFactor:1});
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+   const button=name=>page.getByRole('button',{name,exact:true});
+   const result=txt=>page.locator('.result-bar').getByText(txt,{exact:true}).waitFor();
+   const visible=()=>page.locator('.item-grid h3').allTextContents();
+   const fit=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
+   await page.goto(host.accessUrl);
+   await result('1–12 of 44 results');await fit();
+   assert.deepEqual(await visible(),all.slice(0,12));
+   await page.getByLabel('Results per page').selectOption('24');
+   await result('1–24 of 44 results');
+   await button('Next page').click();await result('25–44 of 44 results');
+   assert.deepEqual(await visible(),all.slice(24));
+   await page.reload();await result('25–44 of 44 results');
+   assert.deepEqual(await visible(),all.slice(24));
+   const last=all.at(-1), item=catalog.find(i=>i.name===last);
+   await button('Open '+last).click();await page.getByRole('heading',{name:last,exact:true}).waitFor();
+   await page.getByRole('table',{name:'Monthly availability'}).waitFor();
+   assert.match(new URL(page.url()).hash,new RegExp('item='+item.id+'(?:&|$)'));
+   const detail=await agent.call(APP+'.get_item',{item_id:item.id});
+   assert.equal(detail.item.name,last);
+   assert.equal(await page.locator('h3').filter({hasText:/^Copy [0-9]+$/}).count(),detail.copies.length);
+   await fit();
+   await page.screenshot({path:path.join(out,viewport.width+'-item.png'),fullPage:true});
+   await page.goBack();await result('25–44 of 44 results');
+   assert.deepEqual(await visible(),all.slice(24));
+   await page.screenshot({path:path.join(out,viewport.width+'-catalog.png'),fullPage:true});
+   await page.goForward();await page.getByRole('heading',{name:last,exact:true}).waitFor();
+   await page.getByRole('table',{name:'Monthly availability'}).waitFor();
+   assert.deepEqual(errors,[]);
+   proof.viewports.push({viewport,displayed_page_2:all.slice(24),item:{name:detail.item.name,id:detail.item.id,copies:detail.copies.length},observations:['Core catalog match','page size 24', 'reload keeps page 2', 'Core item/copy match','back restores page 2','forward restores item','no horizontal overflow','no browser errors']});
+   await page.close();
+  }
+  const after=await infra.call('env.snapshot');
+  assert.deepEqual(after.version,beforeNav.version);assert.deepEqual(after.snapshot.data,beforeNav.snapshot.data);
+  proof.core_version=after.version;proof.business_state_unchanged=true;
+  fs.writeFileSync(path.join(out,'proof.json'),JSON.stringify(proof,null,2)+'\n');
+  console.log(JSON.stringify(proof,null,2));
+  console.log('PASS: 44-item catalog and paginated order match independent Agent and unchanged Infra state on desktop/mobile.');
+ }finally{await browser?.close();await host?.close();await agent?.close();await infra?.close();p.cleanup();}
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});
