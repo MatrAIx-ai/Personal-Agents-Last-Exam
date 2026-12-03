@@ -53,7 +53,9 @@ The last column of the table is Kitewatch as committed in this package: its desk
 
 **Re-checked on the final package; see the evidence index** (`docs/validation/kitewatch/evidence/README.md`). Kitewatch's side was measured again there, after the later page changes, and compared with `candidate.json` and `phone/candidate.json`.
 
-**What changed in this package:** Kitewatch's page is unchanged.
+**What changed in `3efe9f3` and `ee0eeb7`:** where Home's ⋮ menu opens (right under ⋮, or above it when the window has no room below; `3efe9f3`) and the bell panel's height at phone width (`ee0eeb7`). The facts are taken with every menu and panel closed, and Kitewatch's side measured again on `ee0eeb7` is byte-identical to `candidate.json` and `phone/candidate.json` (lesson 14; see the evidence index).
+
+**What changed in `07aa119`:** Kitewatch's page was unchanged.
 - **Phone:** the phone run gains five signed-in pairs: Home, Subscriptions, History, Playlists and Watch later of YouTube's phone site, saved by the contributor. YouTube's phone site has no bell, and its notifications address opens an empty page, so Notifications has no phone pair (N/A, below).
 - **Pictures:** the six desktop signed-in pictures are taken again from the same files, with a treatment that keeps YouTube's own menus, buttons and headings readable; their facts are unchanged.
 - **Scripts:** `capture/youtube.py` and `capture/kitewatch.py` take `--only`, and `capture/merge_facts.py` adds pages to a facts file (or checks that pages measured again have the same facts), so pages are added without measuring the others again.
@@ -157,7 +159,7 @@ It is the one pair not in the same state on both sides, recorded here as a known
 - So `layout_compare.py` gave it the same report name, and `finish.py` wrote `reference.json` exactly as before.
 - `layout-compare-2a3c2bd.txt` is the B2 result for `2a3c2bd`, unchanged.
 
-**In this package the phone run gained five pairs, and the desktop run kept its facts:**
+**In `07aa119` the phone run gained five pairs, and the desktop run kept its facts:**
 - `capture/merge_facts.py add` appended YouTube's five signed-in phone pages (`youtube.py --phone --only …`) to `phone/reference.json`; the four public pages keep their facts and pictures byte for byte.
 - Kitewatch's phone side was measured again in full on `6239dd3`; `capture/merge_facts.py same` confirmed that its four public pages have the facts measured on `484755f`. The earlier packages' five new pages were measured with `--only` and added the same way.
 - The six desktop signed-in pictures were taken again from the same MHTML files with the signed-in treatment. `capture/merge_facts.py same` confirmed their facts are unchanged, and each replaced its report copy under the same name, so `reference.json`, `candidate.json` and every desktop `layout-compare*.txt` are unchanged.

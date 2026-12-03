@@ -219,15 +219,19 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         bs.sort((x, y) => y.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom); if (!bs.length) return null; bs[0].setAttribute('data-test-low', ''); return bs.length; });
       let menu = null;
       if (low) { await page.click('[data-test-low]'); menu = await inside('[data-test-low] + .popup'); await page.evaluate(() => { document.body.click(); document.querySelector('[data-test-low]').removeAttribute('data-test-low'); }); }
-      await page.click('[data-action=bell]'); await page.waitForSelector('#notif-panel:not([hidden])'); await page.waitForTimeout(300);
-      const bell = await inside('#notif-panel');
+      // measured once the rows have loaded (the footer with See all comes with them); then the panel's own list is scrolled to
+      // its end, and See all must be inside the window: reachable at both sizes
+      await page.click('[data-action=bell]'); await page.waitForSelector('#notif-panel footer [data-action=see-all-notices]');
+      const panel = await inside('#notif-panel');
+      await page.evaluate(() => { const p = document.querySelector('#notif-panel'); p.scrollTop = p.scrollHeight; });
+      const bell = panel && await inside('#notif-panel footer [data-action=see-all-notices]');
       await page.evaluate(() => document.body.click()); await page.waitForSelector('#notif-panel', {state: 'hidden'});
       out.push({hash, menus: low || 0, menu, bell});
     }
     return out;
   }
   const popupWords = xs => xs.filter(x => x.menus).map(x => x.hash + ': ' + x.menus + ' ⋮ on the first screen, the lowest one ' + (x.menu ? 'inside' : 'OUTSIDE')).join('; ')
-    + '; no other page has a ⋮ menu; the bell panel inside the window on ' + xs.filter(x => x.bell).length + ' of ' + xs.length + ' pages';
+    + '; no other page has a ⋮ menu; the bell panel inside the window, with See all reachable at the end of its list, on ' + xs.filter(x => x.bell).length + ' of ' + xs.length + ' pages';
   async function menuAction(page, card, action) {
     if (!(await page.locator(card + ' [data-action=' + action + ']').isVisible())) await page.click(card + ' [data-action=menu]');
     await act(page, () => page.click(card + ' [data-action=' + action + ']'));

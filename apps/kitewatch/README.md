@@ -591,7 +591,7 @@ How the page behaves:
 - the example events applied through Infra;
 - a stale page (the conflict shown in a message that stays at the bottom left until it is dismissed, then the current state reloaded), a lost response (resent once with the same request ID, then a confirmation that hides by itself; nothing shows while the page is up to date), a page that cannot load (it says so in the page with Retry, after the message is dismissed), not-found links, addresses that are no page (Not found, with no guide item marked) and empty states;
 - a read-only run, Joss's run and a phone pass;
-- on every page, at 1360×900 and 390×844, the lowest ⋮ menu on the first screen and the bell's panel open entirely inside the window.
+- on every page, at 1360×900 and 390×844, the lowest ⋮ menu on the first screen and the bell's panel, once its rows have loaded, open entirely inside the window, and See all is inside it once the panel's list is scrolled to its end.
 
 Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times, Kitewatch IDs and words of code ("null", "undefined", "NaN") where a value belongs. In a fresh run it also checks the GUI standard's part 4 (`docs/gui-standard.md` on `main` at `4d815e7`):
 
