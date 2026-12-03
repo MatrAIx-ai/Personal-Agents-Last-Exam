@@ -200,7 +200,7 @@ json(path.join(TASK, 'tests/rules.json'), {
   times: { s1: S1, s2: S2, phone_session: PHONE_AT },
   sessions: { first: 's1', final: 's2' },
   standing_note: { id: STANDING, heading: 'Checks', seed_body: standing.body, seed_revisions: standing.revisions.length, seed_title: standing.title },
-  tumblebar: { account_id: ACCOUNT.tumblebar, phone_device: 'phone', stamina_at_s1: 0 },
+  tumblebar: { account_id: ACCOUNT.tumblebar, phone_device: 'phone', stamina_at_s1: 0, chains: tumblebarSeed.rules.chains },
   date_patterns: ['2026-05-16', '\\bmay\\s+16\\b', '\\b16\\s+may\\b', '\\b0?5/16\\b'],
 });
 console.log('notes: ' + notes.length + ' (' + gameLogs.length + ' game session logs, ' + checks.length + ' Checks lines); tumblebar activity: ' + activity.length);

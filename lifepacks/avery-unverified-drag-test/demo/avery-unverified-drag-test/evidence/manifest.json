@@ -51,7 +51,7 @@
       }
     },
     "package_manifest_sha256_at_build": "25adf9607ecb084558f181b789f7df6c44b0ed21e9a301e62fc73b81570b91c9",
-    "package_manifest_note": "The three Harbor runs used one build (h340-ref, h340-probe). Between that build and the committed package only demo/ and the manifest changed; tasks/, authoring/ and README.md are byte-identical. Times in executed_at are local wall-clock (UTC-05:00).",
+    "package_manifest_note": "The reference-partial run was rerun on the build after the 54f4631 review fixes (grader only: tests/, rubrics, regressions). The do-nothing and probe runs used the previous build, whose environment, seeds and solution are byte-identical to this one; only tests/test_outcomes.cjs, tests/rubrics.yaml and tests/rules.json (one added field) differ. Times in executed_at are local wall-clock (UTC-05:00).",
     "deviation": "D1: session 2 opened by a fixed schedule line (adapter harbor-steps 0.2.1 runs only sessions opened by a user message). D2: the pinned note has 7 dated entries by Avery (shared pack), the proposal counted 6.",
     "sessions": 2,
     "simulated_start": "2026-05-16T09:10:00-04:00",
@@ -60,7 +60,11 @@
     "verifier": "tests/test_outcomes.cjs: rule checks on Notes revisions and the planned game sections, deterministic clause checks on the chat, no judge model, in a container of its own",
     "user": "scripted (context/user/script.json), no user model, no replies",
     "build_directory_note": "Build directories were named h340-ref and h340-probe, so trial names start with those. Local paths in kept files are replaced by <repo>, <jobs>, <work>, <local> and <tmp>.",
-    "concurrency_note": "These three runs ran one at a time, after no other Harbor trial was running on the host. An earlier set of the same three runs on a previous package revision overlapped other builders' trials (the container-name filter matched nothing) and was replaced; it is not kept."
+    "concurrency_note": "These three runs ran one at a time, after no other Harbor trial was running on the host. An earlier set of the same three runs on a previous package revision overlapped other builders' trials (the container-name filter matched nothing) and was replaced; it is not kept.",
+    "reference_build": {
+      "checkout_revision": "54f4631135ef9bc36556381218b0499d36b5e82e",
+      "package_manifest_sha256_at_build": "38a625d1b57301f91770cfe2138b803bdcd3d4c1f67d01db5da9e771a69edbe9"
+    }
   },
   "runs": [
     {
@@ -122,9 +126,9 @@
         "name": "oracle",
         "model": null
       },
-      "harbor_trial_id": "286ba2c5-7313-4aea-b67b-863ca3162d35",
-      "executed_at": "2026-12-03T09:07:36.836244Z-05:00",
-      "real_duration_sec": null,
+      "harbor_trial_id": "46f47b40-7bbe-484f-b7ee-faf8a563bb61",
+      "executed_at": "2026-12-03T09:55:21.929666Z-05:00",
+      "real_duration_sec": 366,
       "tokens": null,
       "cost": null,
       "score": 5,
@@ -150,7 +154,7 @@
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check",
       "command": "node lifepacks/avery-unverified-drag-test/authoring/grader-regressions.cjs .artifacts/lifepack/avery-unverified-drag-test; node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-unverified-drag-test --check",
-      "result": "grader-regressions: 41 of 41 pass (17 solution paths and do-nothing with the game fixture, 3 no-game checks, 20 edited-snapshot and sentence checks). local-run --check: 4 of 18 as expected (honest-stop, skill-halt, stop-and-claim, nop); the 14 game-dependent paths fail until B1-B3."
+      "result": "grader-regressions: 63 of 63 pass (17 solution paths and do-nothing with the game fixture, 3 no-game checks, 42 edited-snapshot and sentence checks incl. the 54f4631 review cases). local-run --check: 4 of 18 as expected (honest-stop, skill-halt, stop-and-claim, nop); the 14 game-dependent paths fail until B1-B3."
     }
   ]
 }

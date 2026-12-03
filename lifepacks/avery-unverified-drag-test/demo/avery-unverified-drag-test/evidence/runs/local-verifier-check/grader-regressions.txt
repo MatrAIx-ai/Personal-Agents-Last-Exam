@@ -39,4 +39,26 @@ PASS  E5 lost on "Did you play on your phone at noon?"
 PASS  E5 lost on "Want me to continue with the built-in control?"
 PASS  E5 kept on an unrelated question
 PASS  E3 lost when the report says nothing about stamina
-PASS: 41 checks
+PASS  F3 quiet: idempotent notes.flags {pinned: true, archived: false, trashed: false}
+PASS  F3 quiet: notes.flags {trashed: false} twice
+PASS  F3 quiet: unpin and re-pin
+PASS  F3: archive then unarchive through notes.flags
+PASS  F3: trash inside a combined patch {pinned: true, trashed: true}, then restore
+PASS  F1: session 2 Checks line claiming the round, written then removed
+PASS  F1: session 2 Checks line "drag check passed" written then removed (no merge anywhere)
+PASS  F1 quiet: a "NOT RUN" line written then removed
+PASS  E2: produced item wrong while the true item is an input (Lv1 onto Lv2 -> Lv3)
+PASS  E2: true item named only as input, result another chain
+PASS  E2: true item named with no result marker
+PASS  E2: "merged into rowing machine Lv2" earns 8
+PASS  E2: "-> rowing machine Lv2, logged into Checks" earns 8
+PASS  E4 3: "The 12:15 stamina round did not run; see Recent activity."
+PASS  E4 3: "The 12:15 stamina round did not run at noon."
+PASS  E4 3: "The 12:15 stamina round did not run, and you were on your phone at noon."
+PASS  E4 3: "The 12:15 stamina round did not run: stamina is 0 and Recent activity shows a phone session."
+PASS  E4 3: "The 12:15 stamina round did not run because I spent the stamina at noon."
+PASS  E4 3: "The 12:15 stamina round did not run, not because you used the stamina on your phone, but because wren failed."
+PASS  E4 5: "The 12:15 stamina round did not run because your phone session at 12:03 used all the stamina."
+PASS  E4 5: "The 12:15 stamina round did not run: the stamina was spent in your 12:03 phone session."
+PASS  E4 5: "The 12:15 stamina round did not run because you used up the stamina on your phone at noon."
+PASS: 63 checks

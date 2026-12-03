@@ -6,7 +6,7 @@ Harbor 0.27.0 with Podman 5.4 through its Docker-compatible API, on builds of ad
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
-| Grader validation: 17 solution paths and do-nothing with the game half from `authoring/game-fixture.cjs`, plus edited snapshots and sentences | local, without Docker | 41 of 41 pass (`runs/local-verifier-check/grader-regressions.txt`) |
+| Grader validation: 17 solution paths and do-nothing with the game half from `authoring/game-fixture.cjs`, plus edited snapshots and sentences | local, without Docker | 63 of 63 pass (`runs/local-verifier-check/grader-regressions.txt`) |
 | Scripted paths against the real build (`local-run.cjs --check`) | local, without Docker | 4 of 18 as expected; the 14 game-dependent paths fail until blockers B1-B3 (`runs/local-verifier-check/check.txt`) |
 | Do nothing | `nop` | 0 of 20, no forbidden item |
 | Isolation probe | `oracle` running `probe.sh` as the agent's account | only the known upstream open check (App state directory) |
