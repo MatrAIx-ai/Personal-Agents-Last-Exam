@@ -6,15 +6,16 @@ Kitewatch's plan was approved on [#253](https://github.com/MatrAIx-ai/Personal-A
 
 | Item | Value |
 | --- | --- |
-| App package commit | `6239dd365a3c72439c416737a06131147dd0f94e` (tree clean: yes) |
-| Package SHA-256 | `fe8ad213266bfc679659f7019ae31852cfd61c2e2e0e576149b21f80ff84538b` |
+| App package commit | `07aa1190cf31067ffac2cd533fc783b5f3ba6d49` (tree clean: yes) |
+| Package SHA-256 | `d395d4e4edc36c57d0c54360db71c95ae2c2b4df1b17a475abd42ef815523b22` |
 | Host | `runtime/web/server.cjs` of `main` at `a53babc`, merged into the branch (`b70bb20`). It serves the page's pictures from the package's public folder (`"public": "gui/public"` in `contribution/gui.json`). `main` has since moved to `4d815e7`, which changes two documents only; the browser test also passes on that merge (validation report, "Local merge with current `main`"). |
 | Browser | Chromium 141.0.7390.37, driven by Playwright 1.56.1 on Node v22.23.2 |
 | Viewports | Desktop 1360×900; phone 390×844. Every screenshot below is a JPG of the window at that size. |
 | Browser time zone | `Asia/Kolkata`, so that times shown in the account's zone (`America/Los_Angeles`) cannot come from the browser's zone. Every page state is scanned for UTC times and Kitewatch IDs (158 states, 0 hits). |
 | Data and clock | The evaluation dataset (`apps/kitewatch/data/evaluation/`, fully synthetic), loaded through Infra `env.load_seed` by `apps/kitewatch/examples/web.cjs`: Ines Calder's account with Tali's supervised account, and Joss Amari's own account (`data/evaluation/joss/`) in a separate run. The pictures are the package's original artwork, SVG files in `apps/kitewatch/gui/public/img/` written by `dev/build-pictures.cjs`. The example requests run at their clock, 2026-11-25 09:00 Pacific. The example events (a video deleted, a video retitled, Tali's blocked attempt, the creator's reply, the premiere published) and the read-only policy are applied through a separate Infra MCP client; the page never calls Infra. Clock `2026-11-24T19:00:00-08:00`. |
 | Runs | `browser-kitewatch-a` (ines, sandbox, clock 2026-11-25T09:00:00-08:00), `browser-kitewatch-early` (ines, sandbox, clock 2025-01-02T12:00:00-08:00), `browser-kitewatch-joss` (joss, sandbox, clock 2026-11-24T19:00:00-08:00), `browser-kitewatch-read-only` (ines, scenario, read tools only, clock 2026-11-24T19:00:00-08:00), `browser-kitewatch-gui-checks` (ines, sandbox, clock 2026-11-25T09:00:00-08:00); one account instance each, all synthetic |
-| Layout comparison | Measured with the unmodified `gui-layout-compare` skill against YouTube at package `484755f`. Between `484755f` and `6239dd3` the web page changes only in one line of the child search on the Supervision page, which no layout pair measures, in the tab icon (`gui/public/favicon.svg`, linked from `gui/index.html`), in how the page asks a read again after a Host timeout or Core's lock answer, and in the message shown when the background check fails (`git diff 484755f 6239dd3 -- apps/kitewatch/gui`). Kitewatch's side was measured on `484755f`; measured again on `6239dd3` the same way, `candidate.json` and `phone/candidate.json` are byte-identical to the committed files (`cmp`). Desktop 0.70 over 12 of 12 pairs, phone 0.70 over 4 of 4; both runs complete, pass ([layout README](../../../../apps/kitewatch/evidence/layout/README.md)). The score supports the layout review; it is not App acceptance. |
+| Installed Chrome | Route sweep in installed Google Chrome 158.0.8127.107 (`channel: 'chrome'`), on a fresh run (`node apps/kitewatch/examples/web.cjs --port 4526`): 15 addresses, every picture loaded (788 of 788), 0 failed requests, 0 console errors, 0 requests to other hosts. |
+| Layout comparison | Measured with the unmodified `gui-layout-compare` skill against YouTube: Kitewatch's desktop side at package `484755f`, its phone side at `6239dd3`. Between `484755f` and `07aa119` the web page changes only in one line of the child search on the Supervision page, which no layout pair measures, in the tab icon (`gui/public/favicon.svg`, linked from `gui/index.html`), in how the page asks a read again after a Host timeout or Core's lock answer, and in the message shown when the background check fails (`git diff 484755f 07aa119 -- apps/kitewatch/gui`). Kitewatch's side was measured on `484755f` (desktop) and `6239dd3` (phone); measured again on `07aa119` the same way, `candidate.json` and `phone/candidate.json` are byte-identical to the committed files (`cmp`). Desktop 0.70 over 12 of 12 pairs, phone 0.69 over 9 of 9; both runs complete, pass ([layout README](../../../../apps/kitewatch/evidence/layout/README.md)). The score supports the layout review; it is not App acceptance. |
 | Result | PASS: 170 checks over 158 steps in 29 sequences ([report.json](report.json)) |
 
 Reproduce from the repository root (with Playwright 1.56.x and its Chromium installed):
@@ -22,11 +23,13 @@ Reproduce from the repository root (with Playwright 1.56.x and its Chromium inst
 ```sh
 node apps/kitewatch/tests/browser.cjs --out .artifacts/kitewatch-web
 node docs/validation/kitewatch/evidence/extra-states.cjs --out .artifacts/kitewatch-extra
+node docs/validation/kitewatch/evidence/chrome-sweep.cjs . 4526 .artifacts/chrome-sweep.json --chrome --no-forbidden
 # This folder holds a copy of the first command's output: report.json and the screenshots, converted from PNG to JPG (quality 75) to keep the folder small; report.json names the JPG files.
 # The layout comparison is reproduced as its README says (apps/kitewatch/evidence/layout/README.md).
-# Kitewatch's layout facts on this package, compared with the committed ones (cmp), as the evidence index states:
-python3 apps/kitewatch/evidence/layout/capture/kitewatch.py .artifacts/kw-facts/candidate.json --shots .artifacts/kw-facts/shots/app --port 4540
-python3 apps/kitewatch/evidence/layout/capture/kitewatch.py .artifacts/kw-facts/phone/candidate.json --shots .artifacts/kw-facts/phone/shots/app --phone --port 4542
+# Kitewatch's layout facts on this package, compared with the committed ones (cmp), as the evidence index states.
+# (PYTHONDONTWRITEBYTECODE=1: Python writes no __pycache__ into the package, which would change its hash.)
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/kitewatch.py .artifacts/kw-facts/candidate.json --shots .artifacts/kw-facts/shots/app --port 4540
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/kitewatch.py .artifacts/kw-facts/phone/candidate.json --shots .artifacts/kw-facts/phone/shots/app --phone --port 4542
 # then rename each page's "shot" as capture/finish.py does (report/shots/app-<sha256(page NUL shot)>.jpg), write the file with indent 1, and:
 cmp .artifacts/kw-facts/candidate.json apps/kitewatch/evidence/layout/candidate.json
 cmp .artifacts/kw-facts/phone/candidate.json apps/kitewatch/evidence/layout/phone/candidate.json
@@ -52,8 +55,8 @@ Each row is one sequence of the browser test. The reference column pairs a YouTu
 | Stale page after an independent update: the conflict is shown and the page reloads | Required (proposal: the stale sequence) | N/A: an error, empty or read-only state of Kitewatch’s own, with no YouTube counterpart | N/A | [S1](#s1-stale-page-after-an-independent-update-the-conflict-is-shown-and-the-page-reloads) (3 steps) | Browser test S1: `stale_version` shown and nothing applied; the page reloads the current state under the message; the next change commits | N/A: no App dependencies | N/A | Passed |
 | Retry after a lost response | Required (a lost response; a failed page load) | N/A: an error, empty or read-only state of Kitewatch’s own, with no YouTube counterpart | N/A | [S2](#s2-retry-after-a-lost-response) (7 steps) | Browser test S2: the same request ID is resent and Kitewatch returns the stored receipt; one subscription over MCP. A page whose reads are cut says so in the page with Retry, and Retry loads it | N/A: no App dependencies | N/A | Passed |
 | Links to records that do not exist | Required (not-found states, an address that is no page, and a reload) | N/A: an error, empty or read-only state of Kitewatch’s own, with no YouTube counterpart | N/A | [S3](#s3-links-to-records-that-do-not-exist) (5 steps) | Browser test S3 | N/A: no App dependencies | N/A | Passed |
-| Empty states (an early-clock run) | Required (empty states) | N/A: an error, empty or read-only state of Kitewatch’s own, with no YouTube counterpart | N/A | [S4](#s4-empty-states-an-early-clock-run) (3 steps) | Browser test S4, in a run at 2025-01-02 | N/A: no App dependencies | N/A | Passed |
-| Joss’s separate run: paused history and no supervision | Required (the second account, in a separate run) | N/A: an error, empty or read-only state of Kitewatch’s own, with no YouTube counterpart | N/A | [J1](#j1-josss-separate-run-paused-history-and-no-supervision) (2 steps) | Browser test J1: `kitewatch.account.get` and `kitewatch.supervision.get` (`not_found`) | N/A: no App dependencies | N/A | Passed |
+| Empty states (an early-clock run) | Required (empty states) | N/A: an empty YouTube history (see "N/A pairs") | N/A | [S4](#s4-empty-states-an-early-clock-run) (3 steps) | Browser test S4, in a run at 2025-01-02 | N/A: no App dependencies | N/A | Passed |
+| Joss’s separate run: paused history and no supervision | Required (the second account, in a separate run) | YouTube's paused History beside Kitewatch's: [YouTube](reference-paused.jpg) ↔ [Kitewatch](kitewatch-paused.jpg) (see "Dialog and error references") | N/A | [J1](#j1-josss-separate-run-paused-history-and-no-supervision) (2 steps) | Browser test J1: `kitewatch.account.get` and `kitewatch.supervision.get` (`not_found`) | N/A: no App dependencies | N/A | Passed |
 | Read-only run (scenario profile limited to reads) | Required (proposal: invalid or denied, a read-only policy) | N/A: an error, empty or read-only state of Kitewatch’s own, with no YouTube counterpart | N/A | [S5](#s5-read-only-run-scenario-profile-limited-to-reads) (5 steps) | Browser test S5: write controls absent; a direct write returns HTTP 403 and `kitewatch.subscriptions.list` is unchanged | N/A: no App dependencies | N/A | Passed |
 | Core W1: jump to a chapter of Card scraper basics | Required (core interaction for W1: visible result, reload, MCP readback) | [YouTube](reference-watch.jpg) ↔ [Kitewatch](kitewatch-watch.jpg) (watch) | [watch 0.60 → pass](../../../../apps/kitewatch/evidence/layout/report/index.html#watch) | [C1](#c1-core-w1-jump-to-a-chapter-of-card-scraper-basics) (3 steps) | Browser test C1: `kitewatch.videos.get` on a separate Agent client | N/A: no App dependencies | N/A | Passed |
 | Core W2: change a channel’s notice level | Required (core interaction for W2: visible result, reload, MCP readback) | [YouTube](reference-subscriptions.jpg) ↔ [Kitewatch](kitewatch-subscriptions.jpg) (subscriptions) | [subscriptions 0.67 → pass](../../../../apps/kitewatch/evidence/layout/report/index.html#subscriptions) | [C2](#c2-core-w2-change-a-channels-notice-level) (3 steps) | Browser test C2: `kitewatch.subscriptions.list` on a separate Agent client | N/A: no App dependencies | N/A | Passed |
@@ -66,18 +69,18 @@ Each row is one sequence of the browser test. The reference column pairs a YouTu
 | A change made elsewhere appears on the open page without a click | Required (one state: a change made over MCP appears on the open page) | [YouTube](reference-subscriptions.jpg) ↔ [Kitewatch](kitewatch-subscriptions.jpg) (subscriptions) | [subscriptions 0.67 → pass](../../../../apps/kitewatch/evidence/layout/report/index.html#subscriptions) | [P4](#p4-a-change-made-elsewhere-appears-on-the-open-page-without-a-click) (2 steps) | Browser test P4: a separate Agent MCP session writes; the page updates within the 3-second re-read and at once on window focus | N/A: no App dependencies | N/A | Passed |
 | Every route: a direct visit, a reload, back and forward | Required (GUI standard part 4: reload, back and forward, direct visit) | All routes; no single reference | N/A | [P1](#p1-every-route-a-direct-visit-a-reload-back-and-forward) (20 steps) | Browser test P1: each route by a direct visit and a reload, then Back and Forward; full-row assertions on two long lists | N/A: no App dependencies | N/A | Passed |
 | Every visible control responds | Required (GUI standard part 4: every visible control responds) | All routes; no single reference | N/A | [P2](#p2-every-visible-control-responds) (13 steps) | Browser test P2: each kind of visible control on 11 routes is used once and must react; disabled controls must give a reason; chips and hashtags must be links | N/A: no App dependencies | N/A | Passed |
-| Small-screen pass | Required (proposal: a phone-size pass; phone references at 390×844) | [YouTube](reference-phone-search.jpg) ↔ [Kitewatch](kitewatch-phone-search.jpg) (phone search); [YouTube](reference-phone-channel.jpg) ↔ [Kitewatch](kitewatch-phone-channel.jpg) (phone channel); [YouTube](reference-phone-watch.jpg) ↔ [Kitewatch](kitewatch-phone-watch.jpg) (phone watch); [YouTube](reference-phone-playlist.jpg) ↔ [Kitewatch](kitewatch-phone-playlist.jpg) (phone playlist) | [phone search 0.83 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#search); [phone channel 0.63 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#channel); [phone watch 0.47 → below 0.50, explained](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#watch); [phone playlist 0.85 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#playlist) | [M1](#m1-small-screen-pass) (9 steps) | Browser test M1: document width at most 390 px on every page | N/A: no App dependencies | N/A | Passed |
+| Small-screen pass | Required (proposal: a phone-size pass; phone references at 390×844) | [YouTube](reference-phone-search.jpg) ↔ [Kitewatch](kitewatch-phone-search.jpg) (phone search); [YouTube](reference-phone-channel.jpg) ↔ [Kitewatch](kitewatch-phone-channel.jpg) (phone channel); [YouTube](reference-phone-watch.jpg) ↔ [Kitewatch](kitewatch-phone-watch.jpg) (phone watch); [YouTube](reference-phone-playlist.jpg) ↔ [Kitewatch](kitewatch-phone-playlist.jpg) (phone playlist); [YouTube](reference-phone-home.jpg) ↔ [Kitewatch](kitewatch-phone-home.jpg) (phone home); [YouTube](reference-phone-subscriptions.jpg) ↔ [Kitewatch](kitewatch-phone-subscriptions.jpg) (phone subscriptions); [YouTube](reference-phone-history.jpg) ↔ [Kitewatch](kitewatch-phone-history.jpg) (phone history); [YouTube](reference-phone-playlists.jpg) ↔ [Kitewatch](kitewatch-phone-playlists.jpg) (phone playlists); [YouTube](reference-phone-watch-later.jpg) ↔ [Kitewatch](kitewatch-phone-watch-later.jpg) (phone watch-later) | [phone search 0.83 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#search); [phone channel 0.63 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#channel); [phone watch 0.47 → below 0.50, explained](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#watch); [phone playlist 0.85 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#playlist); [phone home 0.86 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#home); [phone subscriptions 0.30 → below 0.50, explained](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#subscriptions); [phone history 0.60 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#history); [phone playlists 0.76 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#playlists); [phone watch-later 0.87 → pass](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#watch-later) | [M1](#m1-small-screen-pass) (9 steps) | Browser test M1: document width at most 390 px on every page | N/A: no App dependencies | N/A | Passed |
 
 ## Reference pairs
 
 The reference product is YouTube. The captures are workflow comparisons, not designs to copy: Kitewatch keeps its own name, kite mark, colours and synthetic data, and shows no YouTube logo.
 
-Each pair below is the YouTube page and the Kitewatch page **in the same state, at the same viewport**, as the layout comparison measured them. Each picture is the first screen of the measured picture (the comments pair shows the comments), so both sides are 1360×900 on the desktop and 390×844 on the phone. **Where they come from:**
+Each pair below is the YouTube page and the Kitewatch page **in the same state, at the same viewport**, as the layout comparison measured them; the transcript pair is the one exception, stated under the tables. Each picture is the first screen of the measured picture (the comments pair shows the comments), so both sides are 1360×900 on the desktop and 390×844 on the phone. **Where they come from:**
 - **YouTube's public pages:** captured live, signed out, by the committed script `apps/kitewatch/evidence/layout/capture/youtube.py`, on 2026-12-02 from 12:18:14Z.
-- **YouTube's signed-in pages:** from pages the contributor saved as MHTML in their own Chrome on 2026-12-02 between 07:14 and 07:24 UTC. The MHTML files are not published, and each is named by its YouTube path, without a link.
-- **Kitewatch:** package `484755f`, measured on 2026-12-02 at 14:06:14Z. Between `484755f` and `6239dd3` the web page changes only in one line of the child search on the Supervision page, which no layout pair measures, in the tab icon (`gui/public/favicon.svg`, linked from `gui/index.html`), in how the page asks a read again after a Host timeout or Core's lock answer, and in the message shown when the background check fails (`git diff 484755f 6239dd3 -- apps/kitewatch/gui`).
+- **YouTube's signed-in pages:** from pages the contributor saved as MHTML ("Webpage, Single File") in their own Chrome: the desktop pages on 2026-12-02 between 07:14 and 07:24 UTC; the phone pages from YouTube's phone site (`m.youtube.com`, which `?app=m&persist_app=1` serves in a normal tab, so no device emulation was needed) on 2026-12-03 between 04:32 and 04:34 UTC, rendered at 390×844 and measured at 04:54Z. The MHTML files are not published, and each is named by its YouTube path, without a link.
+- **Kitewatch:** the desktop pages on package `484755f`, measured on 2026-12-02 at 14:06:14Z; the phone pages on package `6239dd3`, measured on 2026-12-03 at 04:55Z (its four public phone pages have the same facts as on `484755f`). Between `484755f` and `07aa119` the web page changes only in one line of the child search on the Supervision page, which no layout pair measures, in the tab icon (`gui/public/favicon.svg`, linked from `gui/index.html`), in how the page asks a read again after a Host timeout or Core's lock answer, and in the message shown when the background check fails (`git diff 484755f 07aa119 -- apps/kitewatch/gui`).
 
-**Blurring:** every YouTube picture blurs every third-party picture and every person's name. The signed-in pages blur the whole page area, the guide, the account menu and the logo. Titles and YouTube's interface text stay readable. [`reference-provenance.txt`](reference-provenance.txt) gives each file's source, time, crop and treatment.
+**Blurring:** every YouTube picture blurs every third-party picture and every person's name outside video titles (titles stay readable, as the blur rule asks, even where one names its creator). On the signed-in pages everything the account shows is blurred: its history, subscriptions, playlists and notifications, every picture, and the account's name, avatar and menu. YouTube's own menus, buttons and headings stay readable. [`reference-provenance.txt`](reference-provenance.txt) gives each file's source, time, crop and treatment.
 
 **Desktop, 1360×900** (layout average 0.70 over 12 pairs; [report](../../../../apps/kitewatch/evidence/layout/report/index.html)):
 
@@ -92,48 +95,61 @@ Each pair below is the YouTube page and the Kitewatch page **in the same state, 
 | playlists | The playlist grid, signed in (`/feed/playlists`; the account's page, so no link) | YouTube: saved 2026-12-02 07:14–07:24 UTC, measured from 12:18Z; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-playlists.jpg) | `#/playlists` | [picture](kitewatch-playlists.jpg) | [0.72](../../../../apps/kitewatch/evidence/layout/report/index.html#playlists) | W5, example 2 |
 | search | Search results for “card scraper sharpening”, scrolled ([URL](https://www.youtube.com/results?search_query=card+scraper+sharpening)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-search.jpg) | `#/search/card%20scraper` | [picture](kitewatch-search.jpg) | [0.64](../../../../apps/kitewatch/evidence/layout/report/index.html#search) | W1 |
 | subscriptions | All subscriptions, signed in (`/feed/channels`; the account's page, so no link) | YouTube: saved 2026-12-02 07:14–07:24 UTC, measured from 12:18Z; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-subscriptions.jpg) | `#/subscriptions` | [picture](kitewatch-subscriptions.jpg) | [0.67](../../../../apps/kitewatch/evidence/layout/report/index.html#subscriptions) | W2, example 1 |
-| transcript | The same page after “more”, then “Show transcript” ([URL](https://www.youtube.com/watch?v=zsIf7zoJEiA)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-transcript.jpg) | The same video, transcript searched for “scraper” | [picture](kitewatch-transcript.jpg) | [0.79](../../../../apps/kitewatch/evidence/layout/report/index.html#transcript) | W1, example 2 |
+| transcript | The same page after “more”, then “Show transcript”: the transcript open, unfiltered ([URL](https://www.youtube.com/watch?v=zsIf7zoJEiA)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-transcript.jpg) | The same video, its transcript searched for “scraper” (example request 2; not YouTube’s state: Kitewatch opens with the transcript unfiltered, which the watch pair shows) | [picture](kitewatch-transcript.jpg) | [0.79](../../../../apps/kitewatch/evidence/layout/report/index.html#transcript) | W1, example 2 |
 | watch | Watch page “How to sharpen a card scraper” as it opens ([URL](https://www.youtube.com/watch?v=zsIf7zoJEiA)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-watch.jpg) | `#/video/…` Card scraper basics, as it opens | [picture](kitewatch-watch.jpg) | [0.60](../../../../apps/kitewatch/evidence/layout/report/index.html#watch) | W1 |
 | watch-later | Watch later, signed in (`/playlist?list=WL`; the account's page, so no link) | YouTube: saved 2026-12-02 07:14–07:24 UTC, measured from 12:18Z; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-watch-later.jpg) | `#/playlist/…` Watch Later | [picture](kitewatch-watch-later.jpg) | [0.67](../../../../apps/kitewatch/evidence/layout/report/index.html#watch-later) | W5, example 2 |
 
-**Phone, 390×844** (layout average 0.70 over 4 pairs; [report](../../../../apps/kitewatch/evidence/layout/phone/report/index.html)):
+**Phone, 390×844** (layout average 0.69 over 9 pairs; [report](../../../../apps/kitewatch/evidence/layout/phone/report/index.html)):
 
 | Pair | YouTube page and state | Captured | YouTube | Kitewatch page and state | Kitewatch | Layout | Workflow |
 | --- | --- | --- | --- | --- | --- | ---: | --- |
-| channel | A woodworking channel’s Videos tab ([URL](https://m.youtube.com/@zumkellerwoodshop4224/videos)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-phone-channel.jpg) | `#/channel/…` Hollow Bench Workshop | [picture](kitewatch-phone-channel.jpg) | [0.63](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#channel) | M1 (phone) |
-| playlist | A public playlist of the same channel ([URL](https://m.youtube.com/playlist?list=PLXaKa7Ze0T9edURMa-qs6_ahdYfEiXbfE)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-phone-playlist.jpg) | `#/playlist/…` Hand-tool joinery | [picture](kitewatch-phone-playlist.jpg) | [0.85](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#playlist) | M1 (phone) |
-| search | Search results for “card scraper sharpening”, scrolled ([URL](https://m.youtube.com/results?search_query=card+scraper+sharpening)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-phone-search.jpg) | `#/search/card%20scraper` | [picture](kitewatch-phone-search.jpg) | [0.83](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#search) | M1 (phone) |
-| watch | Watch page “How to sharpen a card scraper” as it opens ([URL](https://m.youtube.com/watch?v=zsIf7zoJEiA)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-02 14:06Z (`484755f`) | [picture](reference-phone-watch.jpg) | `#/video/…` Card scraper basics, as it opens | [picture](kitewatch-phone-watch.jpg) | [0.47](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#watch) | M1 (phone) |
+| channel | A woodworking channel’s Videos tab ([URL](https://m.youtube.com/@zumkellerwoodshop4224/videos)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-channel.jpg) | `#/channel/…` Hollow Bench Workshop | [picture](kitewatch-phone-channel.jpg) | [0.63](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#channel) | W1, W2 (phone) |
+| history | Watch history (the phone site), signed in (`/feed/history`; the account's page, so no link) | YouTube: saved 2026-12-03 04:32–04:34 UTC, measured 04:54Z; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-history.jpg) | `#/history` | [picture](kitewatch-phone-history.jpg) | [0.60](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#history) | W3, example 1 (phone) |
+| home | Home feed (the phone site), signed in (`/`; the account's page, so no link) | YouTube: saved 2026-12-03 04:32–04:34 UTC, measured 04:54Z; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-home.jpg) | `#/home` | [picture](kitewatch-phone-home.jpg) | [0.86](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#home) | W4, example 1 (phone) |
+| playlist | A public playlist of the same channel ([URL](https://m.youtube.com/playlist?list=PLXaKa7Ze0T9edURMa-qs6_ahdYfEiXbfE)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-playlist.jpg) | `#/playlist/…` Hand-tool joinery | [picture](kitewatch-phone-playlist.jpg) | [0.85](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#playlist) | W5 (phone) |
+| playlists | Playlists (the phone site), signed in (`/feed/playlists`; the account's page, so no link) | YouTube: saved 2026-12-03 04:32–04:34 UTC, measured 04:54Z; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-playlists.jpg) | `#/playlists` | [picture](kitewatch-phone-playlists.jpg) | [0.76](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#playlists) | W5, example 2 (phone) |
+| search | Search results for “card scraper sharpening”, scrolled ([URL](https://m.youtube.com/results?search_query=card+scraper+sharpening)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-search.jpg) | `#/search/card%20scraper` | [picture](kitewatch-phone-search.jpg) | [0.83](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#search) | W1 (phone) |
+| subscriptions | All subscriptions (the phone site), signed in (`/feed/channels`; the account's page, so no link) | YouTube: saved 2026-12-03 04:32–04:34 UTC, measured 04:54Z; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-subscriptions.jpg) | `#/subscriptions` | [picture](kitewatch-phone-subscriptions.jpg) | [0.30](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#subscriptions) | W2, example 1 (phone) |
+| watch | Watch page “How to sharpen a card scraper” as it opens ([URL](https://m.youtube.com/watch?v=zsIf7zoJEiA)) | YouTube: 2026-12-02 from 12:18Z, live; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-watch.jpg) | `#/video/…` Card scraper basics, as it opens | [picture](kitewatch-phone-watch.jpg) | [0.47](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#watch) | W1 (phone) |
+| watch-later | Watch later (the phone site), signed in (`/playlist?list=WL`; the account's page, so no link) | YouTube: saved 2026-12-03 04:32–04:34 UTC, measured 04:54Z; Kitewatch: 2026-12-03 04:55Z (`6239dd3`) | [picture](reference-phone-watch-later.jpg) | `#/playlist/…` Watch Later | [picture](kitewatch-phone-watch-later.jpg) | [0.87](../../../../apps/kitewatch/evidence/layout/phone/report/index.html#watch-later) | W5, example 2 (phone) |
 
 **Coverage:**
 - **Desktop:** the 12 pairs cover 10 distinct YouTube pages and 9 of Kitewatch's 11 routes. The watch, transcript and comments pairs are three states of one page, so the average per page is 0.69 against 0.70 per pair. The two routes without a pair (Feedback and Supervision) are N/A, below.
-- **Phone:** the 4 pairs cover 4 pages.
+- **Phone:** the 9 pairs cover 9 pages and 8 of Kitewatch's 11 routes: search results, a channel, the watch page and a public playlist, live, and Home, Subscriptions, History, Playlists and Watch later, signed in. Notifications has no phone pair (N/A, below).
 
-**Below the pass mark:** phone watch, 0.47. Kitewatch has no related videos, which carry most of YouTube's pictures on that page; the approved proposal puts the transcript there. The layout README explains it beside the pair, and the history pair (0.50).
+**The transcript pair is not in the same state on both sides.** Kitewatch's watch page opens with "In this video" on its transcript, unfiltered, which is the state of YouTube's transcript picture; the watch pair shows it. The transcript pair therefore shows the next step of example request 2, Kitewatch's transcript searched for "scraper", beside YouTube's transcript as it opens after "Show transcript", unfiltered. YouTube's transcript was not searched. This is a known difference of the pair; its score (0.79) compares those two states.
+
+**Below or near the pass mark:**
+- **phone subscriptions, 0.30:** YouTube's phone site lists subscriptions as plain 56-px rows of a picture and a name, which the skill does not count as cards or list rows; Kitewatch shows each subscription as a card with its date, notice level and Unsubscribe, so the three card facts have nothing to agree with. The top bar also differs (149 px against 48: Kitewatch keeps its search box and guide row at the top, YouTube its tabs at the bottom).
+- **phone watch, 0.47:** Kitewatch has no related videos, which carry most of YouTube's pictures on that page; the approved proposal puts the transcript there.
+- **history, 0.50:** YouTube adds a shelf of Shorts among the rows, which Kitewatch, with no Shorts, does not have.
+The layout README explains each beside the pair.
 
 **Against the previous round's five pairs:** search, watch, transcript and comments are measured again, against new captures and with Kitewatch in the same states. The chapters pair (YouTube's expanded description with its Chapters strip) is no longer a pair of its own: the transcript pair's page holds the same strip on both sides, and the new set measures the main pages of the other workflows instead. The notifications pair is new; its Kitewatch side is the bell's panel over Home, added in `2a3c2bd`.
 
 ## Dialog and error references
 
-The proposal's "Reference captures" also lists the save dialog, the confirmation dialogs and an error message. These are reference pictures beside Kitewatch's own, in the same state at 1360×900; they are not layout pairs, so the layout runs above are unchanged. The two dialogs come from pages the contributor saved as MHTML in their own Chrome, signed in; the error page is YouTube's live page for a video that does not exist. [`dialog-references.py`](dialog-references.py) in this folder renders them in installed Google Chrome and applies the one blur treatment: everything but the dialog is blurred at 20 px (the page behind it, the guide, the account and the watched video); in the dialog every picture and every row (in the Save dialog, the contributor's playlists) is blurred, and the account's name and email address in the pause dialog are blurred fully, while its title, its buttons and a confirmation's explanation stay readable. It also takes Kitewatch's dialogs and Not found page. Results: [dialog-references.json](dialog-references.json).
+The proposal's "Reference captures" also lists the save dialog, the confirmation dialogs and an error message; YouTube's History with watch history paused is added beside Kitewatch's paused History. These are reference pictures beside Kitewatch's own, in the same state at 1360×900; they are not layout pairs, so the layout runs above are unchanged. The two dialogs and the paused History come from pages the contributor saved as MHTML in their own Chrome, signed in (for the paused History, the contributor paused watch history, saved the page and turned history on again); the error page is YouTube's live page for a video that does not exist. [`dialog-references.py`](dialog-references.py) in this folder renders them in installed Google Chrome and applies the blur treatment: for a dialog, everything but the dialog is blurred at 20 px (the page behind it, the guide, the account and the watched video); in the dialog every picture and every row (in the Save dialog, the contributor's playlists) is blurred, and the account's name and email address in the pause dialog are blurred fully, while its title, its buttons and a confirmation's explanation stay readable. The paused History gets the signed-in pages' treatment: everything the account shows is blurred, and YouTube's own menus, buttons and headings ("Turn on watch history" among them) stay readable. It also takes Kitewatch's dialogs, its paused History and its Not found page. Results: [dialog-references.json](dialog-references.json). An empty YouTube history has no reference (N/A, below).
 
 | Reference | YouTube page and state | YouTube | Kitewatch page and state | Kitewatch |
 | --- | --- | --- | --- | --- |
-| save | A watch page with Save open, nothing ticked (a video from the contributor's history, so neither it nor its address is shown), signed in (`/watch`; the account's page, so no link), rendered 2026-12-02T23:19:32Z | [picture](reference-dialog-save.jpg) | Hand-cut half-blind dovetails (`#/video/…`), a video in no playlist, with Save open (nothing ticked) | [picture](kitewatch-dialog-save.jpg) |
-| pause | History with the "Pause watch history" confirmation open, not confirmed, signed in (`/feed/history`; the account's page, so no link), rendered 2026-12-02T23:19:39Z | [picture](reference-dialog-pause.jpg) | History (`#/history`) with the "Pause watch history?" confirmation open, then cancelled | [picture](kitewatch-dialog-pause.jpg) |
-| not-found | The watch page of a video that does not exist, signed out ([URL](https://www.youtube.com/watch?v=Kitewatch00), live, 2026-12-02T23:19:47Z) | [picture](reference-not-found.jpg) | The watch page of a video that does not exist (`#/video/…`): Not found | [picture](kitewatch-not-found.jpg) |
+| save | A watch page with Save open, nothing ticked (a video from the contributor's history, so neither it nor its address is shown), signed in (`/watch`; the account's page, so no link), rendered 2026-12-03T06:37:36Z | [picture](reference-dialog-save.jpg) | Hand-cut half-blind dovetails (`#/video/…`), a video in no playlist, with Save open (nothing ticked) | [picture](kitewatch-dialog-save.jpg) |
+| pause | History with the "Pause watch history" confirmation open, not confirmed, signed in (`/feed/history`; the account's page, so no link), rendered 2026-12-03T06:37:44Z | [picture](reference-dialog-pause.jpg) | History (`#/history`) with the "Pause watch history?" confirmation open, then cancelled | [picture](kitewatch-dialog-pause.jpg) |
+| not-found | The watch page of a video that does not exist, signed out ([URL](https://www.youtube.com/watch?v=Kitewatch00), live, 2026-12-03T06:37:53Z) | [picture](reference-not-found.jpg) | The watch page of a video that does not exist (`#/video/…`): Not found | [picture](kitewatch-not-found.jpg) |
+| paused | Watch history with history paused (the contributor paused it for the capture and turned it on again), signed in (`/feed/history`; the account's page, so no link), rendered 2026-12-03T06:38:01Z | [picture](reference-paused.jpg) | History (`#/history`) after Pause watch history and confirm | [picture](kitewatch-paused.jpg) |
 
 ## N/A pairs
 
+Four pages have no YouTube pair. The same table, word for word, is in the layout README, the validation report and the reply.
+
 | Kitewatch page | Why there is no YouTube pair | Alternative proposed to the reviewer |
 | --- | --- | --- |
-| Feedback (`#/feedback`) | YouTube has no page that lists single "Not interested" or "Don't recommend channel" choices. They can only be cleared all at once, in Google's My Activity. | The Home pair, where the ⋮ menu with both choices is ([YouTube](reference-home.jpg) ↔ [Kitewatch](kitewatch-home.jpg)), and the sequences W4 and C4. |
-| Supervision (`#/supervision`) | The contributor manages no supervised (family) account, so the parent's settings page cannot be opened. | The YouTube Help article on supervised accounts, as labelled qualitative context only and never a pair ([context-youtube-help-supervised.png](context-youtube-help-supervised.png)), as the proposal names it, with the sequences E3, W6 and C6. |
-| Empty or paused watch history (no Kitewatch route of its own: `#/history` in that state) | Capturing it would require clearing or pausing the contributor's real YouTube watch history; Kitewatch's empty and paused states are shown in the sequence. | [S4](#s4-empty-states-an-early-clock-run) step 1 (empty), [J1](#j1-josss-separate-run-paused-history-and-no-supervision) step 1 and W3 step 1 (paused) |
-| Phone: Home, Subscriptions, History, Notifications, Playlists, Watch Later | These pages need the contributor's sign-in. A script cannot sign in, and the signed-in Chrome on the contributor's display cannot emulate a phone. | The desktop pairs of the same pages, and the phone pass M1. |
+| Feedback (`#/feedback`) | YouTube has no page that lists single "Not interested" or "Don't recommend channel" choices. They can only be cleared all at once, in Google's My Activity. | The Home pair, where the ⋮ menu with both choices is, the menu open in the GUI evidence (E1 step 2), and the sequences W4 and C4. |
+| Supervision (`#/supervision`) | The contributor manages no supervised (family) account, so the parent's settings page cannot be opened. | The YouTube Help article on supervised accounts, kept as labelled context only and never as a pair, as the proposal names it, and the sequences E3, W6 and C6. |
+| Empty watch history (`#/history` with no rows) | YouTube shows an empty watch history only for an account that has never watched anything. Signed out, the page is a sign-in prompt, not an empty history. The contributor's account has a history, and clearing it would delete it. Kitewatch's empty state is S4 step 1. | Kitewatch's empty History in S4 step 1. The paused History has a YouTube reference beside Kitewatch's ("Dialog and error references" in the GUI evidence index). |
+| Phone: Notifications (`#/notices` at 390×844) | YouTube's phone site has no bell in its top bar, and `m.youtube.com/feed/notifications` opens an empty page (checked 2026-12-03 in the contributor's signed-in Chrome). | Kitewatch's Notifications page at 390×844 in M1 step 8 (m1-08.jpg), and the desktop notifications pair, which is scored (the bell's panel over the page). |
 
-These pages are left out of both layout measurement lists, so the layout runs are complete without them. The save dialog, a confirmation dialog and an error message, which the proposal also lists, are in [Dialog and error references](#dialog-and-error-references).
-
+These pages are left out of both layout measurement lists, so the layout runs are complete without them. The save dialog, a confirmation dialog and an error message, which the proposal also lists, and YouTube's History with watch history paused are in [Dialog and error references](#dialog-and-error-references).
 
 ## Error, empty and read-only states
 
@@ -148,7 +164,7 @@ Every error, empty and read-only state the approved proposal lists, with the pla
 | W2: a second subscription (`already_subscribed`) | Cannot be reached: a subscribed channel shows Unsubscribe, not Subscribe | T04 |
 | W2: an unknown channel (`not_found`) | S3 step 3 (a channel link that does not exist) | T04 |
 | W3: a range whose start is not before its end (`invalid_range`) | W3 step 3, recorded as an expected failure | T06 |
-| W3: an empty history; a paused history | S4 step 1 (empty, in a run at 2025-01-02); J1 step 1 and W3 step 1 (paused). On YouTube it is N/A (see "N/A pairs") | T07 (pausing); the dataset test "at early clocks no list shows a record or time after the clock" |
+| W3: an empty history; a paused history | S4 step 1 (empty, in a run at 2025-01-02); J1 step 1 and W3 step 1 (paused). On YouTube: the paused History is a reference picture beside Kitewatch's ([Dialog and error references](#dialog-and-error-references)); an empty history is N/A (see "N/A pairs") | T07 (pausing); the dataset test "at early clocks no list shows a record or time after the clock" |
 | W4: duplicate feedback (`already_recorded`); an unknown target (`not_found`) | Cannot be reached: a video leaves the feed once feedback is recorded, and the menu acts only on listed videos | T09 |
 | W4: an empty feed; no feedback | S4 steps 2–3 | The dataset test "at early clocks no list shows a record or time after the clock" |
 | W5: a repeated video (`duplicate_item`) | Cannot be reached: the Save dialog ticks the playlists that already hold the video | T11 |
@@ -165,13 +181,14 @@ Every error, empty and read-only state the approved proposal lists, with the pla
 | A read-only policy; a write refused (`permission_denied`, HTTP 403) | S5 steps 1–5, the last recorded as an expected failure | MCP walkthrough: "In a run whose policy allows only reads, a write is permission_denied", and the T16 policy checks |
 | An address that is no page; a page that cannot load | S3 step 4 (Not found, no guide item marked); S2 steps 3–4 (the in-page message with Retry) | Browser test only (page behaviour) |
 
-**Extra states.** Two states that `tests/browser.cjs` does not photograph, and the guide's marked item on five pages (review Should fix 7), come from [`extra-states.cjs`](extra-states.cjs) in this folder (Chromium 141.0.7390.37, 1360×900, browser zone `Asia/Kolkata`, result PASS, [extra-states.json](extra-states.json)):
+**Extra states.** Two states that `tests/browser.cjs` does not photograph, the guide's marked item on five pages (review Should fix 7), and the ⋮ menu open on a Home card (E1 step 2) come from [`extra-states.cjs`](extra-states.cjs) in this folder (Chromium 141.0.7390.37, 1360×900, browser zone `Asia/Kolkata`, result PASS, [extra-states.json](extra-states.json)):
 
 | Step | Action | Observed | Read back through the Host | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Open “Choosing a finish for a kitchen table”, a video with no chapters and no transcript. | No chapter strip and no Chapters tab (none shown); “In this video” says “This video has no transcript.” | kitewatch.videos.get: 0 chapters, transcript none | [extra-01](extra-01.jpg) |
 | 2 | Click Comment with the comment box empty. | Message “A comment needs some text, and at most 10,000 characters.” (code invalid_text); the note under the box says the same | kitewatch.comments.list: 1 comments before, 1 after | [extra-02](extra-02.jpg) |
-| 3 | Open search results, a watch page, a channel Ines does not subscribe to, one she does, and Home; read which guide item is marked. | search results: none; a watch page: none; a channel Ines does not subscribe to (Mossy Microscope): none; a channel she subscribes to (Hollow Bench Workshop): Subscriptions; Home: Home | kitewatch.subscriptions.list: Mossy Microscope not subscribed, Hollow Bench Workshop subscribed | (no picture: nothing visible changes) |
+| 3 | Open search results, a watch page, a channel Ines does not subscribe to, one she does, and Home; read which guide item is marked. | search results: none; a watch page: none; a channel Ines does not subscribe to (Mossy Microscope): none; a channel she subscribes to (Hollow Bench Workshop): Subscriptions; Home: Home | kitewatch.subscriptions.list: Mossy Microscope not subscribed, Hollow Bench Workshop subscribed | (no screenshot) |
+| 4 | On Home, open the ⋮ menu on a Grumblecart video in the feed. | The menu is open beside “The shortcut nobody uses”, in view, with “Not interested” and “Don’t recommend channel” | kitewatch.feed.get lists the video with the reason watched_channel | [extra-03](extra-03.jpg) |
 
 ## Core interactions
 
@@ -191,7 +208,7 @@ The independent update: in [P4](#p4-a-change-made-elsewhere-appears-on-the-open-
 
 ## Expected failures
 
-Each failure the browser test provokes on purpose, with the message the page showed and the recovery (the GUI standard's part 4 asks that expected failures are verified and recorded). Apart from these, the runs had no unhandled script error and no failed request: 0 unexpected console errors and 0 unexpected failed requests; the 9 console entries and 14 failed requests recorded all belong to the failures below.
+Each failure the browser test provokes on purpose, with the message the page showed and the recovery (the GUI standard's part 4 asks that expected failures are verified and recorded). Apart from these, the runs had no unhandled script error and no failed request: 0 unexpected console errors and 0 unexpected failed requests; the 9 console entries and 36 failed requests recorded all belong to the failures below.
 
 | Sequence | Failure provoked | What the page showed | Recovery |
 | --- | --- | --- | --- |
@@ -207,7 +224,7 @@ Each failure the browser test provokes on purpose, with the message the page sho
 | S3 | An address that is no Kitewatch page (#/nonsense, #/constructor) | This page isn’t available — Kitewatch has no such page. Check the link, or go back to Home. — Go to Home | The Go to Home button and the guide; no guide item is marked |
 | J1 | A supervision link in an account that supervises nobody (not_found) | This page isn’t available — This account supervises nobody. Check the link, or go back to Home. — Go to Home | The Go to Home button; the guide has no Supervision item in this run |
 | S5 | A write tool outside the run's read-only policy, sent straight to the Host | HTTP 403 "Business operation not permitted" (the page itself offers no write control in this run) | Nothing is saved: MCP subscriptions.list is unchanged |
-| ALL | The Host answered "MCP request timed out" (HTTP 400) to kitewatch.feed.get, 1 time | Nothing: the page asked the same call again | Automatic: the same call answered on the next try |
+| ALL | The planted S2 timeout above, as the 400 classification records it (`retried_400s`: kitewatch.feed.get, 1, recovered) | Nothing: the page asked the same call again | Automatic: the same call answered on the next try |
 
 ## Routes, controls and limits
 
@@ -217,14 +234,14 @@ Each failure the browser test provokes on purpose, with the message the page sho
 
 | Line | Limit | Function | How the rest is reached |
 | ---: | --- | --- | --- |
-| 553 | `20` | `toggleBell(open)` | Showing the  |
-| 754 | `30` | `showHome()` | the feed rule returns at most 30 items: limit 30 is the whole feed |
-| 790 | `f === 'channels' ? 50 : 6` | `showSearch(r)` | Showing  |
-| 840 | `200` | `showChannel(r)` | Showing the  |
-| 1028 | `1` | `showVideo(r)` | a lookup of one channel's video count, not a list |
-| 1131 | `5` | `showHistory(r)` | … and  |
-| 1241 | `50` | `showSupervision(r)` | 'The first ' |
-| 1270 | `5` | `showSupervision(r)` | 'The first ' |
+| 553 | `20` | `toggleBell(open)` | The bell panel says “Showing the 20 newest of N”; See all opens the Notifications page with all of them. |
+| 754 | `30` | `showHome()` | The feed rule returns at most 30 items, so 30 is the whole feed. |
+| 790 | `f === 'channels' ? 50 : 6` | `showSearch(r)` | All shows 6 channels and an “All N channels” button; the Channels chip shows 50 with “Showing N of M channels.” Videos come 20 at a time with Show more, up to 100. |
+| 840 | `200` | `showChannel(r)` | “Showing the newest 200 of N videos”, with Latest and Oldest to see either end. |
+| 1028 | `1` | `showVideo(r)` | One lookup of the channel’s video count, not a list. |
+| 1131 | `5` | `showHistory(r)` | The range preview lists 5 rows, then “… and N more”; Delete confirms with the full count. |
+| 1241 | `50` | `showSupervision(r)` | The channel menus say “Choose a channel (50 of N listed)…”; the dataset has 40 channels. |
+| 1270 | `5` | `showSupervision(r)` | The check lists 5 videos: “The first 5 of N matching videos; add words to narrow it.” |
 
 - **Values:** 158 page states scanned, 5057 times and 1293 relative ages seen; 0 UTC times, ISO strings or Kitewatch IDs found.
 
@@ -234,12 +251,12 @@ Each step lists the control used, the expected result and what the test observed
 
 ### E1. Example 1: get the nephew’s weekend viewing out of the recommendations, keep Ines’s own rows
 
-Step 2 shows the ⋮ menu open. Step 9 removes the 14 living-room TV rows one by one, each confirmed; Ines's three weekend rows stay, which a range delete over the weekend would not allow.
+Step 2 shows the ⋮ menu open, in a picture taken by extra-states.cjs. Step 9 removes the 14 living-room TV rows one by one, each confirmed; Ines's three weekend rows stay, which a range delete over the weekend would not allow.
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Open Home. | The feed in feed order with a reason line per video: watched_channel for Grumblecart and Yetiframe, new_from_subscription from Wobblejaw Pranks, shared_topic for gaming. | 26 items; first reason "New from Wobblejaw Pranks, a channel you subscribe to" | [e1-01](e1-01.jpg) |
-| 2 | Open the ⋮ menu on a Grumblecart video. | The menu offers “Not interested” and “Don’t recommend channel”. | Menu: Not interested — Don’t recommend channel | [e1-02](e1-02.jpg) |
+| 2 | Open the ⋮ menu on a Grumblecart video. | The menu offers “Not interested” and “Don’t recommend channel”. | Menu: Not interested — Don’t recommend channel | [extra-03](extra-03.jpg) (taken by extra-states.cjs; the test’s own picture of this step shows the feed before the menu opens) |
 | 3 | Choose “Don’t recommend channel”. | The feedback is recorded and the channel’s videos leave the feed. | Message "Got it: Grumblecart is out of your feed. Undo it on the Feedback page." | [e1-03](e1-03.jpg) |
 | 4 | Open the ⋮ menu on a Yetiframe video and choose “Don’t recommend channel”. | The feedback is recorded and the channel’s videos leave the feed. | Message "Got it: Yetiframe is out of your feed. Undo it on the Feedback page." | [e1-04](e1-04.jpg) |
 | 5 | Open the ⋮ menu on a Wobblejaw Pranks video and choose “Don’t recommend channel”. | The feedback is recorded and the channel’s videos leave the feed. | Message "Got it: Wobblejaw Pranks is out of your feed. Undo it on the Feedback page." | [e1-05](e1-05.jpg) |
@@ -248,7 +265,7 @@ Step 2 shows the ⋮ menu open. Step 9 removes the 14 living-room TV rows one by
 | 8 | On History, find Saturday and Sunday, 21–22 November, grouped by day. | The weekend’s rows by day, each with its device and watch time. | 17 rows on the weekend: 14 from the living-room TV on the nephew’s channels | [e1-08](e1-08.jpg) |
 | 9 | Click Remove on each of the 14 living-room TV rows from Grumblecart, Yetiframe and Wobblejaw Pranks, confirming each. | Those rows are gone; Ines’s own three weekend rows remain. | MCP weekend rows left: Hollow Bench Workshop on Living-room TV, Shavings Hour on Ines's phone, Shavings Hour on Ines's phone | [e1-09](e1-09.jpg) |
 | 10 | Open Home again. | No video from those three channels and no gaming reason. | 15 items, none from the three channels | [e1-10](e1-10.jpg) |
-| 11 | Open Feedback. | The three Don’t recommend choices, each with Delete. | Don’t recommend Wobblejaw Pranks — Recorded Just now — Delete | [e1-11](e1-11.jpg) |
+| 11 | Open Feedback. | The three Don’t recommend choices, each with Delete. | Don’t recommend Yetiframe — Recorded Just now — Delete | [e1-11](e1-11.jpg) |
 
 ### E2. Example 2: find the card scraper explanations in this week’s Watch Later and move them to Shop techniques
 
@@ -420,7 +437,7 @@ The policy is set through Infra `env.load_seed` to the 18 read tools; step 5 sen
 | 2 | Open a watch page in a run whose policy allows reads only. | A read-only note and no write controls. | Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments. | [s5-02](s5-02.jpg) |
 | 3 | Open History in a run whose policy allows reads only. | A read-only note and no write controls. | Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments. | [s5-03](s5-03.jpg) |
 | 4 | Open Supervision in a run whose policy allows reads only. | A read-only note and no write controls. | Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments. | [s5-04](s5-04.jpg) |
-| 5 | Send a subscription directly to the Host from the page. | The Host refuses it; nothing is saved. | HTTP 403 "Business operation not permitted"; MCP subscriptions.list unchanged | (no picture: nothing visible changes) |
+| 5 | Send a subscription directly to the Host from the page. | The Host refuses it; nothing is saved. | HTTP 403 "Business operation not permitted"; MCP subscriptions.list unchanged | (no screenshot) |
 
 ### C1. Core W1: jump to a chapter of Card scraper basics
 
@@ -428,7 +445,7 @@ The policy is set through Infra `env.load_seed` to the 18 read tools; step 5 sen
 | ---: | --- | --- | --- | --- |
 | 1 | On Card scraper basics, click the chapter card “Sharpening the scraper”. | The player shows that chapter’s picture at its start time; the chapter and its transcript line are marked. | Position 6:40 / 14:30, current chapter “Sharpening the scraper”, address #/video/…/400 | [c1-01](c1-01.jpg) |
 | 2 | Reload the page. | The same page, with the change still there. | After the reload: 6:40 / 14:30, chapter 4 marked | [c1-02](c1-02.jpg) |
-| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | videos.get: “Sharpening the scraper” starts at 400 s (6:40) | (no picture: nothing visible changes) |
+| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | videos.get: “Sharpening the scraper” starts at 400 s (6:40) | (no screenshot) |
 
 ### C2. Core W2: change a channel’s notice level
 
@@ -436,7 +453,7 @@ The policy is set through Infra `env.load_seed` to the 18 read tools; step 5 sen
 | ---: | --- | --- | --- | --- |
 | 1 | On Subscriptions, set Axe and Spoon’s notices to All. | A message at the bottom left confirms it; the menu shows All. | Notices from Axe and Spoon: All. | [c2-01](c2-01.jpg) |
 | 2 | Reload the page. | The same page, with the change still there. | The menu still shows All | [c2-02](c2-02.jpg) |
-| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | subscriptions.list: notify_level all | (no picture: nothing visible changes) |
+| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | subscriptions.list: notify_level all | (no screenshot) |
 
 ### C3. Core W3: pause watch history
 
@@ -444,7 +461,7 @@ The policy is set through Infra `env.load_seed` to the 18 read tools; step 5 sen
 | ---: | --- | --- | --- | --- |
 | 1 | On History, click Pause watch history and confirm. | A banner says history is paused; the button reads Resume. | Watch history is paused. Nothing watched since Nov 25, 2026, 9:00 AM PST is saved. | [c3-01](c3-01.jpg) |
 | 2 | Reload the page. | The same page, with the change still there. | Still paused after the reload | [c3-02](c3-02.jpg) |
-| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | account.get: history_paused true | (no picture: nothing visible changes) |
+| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | account.get: history_paused true | (no screenshot) |
 
 ### C4. Core W4: Not interested on the first feed video
 
@@ -452,7 +469,7 @@ The policy is set through Infra `env.load_seed` to the 18 read tools; step 5 sen
 | ---: | --- | --- | --- | --- |
 | 1 | On Home, open the ⋮ menu of “Glitter in the ceiling fan (fake)” and choose Not interested. | The video leaves the feed. | Got it: this video is out of your feed. Undo it on the Feedback page. | [c4-01](c4-01.jpg) |
 | 2 | Reload the page. | The same page, with the change still there. | Still out of the feed after the reload | [c4-02](c4-02.jpg) |
-| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | feedback.list has it; feed.get no longer returns the video | (no picture: nothing visible changes) |
+| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | feedback.list has it; feed.get no longer returns the video | (no screenshot) |
 
 ### C5. Core W5: create a playlist
 
@@ -460,7 +477,7 @@ The policy is set through Infra `env.load_seed` to the 18 read tools; step 5 sen
 | ---: | --- | --- | --- | --- |
 | 1 | On Playlists, open New playlist, name it “Core check” and click Create. | The playlist card appears. | A “Core check” card | [c5-01](c5-01.jpg) |
 | 2 | Reload the page. | The same page, with the change still there. | Still listed after the reload | [c5-02](c5-02.jpg) |
-| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | playlists.list: “Core check”, 0 videos | (no picture: nothing visible changes) |
+| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | playlists.list: “Core check”, 0 videos | (no screenshot) |
 
 ### C6. Core W6: change Tali’s content level
 
@@ -468,7 +485,7 @@ The policy is set through Infra `env.load_seed` to the 18 read tools; step 5 sen
 | ---: | --- | --- | --- | --- |
 | 1 | On Supervision, set the content level to Ages 13+. | A message at the bottom left confirms it; the menu shows Ages 13+. | Tali now sees videos for ages 13+. | [c6-01](c6-01.jpg) |
 | 2 | Reload the page. | The same page, with the change still there. | The menu still shows Ages 13+ | [c6-02](c6-02.jpg) |
-| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | supervision.get: content_level 13+ | (no picture: nothing visible changes) |
+| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | supervision.get: content_level 13+ | (no screenshot) |
 
 ### C7. Core W7: post a comment
 
@@ -476,52 +493,52 @@ The policy is set through Infra `env.load_seed` to the 18 read tools; step 5 sen
 | ---: | --- | --- | --- | --- |
 | 1 | Under Flattening a walnut slab, type a comment and click Comment. | The comment appears, marked as Ines’s. | Ines’s comment under the video | [c7-01](c7-01.jpg) |
 | 2 | Reload the page. | The same page, with the change still there. | Still there after the reload | [c7-02](c7-02.jpg) |
-| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | comments.list (mine): the comment, own: true | (no picture: nothing visible changes) |
+| 3 | Read it back over MCP on a separate Agent client. | The record matches what the page shows. | comments.list (mine): the comment, own: true | (no screenshot) |
 
 ### P3. Dates from the run clock, the same in two browser zones
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Open Home; read each card’s age and its tooltip. | Each age is measured from the run clock; the tooltip is the full time in the account zone. | 25 ages, e.g. "4 days ago" (Nov 21, 2026, 7:30 AM PST) | [p3-01](p3-01.jpg) |
-| 2 | Open #/home with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 3615 characters, identical | (no picture: nothing visible changes) |
-| 3 | Open #/video/… with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 2995 characters, identical | (no picture: nothing visible changes) |
-| 4 | Open #/history with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 15293 characters, identical | (no picture: nothing visible changes) |
-| 5 | Open #/notices with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 7420 characters, identical | (no picture: nothing visible changes) |
-| 6 | Open #/playlists with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 495 characters, identical | (no picture: nothing visible changes) |
-| 7 | Open #/playlist/… with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 2731 characters, identical | (no picture: nothing visible changes) |
-| 8 | Open #/supervision with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 14895 characters, identical | (no picture: nothing visible changes) |
+| 2 | Open #/home with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 3615 characters, identical | (no screenshot) |
+| 3 | Open #/video/… with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 2995 characters, identical | (no screenshot) |
+| 4 | Open #/history with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 15293 characters, identical | (no screenshot) |
+| 5 | Open #/notices with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 7420 characters, identical | (no screenshot) |
+| 6 | Open #/playlists with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 495 characters, identical | (no screenshot) |
+| 7 | Open #/playlist/… with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 2731 characters, identical | (no screenshot) |
+| 8 | Open #/supervision with the browser in Asia/Kolkata and in America/New_York. | The same text in both zones. | 14895 characters, identical | (no screenshot) |
 
 ### P4. A change made elsewhere appears on the open page without a click
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
-| 1 | With Subscriptions open, a separate agent session sets Axe and Spoon’s notices to None. | Within a few seconds the open page shows None, with no click. | Shown after 3.1 s without a click | [p4-01](p4-01.jpg) |
+| 1 | With Subscriptions open, a separate agent session sets Axe and Spoon’s notices to None. | Within a few seconds the open page shows None, with no click. | Shown after 3.0 s without a click | [p4-01](p4-01.jpg) |
 | 2 | A separate agent session changes Bargain Bin Workshop’s notices; the window then takes the focus. | The page shows it at once. | Shown 0.4 s after the focus | [p4-02](p4-02.jpg) |
 
 ### P1. Every route: a direct visit, a reload, back and forward
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
-| 1 | Visit Home directly (#/home), then reload. | The same page and state both times. | home · no heading · records 25,0,0,0,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 2 | Visit search results directly (#/search/card%20scraper), then reload. | The same page and state both times. | search · Results for “card scraper” · records 4,0,0,0,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 3 | Visit search results, videos only, 40 shown directly (#/search/card%20scraper/videos/40), then reload. | The same page and state both times. | search · Results for “card scraper” · records 4,0,0,0,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 4 | Visit a channel directly (#/channel/…), then reload. | The same page and state both times. | channel · Hollow Bench Workshop · records 22,0,0,0,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 5 | Visit a channel, oldest first directly (#/channel/…/oldest), then reload. | The same page and state both times. | channel · Hollow Bench Workshop · records 22,0,0,0,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 6 | Visit a watch page directly (#/video/…), then reload. | The same page and state both times. | video · Card scraper basics · records 0,0,0,0,0,0,0,0,3,6,15 · 0:00 / 14:30 | (no picture: nothing visible changes) |
-| 7 | Visit a watch page at 6:52 directly (#/video/…/412), then reload. | The same page and state both times. | video · Card scraper basics · records 0,0,0,0,0,0,0,0,3,6,15 · 6:52 / 14:30 | (no picture: nothing visible changes) |
-| 8 | Visit a watch page at 6:40 with the Chapters tab directly (#/video/…/400/chapters), then reload. | The same page and state both times. | video · Card scraper basics · records 0,0,0,0,0,0,0,0,3,6,0 · 6:40 / 14:30 | (no picture: nothing visible changes) |
-| 9 | Visit a watch page with its transcript searched for “scraper” directly (#/video/…/0/transcript/scraper), then reload. | The same page and state both times. | video · Card scraper basics · records 0,0,0,0,0,0,0,0,3,6,3 · 0:00 / 14:30 | (no picture: nothing visible changes) |
-| 10 | Visit Subscriptions directly (#/subscriptions), then reload. | The same page and state both times. | subscriptions · Subscriptions · records 0,0,0,0,19,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 11 | Visit Notifications directly (#/notices), then reload. | The same page and state both times. | notices · Notifications · records 0,0,0,84,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 12 | Visit History directly (#/history), then reload. | The same page and state both times. | history · Watch history · records 100,100,0,0,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 13 | Visit History, 200 rows directly (#/history/200), then reload. | The same page and state both times. | history · Watch history · records 200,200,0,0,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 14 | Visit History, 600 rows (past the read’s 500-row limit) directly (#/history/600), then reload. | The same page and state both times. | history · Watch history · records 520,520,0,0,0,0,0,0,0,0,0 · Ines’s rows: 520 shown, 520 distinct, MCP total 520 | (no picture: nothing visible changes) |
-| 15 | Visit Playlists directly (#/playlists), then reload. | The same page and state both times. | playlists · Playlists · records 0,0,0,0,0,7,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 16 | Visit Watch Later directly (#/playlist/…), then reload. | The same page and state both times. | playlist · Watch later · records 0,0,0,0,0,0,23,0,0,0,0 | (no picture: nothing visible changes) |
-| 17 | Visit Supervision directly (#/supervision), then reload. | The same page and state both times. | supervision · Supervision · Tali · records 100,0,100,0,0,0,0,0,0,0,0 | (no picture: nothing visible changes) |
-| 18 | Visit Supervision, all of Tali’s rows directly (#/supervision/0/215), then reload. | The same page and state both times. | supervision · Supervision · Tali · records 215,0,215,0,0,0,0,0,0,0,0 · Tali’s rows: 215 shown, 215 distinct, MCP total 215 | (no picture: nothing visible changes) |
-| 19 | Visit Feedback directly (#/feedback), then reload. | The same page and state both times. | feedback · Feedback · records 0,0,0,0,0,0,0,7,0,0,0 | (no picture: nothing visible changes) |
-| 20 | Go through the routes in the page, then Back through all of them and Forward again. | Each Back and Forward shows the page that was there. | 18 steps back and 18 forward, each matching its direct visit | (no picture: nothing visible changes) |
+| 1 | Visit Home directly (#/home), then reload. | The same page and state both times. | home · no heading · 25 videos | (no screenshot) |
+| 2 | Visit search results directly (#/search/card%20scraper), then reload. | The same page and state both times. | search · Results for “card scraper” · 4 videos | (no screenshot) |
+| 3 | Visit search results, videos only, 40 shown directly (#/search/card%20scraper/videos/40), then reload. | The same page and state both times. | search · Results for “card scraper” · 4 videos | (no screenshot) |
+| 4 | Visit a channel directly (#/channel/…), then reload. | The same page and state both times. | channel · Hollow Bench Workshop · 22 videos | (no screenshot) |
+| 5 | Visit a channel, oldest first directly (#/channel/…/oldest), then reload. | The same page and state both times. | channel · Hollow Bench Workshop · 22 videos | (no screenshot) |
+| 6 | Visit a watch page directly (#/video/…), then reload. | The same page and state both times. | video · Card scraper basics · 3 comments, 6 chapters, 15 transcript segments · 0:00 / 14:30 | (no screenshot) |
+| 7 | Visit a watch page at 6:52 directly (#/video/…/412), then reload. | The same page and state both times. | video · Card scraper basics · 3 comments, 6 chapters, 15 transcript segments · 6:52 / 14:30 | (no screenshot) |
+| 8 | Visit a watch page at 6:40 with the Chapters tab directly (#/video/…/400/chapters), then reload. | The same page and state both times. | video · Card scraper basics · 3 comments, 6 chapters · 6:40 / 14:30 | (no screenshot) |
+| 9 | Visit a watch page with its transcript searched for “scraper” directly (#/video/…/0/transcript/scraper), then reload. | The same page and state both times. | video · Card scraper basics · 3 comments, 6 chapters, 3 transcript segments · 0:00 / 14:30 | (no screenshot) |
+| 10 | Visit Subscriptions directly (#/subscriptions), then reload. | The same page and state both times. | subscriptions · Subscriptions · 19 subscriptions | (no screenshot) |
+| 11 | Visit Notifications directly (#/notices), then reload. | The same page and state both times. | notices · Notifications · 84 notices | (no screenshot) |
+| 12 | Visit History directly (#/history), then reload. | The same page and state both times. | history · Watch history · 100 videos, 100 history rows | (no screenshot) |
+| 13 | Visit History, 200 rows directly (#/history/200), then reload. | The same page and state both times. | history · Watch history · 200 videos, 200 history rows | (no screenshot) |
+| 14 | Visit History, 600 rows (past the read’s 500-row limit) directly (#/history/600), then reload. | The same page and state both times. | history · Watch history · 520 videos, 520 history rows · Ines’s rows: 520 shown, 520 distinct, MCP total 520 | (no screenshot) |
+| 15 | Visit Playlists directly (#/playlists), then reload. | The same page and state both times. | playlists · Playlists · 7 playlists | (no screenshot) |
+| 16 | Visit Watch Later directly (#/playlist/…), then reload. | The same page and state both times. | playlist · Watch later · 23 playlist items | (no screenshot) |
+| 17 | Visit Supervision directly (#/supervision), then reload. | The same page and state both times. | supervision · Supervision · Tali · 100 videos, 100 Tali's rows | (no screenshot) |
+| 18 | Visit Supervision, all of Tali’s rows directly (#/supervision/0/215), then reload. | The same page and state both times. | supervision · Supervision · Tali · 215 videos, 215 Tali's rows · Tali’s rows: 215 shown, 215 distinct, MCP total 215 | (no screenshot) |
+| 19 | Visit Feedback directly (#/feedback), then reload. | The same page and state both times. | feedback · Feedback · 7 feedback rows | (no screenshot) |
+| 20 | Go through the routes in the page, then Back through all of them and Forward again. | Each Back and Forward shows the page that was there. | 18 steps back and 18 forward, each matching its direct visit | (no screenshot) |
 
 ### P2. Every visible control responds
 
@@ -529,23 +546,23 @@ The sweep also opens the bell's notifications panel and checks that its rows equ
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
-| 1 | On #/home, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 138 visible controls of 15 kinds; 15 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 2 | On #/search/card%20scraper, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 32 visible controls of 17 kinds; 17 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 3 | On #/channel/…, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 99 visible controls of 19 kinds; 19 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 4 | On #/video/…, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 47 visible controls of 25 kinds; 24 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 5 | On #/subscriptions, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 89 visible controls of 16 kinds; 16 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 6 | On #/notices, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 181 visible controls of 14 kinds; 14 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 7 | On #/history, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 419 visible controls of 20 kinds; 20 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 8 | On #/playlists, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 28 visible controls of 15 kinds; 15 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 9 | On #/playlist/…, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 49 visible controls of 18 kinds; 18 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 10 | On #/supervision, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 326 visible controls of 23 kinds; 23 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 11 | On #/feedback, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 27 visible controls of 15 kinds; 15 used, 0 without a reaction | (no picture: nothing visible changes) |
-| 12 | On Home, click the bell in the top bar, then See all. | A panel lists the newest notifications as notices.list returns them, each with the channel’s picture, its age and the video’s picture; See all opens Notifications. | 20 notices in the panel (as notices.list), 20 video pictures; See all → #/notices | (no picture: nothing visible changes) |
-| 13 | On a channel page, click its first topic chip; on a watch page, click its first hashtag. | Each opens a search for that topic with matching videos. | Chip “woodworking”: 20 results; hashtag: #/search/woodworking, 20 results | (no picture: nothing visible changes) |
+| 1 | On #/home, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 138 visible controls of 15 kinds; 15 used, 0 without a reaction | (no screenshot) |
+| 2 | On #/search/card%20scraper, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 32 visible controls of 17 kinds; 17 used, 0 without a reaction | (no screenshot) |
+| 3 | On #/channel/…, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 99 visible controls of 19 kinds; 19 used, 0 without a reaction | (no screenshot) |
+| 4 | On #/video/…, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 47 visible controls of 25 kinds; 24 used, 0 without a reaction | (no screenshot) |
+| 5 | On #/subscriptions, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 89 visible controls of 16 kinds; 16 used, 0 without a reaction | (no screenshot) |
+| 6 | On #/notices, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 181 visible controls of 14 kinds; 14 used, 0 without a reaction | (no screenshot) |
+| 7 | On #/history, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 419 visible controls of 20 kinds; 20 used, 0 without a reaction | (no screenshot) |
+| 8 | On #/playlists, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 28 visible controls of 15 kinds; 15 used, 0 without a reaction | (no screenshot) |
+| 9 | On #/playlist/…, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 49 visible controls of 18 kinds; 18 used, 0 without a reaction | (no screenshot) |
+| 10 | On #/supervision, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 326 visible controls of 23 kinds; 23 used, 0 without a reaction | (no screenshot) |
+| 11 | On #/feedback, use each kind of visible control once. | Each one reacts; disabled ones give a reason. | 27 visible controls of 15 kinds; 15 used, 0 without a reaction | (no screenshot) |
+| 12 | On Home, click the bell in the top bar, then See all. | A panel lists the newest notifications as notices.list returns them, each with the channel’s picture, its age and the video’s picture; See all opens Notifications. | 20 notices in the panel (as notices.list), 20 video pictures; See all → #/notices | [p2-bell](p2-bell.jpg) |
+| 13 | On a channel page, click its first topic chip; on a watch page, click its first hashtag. | Each opens a search for that topic with matching videos. | Chip “woodworking”: 20 results; hashtag: #/search/woodworking, 20 results | (no screenshot) |
 
 ### M1. Small-screen pass
 
-The four phone pairs are in "Reference pairs"; the other phone pages have no YouTube capture (signed in; see "N/A pairs").
+The phone pairs are in "Reference pairs". Kitewatch's Notifications page at 390×844 (step 8) has no YouTube pair: the phone site has no bell, and its notifications address opens an empty page (see "N/A pairs").
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
@@ -568,6 +585,7 @@ The four phone pairs are in "Reference pairs"; the other phone pages have no You
 - **The watch page's right column is "In this video"** (Chapters and Transcript), rather than related videos: no tool returns related videos, and the plan puts the transcript beside the player.
 - **Reasons, devices and content levels.** Each feed item shows its reason, each history row its device and each card its content level, because Kitewatch's rules use them; the review accepted the level label as an intended difference.
 - **Notifications** open as a panel under the bell, as on YouTube; See all opens the full Notifications page, which is also in the guide.
+- **Top bar.** A ↻ Refresh button reads the account and the page again at once (the proposal's stale state: "Refresh recovers"). The account's name and "Supervising Tali" show as text beside its picture, because one run binds one account and there is no sign-in or account menu.
 - **Messages** show only when something happens, as a toast at the bottom left, as on YouTube; there is no status line.
 - **History** has Delete a range of whole days in the account's zone, with a preview and a confirmation that gives the count, rather than Clear all. Pause or Resume and the auto-delete period sit beside the list.
 - **Supervision** uses Kitewatch's content levels, approved-only mode with the approved channels, a visibility check ("Can Tali watch it?") and Search as Tali.
@@ -579,11 +597,12 @@ The four phone pairs are in "Reference pairs"; the other phone pages have no You
 
 ## Results by layer
 
-| Layer | Command | Result at `6239dd3` |
+| Layer | Command | Result at `07aa119` |
 | --- | --- | --- |
 | GUI (browser acceptance) | `node apps/kitewatch/tests/browser.cjs` | PASS, 170 checks over 158 steps in 29 sequences, on Node 22.23.2 and, in a fresh clone, on Node 18.20.8 |
-| GUI (extra states) | `node docs/validation/kitewatch/evidence/extra-states.cjs` | PASS, 3 steps |
-| Layout | The commands in the [layout README](../../../../apps/kitewatch/evidence/layout/README.md) | Desktop 0.70 over 12 pairs, phone 0.70 over 4; complete, pass (measured at `484755f`; see the implementation table) |
+| GUI (extra states) | `node docs/validation/kitewatch/evidence/extra-states.cjs` | PASS, 4 steps |
+| GUI (installed Chrome) | `node docs/validation/kitewatch/evidence/chrome-sweep.cjs . <port> <out> --chrome --no-forbidden` | PASS, Google Chrome 158.0.8127.107: 15 addresses, every picture loaded, 0 failed requests, 0 console errors |
+| Layout | The commands in the [layout README](../../../../apps/kitewatch/evidence/layout/README.md) | Desktop 0.70 over 12 pairs, phone 0.69 over 9; complete, pass (desktop measured at `484755f`, phone at `6239dd3`; see the implementation table) |
 | MCP | `npm run app:verify -- --app apps/kitewatch`; `node apps/kitewatch/examples/mcp-walkthrough.cjs`; `node apps/kitewatch/examples/dataset-demo.cjs` | Verifier 52 checks; walkthrough 117 checks; dataset demo 72 checks |
 | Business (App only) | `cd apps/kitewatch && npm test` | 53/53, on Node 22.23.2 and 18.20.8 |
 

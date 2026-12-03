@@ -3,12 +3,13 @@
 //   extra-01: a watch page of a video with no chapters and no transcript ("Choosing a finish for a kitchen table");
 //   extra-02: the same page after Comment is clicked with an empty comment box: Kitewatch refuses it (invalid_text),
 //             the message shows, and the comment count read back through the Host is unchanged;
-//   step 3:   the guide item marked on search results, a watch page, an unsubscribed and a subscribed channel, and Home.
+//   step 3:   the guide item marked on search results, a watch page, an unsubscribed and a subscribed channel, and Home;
+//   extra-03: Home with the ⋮ menu of a Grumblecart video open and in view (E1 step 2's state).
 // It starts Kitewatch the way the App README does, on Ines's evaluation dataset at the example requests' clock.
 //
 //   NODE_PATH=<a folder with playwright 1.56.x> node docs/validation/kitewatch/evidence/extra-states.cjs [--out DIR] [--port N]
 //
-// It writes extra-01.jpg, extra-02.jpg and extra-states.json into DIR (default: this folder), and exits 1 unless every step matches.
+// It writes extra-01.jpg, extra-02.jpg, extra-03.jpg and extra-states.json into DIR (default: this folder), and exits 1 unless every step matches.
 const {spawn} = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const {chromium} = require('playwright');
 const arg = (name, fallback) => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback;
@@ -60,7 +61,19 @@ const ROOT = path.resolve(__dirname, '../../../..'), VIDEO = 'vid-sh-0214', CLOC
       screenshot: null});
     const marksOk = marks['search results'] === 'none' && marks['a watch page'] === 'none' && marks['a channel Ines does not subscribe to (Mossy Microscope)'] === 'none'
       && marks['a channel she subscribes to (Hollow Bench Workshop)'] === 'Subscriptions' && marks.Home === 'Home' && !subscribed.includes('ch-mossy-scope') && subscribed.includes('ch-hollow-bench');
-    result.passed = errors.length === 0 && after === before && (video.chapters || []).length === 0 && !result.steps[0].observed.includes('SHOWN') && marksOk;
+    // Step 4: the ⋮ menu on a Grumblecart video in Home's feed, opened and in view (E1 step 2's state).
+    await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/home'); await ready();
+    const card = await page.evaluateHandle(() => [...document.querySelectorAll('[data-feed] [data-video]')].find(c => /Grumblecart/.test(c.textContent)));
+    await card.evaluate(c => c.scrollIntoView({block: 'center'}));
+    await (await card.asElement().$('[data-action=menu]')).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.popup')].some(p => !p.hidden));
+    const menu = await page.evaluate(() => { const p = [...document.querySelectorAll('.popup')].find(x => !x.hidden), r = p.getBoundingClientRect();
+      return {items: [...p.querySelectorAll('button')].map(b => b.textContent.trim()), inView: r.top >= 0 && r.bottom <= innerHeight, title: p.closest('[data-video]')?.querySelector('.meta h3')?.textContent.trim() || ''}; });
+    result.steps.push({n: 4, action: 'On Home, open the ⋮ menu on a Grumblecart video in the feed.', observed: 'The menu is open beside “' + menu.title + '”, in view, with ' + menu.items.map(t => '“' + t + '”').join(' and '),
+      readback: 'kitewatch.feed.get lists the video with the reason ' + ((await read('kitewatch.feed.get', {limit: 30})).items.find(i => i.video.channel_name === 'Grumblecart')?.reason || 'none'), screenshot: 'extra-03.jpg'});
+    await page.screenshot({path: path.join(OUT, 'extra-03.jpg'), type: 'jpeg', quality: 80});
+    const menuOk = menu.inView && menu.items.includes('Not interested') && menu.items.some(t => /Don.t recommend channel/.test(t));
+    result.passed = menuOk && errors.length === 0 && after === before && (video.chapters || []).length === 0 && !result.steps[0].observed.includes('SHOWN') && marksOk;
     result.page_errors = errors;
   } finally {
     await browser.close(); host.kill(); fs.rmSync(state, {recursive: true, force: true});

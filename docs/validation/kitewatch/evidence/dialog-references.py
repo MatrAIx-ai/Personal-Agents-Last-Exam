@@ -46,12 +46,14 @@ import shutil
 import sys
 import tempfile
 
+sys.dont_write_bytecode = True   # no __pycache__ beside the package's capture scripts (it would change the package hash)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "apps", "kitewatch", "evidence", "layout", "capture"))
 from skill import CHALLENGE, load, DESKTOP, SETTLE  # noqa: E402
-from kitewatch import start_host, ready  # noqa: E402
-from youtube import BLUR_PUBLIC  # noqa: E402
+from kitewatch import start_host, ready, NO_TOAST  # noqa: E402
+from youtube import BLUR_PUBLIC, BLUR_ACCOUNT, INTERFACE  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 DIALOGS = [
@@ -61,6 +63,9 @@ DIALOGS = [
      "route": "#/history", "kitewatch": "History (`#/history`) with the \"Pause watch history?\" confirmation open, then cancelled", "open": "[data-action=pause]"},
     {"name": "not-found", "live": "https://www.youtube.com/watch?v=Kitewatch00", "youtube": "The watch page of a video that does not exist, signed out",
      "route": "#/video/vid-hb-9999", "kitewatch": "The watch page of a video that does not exist (`#/video/…`): Not found", "wait": "[data-not-found]"},
+    # last: pausing changes the run's state
+    {"name": "paused", "mhtml": "paused-history.mhtml", "page": True, "youtube": "Watch history with history paused (the contributor paused it for the capture and turned it on again)",
+     "route": "#/history", "kitewatch": "History (`#/history`) after Pause watch history and confirm", "pause": True, "wait": "[data-paused]"},
 ]
 SEEN = "() => document.title + ' ' + (document.body ? document.body.innerText.slice(0, 3000) : '')"
 
@@ -174,12 +179,16 @@ async def main():
                     await load(page, "file://" + os.path.abspath(src), SETTLE)
                     if CHALLENGE.search(await page.evaluate(SEEN)):
                         raise RuntimeError(d["name"] + ": the saved page is a bot check, not the page")
-                    treated = await page.evaluate(TREAT)
-                    if not treated["dialog"] and not a.dry_run_with:
-                        raise RuntimeError(d["name"] + ": no open dialog in the saved page")
+                    if d.get("page"):   # a whole signed-in page: the six layout pages' treatment (capture/youtube.py)
+                        treated = {"page": await page.evaluate(BLUR_ACCOUNT, INTERFACE)}
+                    else:
+                        treated = await page.evaluate(TREAT)
+                        if not treated["dialog"] and not a.dry_run_with:
+                            raise RuntimeError(d["name"] + ": no open dialog in the saved page")
                     await page.wait_for_timeout(500)
-                    await page.screenshot(path=os.path.join(a.out, f"reference-dialog-{d['name']}.jpg"), type="jpeg", quality=75)
-                    row.update({"reference": "reference-dialog-" + d["name"] + ".jpg", "youtube_path": youtube_path(src), "rendered_at": now(), "treatment": treated})
+                    ref = ("reference-" if d.get("page") else "reference-dialog-") + d["name"] + ".jpg"
+                    await page.screenshot(path=os.path.join(a.out, ref), type="jpeg", quality=75)
+                    row.update({"reference": ref, "youtube_path": youtube_path(src), "rendered_at": now(), "treatment": treated})
                     await page.close()
                 page = await context.new_page()
                 await load(page, origin + "/" + d["route"], SETTLE)
@@ -187,10 +196,20 @@ async def main():
                 if d.get("open"):
                     await page.click(d["open"])
                     await page.wait_for_selector("dialog[open]", timeout=30000)
+                elif d.get("pause"):
+                    await page.click("[data-action=pause]")
+                    await page.wait_for_selector("dialog[open]", timeout=30000)
+                    await page.click("dialog[open] [data-action=dialog-ok]")
+                    await page.wait_for_selector(d["wait"], timeout=30000)
+                    await ready(page)
+                    # the confirmation toast hides itself after 4 s; YouTube's saved page has none, so the picture waits for it
+                    await page.wait_for_function(NO_TOAST, timeout=15000)
                 else:
                     await page.wait_for_selector(d["wait"], timeout=30000)
                 await page.wait_for_timeout(SETTLE)
                 kpic = ("kitewatch-dialog-" if d.get("open") else "kitewatch-") + d["name"] + ".jpg"
+                if d.get("pause"):
+                    await page.evaluate("window.scrollTo(0, 0)")
                 await page.screenshot(path=os.path.join(a.out, kpic), type="jpeg", quality=75)
                 if d["name"] == "save" and await page.locator("dialog[open] input[type=checkbox]:checked").count():
                     raise RuntimeError("save: a box is ticked in Kitewatch's dialog; the state must be nothing ticked")
