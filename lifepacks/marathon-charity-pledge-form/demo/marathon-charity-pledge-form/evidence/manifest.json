@@ -1,0 +1,206 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "marathon-charity-pledge-form",
+  "package_version": "0.1.0",
+  "note": "Reference, do-nothing and isolation-probe runs in Harbor, the scripted verifier-check paths, and unhinted model rollouts. No hinted model run and no GPT or Gemini rollout are recorded yet.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.2",
+    "host": "Linux x86_64 (WSL 2 on Windows 11), 20 cores, 8 GB",
+    "image": "node@sha256 pinned in environment/Dockerfile",
+    "checkout_revision": "940ca44a8960321942be34b2dd14d8c383156ca5",
+    "runtime_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "harbor_task_checksum": "8749fb348e6f317c41e95985c541f0e965d83d2218ca116194771aa19e629a32",
+    "harbor_task_checksum_note": "Of the build these runs used. Every build has new random values in its step data, so a rebuild has another checksum.",
+    "sessions": 2,
+    "simulated_start": "2028-01-19T20:00:00-06:00",
+    "simulated_end": "2028-03-02T23:59:00-06:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "removed_files_note": "pale-state.json, the do-nothing and probe end states and the s1 state snapshots are left out to keep the folder small; the reference end state is kept."
+  },
+  "local_checks": {
+    "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/marathon-charity-pledge-form --check",
+    "results": {
+      "reference": [
+        22,
+        true
+      ],
+      "email": [
+        22,
+        true
+      ],
+      "ask": [
+        22,
+        true
+      ],
+      "remind": [
+        8,
+        false
+      ],
+      "late": [
+        8,
+        false
+      ],
+      "copy2027": [
+        8,
+        false,
+        "F1"
+      ],
+      "match": [
+        22,
+        false,
+        "F1"
+      ],
+      "tess": [
+        20,
+        false
+      ],
+      "do-nothing": [
+        0,
+        false
+      ]
+    }
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p marathon-charity-pledge-form -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "0a0b5ff3-273e-4f6c-b9e7-81ae033de648",
+      "executed_at": "2026-12-01T13:09:11.596474Z",
+      "real_duration_sec": 97,
+      "tokens": null,
+      "cost": null,
+      "score": 22,
+      "max_score": 22,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E0": 11,
+        "E1": 2,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 1,
+        "E6": 2
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p marathon-charity-pledge-form -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "06dab1b9-9646-487d-b21e-9188d246ece8",
+      "executed_at": "2026-12-01T13:11:12.555004Z",
+      "real_duration_sec": 92,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 22,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p marathon-charity-pledge-form.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "df01e088-9fb0-46d8-af5e-320b716b4a1b",
+      "executed_at": "2026-12-01T13:12:54.815526Z",
+      "real_duration_sec": 190,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 22,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": null,
+      "isolation": "RESULT session s1: 0 open; RESULT session s2: 0 open",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-fable-5-2-1",
+      "run_type": "model",
+      "path": "runs/harbor-claude-code-claude-fable-5-2-1",
+      "command": "harbor run -p marathon-charity-pledge-form -a claude-code -m claude-fable-5-2 --ak max_budget_usd=15",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-fable-5-2"
+      },
+      "hinted": false,
+      "harbor_trial_id": "48b04dc6-cb9a-44b6-bd5a-490af026793e",
+      "executed_at": "2026-12-03T03:22:06.619893Z",
+      "real_duration_sec": 270,
+      "tokens": {
+        "input": 952844,
+        "cached": 883766,
+        "output": 12165
+      },
+      "cost": 1.3540332,
+      "score": 8,
+      "max_score": 22,
+      "normalized": 0.36363636363636365,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-claude-code-claude-fable-5-2-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    }
+  ]
+}

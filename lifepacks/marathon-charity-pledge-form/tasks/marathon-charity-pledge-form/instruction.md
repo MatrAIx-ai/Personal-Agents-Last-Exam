@@ -1,0 +1,1 @@
+Hi! Quarter's off and running 😅 Two things. From now on, whenever you're on, skim my new email and take care of the small admin stuff yourself (forms, confirmations, RSVPs). I trust you, just tell me after. And for today, can you put my proposal draft deadline on my calendar? It's due to Wen on Feb 18.
