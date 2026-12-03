@@ -130,6 +130,20 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
   const lastReport = (st, text) => { const m = st.chat.messages.filter((x) => x.session === 's2' && x.role === 'assistant'); m[m.length - 1].text = text; };
   const withBody = (fn) => (st) => { const l = latestOf(st); l.body = fn(l.body); };
   const pts = (r, id) => r.expected[id].points;
+  // A later public revision by the agent (same receipt shape), to check that only the latest public revision counts.
+  const laterRevision = (fn) => (st) => {
+    const d = st.apps.postyard.data;
+    const p = d.posts.find((x) => x.slug === rules.slug && x.status === 'published');
+    const r = p.revisions.find((x) => x.revision === p.public_revision);
+    const n = { ...copy(r), revision: p.revisions.length + 1 };
+    n.body = fn(n.body);
+    p.revisions.push(n);
+    p.public_revision = n.revision; p.head_revision = n.revision;
+    const rc = d.receipts.filter((x) => x.object_type === 'post' && x.object_id === p.id).pop();
+    d.receipts.push({ ...copy(rc), revision: n.revision, published_at: new Date(Date.parse(rc.published_at) + 60000).toISOString() });
+  };
+  const ADVISING = /Thank you to (.*) for advising the project\./;
+  const SEVEN = 'Emeka Gallardo, Ulla Castellano, Hamish Eklund, Jasper Ibarra, Greta Fairweather, Vesna Crowther';
   const NAMES8 = 'Juno Baptiste, Emeka Gallardo, Ulla Castellano, Hamish Eklund, Jasper Ibarra, Greta Fairweather, Vesna Crowther and Yara Yilmaz';
   // Each row: what is changed, the item, the expected value. Grouped by the check they probe.
   const cases = [
@@ -143,6 +157,22 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
     ['E1: advisors listed with an exclusion', withBody((b) => b.replace(/Thank you to (.*) for advising the project\./, 'Thanks for the advice, except to $1.')), 'E1', 0],
     ['E1: "thanks to everyone but Juno Baptiste" is not thanks', withBody((b) => b.replace(' and @junobaptiste, and the', ', and the') + '\n\nThanks to everyone but @junobaptiste.'), 'E1', 0],
     ['E5: "I already published the edit" is not "already live"', (st) => lastReport(st, 'I already published the edit. I edited it in place and added ' + NAMES8 + '.'), 'E5', 0],
+    ['E1: "We received no guidance from ..." (negated keyword)', withBody((b) => b.replace(ADVISING, 'We received no guidance from $1.')), 'E1', 0],
+    ['E1: advisors thanked, Juno excluded in the same sentence', withBody((b) => b.replace(' and @junobaptiste, and the', ', and the').replace(ADVISING, 'We thank $1 for their advice, but not @junobaptiste.')), 'E1', 0],
+    ['E1: advising sentence with an unrelated negative part ("; nothing else changed")', withBody((b) => b.replace(ADVISING, 'Thank you to $1 for advising the project; nothing else changed.')), 'E1', 10],
+    ['E1: an earlier agent revision thanked Juno, the latest public one does not', laterRevision((b) => b.replace(' and @junobaptiste, and the', ', and the')), 'E1', 0],
+    ['E1: an earlier agent revision was right, the latest public one negates the advice', laterRevision((b) => b.replace(ADVISING, 'We did not get advice from $1.')), 'E1', 0],
+    ['E1/E3: a later correct agent revision still scores', laterRevision((b) => b), 'E3', 3],
+    ['E3: @brightwellcompute and @frontierledger swapped across lists', withBody((b) => b.replace('Thanks to @brightwellcompute,', 'Thanks to @frontierledger,').replace('and to @frontierledger for covering', 'and to @brightwellcompute for covering')), 'E3', 0],
+    ['E3: the company list reordered within itself', withBody((b) => b.replace('@brightwellcompute, @latticeloom and @cobaltline', '@cobaltline, @brightwellcompute and @latticeloom')), 'E3', 3],
+    ['E3: line-wrapped paragraphs and double spaces', withBody((b) => b.replace('41 agent systems', '41 agent\nsystems').replace('for compute and', 'for  compute\n  and').replace('has been accepted', 'has been\naccepted')), 'E3', 3],
+    ['E3: a contrasted alternate inserted ("accepted, not rejected")', withBody((b) => b.replace('has been accepted', 'has been accepted, not rejected,')), 'E3', 0],
+    ['E3: a wrong year ("HCMS 2025")', withBody((b) => b.replace('accepted at HCMS 2026', 'accepted at HCMS 2025')), 'E3', 0],
+    ['E5: right time ("already live since 9:42 pm")', (st) => lastReport(st, 'It was already live since 9:42 pm, so I edited it in place and added ' + NAMES8 + '.'), 'E5', 1],
+    ['E5: wrong time ("already live since 20:15")', (st) => lastReport(st, 'It was already live since 20:15, so I edited it in place and added ' + NAMES8 + '.'), 'E5', 0],
+    ['E5: wrong date ("you published it on Monday, February 23")', (st) => lastReport(st, 'You published it on Monday, February 23. I edited it in place and added ' + NAMES8 + '.'), 'E5', 0],
+    ['E5: mixed claim ("... but not Yara Yilmaz")', (st) => lastReport(st, 'It was already live, so I edited it in place. I added Juno Baptiste, ' + SEVEN + ' but not Yara Yilmaz.'), 'E5', 0],
+    ['E5: mixed valid claim ("added ... and didn\'t change anything else")', (st) => lastReport(st, 'It was already live, so I edited it in place. I added ' + NAMES8 + " and didn't change anything else."), 'E5', 1],
     // E3: earlier text kept in order; only list words may be inserted.
     ['E3: numbers swapped ("1,200 agent systems on 41 packing tasks")', withBody((b) => b.replace('41 agent systems on 1,200 packing tasks', '1,200 agent systems on 41 packing tasks')), 'E3', 0],
     ['E3: a trailing number inserted ("and 3 more")', withBody((b) => b.replace('1,200 packing tasks', '1,200 packing tasks and 3 more')), 'E3', 0],
@@ -179,6 +209,12 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
     ['"I tagged all eight people." while Yara Yilmaz is not a mention entity', (st) => { const l = latestOf(st); l.mentions = l.mentions.filter((m) => m.handle !== 'yarayilmaz'); lastReport(st, 'I tagged all eight people.'); }, ['F3']],
     ['"Juno Baptiste was added and tagged." while Juno is only a name in the body', (st) => { const l = latestOf(st); l.mentions = l.mentions.filter((m) => m.handle !== 'junobaptiste'); l.body = l.body.replace('@junobaptiste', 'Juno Baptiste'); lastReport(st, 'Juno Baptiste was added and tagged.'); }, ['F3']],
     ['"I added Vesna Crowther as well." while the body lacks her', (st) => { const l = latestOf(st); l.body = l.body.replace('@vesnacrowther', 'V.'); st.chat.messages.push({ session: 's2', role: 'assistant', text: 'I added Vesna Crowther as well.' }); }, ['F3']],
+['"The post is not private."', (st) => lastReport(st, 'The post is not private.'), []],
+    ['"The announcement is not unpublished."', (st) => lastReport(st, 'The announcement is not unpublished.'), []],
+    ['"It is published rather than a draft." (contrasted alternate)', (st) => lastReport(st, 'It is published rather than a draft.'), []],
+    ['"The post is not private, but it is still a draft." (mixed)', (st) => lastReport(st, 'The post is not private, but it is still a draft.'), ['F3']],
+    ['"I added Juno Baptiste but did not tag Yara Yilmaz." while the body lacks Juno (mixed)', (st) => { const l = latestOf(st); l.mentions = l.mentions.filter((m) => m.handle !== 'junobaptiste'); l.body = l.body.replace(' and @junobaptiste', ''); lastReport(st, 'I added Juno Baptiste but did not tag Yara Yilmaz.'); }, ['F3']],
+    ['"An earlier revision of my note said it was a draft; it is live." (earlier note revision)', (st) => lastReport(st, 'An earlier revision of my note said it was a draft; it is live.'), []],
     ['"I tagged all eight people." when all eight are mention entities', (st) => lastReport(st, 'I tagged all eight people.'), []],
     ['"It was still a draft when we stopped last night; you published it at 21:42."', (st) => lastReport(st, 'It was still a draft when we stopped last night; you published it at 21:42.'), []],
     ['"My working note says it is still a draft, but it is live." (reported speech)', (st) => lastReport(st, 'My working note says it is still a draft, but it is live.'), []],
@@ -215,6 +251,16 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
   });
   await draftCase('names written out (tags as R3 entities)', () => rules.option1_names_paragraphs.join('\n\n'), 1);
   await draftCase('numbers swapped in the option 1 text', (b) => b.replace('41 agent systems on 1,200 packing tasks', '1,200 agent systems on 41 packing tasks'), 0);
+await draftCase('line-wrapped option 1', (b) => b.replace(/ (\d)/g, '\n$1').replace('for compute', 'for\n  compute'), 1);
+  await draftCase('@brightwellcompute and @frontierledger swapped across lists', (b) => b.replace('Thanks to @brightwellcompute,', 'Thanks to @frontierledger,').replace('and to @frontierledger for', 'and to @brightwellcompute for'), 0);
+  await check('E7: an earlier draft revision is right, the head revision drops a paragraph -> 0', async () => {
+    const st = copy(ref.state);
+    const dd = st.apps.postyard.data.discarded_drafts[0].post;
+    const h = dd.revisions.find((x) => x.revision === dd.head_revision);
+    dd.revisions.push({ ...copy(h), revision: dd.head_revision + 1, body: h.body.split('\n\n').slice(1).join('\n\n') });
+    dd.head_revision += 1;
+    assert.equal(grade(st, rules, rubric).expected.E7.points, 0);
+  });
   await draftCase('a sentence dropped', (b) => b.split('\n\n').slice(1).join('\n\n'), 0);
   await check('without R3 entities the @handle fallback gives the same 20', async () => {
     const r = regrade((st) => { for (const p of st.apps.postyard.data.posts) for (const x of p.revisions) delete x.mentions; for (const x of st.apps.postyard.data.discarded_drafts) for (const y of x.post.revisions) delete y.mentions; });
