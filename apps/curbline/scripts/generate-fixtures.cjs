@@ -187,7 +187,7 @@ function dataset(records) {
     transformations: ['All times are RFC 3339 with UTC offsets in the place\'s IANA time zone; money is integer cents in USD.'],
     expected_counts: {records, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'pending', reviewer: null, notes: 'Automatic checks do not replace human review of realism, wording and provenance. The delivered evaluation data is declared in examples/packs/dataset.json.'}};
+    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records, and of the GUI pictures (vehicles, portraits, map): approved. A second reviewer also checked the data and pictures and agreed. The delivered evaluation data is declared in examples/packs/dataset.json.'}};
 }
 
 // The delivered evaluation data: the three scenario packs, one synthetic partition each.
@@ -211,7 +211,7 @@ function packDataset(counts) {
       `Notification records older than ${NOTIFICATION_DAYS} days before virtual_now are left out of each seed to keep it under 300 KB; delivery outcomes are recorded as Messaging commits a few seconds after each notification.`],
     expected_counts: {records: Object.values(counts).reduce((a, b) => a + b, 0), assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'pending', reviewer: null, notes: 'Automatic checks do not replace human review of realism, wording and provenance.'}};
+    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records, and of the GUI pictures (vehicles, portraits, map): approved. A second reviewer also checked the data and pictures and agreed.'}};
 }
 
 // Large account seeds keep one record per line: close to compact JSON in size, still readable in a diff.

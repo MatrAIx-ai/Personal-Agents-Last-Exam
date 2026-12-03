@@ -41,6 +41,7 @@ const STATE = `() => {
   return {url: location.pathname + location.search, path: location.pathname, entries: history.length, h1: document.querySelector('h1')?.innerText || '', html, values, maps,
     dialog: !!document.querySelector('dialog[open]'), menu: !!document.querySelector('[role=menu]:not([hidden])')};
 }`;
+const only = (process.env.CONTROLS_ONLY || '').split(',').filter(Boolean);
 const digest = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 12);
 
 (async () => {
@@ -51,14 +52,20 @@ const digest = s => crypto.createHash('sha256').update(s).digest('hex').slice(0,
   const reset = async () => { const v = (await infra.call('env.snapshot')).version; const r = await infra.call('env.reset', {expected_version: v}); if (r.status !== 'ready') throw Error(JSON.stringify(r)); };
   const browser = await chromium.launch({headless: true});
   const ctx = await browser.newContext({viewport: {width: 1280, height: 900}});
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
-  let pageErrors = [];
-  page.on('pageerror', e => pageErrors.push('script error: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') pageErrors.push('console: ' + m.text()); });
-  page.on('response', r => { if (r.status() >= 400) pageErrors.push(`HTTP ${r.status()} ${new URL(r.url()).pathname}`); });
-  page.on('requestfailed', r => pageErrors.push('failed request ' + new URL(r.url()).pathname));
-  page.on('dialog', d => d.dismiss());
+  // Each control starts in a new tab: a browser keeps at most 50 history entries per tab, and Back and Forward
+  // are only meaningful with the tab's own history.
+  let page, pageErrors = [];
+  const fresh = async () => {
+    if (page) await page.close();
+    page = await ctx.newPage();
+    page.setDefaultTimeout(8000);
+    page.on('pageerror', e => pageErrors.push('script error: ' + e.message));
+    page.on('console', m => { if (m.type() === 'error') pageErrors.push('console: ' + m.text()); });
+    page.on('response', r => { if (r.status() >= 400) pageErrors.push(`HTTP ${r.status()} ${new URL(r.url()).pathname}`); });
+    page.on('requestfailed', r => pageErrors.push('failed request ' + new URL(r.url()).pathname));
+    page.on('dialog', d => d.dismiss());
+  };
+  await fresh();
   const idle = async () => { await page.locator('#app[aria-busy=false]').waitFor({timeout: 15000}); await page.waitForTimeout(200); };
   const open = async url => { await page.goto(host.url + url); await idle(); };
   await page.goto(host.accessUrl); await idle();
@@ -66,9 +73,8 @@ const digest = s => crypto.createHash('sha256').update(s).digest('hex').slice(0,
     data: 'examples/packs/household at 2026-12-03T19:00:00-05:00, reset through Infra before each control', pages: []};
   try {
     // CONTROLS_ONLY="Flight,Share trip status" checks only the pages with those titles.
-    const only = (process.env.CONTROLS_ONLY || '').split(',').filter(Boolean);
     for (const [title, url] of PAGES.filter(([t]) => !only.length || only.includes(t))) {
-      await reset(); pageErrors = [];
+      await reset(); pageErrors = []; await fresh();
       await open(url);
       const first = await page.evaluate(`(${STATE})()`);
       await page.reload(); await idle();
@@ -79,7 +85,8 @@ const digest = s => crypto.createHash('sha256').update(s).digest('hex').slice(0,
         const row = {control: c.name || `(${c.tag})`, kind: c.tag === 'a' ? 'link' : c.tag === 'input' ? `input ${c.type}` : c.tag};
         if (c.disabled) { row.result = 'disabled' + (c.title ? ': ' + c.title : ' in this state'); entry.controls.push(row); continue; }
         if (c.checked) { row.result = 'already selected'; entry.controls.push(row); continue; }
-        await reset(); await open(url); await page.evaluate(`(${TAG})()`);
+        // The tab comes from Trips, so Back after a form that replaces itself lands on a page, as for a person.
+        await reset(); await fresh(); await open('/trips'); await open(url); await page.evaluate(`(${TAG})()`);
         const before = await page.evaluate(`(${STATE})()`), el = page.locator(`[data-cid="${i}"]`);
         try {
           if (c.tag === 'select') { const n = await el.evaluate(s => [s.options.length, s.selectedIndex]); await el.selectOption({index: (n[1] + 1) % n[0]}); }
@@ -96,7 +103,7 @@ const digest = s => crypto.createHash('sha256').update(s).digest('hex').slice(0,
           else if (after.url !== before.url && after.entries === before.entries) {
             // A finished write replaces its form in history, so Back goes to the page before the form.
             row.result = 'done; opens ' + after.url.split('?')[0] + ' in place of this form';
-            await page.goBack(); await idle();
+            await page.goBack(); await page.waitForTimeout(800); // the tab opened on the form, so Back leaves the App
             const back = await page.evaluate(`(${STATE})()`);
             row.back_forward = back.url !== before.url ? 'Back skips the finished form' : 'DIFFERENT: Back returned to the finished form';
           } else if (after.url !== before.url) {
@@ -121,6 +128,12 @@ const digest = s => crypto.createHash('sha256').update(s).digest('hex').slice(0,
       console.log(`${title}: ${entry.controls.length} controls, ${entry.controls.filter(r => /NO CHANGE|ERROR|DIFFERENT/.test(r.result + (r.back_forward || ''))).length} problems, ${entry.errors.length} errors, reload ${entry.reload_same ? 'same' : 'DIFFERENT'}`);
     }
   } finally { await browser.close(); await infra.close(); await host.close(); }
+  // CONTROLS_MERGE=<controls.json> keeps that report's other pages and replaces the pages checked now.
+  if (process.env.CONTROLS_MERGE) {
+    const prev = JSON.parse(fs.readFileSync(process.env.CONTROLS_MERGE));
+    report.pages = PAGES.map(([t]) => report.pages.find(p => p.title === t) || prev.pages.find(p => p.title === t)).filter(Boolean);
+    report.merged = {from: prev.checked_at, rechecked: only};
+  }
   const all = report.pages.flatMap(p => p.controls);
   report.summary = {pages: report.pages.length, controls: all.length, dead: all.filter(r => r.result === 'NO CHANGE').length, failed: all.filter(r => r.result.startsWith('ERROR')).length,
     back_forward_mismatch: all.filter(r => (r.back_forward || '').startsWith('DIFFERENT')).length, reload_mismatch: report.pages.filter(p => !p.reload_same).length,

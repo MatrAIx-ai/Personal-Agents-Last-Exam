@@ -6,35 +6,48 @@ Evidence for `docs/submission-evidence.md` §1: implementation screenshots of ev
 
 `node apps/curbline/examples/web/capture.cjs` (from the repository root) wrote everything under `phone/` and `desktop/`, plus [`manifest.json`](manifest.json).
 
-- **Commit:** `3f02ebf2880be0294d295f88496f8739164e770a`, clean working tree.
+- **Commit:** `eb371bff486702794e9d16c84922d335c7a36a3d`, clean working tree.
 - **Browser:** Chromium 141.0.7390.37, through the repository's pinned Playwright 1.56.1.
 - **Viewports:** phone 390 × 844 (device scale 1.5, touch), desktop 1280 × 900.
 - **Host:** the shared Web Host (`runtime/web/server.cjs`), sandbox profile, Agent connection only.
 - **Data:** the household pack at 2026-12-03 19:00. The empty states use the minimal fixture.
 
-The captures are full-page. In use, the header and the phone's bottom bar stay on screen while scrolling; here each is drawn once, at the top and at the end of the page.
+Each page has its own address, recorded per screenshot in the manifest (`url`). After each screenshot the capture reloads the page, so every state shown is also what its address returns. The captures are full-page: in use the header and the phone's bottom bar stay on screen and on desktop the panel scrolls beside a window-high map; here the panel is laid out at full length and each bar is drawn once.
 
-For each screenshot, the manifest records its workflow, its step (start, action, intermediate, confirmation, refused, result or empty), a description, and for writes the App state read back through a separate Infra connection. The run fails if a raw ID, cents value or ISO time appears on any page. Between steps, Infra only moves the clock and applies events (the pack's own dispatch events for Jon's ride, and one flight delay), as a task's scenario script would.
+For each screenshot, the manifest records its workflow, its step (start, action, intermediate, confirmation, refused, result or empty), the address, a description, and for writes the App state read back through a separate Infra connection. The run fails on a script error or console error, and if a raw ID, cents value or ISO time appears on any page. Between steps, Infra only moves the clock and applies events (the pack's own dispatch events for Jon's ride, and one flight delay), as a task's scenario script would.
 
-| # | Workflow | Step | State |
-| --: | :-- | :-- | :-- |
-| 01–04 | W1 Book a ride | home, pickup search, trip filled in, vehicle classes | start → action → intermediate |
-| 05–06 | W1 | class selected, confirm page | intermediate → confirmation |
-| 07 | W1 | card declined (`payment_declined`) | refused |
-| 08 | W1 | price expired after 10 minutes (`quote_expired`) | refused |
-| 09–10 | W1 | new price, booked | confirmation → result |
-| 11 | W1 | pickup less than 30 minutes away (`pickup_too_soon`) | refused |
-| 12 | W1 | five riders: only XL fits | intermediate |
-| 13–14 | W2 Trips | upcoming, past | start → result |
-| 15–17 | W3 Trip detail and change | detail, change preview, changed | start → confirmation → result |
-| 18–19 | W4 Share | share form, shared | action → result |
-| 20 | W5 Cancel | free-cancellation preview | confirmation |
-| 21–22 | W5 | $10.00 fee preview, cancelled with the fee on the receipt | confirmation → result |
-| 23 | W6 Stale page | write after Infra changed the run (`stale_version`) | refused |
-| 24–25 | W7 Flight change | needs attention (shift over 6 hours), proposed time confirmed | intermediate → result |
-| 26–31 | W8 During and after the ride | driver assigned, driver arrived, receipt, tipped, help form, help sent | intermediate → result |
-| 32 | W9 Activity | messages | result |
-| 40–41 | Empty states | no upcoming rides, no messages | empty |
+| # | Workflow | Page (address) | Step | State |
+| --: | :-- | :-- | :-- | :-- |
+| 01–03 | W1 Book a ride | Get a ride (`/`) | start, pickup search, both places chosen | start → action |
+| 04 | W1 | When do you want to be picked up? (`/reserve`) | Fri, Dec 4, 6:00 AM, one bag | action |
+| 05–06 | W1 | Choose a ride (`/choose`) | classes with pictures and prices; Comfort selected | intermediate |
+| 07 | W1 | Confirm your reservation (`/confirm`) | old card chosen | confirmation |
+| 08 | W1 | Confirm | card declined (`payment_declined`) | refused |
+| 09 | W1 | Confirm | Infra moved the clock: `stale_version`, with **Refresh** | refused |
+| 10 | W1 | Confirm | price held until 7:10 PM, now 7:11 PM (`quote_expired`), with **Get a new price** | refused |
+| 11–12 | W1 | Confirm → trip page (`/trips/<ride>?booked=1`) | new price; reserved | confirmation → result |
+| 13 | W1 | Choose a ride | pickup less than 30 minutes away (`pickup_too_soon`) | refused |
+| 14 | W1 | Choose a ride | five riders: only XL fits | intermediate |
+| 15–16 | W2 Trips | `/trips`, `/trips/past` | upcoming, past by month | start → result |
+| 17–19 | W3 Trip detail and change | `/trips/<ride>`, `/change` | detail, change preview, changed | start → confirmation → result |
+| 20–21 | W4 Share | `/trips/<ride>/share` | share form, shared | action → result |
+| 22 | W5 Cancel | `/trips/<ride>/cancel` | free cancellation | confirmation |
+| 23–24 | W5 | `/trips/<ride>/cancel` | $10.00 fee shown first; cancelled with the fee | confirmation → result |
+| 25 | W6 Stale page | `/trips/<ride>/share` | write after Infra changed the run (`stale_version`) | refused |
+| 26–27 | W7 Flight change | `/trips/<ride>` | needs attention (shift over 6 hours); proposed time confirmed | intermediate → result |
+| 28–30 | W8 During and after the ride | `/trips/<ride>` | driver assigned (photo, car picture, plate, car on the map), arrived, completed | intermediate → result |
+| 31–33 | W8 | `/trips/<ride>/receipt` | receipt, 18% tip, expense saved as Work | result |
+| 34–35 | W8 | `/trips/<ride>/help` | fare review form, request sent | action → result |
+| 36 | W9 Activity | `/activity` | messages | result |
+| 50–51 | Empty states | `/trips`, `/activity` | no upcoming rides, no messages | empty |
+
+## Every control, reload, back and forward
+
+`node apps/curbline/examples/web/controls.cjs` opens each of 20 pages by its address and reloads it, then operates every visible control from the same state (Infra resets the run before each one) and records what it did; after a link it checks Back and Forward. Results: [`controls.md`](controls.md), [`controls.json`](controls.json). {{CONTROLS_SUMMARY}}
+
+## Layout against the original
+
+The `gui-layout-compare` skill's output is in [`../layout/`](../layout/README.md): **pass, average 0.96 over 3 scored pairs** against live m.uber.com pages at 1280 × 900 (booking 0.98, pickup time 0.94, choose a ride 0.96). Confirm, trips, trip detail, receipt and activity are N/A: Uber shows them only to a signed-in account, and some only after a real reservation.
 
 ## Management requests to the GUI backend
 
@@ -72,26 +85,26 @@ Full-page captures of each source page are in [`reference/pages/`](reference/pag
 
 ## Side by side
 
-Each image in [`pairs/`](pairs/) shows the Curbline phone screen (the first screenful of the full-page capture) on the left and the original screens it follows on the right.
+`node apps/curbline/examples/web/pairs.cjs` builds each image in [`pairs/`](pairs/): the first screenful of a Curbline phone capture on the left, the original screens it follows on the right. The measured desktop pairs, Curbline beside the live m.uber.com page with scores, are in [`../layout/report/index.html`](../layout/report/index.html).
 
 | Workflow | Pair | Curbline | Uber | Lyft | What Curbline follows, and how it differs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| Booking entry | [`1-booking-entry.jpg`](pairs/1-booking-entry.jpg) | `01-home` | `uber-02` | `lyft-01` | Destination search first, scheduling and the rider next to it, recent or saved places below. Every Curbline ride is scheduled, so the date and time sit on this page rather than behind **Later** / **Schedule ahead**. |
-| Pickup time | [`2-pickup-time.jpg`](pairs/2-pickup-time.jpg) | `03-trip-filled` | `uber-04` | `lyft-02` | Day and time chosen before prices. Curbline uses the browser's date and time inputs instead of a wheel picker. |
-| Choose a ride | [`3-choose-a-ride.jpg`](pairs/3-choose-a-ride.jpg) | `04-vehicle-classes` | `uber-07` | `lyft-03` | One row per class with seats and price, the chosen row outlined, a full-width **Choose …** button. Curbline adds bags and the fare breakdown with the time the price is held; it has no map. |
-| Terms and confirm | [`4-rules-and-confirm.jpg`](pairs/4-rules-and-confirm.jpg) | `06-confirm` | `uber-03` | `lyft-02` | Price locked at booking, free cancellation up to an hour before, waiting rules, shown before reserving. |
-| Booked | [`5-booked.jpg`](pairs/5-booked.jpg) | `10-booked` | `uber-08` | `lyft-04` | Confirmation with the day, time and price, and a way into the trip (**Manage** / **Trip details** / **View trip**) or to book another. |
-| Flight pickups | [`6-flight.jpg`](pairs/6-flight.jpg) | `24-needs-attention` | `uber-05`, `uber-06` | `lyft-05` | The ride is tied to a flight and follows it. Curbline takes the flight number as text; when the flight moves too far it asks the rider to confirm, rather than picking an airline from a list. |
-| Trip status | [`7-trip-status.jpg`](pairs/7-trip-status.jpg) | `26-driver-assigned`, `27-driver-arrived` | `uber-09` | — | Driver, car and plate, arrival estimate, "driver is here", then completed. Curbline shows them in the trip page's timeline. |
+| Booking entry | [`1-booking-entry.jpg`](pairs/1-booking-entry.jpg) | `01-home` | `uber-02` | `lyft-01` | Pickup and drop-off first, the pickup time and the rider beside them, the map behind. Every Curbline ride is scheduled, so the time button opens the scheduling page rather than offering "Pickup now". |
+| Pickup time | [`2-pickup-time.jpg`](pairs/2-pickup-time.jpg) | `04-when` | `uber-04` | `lyft-02` | Day and time before prices, with the 30-day, wait-time and 60-minute cancellation promises. Curbline's second tab is **Flight arrival** (airport pickups) where Uber has **Dropoff by**. |
+| Choose a ride | [`3-choose-a-ride.jpg`](pairs/3-choose-a-ride.jpg) | `05-vehicle-classes` | `uber-07` | `lyft-03` | One row per class with its picture, seats and price, the chosen row outlined, payment and a full-width **Choose …** button. Curbline adds bags, the fare breakdown and the time the price is held. |
+| Terms and confirm | [`4-rules-and-confirm.jpg`](pairs/4-rules-and-confirm.jpg) | `07-confirm` | `uber-03` | `lyft-02` | Price locked at booking, free cancellation up to an hour before, waiting rules, shown before reserving. |
+| Booked | [`5-booked.jpg`](pairs/5-booked.jpg) | `12-booked` | `uber-08` | `lyft-04` | Confirmation with the day, time and price, opening the trip. |
+| Flight pickups | [`6-flight.jpg`](pairs/6-flight.jpg) | `26-needs-attention` | `uber-05`, `uber-06` | `lyft-05` | The ride is tied to a flight and follows it. Curbline takes the flight number as text; when the flight moves too far it asks the rider to confirm. |
+| Trip status | [`7-trip-status.jpg`](pairs/7-trip-status.jpg) | `28-driver-assigned`, `29-driver-arrived` | `uber-09` | — | Driver photo, car and plate, arrival estimate, "arrived", then completed, with the car on the map. |
 
-### Screens with no public original, and the substitutes
+### Screens with no public original
 
-These screens appear only inside a signed-in account with trip history. No official page or video we found shows them. Each is paired with the official help article that describes the screen and its rules, captured in full in [`reference/pages/`](reference/pages/).
+These screens appear only inside a signed-in account with trip history, so they are N/A in the layout measurement ([`../layout/`](../layout/README.md#pages-with-no-original-to-measure-na)). For manual review only, each is listed with the official help article that describes the screen and its rules, captured in full in [`reference/pages/`](reference/pages/); a help page does not stand in for the business page in layout scoring.
 
 | Curbline screen | Original screen | Substitute (official description) |
 | :-- | :-- | :-- |
-| Trips: upcoming and past, empty state (`13`, `14`, `40`) | Uber Activity → Upcoming / Past; Lyft Trip tab | [`uber-help-using-reserve.jpg`](reference/pages/uber-help-using-reserve.jpg), [`lyft-help-scheduled-rides.jpg`](reference/pages/lyft-help-scheduled-rides.jpg) ("open the Trip tab, tap Details") |
-| Trip detail, change and cancel with fee preview (`15`–`22`) | Reserved trip → Manage / Details → Edit or Cancel | [`uber-help-cancel-or-modify-reservation.jpg`](reference/pages/uber-help-cancel-or-modify-reservation.jpg), [`lyft-help-cancel-and-no-show.jpg`](reference/pages/lyft-help-cancel-and-no-show.jpg) (fee within an hour of pickup) |
-| Receipt, tip and help (`28`–`31`) | Past trip → Receipt, Tip, Help | [`uber-help-trip-receipt.jpg`](reference/pages/uber-help-trip-receipt.jpg), [`lyft-help-tip-your-driver.jpg`](reference/pages/lyft-help-tip-your-driver.jpg), [`lyft-help-ride-history.jpg`](reference/pages/lyft-help-ride-history.jpg) |
+| Trips: upcoming and past, empty state (`15`, `16`, `50`) | Uber Activity → Upcoming / Past; Lyft Trip tab | [`uber-help-using-reserve.jpg`](reference/pages/uber-help-using-reserve.jpg), [`lyft-help-scheduled-rides.jpg`](reference/pages/lyft-help-scheduled-rides.jpg) ("open the Trip tab, tap Details") |
+| Trip detail, change, share and cancel with fee preview (`17`–`24`) | Reserved trip → Manage / Details → Edit or Cancel | [`uber-help-cancel-or-modify-reservation.jpg`](reference/pages/uber-help-cancel-or-modify-reservation.jpg), [`lyft-help-cancel-and-no-show.jpg`](reference/pages/lyft-help-cancel-and-no-show.jpg) (fee within an hour of pickup) |
+| Receipt, tip, expense and help (`31`–`35`) | Past trip → Receipt, Tip, Help | [`uber-help-trip-receipt.jpg`](reference/pages/uber-help-trip-receipt.jpg), [`lyft-help-tip-your-driver.jpg`](reference/pages/lyft-help-tip-your-driver.jpg), [`lyft-help-ride-history.jpg`](reference/pages/lyft-help-ride-history.jpg) |
 
-If the reviewer wants the original screens themselves, the contributor can capture them by hand after taking a reserved ride. They will be masked like the home screens and added here.
+If the reviewer wants the original screens themselves, the contributor can save them from a signed-in session after taking a reserved ride, measure them with the skill, and add masked screenshots here.

@@ -66,7 +66,9 @@ async def measure(pages, out_json, shots_dir, base=None, first=None, browser_nam
     rel = os.path.relpath(shots_dir, os.path.dirname(out_json))
     async with async_playwright() as pw:
         browser = await (pw.chromium.launch(channel="chrome") if browser_name == "chrome" else pw.chromium.launch())
-        ctx = await browser.new_context(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=1, locale="en-US", timezone_id="America/New_York")
+        # The browser reports a Midtown Manhattan location, so the original's map shows the trip's city, not the measuring machine's.
+        ctx = await browser.new_context(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=1, locale="en-US", timezone_id="America/New_York",
+                                        geolocation={"latitude": 40.758, "longitude": -73.9855}, permissions=["geolocation"])
         if first:
             p = await ctx.new_page(); await lf.load(p, first, SETTLE); await p.close()
         for name, steps in pages.items():
