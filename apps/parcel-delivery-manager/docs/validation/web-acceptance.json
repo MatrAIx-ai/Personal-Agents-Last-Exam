@@ -1,12 +1,12 @@
 {
   "schema": "parcel-delivery-manager.web-acceptance.v2",
-  "checked_at": "2026-12-03T01:34:17.360Z",
+  "checked_at": "2026-12-03T08:33:54.448Z",
   "app_id": "parcel-delivery-manager",
   "app_version": "0.3.0",
   "runtime_version": "1.6.0",
   "node": "v22.23.5",
   "browser": "chromium 158.0.8127.36",
-  "package_sha256": "164dbdfc8cf7112a2e4aa1a82df111a05e521c99f7dbd904336ce2eb9c67c151",
+  "package_sha256": "10911d5938603332e1ffcfebe70c82804b5c903a9a6661a1368bc7d861fae67f",
   "checks": [
     "Shared Web Host serves the App-owned page from the package registry",
     "The page is the App's own document: its stylesheet, controller and pictures come from the package, nothing from the Host's shared shell or another origin",
@@ -64,6 +64,7 @@
     "Pickup-point directory lists hours, access and status",
     "The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town",
     "Pins are placed from the App's coordinates",
+    "The list and the filters lie over a map that fills the page from edge to edge, no mark is under them, and the map says what its marks mean",
     "A pin and its card choose each other, and the choice is in the address",
     "A filter narrows the cards and the pins together, through the address",
     "Filters that leave nothing show an empty state",
@@ -83,7 +84,8 @@
     "Crossing the narrow breakpoint changes the layout in place, without drawing the page again",
     "On a 390px screen nothing runs off the side, the columns stack and the pass stays readable",
     "On a 390px screen the navigation is a strip that keeps the current section in view",
-    "On a 390px screen the map goes under the cards",
+    "On a 390px screen the map goes under the cards and shows the town, with every mark inside it",
+    "Between the two, at 1000px, the page is one column and nothing runs off its side",
     "Infra loads history containing markup",
     "Markup in App data and in the address is shown as text and never executed",
     "Failed delivery shows its reason, the action deadline and the recovery options",
@@ -908,13 +910,13 @@
     {
       "run": "recipient",
       "address": "/track/S002/change/pickup-point",
-      "control": "button \"1. Quay Street depot counter 870 m 30 Quay Street, Harlow Ba\"",
+      "control": "button \"1 Quay Street depot counter 870 m 30 Quay Street, Harlow Bay\"",
       "effect": "changes the page"
     },
     {
       "run": "recipient",
       "address": "/track/S002/change/pickup-point",
-      "control": "button \"2. Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow\"",
+      "control": "button \"2 Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow \"",
       "effect": "changes the page"
     },
     {
@@ -1052,12 +1054,6 @@
     {
       "run": "recipient",
       "address": "/locations",
-      "control": "select \"Distances from\"",
-      "effect": "opens /locations?from=addr-maya-work"
-    },
-    {
-      "run": "recipient",
-      "address": "/locations",
       "control": "a \"All\"",
       "effect": "stays on this page"
     },
@@ -1088,19 +1084,25 @@
     {
       "run": "recipient",
       "address": "/locations",
-      "control": "a \"1. Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlo\"",
+      "control": "select \"Distances from\"",
+      "effect": "opens /locations?from=addr-maya-work"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"1 Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlow\"",
       "effect": "opens /locations?point=P01"
     },
     {
       "run": "recipient",
       "address": "/locations",
-      "control": "a \"2. Quay Street depot counter 870 m 30 Quay Street, Harlow Ba\"",
+      "control": "a \"2 Quay Street depot counter 870 m 30 Quay Street, Harlow Bay\"",
       "effect": "opens /locations?point=P03"
     },
     {
       "run": "recipient",
       "address": "/locations",
-      "control": "a \"3. Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow\"",
+      "control": "a \"3 Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow \"",
       "effect": "opens /locations?point=P02"
     },
     {
@@ -1496,19 +1498,19 @@
     {
       "run": "pickup",
       "address": "/track/S001/change/pickup-point",
-      "control": "button \"1. Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlo\"",
+      "control": "button \"1 Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlow\"",
       "effect": "changes the page"
     },
     {
       "run": "pickup",
       "address": "/track/S001/change/pickup-point",
-      "control": "button \"2. Quay Street depot counter 870 m 30 Quay Street, Harlow Ba\"",
+      "control": "button \"2 Quay Street depot counter 870 m 30 Quay Street, Harlow Bay\"",
       "effect": "changes the page"
     },
     {
       "run": "pickup",
       "address": "/track/S001/change/pickup-point",
-      "control": "button \"3. Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow\"",
+      "control": "button \"3 Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow \"",
       "effect": "changes the page"
     },
     {
@@ -1760,12 +1762,6 @@
     {
       "run": "read-only",
       "address": "/locations",
-      "control": "select \"Distances from\"",
-      "effect": "opens /locations?from=addr-maya-work"
-    },
-    {
-      "run": "read-only",
-      "address": "/locations",
       "control": "a \"All\"",
       "effect": "stays on this page"
     },
@@ -1796,19 +1792,25 @@
     {
       "run": "read-only",
       "address": "/locations",
-      "control": "a \"1. Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlo\"",
+      "control": "select \"Distances from\"",
+      "effect": "opens /locations?from=addr-maya-work"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"1 Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlow\"",
       "effect": "opens /locations?point=P01"
     },
     {
       "run": "read-only",
       "address": "/locations",
-      "control": "a \"2. Quay Street depot counter 870 m 30 Quay Street, Harlow Ba\"",
+      "control": "a \"2 Quay Street depot counter 870 m 30 Quay Street, Harlow Bay\"",
       "effect": "opens /locations?point=P03"
     },
     {
       "run": "read-only",
       "address": "/locations",
-      "control": "a \"3. Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow\"",
+      "control": "a \"3 Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow \"",
       "effect": "opens /locations?point=P02"
     },
     {
