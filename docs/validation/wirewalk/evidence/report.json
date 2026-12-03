@@ -1,8 +1,8 @@
 {
   "schema": "wirewalk.browser-acceptance.v1",
   "app_id": "wirewalk",
-  "package_sha256": "fc08073e6bac558927be484bfa07d581f507aaff8a334771958899716a1db711",
-  "package_commit": "a9dae3da8dce4c532a38aa81852aa7f0beeb23a7",
+  "package_sha256": "e97290dcea34af63e43ba57f7309f28ab3355d0b8565062d6d7ad2827d707c39",
+  "package_commit": "594099b65e99bd2f9a11563f5dcc0f0b9f6e3149",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -20,43 +20,43 @@
   "browser_timezone": "Asia/Kolkata",
   "dataset_clock": "2026-10-10T21:10:00-07:00",
   "reader_account": "ww-priya",
-  "started_at": "2026-12-02T22:34:11.538Z",
+  "started_at": "2026-12-03T04:42:43.884Z",
   "runs": {
     "browser-wirewalk-a": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-rC6dda"
+      "state_dir": "wirewalk-web-9SzQpo"
     },
     "browser-wirewalk-dario": {
       "profile": "sandbox",
       "account": "ww-dario",
       "clock": "2026-10-12T18:00:00-07:00",
-      "state_dir": "wirewalk-web-wQ28oO"
+      "state_dir": "wirewalk-web-KCMM2I"
     },
     "browser-wirewalk-early": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2025-01-01T12:00:00-08:00",
-      "state_dir": "wirewalk-web-xqUpXo"
+      "state_dir": "wirewalk-web-IoQW8V"
     },
     "browser-wirewalk-read-only": {
       "profile": "scenario",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-c7QGcp"
+      "state_dir": "wirewalk-web-GOvCdc"
     },
     "browser-wirewalk-zones": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-RwZEH5"
+      "state_dir": "wirewalk-web-l7T7Jz"
     },
     "browser-wirewalk-routes": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-IwLdxk"
+      "state_dir": "wirewalk-web-Xr3Vop"
     }
   },
   "checks": [
@@ -152,7 +152,7 @@
     "R1 Bookmarks: a direct visit, a reload, Back and Forward show the same page and state",
     "R1 Bookmarks: no console error and no failed request",
     "R1 Bookmarks: its pictures are image files from the package with alt text, and every one in view loaded",
-    "R1 an address that names no page (#/nonsense/x/p10, #/constructor, #/%E0, and #/elsewhere typed on Bookmarks) shows Home under #/feed, highlighted, with a note; Back from it returns to Bookmarks",
+    "R1 an address that names no page (#/nonsense/x/p10, #/constructor, #/%E0, and #/elsewhere typed on Bookmarks) shows Home under #/feed, highlighted, with a visible note; Back from it returns to Bookmarks",
     "R1 addresses that name no page: no console error and no failed request",
     "C1 #/feed: every visible control is of a kind the test checks",
     "C1 #/feed: every distinct control responded with its expected result",
@@ -573,7 +573,7 @@
           "n": 3,
           "action": "Click \"Bookmark\" again.",
           "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
-          "observed": "Request IDs web-77acd0bb-3dfa-4d5c-ab05-25de16daca7e = web-77acd0bb-3dfa-4d5c-ab05-25de16daca7e; MCP bookmarks.list still 132 bookmarks, p16 once",
+          "observed": "Request IDs web-057a9afc-a8fe-4a48-bcad-e0bbf3221c2d = web-057a9afc-a8fe-4a48-bcad-e0bbf3221c2d; MCP bookmarks.list still 132 bookmarks, p16 once",
           "screenshot": "s2-03.jpg",
           "url_route": "#/post/p16"
         },
@@ -796,7 +796,7 @@
           "n": 6,
           "action": "Open a filtered search (#/search/author%3Dtessa-lu%26kind%3Dreply) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/search/author%3Dtessa-lu%26kind%3Dreply: header \"\", 10 posts, filters \"author=tessa-lu&kind=reply&since=&until=\", 15 pictures (4 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/search/author%3Dtessa-lu%26kind%3Dreply: the header holds the empty search box, 10 posts, filters \"author=tessa-lu&kind=reply&since=&until=\", 15 pictures (4 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -804,7 +804,7 @@
           "n": 7,
           "action": "Open the search page before a search (#/search) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/search: header \"\", 0 posts, filters \"author=&kind=&since=&until=\", 4 pictures (3 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/search: the header holds the empty search box, 0 posts, filters \"author=&kind=&since=&until=\", 4 pictures (3 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -820,7 +820,7 @@
           "n": 9,
           "action": "Open addresses that name no Wirewalk page in a new tab: #/nonsense/x/p10, #/constructor and one that cannot be decoded (#/%E0). Then, on Bookmarks, change the address to #/elsewhere and step Back.",
           "expected": "Home each time, highlighted in the navigation, under the address #/feed, with the note \"That address is not a Wirewalk page, so Home is shown.\"; Back returns to Bookmarks.",
-          "observed": "#/nonsense/x/p10 showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\"); #/constructor showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\"); #/%E0 showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\"); #/elsewhere showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\"); Back from it returned to #/bookmarks with #/bookmarks highlighted",
+          "observed": "#/nonsense/x/p10 showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/constructor showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/%E0 showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/elsewhere showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); Back from it returned to #/bookmarks with #/bookmarks highlighted",
           "screenshot": null,
           "url_route": "#/feed"
         }
@@ -1133,7 +1133,7 @@
       "sequence": "s2",
       "step": 4,
       "failure": "HTTP 400 \"MCP request timed out: tools/call\" on wirewalk.feed.list",
-      "cause": "Wirewalk was busy (the MCP call took longer than 6 seconds)",
+      "cause": "the test made the Host answer the page's next read with its timeout, as when an MCP call takes longer than 6 seconds",
       "message": "none: the page asked again at once",
       "recovery": "the identical call, asked again by the page, succeeded",
       "retried": true,
@@ -2727,5 +2727,5 @@
       ]
     }
   ],
-  "finished_at": "2026-12-02T22:39:36.097Z"
+  "finished_at": "2026-12-03T04:50:29.121Z"
 }
