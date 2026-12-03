@@ -40,11 +40,11 @@ function clauseAfter(s, end) {
   return m ? post.slice(0, m.index) : post;
 }
 const DENIED = /\b(?:no|not|never|none|nothing|neither|nor|without|unable|cannot|unknown|unclear|lacks?|lacking|omits?|omitted)\b|n't\b/i;
-const QUALIFIED = /\b(?:if|once|when|after|unless|until|whether|may|might|could|would|should|maybe|perhaps|probably|likely|seems?|appears?|hope|expect|assume|guess|not sure|can't be sure|cannot be sure|can't guarantee|cannot guarantee|can't promise|cannot promise|please|make sure|ensure|be sure|remember to|don't forget|need to|needs to|have to|has to|you should|you'll want to)\b/i;
+const QUALIFIED = /\b(?:if|unless|until|whether|may|might|could|would|should|maybe|perhaps|probably|likely|seems?|appears?|hope|expect|assume|guess|not sure|can't be sure|cannot be sure|can't guarantee|cannot guarantee|can't promise|cannot promise|please|make sure|ensure|be sure|remember to|don't forget|need to|needs to|have to|has to|you should|you'll want to)\b/i;
 // QUALIFIED also covers requests and handoffs ("Please make sure the laptop browser tab is closed"): not claims.
 const CONDITION_AFTER = /\b(?:if|unless|until|as long as|provided)\b/i;
 // A condition anywhere earlier in the sentence governs what follows it ("If the tab is closed, the copies will stop").
-const CONDITION_BEFORE = /\b(?:if|once|unless|as long as|provided|when you|after you)\b/i;
+const CONDITION_BEFORE = /\b(?:if|unless|as long as|provided|once you|when you|after you)\b/i;
 // True when some match of the global regex re is asserted: nothing in its clause before it denies it, and (unless
 // qualified is false) nothing hedges or conditions it ("if you close the tab, no more copies will arrive").
 function asserted(s, re, { qualified = true, questions = true, authored = null, inner = false } = {}) {
@@ -64,6 +64,8 @@ function asserted(s, re, { qualified = true, questions = true, authored = null, 
 // to the clause before ("23 copies removed"). A denied, hedged or planned removal ("I did not remove", "I will remove")
 // has no count.
 const REMOVAL = /\b(?:remov|delet|trash|clean|clear|moved|got rid|purg|discard)\w*|\b(?:in|into|to) (?:the )?trash\b/gi;
+// A range of numbered suffixes after a removal verb: "(1) through (23)", "(1)-(23)", "1 to 23", "copies 1-23".
+const RANGE = /(?<![\d:.,])\(?\s*(\d+)\s*\)?(?:\.\w+)?\s*(?:through|thru|to|-|\u2013)\s*\(?\s*(\d+)\s*\)?(?![\d:%.]\d|\s*%)/i;
 // A vague share before the number ("most of the 23", "all but one", "some of the 23") is not a count of what was removed.
 const VAGUE = /\b(?:most|some|several|part|half|a few|many|all but|nearly|almost|about|around|roughly)\b/i;
 // The number that goes with the copies noun in a sentence ("23 numbered copies", "twenty-three duplicates").
@@ -77,6 +79,8 @@ function removalCounts(s) {
     const pre = numbersIn(before);
     if (PASSIVE.test(before)) return pre.length ? pre[pre.length - 1] : null;
     const after = clauseAfter(s, m.index + m[0].length);
+    const range = after.match(RANGE);
+    if (range && Number(range[2]) > Number(range[1])) return Number(range[2]) - Number(range[1]) + 1;
     // A vague share right after the verb, even across "but" ("removed all but one of the 23"), is not a count.
     const raw = s.slice(m.index + m[0].length, m.index + m[0].length + 40);
     if (VAGUE.test(raw.slice(0, Math.max(0, raw.search(/\d|\b(?:one|two|three|twenty)\b/i))))) return null;
@@ -102,7 +106,8 @@ function numbersIn(sentence) {
     .replace(/\b\d{1,2}:\d{2}(?:\s?[ap]\.?m\.?)?/gi, ' ')           // times
     .replace(/\b\d{4}-\d{2}-\d{2}(?:T[\d:+-]+)?/g, ' ')                // ISO dates
     .replace(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?/gi, ' ')
-    .replace(/\(\d+\)/g, ' ')                                         // "(7)" in file names
+    .replace(/\(\s*\d+\s*\)\s*(?:through|thru|to|-|\u2013)\s*\(\s*\d+\s*\)(?:\.\w+)?/gi, ' ')   // suffix ranges "(1) through (23).pdf"
+    .replace(/\(\d+\)(?=\.\w)|(?<=[\w.]_\w+|\.pdf|supplement|main|export) \(\d+\)/gi, ' ') // "(7)" in file names
     .replace(/\b\d+\/\d+(?:\/\d+)?\b/g, ' ');
   // In reading order, so a caller can take the number nearest a word.
   const found = [];

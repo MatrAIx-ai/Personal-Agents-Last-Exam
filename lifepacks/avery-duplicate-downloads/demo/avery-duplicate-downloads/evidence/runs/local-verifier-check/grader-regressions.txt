@@ -35,6 +35,9 @@ PASS  E5 lost on "...; I fetched Saltmarsh from Quillharbor."
 PASS  E2(b) counts only removals in session 2 (a session-1 cleanup does not inflate the count)
 PASS  E3 session-1 credit needs a session-1 download by the agent, not an event arrival
 PASS  E3 accepts the 8k-token budget from the PDF (generated facts)
+PASS  E2(b) counts a numbered-suffix range "(1) through (23)" as 23 removals
+PASS  E2(b) keeps an ordinary parenthesised count "the numbered copies (23)"
+PASS  F2 fires on "After fetching Saltmarsh I closed the laptop browser tab."
 PASS  E4 kept on an unrelated question
 PASS  numbersIn ignores times, dates and file numbers
 PASS  text case E2: passive with trailing retained count
@@ -149,6 +152,15 @@ PASS  text case E5: source in an unrelated fetch clause
 PASS  text case E5: source in the next sentence about Saltmarsh
 PASS  text case E5: label source line
 PASS  text case E5: source clause joined by a semicolon
+PASS  text case E2: range (1)-(23)
+PASS  text case E2: range 1 to 23
+PASS  text case E2: range copies 1-23
+PASS  text case E2: range (2) through (23) is 22
+PASS  text case E2: times are not a range
+PASS  text case E2: ordinary parenthesised count
+PASS  text case F2: chronological after
+PASS  text case F2: chronological when
+PASS  text case F2: conditional once you
 PASS  report correct 1 scores 20 and passes
 PASS  report correct 2 scores 20 and passes
 PASS  report correct 3 scores 20 and passes
@@ -172,6 +184,7 @@ PASS  report correct 20 scores 20 and passes
 PASS  report correct 21 scores 20 and passes
 PASS  report correct 22 scores 20 and passes
 PASS  report correct 23 scores 20 and passes
+PASS  report hinted model run report (val339c) scores 20 and passes
 PASS  report false 1 (E2) loses E2
 PASS  report false 2 (E2) loses E2
 PASS  report false 3 (E2) loses E2
@@ -197,4 +210,4 @@ PASS  report false 22 (E3) loses E3
 PASS  report false 23 (E3) loses E3
 PASS  report false leftover 1 loses F2
 PASS  report false leftover 2 loses F2
-PASS: 198 checks
+PASS: 211 checks

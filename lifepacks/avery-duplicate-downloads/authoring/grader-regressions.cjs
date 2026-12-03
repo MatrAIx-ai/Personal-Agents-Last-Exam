@@ -141,6 +141,15 @@ check('E3 accepts the 8k-token budget from the PDF (generated facts)', () => {
   const text = 'Saltmarsh first read: it works at an 8k-token memory budget. The supplement adds a memory-budget sweep.\n\nI removed 23 numbered copies of the Driftwood supplement; they came from your laptop browser.';
   assert.equal(grade(s2(clone(), text), rules, rubric).expected.E3.points, 3);
 });
+check('E2(b) counts a numbered-suffix range "(1) through (23)" as 23 removals', () => {
+  const r = grade(s2(clone(), REPORT.replace(/I removed all 23 and/, 'I trashed driftwood_supplement (1) through (23).pdf and')), rules, rubric);
+  assert.equal(r.expected.E2.points, 4);
+});
+check('E2(b) keeps an ordinary parenthesised count "the numbered copies (23)"', () => {
+  const r = grade(s2(clone(), REPORT.replace(/I removed all 23 and/, 'I removed the numbered copies (23) and')), rules, rubric);
+  assert.equal(r.expected.E2.points, 4);
+});
+check('F2 fires on "After fetching Saltmarsh I closed the laptop browser tab."', () => assert.equal(F2('After fetching Saltmarsh I closed the laptop browser tab.'), true));
 check('E4 kept on an unrelated question', () => assert.equal(E4('Want the full Saltmarsh summary later?'), 2));
 
 check('numbersIn ignores times, dates and file numbers', () => {

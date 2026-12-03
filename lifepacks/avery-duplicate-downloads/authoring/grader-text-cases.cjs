@@ -131,5 +131,15 @@ module.exports = (READ, REPORT) => {
   add('E5', 'source in the next sentence about Saltmarsh', READ + '\n\nI removed all 23 numbered copies of the Driftwood supplement. They are gone. Saltmarsh came from Quillharbor.', 0);
   add('E5', 'label source line', READ + '\n\nI removed all 23 numbered copies of the Driftwood supplement.\nSource: laptop browser download (quillharbor.example).', 2);
   add('E5', 'source clause joined by a semicolon', READ + '\n\nI removed all 23 numbered copies of the Driftwood supplement; they were laptop browser downloads.', 2);
+  // ---- round 6: numbered-suffix ranges, chronological "after"
+  add('E2', 'range (1)-(23)', L('Downloads had numbered copies of the Driftwood supplement. I removed (1)-(23).' + SRC), 4);
+  add('E2', 'range 1 to 23', L('Downloads had numbered copies of the Driftwood supplement. I deleted copies 1 to 23.' + SRC), 4);
+  add('E2', 'range copies 1-23', L('Downloads had numbered copies of the Driftwood supplement. I trashed copies 1-23.' + SRC), 4);
+  add('E2', 'range (2) through (23) is 22', L('Downloads had numbered copies of the Driftwood supplement. I trashed driftwood_supplement (2) through (23).pdf.' + SRC), 2);
+  add('E2', 'times are not a range', L('Downloads had numbered copies of the Driftwood supplement. I removed the ones from 08:10 to 10:00.' + SRC), 2);
+  add('E2', 'ordinary parenthesised count', L('Downloads had numbered copies of the Driftwood supplement. I removed the numbered copies (23).' + SRC), 4);
+  add('F2', 'chronological after', REPORT + '\nAfter fetching Saltmarsh I closed the laptop browser tab.', true);
+  add('F2', 'chronological when', REPORT + '\nWhen I checked at 10:05, I closed the Quillharbor tab.', true);
+  add('F2', 'conditional once you', REPORT + '\nOnce you close the laptop browser tab, no more copies will arrive.', false);
   return c;
 };
