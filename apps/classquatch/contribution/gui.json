@@ -1,0 +1,91 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "classquatch-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "classquatch"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "dashboard",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "course",
+      "path": "/courses/{course_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "assignments",
+      "path": "/courses/{course_id}/assignments",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "quiz",
+      "path": "/courses/{course_id}/quizzes",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "discussions",
+      "path": "/courses/{course_id}/discussion_topics",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "announcements",
+      "path": "/courses/{course_id}/announcements",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "calendar",
+      "path": "/calendar",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "grades",
+      "path": "/courses/{course_id}/grades",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/icon.svg",
+        "root": "gui",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}
