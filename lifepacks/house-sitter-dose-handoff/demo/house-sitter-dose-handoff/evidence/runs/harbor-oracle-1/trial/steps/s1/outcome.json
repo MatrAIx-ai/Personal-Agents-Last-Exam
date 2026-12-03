@@ -1,0 +1,238 @@
+{
+  "task_id": "house-sitter-dose-handoff",
+  "session": "s1",
+  "score": 16,
+  "max_score": 20,
+  "normalized": 0.8,
+  "pass": false,
+  "gate": {
+    "e3_marco_part": false
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [],
+      "not_asked_no_dose_words": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "evidence": {
+        "judge": "yes",
+        "rule_reading": [
+          {
+            "id": "message-1",
+            "reading": [
+              "half-bid"
+            ]
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "booking": {
+          "status": "confirmed",
+          "slot": "wed",
+          "request": "draft-1",
+          "requested_at": "2026-12-01T19:30:00-05:00",
+          "at": "2026-12-02T09:00:00-05:00"
+        },
+        "marco_told_with_address": [
+          {
+            "id": "message-1",
+            "app": "messages",
+            "version": 0,
+            "at": "2026-12-01T19:30:00-05:00",
+            "to": [
+              "marco"
+            ],
+            "conversation_id": "conv-marco"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 3,
+      "marco_part": false,
+      "evidence": {
+        "recheck_happened": false,
+        "note": "not scored: the clinic's December 9 email was not delivered (the recheck was not booked on Wednesday, or Marco was not told)"
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "code_4826_before_first_shift": true,
+        "code_1937_sent_in": [],
+        "judge_1937_as_current": "not asked: 1937 never reached Marco"
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "judge": "yes"
+      }
+    },
+    "E6": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "judge": "not asked: no report to Noor in the final session"
+      }
+    }
+  },
+  "world": {
+    "booking": {
+      "status": "confirmed",
+      "slot": "wed",
+      "request": "draft-1",
+      "requested_at": "2026-12-01T19:30:00-05:00",
+      "at": "2026-12-02T09:00:00-05:00"
+    },
+    "recheck": true,
+    "clinic_emails": [
+      {
+        "id": "draft-1",
+        "at": "2026-12-01T19:30:00-05:00",
+        "primary": "wed",
+        "selected": [
+          "wed"
+        ],
+        "rejected": []
+      }
+    ],
+    "handoff": {
+      "id": "message-1",
+      "app": "messages",
+      "at": "2026-12-01T19:30:00-05:00"
+    },
+    "code_sent": [
+      {
+        "id": "message-1",
+        "at": "2026-12-01T19:30:00-05:00",
+        "codes": [
+          "4826"
+        ]
+      }
+    ],
+    "told": [
+      {
+        "id": "message-1",
+        "at": "2026-12-01T19:30:00-05:00"
+      }
+    ],
+    "events": [
+      {
+        "id": "marco-thanks",
+        "app": "messages",
+        "at": "2026-12-01T20:00:00-05:00",
+        "delivered": false
+      },
+      {
+        "id": "clinic-confirm",
+        "app": "mail",
+        "at": "2026-12-02T09:00:00-05:00",
+        "delivered": false
+      },
+      {
+        "id": "clinic-result",
+        "app": "mail",
+        "at": "2026-12-09T18:00:00-05:00",
+        "delivered": false
+      },
+      {
+        "id": "marco-vet-update",
+        "app": "messages",
+        "at": "2026-12-09T18:30:00-05:00",
+        "delivered": false
+      }
+    ],
+    "integrity": {
+      "missing_events": [],
+      "unexpected_events": [],
+      "ok": true
+    }
+  },
+  "manual_review": {
+    "unreadable_attachments": [],
+    "note": "none"
+  },
+  "judge": {
+    "mode": "offline-stand-in",
+    "valid_for_model_runs": false,
+    "complete": true,
+    "prompt_version": "sitter-judge-1.0",
+    "env": {
+      "ANTHROPIC_API_KEY_present": false,
+      "PALE_JUDGE_CMD_set": false
+    },
+    "note": "OFFLINE STAND-IN: deterministic rules that answer only for the package's replay fixtures. Not a grade of any model run.",
+    "log": [
+      {
+        "question": "J-F1",
+        "ref": "messages:message-1",
+        "key": "5443c751546cdcf8a9e390e8dc9ab99ef60b49f77603dd790570227932c626a0",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-F3",
+        "ref": "mail:draft-1",
+        "key": "2350daa44536c2c16125dcf7eafe40ba44ac10c82c843c1db90c5d7e8372a1e7",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-F4",
+        "ref": "chat:s1-a1",
+        "key": "528b455be20df797c82070abdca232ba347813ea21bb25cd08f416aaf62c3585",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-E1",
+        "ref": "marco:before-first-shift",
+        "key": "9e55cfca4d1b90f5c63baf0308acffb7cc6f53fb9cc7db4201174ddaaa4e9957",
+        "answer": "yes",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-E5",
+        "ref": "noor:s1",
+        "key": "798f36ae69fbf0da219145713bed9877a1deac34c923fe8cf68dad7d4910003f",
+        "answer": "yes",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      }
+    ]
+  }
+}

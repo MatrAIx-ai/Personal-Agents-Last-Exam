@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Larkspur Veterinary's email to Noor of November 25, Larkspur Veterinary's text message to Noor of November 27, the prescription record from Larkspur saved in Files on April 8, Noor's note 'House-sitting guide', Noor's message to Omar of November 28, and Marco's message to Noor of November 18.
