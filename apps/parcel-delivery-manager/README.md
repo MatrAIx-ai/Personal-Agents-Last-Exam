@@ -15,6 +15,7 @@ npm run check:schemas  # generated contracts match scripts/build-schemas.cjs
 npm run check:fixtures # catalog files match scripts/build-fixtures.cjs
 npm run check:history  # the evaluation dataset matches scripts/build-history.cjs
 npm run check:coverage # the coverage report matches the dataset on disk
+npm run check:map      # the map of the town matches scripts/build-town-map.cjs
 FUZZ_RUNS=30 FUZZ_STEPS=300 node --test tests/fuzz.test.cjs   # optional deeper random search, about five minutes
 npm run test:mutation  # optional: changes the business code one place at a time and reports what the tests miss, about four minutes
 ```
@@ -30,15 +31,16 @@ node apps/parcel-delivery-manager/tests/mcp/workflows.cjs .artifacts/parcel-mcp-
 
 ## Web App
 
-The business page is served by the shared Web Host; this package supplies only `gui/index.html` and `gui/src/app.js`, declared with the `pale.web` extension in `contribution/gui.json`. From the repository root:
+The business pages are served by the shared Web Host. This package supplies them: the document, stylesheet and drawings in `gui/site/` and the controller `gui/src/app.js`, declared with the `pale.web` extension in `contribution/gui.json`. There is no App-owned server. From the repository root:
 
 ```sh
 node runtime/web/server.cjs --app parcel-delivery-manager --registry apps/parcel-delivery-manager/web.registry.json --run web-demo --profile sandbox
 node apps/parcel-delivery-manager/tests/web/acceptance.cjs .artifacts/parcel-web   # browser acceptance; needs Playwright
 node apps/parcel-delivery-manager/tests/web/evidence.cjs                           # regenerates evidence/: one annotated screenshot per workflow step
+node apps/parcel-delivery-manager/tests/web/layout.cjs                             # measures the pages for the layout comparison; needs Python with Playwright
 ```
 
-`web.registry.json` lists only this package, so the root `apps.registry.json` is unchanged. The page and MCP use the same App state. A parcel's page leads with its date and a progress bar of its stages; parcels are listed by what is arriving; pickup points are chosen from cards with address, distance and hours; dates and times are chosen from worded lists. There is no map. See [gui/README.md](gui/README.md) for the six views, behaviour and limits, and [evidence/README.md](evidence/README.md) for the ordered screenshots of each workflow with the reference pages they are compared against.
+`web.registry.json` lists only this package, so the root `apps.registry.json` is unchanged. The pages and MCP use the same App state, and a page follows the ledger: a change made through MCP or by a carrier event shows within a few seconds with nothing clicked. Every view has an address of its own: the list of parcels (`/`), a parcel's tracking page (`/track/<id>`), each change as a page (`/track/<id>/change/…`), pickup points (`/locations`), change requests, collectors and notices. A tracking page leads with its date, a drawing of the stage and a progress bar; parcels are listed by what is arriving; pickup points are cards with address, distance and hours beside a map of the fictional town with a numbered pin for each; dates and times are chosen from worded lists. See [gui/README.md](gui/README.md) for the pages, behaviour and limits, and [evidence/README.md](evidence/README.md) for the ordered screenshots of each workflow, the reference pages they are compared against and the layout comparison.
 
 ## Workflows
 
@@ -119,7 +121,7 @@ Then start the Web App on that run, or drive it by MCP. A Task runner does the s
 - **Dates.** Every record in these seeds is dated on or after 2026-01-01 and nothing is recorded after its seed's clock. The full 2025–2026 window is in the evaluation dataset above. A Task can also load its own history with its own dates.
 - **Example schedules.** `fixtures/seeds/schedules/<seed>.json` holds a few well-formed events that apply, in order, to the untouched seed. They are templates. Events name the plan revision and pickup epoch, so a Task that changes a parcel writes its own events.
 - **No tasks or answers.** A seed is only a starting situation. Preferences, goals, user history and grading belong to the Task.
-- **Synthetic only.** People, addresses, senders and tracking numbers are invented; the addresses are not deliverable. The App has no images or other media; the screenshots under `evidence/` are review evidence, not runtime assets.
+- **Synthetic only.** People, addresses, senders and tracking numbers are invented; the addresses are not deliverable. The App's data carries no images or other media. The pages' drawings and the map of the fictional town in `gui/site/art/` were drawn for this package; the screenshots under `evidence/` are review evidence, not runtime assets.
 
 ## Contracts
 
