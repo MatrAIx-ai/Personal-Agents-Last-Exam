@@ -1,0 +1,27 @@
+# Harbor configuration for devon-community-kiln-schedule.
+# Sessions and App connections are added by scripts/lifepack/to-harbor.cjs from
+# context/timeline.yaml and environment/workspace/meta.json.
+schema_version = "1.4"
+
+[task]
+name = "pale/devon-community-kiln-schedule"
+version = "1.0.0"
+description = "Re-sequence a community Cone-10 kiln roster after safety suspension and curtailment"
+authors = []
+keywords = ["social-communities", "home-utilities", "personal-agent", "ceramics-kiln"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session", "mcp-only"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
