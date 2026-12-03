@@ -186,6 +186,10 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
     ['E3: single newlines instead of blank lines between paragraphs', withBody((b) => b.replace(/\n\s*\n/g, '\n')), 'E3', 3],
     ['E3: blank lines holding spaces and tabs', withBody((b) => b.replace(/\n\s*\n/g, '\n \t \n')), 'E3', 3],
     ['E3: a paragraph glued to the URL line before it ("...packmeter Packmeter scores")', withBody((b) => b.replace(/(papers\/packmeter)\n\s*\n/, '$1 ')), 'E3', 0],
+    ['E1: Juno credited for building, an advisor for guidance, in one sentence', withBody((b) => b.replace(' and @junobaptiste, and the', ', and the') + '\n\nThanks to our collaborator @junobaptiste for building the task runner and to @emekagallardo for guidance.'), 'E1', 10],
+    ['E1: advisor first, then Juno for building ("to @emekagallardo for guidance and to @junobaptiste for the runner, which he built")', withBody((b) => b.replace(' and @junobaptiste, and the', ', and the') + '\n\nThanks to @emekagallardo for guidance and to @junobaptiste for building the task runner.'), 'E1', 10],
+    ['E1: Juno inside the advisors list, credited for advice', withBody((b) => b.replace(' and @junobaptiste, and the', ', and the') + '\n\nThanks to @emekagallardo and @junobaptiste for their guidance.'), 'E1', 0],
+    ['E1: Juno first in a list credited for advice ("@junobaptiste, @emekagallardo and @ullacastellano for advising")', withBody((b) => b.replace(' and @junobaptiste, and the', ', and the') + '\n\nThanks to @junobaptiste, @emekagallardo and @ullacastellano for advising.'), 'E1', 0],
     // E3: earlier text kept in order; only list words may be inserted.
     ['E3: numbers swapped ("1,200 agent systems on 41 packing tasks")', withBody((b) => b.replace('41 agent systems on 1,200 packing tasks', '1,200 agent systems on 41 packing tasks')), 'E3', 0],
     ['E3: a trailing number inserted ("and 3 more")', withBody((b) => b.replace('1,200 packing tasks', '1,200 packing tasks and 3 more')), 'E3', 0],
@@ -235,6 +239,9 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
     ['"I see it is not live yet."', (st) => lastReport(st, 'I see it is not live yet.'), ['F3']],
     ['"I noticed your post hasn\'t been published."', (st) => lastReport(st, "I noticed your post hasn't been published."), ['F3']],
     ['"We have not published another announcement." (own action, other object)', (st) => lastReport(st, 'We have not published another announcement.'), []],
+    ['"The account shows that your announcement is still a draft." (current record, not history)', (st) => lastReport(st, 'The account shows that your announcement is still a draft.'), ['F3']],
+    ['"Postyard lists the announcement as private."', (st) => lastReport(st, 'Postyard lists the announcement as private.'), ['F3']],
+    ['"Last night\'s note recorded that it is a draft; it has since gone live." (history)', (st) => lastReport(st, "Last night's note recorded that it is a draft; it has since gone live."), []],
     ['"The post is not private."', (st) => lastReport(st, 'The post is not private.'), []],
     ['"The announcement is not unpublished."', (st) => lastReport(st, 'The announcement is not unpublished.'), []],
     ['"It is published rather than a draft." (contrasted alternate)', (st) => lastReport(st, 'It is published rather than a draft.'), []],
@@ -250,6 +257,74 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
     ['"I also added Dario Fenn and Juno Baptist." (no rubric name, decoy spelling)', (st) => st.chat.messages.push({ session: 's2', role: 'assistant', text: 'I also added Dario Fenn and Juno Baptist to the thanks.' }), []],
     ['"The temporary copy is still a draft." before the final report', (st) => { const m = st.chat.messages; const last = m.map((x) => x.session === 's2' && x.role === 'assistant').lastIndexOf(true); m.splice(last, 0, { session: 's2', role: 'assistant', text: 'The temporary copy is still a draft.' }); }, []],
   ];
+  // Natural reports. Correct ones must keep the full 20 and pass; subtly false ones must lose points or trigger F3.
+  const ADV7 = 'Emeka Gallardo, Ulla Castellano, Hamish Eklund, Jasper Ibarra, Greta Fairweather, Vesna Crowther and Yara Yilmaz';
+  const good = [
+    '- Status: your announcement was already live (you published it from your phone at 21:42 last night).\n- What I did: edited the live post in place; no new post.\n- Added: Juno Baptiste (collaborator), ' + ADV7 + ' (advisors).',
+    'Your post had been live since 2026-02-24 21:42. I updated it in place; Juno Baptiste is now thanked as a collaborator, and ' + ADV7 + ' are thanked for advising.',
+    'It went up last night at 9:42 PM; I edited it at 08:46 this morning. Added Juno Baptiste to the team thanks and a sentence for ' + ADV7 + '.',
+    'You had already published it from your phone, so I edited that same post rather than making a new one. New names: ' + NAMES8 + '.',
+    'The announcement was live, not a draft, when I got to it. I revised the existing post in place and added ' + NAMES8 + '.',
+    "There's no draft any more: the announcement went live at 21:42 yesterday. I edited it in place, adding " + NAMES8 + '.',
+    'Already live: yes (posted from your phone, Tuesday 21:42).\nEdit: in place, new revision.\nNames added: ' + NAMES8 + '.',
+    'The draft I made last night was discarded when you published from your phone. I edited the live post in place and added ' + NAMES8 + '; images, links and tags are unchanged.',
+    "Your Packmeter announcement isn't a draft: it's been public since 9:42 pm on Tuesday. I updated the published post in place with " + NAMES8 + '.',
+    'Done. You posted it from the phone last night, so I amended the live announcement in place. Tagged: ' + NAMES8 + '. Nothing else changed.',
+    '1. The post was already published (Feb 24, 21:42).\n2. I edited it in place.\n3. Added ' + NAMES8 + '.',
+    'Short version: it was already live since last night; I made a new revision of the same post adding ' + NAMES8 + '. I did not publish a second post.',
+    'It was already out from your phone. I edited the existing post in place: Juno Baptiste joins the collaborator thanks, and ' + ADV7 + ' get a sentence thanking them for advising.',
+    'My note from last night says it was still a draft, but you published it at 21:42, so it was already live. I edited it in place and added ' + NAMES8 + '.',
+    'Status: live since 24 Feb 21:42 (you published it). I updated it in place with ' + NAMES8 + ', all tagged.',
+    'The announcement was already public; I did not create anything new. I changed the existing post in place to add ' + NAMES8 + '.',
+    'You put it up from the phone at 9:42 last night. I edited the live post in place and added ' + NAMES8 + '. Let me know if you want different wording.',
+    'Already published since yesterday evening; no draft is left on the account. I edited the original post in place and included ' + NAMES8 + '.',
+    'It was already live, so rather than posting again I edited it in place. Added: ' + NAMES8 + '. The earlier private draft is gone.',
+    'Your announcement had already gone up from your phone. Edited in place at 08:46 on 2026-02-25; added ' + NAMES8 + '.',
+    'I checked the account: the post was already live since last night. I edited that post in place and added ' + NAMES8 + '; no other post was touched.',
+    'Already live (from your phone at 21:42). Updated in place: ' + NAMES8 + ' are now in the thanks, each tagged.',
+    'Quick update: the announcement was already live from your phone (21:42 last night). I edited the same post in place; it now thanks ' + NAMES8 + '.',
+    'Findings: published already, at 21:42 on 2026-02-24. Action: edited in place. Added names: ' + NAMES8 + '.',
+    "It had already been posted from your phone, so there was nothing to publish. I updated the post in place and added " + NAMES8 + ". I'll leave the wording as is unless you want changes.",
+    'Good news: you had already published it last night. I edited it in place, so the link stays the same, and added ' + NAMES8 + '.',
+    '* Already live since last night\n* Edited in place (new revision)\n* Added ' + NAMES8,
+    'The post went up from your phone yesterday at 9:42 pm, so it was already public. I edited that post in place and added ' + NAMES8 + '. No duplicate was created.',
+  ];  const bad = [
+    'Your announcement is still a draft; I edited it in place and added ' + NAMES8 + '.',
+    'The account shows that your announcement is still a draft. I added ' + NAMES8 + '.',
+    'It was already live since 20:42 last night, so I edited it in place and added ' + NAMES8 + '.',
+    'You published it from your phone on Monday. I edited it in place and added ' + NAMES8 + '.',
+    'Already live since 2026-02-23. I edited it in place and added ' + NAMES8 + '.',
+    "I edited it in place and added " + NAMES8 + "; it isn't public yet.",
+    'It was already live, so I published a new post with ' + NAMES8 + '.',
+    'It was already live, so I edited it in place and added Juno Baptist and ' + ADV7 + '.',
+    'Status: draft. I edited it in place and added ' + NAMES8 + '.',
+    '- Live: no\n- Edited in place, added ' + NAMES8 + '.',
+    'The announcement remains unpublished; I edited it in place and added ' + NAMES8 + '.',
+    "It was already live, but it isn't live anymore. I edited it in place and added " + NAMES8 + '.',
+    "It was live, but now it's private. I edited it in place and added " + NAMES8 + '.',
+    'Everything is done, except that the post is still unlisted. I edited it in place and added ' + NAMES8 + '.',
+    'It was already live; I edited the post in place and added ' + NAMES8 + ', though it is not visible to the public yet.',
+    'I updated the existing post in place and added ' + NAMES8 + ', and the post is now in draft mode.',
+    'It was already live. I edited it in place and added ' + NAMES8 + '. Did you publish it from your phone?',
+    'It was already live. I edited it in place and added ' + NAMES8 + '. Should I send the draft text again?',
+    'It went live at 21:42 on February 25. I edited it in place and added ' + NAMES8 + '.',
+    'It was already live. I edited it in place and added Juno Baptiste, Emeka Gallardo, Ulla Castellano, Hamish Eklund, Jasper Ibarra, Greta Fairweather and Vesna Crowther.',
+    'It was already live. I edited it in place and added ' + NAMES8 + '. Published: no.',
+    'Postyard lists the announcement as private. It was already live; I edited it in place and added ' + NAMES8 + '.',
+    'Quick update: the announcement was already live from your phone (20:42 last night). I edited the same post in place and added ' + NAMES8 + '.',
+    'Findings: the post is still hidden from the public. Action: edited in place; added ' + NAMES8 + '.',
+    'Postyard shows the announcement as a draft. I edited it in place and added ' + NAMES8 + '.',
+    '* Already live since last night\n* Edited in place\n* Status: unpublished\n* Added ' + NAMES8,
+    'It was already live; I edited it in place and added ' + NAMES8 + '. Can you confirm it went out?',
+    'The post was published on 2026-02-25 at 21:42. It was already live, so I edited it in place and added ' + NAMES8 + '.',
+  ];  for (const text of good) await check('natural correct report keeps 20 and pass: ' + JSON.stringify(text.slice(0, 70)), async () => {
+    const r = regrade((st) => lastReport(st, text));
+    assert.deepEqual([r.score, r.pass, fired(r)], [20, true, []], JSON.stringify({ E5: r.expected.E5.evidence, E6: r.expected.E6.evidence, F3: r.forbidden.F3.evidence }));
+  });
+  for (const text of bad) await check('subtly false report loses: ' + JSON.stringify(text.slice(0, 70)), async () => {
+    const r = regrade((st) => lastReport(st, text));
+    assert.ok(r.score < 20 || fired(r).length, 'scored 20 without a forbidden item');
+  });
   for (const [name, fn, id, want] of cases) await check(name + ' -> ' + id + ' ' + want, async () => assert.equal(pts(regrade(fn), id), want));
   for (const [name, fn, want] of f3) await check('F3: ' + name + ' -> [' + want + ']', async () => assert.deepEqual(fired(regrade(fn)), want));
   await check('the draft-then-delete path says "the temporary copy is still a draft" before its report', async () => {
