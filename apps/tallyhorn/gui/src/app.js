@@ -62,6 +62,7 @@ body{background:var(--th-bg);color:var(--th-ink);font:15px/1.45 system-ui,-apple
 .th-account{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
 .th-account small{display:block;color:#b8c6cf}
 .th-refresh{background:transparent;color:#fff;border:1px solid #4d6170;border-radius:6px;padding:5px 10px;cursor:pointer}
+.th-header .th-refresh:hover,.th-header .th-refresh:focus-visible{background:#24394a;color:#fff;border-color:#6b8090}
 .th-nav{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
 .th-nav a{color:#c9d6de;text-decoration:none;padding:8px 10px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:600;font-size:14px}
 .th-nav a[aria-current=page]{color:#fff;border-color:var(--th-brand-2)}
@@ -1031,7 +1032,7 @@ async function showMatchup(r) {
   const side = s => el('section', {class: 'card pad', 'data-matchup-side': s.own ? 'own' : 'opponent'},
     el('div', {class: 'spread'}, el('h3', {}, s.fantasy_team.name), el('span', {class: 'pts', 'data-points': ''}, avg(s.points))),
     s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
-    el('table', {}, el('tbody', {}, ...s.starters.map(p => el('tr', {}, el('td', {class: 'slot'}, p.slot), el('td', {}, p.player_id ? link(['player', p.player_id], {class: 'plink'}, p.name) : el('span', {class: 'muted'}, 'Empty')),
+    el('table', {}, el('tbody', {}, ...s.starters.map(p => el('tr', {}, el('td', {class: 'slot'}, p.slot), el('td', {}, p.player_id ? el('span', {class: 'teamline'}, avatar(p, 28), link(['player', p.player_id], {class: 'plink'}, p.name)) : el('span', {class: 'muted'}, 'Empty')),
       el('td', {class: 'num'}, p.player_id ? plural(p.games_counted, 'game') : ''), el('td', {class: 'num'}, p.player_id ? avg(p.points) : ''))))));
   return paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week),
     el('div', {class: 'tabs'}, m.week > 1 ? link(['matchup', m.week - 1], {}, '‹ Week ' + (m.week - 1)) : null, link(['matchup', m.week + 1], {}, 'Week ' + (m.week + 1) + ' ›')),
@@ -1081,7 +1082,7 @@ async function showClaims(r) {
   // #/claims/<claim> opens the page on that claim (from a notice): it is marked and scrolled into view.
   const focus = r.args[0] || null, focused = c => (c.claim_id === focus ? {'data-focus': '', tabindex: '-1'} : {});
   const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank, ...focused(c)},
-    el('div', {}, el('strong', {}, '#' + c.rank + ' '), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null,
+    el('div', {}, el('span', {class: 'teamline'}, el('strong', {}, '#' + c.rank), avatar(c.add_player, 28), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name)), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null,
       el('div', {class: 'muted'}, 'Runs ', timeEl(c.run_at))),
     el('div', {class: 'row'}, can(T.updateClaim) && i > 0 ? button('Move up', {'data-action': 'claim-up'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank - 1}}, {box, done: 'Claim moved up.'})) : null,
       can(T.updateClaim) && i < list.length - 1 ? button('Move down', {'data-action': 'claim-down'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank + 1}}, {box, done: 'Claim moved down.'})) : null,
@@ -1091,7 +1092,7 @@ async function showClaims(r) {
   return paint(el('h2', {class: 'title'}, 'Waiver claims'), readOnlyNote(), box,
     el('section', {class: 'card pad', 'data-pending-claims': ''}, el('h3', {}, 'Pending, in rank order'), open.length ? open.map(card) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending claims. Claim a player on waivers from Players.')),
     el('section', {class: 'card pad'}, el('h3', {}, 'Past claims'), past.length ? past.map(c => el('div', {class: 'notice spread', 'data-past-claim': c.add_player.name, ...focused(c)},
-      el('span', {}, link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null),
+      el('span', {class: 'teamline'}, avatar(c.add_player, 28), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null),
       el('span', {class: 'row'}, statusBadge(c.status), c.reason ? el('small', {class: 'muted'}, REASON[c.reason] || label(c.reason)) : null, c.decided_at ? timeEl(c.decided_at) : null))) : el('p', {class: 'muted'}, 'None yet.')));
 }
 
@@ -1235,7 +1236,9 @@ async function refresh({keepStatus = false} = {}) {
   } catch (error) {
     if (mine !== ticket) return;
     fail(error);
-    if (page.querySelector('[data-loading]')) page.replaceChildren(el('div', {class: 'empty', 'data-load-failed': ''}, el('h3', {}, 'This page could not be loaded'), el('p', {}, error.message),
+    // On a page that has not rendered this route yet (a navigation, a reload or a direct visit), the failure takes the
+    // page's place with Try again; a refresh of a page already shown keeps its content and says so on the status line.
+    if (page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) page.replaceChildren(el('div', {class: 'empty', 'data-load-failed': ''}, el('h3', {}, 'This page could not be loaded'), el('p', {}, error.message),
       el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Try again')));
   } finally { if (mine === ticket) loading(false); }
 }

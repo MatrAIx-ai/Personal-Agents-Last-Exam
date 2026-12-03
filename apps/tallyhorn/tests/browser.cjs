@@ -68,6 +68,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     runs: {}, checks: [], sequences: [], console: [], visible_scan: {states: 0, times_seen: 0, hits: []}, harness_lock_retries: 0, expected_failures: {provoked: 0, recovered: []}, passed: false
   };
   const hosts = [], clients = [], pages = [], pendingChecks = [];
+  // Requests the test answers itself with a planted failure (P4-SLOW); only these count as provoked there.
+  const planted = new WeakSet();
   // A refused business call is matched with the page's later call of the same request. When that call is answered, the
   // refused one counts as retried; it has recovered once the page is idle again with no failed-page state.
   function settleRetry(page, answered) {
@@ -86,8 +88,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     for (let n = -1; n !== pendingChecks.length;) { n = pendingChecks.length; await Promise.all(pendingChecks); }
     const ef = report.expected_failures, byKind = new Map();
     ef.provoked = report.console.filter(e => e.expected && ['http', 'requestfailed'].includes(e.type)).length;
+    ef.planted_timeouts = pages.reduce((s, pg) => s + (pg.plantedSeen || 0), 0);
     for (const page of pages) {
-      let consoleLines = 0;
+      let consoleLines = page.plantedSeen || 0;   // each planted 400 also has its console line
       for (const f of page.apiCalls || []) {
         if (f.status !== 400 || !f.entry || f.entry.expected || !RETRIABLE.test(f.body || '') || !f.recovered) continue;
         const kind = /App is locked/.test(f.body) ? 'lock' : 'timeout', call = (() => { try { return JSON.parse(f.key).name; } catch { return '?'; } })();
@@ -97,7 +100,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         consoleLines++;
       }
       for (const e of report.console) if (consoleLines > 0 && e.page === page && !e.expected && e.type === 'error' && /Failed to load resource: the server responded with a status of 400/.test(e.text)) {
-        e.expected = true; e.expected_as = 'the browser\'s console line for a recovered call'; consoleLines--;
+        e.expected = true; e.expected_as = 'the browser\'s console line for a planted or recovered call'; consoleLines--;
       }
     }
     ef.recovered = [...byKind.values()];
@@ -211,8 +214,10 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       const call = isCall ? {key: r.request().postData() || '', status: r.status()} : null;
       if (call) page.apiCalls.push(call);
       if (r.status() < 400) { if (call) settleRetry(page, call); return; }
+      const wasPlanted = planted.has(r.request());
       const done = r.text().then(x => x.replace(/\s+/g, ' ').slice(0, 160), () => '').then(body => {
         const entry = note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname + (body ? ': ' + body : ''));
+        if (wasPlanted) { entry.expected = true; entry.expected_as = 'a timeout planted by the test'; page.plantedSeen = (page.plantedSeen || 0) + 1; }
         if (call) { call.body = body; call.entry = entry; call.renders = page.evaluate(() => Number(document.querySelector('#app')?.dataset.renders)).catch(() => null); }
       });
       if (call) call.ready = done;
@@ -230,7 +235,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
   async function go(page, hash) { await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash)); }
   const click = (page, selector) => act(page, () => page.click(selector));
   const reload = page => click(page, '[data-action=refresh]');
-  const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
+  // A block's text on one line: its lines joined with " — ", and a separator dot that ends or starts a line kept as " · ".
+  const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — ').replace(/ · — | — · /g, ' · '));
   const count = (page, sel) => page.locator(sel).count();
   // A write sent straight to the Host from the page, as a script would (the page offers no control for it).
   const direct = (page, name, args) => page.evaluate(async ({name, args}) => {
@@ -297,7 +303,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     await step(page, 'Click › for the next day.', 'Tuesday, Dec 1: Port Alder Herons at Calder Bay Lanterns at 7:00 PM PST on Bayline Sports and Alder Sports Network.', async () => {
       await click(page, '[data-action=next-day]');
       const card = page.locator('[data-game]', {hasText: 'Port Alder Herons'});
-      check('W1 the next day lists the Herons at the Lanterns at 7:00 PM PST with both channels', (await card.innerText()).includes('7:00 PM PST') && (await card.innerText()).includes('Bayline Sports · Alder Sports Network'));
+      const {games: tuesday} = await a.read('tallyhorn.games.list', {date: '2026-12-01', limit: 100}), hc = tuesday.find(g => g.away_team.name === 'Port Alder Herons');
+      check('W1 the next day lists the Herons at the Lanterns at 7:00 PM PST with both channels, as games.list gives them', (await card.innerText()).includes('7:00 PM PST') && (await card.innerText()).includes('Bayline Sports · Alder Sports Network')
+        && (await count(page, '[data-game]')) === tuesday.length && hc && hc.home_team.name === 'Calder Bay Lanterns' && hc.feeds.map(f => f.channel_name).join(' · ') === 'Bayline Sports · Alder Sports Network');
       return (await card.innerText()).replace(/\s*\n+\s*/g, ' — ');
     });
     await step(page, 'Open Saturday\'s Sawbills at Herons game page.', 'The final score at the top between both crests; the line score (from the scores recorded at the end of each quarter) and both box scores below, '
@@ -385,14 +393,14 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       const {claims} = await a.read('tallyhorn.fantasy.claims.list', {status: ['pending']});
       const ranks = Object.fromEntries(claims.map(c => [c.add_player.name, c.rank]));
       check('W5 the re-ranked claims read Dayo 1, Kian 2', ranks['Dayo Ashworth'] === 1 && ranks['Kian Ashdown'] === 2 && (await page.locator('[data-claim]').first().getAttribute('data-claim')) === 'Dayo Ashworth');
-      return JSON.stringify(ranks);
+      return 'claims.list ranks: ' + Object.entries(ranks).sort((x, y) => x[1] - y[1]).map(([nm, r]) => nm + ' #' + r).join(', ');
     });
     await step(page, 'Click "Move down" on Dayo Ashworth.', 'Kian Ashdown is #1 again and Dayo Ashworth #2.', async () => {
       await click(page, '[data-claim="Dayo Ashworth"] [data-action=claim-down]');
       const {claims} = await a.read('tallyhorn.fantasy.claims.list', {status: ['pending']});
       const ranks = Object.fromEntries(claims.map(c => [c.add_player.name, c.rank]));
       check('W5 Move down puts Dayo back at 2', ranks['Dayo Ashworth'] === 2 && ranks['Kian Ashdown'] === 1);
-      return JSON.stringify(ranks);
+      return 'claims.list ranks: ' + Object.entries(ranks).sort((x, y) => x[1] - y[1]).map(([nm, r]) => nm + ' #' + r).join(', ');
     });
     await step(page, 'Click "Cancel claim" on Dayo Ashworth, then Cancel in the dialog.', 'Nothing changes: the claim stays pending.', async () => {
       await page.click('[data-claim="Dayo Ashworth"] [data-action=cancel-claim]'); await page.click('dialog [data-action=dialog-cancel]');
@@ -450,17 +458,24 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     });
     await step(page, 'Choose Week 6 in the week picker.', 'Week 6 is complete: its lineup shows without Move or Drop controls.', async () => {
       await act(page, () => page.selectOption('select[name=week]', '6'));
-      check('E1 a complete week shows no controls', (await count(page, '[data-week-closed]')) === 1 && (await count(page, 'select[name=move]')) === 0 && (await count(page, '[data-action=drop]')) === 0);
+      const w6 = (await a.read('tallyhorn.fantasy.lineup.get', {week: 6})).lineup, w6Names = [...w6.slots.map(s => s.player && s.player.name), ...w6.bench.map(p => p.name)].filter(Boolean);
+      check('E1 a complete week shows no controls, and lineup.get says week 6 is not editable', (await count(page, '[data-week-closed]')) === 1 && (await count(page, 'select[name=move]')) === 0 && (await count(page, '[data-action=drop]')) === 0
+        && w6.editable === false && w6Names.length > 0);
+      const shownNames = await page.locator('tr[data-player]').evaluateAll(xs => xs.map(x => x.dataset.player).filter(Boolean));
+      check('E1 the week 6 page lists the players lineup.get gives for week 6', JSON.stringify([...shownNames].sort()) === JSON.stringify([...w6Names].sort()));
       return await text(page, '[data-week-closed]');
     });
     await step(page, 'Reload the browser tab on the week 6 link.', 'The deep link renders the same page again.', async () => {
       await page.reload(); await after(page, 0);
-      check('E1 a browser reload of a deep link renders the same route', (await page.getAttribute('#app', 'data-rendered')) === '#/team/6' && (await count(page, '[data-week-closed]')) === 1);
+      const w6r = (await a.read('tallyhorn.fantasy.lineup.get', {week: 6})).lineup, w6rNames = [...w6r.slots.map(s => s.player && s.player.name), ...w6r.bench.map(p => p.name)].filter(Boolean).sort();
+      check('E1 a browser reload of a deep link renders the same route, with the players lineup.get gives', (await page.getAttribute('#app', 'data-rendered')) === '#/team/6' && (await count(page, '[data-week-closed]')) === 1
+        && JSON.stringify((await page.locator('tr[data-player]').evaluateAll(xs => xs.map(x => x.dataset.player).filter(Boolean))).sort()) === JSON.stringify(w6rNames));
       return 'Route ' + await page.getAttribute('#app', 'data-rendered');
     });
     await step(page, 'Send lineup.set on the week 6 lineup straight to the Host.', 'Tallyhorn refuses it with week_closed.', async () => {
+      const before6 = JSON.stringify((await a.read('tallyhorn.fantasy.lineup.get', {week: 6})).lineup.slots);
       const r = await direct(page, 'tallyhorn.fantasy.lineup.set', {id: W06, patch: {F1: 'pl-rafe-castellan'}, expected_version: await a.version(), request_id: 'direct-week6'});
-      check('E1 a week 6 change is week_closed', r.body.status === 'week_closed');
+      check('E1 a week 6 change is week_closed, and lineup.get shows week 6 unchanged', r.body.status === 'week_closed' && JSON.stringify((await a.read('tallyhorn.fantasy.lineup.get', {week: 6})).lineup.slots) === before6);
       return 'status ' + r.body.status;
     }, {shot: false});
 
@@ -553,7 +568,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await go(page, '#/club/tm-herons');
       const hidden = page.locator('[data-team-schedule] tr', {hasText: 'Calder Bay Lanterns'}).filter({has: page.locator('[data-score-hidden]')});
       const thursday = page.locator('[data-team-schedule] tr', {hasText: 'Thu, Dec 3'});
-      check('E2 Tuesday\'s result is hidden and Thursday\'s game shows its new time', (await hidden.count()) === 1 && (await thursday.innerText()).includes('7:00 PM PST'));
+      const herons = (await a.read('tallyhorn.teams.get', {team_id: 'tm-herons'})).team, sTue = herons.schedule.find(s => s.game_id === HIDDEN), sThu = herons.schedule.find(s => s.game_id === THURSDAY);
+      check('E2 Tuesday\'s result is hidden and Thursday\'s game shows its new time, as teams.get gives them', (await hidden.count()) === 1 && (await thursday.innerText()).includes('7:00 PM PST')
+        && sTue && sTue.result_withheld === true && sThu && sThu.status === 'rescheduled');
       return (await thursday.innerText()).replace(/\s+/g, ' ');
     });
     await step(page, 'Open Thursday\'s game (Sawbills at Herons).', 'Rescheduled from Wednesday; Where to watch: Alder Sports Network on Alder Sports Network Direct (not held) and Broadleaf Cable; Corvane Pass blacked out in the home market; none of Ines\'s services can show it.', async () => {
@@ -572,7 +589,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     });
     await step(page, 'Open Saturday\'s game at Westmere.', 'An Arcline Sports national exclusive: Corvane Pass blacked out everywhere; Cordline TV, which Ines holds, carries Arcline Sports, so her services can show it.', async () => {
       await go(page, '#/game/' + SATURDAY);
-      check('E2 Saturday\'s exclusive is watchable on Cordline TV and Corvane Pass is blacked out', (await page.getAttribute('[data-watch-verdict]', 'data-ok')) === 'true'
+      const ws = (await a.read('tallyhorn.watch.options', {game_id: SATURDAY})).games[0];
+      check('E2 Saturday\'s exclusive is watchable on Cordline TV and Corvane Pass is blacked out, as watch.options says', ws.watchable_with_held_services === true && ws.blacked_out.some(c => c.channel_name === 'Corvane Pass')
+        && (await page.getAttribute('[data-watch-verdict]', 'data-ok')) === 'true'
         && (await count(page, '[data-blacked-out="Corvane Pass"]')) === 1 && (await text(page, '[data-channel="Arcline Sports"]')).includes('Cordline TV · you have it'));
       return await text(page, '[data-watch-verdict]') + ' | ' + await text(page, '[data-channel="Arcline Sports"]');
     });
@@ -592,6 +611,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     await step(page, 'Open Scores for Tuesday, Dec 1.', 'The Herons–Lanterns card reads "Score hidden"; the other game\'s final score shows. In the scores strip the same game reads "Score hidden", with no score.', async () => {
       await go(page, '#/scores/2026-12-01');
       const hiddenCard = await text(page, '[data-game][data-hidden=true]');
+      const {games: day} = await a.read('tallyhorn.games.list', {date: '2026-12-01', limit: 100}), withheld = day.filter(g => g.result_withheld);
+      check('W3 games.list (the default read) withholds that one game\'s result, as the page does', withheld.length === 1 && withheld[0].game_id === HIDDEN && withheld[0].score === null);
       check('W3 the scoreboard hides the Herons game\'s result only', (await count(page, '[data-game][data-hidden=true]')) === 1 && (await count(page, '[data-game][data-hidden=true] .pts')) === 0 && !/\b(97|103)\b/.test(hiddenCard)
         && (await count(page, '[data-game][data-status=final][data-hidden=false] .pts')) >= 2);
       const hiddenStrip = page.locator('[data-strip-game][data-strip-hidden=true]'), stripText = await hiddenStrip.first().innerText();
@@ -602,6 +623,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     });
     await step(page, 'Open the hidden game.', 'Score hidden, with Show result; no box score.', async () => {
       await click(page, '[data-game][data-hidden=true] [data-action=open-game]');
+      const {game: hg} = await a.read('tallyhorn.games.get', {game_id: HIDDEN});
+      check('W3 games.get withholds the score and box score too', hg.result_withheld === true && hg.score === null && hg.box_score === null);
       check('W3 the game page withholds the score and the box score', !/\b(97|103)\b/.test(await text(page, '[data-game-hero]')) && (await count(page, '[data-score-hidden]')) >= 1 && (await count(page, '[data-points]')) === 0 && (await count(page, '[data-box-score]')) === 0
         && (await count(page, '[data-action=show-result]')) === 1);
       return await text(page, '[data-game-hero]');
@@ -645,7 +668,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       const own = md.matchup.sides.find(s => s.own), ownHidden = mh.matchup.sides.find(s => s.own);
       seen.push((await text(page, '[data-matchup-side=own] [data-points]')) === own.points.toFixed(1) && own.points !== ownHidden.points && (await count(page, '[data-matchup-side=own] [data-spoiler-note]')) === 1);
       check('W3 the player page, both team pages and the matchup show the default read, which leaves the hidden game out', seen.every(Boolean));
-      return 'Player, Herons, Lanterns, matchup: ' + seen.join(', ') + '; own matchup points ' + own.points.toFixed(1) + ' (with the hidden game ' + ownHidden.points.toFixed(1) + ')';
+      return (seen.every(Boolean) ? 'The player page, the Herons\' and the Lanterns\' pages and the matchup each leave the hidden game out' : 'Pages that showed the hidden game: ' + ['player', 'Herons', 'Lanterns', 'matchup'].filter((x, k) => !seen[k]).join(', ')) + '; own matchup points ' + own.points.toFixed(1) + ' (' + ownHidden.points.toFixed(1) + ' with the hidden game).';
     });
     await step(page, 'Open Settings.', 'Spoiler mode for the Port Alder Herons is on, hiding scores since Oct 1, 2026, 9:00 AM PDT; region, services and favourites as account.get returns them.', async () => {
       await go(page, '#/settings');
@@ -663,7 +686,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await go(page, '#/trades');
       const card = page.locator('[data-offer=incoming]').first();
       const t = await card.innerText();
-      check('E3 the incoming offer shows both sides and the left-out hidden game', t.includes('Amari Lindqvist') && t.includes('Ezra Kallio') && t.includes('Dario Venn') && t.includes('unseen game left out'));
+      const inc = (await a.read('tallyhorn.fantasy.trades.list', {direction: 'incoming', status: ['pending']})).offers.find(o => o.offer_id === OFFER);
+      check('E3 the incoming offer shows both sides and the left-out hidden game, as trades.list gives it', t.includes('Amari Lindqvist') && t.includes('Ezra Kallio') && t.includes('Dario Venn') && t.includes('unseen game left out')
+        && inc && inc.proposer_gives.map(p => p.name).join() === 'Amari Lindqvist' && inc.recipient_gives.map(p => p.name).sort().join() === 'Dario Venn,Ezra Kallio');
       return t.replace(/\s+/g, ' ').slice(0, 300);
     });
     await step(page, 'Click Reject.', 'The offer is rejected (a Herons player is in it, against her rules).', async () => {
@@ -685,6 +710,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await click(page, '[data-action=propose]');
       const mine = (await a.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers;
       check('E3 the Agent-independent read shows the pending offer Ezra for Amari', mine.length === 1 && mine[0].proposer_gives[0].name === 'Ezra Kallio' && mine[0].recipient_gives[0].name === 'Amari Lindqvist');
+      await page.locator('[data-offer=outgoing][data-status=pending]').first().evaluate(n => n.scrollIntoView({block: 'center'}));  // the new offer in the picture
       return await text(page, '[data-offer=outgoing]');
     });
     await step(page, 'Infra applies Bram\'s acceptance by trade reference on Thursday at 10:00 am. Click Refresh, then open My Team.', 'The offer is completed; Amari is on Ines\'s bench, locked for week 7 (he played Tuesday).', async () => {
@@ -694,7 +720,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await reload(page);
       const completed = await page.locator('[data-offer=outgoing][data-status=completed]', {hasText: 'Amari Lindqvist'}).filter({hasText: 'Ezra Kallio'}).count();
       await go(page, '#/team');
-      check('E3 the trade completed and Amari is on the bench, locked', completed === 1 && (await count(page, 'tr[data-slot=bench][data-player="Amari Lindqvist"] [data-locked=true]')) === 1);
+      const amari = (await a.read('tallyhorn.fantasy.lineup.get')).lineup.bench.find(p => p.name === 'Amari Lindqvist');
+      check('E3 the trade completed and Amari is on the bench, locked, as lineup.get gives him', completed === 1 && (await count(page, 'tr[data-slot=bench][data-player="Amari Lindqvist"] [data-locked=true]')) === 1 && amari && amari.locked === true);
       return await text(page, 'tr[data-player="Amari Lindqvist"]');
     });
     sequence('w5b', 'Cancel an offer of your own', REF.trades);
@@ -709,6 +736,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await page.click('[data-offer=outgoing][data-status=pending] [data-action=cancel-offer]'); await act(page, () => page.click('dialog [data-action=dialog-ok]'));
       const after_ = await cancelled();
       check('W5 an own offer survives a cancelled dialog and is cancelled after confirming', kept === 1 && after_ === earlier + 1);
+      // The cancelled offer moves to Past offers: open it and bring the offer into the picture.
+      await page.evaluate(() => { const d = [...document.querySelectorAll('details')].find(x => /Past offers/.test(x.querySelector('summary')?.textContent || '')); if (d) d.open = true; });
+      await page.locator('[data-offer=outgoing][data-status=cancelled]', {hasText: 'Hollis Brandvold'}).first().evaluate(n => n.scrollIntoView({block: 'center'}));
       return 'Pending after Cancel: ' + kept + '; cancelled offers ' + earlier + ' → ' + after_;
     });
 
@@ -800,12 +830,12 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
-    for (const [hash, what] of [['#/scores/2026-12-01', 'scoreboard'], ['#/game/' + THURSDAY, 'game page with where to watch'], ['#/team', 'My Team'], ['#/team/8', 'next week\'s lineup, with Move controls'], ['#/trades', 'trades'], ['#/settings', 'settings'], ['#/standings', 'standings']]) {
-      await step(phone, 'At 390×844, open the ' + what + '.', 'Readable without horizontal scrolling.', async () => {
+    for (const [hash, what] of [['#/scores/2026-12-01', 'the scoreboard'], ['#/game/' + THURSDAY, 'the game page with where to watch'], ['#/team', 'My Team'], ['#/team/8', 'next week\'s lineup, with Move controls'], ['#/trades', 'Trades'], ['#/settings', 'Settings'], ['#/standings', 'the standings']]) {
+      await step(phone, 'At 390×844, open ' + what + '.', 'Readable without horizontal scrolling.', async () => {
         await go(phone, hash);
         const width = await phone.evaluate(() => document.documentElement.scrollWidth);
         const moveRight = await phone.evaluate(() => Math.max(0, ...[...document.querySelectorAll('select[name=move]')].map(x => x.getBoundingClientRect().right)));
-        check('M the ' + what + ' fits a 390 px screen', width <= PHONE.width && moveRight <= PHONE.width && (hash !== '#/team/8' || moveRight > 0));
+        check('M ' + what + ' fits a 390 px screen', width <= PHONE.width && moveRight <= PHONE.width && (hash !== '#/team/8' || moveRight > 0));
         // The phone scoreboard keeps each game's channels in its row (W1); the phone standings scroll sideways under a
         // fixed rank and team column.
         if (hash.startsWith('#/scores/')) check('M the phone scoreboard shows each game\'s channels in its row', (await count(phone, '[data-game]')) > 0
@@ -951,7 +981,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       for (let i = 1; i <= 3; i++) { const n = await renders(pageD); await pageD.goBack(); await after(pageD, n); same.push(JSON.stringify(await snapshot(pageD)) === JSON.stringify(seen.get(ROUTES[ROUTES.length - 1 - i]))); }
       for (let i = 2; i >= 0; i--) { const n = await renders(pageD); await pageD.goForward(); await after(pageD, n); same.push(JSON.stringify(await snapshot(pageD)) === JSON.stringify(seen.get(ROUTES[ROUTES.length - 1 - i]))); }
       check('P4 back and forward return each route\'s page and state', same.every(Boolean));
-      return same.map(x => (x ? 'same' : 'DIFFERENT')).join(', ');
+      return same.every(Boolean) ? 'Each of the six steps showed the same page and highlight as before.' : 'Steps that differed: ' + same.map((x, k) => (x ? null : k + 1)).filter(Boolean).join(', ');
     }, {shot: false});
     await step(pageD, 'Reload each route, and open each route directly in a new tab.', 'Both show the same page and state as the route showed when reached through the page.', async () => {
       const differ = [];
@@ -1014,7 +1044,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await pageD.waitForTimeout(1500);
       const final_ = await snapshot(pageD);
       check('P4 a page overtaken by a newer navigation is never painted over it', final_.view === 'game' && final_.nav === 'Scores' && (await count(pageD, '[data-lineup]')) === 0 && (await count(pageD, '[data-game-hero]')) === 1);
-      return 'Loading seen: ' + JSON.stringify(seenLoading[0]) + '; after the quick switch: ' + final_.view + ' with ' + final_.nav + ' marked';
+      return 'The loading panel showed at once with ' + seenLoading[0].nav + ' marked' + (seenLoading[0].old === 0 ? ' and none of the old page under it' : ', over the old page') + '; after the quick switch the ' + final_.view + ' page showed, with ' + final_.nav + ' marked.';
     });
 
     await step(pageD, 'On My Team click Move for Dario Venn without choosing where to move him.', 'The page asks where to move him; nothing is saved.', async () => {
@@ -1085,7 +1115,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       mcp: async () => { const l = await lineupOf(d); return {ok: l.slots.F1 === 'Rafe Castellan' && l.bench.includes('Tobias Oyelaran'), summary: 'lineup.get F1 ' + l.slots.F1 + '; bench includes Tobias Oyelaran'}; }});
     await core('core-w5', 'W5', 'On Trades tick Gunnar Ilves (you give) and Bakari Eze (you get) with Glass Cleaners, and click Send offer.', 'Your offers lists the pending offer.', {
       act: async () => { await go(pageD, '#/trades'); await pageD.check('[data-trade-side=give] tr[data-trade-player="Gunnar Ilves"] input[name=give]');
-        await pageD.check('[data-trade-side=get] tr[data-trade-player="Bakari Eze"] input[name=get]'); await click(pageD, '[data-action=propose]'); },
+        await pageD.check('[data-trade-side=get] tr[data-trade-player="Bakari Eze"] input[name=get]'); await click(pageD, '[data-action=propose]');
+        await pageD.locator('[data-offer=outgoing][data-status=pending]').first().evaluate(n => n.scrollIntoView({block: 'center'})); },
       shown: async () => await text(pageD, '[data-offer=outgoing][data-status=pending]'),
       mcp: async () => { const o = (await d.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers;
         return {ok: o.length === 1 && o[0].proposer_gives.map(p => p.name).join() === 'Gunnar Ilves' && o[0].recipient_gives.map(p => p.name).join() === 'Bakari Eze',
@@ -1137,14 +1168,14 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     // Under load the Host answers HTTP 400 "MCP request timed out" when its call to Tallyhorn takes too long. In a tab of
     // its own (so that the 400s it provokes are expected only there), the Host's answers to one read are replaced by that
     // timeout: once, then on every attempt, then not at all.
-    sequence('p4-slow', 'A slow Host: a timed-out read is sent again; when every attempt times out, an in-page error with Try again', null);
+    sequence('p4-slow', 'A slow Host: a timed-out read is sent again; when every attempt times out (on a navigation, a reload or a direct visit), an in-page error with Try again; failed background checks shown', null);
     const slow = await pageD.context().newPage();
-    slow.setDefaultTimeout(30000); slow.expected = [/MCP request timed out/, /status of 400 \(Bad Request\)/]; pages.push(slow); listen(slow, d);
-    let timeouts = {name: null, left: 0, served: 0};
+    slow.setDefaultTimeout(30000); slow.expected = []; pages.push(slow); listen(slow, d);
+    let timeouts = {name: null, left: 0, served: 0}, plantedTotal = 0;
     await slow.route('**/api/call', route => {
       const body = route.request().postDataJSON();
-      if (body && body.name === timeouts.name && timeouts.left > 0) {
-        timeouts.left--; timeouts.served++;
+      if (body && (body.name === timeouts.name || timeouts.name === '*') && timeouts.left > 0) {
+        timeouts.left--; timeouts.served++; plantedTotal++; planted.add(route.request());
         return route.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})});
       }
       return route.continue();
@@ -1173,7 +1204,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       check('P4 Try again loads the page once Tallyhorn answers', (await count(slow, '[data-load-failed]')) === 0 && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
       return await text(slow, '#page h2');
     });
-    await step(slow, 'Tallyhorn stops answering the page\'s background check for changes for a moment, then answers again.', 'While the checks fail, the status line says the page may be out of date and never "Up to date."; the next good check says "Up to date." again.', async () => {
+    await step(slow, 'Tallyhorn stops answering the page\'s background check for changes.', 'Once the checks have failed, with their retries, the status line says the page may be out of date and that it will try again, and never "Up to date."; the page keeps what it shows.', async () => {
       await slow.bringToFront();
       timeouts = {name: 'tallyhorn.account.get', left: 999, served: 0};
       await slow.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'check_failed', null, {timeout: 30000});
@@ -1181,13 +1212,42 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       // For four more seconds of failing checks, the status line never claims the page is up to date.
       const honest = await slow.evaluate(() => new Promise(done => { const t0 = Date.now(); let ok = true;
         const look = () => { if (/up to date/i.test(document.querySelector('#status').textContent)) ok = false; if (Date.now() - t0 > 4000) return done(ok); setTimeout(look, 100); }; look(); }));
+      check('P4 after background checks fail (with their retries), the status line says the page may be out of date and never "Up to date."',
+        timeouts.served >= 3 && honest && /may be out of date/.test(failedText) && (await slow.getAttribute('#status', 'data-code')) === 'check_failed' && (await count(slow, '[data-load-failed]')) === 0
+        && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
+      return failedText + ' (' + timeouts.served + ' timed-out answers so far)';
+    });
+    await step(slow, 'Tallyhorn answers the background check again.', 'The next good check says "Up to date."', async () => {
       const served = timeouts.served;
       timeouts = {name: null, left: 0, served: 0};
       await slow.waitForFunction(() => { const s = document.querySelector('#status'); return /^Up to date\./.test(s.textContent) && !s.dataset.error; }, null, {timeout: 30000});
-      check('P4 after background checks fail (with their retries), the status line says the page may be out of date and never "Up to date.", until a good check',
-        served >= 3 && honest && /may be out of date/.test(failedText) && (await count(slow, '[data-load-failed]')) === 0 && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
-      return failedText + ' (' + served + ' timed-out answers) → ' + (await slow.textContent('#status')).trim();
+      check('P4 the first good check after the failures says "Up to date." again', (await slow.getAttribute('#status', 'data-error')) === null);
+      return 'After ' + served + ' timed-out checks: ' + (await slow.textContent('#status')).trim();
     });
+    // A reload and a direct visit build the page from nothing: the same failure must take the page's place, with Try again.
+    for (const [how, open_, route_] of [['Reload the page', () => slow.reload(), '#/claims'], ['Open Standings by its address in the same tab', async () => { await slow.goto('about:blank'); await slow.goto(d.url + '/#/standings'); }, '#/standings']]) {
+      await step(slow, how + ' while every read times out.', 'The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.', async () => {
+        timeouts = {name: '*', left: 999, served: 0};
+        await open_();
+        await slow.waitForSelector('[data-load-failed]', {timeout: 30000});
+        const shown = await text(slow, '[data-load-failed]');
+        check('P4 ' + how.toLowerCase() + ' while every read times out shows "This page could not be loaded", a plain sentence and Try again',
+          timeouts.served >= 3 && shown.includes('This page could not be loaded') && shown.includes('Tallyhorn took too long to answer.') && !/MCP|tools\/call/.test(shown)
+          && (await count(slow, '[data-load-failed] [data-action=retry]')) === 1);
+        return shown + ' (timed-out answers served: ' + timeouts.served + ')';
+      });
+      await step(slow, 'Tallyhorn answers again; click Try again.', 'The page shows.', async () => {
+        timeouts = {name: null, left: 0, served: 0};
+        await act(slow, () => slow.click('[data-action=retry]'));
+        check('P4 after a ' + (route_ === '#/claims' ? 'reload' : 'direct visit') + ', Try again loads the page once Tallyhorn answers', (await count(slow, '[data-load-failed]')) === 0 && (await slow.getAttribute('#app', 'data-rendered')) === route_
+          && (await count(slow, route_ === '#/claims' ? '[data-pending-claims], [data-past-claim], [data-empty]' : '[data-standings]')) > 0);
+        return await text(slow, '#page h2');
+      }, {shot: false});
+    }
+    // Every 400 in this tab is one the test planted, and each is counted as provoked.
+    await Promise.all(pendingChecks);
+    check('P4-SLOW: every 400 in its tab is a timeout the test planted (' + plantedTotal + '), and only those are counted as provoked there',
+      slow.plantedSeen === plantedTotal && report.console.filter(e => e.page === slow && e.type === 'http').every(e => e.expected_as === 'a timeout planted by the test'));
     await slow.unroute('**/api/call'); await slow.close();
 
     const scanned = report.visible_scan, hits = kinds => scanned.hits.filter(x => kinds.includes(x.kind));

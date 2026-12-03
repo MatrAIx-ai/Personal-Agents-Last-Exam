@@ -85,7 +85,8 @@ python3 capture/finish.py .
 - **When:**
   - The references were captured on 2026-12-02, the final capture with the blur at 12:46 UTC.
   - Tallyhorn was measured on 2026-12-02 at 14:19 UTC, at `d11000b`, the branch's commit for this measurement.
-  - The before package was measured on 2026-12-02. No MHTML was used or kept.
+  - The before package was measured on 2026-12-02.
+  - No MHTML was used for the measured pairs. NBA League Pass's page was saved by hand only to read it; it is not published and not measured.
 - **`--json`:** every run reports `complete: true`.
 
 **Reproducing the result.**
@@ -165,10 +166,11 @@ Following the skill and the GUI standard, these are left out of both measurement
 | Matchup (`#/matchup`) | ESPN Fantasy matchup | Same reason |
 | Players (`#/players`) | ESPN Fantasy available players | Same reason |
 | Claims (`#/claims`) | ESPN Fantasy waivers | Same reason |
-| Trades (`#/trades`) | ESPN Fantasy trade page | Same reason |
+| Trades (`#/trades`) | ESPN Fantasy trade page, and NFL Fantasy's trade offer screen | Same reason (NFL Fantasy: the contributor has no NFL Fantasy league either) |
 | Fantasy league (`#/league`) | ESPN Fantasy league standings | Same reason |
 | Alerts (`#/alerts`) | ESPN app alert settings | Only in the ESPN mobile app; there is no web page |
 | Notices (`#/notices`) | A list of past ESPN alerts | ESPN sends alerts as push notifications from its app; no ESPN web page lists them |
+| Spoiler mode (Settings, the game page's Show result) | A spoiler-mode or hide-scores setting | ESPN has none; the NBA app's, if offered, is in the mobile app only. The proposal expected this: "otherwise no matching page" |
 | Settings (`#/settings`) | espn.com favourites editor | Needs a signed-in ESPN account; the contributor is not signed in to ESPN |
 | Where to watch on the game page | The NBA app's broadcaster listing | Only in the NBA mobile app |
 | Where to watch on the game page, with a blackout (`#/game/g-20261202-rsb-pah`) | NBA League Pass's blackout guide | NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser). Instead, ESPN's Where to Watch is measured for the channels of a day (`watch`, 0.75); the blackout itself is shown in sequence E2 and covered by business tests T03 and T04. |
