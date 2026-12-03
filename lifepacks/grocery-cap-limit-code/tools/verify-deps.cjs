@@ -35,7 +35,7 @@ function main() {
   if (write) {
     const body = {
       app_id: 'keelcard',
-      revision: 'e0471686b1e28403649a8971b9435c0dc88db0a7',
+      revision: '69c9e67456eca5cf70559595d50749fcd3a62bd6',
       source: 'https://github.com/suraj-ranganath/Personal-Agents-Last-Exam',
       file_count: Object.keys(found).length,
       files: found

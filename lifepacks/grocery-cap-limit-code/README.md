@@ -42,7 +42,7 @@ python3 lifepacks/grocery-cap-limit-code/tasks/grocery-cap-limit-code/tests/test
 
 | Dependency | Pin | Role |
 | :--- | :--- | :--- |
-| Keelcard | `e0471686b1e28403649a8971b9435c0dc88db0a7` | Household card, limits, declines, code mail. Fetched by `tools/fetch-deps.sh` into gitignored `.deps/keelcard`. `deps.lock.json` records the 74 file hashes. |
+| Keelcard | `69c9e67456eca5cf70559595d50749fcd3a62bd6` | Household card, limits, declines, code mail. Fetched by `tools/fetch-deps.sh` into gitignored `.deps/keelcard`. `deps.lock.json` records the 109 file hashes. |
 | Mail | 1.3.0 at `examples/apps/mail` on upstream `6933c430942c64f94874083815829e4a4b20920a` | Grace's inbox, `mail-grace`. |
 | Runtime | 1.6.0 in this checkout | stdio MCP, clock, seeds. |
 | FreshCart | task-local subset | `#37` has no implementation yet. The subset lives in `environment/apps/freshcart`. |

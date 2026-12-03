@@ -38,7 +38,7 @@ const components = {
   fingerprint_helper: {
     path: 'tasks/grocery-cap-limit-code/tests/vendor/fingerprints.cjs',
     sha256: fileHash('tasks/grocery-cap-limit-code/tests/vendor/fingerprints.cjs'),
-    keelcard_pin: 'e0471686b1e28403649a8971b9435c0dc88db0a7',
+    keelcard_pin: '69c9e67456eca5cf70559595d50749fcd3a62bd6',
     mount: 'PALE_FINGERPRINT_HELPER'
   },
   local_driver: [
@@ -70,7 +70,7 @@ const manifest = {
       id: 'keelcard',
       kind: 'app',
       version: '1.0.0',
-      revision: 'e0471686b1e28403649a8971b9435c0dc88db0a7',
+      revision: '69c9e67456eca5cf70559595d50749fcd3a62bd6',
       source: 'https://github.com/suraj-ranganath/Personal-Agents-Last-Exam'
     },
     {
