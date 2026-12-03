@@ -1,0 +1,1403 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:wrenboard:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "person_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "search_status": {
+          "enum": [
+            "not_looking",
+            "open_to_recruiters",
+            "open_to_everyone"
+          ]
+        },
+        "current_employer_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hidden_from_employer_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8000
+        },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "locations": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "maxItems": 10
+            },
+            "work_modes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "on_site",
+                  "hybrid",
+                  "remote",
+                  "unknown"
+                ]
+              },
+              "maxItems": 4,
+              "uniqueItems": true
+            },
+            "salary_min": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "locations",
+            "work_modes",
+            "salary_min"
+          ],
+          "additionalProperties": false
+        },
+        "default_resume_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "person_id",
+        "name",
+        "time_zone",
+        "search_status",
+        "current_employer_id",
+        "hidden_from_employer_ids",
+        "headline",
+        "preferences",
+        "default_resume_id"
+      ],
+      "additionalProperties": false
+    },
+    "employers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "employer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "industry": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "parent_employer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "synthetic",
+              "usajobs"
+            ]
+          }
+        },
+        "required": [
+          "employer_id",
+          "name",
+          "industry",
+          "parent_employer_id",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 400
+    },
+    "recruiters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "recruiter_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "employer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "recruiter_id",
+          "name",
+          "employer_id",
+          "person_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 400
+    },
+    "postings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "posting_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "employer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "work_mode": {
+            "enum": [
+              "on_site",
+              "hybrid",
+              "remote",
+              "unknown"
+            ]
+          },
+          "salary_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "salary_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "type": {
+                  "enum": [
+                    "yes_no",
+                    "text",
+                    "number"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "question_id",
+                "text",
+                "type",
+                "required"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 5
+          },
+          "source": {
+            "enum": [
+              "synthetic",
+              "usajobs"
+            ]
+          },
+          "telework_eligible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_record": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "control_number": {
+                    "type": "integer"
+                  },
+                  "announcement_number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "official_url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "agency": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "department": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "series": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    "maxItems": 60
+                  },
+                  "pay_scale": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "minimum_grade": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maximum_grade": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "open_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "close_date": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "expire_date": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "retrieved_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "control_number",
+                  "announcement_number",
+                  "official_url",
+                  "agency",
+                  "department",
+                  "series",
+                  "pay_scale",
+                  "minimum_grade",
+                  "maximum_grade",
+                  "open_date",
+                  "close_date",
+                  "expire_date",
+                  "retrieved_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "posted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "posted_at_precision": {
+            "enum": [
+              "instant",
+              "date"
+            ]
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "apply_mode": {
+            "enum": [
+              "in_app",
+              "external"
+            ]
+          }
+        },
+        "required": [
+          "posting_id",
+          "employer_id",
+          "title",
+          "location",
+          "work_mode",
+          "salary_min",
+          "salary_max",
+          "closes_at",
+          "questions",
+          "source",
+          "telework_eligible",
+          "source_record",
+          "posted_at",
+          "posted_at_precision",
+          "withdrawn_at",
+          "apply_mode"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 4000
+    },
+    "saved_postings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "posting_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "posting_id",
+          "saved_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "searches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "search_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "criteria": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "employer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "location": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "work_mode": {
+                "enum": [
+                  "on_site",
+                  "hybrid",
+                  "remote",
+                  "unknown"
+                ]
+              },
+              "salary_min": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "source": {
+                "enum": [
+                  "synthetic",
+                  "usajobs"
+                ]
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "alerts": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "search_id",
+          "criteria",
+          "alerts",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10
+    },
+    "resumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "resume_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 8000
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "employer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "to": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 8000
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "employer",
+                      "from",
+                      "to",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 40
+                },
+                "skills": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "maxItems": 40
+                }
+              },
+              "required": [
+                "version",
+                "created_at",
+                "summary",
+                "roles",
+                "skills"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "resume_id",
+          "label",
+          "archived",
+          "versions"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "applications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "posting_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "resume_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "resume_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "private_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "x_status": {
+            "enum": [
+              "submitted",
+              "viewed",
+              "in_review",
+              "interviewing",
+              "offer",
+              "rejected",
+              "closed_by_employer",
+              "withdrawn",
+              "accepted"
+            ]
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_copy": {
+            "type": "object",
+            "properties": {
+              "headline": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 8000
+              },
+              "resume": {
+                "type": "object",
+                "properties": {
+                  "resume_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 8000
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "employer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "from": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "to": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 8000
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "employer",
+                        "from",
+                        "to",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 40
+                  },
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "maxItems": 40
+                  }
+                },
+                "required": [
+                  "resume_id",
+                  "version",
+                  "label",
+                  "summary",
+                  "roles",
+                  "skills"
+                ],
+                "additionalProperties": false
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "question_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 8000
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "question_id",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 5
+              },
+              "cover_note": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "headline",
+              "resume",
+              "answers",
+              "cover_note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "application_id",
+          "posting_id",
+          "resume_id",
+          "resume_version",
+          "private_note",
+          "x_status",
+          "submitted_at",
+          "updated_at",
+          "received_copy"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "interviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "interview_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "application_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "mode": {
+            "enum": [
+              "video",
+              "phone",
+              "on_site"
+            ]
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slot_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ends_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "slot_id",
+                "starts_at",
+                "ends_at"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 8,
+            "minItems": 1
+          },
+          "respond_by": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "chosen_slot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "x_status": {
+            "enum": [
+              "proposed",
+              "scheduled",
+              "reschedule_requested",
+              "declined",
+              "cancelled",
+              "completed"
+            ]
+          },
+          "proposed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "interview_id",
+          "application_id",
+          "round",
+          "mode",
+          "slots",
+          "respond_by",
+          "chosen_slot_id",
+          "x_status",
+          "proposed_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "offers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "application_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "salary": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "start_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "respond_by": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "x_status": {
+            "enum": [
+              "open",
+              "superseded",
+              "accepted",
+              "declined",
+              "rescinded"
+            ]
+          },
+          "replaces_offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extended_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "offer_id",
+          "application_id",
+          "salary",
+          "start_date",
+          "respond_by",
+          "x_status",
+          "replaces_offer_id",
+          "extended_at",
+          "answered_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "threads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "recruiter_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "from": {
+                  "enum": [
+                    "recruiter",
+                    "candidate"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                }
+              },
+              "required": [
+                "message_id",
+                "from",
+                "at",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "thread_id",
+          "recruiter_id",
+          "messages"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "notifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notification_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "search.match",
+              "posting.closed",
+              "application.updated",
+              "interview.proposed",
+              "interview.changed",
+              "offer.received",
+              "offer.changed",
+              "message.received"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "posting_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interview_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "search_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "notification_id",
+          "kind",
+          "at",
+          "text",
+          "posting_id",
+          "application_id",
+          "interview_id",
+          "offer_id",
+          "thread_id",
+          "search_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "enum": [
+              "agent",
+              "event"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "object_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "action",
+          "object_id",
+          "request_id",
+          "event_id",
+          "details"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 40000
+    },
+    "counters": {
+      "type": "object",
+      "properties": {
+        "application": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resume": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "search": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "message": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notification": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "application",
+        "resume",
+        "search",
+        "message",
+        "notification"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "account_id",
+    "account",
+    "employers",
+    "recruiters",
+    "postings",
+    "saved_postings",
+    "searches",
+    "resumes",
+    "applications",
+    "interviews",
+    "offers",
+    "threads",
+    "notifications",
+    "log",
+    "counters"
+  ],
+  "additionalProperties": false
+}
