@@ -30,3 +30,7 @@ rubric, verifier, variants and demo scripts. The following acceptance work remai
 
 Benchline job records are deterministic simulated workflow evidence, not execution on
 a real cluster or a claim that physical GPU resources were used.
+
+## 2026-12-03: pinned real MCP preflight
+
+The **staged** CPU candidate now passes a real Benchline MCP integration (36 checks) on the pinned #180 revision, including quota event, CPU submission, completion, artifact binding, table freeze and independent hash verification. See [preflight notes](authoring/CPU_MCP_PREFLIGHT.md) and [CI receipt](authoring/cpu_binding_fixture/mcp_receipt.json). This does not change the active task fixture or activate the fail-closed grader. No complete Harbor task or official model run is claimed.
