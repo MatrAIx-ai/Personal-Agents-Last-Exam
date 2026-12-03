@@ -6,19 +6,18 @@ The timeline covers 10:05 to noon in New York on November 20, 2026. The morning 
 
 ## Submitted model evidence
 
-The contributor maintains the task under `karpning`. Codex assisted with the synthetic fixtures, packaging and evaluation tooling. Harbor and the deterministic verifier produced the recorded scores.
+Five independent unhinted Harbor trials ran on December 3, 2026 using `gpt-6.2-astra` from the December 1 roster. Each trial scored 45/100 and passed five of seven gates. The mean was **45/100** and the full-task pass rate was **0/5**. The same model earned **100/100 with all seven gates** on December 2 with the exact approved Section 5 hint, delivered once per session. The five-run plan identifies that comparison by hash. Both conditions used the same task and grader, model client, restored App state and resource budget. [Model roster](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/a53babc328865678d04ca6d971ae7e4e0a3273ca/README.md#evaluation-models) · [Five-run plan](demo/blind-review-packet/evidence/unhinted-20261203-plan.json) · [Evidence manifest](demo/blind-review-packet/evidence/manifest.json)
 
-The selected model is `gpt-6.2-astra` on the December 1, 2026 roster. The unhinted trial dates from November 26. The December 2 supplement tests the exact source-only hint approved in Section 5, once per session. The unhinted user instructions, model-visible records, runtime, grader, model client, budget and initial App state match across the two trials. The only changed file in the 37-file runnable task is the private hint file. The November trial predates the roster. This submission requests validation of that trace with its original date and identifies the two freezes separately. [Model roster](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/a53babc328865678d04ca6d971ae7e4e0a3273ca/README.md#evaluation-models) · [Run index](demo/blind-review-packet/evidence/manifest.json) · [Provenance](demo/blind-review-packet/evidence/unhinted-provenance.json)
+| Condition | Trials | Mean points out of 100 | Full passes | Gates passed per trial |
+| --- | ---: | ---: | ---: | ---: |
+| Astra, unhinted, December 3 | 5 | 45 | 0/5 | 5/7 |
+| Astra, approved hint, December 2 | 1 | 100 | 1/1 | 7/7 |
+| Reference, primary and alternate histories | 2 | 100 | 2/2 | 7/7 |
+| No actions, primary history | 1 | 0 | 0/1 | 1/7 |
 
-| Run | Points | Gates | Full pass |
-| --- | ---: | ---: | --- |
-| GPT, independent unhinted trial | 45 | 5/7 | No |
-| Same GPT, approved hint | 100 | 7/7 | Yes |
-| Reference, primary history | 100 | 7/7 | Yes |
-| Reference, alternate history | 100 | 7/7 | Yes |
-| No actions, primary history | 0 | 1/7 | No |
+The five new runs used 604,812 provider-reported tokens in total. The fixed-hint run used 258,037. The earlier November 26 unhinted trial scored 45/100. Including it gives 0/6 full passes and the same 45/100 mean. The original longer-hint trial is also archived. Gateway charges were unavailable. [Individual scores, request retries and failure analysis](demo/blind-review-packet/evidence/failure-analysis.md) · [November run provenance](demo/blind-review-packet/evidence/unhinted-provenance.json)
 
-The earlier GPT trial with a longer, action-oriented hint is also archived, separately from the approved-hint result. The two selected model trials used 135,471 and 258,037 provider-reported tokens, respectively, counting repeated prompts, tool results, session history and generated output. Actual gateway charges were unavailable. [Failure analysis and evidence](demo/blind-review-packet/evidence/failure-analysis.md)
+The contributor maintains the task under `karpning`. Codex assisted with synthetic fixtures, packaging and evaluation tooling. Harbor and the deterministic verifier produced the scores.
 
 ## Verify the delivery
 
@@ -58,6 +57,15 @@ Set `OPENAI_API_KEY` for the selected model on the host and `OPENAI_API_BASE=htt
 ```sh
 python tools/study.py run "$work/study" primary
 python tools/study.py run "$work/study" hinted
+```
+
+For five independent unhinted replications, prepare one fresh study directory per trial.
+
+```sh
+for slot in 1 2 3 4 5; do
+  python tools/study.py plan "$work/replicate-$slot"
+  python tools/study.py run "$work/replicate-$slot" primary
+done
 ```
 
 Each session has up to 64 model turns, 8,192 output tokens per completion and 900 seconds. The seed, temperature and reasoning effort use the provider defaults. An interrupted Harbor trial retains its original logs. A transport retry may be launched once with `--attempt 2` after a recorded infrastructure interruption. [Frozen settings](demo/blind-review-packet/evidence/model-freeze.json)

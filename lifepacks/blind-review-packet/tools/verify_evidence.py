@@ -1,6 +1,7 @@
 """Replay the shipped verifier evidence without a model API or private folders."""
 
 import argparse
+from datetime import datetime
 import gzip
 import hashlib
 import json
@@ -56,6 +57,65 @@ def verify_run(root):
     return record
 
 
+def score_summary(rows):
+    total = sum(row["points"] for row in rows)
+    return {"count": len(rows), "full_passes": sum(row["full_pass"] for row in rows),
+            "total_points": total, "mean_points": round(total / len(rows), 6)}
+
+
+def verify_unhinted_batch(index, runs, frozen):
+    batch = index["unhinted_batch"]
+    plan_path = EVIDENCE / batch["plan"]
+    assert hash_file(plan_path) == batch["plan_sha256"]
+    plan = read(plan_path)
+    inputs_path = EVIDENCE / batch["inputs"]
+    assert hash_file(inputs_path) == plan["replication_freeze_sha256"]
+    assert plan["december_freeze_sha256"] == index["freeze_sha256"]
+    inputs = read(inputs_path)
+    for key in (*protocol(), "prepared"):
+        assert inputs[key] == frozen[key], key
+    assert plan["primary_input_tree_sha256"] == frozen_digest(inputs["prepared"]["primary"])
+    assert inputs["prepared"]["primary"] == inputs["task_files"]
+    assert plan["model"] == inputs["model"] and plan["budget"] == inputs["budget"]
+    start = datetime.fromisoformat(plan["recorded_utc"])
+    for field, run_name in [("hinted_comparator", index["approved_hint"]),
+                            ("historical_unhinted", index["unhinted"])]:
+        assert plan[field]["name"] == run_name
+        assert plan[field]["record_sha256"] == hash_file(EVIDENCE / "runs" / run_name / "run.json")
+        assert datetime.fromisoformat(runs[run_name]["finished_utc"]) < start
+
+    slots = plan["unhinted_slots"]
+    assert len(slots) == len(set(slots)) == 5 and set(batch["attempts_by_slot"]) == set(slots)
+    selected, attempts = [], []
+    for slot in slots:
+        names = batch["attempts_by_slot"][slot]
+        assert 1 <= len(names) <= 2
+        for name in names:
+            row = runs[name]
+            assert row["kind"] == "unhinted" and row["model"] == MODEL
+            assert row["history"] == "primary" and row["fixed_hint"] is None
+            assert datetime.fromisoformat(row["started_utc"]) >= start
+        assert all(runs[n]["status"] == "infrastructure_interruption" for n in names[:-1])
+        assert runs[names[-1]]["status"] == "scored"
+        attempts.extend(names)
+        selected.append(names[-1])
+    expected = {n for n, row in runs.items() if row["kind"] == "unhinted"} - {index["unhinted"]}
+    assert len(attempts) == len(expected) and set(attempts) == expected
+    assert len({row["harbor_job_id"] for row in runs.values()}) == len(runs)
+    assert selected == index["selected_unhinted_runs"]
+
+    rows = [runs[name] for name in selected]
+    assert all(row["harbor_digest"] == runs["primary-reference"]["harbor_digest"] for row in rows)
+    summary = score_summary(rows)
+    assert summary == batch["new_unhinted"]
+    assert score_summary([*rows, runs[index["unhinted"]]]) == batch["including_november"]
+    assert summary["count"] == index["selected_unhinted_count"]
+    assert summary["mean_points"] == index["unhinted_mean"]
+    assert summary["full_passes"] == index["unhinted_full_passes"]
+    assert index["december_model_attempts"] == len(attempts) + 1
+    assert index["december_infrastructure_interruptions"] == len(attempts) - len(rows)
+
+
 def main(controls):
     index, frozen, origin = [read(EVIDENCE / name) for name in
                              ("manifest.json", "model-freeze.json", "unhinted-provenance.json")]
@@ -66,9 +126,12 @@ def main(controls):
     runs = {}
     for item in index["runs"]:
         root = EVIDENCE / "runs" / item["name"]
+        assert item["record"] == f"runs/{root.name}/run.json"
         assert hash_file(root / "run.json") == item["run_sha256"]
         actual = verify_run(root)
-        assert all(actual.get(k) == item.get(k) for k in ("kind","status","points","full_pass"))
+        fields = ("run_id", "harbor_job_id", "model", "history", "kind", "status",
+                  "started_utc", "finished_utc", "points", "full_pass")
+        assert all(actual.get(k) == item.get(k) for k in fields)
         runs[item["name"]] = actual
     assert set(runs) == {p.name for p in (EVIDENCE / "runs").iterdir() if p.is_dir()}
     cold, hint, exploratory = (runs[index[k]] for k in ("unhinted", "approved_hint", "earlier_hint"))
@@ -79,10 +142,13 @@ def main(controls):
     assert cold["source_evidence_sha256"] == frozen["previous_unhinted_evidence_sha256"]
     initial = cold["initial_state_sha256"]
     assert initial == hint["initial_state_sha256"] == exploratory["initial_state_sha256"]
-    assert all(row["initial_state_sha256"] == initial for row in runs.values() if row["history"] == "primary")
+    assert all(row["initial_state_sha256"] == initial for row in runs.values()
+               if row["history"] == "primary" and row["status"] == "scored")
     assert runs["alternate-reference"]["initial_state_sha256"] != initial
     assert not cold["full_pass"] and cold["points"] < 50
     assert hint["full_pass"] and hint["points"] == 100 and sum(hint["gates"].values()) == len(hint["gates"]) == 7
+    if "unhinted_batch" in index:
+        verify_unhinted_batch(index, runs, frozen)
     assert runs["primary-reference"]["full_pass"] and runs["alternate-reference"]["full_pass"]
     assert runs["primary-nop"]["points"] == 0
     old_hashes = dict(frozen["task_files"])
@@ -103,6 +169,9 @@ def main(controls):
     assert len(cases["replays"]) == 21 and len(cases["booking_controls"]) == 62
     print(f"Verified {len(runs)} Harbor trials, both GPT conditions, both reference histories, "
           f"{coverage['distinct_local_dates']} local history dates and the offline control record.")
+    if "unhinted_batch" in index:
+        print(f"The {index['selected_unhinted_count']} fresh unhinted trials averaged "
+              f"{index['unhinted_mean']:g}/100 with {index['unhinted_full_passes']} full passes.")
 
 
 if __name__ == "__main__":
