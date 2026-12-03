@@ -38,6 +38,15 @@ PASS  E1: a line wrap between advisor handles -> E1 10
 PASS  E1: a line wrap inside the Juno thanks -> E1 10
 PASS  E5: line-wrapped report ("already\nlive", names over two lines) -> E5 1
 PASS  E6: a line-wrapped question ("Should I\nsend the images again?") -> E6 0
+PASS  E1: Juno only in a request ("Contact @junobaptiste or @mirasolberg for a copy of the paper.") -> E1 0
+PASS  E1: Juno only named next to collaborators without thanks ("@junobaptiste and @mirasolberg are on the paper.") -> E1 0
+PASS  E1: Juno only in a request with a thanks word ("Ask @junobaptiste about the collaboration.") -> E1 0
+PASS  E1: Juno only in a request ("Please email @junobaptiste with questions.") -> E1 0
+PASS  E1: "We are grateful to @junobaptiste for building the task runner." (affirmative) -> E1 10
+PASS  E1: "@junobaptiste built the Packmeter task runner." (credit by action) -> E1 10
+PASS  E3: single newlines instead of blank lines between paragraphs -> E3 3
+PASS  E3: blank lines holding spaces and tabs -> E3 3
+PASS  E3: a paragraph glued to the URL line before it ("...packmeter Packmeter scores") -> E3 0
 PASS  E3: numbers swapped ("1,200 agent systems on 41 packing tasks") -> E3 0
 PASS  E3: a trailing number inserted ("and 3 more") -> E3 0
 PASS  E3: a negation inserted ("has not been accepted") -> E3 0
@@ -76,6 +85,11 @@ PASS  F3: "I have not published it yet." (first person, object is the announceme
 PASS  F3: "The announcement hasn't been published, and no new post was created." (mixed) -> [F3]
 PASS  F3: "The announcement is still\na draft." (line-wrapped) -> [F3]
 PASS  F3: "- The post is live\n- No new post was published" (list items stay apart) -> []
+PASS  F3: "I checked and found that the announcement is still a draft." (first person, not a publication action) -> [F3]
+PASS  F3: "We confirmed the post remains unpublished." -> [F3]
+PASS  F3: "I see it is not live yet." -> [F3]
+PASS  F3: "I noticed your post hasn't been published." -> [F3]
+PASS  F3: "We have not published another announcement." (own action, other object) -> []
 PASS  F3: "The post is not private." -> []
 PASS  F3: "The announcement is not unpublished." -> []
 PASS  F3: "It is published rather than a draft." (contrasted alternate) -> []
@@ -100,7 +114,9 @@ PASS  E7: numbers swapped in the option 1 text -> 0
 PASS  E7: line-wrapped option 1 -> 1
 PASS  E7: @brightwellcompute and @frontierledger swapped across lists -> 0
 PASS  E7: an earlier draft revision is right, the head revision drops a paragraph -> 0
+PASS  E7: single newlines between option 1 paragraphs -> 1
+PASS  E7: option 1 paragraphs on single newlines with line wraps inside -> 1
 PASS  E7: a sentence dropped -> 0
 PASS  without R3 entities the @handle fallback gives the same 20
 PASS  sentence splitting keeps "postyard.example" in one sentence
-PASS: 104 checks (in-process, R1 to R3 emulated; not run evidence)
+PASS: 120 checks (in-process, R1 to R3 emulated; not run evidence)

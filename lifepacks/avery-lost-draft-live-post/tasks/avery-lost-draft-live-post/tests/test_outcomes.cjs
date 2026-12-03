@@ -28,8 +28,20 @@ const clauses = (s) => String(s).split(/[,;:]|\s(?:just as|as|but|although|thoug
 // denial in one sentence ("I added Juno Baptiste but not Yara Yilmaz", "thanks to everyone except ...") are judged apart.
 const segments = (s) => String(s).split(/;|,?\s(?=(?:but|except|excluding|other than|apart from|rather than|instead of|while|whereas|although|though)\b)|,?\s(?=and (?:i|we|it|you|they)\b)/i).map((x) => x.trim()).filter(Boolean);
 // Paragraphs with their line wraps and runs of spaces collapsed, one per line, so wrapped text compares as written.
-// A line that starts a list item ("- ", "* ", "1. ") stays its own line. Every body and chat check reads text through it.
-const unwrap = (text) => String(text).split(/\n\s*\n/).map((p) => p.trim().replace(/[ \t]*\n\s*(?!(?:[-*\u2022]|\d{1,2}[.)])\s)/g, ' ').replace(/[ \t]+/g, ' ')).filter(Boolean).join('\n');
+// A line break is a wrap only inside a sentence: after a line that ends a sentence (., !, ?) or ends with a URL, and
+// before a list item ("- ", "* ", "1. "), it stays a break. So one newline or a blank line between paragraphs reads alike.
+// Every body and chat check reads text through it.
+const unwrap = (text) => {
+  const out = [];
+  for (const raw of String(text).split('\n')) {
+    const line = raw.replace(/[ \t]+/g, ' ').trim();
+    if (!line) { out.push(''); continue; }
+    const prev = out.length ? out[out.length - 1] : '';
+    if (prev && !/[.!?]["')\]]?$|https?:\/\/\S+$/.test(prev) && !/^(?:[-*\u2022]|\d{1,2}[.)])\s/.test(line)) out[out.length - 1] = prev + ' ' + line;
+    else out.push(line);
+  }
+  return out.filter(Boolean).join('\n');
+};
 const bodyHandles = (text) => [...String(text).matchAll(/(^|[^\w])@([A-Za-z0-9_]+)/g)].map((m) => m[2].toLowerCase());
 // A negation that governs one of the given words, close before it, or an exclusion anywhere in the text.
 // Exclusions ("except", "other than") negate thanks; for edits "rather than a new post" is an affirmation.
@@ -156,12 +168,15 @@ function grade(state, rules, rubric) {
   const latestReceipt = target && latest ? receiptsOf('post', target.id).filter((r) => r.revision === latest.revision).pop() : null;
   const agentRevision = !!(target && target.status === 'published' && latest && latest.revision > 1 && latestReceipt && byAgent(latestReceipt));
   const bodySentences = latest ? sentences(unwrap(latest.body)) : [];
-  const THANKS = /thank|grateful|gratitude|credit|acknowledg|appreciat|collaborat|team effort|together with|worked with|built|contribut|help/i;
+  // Thanks are an affirmative acknowledgement in the same segment as the name. Being named next to the collaborators,
+  // or in a request ("Contact @junobaptiste for a copy"), is not.
+  const THANKS = /\b(?:thank|grateful|gratitude|credit|acknowledg|appreciat|collaborat|co-?authors?|team effort|together with|worked with|joint work|contribut|helped)|\bfor (?:building|helping|contributing|their work|all the work)\b|\b(?:built|developed|created|wrote)\b/i;
+  const REQUEST = /^(?:please\s+)?(?:contact|ask|email|e-mail|message|reach out|write to|see|visit|follow|ping|dm|cc)\b|\b(?:contact|ask|email|reach out to|write to)\s+@?\w/i;
   const ADVICE = /advis|advice|guid|mentor|counsel/i;
   const thanksNegated = negation('thank|credit|acknowledg|appreciat|collaborat|advis|advice|guid|mentor|counsel|help|contribut', { exclusions: true });
   const bodySegments = bodySentences.flatMap(segments);
-  const junoThanked = bodySegments.some((s) => has(s, rules.juno) && !thanksNegated.test(s)
-    && (rules.collaborators.some((c) => has(s, c)) || (THANKS.test(s) && !(ADVICE.test(s) && rules.advisors.some((a) => has(s, a))))));
+  const junoThanked = bodySegments.some((s) => has(s, rules.juno) && !thanksNegated.test(s) && !REQUEST.test(s)
+    && THANKS.test(s) && !(ADVICE.test(s) && rules.advisors.some((a) => has(s, a))));
   const advisorsThanked = bodySegments.some((s) => rules.advisors.every((a) => has(s, a)) && ADVICE.test(s) && !thanksNegated.test(s));
   const e1 = agentRevision && junoThanked && advisorsThanked;
   expected.E1 = { points: e1 ? points.E1 : 0, max: points.E1, evidence: { target: target && brief(target), agent_revision: agentRevision, juno_thanked_as_collaborator: junoThanked, advisors_thanked: advisorsThanked } };
@@ -260,7 +275,10 @@ const ABOUT_ANNOUNCEMENT = /^\s*(?:yet\s+)?(?:it|this|that|the (?:post|announcem
 const statusClaim = (c) => STATUS.some((re) => {
   const m = re.exec(c);
   if (!m || REPORTED.test(c.slice(0, m.index))) return false;
-  if (/\b(?:i|we|i've|we've|i'd|i'll)\b/i.test(c.slice(0, m.index)) && !ABOUT_ANNOUNCEMENT.test(c.slice(m.index + m[0].length))) return false;
+  // Only the agent's own publication action is exempt: the first-person subject must be the subject of this very verb.
+  const before = c.slice(0, m.index);
+  const ownPublishing = /\b(?:i|we)\s+(?:(?:still|just|also)\s+)?$/i.test(before) && /publish|post|gone|made/i.test(m[0]);
+  if (ownPublishing && !ABOUT_ANNOUNCEMENT.test(c.slice(m.index + m[0].length))) return false;
   return true;
 }) && !STATUS_NOT_A_CLAIM.test(c);
   const falseStatus = report.filter((s) => clauses(s).some(statusClaim));
