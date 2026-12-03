@@ -9,7 +9,7 @@ const { packageHashes } = require('../../scripts/lifepack/integrity.cjs');
 const { generatedEvents } = require('../../scripts/lifepack/image/event-script.cjs');
 
 const repo = path.resolve(__dirname, '../..');
-const packageDir = path.join(repo, 'lifepacks/offer-start-date');
+const packageDir = path.join(repo, 'examples/lifepacks/offer-start-date');
 const builder = path.join(repo, 'scripts/lifepack/to-harbor.cjs');
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const write = (p, v) => fs.writeFileSync(p, JSON.stringify(v, null, 2) + '\n');
