@@ -236,6 +236,8 @@ test('a date and time typed on the page are the phone\'s wall clock, across dayl
   assert.equal(T.fromWallClock('2027-01-07', '19:15'), '2027-01-07T19:15:00-08:00');
   assert.equal(T.fromWallClock('2027-07-07', '06:05'), '2027-07-07T06:05:00-07:00'); // daylight time
   assert.equal(T.fromWallClock('2027-03-14', '03:30'), '2027-03-14T03:30:00-07:00'); // the morning the clocks change
+  assert.equal(T.fromWallClock('2027-03-14', '02:30'), null); // skipped that morning: the page refuses it
+  assert.equal(new Date(T.fromWallClock('2027-11-07', '01:30')).getUTCMinutes(), 30); // happens twice in the autumn: one of the two
   T.setZone('Asia/Kolkata');
   assert.equal(T.fromWallClock('2027-01-07', '09:00'), '2027-01-07T09:00:00+05:30');
   // The Edit form shows a reminder's own date and time; unchanged, they describe the same minute, so the page sends no fire_at.

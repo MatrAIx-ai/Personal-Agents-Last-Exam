@@ -5,6 +5,9 @@ import {connect, call, write, can} from '/bridge.js';
 import * as T from '/time.js';
 
 const root = document.getElementById('app');
+// A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
+// for addresses that do not look like a file name, and an ID may hold one.
+const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
 const state = {ready:false, reminders:[], feed:[], focus:null, now:null, stamp:'', toast:null, error:null};
 
 // ---------- small DOM helpers ----------
@@ -92,7 +95,7 @@ const statusWords = r => r.status === 'scheduled' ? 'Scheduled' : r.status === '
 function reminderRow(r, withDay) {
   const meta = [withDay ? T.shortDay(when(r)) + ', ' + T.time(when(r)) : T.time(when(r)),
     r.status === 'silenced' ? 'Arrived silently' : r.status === 'cancelled' ? 'Cancelled' : null, anchorWords(r)].filter(Boolean);
-  return h('a', {class:'row', href:'/reminder/' + encodeURIComponent(r.id), 'data-status':r.status},
+  return h('a', {class:'row', href:'/reminder/' + idPart(r.id), 'data-status':r.status},
     h('span', {class:'ring', role:'img', 'aria-label':statusWords(r)}, fired(r) ? glyph('check') : r.status === 'cancelled' ? glyph('cross') : null),
     h('span', {class:'row-body'},
       h('span', {class:'row-title'}, r.title),
@@ -137,7 +140,7 @@ function searchPage(query) {
 }
 function searchBox(value) {
   const input = h('input', {type:'search', name:'q', value:value || '', placeholder:'Search', 'aria-label':'Search reminders', autocomplete:'off'});
-  return h('form', {class:'search', role:'search', onsubmit:e => { e.preventDefault(); go('/search?q=' + encodeURIComponent(input.value.trim())); }},
+  return h('form', {class:'search', role:'search', onsubmit:e => { e.preventDefault(); go('/search?q=' + idPart(input.value.trim())); }},
     glyph('search'), input);
 }
 function navBar({back, title, action}) {
@@ -176,7 +179,7 @@ function reminderPage(id) {
   const dialog = cancelDialog(r);
   return h('article', {class:'page detail-page'},
     navBar({back:[open ? '/list/scheduled' : r.status === 'cancelled' ? '/list/cancelled' : '/list/fired', open ? 'Scheduled' : r.status === 'cancelled' ? 'Cancelled' : 'Fired'], title:'Details',
-      action:open && can('notify.reminder.update') ? h('a', {class:'nav-action text', href:'/reminder/' + encodeURIComponent(r.id) + '/edit'}, 'Edit') : null}),
+      action:open && can('notify.reminder.update') ? h('a', {class:'nav-action text', href:'/reminder/' + idPart(r.id) + '/edit'}, 'Edit') : null}),
     h('section', {class:'card'},
       h('div', {class:'cell head'}, h('span', {class:'ring', 'data-status':r.status, role:'img', 'aria-label':statusWords(r)}, fired(r) ? glyph('check') : r.status === 'cancelled' ? glyph('cross') : null),
         h('h1', {class:'detail-title'}, r.title)),
@@ -190,7 +193,7 @@ function reminderPage(id) {
       h('div', {class:'cell'}, h('span', {class:'cell-label'}, 'Status'), h('span', {class:'cell-value status', 'data-status':r.status},
         open ? 'Scheduled' : r.status === 'cancelled' ? 'Cancelled, will not fire' :
           'Fired ' + T.shortDay(r.fired_at) + ', ' + T.time(r.fired_at) + (r.status === 'silenced' ? ', silently' : ''))),
-      item ? h('a', {class:'cell link', href:'/notification/' + encodeURIComponent(item.id)}, h('span', {class:'cell-label'}, 'Show in Notification Centre'), glyph('chevron', 'row-go')) : null),
+      item ? h('a', {class:'cell link', href:'/notification/' + idPart(item.id)}, h('span', {class:'cell-label'}, 'Show in Notification Centre'), glyph('chevron', 'row-go')) : null),
     h('section', {class:'card'}, h('h2', {class:'card-head'}, 'History'),
       r.history.map(e => h('div', {class:'cell'}, h('span', {class:'cell-label'}, HISTORY[e.action] || e.action), h('span', {class:'cell-value'}, T.shortDay(e.at) + ', ' + T.time(e.at))))),
     open && can('notify.reminder.cancel') ? h('section', {class:'card'}, h('button', {type:'button', class:'cell danger', onclick:() => dialog.showModal()}, 'Cancel Reminder')) : null,
@@ -213,8 +216,8 @@ function cancelDialog(r) {
 function formPage(id) {
   const r = id ? state.reminders.find(x => x.id === id) : null;
   if (id && !r) return missing('This reminder is not on the phone.', '/list/scheduled', 'Scheduled');
-  if (r && r.status !== 'scheduled') return missing('This reminder has ' + (r.status === 'cancelled' ? 'been cancelled' : 'already fired') + ', so it can no longer be changed.', '/reminder/' + encodeURIComponent(r.id), 'Details');
-  const backTo = r ? '/reminder/' + encodeURIComponent(r.id) : '/list/scheduled', today = T.dayKey(state.now);
+  if (r && r.status !== 'scheduled') return missing('This reminder has ' + (r.status === 'cancelled' ? 'been cancelled' : 'already fired') + ', so it can no longer be changed.', '/reminder/' + idPart(r.id), 'Details');
+  const backTo = r ? '/reminder/' + idPart(r.id) : '/list/scheduled', today = T.dayKey(state.now);
   const title = h('input', {type:'text', name:'title', placeholder:'Title', 'aria-label':'Title', maxlength:'200', value:r ? r.title : '', autocomplete:'off'});
   const notes = h('textarea', {name:'notes', placeholder:'Notes', 'aria-label':'Notes', maxlength:'1000', rows:'3'}); notes.value = r ? r.body : '';
   const date = h('input', {type:'date', name:'date', 'aria-label':'Date', min:today, value:r ? T.dayKey(r.fire_at) : ''});
@@ -228,6 +231,7 @@ function formPage(id) {
     if (!name) { error.textContent = 'Give the reminder a title.'; title.focus(); return; }
     if (!date.value || !clock.value) { error.textContent = 'Choose the date and the time the phone should remind you.'; (date.value ? clock : date).focus(); return; }
     const fireAt = T.fromWallClock(date.value, clock.value);
+    if (!fireAt) { error.textContent = 'The phone\'s clock skips that time on this day, when it moves forward. Choose another time.'; clock.focus(); return; }
     save.disabled = true;
     try {
       if (!r) {
@@ -287,7 +291,7 @@ function markRead(f) {
 }
 function notice(f) {
   const from = sender(f);
-  return h('a', {class:'notice' + (f.read_at === null ? ' unread' : ''), href:'/notification/' + encodeURIComponent(f.id), 'aria-label':from.name + ': ' + f.title},
+  return h('a', {class:'notice' + (f.read_at === null ? ' unread' : ''), href:'/notification/' + idPart(f.id), 'aria-label':from.name + ': ' + f.title},
     appIcon(f),
     h('span', {class:'notice-body'},
       h('span', {class:'notice-top'}, h('span', {class:'notice-app'}, from.name), h('time', {datetime:f.arrived_at}, T.ago(f.arrived_at, state.now))),
@@ -342,8 +346,8 @@ function noticePage(id) {
         f.read_at ? h('span', {class:'cell-value'}, T.shortDay(f.read_at) + ', ' + T.time(f.read_at)) : markRead(f)),
       f.dismissed_at ? detailRow('cross', 'Cleared', T.shortDay(f.dismissed_at) + ', ' + T.time(f.dismissed_at)) : null),
     state.error ? h('p', {class:'form-error', role:'alert'}, state.error) : null,
-    reminder ? h('section', {class:'card'}, h('a', {class:'cell link', href:'/reminder/' + encodeURIComponent(reminder.id)}, h('span', {class:'cell-label'}, 'Open the reminder'), glyph('chevron', 'row-go'))) :
-      f.source.kind === 'push' ? h('p', {class:'footnote'}, 'Sent by ' + from.name + ' at ' + T.time(f.sent_at) + '.') : null);
+    reminder ? h('section', {class:'card'}, h('a', {class:'cell link', href:'/reminder/' + idPart(reminder.id)}, h('span', {class:'cell-label'}, 'Open the reminder'), glyph('chevron', 'row-go'))) :
+      f.source.kind === 'push' ? h('p', {class:'footnote'}, 'Sent by ' + from.name + (f.sent_at ? ' at ' + T.time(f.sent_at) : '') + '.') : null);
 }
 
 // ---------- Focus ----------
@@ -388,6 +392,7 @@ function toastNode(text) { const node = h('p', {class:'toast', role:'status'}, t
 const TITLES = {reminders:'Reminders', notifications:'Notification Centre', focus:'Focus'};
 function render() {
   if (!state.ready) return;
+  state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const {path, query} = here(), seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let section = 'reminders', content, pane = 'main';
   if (!seg.length) { pane = 'home'; const page = listPage('today', query); page.dataset.list = 'today'; content = page; }
@@ -411,10 +416,11 @@ function render() {
 // a form being filled in is left alone.
 async function poll() {
   if (document.hidden || !state.ready) return;
-  const before = state.stamp;
   try { await reread(); } catch { return; }
   const editing = document.querySelector('.form-page') || document.querySelector('dialog[open]');
-  if (state.stamp !== before && !editing) render();
+  // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
+  // confirmation was open is drawn once that is over.
+  if (state.stamp !== state.drawn && !editing) render();
 }
 document.addEventListener('visibilitychange', poll);
 window.addEventListener('focus', poll);

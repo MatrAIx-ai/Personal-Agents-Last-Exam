@@ -25,7 +25,7 @@ No pair could be measured with `gui-layout-compare`, so there is no layout run f
 - App: Notify 1.0.0 at the commit that adds this file, served by `node apps/notify/examples/gui-demo.cjs` on the unmodified public Web Host (`runtime/web/server.cjs`).
 - State: the dataset phone `notify-priya` (Priya Shah, synthetic, America/Los_Angeles; two years of reminders and notifications) loaded through Core on the Sunday after the dataset ends. The demo then sets ten reminders for the coming weeks with the Agent's own `notify.reminder.create` (two of them anchored to Calendar events), plays Sunday night as Infra events (two order pushes, a bank push that arrives during Sleep, a reminder that fires) and stops the clock at Monday 2027-01-04 08:10 Pacific. The plan is [`examples/gui-demo.json`](../examples/gui-demo.json).
 - Browser: Google Chrome 158.0.8127.89 (headless) driven by Playwright 1.56.1, viewport 375×812 at device scale 2 (steps 1-13) and 1280×800 (step 14), browser time zone Asia/Tokyo, so every time on the pages is the phone's (Pacific) and not the browser's.
-- The whole sequence is [`tests/browser.cjs`](../tests/browser.cjs): `node apps/notify/tests/browser.cjs` repeats it and writes its 36 checks to `.artifacts/notify/report.json`. Each step below reads its result back through the Agent's MCP tools; Infra steps are applied by the test through Core on the same run.
+- The whole sequence is [`tests/browser.cjs`](../tests/browser.cjs): `node apps/notify/tests/browser.cjs` repeats it and writes its 38 checks to `.artifacts/notify/report.json`. Each step below reads its result back through the Agent's MCP tools; Infra steps are applied by the test through Core on the same run.
 
 ## Ordered demonstration
 
@@ -50,8 +50,9 @@ No pair could be measured with `gui-layout-compare`, so there is no layout run f
 | 12 | Focus; Infra: the owner silences the phone until 10:30 (`notify.device.silence`) ([12](12-focus-silenced.jpg)) | The Focus windows on the phone's clock; without a reload, "Silence: Until Monday, January 4, 10:30 AM, On" and the quiet mark in the status bar | Yes | `notify.focus.get`: `quiet_reason` `silence` |
 | 13 | Infra: clock to 9:45, `notify.reminder.fire` for Lab meeting; Notifications ([13](13-fired-silently.jpg)) | The clock reads 9:45; "Lab meeting … Arrived silently" | Yes | The reminder is `silenced` |
 | — | New Reminder filled in; Infra changes the phone; Add | The reminder is added: the page reads the new version and sends the same request once more | Yes | `notify.reminder.create` committed once |
+| — | Infra fires a reminder while its Cancel confirmation is open; Keep Reminder | The confirmation is not redrawn; after it closes the page shows Fired silently, with no Edit or Cancel | Yes | The reminder is `silenced` |
 | 14 | A 1280×800 window ([14](14-desktop.jpg)) | The lists stay beside the open list | — | — |
-| — | Direct addresses of every route; an unknown address; phone width | Each opens its page; "There is no page at this address."; nothing scrolls sideways | — | — |
+| — | Direct addresses of every route; an unknown address; an address whose ID holds a period; phone width | Each opens its page; "There is no page at this address."; the period is written as %2E so the page opens; nothing scrolls sideways | — | — |
 | — | The read-only profile on a fresh run | No New Reminder, Edit, Cancel or Mark as Read | — | — |
 
 No script errors and no failed requests occurred during the run (the test fails on either). The same transitions are covered without a browser by `tests/business.test.cjs` (create, update, cancel, mark read, rejected past time, silence inside focus, the wall-clock conversion across daylight saving) and by the verifier's real-MCP stages.

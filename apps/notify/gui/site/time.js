@@ -45,13 +45,16 @@ export function ago(iso, nowIso) {
 
 // A date and a time typed on the page are the phone's wall clock; this writes them as an instant
 // with the device zone's offset at that moment ("2027-01-05T09:00:00-08:00").
+// A time the phone's clock skips when it moves forward (02:30 on that morning) does not exist: the
+// result is null, so the page can say so instead of scheduling another time.
 export function fromWallClock(dateKey, hhmm) {
   const wall = Date.UTC(+dateKey.slice(0, 4), +dateKey.slice(5, 7) - 1, +dateKey.slice(8, 10), +hhmm.slice(0, 2), +hhmm.slice(3, 5));
   const offsetAt = t => { const p = fields(new Date(t).toISOString());
     return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(t / 60000) * 60000) / 60000; };
   let offset = offsetAt(wall); offset = offsetAt(wall - offset * 60000);
   const sign = offset < 0 ? '-' : '+', abs = Math.abs(offset);
-  return dateKey + 'T' + hhmm + ':00' + sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
+  const iso = dateKey + 'T' + hhmm + ':00' + sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
+  return dayKey(iso) === dateKey && clockInput(iso) === hhmm ? iso : null;
 }
 
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], NAMES = {mon:'Mon', tue:'Tue', wed:'Wed', thu:'Thu', fri:'Fri', sat:'Sat', sun:'Sun'};

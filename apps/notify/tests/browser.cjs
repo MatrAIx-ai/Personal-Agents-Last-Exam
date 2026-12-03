@@ -186,8 +186,17 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     check('Silence applied by the owner appears without a reload', await page.locator('.status-focus').count() === 1);
     await shot('12-focus-silenced');
     const lab2 = await byTitle('Lab meeting');
+    // The reminder fires while its Cancel confirmation is open. The page must not redraw under the confirmation,
+    // and must show the fired reminder once the confirmation is closed.
+    await page.goto(host.url + '/reminder/' + lab2.id); await heading('Lab meeting').waitFor();
+    await page.getByRole('button', {name:'Cancel Reminder'}).first().click();
     assert.equal((await infra.call('env.advance_time', {expected_version:await version(), virtual_now:lab2.fire_at, request_id:'browser-clock'})).status, 'committed');
     assert.equal((await infra.call('env.apply_event', {expected_version:await version(), event:{event_id:'browser-fire', at:lab2.fire_at, operation:'notify.reminder.fire', payload:{reminder_id:lab2.id}}})).status, 'committed');
+    await page.waitForTimeout(6000); // one poll passes with the confirmation open
+    const open = await page.getByRole('button', {name:'Keep Reminder'}).isVisible();
+    await page.getByRole('button', {name:'Keep Reminder'}).click();
+    await page.getByRole('button', {name:'Cancel Reminder'}).first().waitFor({state:'detached', timeout:8000});
+    check('A change that arrives while a confirmation is open is drawn after it closes', open && (await page.locator('.detail-page').textContent()).includes('Fired silently'));
     await page.goto(host.url + '/notifications'); await page.locator('.notice', {hasText:'Lab meeting'}).first().waitFor(); await shot('13-fired-silently');
     check('A reminder that fires while the phone is silenced until 10:30 arrives silently, at the new clock time',
       (await page.locator('.notice', {hasText:'Lab meeting'}).first().textContent()).includes('Arrived silently') && (await page.locator('.lock-clock').textContent()) === '9:45');
@@ -204,6 +213,10 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
       await page.goto(host.url + route); await page.getByText(text, {exact:true}).filter({visible:true}).first().waitFor();
     }
     check('Every route opens from its own address, and an unknown address says so');
+    // An ID may hold a period. Its address writes it as %2E, which the Web Host serves as a page, not as a file.
+    await page.goto(host.url + '/reminder/no%2Esuch'); await page.getByText('This reminder is not on the phone.').first().waitFor();
+    const dotted = (await page.request.get(host.url + '/reminder/no.such')).status(); // asked outside the page: a refusal here is expected
+    check('An address whose ID holds a period opens the page', page.url().endsWith('/reminder/no%2Esuch') && dotted === 404);
     check('The phone layout never scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.setViewportSize({width:1280, height:800}); await page.goto(host.url + '/list/scheduled'); await heading('Scheduled').waitFor();
     check('On a wide window the lists stay beside the open list', await page.locator('.tiles').isVisible() && await page.locator('.list-page').isVisible());
