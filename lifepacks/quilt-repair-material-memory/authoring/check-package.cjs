@@ -61,11 +61,12 @@ for(const run of mcp.runs){
 assert.equal(compared,180);
 console.log('PASS: nine real-MCP recorded-action paths, 180 App state comparisons, one reopened-order response; not full Task acceptance.');
 
+const {priorRead,priorHash}=require('./history-inputs.cjs');
 const historyMigration=read('demo/quilt-repair-material-memory/evidence/history-migration.json');
 assert.equal(hash(historyMigration.prior_archive),historyMigration.prior_archive_sha256);
 const priorHistory=JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,historyMigration.prior_archive))));
 const historicalHash=file=>{const e=priorHistory.files[file];assert.ok(e,'Missing archived input '+file);const bytes=Buffer.from(e.base64,'base64');assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),e.sha256);return e.sha256;};
-for(const [file,digest]of Object.entries(historyMigration.after_files))assert.equal(hash(file),digest,'Current context differs from migration');
+for(const [file,digest]of Object.entries(historyMigration.after_files))assert.equal(priorHash(file),digest,'Frozen context differs from migration');
 const migration=read('demo/quilt-repair-material-memory/evidence/logistics-migration.json');
 assert.equal(hash(migration.prior_archive),migration.prior_archive_sha256);
 for(const [file,digest]of Object.entries(migration.after_files))assert.equal(historicalHash(file),digest);
@@ -142,7 +143,7 @@ console.log('PASS: fresh four-session Docker run exports exact hash-bound semant
 let extraRecords=0;
 for(const app of ['notes','mail','messages','mendline','calendar']){
  const file='tasks/quilt-repair-material-memory/environment/workspace/'+app+'/seed.json';
- const before=JSON.parse(Buffer.from(priorHistory.files[file].base64,'base64')),after=read(file);
+ const before=JSON.parse(Buffer.from(priorHistory.files[file].base64,'base64')),after=priorRead(file);
  const key=app==='notes'?'notes':['mail','messages'].includes(app)?'messages':null;
  if(!key){assert.deepEqual(after,before);continue;}
  const oldIds=new Set(before[key].map(r=>r.id));
@@ -154,14 +155,14 @@ for(const app of ['notes','mail','messages','mendline','calendar']){
  assert.deepEqual(pair[key].filter(r=>!oldIds.has(r.id)),additions,'New history must be shared by preference variants');
 }
 assert.equal(extraRecords,35);
-assert.equal(read('demo/quilt-repair-material-memory/evidence/history-coverage.json').actual_records,65);
+assert.equal(priorRead('demo/quilt-repair-material-memory/evidence/history-coverage.json').actual_records,65);
 console.log('PASS: 35 new pre-task records; existing preferences and business state unchanged; old run evidence bound to original inputs.');
 const historyRun=read('demo/quilt-repair-material-memory/evidence/history-local-run-summary.json');
 const historyRunPath='demo/quilt-repair-material-memory/evidence/'+historyRun.artifact;
 assert.equal(hash(historyRunPath),historyRun.sha256);
 const historyFiles=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,historyRunPath))))).files;
 for(const e of Object.values(historyFiles)){const bytes=Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),e.sha256);}
-for(const [app,digest]of Object.entries(historyRun.input_seed_hashes))assert.equal(hash('tasks/quilt-repair-material-memory/environment/workspace/'+app+'/seed.json'),digest);
+for(const [app,digest]of Object.entries(historyRun.input_seed_hashes))assert.equal(priorHash('tasks/quilt-repair-material-memory/environment/workspace/'+app+'/seed.json'),digest);
 const historySnapshot=historyFiles['state.json'].data;
 assert.deepEqual(entryAdapter.grade(historySnapshot),historyFiles['verifier/outcome.json'].data);
 assert.deepEqual(semantics.material(entryAdapter.reportFromSnapshot(historySnapshot)),historyFiles['verifier/semantic-review-material.json'].data);
@@ -204,3 +205,5 @@ assert.deepEqual(require('../tasks/quilt-repair-material-memory/tests/score-summ
 assert.deepEqual(scoreRun.score_summary,scoreRead('verifier/score-summary.json'));assert.deepEqual(scoreRun.score_summary.score_range,{min:14,max:20});
 assert.equal(scoreRun.score_summary.grading_complete,false);assert.equal(scoreRun.score_summary.total_points,null);
 console.log('PASS: actual final verifier emits a recomputable 14–20 score range with pending semantic review, not a fabricated full score.');
+
+require('./check-history-expansion.cjs');

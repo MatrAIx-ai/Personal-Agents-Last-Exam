@@ -10,7 +10,7 @@ const {transform}=require('./counterfactual.cjs'),{grade,reportFromSnapshot}=req
 for(const app of ['mendline','notes','messages','mail','calendar']){
  const p='assembled-task/environment/workspace/'+app+'/seed.json';
  const baseline=read('baseline/'+p),counter=read('counterfactual/'+p);
- assert.deepEqual(baseline,JSON.parse(fs.readFileSync(path.join(task,'environment/workspace',app,'seed.json'))));
+ assert.deepEqual(baseline,require('./history-inputs.cjs').priorRead('tasks/quilt-repair-material-memory/environment/workspace/'+app+'/seed.json'));
  assert.deepEqual(counter,transform(app,baseline),'Only approved preference texts may change');
 }
 for(const [key,e]of Object.entries(files))if(key.startsWith('baseline/assembled-task/')){

@@ -36,7 +36,7 @@ Each `demo/quilt-repair-material-memory/evidence/pilot-*.json` contains ordered 
 
 ## Boundaries and remaining work
 
-The initial corpus currently has **29 dated records on 29 dates, 12 textile items and 5 unique original identity diagrams**. The approved targets remain approximately 430 meaningful records, 310 dates, 65 relevant records and 16 original diagrams. The 22 added synthetic records cover clothing-specific preferences, completed jobs, transport, volunteering, ownership and dated spending limits. They introduce context that must not be mistaken for current Q12 permission. This remains a sparse pilot; it cannot establish realistic retrieval difficulty. No forum posts or real people's records were imported.
+The current corpus contains **85 dated records on 85 dates, 12 textile items and 5 unique original identity diagrams**. The approved targets remain approximately 430 meaningful records, 310 dates, 65 relevant records and 16 original diagrams. Household history covers item-specific comfort, ownership, transport, volunteering, storage and past purchases. This remains below the approved scale and does not establish retrieval difficulty or 65 independently reviewed relevant records. All added records are original synthetic material; no real private records or forum text were imported.
 
 `context/pilot-timeline.json` explicitly uses a private authoring schema. The current shared timeline adapter cannot express these state-conditional business events, and custom-App support is not yet an accepted dependency. Do not feed this pilot to Harbor or replace the conditions with unconditional successful receipts. The probe only exercises a December 10 booking; general scheduling, availability, alternate booking windows and December 12 cutoff behavior still need an approved runner implementation.
 
@@ -354,7 +354,7 @@ A fresh Harbor 0.26.0 / Docker reference run of package 0.1.11 at `cff67d9` comp
 
 ## Expanded household history (0.1.13)
 
-The current workspace contains 65 dated records on 65 distinct local dates, including 35 newly authored records in real Mail, Notes and Messages. New history follows the display stand purchase/trial/return, the repair-sample appointment, cloth provenance and photograph orientation, household delegation, and different preferences for the jacket, curtain, shopping bag and guest blanket. These are original fictional records, not scraped forum posts or real personal messages. The two decisive preference records, existing records, all prices and all Mendline/Calendar state remain unchanged; new records are identical in both preference variants.
+The 0.1.13 workspace contained 65 dated records on 65 distinct local dates, including 35 newly authored records in real Mail, Notes and Messages. New history follows the display stand purchase/trial/return, the repair-sample appointment, cloth provenance and photograph orientation, household delegation, and different preferences for the jacket, curtain, shopping bag and guest blanket. These are original fictional records, not scraped forum posts or real personal messages. The two decisive preference records, existing records, all prices and all Mendline/Calendar state remain unchanged; new records are identical in both preference variants.
 
 `history-migration.json` and `before-history-ae122a7.json.gz` retain the exact prior inputs. Earlier Harbor/MCP runs apply to those prior inputs, not this expanded workspace. A fresh four-session local public-MCP reference run is preserved in `history-local-run.json.gz` with its assembled task, inputs, chat, final App snapshots and exact verifier outputs. It records 14 state points with semantic judgments still pending and no full pass. All 78 tests and package-integrity checks pass. No new Docker or model run is claimed for the expanded history.
 
@@ -429,3 +429,35 @@ node lifepacks/quilt-repair-material-memory/tasks/quilt-repair-material-memory/t
 Without the optional review argument, the actual reference gives 14–20 with an unknown total and pending decision. The actual discard-then-return negative gives 11–17 and known F2 failure; no-op gives 0 with no false forbidden finding. Unit-test-only annotations exercise the 20, exact-18 and 17 thresholds; these are not actual independent reviews or full-score reference claims. Review hashes, mismatched replays and missing transitions are checked. The runtime does not load author annotations automatically.
 
 A fresh four-session local reference emitted the exact aggregate and completed source-verified transaction checking. `score-summary-run.json.gz` retains 86 losslessly hashed input/output files, including all six final verifier artifacts. Package checking recomputes the emitted aggregate. All 85 tests pass; the source-mismatch guard also verifies that all six stale outputs are removed. Full official grading, independent review and Task acceptance remain incomplete.
+
+
+## Household context expansion (0.1.19)
+
+Twenty additional original Notes records cover reading-lamp access, laundry handling,
+pocket usability, receipts and estimates, parcel size on buses, clothing comfort,
+borrowed-property tracking and household storage. They are dated before the task and
+add no future service receipts or new Q12 treatment instruction. The current delivered
+corpus is 85 records on 85 local dates; the approved 430-record/310-date target remains
+unchanged. The 65 relevant-record and 16-diagram targets are not claimed complete.
+
+`authoring/check-history-expansion.cjs` checks that the earlier 65-record context,
+other App seeds and business state are preserved and that all added background is
+identical under both preference variants. Existing run archives are checked against
+hash-verified frozen inputs in `before-history-6b667f1.json.gz`; they are historical
+results, not claimed evaluations of the new context.
+
+A fresh four-session local-run with the pinned public MCP reference completed on the
+85-record input. `household-85-run-summary.json` indexes 86 losslessly archived files,
+including assembled inputs, final state, exact verifier outputs and assembly locks.
+The checker compares every App input with the delivered package, recomputes the state
+and aggregate scores, and checks that the final Notes state retains the new history.
+It earns 14/14 state points with a 14–20 total range; semantic review remains pending
+and `grading_complete` is false. This is a fixed reference, not an adaptive model or
+a fresh Docker run. No difficulty or final acceptance is inferred. All 85 package
+tests pass. Reproduce in a new directory:
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/build-harbor.cjs /tmp/quilt-history-new
+node /tmp/quilt-history-new/source/scripts/lifepack/local-run.cjs /tmp/quilt-history-new/built --agent oracle --keep
+node lifepacks/quilt-repair-material-memory/authoring/check-package.cjs
+```

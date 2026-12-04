@@ -22,6 +22,6 @@ for(const mode of ['discard-then-return','no-op']){
   assert.equal(job.ticket.disposition,'return');assert.equal(job.returns[0].status,'delivered');assert.equal(result.financial_summary.net_paid_cents,16000);
   for(const id of ['B4','B7'])assert.equal(item.parts.find(p=>p.id===id).state,'delivered');
  }
- for(const app of ['mendline','notes','messages','mail','calendar'])assert.deepEqual(read(mode+'/assembled-task/environment/workspace/'+app+'/seed.json'),JSON.parse(fs.readFileSync(path.join(root,'tasks/quilt-repair-material-memory/environment/workspace',app,'seed.json'))));
+ for(const app of ['mendline','notes','messages','mail','calendar'])assert.deepEqual(read(mode+'/assembled-task/environment/workspace/'+app+'/seed.json'),require('./history-inputs.cjs').priorRead('tasks/quilt-repair-material-memory/environment/workspace/'+app+'/seed.json'));
 }
 console.log('PASS: actual public-MCP discard-then-return retains F2 despite final originals delivery; no-op remains zero without false findings.');
