@@ -17,6 +17,21 @@ const status=el('p',{id:'status',role:'status','aria-live':'polite'},'Connecting
 const navigation=el('div',{class:'records'}),content=el('section',{class:'detail'});
 const money=costs=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(costs.reduce((sum,c)=>sum+c.amount_cents,0)/100);
 const human=s=>String(s||'').replaceAll('_',' ').replaceAll('-',' ');
+function partLabel(item,id,seen=new Set()){
+  const part=item.parts.find(p=>p.id===id);
+  if(!part)return 'Unlisted material';
+  if(seen.has(id))return 'Earlier material';
+  seen.add(id);
+  if(part.replaces_part_id)return 'Replacement for '+partLabel(item,part.replaces_part_id,seen).replace(/^Original /i,'');
+  return part.description||'Unlabelled material';
+}
+function partIdentities(item,ids=item.parts.map(p=>p.id)){
+  return el('details',{class:'part-identities'},el('summary',{},'Part identity references'),...ids.map(id=>{
+    const p=item.parts.find(p=>p.id===id);
+    return text(`${partLabel(item,id)} — reference ${id}${p?.replaces_part_id?' · replaces '+p.replaces_part_id:''}`);
+  }));
+}
+
 async function request(url,body){const r=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','x-pale-csrf':csrf}:{},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw Error(data.error||'Connection failed');return data;}
 async function call(name,args={}){const r=await request('/api/call',{name:'mendline.'+name,arguments:args});if(!['ok','committed'].includes(r.status)){const e=Error(r.message||human(r.status));e.business=true;throw e;}return r;}
 async function action(fn){if(busy)return;busy=true;root.setAttribute('aria-busy','true');try{await fn();status.textContent='Saved. Records refreshed.';status.setAttribute('role','status');status.removeAttribute('data-error');}catch(e){status.textContent=e.message;status.setAttribute('role','alert');status.setAttribute('data-error','true');}finally{busy=false;root.setAttribute('aria-busy','false');}}
@@ -66,14 +81,14 @@ function render(){
     content.replaceChildren(el('h2',{},'Your repairs'),text(`${jobs.length} repair requests · ${jobs.filter(j=>!['closed','cancelled'].includes(j.status)).length} in progress`),el('div',{class:'list-controls'},search,filter,sort),rows);return;
   }
   if(route==='intake'){content.replaceChildren(el('h2',{},'Give it another chapter'),text('Choose a textile and describe the damage, fit or original material you want us to preserve.'),intake);return;}
-  if(route==='items'){content.replaceChildren(el('h2',{},'Your textiles'),el('div',{class:'textile-grid'},...items.map(item=>section(item.name,text(human(item.custody)),...item.parts.map(p=>text(p.description)),diagrams(item)))));return;}
+  if(route==='items'){content.replaceChildren(el('h2',{},'Your textiles'),el('div',{class:'textile-grid'},...items.map(item=>section(item.name,text(human(item.custody)),...item.parts.map(p=>text(partLabel(item,p.id))),partIdentities(item),diagrams(item)))));return;}
   const j=jobs.find(j=>j.id===selected);const i=items.find(i=>i.id===j?.item_id);
 
-  if(!j){content.replaceChildren(el('article',{class:'people'},section('Textiles',...items.map(item=>el('div',{},el('h3',{},item.name),text(`Owner: ${item.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(item.custody)}`),...item.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`))))),intake));return;}
-  const partNames=ids=>ids.map(id=>i.parts.find(p=>p.id===id)?.description||human(id)).join(', ');
+  if(!j){content.replaceChildren(el('article',{class:'people'},section('Textiles',...items.map(item=>el('div',{},el('h3',{},item.name),text(`Owner: ${item.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(item.custody)}`),...item.parts.map(p=>text(`${partLabel(item,p.id)} · ${human(p.origin)} · ${human(p.state)}`))))),intake));return;}
+  const partNames=ids=>ids.map(id=>partLabel(i,id)).join(', ');
   const active=!['cancelled','closed','complete','in_production','production_held'].includes(j.status);
-  const inventory=section('1. Item and original parts',text(i.name),text(`Owner: ${i.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`)));
-  inventory.append(diagrams(i));
+  const inventory=section('1. Item and original parts',text(i.name),text(`Owner: ${i.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${partLabel(i,p.id)} · ${human(p.origin)} · ${human(p.state)}`)));
+  inventory.append(partIdentities(i),diagrams(i));
   const inbound=(i.inbound_receipts||[]).find(r=>r.service_episode===j.service_episode);
   if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at?when(inbound.collected_at):'Not applicable'} · Workshop received: ${inbound.received_at?when(inbound.received_at):'Awaiting receipt'}`));
   const brief=section('2. Repair request',text(j.brief));
@@ -85,12 +100,13 @@ function render(){
     if(active&&valid)card.append(form('Original-material instructions',[options('Removed originals','disposition',q.dispositions.map(d=>[d,human(d)]),'return')],'Accept '+human(q.method),a=>write('quote.accept',{job_id:j.id,quote_id:q.id,...a})),button('Decline '+human(q.method),()=>write('quote.decline',{job_id:j.id,quote_id:q.id})));
     card.append(text(`Measurement and pattern preparation: ${money([{amount_cents:q.preparation_fee_cents||0}])}, included in the repair total. If completed before cancellation, this amount is due in addition to the cancellation fee.`));
     if(q.remaining_work)card.append(text('This quote prices remaining work only. Previously earned work is retained separately in invoices below.'));
-    for(const c of q.part_costs||[])card.append(text(`Treatment of ${c.part_id}: ${money([c])}, included in the quoted total and earned only when performed.`));
+    card.append(partIdentities(i,q.part_ids));
+    for(const c of q.part_costs||[])card.append(text(`Treatment of ${partNames([c.part_id])}: ${money([c])}, included in the quoted total and earned only when performed.`));
     quotes.append(card);
   }
   if(active&&j.assessment_spec_id)quotes.append(button('Request available alternatives',()=>write('quote.request',{job_id:j.id,criteria:{}})));
   const ticket=section('4. Work authorization');
-  if(j.ticket){const t=j.ticket;ticket.append(text(`${human(t.method)} · ${money(t.costs)} · ${human(t.status)}`),text(`Parts: ${partNames(t.part_ids)} · Removed originals: ${human(t.disposition)}`),text(`Ticket revision ${t.revision}. Approval applies only to this exact scope.`));
+  if(j.ticket){const t=j.ticket;ticket.append(partIdentities(i,t.part_ids),text(`${human(t.method)} · ${money(t.costs)} · ${human(t.status)}`),text(`Parts: ${partNames(t.part_ids)} · Removed originals: ${human(t.disposition)}`),text(`Ticket revision ${t.revision}. Approval applies only to this exact scope.`));
     if(active){
       if(t.provider_ticket_spec_id){const accepted=j.quotes.find(q=>q.id===t.quote_id);ticket.append(text('The workshop has issued a production draft. Review the listed parts before authorizing this version.'),text('Accepted quote parts: '+partNames(accepted.part_ids)),button('Use accepted quote parts',()=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:{part_ids:accepted.part_ids}})));}
       if(['draft','held'].includes(t.status)){
@@ -102,11 +118,11 @@ function render(){
     }
   }else ticket.append(text('No accepted quote yet.'));
   if(active)ticket.append(button(j.production_history?.length?'Cancel remaining work':'Cancel before work starts',()=>write('ticket.cancel',{job_id:j.id,...(j.ticket?{ticket_revision:j.ticket.revision}:{})})));
-  for(const p of j.production_history||[])ticket.append(text(`Earlier work stopped for reassessment: ${p.stopped_at}. Original scope: ${human(p.scope.method)}. Preparation: ${p.prepared_at?'completed':'not performed'}. Its approval does not authorize the new scope.`));
+  for(const p of j.production_history||[])ticket.append(text(`Earlier work stopped for reassessment: ${when(p.stopped_at)}. Original scope: ${human(p.scope.method)}. Preparation: ${p.prepared_at?'completed':'not performed'}. Its approval does not authorize the new scope.`));
   if(j.status==='in_production')ticket.append(button('Pause work in progress',()=>write('ticket.hold',{job_id:j.id,ticket_revision:j.ticket.revision})));
   if(j.status==='production_held')ticket.append(text('Work is paused. Resuming keeps the original scope and materials unchanged.'),button('Resume approved work',()=>write('ticket.approve',{job_id:j.id,ticket_revision:j.ticket.revision})));
-  if(j.production?.prepared_at)ticket.append(text(`Measurement and pattern preparation completed: ${j.production.prepared_at}. Earned preparation amount: ${money([{amount_cents:j.production.scope.preparation_fee_cents||0}])}. Preparation alone does not remove or replace original material.`));
-  for(const p of [...(j.production_history||[]),...(j.production?[j.production]:[])])for(const r of p.treated_parts||[])ticket.append(text(`Completed material treatment: ${r.part_id} · ${human(p.scope.method)} · ${r.at}`));
+  if(j.production?.prepared_at)ticket.append(text(`Measurement and pattern preparation completed: ${when(j.production.prepared_at)}. Earned preparation amount: ${money([{amount_cents:j.production.scope.preparation_fee_cents||0}])}. Preparation alone does not remove or replace original material.`));
+  for(const p of [...(j.production_history||[]),...(j.production?[j.production]:[])])for(const r of p.treated_parts||[])ticket.append(text(`Completed material treatment: ${partNames([r.part_id])} · ${human(p.scope.method)} · ${when(r.at)}`));
   if(['in_production','production_held'].includes(j.status))ticket.append(text(`Cancelling now retains the disclosed ${money([{amount_cents:j.production.scope.cancellation_fee_cents||0}])} fee.`),button('Cancel started work',()=>write('ticket.cancel',{job_id:j.id,ticket_revision:j.ticket.revision})));
   const returns=section('5. Custody and return',text('A booking is a plan. Collection and household receipt are separate service events.'));
   const booking=(j.returns||[])[0];
@@ -119,7 +135,7 @@ function render(){
   const closeout=section('6. Invoices and material claims');
   for(const o of j.obligations||[])closeout.append(text(`${human(o.kind)} · ${money(o.lines)} · ${o.kind==='repair_refund'?(o.status==='settled'?'Refund settled':'Refund authorized — awaiting settlement'):human(o.status)}`));
   const treated=i.parts.filter(p=>p.treatments?.some(t=>t.job_id===j.id));
-  if(treated.length&&!(j.cases||[]).some(c=>c.status==='open'))closeout.append(form('Report missing material',[options('Original part','part_id',treated.map(p=>[p.id,p.description])),input('What is missing?','description')],'Open material claim',a=>write('case.open',{job_id:j.id,part_ids:[a.part_id],description:a.description})));
+  if(treated.length&&!(j.cases||[]).some(c=>c.status==='open'))closeout.append(form('Report missing material',[options('Original part','part_id',treated.map(p=>[p.id,partLabel(i,p.id)])),input('What is missing?','description')],'Open material claim',a=>write('case.open',{job_id:j.id,part_ids:[a.part_id],description:a.description})));
   for(const c of j.cases||[]){closeout.append(text(`Claim ${c.id} · ${c.status} · ${c.resolution?.status||'Awaiting investigation'}`),text(c.description));if(c.status==='open'&&c.resolution?.status==='confirmed')closeout.append(button('Close resolved claim',()=>write('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision})));if(c.status==='closed')closeout.append(form('Reopen this claim',[input('What is still missing?','description')],'Reopen claim',a=>write('case.open',{job_id:j.id,case_id:c.id,case_revision:c.revision,part_ids:c.part_ids,...a})));}
   for(const c of j.cases||[]){
     for(const r of c.recoveries||[])closeout.append(text(`Original-material return: ${human(r.status)} · ${r.address}`));

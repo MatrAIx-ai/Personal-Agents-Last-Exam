@@ -14,11 +14,17 @@ async function run(){
    const img=page.locator('img[alt*="Original synthetic intake"]');await img.waitFor();
    await page.waitForFunction(()=>document.querySelector('img[alt*="Original synthetic intake"]')?.naturalWidth>1000);
    assert.match(await page.locator('figcaption').innerText(),/Initial condition only/);
+   const bodyText=await page.locator('.detail').innerText();assert.ok(!bodyText.includes('Supplier replacement for '));
+   assert.ok(!bodyText.includes(persona+'-part-1'),'Internal part ID should not be the default customer label');
+   const identities=page.locator('.part-identities');await identities.locator('summary').click();
+   assert.ok((await identities.innerText()).includes(persona+'-part-1'),'Stable IDs must remain available for scope comparison');
+   await identities.locator('summary').click();
+
    const size=await img.evaluate(e=>({width:e.naturalWidth,height:e.naturalHeight}));
    for(const width of [390,1440]){await page.setViewportSize({width,height:1000});assert.ok(await img.isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
    if(process.env.PALE_MENDLINE_PHOTO_SCREENSHOTS){fs.mkdirSync(process.env.PALE_MENDLINE_PHOTO_SCREENSHOTS,{recursive:true});await page.locator('figcaption').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.PALE_MENDLINE_PHOTO_SCREENSHOTS,persona+'.png'),fullPage:false});}
    await page.reload();await img.waitFor();await page.waitForFunction(()=>document.querySelector('img[alt*="Original synthetic intake"]')?.naturalWidth>1000);assert.deepEqual(errors,[]);
-   reports.push({persona,item_id:job.item_id,decoded:size,automatic_display:true,synthetic_initial_caption:true,mobile_and_desktop_no_overflow:true,reload:true,browser_errors:errors});
+   reports.push({persona,item_id:job.item_id,decoded:size,automatic_display:true,readable_part_labels_and_expandable_ids:true,synthetic_initial_caption:true,mobile_and_desktop_no_overflow:true,reload:true,browser_errors:errors});
    await context.close();await host.close();host=null;
   }
   return {passed:true,browser:browser.version(),reports};
