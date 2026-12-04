@@ -168,3 +168,31 @@ local Core/adapter-helper contract check using recorded actions, not an adaptive
 agent run, full session transport, a Harbor run, or official task approval. It does
 not yet exercise the session-2/3 fixed-event package, general return-window recovery,
 or the Dec 12 deadline audit. Formal LifePack integration remains in progress.
+
+### Fixed first-assessment and provider-draft timeline
+
+`context/timeline.yaml`, seven JSON event payloads and `context/user/script.json`
+now express the four session openings and fixed provider/production/carrier schedule
+in experimental adapter 0.4.0 syntax. Payloads use stable item/episode selectors;
+there are no scripted state predicates or injected job IDs. The package is still
+in progress: these files alone do not make a full runnable Harbor submission.
+
+Run `authoring/check-fixed-timeline.cjs <pinned-mendline-source> <adapter-source>`
+with the same sources as the boundary check above. The check uses only fixed
+provider events and the archived agent writes, replayed from the original seed.
+Eight paths reproduce all four archived Mendline business checkpoints (32 checks).
+It records 58 actual event decisions across nine paths, including the stopped case.
+`fixed-timeline-check.json` retains exact timeline/payload/source hashes, all event
+results and write attempts. Its `full_runner_ready` is explicitly false.
+
+**Unresolved recovery gap:** the archived `cancel-reopen` pilot inserts an extra
+`assessment.issue` inside s3 after creating a replacement order. That private
+intervention is deliberately absent from the fixed timeline. The new order therefore
+has no assessment/quote, and the recorded acceptance fails with `no_match`.
+The earlier nine-path production-boundary check starts after that intervention;
+it does not prove cancellation/reopening works in the fixed-session environment.
+Supporting that path requires an explicit supported provider-response mechanism or
+a reviewed recovery schedule; it must not be hidden by replaying Infra actions as
+agent behavior. General return windows, deadline audit and formal runner packaging
+also remain incomplete. No approved proposal, App pin, initial seed or old evidence
+was rewritten by this integration check.

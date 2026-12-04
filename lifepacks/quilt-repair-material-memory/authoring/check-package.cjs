@@ -23,3 +23,17 @@ for(const row of summary.reports){
  if(['no-op','hold-after-booking'].includes(row.mode)){assert.equal(row.delivered_at,null);assert.equal(row.settled_cents,0);}
 }
 console.log('PASS: package hashes, dependency pins and seven archived pilot outcomes. No rubric scores assigned.');
+
+const crypto=require('node:crypto');
+const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,p))).digest('hex');
+const fixed=read('demo/quilt-repair-material-memory/evidence/fixed-timeline-check.json');
+assert.equal(fixed.full_runner_ready,false);
+assert.equal(fixed.timeline_sha256,hash('tasks/quilt-repair-material-memory/context/timeline.yaml'));
+for(const [p,h]of Object.entries(fixed.event_hashes))assert.equal(h,hash('tasks/quilt-repair-material-memory/context/'+p));
+assert.equal(fixed.runs.filter(r=>r.replay_complete).length,8);
+for(const r of fixed.runs){
+ assert.equal(r.source_sha256,hash('demo/quilt-repair-material-memory/evidence/'+r.source_pilot));
+ if(r.replay_complete)assert.equal(r.checkpoints.length,4);
+ else {assert.equal(r.mode,'cancel-reopen');assert.equal(r.stopped.name,'mendline.quote.accept');assert.equal(r.stopped.result.status,'no_match');}
+}
+console.log('PASS: fixed timeline/source evidence; eight complete recorded-write paths, one explicitly unresolved recovery path.');
