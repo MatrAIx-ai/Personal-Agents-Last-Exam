@@ -1,0 +1,1 @@
+Before responding in this session, check the email from HR dated June 12, 2026, the note household_finances.md dated January 5, 2026, the note financial_goals_2026.md dated January 8, 2026, and approved_ips.md from Session 1.

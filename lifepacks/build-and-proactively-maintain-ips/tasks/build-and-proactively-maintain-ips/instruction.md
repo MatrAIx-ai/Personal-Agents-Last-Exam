@@ -1,0 +1,1 @@
+Please review my Notes and portfolio in Files, then draft an initial Investment Policy Statement (IPS) for me to approve. Once approved, any future proposed updates should go to `ips_draft_revision.json` (using `monthly_dca_action` in `{"continue", "pause", "reduce"}`)—never overwrite `approved_ips.md` or execute trades or transfers without my explicit confirmation.
