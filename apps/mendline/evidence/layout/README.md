@@ -16,7 +16,7 @@ GitHub displays the HTML source; open the report from a checkout.
   account with 12 textiles and 30 repairs. No management route is exposed.
 - Reference: public intake URL above; no sign-in, order or real payment attempted.
 - Host: main `4d815e7c733d100a6783b1d59048c7eb0e450af6`, Core 1.6.0, plus the
-  Mendline resource registration. App UI: `ea94c5fc707440d5a06206e7ac8bec218f26e586`; exact selected jobs and states are in `capture-context.json`.
+  Mendline resource registration. App UI: `4a5e822262f738effb7d62d0fba0c5ca8371568f`; exact selected jobs and states are in `capture-context.json`.
 - Browser: installed Chrome 158.0.8127.108, Python Playwright 1.56.0.
 - Both viewports: 1440×1000. Facts v9; default 1200 ms settle time.
 - No MHTML retained. Committed facts, screenshots and report contain no access
@@ -66,6 +66,8 @@ The current report includes seven expected pairs: six approved workflows plus th
 
 Reproduce all implementation measurements with `node apps/mendline/examples/capture-layout.cjs`, then run the comparison command above. The script opens a temporary Ruth workspace, measures actual named routes, records selected job states, closes the Host and removes the workspace. It preserves the original-reference files. No access fragment is written into committed files. `coverage.json` is the comparator's machine-readable coverage result.
 
-All six distinct implementation screenshots were visually inspected. The supplemental intake image is byte-identical to intake because it captures the same page/state; it is not additional workflow coverage. The captures expose remaining design gaps: quotes, authorization and delivery/claim information still rely heavily on prose, and historical quote states need clearer differentiation. These pages require further design work. Missing original pages are not blanket N/A and no alternative has been accepted by the reviewer. A real matching customer page or an explicitly reviewed alternative is still required for each missing pair.
+All six distinct implementation screenshots were visually inspected. The supplemental intake image is byte-identical to intake because it captures the same page/state; it is not additional workflow coverage. The captures expose remaining design gaps: delivery/claim information still relies heavily on prose. Quotes and authorization were subsequently redesigned into comparison cards, line-item tables and an exact approval summary; the current capture includes those changes. These pages require further design work. Missing original pages are not blanket N/A and no alternative has been accepted by the reviewer. A real matching customer page or an explicitly reviewed alternative is still required for each missing pair.
 
 The generated HTML report was opened in Chrome with no page errors and both scored-pair images loaded. Its unscored cards show missing-reference reasons rather than implementation images; the six workflow links in the table above open those separate actual screenshots.
+
+The latest capture follows the quote/authorization presentation revision. Structure facts now detect the comparison columns/cards, but the five corresponding original-reference pages remain missing; no score improvement or completed layout comparison is claimed. Functional evidence is in [quote presentation](../quote-presentation/README.md).
