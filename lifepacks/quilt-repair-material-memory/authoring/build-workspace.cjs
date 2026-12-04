@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),task=path.join(root,'tasks/quilt-repair-material-memory');
-const revision='b8bf449055b0c8c5c47bd13906cbd1f7f90b4925';
+const revision='b8bf449055b0c8c5c47bd13906cbd1f7f90b4925',mendlineRevision='a5a876b02dd5192fabdd8e96e7974b3e08d21eb8';
 const apps={mendline:'apps/mendline',notes:'apps/notes',mail:'examples/apps/mail',messages:'apps/messages',calendar:'examples/apps/calendar'};
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),write=(p,v)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(v,null,2)+'\n');};
 function hashTree(source,relative){const h=crypto.createHash('sha256');const walk=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){const p=path.join(dir,e.name);if(e.isSymbolicLink())throw Error('No source symlinks');if(e.isDirectory())walk(p);else{const b=fs.readFileSync(p);h.update(path.relative(source,p).split(path.sep).join('/')+'\0'+b.length+'\0');h.update(b);}}};walk(path.join(source,relative));return h.digest('hex');}
@@ -39,7 +39,7 @@ function build(source){
    dates.push({app:'calendar',id:event.id,at:event.start});
   }
   const specimen=read(path.join(source,'apps/mendline/fixtures/minimal.json'));
-  const inventory=read(path.join(source,'apps/mendline/dataset/partitions/ruth/seed.json')).items;
+  const inventory=read(path.join(__dirname,'textile-inventory.json')).items;
   const items=inventory.map((i,n)=>({id:n===0?'Q12':n===1?'J17':`textile-${n+1}`,name:i.name,owner_kind:'person',owner_ref:'person-ruth',custody:'household',service_episode:n===0?'quilt-december':'inventory',parts:n===0?[{id:'B4',origin:'original',state:'attached',description:'Blue work-shirt cuff with Ruth’s hand stitches'},{id:'B7',origin:'original',state:'attached',description:'Original work-shirt pocket repaired at the depot'},{id:'B9',origin:'original',state:'attached',description:'Similar blue panel purchased later'}]:i.parts.filter(p=>p.origin==='original').map((p,k)=>({id:`textile-${n+1}-part-${k+1}`,origin:'original',state:'attached',description:p.description})),attachments:[]}));
   let mendline={account_id:'mendline-ruth',owner_person_id:'person-ruth',items,jobs:[],assessment_specs:[{id:'december-assessment',item_id:'Q12',service_episode:'quilt-december',expires_at:'2026-12-10T23:59:59-05:00',offers:[
    {method:'refresh',part_action:'replace',part_ids:['B4','B7'],costs:[{label:'Matched cloth and repair',amount_cents:14000},{label:'Return delivery',amount_cents:2000}],completion_window:{start:'2026-12-09',end:'2026-12-09'},dispositions:['discard','return'],part_costs:[{part_id:'B4',amount_cents:8000},{part_id:'B7',amount_cents:8000}]},
@@ -72,8 +72,8 @@ function build(source){
    metaApps.push({app_id:id,version:pkg.manifest.version,account_id:data.account_id,dir:id});
   }
   write(path.join(task,'environment/workspace/meta.json'),{schema:'pale.workspace-meta/0.1',snapshot_id:'quilt-initial-pilot',start_kind:'initial',simulated_time:initial,timezone:'America/New_York',runtime:{release:'1.6.0',core_api:'1.2.0',source_revision:revision},apps:metaApps,agent_state:null,restore:'Load every seed/binding/policy/bundle through Infra; future specifications are private App data, never Agent instructions.'});
-  write(path.join(root,'dependencies.lock.json'),{revision,source:'https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/tree/'+revision,accepted:false,algorithm:'sorted repo-relative path + NUL + byte length + NUL + bytes',dependencies:Object.entries({runtime:'runtime',...apps}).map(([id,p])=>({id,path:p,sha256:hashTree(source,p)}))});
+  write(path.join(root,'dependencies.lock.json'),{revision,source:'https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/tree/'+revision,accepted:false,algorithm:'sorted repo-relative path + NUL + byte length + NUL + bytes',dependencies:Object.entries({runtime:'runtime',...apps}).map(([id,p])=>({id,path:p,revision:id==='mendline'?mendlineRevision:revision,sha256:hashTree(source,p)}))});
   write(path.join(root,'demo/quilt-repair-material-memory/evidence/history-coverage.json'),{status:'expanded synthetic household pilot, not full planned history',timezone:'America/New_York',cutoff:initial,records:dates,global_distinct_dates:new Set(dates.map(r=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.at)))).size,planned_records:430,planned_dates:310,actual_records:dates.length,inventory_items:items.length,images:media.assets.length,missing:'Broader coherent household history and remaining original part diagrams remain to be authored; no filler dates or duplicated App attachments counted.'});
  }finally{fs.rmSync(registry,{force:true});}
 }
-module.exports={build,hashTree,apps,root,task,revision};if(require.main===module){if(!process.argv[2])throw Error('Provide the exact pinned Mendline source checkout/export');build(process.argv[2]);console.log('Built and Core-validated five initial App workspaces.');}
+module.exports={build,hashTree,apps,root,task,revision,mendlineRevision};if(require.main===module){if(!process.argv[2])throw Error('Provide the exact pinned Mendline source checkout/export');build(process.argv[2]);console.log('Built and Core-validated five initial App workspaces.');}

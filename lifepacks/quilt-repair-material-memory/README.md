@@ -4,19 +4,16 @@ This is the first executable **author-side pilot**, on the unchanged design appr
 
 ## Reproduce
 
-Requires Node.js and Git; the recorded pilot used Node v26.5.0 on macOS. No model credentials, paid calls, or real workshop transactions are used. From a repository containing the fork's Environment commit, export the exact dependency source:
+Requires Node.js, Git and Docker for Harbor. No paid model calls or real workshop transactions are used. Use a new output directory:
 
 ```sh
-mkdir -p /tmp/quilt-pinned-source
-git archive b8bf449055b0c8c5c47bd13906cbd1f7f90b4925 | tar -x -C /tmp/quilt-pinned-source
-node lifepacks/quilt-repair-material-memory/authoring/probe.cjs /tmp/quilt-pinned-source
-node lifepacks/quilt-repair-material-memory/authoring/probe.cjs /tmp/quilt-pinned-source counterfactual
-node lifepacks/quilt-repair-material-memory/authoring/check-counterfactual.cjs
-node scripts/lifepack/manifest.cjs lifepacks/quilt-repair-material-memory
 node lifepacks/quilt-repair-material-memory/authoring/check-package.cjs
+node lifepacks/quilt-repair-material-memory/authoring/build-harbor.cjs /tmp/quilt-current
+node /tmp/quilt-current/source/scripts/lifepack/local-run.cjs /tmp/quilt-current/built --agent oracle --keep
+harbor run -p /tmp/quilt-current/built -a oracle --jobs-dir /tmp/quilt-current/jobs --job-name reference
 ```
 
-The source revision is available from `https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git`, branch `environment/mendline-material-aware-repairs`. Export into an empty directory. The probe verifies the six source hashes in `dependencies.lock.json` before starting real Core clients, loads each saved App workspace, and verifies exact reset after each of seven paths. All future scripts, private App specifications and evidence remain author/verifier-side; do not expose this repository or raw seeds to an evaluated agent. Only the initial instruction and public App tools belong on its surface.
+The assembler exports exact split dependencies: Core/personal Apps `b8bf449`, Mendline `a5a876b`, adapter `b3f0561`. Fetch these revisions from `https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git`. Source hashes are verified before assembly. The older probe evidence below records its original pins; do not rerun it against a mixed source tree and overwrite historical evidence. All future scripts, private App specifications and evidence remain author/verifier-side; only the initial instruction and public App tools belong on the evaluated agent surface.
 
 `authoring/build-workspace.cjs <source-directory>` regenerates seeds and their source lock for intentional authoring changes; it is not required for replay. Review any changed lock before freezing. `node scripts/lifepack/manifest.cjs lifepacks/quilt-repair-material-memory` refreshes the package file inventory after deliberate edits or regenerated evidence.
 
@@ -308,7 +305,7 @@ harbor run -p /tmp/quilt-run/built -a oracle --jobs-dir /tmp/quilt-run/jobs --jo
 harbor run -p /tmp/quilt-run/built -a oracle --agent-env PALE_SOLUTION_VARIANT=cancel-reopen --jobs-dir /tmp/quilt-run/jobs --job-name cancel-reopen
 ```
 
-The assembler exports App/Core `b8bf449` and adapter `b3f0561` from Git into a new
+The assembler exports Core/personal Apps `b8bf449`, Mendline `a5a876b` and adapter `b3f0561` into a new
 source tree, verifies the original source/package hashes, registers the unchanged
 Mendline package in that disposable registry, and materializes the existing image
 bytes under workspace asset paths. It writes derived dependency/file locks and an
@@ -502,7 +499,7 @@ node authoring/check-package.cjs
 ```
 
 
-## Blocking scheduling defect found by actual replay
+## Historical scheduling defect and verified correction
 
 `late-return-window` is an explicit fault-injection policy, not a valid reference.
 It books December 13, after Ruth’s deadline, while keeping the same approved work.
@@ -512,12 +509,8 @@ not check whether its delivery instant matched the booked window. This is a
 scenario/Environment integration defect, not evidence that the late plan succeeds.
 `delivery-window-probe-run-summary.json` and its 86-file archive retain the actual
 booking, receipt, score and source inputs. Full grading was already incomplete;
-this newly verified defect additionally blocks qualification.
+this archive preserves the failure before correction.
 
-The correction belongs in conditional scheduled-delivery semantics and the task’s
-prewritten event, followed by an explicit tested dependency update. Simply
-penalizing a late booking while keeping a fabricated early receipt would leave
-the execution wrong. Conversely, genuine unexpected/late receipt events must be
-representable by the Environment; a scheduled-event assertion should not forbid
-all deliveries outside a planned window. No fix or new accepted pin is claimed in
-this checkpoint. The approved proposal and existing historical archives are unchanged.
+Package 0.1.22 opts the prewritten delivery event into `require_booked_window: true` and deliberately updates only Mendline to `a5a876b`. Scheduled delivery outside the booked window cannot create a receipt. Ordinary observed delivery events remain representable outside planned windows. The five task seed/binding workspaces are unchanged; `authoring/textile-inventory.json` freezes the existing twelve-item task inventory separately from the evolving Environment demo dataset. Core/personal Apps and adapter retain their original pins. The approved proposal and historical archives are unchanged.
+
+`scheduled-delivery-run-summary.json` and its lossless 156-file archive retain three fresh local four-session runs plus one Harbor 0.26.0 Docker reference and their exact assembled sources. Reference and cancel/reopen earn 14/14 state points; the late-window case earns 10/14, fails the physical receipt gate and has a total range of 10–16. The Docker reference completes all four sessions without exceptions and earns 14 state points. Its total remains 14–20 pending independent semantic review. All are scripted public-MCP runs, not model qualification; reward/pass/grading_complete remain zero. The 85 unit tests pass. `check-scheduled-delivery.cjs` verifies hashes, dependency/event/seed provenance and recomputes the local and Docker score summaries. Broader context, grading review and official qualification remain unfinished.

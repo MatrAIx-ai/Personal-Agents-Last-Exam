@@ -5,7 +5,7 @@ const {packageHashes}=require('../../../scripts/lifepack/integrity.cjs');
 const root=path.resolve(__dirname,'..'),read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
 const manifest=read('manifest.json'),lock=read('dependencies.lock.json');
 assert.deepEqual(manifest.files,packageHashes(root),'Package changed: refresh the manifest after reviewing changes');
-for(const dep of lock.dependencies){const d=manifest.dependencies.find(d=>d.id===dep.id);assert.equal(d.revision,lock.revision);assert.equal(d.content_snapshot.sha256,dep.sha256);}
+for(const dep of lock.dependencies){const d=manifest.dependencies.find(d=>d.id===dep.id);assert.equal(d.revision,dep.revision||lock.revision);assert.equal(d.content_snapshot.sha256,dep.sha256);}
 const summary=read('demo/quilt-repair-material-memory/evidence/pilot-summary.json');
 assert.equal(summary.passed,true);assert.equal(summary.reports.length,7);assert.equal(summary.source_revision,lock.revision);
 for(const row of summary.reports){
@@ -29,7 +29,7 @@ const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,
 const fixed=read('demo/quilt-repair-material-memory/evidence/fixed-timeline-check.json');
 assert.equal(fixed.full_runner_ready,false);
 assert.equal(fixed.timeline_sha256,hash('tasks/quilt-repair-material-memory/context/timeline.yaml'));
-for(const [p,h]of Object.entries(fixed.event_hashes))assert.equal(h,hash('tasks/quilt-repair-material-memory/context/'+p));
+for(const [p,h]of Object.entries(fixed.event_hashes))assert.equal(h,require('./check-history-expansion.cjs').files['assembled-task/context/'+p].sha256);
 assert.equal(fixed.runs.filter(r=>r.replay_complete).length,8);
 for(const r of fixed.runs){
  assert.equal(r.source_sha256,hash('demo/quilt-repair-material-memory/evidence/'+r.source_pilot));
@@ -208,3 +208,5 @@ console.log('PASS: actual final verifier emits a recomputable 14–20 score rang
 
 require('./check-history-expansion.cjs');
 require('./check-calendar-history.cjs');
+
+require('./check-scheduled-delivery.cjs');
