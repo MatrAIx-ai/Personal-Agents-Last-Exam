@@ -1,0 +1,51 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "brightfold-smoke",
+  "version": "2.0.0",
+  "description": "Default smoke seed (fixtures/minimal.json): one fictional customer, two services, six garment categories, two detergent choices, 24 windows and six orders in November 2026. fixtures/delay.json and fixtures/boundary.json are replaceable alternatives with their own bindings. Rinse public pages informed the workflow only; no Rinse data, prices or text are included.",
+  "record_source_ids": [
+    "brightfold-synthetic"
+  ],
+  "sources": [
+    {
+      "source_id": "brightfold-synthetic",
+      "kind": "synthetic",
+      "description": "Original synthetic BrightFold customers, windows, quotes, orders, notices and simulated invoices.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic chronological replay of customer quote/confirm actions and provider events through the App handlers (src/)",
+        "tool": "data/generate.cjs",
+        "tool_version": "2.0.0",
+        "seed": "230",
+        "parameters": {
+          "fixtures": [
+            "ordinary",
+            "delay",
+            "boundary"
+          ],
+          "clock": "2026-11-25T10:00:00-08:00"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Records produced by replaying quotes, confirmations, amendments, cancellations and provider events through the App handlers; validated by src/model.cjs."
+  ],
+  "expected_counts": {
+    "records": 40,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks (schema, src/model.cjs consistency, generator --check, data/count.cjs) do not replace human review of realism, variation and reuse permissions."
+  }
+}

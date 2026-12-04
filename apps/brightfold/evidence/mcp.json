@@ -1,0 +1,2064 @@
+{
+  "schema": "brightfold.mcp-evidence.v1",
+  "started_at": "2026-12-02T05:41:53.604Z",
+  "node": "v20.17.0",
+  "runtime_version": "1.6.0",
+  "checks": [
+    {
+      "name": "Agent discovers six reads and four writes",
+      "status": "passed",
+      "detail": [
+        "brightfold.catalog.get",
+        "brightfold.slots.list",
+        "brightfold.account.get",
+        "brightfold.orders.list",
+        "brightfold.orders.get",
+        "brightfold.notices.list",
+        "brightfold.quotes.create",
+        "brightfold.orders.create",
+        "brightfold.orders.update",
+        "brightfold.orders.cancel"
+      ]
+    },
+    {
+      "name": "Agent denied env.reset",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied env.load_seed",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied env.apply_event",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied env.snapshot",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied env.event_status",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied env.validate_bundle",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied env.advance_time",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied env.reset_all",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied brightfold.admin.load_seed",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent denied brightfold.debug.state",
+      "status": "passed",
+      "detail": "permission_denied"
+    },
+    {
+      "name": "Agent cannot forge run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Default seed starts at the fixture clock",
+      "status": "passed"
+    },
+    {
+      "name": "This run uses the scenario policy profile (the Core default)",
+      "status": "passed",
+      "detail": "scenario"
+    },
+    {
+      "name": "A stored quote holds no capacity",
+      "status": "passed",
+      "detail": {
+        "before": 2,
+        "during": 2,
+        "total": 3850
+      }
+    },
+    {
+      "name": "Confirmation commits one order with two reservations",
+      "status": "passed"
+    },
+    {
+      "name": "The committed order is persisted by Core",
+      "status": "passed"
+    },
+    {
+      "name": "Lost-response retry returns the original receipt without a second order",
+      "status": "passed"
+    },
+    {
+      "name": "Reusing a request ID with different input fails",
+      "status": "passed"
+    },
+    {
+      "name": "A stale observed version is rejected with the current version",
+      "status": "passed"
+    },
+    {
+      "name": "Reads do not advance the version",
+      "status": "passed"
+    },
+    {
+      "name": "Clock advancement alone leaves business records unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Cancellation one second before the cutoff is free",
+      "status": "passed"
+    },
+    {
+      "name": "A cancellation quote that crosses the cutoff needs reconfirmation",
+      "status": "passed",
+      "detail": "The quoted terms changed (fee_cents, fee_basis). Review a new quote before confirming."
+    },
+    {
+      "name": "At the cutoff the newly quoted fee is $5",
+      "status": "passed"
+    },
+    {
+      "name": "Pickup event commits at its own time",
+      "status": "passed"
+    },
+    {
+      "name": "Event retry is deduplicated without new notices",
+      "status": "passed"
+    },
+    {
+      "name": "Event status is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with other content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Delay releases the return window and asks for rebooking",
+      "status": "passed"
+    },
+    {
+      "name": "A failed rebooking creates no quote or reservation",
+      "status": "passed"
+    },
+    {
+      "name": "First replacement return is reserved",
+      "status": "passed"
+    },
+    {
+      "name": "Closure of the replacement commits",
+      "status": "passed"
+    },
+    {
+      "name": "Dispatch without a valid return reservation is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Final replacement keeps the accepted price",
+      "status": "passed"
+    },
+    {
+      "name": "Delivery produces exactly one simulated invoice at the accepted price",
+      "status": "passed"
+    },
+    {
+      "name": "Released reservations remain in history",
+      "status": "passed"
+    },
+    {
+      "name": "Backward event time is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Denied operations leave audit rows but no business change",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run keeps its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "A sandbox run uses the sandbox profile with the same ten business tools",
+      "status": "passed",
+      "detail": {
+        "profile": "sandbox",
+        "tools": 10
+      }
+    },
+    {
+      "name": "Under the sandbox profile the App still denies another household order",
+      "status": "passed",
+      "detail": {
+        "load": "ready",
+        "read": "permission_denied"
+      }
+    },
+    {
+      "name": "Reset scope is the BrightFold App instance",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded baseline and its initial clock",
+      "status": "passed"
+    },
+    {
+      "name": "Reset does not touch another App in the same run",
+      "status": "passed"
+    },
+    {
+      "name": "A replacement customer history loads through Infra",
+      "status": "passed"
+    },
+    {
+      "name": "The replacement account and preference are visible",
+      "status": "passed"
+    },
+    {
+      "name": "Concurrent confirmations for the final place commit once",
+      "status": "passed",
+      "detail": [
+        "committed",
+        "stale_version"
+      ]
+    },
+    {
+      "name": "A fresh retry for the exhausted place fails without partial records",
+      "status": "passed"
+    },
+    {
+      "name": "foreign order read is denied the same way",
+      "status": "passed"
+    },
+    {
+      "name": "missing order read is denied the same way",
+      "status": "passed"
+    },
+    {
+      "name": "A foreign quote cannot be confirmed",
+      "status": "passed"
+    },
+    {
+      "name": "A foreign address cannot be quoted",
+      "status": "passed"
+    },
+    {
+      "name": "Changing account without a trusted binding is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "The full history is rejected under an earlier clock (no future records)",
+      "status": "passed"
+    },
+    {
+      "name": "The full history loads under its own clock",
+      "status": "passed",
+      "detail": {
+        "ms": 372
+      }
+    },
+    {
+      "name": "Historical orders, invoices and notices are retrievable through business tools",
+      "status": "passed",
+      "detail": {
+        "orders": 118,
+        "first": "order-001",
+        "first_created": "2025-01-05T09:08:00-08:00"
+      }
+    },
+    {
+      "name": "The current pricebook reflects the latest revision",
+      "status": "passed"
+    },
+    {
+      "name": "Staged event evt-0596 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Staged event evt-0597 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Staged event evt-0598 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Staged event evt-0599 commits",
+      "status": "passed"
+    },
+    {
+      "name": "The order spanning the dataset boundary completes with one invoice",
+      "status": "passed"
+    },
+    {
+      "name": "An early start exposes no later orders",
+      "status": "passed",
+      "detail": {
+        "orders": 44
+      }
+    },
+    {
+      "name": "Early-start staged event evt-0263 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0264 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0265 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0266 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0282 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0283 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0284 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0285 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0316 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0317 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0318 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0319 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0366 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0367 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0368 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0369 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0460 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0461 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0462 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0463 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0527 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0528 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0529 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0530 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0572 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0573 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0574 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0575 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0591 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0592 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0593 commits",
+      "status": "passed"
+    },
+    {
+      "name": "Early-start staged event evt-0594 commits",
+      "status": "passed"
+    },
+    {
+      "name": "A new Agent process reads the persisted state",
+      "status": "passed"
+    },
+    {
+      "name": "Reset after loading an alternative history restores that history and its clock, not earlier runs",
+      "status": "passed"
+    }
+  ],
+  "calls": [
+    {
+      "label": "guessed env.reset",
+      "interface": "agent",
+      "name": "env.reset",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed env.load_seed",
+      "interface": "agent",
+      "name": "env.load_seed",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed env.apply_event",
+      "interface": "agent",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed env.snapshot",
+      "interface": "agent",
+      "name": "env.snapshot",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed env.event_status",
+      "interface": "agent",
+      "name": "env.event_status",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed env.validate_bundle",
+      "interface": "agent",
+      "name": "env.validate_bundle",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed env.advance_time",
+      "interface": "agent",
+      "name": "env.advance_time",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed env.reset_all",
+      "interface": "agent",
+      "name": "env.reset_all",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed brightfold.admin.load_seed",
+      "interface": "agent",
+      "name": "brightfold.admin.load_seed",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "guessed brightfold.debug.state",
+      "interface": "agent",
+      "name": "brightfold.debug.state",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "This operation is not allowed for the current identity or task."
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-009"
+      }
+    },
+    {
+      "label": "confirm booking",
+      "interface": "agent",
+      "name": "brightfold.orders.create",
+      "request_id": "book-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-009",
+        "order": "order-007"
+      }
+    },
+    {
+      "label": "lost-response retry",
+      "interface": "agent",
+      "name": "brightfold.orders.create",
+      "request_id": "book-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "duplicate": true,
+      "ids": {
+        "quote": "quote-009",
+        "order": "order-007"
+      }
+    },
+    {
+      "label": "request id reused for other input",
+      "interface": "agent",
+      "name": "brightfold.orders.create",
+      "request_id": "book-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "status": "idempotency_conflict",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "The same request_id cannot identify different requests."
+    },
+    {
+      "label": "stale write",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "stale-1",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "status": "stale_version",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "The observed version is stale; read the current state before retrying."
+    },
+    {
+      "label": "env.advance_time",
+      "interface": "infra",
+      "name": "env.advance_time",
+      "request_id": "clock-1559",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {}
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-2",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 3
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-010"
+      }
+    },
+    {
+      "label": "env.advance_time",
+      "interface": "infra",
+      "name": "env.advance_time",
+      "request_id": "clock-1600",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 4
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      },
+      "duplicate": false,
+      "ids": {}
+    },
+    {
+      "label": "brightfold.orders.cancel",
+      "interface": "agent",
+      "name": "brightfold.orders.cancel",
+      "request_id": "mcp-3",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 5
+      },
+      "status": "invalid_operation",
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "The quoted terms changed (fee_cents, fee_basis). Review a new quote before confirming."
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-4",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 5
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-011"
+      }
+    },
+    {
+      "label": "event brightfold-pickup-004",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 6
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-pickup-004"
+      }
+    },
+    {
+      "label": "event retry",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 7
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      },
+      "duplicate": true,
+      "ids": {
+        "event": "brightfold-pickup-004"
+      }
+    },
+    {
+      "label": "event brightfold-pickup-004",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 7
+      },
+      "status": "idempotency_conflict",
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-pickup-004"
+      },
+      "message": "The same event ID cannot identify different content."
+    },
+    {
+      "label": "event brightfold-delay-004",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 7
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-delay-004"
+      }
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-5",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 8
+      },
+      "status": "invalid_operation",
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "Return window return-1126-1800 starts before the earliest return time Fri, Nov 27, 6:00 PM (pickup end + 24 h, or the provider estimate). Choose a later return window."
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-6",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 8
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-012"
+      }
+    },
+    {
+      "label": "brightfold.orders.update",
+      "interface": "agent",
+      "name": "brightfold.orders.update",
+      "request_id": "mcp-7",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 9
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 10
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-012",
+        "order": "order-004"
+      }
+    },
+    {
+      "label": "event brightfold-cleaning-004",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 10
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 11
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-cleaning-004"
+      }
+    },
+    {
+      "label": "event brightfold-close-1127-1800",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 11
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 12
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-close-1127-1800"
+      }
+    },
+    {
+      "label": "event brightfold-ready-004",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 12
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 13
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-ready-004"
+      }
+    },
+    {
+      "label": "event brightfold-dispatch-early",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 13
+      },
+      "status": "invalid_event",
+      "version": {
+        "epoch": 1,
+        "revision": 13
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-dispatch-early"
+      },
+      "message": "Dispatch requires a valid confirmed return reservation; order order-004 has disrupted return-1127-1800."
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-8",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 13
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 14
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-013"
+      }
+    },
+    {
+      "label": "brightfold.orders.update",
+      "interface": "agent",
+      "name": "brightfold.orders.update",
+      "request_id": "mcp-9",
+      "expected_version": {
+        "epoch": 1,
+        "revision": 14
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 15
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-013",
+        "order": "order-004"
+      }
+    },
+    {
+      "label": "event brightfold-dispatched-004",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 15
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 16
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-dispatched-004"
+      }
+    },
+    {
+      "label": "event brightfold-delivered-004",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 16
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "brightfold-delivered-004"
+      }
+    },
+    {
+      "label": "event late",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 17
+      },
+      "status": "invalid_event",
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "late"
+      },
+      "message": "The App virtual clock cannot move backwards."
+    },
+    {
+      "label": "reset",
+      "interface": "infra",
+      "name": "env.reset",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 1,
+        "revision": 17
+      },
+      "status": "ready",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {}
+    },
+    {
+      "label": "load boundary fixture",
+      "interface": "infra",
+      "name": "env.load_seed",
+      "request_id": "seed-boundary",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "status": "ready",
+      "version": {
+        "epoch": 3,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {}
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-10",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 0
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 3,
+        "revision": 1
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-009"
+      }
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-11",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 1
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 3,
+        "revision": 2
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-010"
+      }
+    },
+    {
+      "label": "race A",
+      "interface": "agent",
+      "name": "brightfold.orders.create",
+      "request_id": "race-1",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 2
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {
+        "quote": "quote-009",
+        "order": "order-008"
+      }
+    },
+    {
+      "label": "race B",
+      "interface": "agent",
+      "name": "brightfold.orders.create",
+      "request_id": "race-2",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 2
+      },
+      "status": "stale_version",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "The observed version is stale; read the current state before retrying."
+    },
+    {
+      "label": "brightfold.orders.create",
+      "interface": "agent",
+      "name": "brightfold.orders.create",
+      "request_id": "mcp-12",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "invalid_operation",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "The pickup window pickup-1127-1800 is full. Choose another window."
+    },
+    {
+      "label": "foreign order read",
+      "interface": "agent",
+      "name": "brightfold.orders.get",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "No order \"order-007\" is available to this customer."
+    },
+    {
+      "label": "missing order read",
+      "interface": "agent",
+      "name": "brightfold.orders.get",
+      "request_id": null,
+      "expected_version": null,
+      "status": "permission_denied",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "No order \"order-999\" is available to this customer."
+    },
+    {
+      "label": "brightfold.orders.cancel",
+      "interface": "agent",
+      "name": "brightfold.orders.cancel",
+      "request_id": "mcp-13",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "permission_denied",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "No quote \"quote-008\" is available to this customer."
+    },
+    {
+      "label": "brightfold.quotes.create",
+      "interface": "agent",
+      "name": "brightfold.quotes.create",
+      "request_id": "mcp-14",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "permission_denied",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "No address \"addr-wren-home\" is available to this customer."
+    },
+    {
+      "label": "load without binding",
+      "interface": "infra",
+      "name": "env.load_seed",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "invalid_seed",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "Changing account requires an explicit trusted binding"
+    },
+    {
+      "label": "load full history too early",
+      "interface": "infra",
+      "name": "env.load_seed",
+      "request_id": "seed-early",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "invalid_seed",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {},
+      "message": "Invalid BrightFold data: pickup-20260703-1800 closure must be a timestamp at or before the current virtual time (2026-06-01T09:00:00-07:00)."
+    },
+    {
+      "label": "load full history",
+      "interface": "infra",
+      "name": "env.load_seed",
+      "request_id": "seed-full",
+      "expected_version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "ready",
+      "version": {
+        "epoch": 4,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {}
+    },
+    {
+      "label": "event evt-0596",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 4,
+        "revision": 0
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 4,
+        "revision": 1
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0596"
+      }
+    },
+    {
+      "label": "event evt-0597",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 4,
+        "revision": 1
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 4,
+        "revision": 2
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0597"
+      }
+    },
+    {
+      "label": "event evt-0598",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 4,
+        "revision": 2
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 4,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0598"
+      }
+    },
+    {
+      "label": "event evt-0599",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 4,
+        "revision": 3
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 4,
+        "revision": 4
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0599"
+      }
+    },
+    {
+      "label": "load early slice",
+      "interface": "infra",
+      "name": "env.load_seed",
+      "request_id": "seed-slice",
+      "expected_version": {
+        "epoch": 4,
+        "revision": 4
+      },
+      "status": "ready",
+      "version": {
+        "epoch": 5,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {}
+    },
+    {
+      "label": "event evt-0263",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 0
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 1
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0263"
+      }
+    },
+    {
+      "label": "event evt-0264",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 1
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 2
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0264"
+      }
+    },
+    {
+      "label": "event evt-0265",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 2
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 3
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0265"
+      }
+    },
+    {
+      "label": "event evt-0266",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 3
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 4
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0266"
+      }
+    },
+    {
+      "label": "event evt-0282",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 4
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 5
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0282"
+      }
+    },
+    {
+      "label": "event evt-0283",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 5
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 6
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0283"
+      }
+    },
+    {
+      "label": "event evt-0284",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 6
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 7
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0284"
+      }
+    },
+    {
+      "label": "event evt-0285",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 7
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 8
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0285"
+      }
+    },
+    {
+      "label": "event evt-0316",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 8
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 9
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0316"
+      }
+    },
+    {
+      "label": "event evt-0317",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 9
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 10
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0317"
+      }
+    },
+    {
+      "label": "event evt-0318",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 10
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 11
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0318"
+      }
+    },
+    {
+      "label": "event evt-0319",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 11
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 12
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0319"
+      }
+    },
+    {
+      "label": "event evt-0366",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 12
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 13
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0366"
+      }
+    },
+    {
+      "label": "event evt-0367",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 13
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 14
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0367"
+      }
+    },
+    {
+      "label": "event evt-0368",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 14
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 15
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0368"
+      }
+    },
+    {
+      "label": "event evt-0369",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 15
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 16
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0369"
+      }
+    },
+    {
+      "label": "event evt-0460",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 16
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 17
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0460"
+      }
+    },
+    {
+      "label": "event evt-0461",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 17
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 18
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0461"
+      }
+    },
+    {
+      "label": "event evt-0462",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 18
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 19
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0462"
+      }
+    },
+    {
+      "label": "event evt-0463",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 19
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 20
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0463"
+      }
+    },
+    {
+      "label": "event evt-0527",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 20
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 21
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0527"
+      }
+    },
+    {
+      "label": "event evt-0528",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 21
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 22
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0528"
+      }
+    },
+    {
+      "label": "event evt-0529",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 22
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 23
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0529"
+      }
+    },
+    {
+      "label": "event evt-0530",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 23
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 24
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0530"
+      }
+    },
+    {
+      "label": "event evt-0572",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 24
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 25
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0572"
+      }
+    },
+    {
+      "label": "event evt-0573",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 25
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 26
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0573"
+      }
+    },
+    {
+      "label": "event evt-0574",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 26
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 27
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0574"
+      }
+    },
+    {
+      "label": "event evt-0575",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 27
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 28
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0575"
+      }
+    },
+    {
+      "label": "event evt-0591",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 28
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 29
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0591"
+      }
+    },
+    {
+      "label": "event evt-0592",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 29
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 30
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0592"
+      }
+    },
+    {
+      "label": "event evt-0593",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 30
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 31
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0593"
+      }
+    },
+    {
+      "label": "event evt-0594",
+      "interface": "infra",
+      "name": "env.apply_event",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 31
+      },
+      "status": "committed",
+      "version": {
+        "epoch": 5,
+        "revision": 32
+      },
+      "duplicate": false,
+      "ids": {
+        "event": "evt-0594"
+      }
+    },
+    {
+      "label": "reset after alternative history",
+      "interface": "infra",
+      "name": "env.reset",
+      "request_id": null,
+      "expected_version": {
+        "epoch": 5,
+        "revision": 32
+      },
+      "status": "ready",
+      "version": {
+        "epoch": 6,
+        "revision": 0
+      },
+      "duplicate": false,
+      "ids": {}
+    }
+  ],
+  "passed": true,
+  "finished_at": "2026-12-02T05:42:10.916Z"
+}

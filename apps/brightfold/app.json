@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "app_id": "brightfold",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "@JunbinLu2000 / PALE PR #230"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "brightfold.order.progress",
+    "brightfold.order.delay",
+    "brightfold.slot.close"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "Business Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One fictional provider and one bound customer account per run; synthetic data only.",
+    "Simulated invoices and fee records only; no real payment, subscription, routing or driver assignment.",
+    "Provider progress, delays and closures arrive only as Infra events; no post-dispatch disruption.",
+    "In-App notices only; no Mail, Calendar or external notification integration in v1."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

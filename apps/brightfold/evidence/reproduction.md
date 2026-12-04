@@ -1,0 +1,86 @@
+# Reproduction: clean public checkout, independent base validators, Node 18/22
+
+`evidence/reproduce.sh` runs everything below from the repository root with explicit Node binaries.
+
+- The exports use `git -c core.autocrlf=false archive`, so files keep their committed LF bytes.
+- The App is copied with its text normalized to LF, which are the bytes git would store.
+- The locked Playwright 1.56.1 install is linked rather than downloaded.
+- The script stages, commits and pushes nothing, and leaves the author's index and working tree untouched.
+
+```sh
+NODE22=/path/to/node22 NODE18=/path/to/node18 LAYOUT_PYTHON=/path/to/python-with-playwright \
+  bash apps/brightfold/evidence/reproduce.sh <work-dir> <report-dir>
+```
+
+| Reference | Commit | Runtime tree |
+| --- | --- | --- |
+| Public `main` at reproduction time | `a53babc328865678d04ca6d971ae7e4e0a3273ca` (2026-12-02) | `a8eea6d0732025121161598420a9353d686e9dc6` |
+| Public `main` merged in review round 2 (`79c65d9`) | `4d815e7c733d100a6783b1d59048c7eb0e450af6` (2026-12-04 re-run) | `a8eea6d0732025121161598420a9353d686e9dc6` |
+| Approved proposal (PR #230 head) | `bb07cc902bdf396402a796458599bcf7d63c6d9a` | `08f71d867dafce5d7e45e4fd1aa4f2fcad0b173a` |
+| `main` when PR #230 opened (independent base 2) | `a4bce023953061483c41de5a287ba5e43f4a5648` | `08f71d867dafce5d7e45e4fd1aa4f2fcad0b173a` |
+| App commit (branch `brightfold-v1` from the PR head) | `a24c726c4d06b9194c842526663195224b19fa2d` (parent `bb07cc9`) | `08f71d867dafce5d7e45e4fd1aa4f2fcad0b173a` |
+
+Between the 11-30 run and `a53babc`, the runtime changed only in `runtime/web/server.cjs`, which gained optional App static roots, a stylesheet and an icon, and in its tests. BrightFold uses none of these. Its page and controller run unchanged on both Host versions.
+
+Environment: Windows 11 with Git Bash. Node v22.16.0 and v18.20.8; in-tree runs used v20.17.0. Playwright 1.56.1 with Chromium 141.0.7390.37. Python 3.12.4 with `playwright==1.56.0` for the layout skill. Final run on 2026-12-02 on App commit `a24c726c4d06b9194c842526663195224b19fa2d`; the reports are in `.artifacts/brightfold-repro-a-reports/`, outside the package.
+
+**Re-run for review round 2 (2026-12-04).** After the merge of public `main` `4d815e7` (`79c65d9`), the script was run again with `PUBLIC_REF=4d815e7c733d100a6783b1d59048c7eb0e450af6`, from App commit `7b6c15d` and again from `29c4193`, with the same results. `main` `4d815e7` has the same runtime tree as `a53babc`. The results are the same as in the 2026-12-02 run in every row below:
+
+- App tests 23/23, the example, generated-data and schema checks, and the coverage count all pass on Node 22; tests and example also pass on Node 18.
+- `app:verify` passes 44/44 on Node 22 and 18. The verifiers from public `main` and from the PR's original base also pass 44/44, and so does the approved commit with the App.
+- `contracts:check` passes. The real MCP suite passes 98/98 on Node 22 and 18.
+- The browser walkthrough passes: 30 steps and 5 route checks. The 12 photographs load, the icon is served (200), and no step shows an internal ID or raw timestamp. There are no browser errors. The layout skill's unit and browser checks pass.
+- The shared suite is 20/22 on Node 22 and 18, failing the same two platform stages (`app-diagnostics`, `business-web-host`). The control export of `4d815e7` without BrightFold fails the same two.
+
+The reports stay outside the App, in the author's tree.
+
+## Results (clean export of public `main` plus the exact App copy)
+
+| Check | Command (equivalent npm script) | Node 22 | Node 18 |
+| --- | --- | --- | --- |
+| App business tests | `npm test` in `apps/brightfold` | passed (23/23) | passed (23/23) |
+| App example | `npm run example` | passed | passed |
+| Generated data and schemas up to date | `npm run check:generated` | passed | — |
+| Coverage report regenerates | `npm run coverage:data` | passed (identical counts and hash) | — |
+| Public verifier | `npm run app:verify -- --app apps/brightfold` | passed (44/44; business and event-example stages passed) | passed (44/44) |
+| Shared contracts | `npm run contracts:check` | passed | — |
+| Shared reference suite | `npm test` | 20/22 stages: `app-diagnostics` and `business-web-host` failed (platform, below) | 20/22, same two stages |
+| Web Host tests | `npm run test:web` | 4/5: the symlink test failed (platform, below) | — |
+| Web Host browser acceptance | `npm run test:web:browser` | passed | — |
+| BrightFold real MCP | `npm run test:mcp` | passed (98/98) | passed (98/98) |
+| BrightFold browser walkthrough | `npm run test:browser` | passed (27 steps, no browser errors; 30 steps with 12 photographs in the 2026-12-04 re-run) | — |
+| Layout skill unit checks | `python -m unittest discover -s tests -p test_gui_layout_compare.py` | passed (12 tests) | — |
+| Layout skill browser checks | `python tests/gui_layout_compare/browser_checks.py` (Chromium) | passed (3 checks) | — |
+
+The measured layout comparison itself (`npm run test:layout`) needs the live Rinse pages, so it runs in the author's tree rather than in this offline script. Its run is recorded in [layout/run.json](layout/run.json): 3/3 pairs scored, average 0.97, `pass`, on 2026-12-02. After review round 2, the BrightFold pages were re-measured against the recorded Rinse facts (`LAYOUT_REFERENCE=recorded`), for an average of 0.98.
+
+## Independent base validators
+
+The verifier from a separate base export, using its own runtime, was run against the candidate package. This is what `base-runtime-compatibility` does for an App-only PR.
+
+| Validator | Command | Result |
+| --- | --- | --- |
+| Public `main` `a53babc…` | `node runtime/cli.cjs verify --app <candidate>/apps/brightfold` | passed (44/44) |
+| PR #230's original base `a4bce02…` | same | passed (44/44) |
+| Approved commit `bb07cc9…` plus the App (what PR #230 would contain) | App tests, verifier and `contracts:check` in that tree | passed |
+
+`verify-submissions.cjs` selects Apps by diffing against a base commit, so it needs the App in a commit. It is not run here; it runs in CI after the author pushes.
+
+## Platform findings (not caused by BrightFold)
+
+Each finding has a control run in an export of public `main` without BrightFold.
+
+| Finding | Control without BrightFold | Effect |
+| --- | --- | --- |
+| A Windows checkout with `core.autocrlf=true` rewrites the reference Apps' text assets and generated contract copies to CRLF | `crlf-control-loader`: 13 failing loader tests ("Asset bundle validation failed: bytes:room-sensor"). `crlf-control-root`: 4/22 stages. | The author's Windows tree fails `contracts:check` and `test:web` the same way. BrightFold's own generated schema copies match the canonical bytes in the LF export. |
+| NTFS has no POSIX file modes | `lf-control-diagnostics`: `runtime/tests/app-logging.cjs` fails with "Diagnostic file is owner-only" | The `app-diagnostics` stage fails on Windows with or without BrightFold |
+| **New on `a53babc`:** `runtime/web/host.test.cjs` test 5 creates a symlink, which a Windows account without the symlink privilege (Developer Mode off, not elevated) cannot create | `lf-control-test-web`: 4/5, `EPERM: operation not permitted, symlink …\notes\secret.html`. `lf-control-root`: 20/22 stages, the same two (`app-diagnostics`, `business-web-host`). | `test:web` and the `business-web-host` stage fail on this machine with or without BrightFold. The test uses a temporary Notes App, not BrightFold. Linux CI is expected to pass both. |
+
+## Not run locally
+
+- GitHub Actions "App runtime validation" (`public-runtime (18)`, `public-runtime (22)`, `base-runtime-compatibility`, `business-web`) needs a pushed commit. The `gui-layout-compare` workflow runs only when the skill itself changes, which is why its checks were run above.
+- Maintainer reproduction and acceptance.
+
+## Hashes
+
+`evidence/manifest.json` lists the SHA-256 of every App file (raw bytes and LF text) and an LF tree digest. The verifier's `package_sha256` covers every byte of the directory, including the evidence. It is therefore recorded with the reproduction results in the local handoff (`.artifacts/brightfold-delivery-20261202/summary.json`, which git ignores), outside the App. Re-running `reproduce.sh` on the committed tree regenerates both.

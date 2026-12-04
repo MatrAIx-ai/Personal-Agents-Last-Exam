@@ -1,0 +1,48 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "brightfold-evaluation",
+  "version": "2.0.0",
+  "description": "Environment evaluation seed (data/evaluation.json): one fictional household (Lena Ortiz) using BrightFold from January 2025 to December 2026, loadable with data/evaluation.binding.json at virtual_now 2026-12-31T22:00:00-08:00; later provider events in data/evaluation.events.json. Coverage report: evidence/coverage.json (America/Los_Angeles). All records synthetic.",
+  "record_source_ids": [
+    "brightfold-synthetic"
+  ],
+  "sources": [
+    {
+      "source_id": "brightfold-synthetic",
+      "kind": "synthetic",
+      "description": "Seeded household simulation (weekly Wash & Fold, ad-hoc and monthly Dry Cleaning, amendments, cancellations, delays, closures, abandoned quotes, three pricebook revisions).",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic chronological replay of customer quote/confirm actions and provider events through the App handlers (src/)",
+        "tool": "data/generate.cjs",
+        "tool_version": "2.0.0",
+        "seed": "230",
+        "parameters": {
+          "clock": "2026-12-31T22:00:00-08:00",
+          "prng": "mulberry32",
+          "window": "2025-01-01..2026-12-31"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Records produced by replaying the simulated household timeline through the App handlers; windows not referenced by any record before the clock are omitted; validated by src/model.cjs."
+  ],
+  "expected_counts": {
+    "records": 1116,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks (schema, src/model.cjs consistency, generator --check, data/count.cjs) do not replace human review of realism, variation and reuse permissions."
+  }
+}
