@@ -442,6 +442,11 @@ write('contribution/contribution.json', {
     max_assets: 64, max_bundle_bytes: 1048576},
   messaging: {publishes: [], receives: [], envelope: 'cloudevents/1.0'},
 });
+// The page's pictures are files, not runtime assets: original drawings written by dev/build-pictures.cjs and served by
+// the Web Host from gui/public (contribution/gui.json "root"). The catalog names them; no asset is loaded into Core.
 write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v1', catalog_id: 'ridgelog-assets', app_id: APP,
-  dataset_ref: 'dataset.json', assets: [], extensions: []});
+  dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'ridgelog.pictures', version: '1', required: false, data: {
+    folder: 'gui/public/pictures', generator: 'dev/build-pictures.cjs', index: 'gui/public/pictures/index.json', format: 'image/svg+xml',
+    provenance: 'Original drawings made by the generator from Ridgelog\'s synthetic records, under the App licence (MIT). Nothing is downloaded or copied.',
+    kinds: ['trail', 'view', 'profile', 'place', 'avatar']}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write)');

@@ -1,14 +1,20 @@
 # Ridgelog web page
 
-`index.html` and `src/app.js` are Ridgelog's business page for the public Web Host (`runtime/web/server.cjs`). The controller owns the views, action labels, forms and record presentation. It imports only `el` from the shared `runtime/web/client.js`.
+`index.html` and `src/app.js` are Ridgelog's business page for the public Web Host (`runtime/web/server.cjs`). `favicon.svg` is the page's icon, an original drawing of Ridgelog's mark, declared as `icon` in `contribution/gui.json` and served by the Host at `/favicon.svg`. The controller owns the views, action labels, forms and record presentation. It imports only `el` from the shared `runtime/web/client.js`.
 
 Each page follows the product a hiker would use for that job, with Ridgelog's own name, mark and colours:
-- **Explore and the trail page:** a one-row header, a drawn band of an illustration, the elevation profile and a route sketch under the tabs, stats with "Along the trail" beside them, segments, Getting there and permits, an alerts chip with its dialog, and Conditions (alerts, then three cards) and Reports tabs (AllTrails).
+- **Explore and the trail page:** a one-row header, the trail's landscape, a closer view and a route sketch under the tabs, its elevation profile, stats with "Along the trail" beside them, segments, Getting there and permits, an alerts chip with its dialog, and Conditions (alerts, then three cards) and Reports tabs (AllTrails).
 - **Current conditions:** the area's band, alert locations with a schematic map, and alerts grouped by type with their versions (NPS).
 - **Permits and the lottery:** the permit page with its Available Permits panel and calendar, Fees & Cancellations, the reservation page, My permits with Modify and Cancel, and the lottery's Important Dates (Recreation.gov).
 - **Lists, planned hikes and notices:** Ridgelog's own pages for these.
 
-**Drawn pictures.** Ridgelog's tools return no photographs and no coordinates, so the pictures are drawn on `<canvas>` from the records, the same on every load: the illustration's near ridge is the trail's elevation profile, and the maps lay segments out from the junctions they join and their lengths (not to scale). Canvas text holds names, miles and feet only.
+**Pictures.** Ridgelog's tools return no photographs and no coordinates, so the pictures are original drawings made from the records. Most are SVG files under `public/pictures/`, written by `dev/build-pictures.cjs` (byte-identical on rerun) and served by the Host from `public` (`"root"` in `contribution/gui.json`):
+- `trail/` and `view/`: each trail's landscape, whose near ridge is its elevation profile, and a closer view on it, in the scenery of its area (alpine wilderness, coast or oak hills);
+- `profile/`: each trail's elevation profile;
+- `place/`: each area's panorama and each overnight zone's camp, for the permit pages' band and Current Conditions;
+- `avatar/`: a picture for each trip-report author and each person.
+
+The page shows them with `<img>` and alt text from the record (`photo()` in `src/app.js`). Two pictures stay on `<canvas>` because they show today's alerts: the trail page's route sketch and Current Conditions' map, which lay segments out from the junctions they join and their lengths (not to scale). A record without a file (a Task's own catalog) gets the page's own canvas or CSS drawing of the same kind. Canvas text holds names, miles and feet only. The permit pages' band of three pictures is one element in the page's full-width band slot (`photoBand()`), so it can move with the page's design.
 
 Every time is formatted in the account's zone, America/Los_Angeles (`ACCOUNT_ZONE` in `src/app.js`, from `data/evaluation/dataset.json`), never in the record's own offset or the browser's zone. Its CSS is a constructed stylesheet (`document.adoptedStyleSheets`) layered over the shared `/shared/style.css`. The Host's content policy refuses `style` attributes and `<style>` elements, and the page uses neither. `src/view.js` remains the compatible reviewer renderer.
 

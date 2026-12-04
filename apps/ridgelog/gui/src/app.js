@@ -321,7 +321,20 @@ a.btn.danger{color:var(--red);border-color:#ecc9c6}
 .gallery{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px;aspect-ratio:1120/372;margin-top:20px;border-radius:14px;overflow:hidden}
 .gallery figure{position:relative;margin:0;min-width:0;min-height:0;background:#dfe7e1}
 .gallery .g-main{grid-row:1/3}
-.gallery canvas,.alert-map canvas{display:block;width:100%;height:100%}
+.gallery canvas,.alert-map canvas,.gallery img{display:block;width:100%;height:100%}
+.gallery img{object-fit:cover}
+img.avatar-dot{display:block;flex:none;padding:0;object-fit:cover;background:var(--moss)}
+.trail-card{overflow:hidden}
+.trail-card .card-photo{display:block;width:calc(100% + 36px);max-width:none;margin:-16px -18px 6px;aspect-ratio:2/1;object-fit:cover;background:#dfe7e1}
+.list-trails li{grid-template-columns:28px 72px minmax(0,1fr) auto}
+.list-trails .row-photo{display:block;width:72px;aspect-ratio:2/1;object-fit:cover;border-radius:8px;background:#dfe7e1}
+.profile-pic{display:block;width:100%;max-width:740px;height:auto;border:1px solid var(--line);border-radius:12px;background:#f7f8f3}
+.area-view{margin:8px 0 0}
+.area-view img{display:block;width:100%;height:auto;aspect-ratio:8/3;object-fit:cover;border-radius:4px;background:#dfe7e1}
+.area-view figcaption{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
+.photo-band{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:8px;height:340px;background:#fff}
+.photo-band figure{margin:0;min-width:0;background:#dfe7e1}
+.photo-band img{display:block;width:100%;height:100%;object-fit:cover}
 .gallery figcaption,.map-caption{position:absolute;left:12px;bottom:12px;padding:4px 11px;border-radius:999px;background:#1d2721b8;color:#fff;font-size:12px;font-weight:500}
 .ov-top{display:grid;grid-template-columns:minmax(0,1fr) 357px;gap:40px;align-items:start;margin-top:28px}
 .ov-top>aside>h3,.tsec>h3{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:12px}
@@ -382,6 +395,11 @@ a.btn.danger{color:var(--red);border-color:#ecc9c6}
 .rl-nav a{padding:9px 9px 12px}
 }
 @media (max-width:860px){
+.photo-band{grid-template-columns:minmax(0,1fr);height:210px}
+.photo-band .pb-side{display:none}
+.list-trails li{grid-template-columns:24px 56px minmax(0,1fr)}
+.list-trails .row-photo{width:56px}
+.list-trails li>.mini{grid-column:3}
 .cols,.cols.wide-aside,.cols.reports-cols,.permit-hero,.route-builder,.ov-top,.cond-cards,.alerts-band{grid-template-columns:minmax(0,1fr)}
 .gallery{grid-template-columns:1fr 1fr;grid-template-rows:auto;aspect-ratio:auto}
 .gallery .g-main{grid-row:auto;grid-column:1/3;aspect-ratio:2/1}
@@ -475,7 +493,7 @@ const stars = n => el('span', {class: 'stars', 'aria-label': (n || 0) + ' of 5 s
 // instead of initials: a portrait, a landscape or an emblem, its kind and colours picked from a hash of their ID,
 // so a person looks the same on every page.
 function hash(text) { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; }
-function face(id) {
+function drawnFace(id) {
   const h = hash(id), hue = h % 360, other = (hue + 40 + (h >>> 9) % 140) % 360;
   const node = el('span', {class: 'avatar-dot art-' + (h >>> 3) % 4, 'aria-hidden': 'true'});
   node.style.setProperty('--art-a', 'hsl(' + hue + ' 45% 62%)');
@@ -483,11 +501,35 @@ function face(id) {
   node.style.setProperty('--art-c', 'hsl(' + (hue + 180) % 360 + ' 55% 88%)');
   return node;
 }
+// A person's picture: the file dev/build-pictures.cjs drew for them, the same kind and colours as the drawn face
+// that stands in for it when there is no file (a person or member outside the delivered dataset).
+const face = (id, name) => photo('avatar', id, 'Picture of ' + name, {cls: 'avatar-dot', fallback: () => drawnFace(id)});
+// ---------- pictures ----------
+// The pictures are SVG files under gui/public/pictures, drawn from the records by dev/build-pictures.cjs and served
+// by the Host (contribution/gui.json "root"). A record the files do not cover (a Task's own catalog) gets the
+// page's own drawing instead, or no picture.
+function photo(kind, id, alt, {cls, fallback, lazy = false} = {}) {
+  const img = el('img', {src: '/pictures/' + kind + '/' + encodeURIComponent(id) + '.svg', alt, class: cls, decoding: 'async', ...(lazy ? {loading: 'lazy'} : {})});
+  img.addEventListener('error', () => { const f = fallback?.(); if (f) img.replaceWith(f); else img.hidden = true; }, {once: true});
+  return img;
+}
+// Recreation.gov opens a permit's page with a band of three photos. Ridgelog's band holds three of its drawings of the
+// permit's places: a zone or trail, the area, another zone or a closer view. It is one element placed in the page's
+// full-width band slot (staged.band), so it can move with the page's design.
+function photoBand(type, rules, area, names) {
+  const trails = [...new Set(rules.filter(r => r.permit_type_id === type.permit_type_id).flatMap(r => r.trail_ids))];
+  const side = [...(type.zones || []).map(z => ['place', z.zone_id, 'Drawing of the ' + z.name + ' camp']),
+    ...trails.flatMap(t => [['trail', t, 'Drawing of ' + (names.get(t) || 'the trail')], ['view', t, 'Drawing of a view on ' + (names.get(t) || 'the trail')]])];
+  if (!side.length) side.push(['place', area.area_id, 'Drawing of ' + area.name]);
+  const slots = [side[0], ['place', area.area_id, 'Drawing of ' + area.name], side[1] || side[0]];
+  return el('section', {class: 'photo-band', 'aria-label': 'Pictures of ' + type.name, 'data-photo-band': ''},
+    ...slots.map(([kind, id, alt], i) => el('figure', {class: i === 1 ? 'pb-main' : 'pb-side'}, photo(kind, id, alt))));
+}
 // ---------- drawn pictures ----------
-// Ridgelog's tools return no photographs and no map coordinates. Where AllTrails and NPS show photos and maps, the
-// page draws pictures from the records, the same on every load: a landscape whose near ridge is the trail's
-// elevation profile, the profile itself, and schematic maps that lay segments out from the junctions they join and
-// their lengths (not to scale). Canvas text holds names, miles and feet only.
+// Ridgelog's tools return no photographs and no map coordinates. The page draws on <canvas> the two pictures that
+// show today's alerts: the trail's route sketch and Current Conditions' map, which lay segments out from the
+// junctions they join and their lengths (not to scale). The landscape and the elevation profile drawn here stand in
+// for a missing picture file (photo()), the same on every load. Canvas text holds names, miles and feet only.
 function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -497,7 +539,7 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function picture(w, h, text, draw) {
+function drawing(w, h, text, draw) {
   const c = el('canvas', {width: w, height: h, role: 'img', 'aria-label': text});
   draw(c.getContext('2d'), w, h);
   return c;
@@ -526,7 +568,7 @@ function ridge(rand, n, rough) {
 }
 const SKIES = [['#8fb4d6', '#dce8ee', '#f8f1dc'], ['#e9b48c', '#f5d9c0', '#fbeedb'], ['#7187b5', '#c6b8cb', '#f4d0a8'], ['#9fc0d8', '#e6eef0', '#eef0e2']];
 function landscape(trail) {
-  return picture(1480, 744, 'Illustration of ' + trail.name + ': its near ridge follows the trail’s elevation profile', (g, W, H) => {
+  return drawing(1480, 744, 'Illustration of ' + trail.name + ': its near ridge follows the trail’s elevation profile', (g, W, H) => {
     const rand = rng(hash(trail.trail_id)), sky = SKIES[Math.floor(rand() * SKIES.length)];
     const air = g.createLinearGradient(0, 0, 0, H * 0.72);
     air.addColorStop(0, sky[0]); air.addColorStop(0.65, sky[1]); air.addColorStop(1, sky[2]);
@@ -569,7 +611,7 @@ function landscape(trail) {
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 function elevationChart(trail) {
   const pts = profileOf(trail), miles = pts.at(-1)[0], lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
-  return picture(740, 364, 'Elevation profile of ' + trail.name + ': ' + ft(lo) + ' to ' + ft(hi) + ' over ' + mi(miles), (g, W, H) => {
+  return drawing(740, 364, 'Elevation profile of ' + trail.name + ': ' + ft(lo) + ' to ' + ft(hi) + ' over ' + mi(miles), (g, W, H) => {
     g.fillStyle = '#f7f8f3'; g.fillRect(0, 0, W, H);
     const L = 34, R = W - 34, T = 92, B = H - 62, span = Math.max(hi - lo, 200), x = m => L + m / miles * (R - L), y = e => B - (e - lo) / span * (B - T);
     g.strokeStyle = '#e1e5dc'; g.lineWidth = 2;
@@ -673,7 +715,7 @@ const worst = (a, b) => !a ? b : RANK.indexOf(b) < RANK.indexOf(a) ? b : a;
 function routeSketch(trail, current) {
   const segs = uniqueSegments(trail), covered = new Map();
   for (const a of current) for (const s of a.current.covers.segments) covered.set(s, worst(covered.get(s), a.current.type));
-  return picture(740, 364, 'Route sketch of ' + trail.name + ', not to scale', (g, W, H) => {
+  return drawing(740, 364, 'Route sketch of ' + trail.name + ', not to scale', (g, W, H) => {
     topo(g, W, H, rng(hash(trail.trail_id) ^ 0x51ed27));
     const pos = fit(layout(segs.map(s => ({a: s.from_junction.junction_id, b: s.to_junction.junction_id, len: s.distance_mi})), W / (H - 40)), W, H - 40, 44);
     const paths = new Map(segs.map(s => [s.segment_id, trailPath(s.segment_id, pos.get(s.from_junction.junction_id), pos.get(s.to_junction.junction_id))]));
@@ -700,7 +742,7 @@ function alertMap(area, nm, alerts) {
     for (const t of v.covers.trailheads) heads.set(t, worst(heads.get(t), v.type));
     for (const s of v.detour?.via_segments || []) via.add(s);
   }
-  return picture(1504, 800, 'Schematic map of the trails in ' + area.name + ' that its alerts cover: segments and trailheads covered, in each alert’s colour; not to scale', (g, W, H) => {
+  return drawing(1504, 800, 'Schematic map of the trails in ' + area.name + ' that its alerts cover: segments and trailheads covered, in each alert’s colour; not to scale', (g, W, H) => {
     topo(g, W, H, rng(hash(area.area_id)));
     if (!segs.length) return;
     const pos = fit(layout(segs.map(s => ({a: s.from_junction.junction_id, b: s.to_junction.junction_id, len: s.distance_mi})), W / (H - 60)), W, H - 60, 60);
@@ -819,7 +861,7 @@ function renderHeader() {
   const others = account.household.filter(p => !p.owner).map(p => p.name);
   who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, account.owner.name),
     el('small', {}, others.length ? 'Household: ' + others.join(', ') : 'Your account')),
-  face(account.owner.person_id));
+  face(account.owner.person_id, account.owner.name));
   who.dataset.account = account.account_id;
 }
 
@@ -991,7 +1033,7 @@ const uniqueSegments = trail => trail.segments.filter((s, i, all) => all.findInd
 const difficulty = d => el('span', {class: 'meta-line'}, el('span', {class: 'diamond ' + d, 'aria-hidden': 'true'}), label(d));
 function trailCard(t) {
   return link(['trail', t.trail_id], {class: 'card trail-card', 'data-trail-id': t.trail_id},
-    el('small', {}, t.area_name), el('h3', {}, t.name),
+    photo('trail', t.trail_id, 'Drawing of ' + t.name, {cls: 'card-photo', lazy: true}), el('small', {}, t.area_name), el('h3', {}, t.name),
     el('div', {class: 'meta-line'}, difficulty(t.difficulty), el('span', {class: 'dot'}, '·'), mi(t.distance_mi), el('span', {class: 'dot'}, '·'),
       ft(t.elevation_gain_ft) + ' gain', el('span', {class: 'dot'}, '·'), KIND_LABEL[t.kind] || label(t.kind)),
     t.closed ? el('span', {}, el('span', {class: 'chip closed'}, 'Closed')) : null);
@@ -1128,10 +1170,11 @@ async function showTrail(r) {
           el('span', {class: 'bookmark', 'aria-hidden': 'true'}), saved ? 'Saved' : 'Save') : null,
         can(T.createPlan) ? link(['plan', 'new', id], {class: 'round-btn', 'data-action': 'plan'}, 'Plan a hike') : null,
         can(T.createReport) ? link(['report', 'new', id], {class: 'round-btn', 'data-action': 'write-report'}, 'Write a report') : null)),
-    // AllTrails' photo and map band, drawn: the landscape, the elevation profile and the route sketch.
+    // AllTrails' photo and map band: two pictures of the trail (its landscape and a closer view) and the route
+    // sketch, which is drawn on the page because it marks the segments today's alerts cover.
     el('div', {class: 'gallery', 'data-gallery': ''},
-      el('figure', {class: 'g-main'}, landscape(trail), el('figcaption', {}, 'Illustration')),
-      el('figure', {class: 'g-side'}, elevationChart(trail)),
+      el('figure', {class: 'g-main'}, photo('trail', trail.trail_id, 'Drawing of ' + trail.name + ': its near ridge follows the trail’s elevation profile', {fallback: () => landscape(trail)}), el('figcaption', {}, 'Illustration')),
+      el('figure', {class: 'g-side'}, photo('view', trail.trail_id, 'Drawing of a view on ' + trail.name, {fallback: () => elevationChart(trail)})),
       el('figure', {class: 'g-side'}, routeSketch(trail, current), el('figcaption', {}, 'Route sketch · not to scale')))];
   const views = {overview: trailOverview, conditions: trailConditions, reports: trailReports, permits: trailPermits};
   const body = await (views[tab] || trailOverview)(trail, current, nm);
@@ -1152,6 +1195,9 @@ function trailOverview(trail) {
     el('aside', {'aria-labelledby': 'along'}, el('h3', {id: 'along'}, 'Along the trail'),
       el('div', {class: 'waypoints'}, ...waypoints(trail).map(w => el('div', {class: 'waypoint', 'data-kind': w.kind},
         el('span', {class: 'wp-icon', 'data-kind': w.kind, 'aria-hidden': 'true'}), el('div', {}, el('strong', {}, w.name), el('small', {}, w.text))))))),
+  el('section', {class: 'tsec', 'aria-labelledby': 'elev'}, el('h3', {id: 'elev'}, 'Elevation'),
+    photo('profile', trail.trail_id, 'Elevation profile of ' + trail.name + ': ' + ft(Math.min(...profileOf(trail).map(p => p[1]))) + ' to ' + ft(trail.high_point_ft) + ' over ' + mi(trail.distance_mi),
+      {cls: 'profile-pic', lazy: true, fallback: () => elevationChart(trail)})),
   el('section', {class: 'tsec', 'aria-labelledby': 'segs'}, el('h3', {id: 'segs'}, 'Segments'),
     el('p', {class: 'muted', 'data-segment-sum': (Math.round(segSum * 100) / 100).toString()}, plural(trail.segments.length, 'segment') + ' in order · ' + mi(segSum) + ' in all'),
     el('ol', {class: 'seg-list'}, ...trail.segments.map(s => el('li', {'data-segment-id': s.segment_id},
@@ -1210,7 +1256,7 @@ async function trailConditions(trail, current, nm) {
 function reportItem(x, {trail} = {}) {
   const tags = [...new Set(x.segments.flatMap(s => s.tags))];
   return el('article', {class: 'report', 'data-report-id': x.report_id},
-    el('div', {class: 'report-head'}, face(x.author.member_id || x.author.person_id || x.author.display_name),
+    el('div', {class: 'report-head'}, x.author.member_id || x.author.person_id ? face(x.author.member_id || x.author.person_id, x.author.display_name) : drawnFace(x.author.display_name),
       el('div', {class: 'who'}, el('strong', {}, x.author.display_name + (x.own ? ' (you)' : '')), x.rating ? stars(x.rating) : el('small', {}, 'No rating'))),
     el('div', {class: 'report-dates'},
       el('span', {'data-hiked': x.hiked_on}, el('b', {}, 'Hiked'), dateEl(x.hiked_on)),
@@ -1363,7 +1409,9 @@ async function showAlerts(r) {
           shown.some(a => a.current.detour) ? key('Detour route', '#e0a066') : null)),
       el('figure', {class: 'alert-map', 'data-map': ''}, alertMap(area, nm, shown), el('figcaption', {class: 'map-caption'}, 'Schematic map · not to scale'))),
     ...(groups.length ? groups.map(([t, xs]) => el('section', {class: 'alert-group', 'data-type': t},
-      el('h3', {}, xs.length > 1 ? TYPE_PLURAL[t] : TYPE_LABEL[t]), ...xs.map(a => alertItem(a, nm)))) : [empty('No alerts', 'Nothing is closed, detoured or restricted in ' + area.name + '.')]));
+      el('h3', {}, xs.length > 1 ? TYPE_PLURAL[t] : TYPE_LABEL[t]), ...xs.map(a => alertItem(a, nm)))) : [empty('No alerts', 'Nothing is closed, detoured or restricted in ' + area.name + '.')]),
+    // A park's conditions page shows a view of the park under its alerts; this is a drawing of the area.
+    el('figure', {class: 'area-view', 'data-area-view': ''}, photo('place', area.area_id, 'Drawing of ' + area.name, {lazy: true}), el('figcaption', {}, 'A view of ' + area.name + ' · drawing')));
   staged.band = areaBand;
 }
 const TYPE_PLURAL = {closure: 'Closures', detour: 'Detours', fire_restriction: 'Fire restrictions', road: 'Roads', advisory: 'Advisories'};
@@ -1390,7 +1438,7 @@ async function showLists() {
           })) : null),
       renameBox,
       l.trails.length ? el('ol', {class: 'list-trails'}, ...l.trails.map((t, i) => el('li', {'data-trail-id': t.trail_id},
-        el('span', {class: 'n'}, i + 1),
+        el('span', {class: 'n'}, i + 1), photo('trail', t.trail_id, 'Drawing of ' + t.name, {cls: 'row-photo', lazy: true}),
         el('div', {}, link(['trail', t.trail_id], {}, el('strong', {}, t.name)), el('small', {}, t.area_name + ' · ' + mi(t.distance_mi) + ' · ' + label(t.difficulty))),
         can(T.saveList) ? el('div', {class: 'mini'},
           button('↑', {'aria-label': 'Move ' + t.name + ' up', 'data-action': 'up', ...(i ? {} : {disabled: '', 'data-off': ''})}, () => move(l, i, -1)),
@@ -1641,6 +1689,7 @@ async function showPermitType(r) {
     ptLots.length ? el('div', {class: 'policy section'}, el('h3', {}, 'Important Dates'), datesTable(ptLots), el('h3', {}, 'Lottery Information'), lotteryTerms(),
       el('p', {}, link(['lottery'], {}, 'Open the lottery page'))) : null],
     fees: [feePolicy(type)]};
+  const band = photoBand(type, rules.rules, area, await trailNames(type));
   paint(
     crumbs({text: 'Ridgelog', path: ['explore']}, {text: area.name, path: ['explore']}, {text: type.name}),
     el('div', {class: 'permit-hero section'},
@@ -1650,6 +1699,12 @@ async function showPermitType(r) {
         el('nav', {class: 'subtabs', 'aria-label': 'Permit sections'}, ...PERMIT_TABS.map(([k, t]) => link(['permit-type', ptId, k, month || ''], {'aria-current': k === tab ? 'page' : false}, t))),
         readOnlyNote(), ...(tabBody[tab] || tabBody.overview).filter(Boolean)),
       panel));
+  staged.band = band;
+}
+// Trail names for a band that shows trails (a day-use permit's), from one read of the area.
+async function trailNames(type) {
+  if ((type.zones || []).length >= 2) return new Map();
+  return new Map((await read(T.area, {area_id: type.area_id})).area.trails.map(t => [t.trail_id, t.name]));
 }
 
 // ---------- Reservation: the hold, leaders, fee preview, Confirm ----------
@@ -1834,7 +1889,7 @@ function releasedText(x, zoneName) {
 async function showLottery(r) {
   const {lotteries} = await read(T.lotteries), id = r.args[0];
   if (id && !lotteries.some(l => l.lottery_id === id)) throw Object.assign(Error('Ridgelog has no such lottery.'), {code: 'not_found'});
-  const types = (await call(T.rules)).permit_types, who = await people();
+  const rules = await read(T.rules), types = rules.permit_types, who = await people();
   const shown = id ? lotteries.filter(l => l.lottery_id === id)
     : lotteries.filter(l => ['open', 'upcoming', 'scheduled'].includes(l.status) || l.applications.some(a => a.award?.status === 'pending' || a.status === 'submitted' || (a.award && !a.award.responded_at && a.award.status !== 'accepted' && a.award.status !== 'declined')));
   const card = l => {
@@ -1880,6 +1935,9 @@ async function showLottery(r) {
       el('h4', {class: 'section'}, 'Important Dates'), datesTable([l]), ...apps, apply, box);
   };
   const past = lotteries.filter(l => !shown.includes(l));
+  // The band of the first lottery shown (or the first lottery), as on its permit's page.
+  const first = types.find(t => t.permit_type_id === (shown[0] || lotteries[0])?.permit_type_id), firstArea = first && areas.find(a => a.area_id === first.area_id);
+  const band = first && firstArea ? photoBand(first, rules.rules, firstArea, await trailNames(first)) : null;
   paint(
     crumbs({text: 'Ridgelog', path: ['explore']}, {text: 'Lottery'}),
     el('h2', {class: 'title-l'}, id ? 'Lottery' : 'Permit lotteries'),
@@ -1889,6 +1947,7 @@ async function showLottery(r) {
         !id && past.length ? el('details', {class: 'section'}, el('summary', {}, 'Past lotteries (' + past.length + ')'), ...past.map(l => el('p', {class: 'notice'},
           link(['lottery', l.lottery_id], {}, l.name), ' · ', statusBadge(l.status), l.applications.length ? ' · your application: ' + l.applications.map(a => a.status + (a.award ? ' (award ' + a.award.status + ')' : '')).join(', ') : ''))) : null),
       el('aside', {class: 'aside'}, el('h3', {}, 'Lottery Information'), el('div', {class: 'card pad'}, lotteryTerms()))));
+  staged.band = band;
 }
 
 // ---------- Notices ----------

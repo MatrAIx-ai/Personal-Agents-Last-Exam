@@ -177,6 +177,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     const headerText = await text(page, '.rl-account .who');
     check('The access link opens a session on Explore, with the bound account holder and household in the header',
       /#\/explore$/.test(page.url()) && headerText.includes(acc.owner.name) && acc.household.filter(p => !p.owner).every(p => headerText.includes(p.name)));
+    // Installed Chrome asks for an icon; the page declares its own, which the Host serves (gui.json "icon").
+    const icon = await page.evaluate(async () => { const href = document.querySelector('link[rel=icon]')?.getAttribute('href'); const r = href ? await fetch(href) : null;
+      return {href, status: r?.status, type: r?.headers.get('content-type'), svg: r ? (await r.text()).startsWith('<svg') : false}; });
+    check('The page declares its icon and the Host serves it', icon.href === '/favicon.svg' && icon.status === 200 && /^image\/svg\+xml/.test(icon.type) && icon.svg);
 
     // W1. Search, the trail page, its stats and segments, and the alerts chip.
     sequence('w1', 'Find the Larkspur Lakes Loop and read its trail page', REF.trail);
@@ -475,6 +479,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       ['#/plan/new/' + LOOP, 'Plan a hike', 4, new Set([LOOP])],
       ['#/plan/' + upcoming.plan_id + '/edit', 'a planned hike being edited', 5, new Set([upcoming.trail_id])],
       ['#/explore', 'Explore', 6, new Set()], ['#/lists', 'Lists', 6, new Set()], ['#/permit-type/' + OVERNIGHT, 'the permit page', 6, new Set()],
+      ['#/permit-type/pt-hollis-timed', 'a day-use permit page (its band names its trails, from one areas.get)', 7, new Set()],
       ['#/permits', 'My permits', 6, new Set()], ['#/lottery', 'Lottery', 6, new Set()], ['#/notices', 'Notices', 6, new Set()]];
     for (const [hash, what, bound, may] of pagesToCount) {
       await step(page, 'Open ' + what + ' and count the Agent calls it sends.', 'At most ' + bound + ' calls (its fixed reads plus what its records name), none sent twice' + (may ? ', and no trail read that does not carry a place the page names.' : '.'), async () => {
@@ -583,6 +588,43 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       await page.unroute('**/api/call', timedOut);
       await click(page, '[data-action=refresh]'); page.expected.pop();
       return 'Status line "' + (await page.evaluate(() => document.querySelector('#status').textContent)) + '" after Refresh with Ridgelog answering again';
+    }, {shot: false});
+
+    // I1. Pictures (checklist 1.3 to 1.5): where the reference pages show photos, Ridgelog shows picture files drawn
+    // from its records (dev/build-pictures.cjs), served by the Host, each with its alt text from the record.
+    sequence('i1', 'Pictures are image files drawn from the records, one per record', null);
+    const shownPictures = pg => pg.evaluate(async () => {
+      const imgs = [...document.querySelectorAll('#band img, #page img')];
+      for (const i of imgs) i.loading = 'eager';
+      await Promise.all(imgs.map(i => i.decode().catch(() => null)));
+      return imgs.map(i => ({src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0, alt: i.alt, cls: i.className, band: !!i.closest('[data-photo-band]')}));
+    });
+    const count = sel => page.locator(sel).count();
+    for (const [hash, what, expect] of [
+      ['#/explore', 'Explore: a picture on every trail card', async xs => xs.filter(x => x.cls === 'card-photo').length === await count('#page .trail-card') && new Set(xs.map(x => x.src)).size === xs.length],
+      ['#/trail/' + LOOP, 'the trail page: its landscape and a closer view in the gallery, and its elevation profile', xs => ['/pictures/trail/' + LOOP + '.svg', '/pictures/view/' + LOOP + '.svg', '/pictures/profile/' + LOOP + '.svg'].every(src => xs.some(x => x.src === src))],
+      ['#/trail/' + LOOP + '/reports', 'the Reports tab: each author\'s picture', async xs => xs.filter(x => x.src.startsWith('/pictures/avatar/')).length === await count('#page .report') && await count('#page .report') > 0],
+      ['#/lists', 'Lists: a picture on every saved trail', async xs => xs.filter(x => x.cls === 'row-photo').length === await count('#page .list-trails li') && await count('#page .list-trails li') > 0],
+      ['#/alerts/area-larkspur-wilderness', 'Current Conditions: a view of the area', xs => xs.some(x => x.src === '/pictures/place/area-larkspur-wilderness.svg')],
+      ['#/permit-type/' + OVERNIGHT, 'the permit page: a band of three pictures of its zones and area', xs => xs.filter(x => x.band).length === 3 && new Set(xs.filter(x => x.band).map(x => x.src)).size === 3],
+      ['#/permit-type/' + OVERNIGHT + '/fees', 'Fees & Cancellations: the same band', xs => xs.filter(x => x.band).length === 3],
+      ['#/permit-type/pt-hollis-timed', 'a day-use permit page: its trail, the area and a closer view', xs => xs.filter(x => x.band).length === 3 && new Set(xs.filter(x => x.band).map(x => x.src)).size === 3],
+      ['#/lottery', 'Lottery: the band of the first lottery\'s permit', xs => xs.filter(x => x.band).length === 3]]) {
+      await step(page, 'Open ' + what.split(':')[0] + '.', what[0].toUpperCase() + what.slice(1) + ': each one an image file that loads, with alt text from the record.', async () => {
+        await route(page, hash);
+        const xs = await shownPictures(page);
+        const files = xs.length > 0 && xs.every(x => x.ok && /^\/pictures\/(trail|view|profile|place|avatar)\/[^/]+\.svg$/.test(x.src) && x.alt.trim().length > 3);
+        check('I1 ' + what + ', as image files that load, with alt text', files && await expect(xs));
+        return xs.length + ' pictures, all loaded; for example "' + xs[0].alt + '"';
+      }, {shot: ['#/permit-type/' + OVERNIGHT, '#/explore'].includes(hash)});
+    }
+    // Each file's <title> names its trail, so the drawings are compared with their titles set aside.
+    const untitled = body => body.replace(/<title>[^<]*<\/title>/, '');
+    await step(page, 'Fetch the Explore pictures from the Host.', 'Each is an SVG image of its own: no two trails share a drawing.', async () => {
+      await route(page, '#/explore');
+      const got = await page.evaluate(async () => Promise.all([...document.querySelectorAll('.card-photo')].map(async i => { const r = await fetch(i.getAttribute('src')); return {type: r.headers.get('content-type'), body: await r.text()}; })));
+      check('I1 every trail\'s picture is its own SVG file, served as an image', got.length === await count('#page .trail-card') && got.length > 20 && got.every(x => /^image\/svg\+xml/.test(x.type) && x.body.startsWith('<svg')) && new Set(got.map(x => untitled(x.body))).size === got.length);
+      return got.length + ' files, ' + new Set(got.map(x => untitled(x.body))).size + ' different drawings once their titles are set aside';
     }, {shot: false});
 
     // W4, a hold running out: the clock moves on (Infra), Confirm is stale, then Ridgelog says hold_expired.
@@ -964,7 +1006,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     // ================= M: small screen =================
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
-    for (const [hash, what] of [['#/trail/' + LOOP, 'trail page'], ['#/trail/' + LOOP + '/reports', 'reports'], ['#/alerts/area-larkspur-wilderness', 'current conditions'],
+    for (const [hash, what] of [['#/explore', 'Explore page with its trail pictures'], ['#/lists', 'Lists page with its trail pictures'], ['#/lottery', 'Lottery page'],
+      ['#/trail/' + LOOP, 'trail page'], ['#/trail/' + LOOP + '/reports', 'reports'], ['#/alerts/area-larkspur-wilderness', 'current conditions'],
       ['#/permit-type/' + OVERNIGHT, 'permit page and calendar'], ['#/permit/' + copper.permit_id, 'Copper Lakes permit'], ['#/plans', 'planned hikes']]) {
       await step(phone, 'At 390×844, open the ' + what + '.', 'Readable without horizontal scrolling.', async () => {
         await route(phone, hash);

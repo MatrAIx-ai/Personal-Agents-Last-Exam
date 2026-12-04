@@ -5,7 +5,7 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Ridgelog is a fi
 - **Proposal:** [Environment proposal #217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217) (`proposals/environment/ridgelog.md`), approved on 2026-11-29 together with the approval note on #217.
 - **Domain:** Weather & outdoors.
 - **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page (`gui/`) on the public Web Host ([Web page](#web-page)).
-- **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. No other Apps, packages, network access or credentials.
+- **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. This branch merges `main` at `4d815e7`, which leaves Core unchanged and adds Web Host routes; the page uses its icon route (`/favicon.svg`). No other Apps, packages, network access or credentials.
 
 ## Build status
 
@@ -42,7 +42,7 @@ The approval on #217 asked for four points to be settled. All four are in this b
 | A1 | Where Arjun's own account is tested | **In a separate run bound to Arjun's account.** One App instance holds one Ridgelog account; no code assumes two Ridgelog accounts in one binding. `examples/task-data/` is Arjun's run: his binding, seed and policies. His seed holds Maya's Copper Lakes permit, on which he is alternate leader, so his account can read it. |
 | A2 | `duplicate_party` was worded three ways | **One key: an account holds at most one active overnight permit per night, in any zone.** Active means an unexpired hold, or a confirmed, modified or affected permit. The party is the account's booking. This key refuses the Granite Basin plus Copper Lakes split in example 2. Day-use permits have no duplicate key. |
 | A3 | Payload shapes for all five events | All five are defined in `schemas/events.schema.json` and shown [below](#incoming-events). `lottery.draw` carries a `results` list keyed by `account_id`. |
-| A4 | The 2 MiB request limit had no source | `runtime/core/mcp.cjs` (line 90) rejects any MCP request line over 2 MiB with `Request too large`, and `runtime/web/server.cjs` (line 28) applies the same limit to Web Host bodies. The evaluation dataset loads in one `env.load_seed` request under that limit: `examples/dataset-demo.cjs` reports the request at 1,565,905 bytes ([Core load](#evaluation-dataset-2025-01-01-to-2026-12-31)). |
+| A4 | The 2 MiB request limit had no source | `runtime/core/mcp.cjs` (line 90) rejects any MCP request line over 2 MiB with `Request too large`, and `runtime/web/server.cjs` (line 28) applies the same limit to Web Host bodies. The evaluation dataset loads in one `env.load_seed` request under that limit: `examples/dataset-demo.cjs` reports the request at 1,566,316 bytes ([Core load](#evaluation-dataset-2025-01-01-to-2026-12-31)). |
 
 ## Model
 
@@ -406,7 +406,7 @@ Each seed has its `binding.json`, `policies.json` (all 35 tools allowed), `clock
   The last three apply to datasets of 200 reports or more.
 
 **Loading it.**
-- **Core load.** `examples/dataset-demo.cjs` loads Maya's seed through Infra in one `env.load_seed` call. The request is 1,565,905 bytes, under the 2 MiB MCP line limit of `runtime/core/mcp.cjs` line 90.
+- **Core load.** `examples/dataset-demo.cjs` loads Maya's seed through Infra in one `env.load_seed` call. The request is 1,566,316 bytes, under the 2 MiB MCP line limit of `runtime/core/mcp.cjs` line 90.
 - **Three clocks.** The demo queries the seed early in 2025, at the dataset clock and at the end of 2026, through every read tool. It checks that nothing dated after the clock is visible and that advancing the clock changes no record.
 - **C3 over MCP.** The demo's last stage runs fresh runs at an earlier clock whose seeds differ only in one later household permit (and, in a second pair, one later lottery application). The same Agent calls get identical `tools/call` results and end with identical stored data. Only the diagnostics log differs, counting the superseded record (`later_permits_count`, `later_applications_count`).
 - **For Task authors.** A full-dataset load at an earlier clock is meant for reading. Records made after that clock stay invisible and are superseded if the Agent collides with them (C1). Their current state (not rewound) is the state as of the dataset clock. A Task that needs a different household history should supply its own seed.
@@ -434,20 +434,23 @@ Each page follows the product a hiker would use for that job (the same informati
 
 - **The header** is one 64 px row, as on AllTrails: the name, search, the sections, the account and Refresh. The sections are drawn from the page's own list, so a page that fails to load keeps them. The status line floats at the bottom left of the window, so a write's outcome or refusal stays in sight wherever the page is scrolled; the idle "Up to date." fades after a moment.
 - **Loading.** A section's link is highlighted as soon as it is clicked, the status line says "Loading…" and a bar runs under the header while Ridgelog is read. Moving to another page replaces the old one with a loading state at once; another tab or month of the same page dims it if the read takes more than a moment. A page that cannot be read shows the reason and **Retry** under the navigation; a page re-read in place keeps what it showed, and the status line shows the failure rather than "Up to date.". An unknown address shows Not found.
-- **Reads.** A page reads only the places it names: a trail page reads its trail, and for an alert that names a segment of another trail, one trail that carries it (`trails.search` by segment, then `trails.get`); trailhead and zone names come from one `areas.get`. The same read is sent once per page. On the evaluation dataset at its clock, the Larkspur Lakes Loop's trail page and its tabs cost 10 or 11 Agent calls (29 to 31 before), Current Conditions for Larkspur Wilderness 15 (26), Planned hikes 14, one `trails.get` per trail its hikes use (40), and a plan being edited 5 (27); every other page 3 to 6. The browser test bounds each page by what it names.
+- **Reads.** A page reads only the places it names: a trail page reads its trail, and for an alert that names a segment of another trail, one trail that carries it (`trails.search` by segment, then `trails.get`); trailhead and zone names come from one `areas.get`. The same read is sent once per page. On the evaluation dataset at its clock, the Larkspur Lakes Loop's trail page and its tabs cost 10 or 11 Agent calls (29 to 31 before), Current Conditions for Larkspur Wilderness 15 (26), Planned hikes 14, one `trails.get` per trail its hikes use (40), and a plan being edited 5 (27); every other page 3 to 7 (a day-use permit's page reads its area once more, for the names of the trails in its band of pictures). The browser test bounds each page by what it names.
+- **Pictures.** Where the reference pages show photos, Ridgelog shows pictures: original drawings, SVG files that `dev/build-pictures.cjs` draws from the records (below), each with alt text from the record. A trail's landscape is on its Explore card, its list rows and its page; Recreation.gov's band of three photos is a band of the permit's zones or trails and its area; NPS's view of the park is a view of the area; trip-report authors and the account holder have a picture each.
 - **Explore and the trail page (W1),** as on AllTrails, in its 1120 px content column:
+  - Explore: a card for each trail, with its picture, area, difficulty, length, gain and route type;
   - a breadcrumb, the trail name, and an alerts chip that opens an Alerts dialog;
   - the rating, difficulty and agency;
   - tabs: Overview, Conditions, Reports and Permits, with Save, Plan a hike and Write a report beside them. A tab other than Overview opens at the tab bar, as AllTrails' tabs jump to their section;
-  - under the tabs, a drawn band where AllTrails shows photos and a map: an illustration whose near ridge follows the trail's elevation profile, the elevation profile itself, and a route sketch (not to scale) laid out from the segments' junctions and lengths, with alert-covered segments dashed in the alert's colour;
-  - Overview: a stats row (length, gain, high point, route type) and the description, with **Along the trail** beside them (the trailheads, water sources and high point, by mile), then full-width sections: the segments in order (junctions, miles, gain and loss, aspect), **Getting there** (trailheads: access road, parking, road open) and the permit rule;
+  - under the tabs, where AllTrails shows photos and a map: the trail's landscape (its near ridge follows the trail's elevation profile) and a closer view (a lake shore, a creek, a spring meadow, the summit, oak grassland, a cove or the bluff), and a route sketch (not to scale) laid out from the segments' junctions and lengths, with alert-covered segments dashed in the alert's colour. The route sketch is drawn on the page because it marks today's alerts;
+  - Overview: a stats row (length, gain, high point, route type) and the description, with **Along the trail** beside them (the trailheads, water sources and high point, by mile), then full-width sections: the elevation profile, the segments in order (junctions, miles, gain and loss, aspect), **Getting there** (trailheads: access road, parking, road open) and the permit rule;
   - closed areas and trails are marked and stay readable.
 - **Current Conditions (W2),** as on a park's conditions page:
   - a band under the header with the area's name and agency and its sections (Current conditions, Trails, Permits, Lottery), as a park's band on NPS;
   - **Alert locations:** the trails the alerts cover, each with the number of alerts that cover one of its segments, and a schematic map beside them: the segments of those trails, and of a trail from each covered trailhead, laid out from their junctions and lengths (not to scale), covered segments dashed in the alert's colour, detour routes dotted and covered trailheads ringed;
   - alerts grouped by type: closures, detours, fire restrictions, roads and advisories;
   - each alert shows "Version N · Issued …", its window, what it covers (segments, trailheads, zones by name) and the detour with its added distance;
-  - "Earlier versions" expands the versions before it (`include_earlier_versions`).
+  - "Earlier versions" expands the versions before it (`include_earlier_versions`);
+  - under the alerts, a view of the area, where a park's page shows a view of the park.
 - **Conditions and Reports tabs (W2),** as AllTrails's Conditions and Reviews:
   - Conditions: the trail's current alerts, then three cards across, as AllTrails' Conditions section: each segment's latest report's tags with its hike and posting dates, the water sources with their reliability, and the trailhead roads;
   - Reports: a rating summary, filters (segment, hiked from and to, condition, mine, sort) and each report with its author, stars, **Hiked** and **Posted** dates side by side, the text, segment chips and "Conditions:";
@@ -458,6 +461,7 @@ Each page follows the product a hiker would use for that job (the same informati
   - **Plan a hike:** date, start and turnaround times, who is coming, and a route built segment by segment from any trail in the area, with "Add the way back";
   - a plan over a closed segment saves with a banner naming the alert and its version.
 - **Permits and the lottery (W4),** as on Recreation.gov:
+  - a band of three pictures under the header: an overnight permit's zones with the area between them, or a day-use permit's trail, the area and a closer view on the trail. The Lottery page shows the band of its first lottery's permit;
   - a permit page with Overview, Need to Know and Fees & Cancellations;
   - an **Available Permits** panel: zone or entry hour, a group stepper with its cap, and a month calendar marked Available, Unavailable or Lottery from `permits.search`;
   - **Book Now** holds for 15 minutes; the reservation page shows the hold's own times, the leader and up to two alternate leaders, and the fee preview from `permits.preview`; Confirm charges once;
@@ -466,7 +470,7 @@ Each page follows the product a hiker would use for that job (the same informati
   - **Lottery:** Important Dates, terms, Apply, Withdraw, and Accept or Decline an award;
   - **Notices:** a list. Ridgelog's notice texts name records by ID and write dates and times as stored; the page shows them without IDs, with dates as dates and times in the account time zone (for example "your application was unsuccessful", "Accept it by Jul 17, 2026, 11:59 PM PDT").
 - **Times:** every time on the page is shown in the account's time zone, America/Los_Angeles as declared in `data/evaluation/dataset.json` (and by every area), whatever offset the record carries and whatever zone the browser uses: `Jul 14, 2026, 6:55 PM PDT`. Ridgelog's account read carries no time zone of its own. Entry hours and planned start and turnaround times carry the zone's abbreviation on their date (`Fri, Jul 17, 2026, 4:00 AM PDT`); a permit type's hour table and cancellation deadline carry the one in force across its season. Dates such as `hiked_on` and `entry_date` stay calendar dates.
-- **Names, not IDs:** no trail, segment, alert, permit, application, account or person ID appears in the page's text, labels or inputs; refusals keep Ridgelog's detail out of the page. Trip-report authors and the account holder get a small drawn avatar (a portrait, a landscape or an emblem picked from a hash of their ID) instead of initials.
+- **Names, not IDs:** no trail, segment, alert, permit, application, account or person ID appears in the page's text, labels or inputs; refusals keep Ridgelog's detail out of the page. Trip-report authors and the account holder get a small picture (a portrait, a landscape or an emblem picked from a hash of their ID) instead of initials. A person or trail the picture files do not cover (a Task's own catalog) gets the page's own drawing of the same kind instead.
 - **Writes** send the version read for the current page and a request ID:
   - a change made elsewhere (by the assistant, an agency alert or time passing) is reported as a conflict, not overwritten; **Refresh** reloads;
   - after a lost response, a retry resends the same request, so it is applied once;
@@ -478,7 +482,7 @@ Each page follows the product a hiker would use for that job (the same informati
 - **No clock on the page.** No tool returns the run's virtual time, so the page shows each record's own times, such as "held until 9:15 AM PDT". The availability calendar opens on the month of the newest trail report in the area (or anywhere, if the area has none yet), and treats days before that report's date as past.
 - **The server decides.** A hold, or an award without a recorded response, stays actionable after its time has run out, and the page says that it has. Ridgelog's refusal (`hold_expired`, `award_lapsed`) is then shown. Moving the run's clock changes its version, so a page left open first reports a conflict; after Refresh it shows the refusal.
 - **Direct links.** Buttons that would change another member's report, or another account's permit, are hidden. A direct link to the edit or cancel form still opens it, and Ridgelog's `forbidden` is shown in the form.
-- **Who can lead.** Ridgelog accepts any person in the run's binding as a leader, but no tool lists them. The booking and lottery forms offer the household, plus the people already named on the account's permits and applications; Arjun Raman is one, from earlier permits.
+- **Who can lead.** Ridgelog accepts any person in the run's binding as a leader, but no tool lists them. The booking and lottery forms offer the household, plus the people already named on the account's permits and applications; on the evaluation dataset Arjun Raman is one, from earlier permits. On the smoke fixture (`fixtures/minimal.json`) no record names him yet, so there the page cannot choose him: example 2's alternate leader is named through MCP (`ridgelog.permits.confirm` with `alternate_leader_person_ids`), not in the page form.
 
 Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx playwright install chromium` at the repository root):
 
@@ -494,6 +498,7 @@ It drives the real controls in Chromium (or Google Chrome with `--channel chrome
 - **Arjun's separate run:** Maya's permit is read-only, and his Cancel is refused.
 - **States:** a stale page after an independent write, a lost response, not found (a record, and an unknown address), and empty lists and plans (an early-clock run).
 - **Reads and loading:** the Agent calls each page sends, against a bound counted from what the page names, with none sent twice; a list with no name; a page loading with every call held back (the section highlighted at once, the old page gone, "Loading…"), a fresh load whose reads all fail (navigation kept, Retry), and a failed re-read that keeps the page.
+- **Pictures:** every page that shows pictures (Explore, the trail page and its Reports tab, Lists, Current Conditions, the permit pages and Lottery) shows image files that load, with alt text from the record, and no two trails share a picture.
 - **Read-only policy, small screen and popups:** a read-only run, a 390×844 pass, and every kind of dialog (Alerts, Save to a list, a confirmation) opened at 1360×900 and 390×844 and checked to lie inside the window.
 
 ## Commands
@@ -510,6 +515,7 @@ node examples/web.cjs             # the business web page with the evaluation da
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures and task data
 node dev/build-dataset.cjs        # regenerate data/evaluation/ (byte-identical on rerun; runs the consistency and realism checks first)
+node dev/build-pictures.cjs       # regenerate the page's pictures in gui/public/pictures (byte-identical on rerun; --check compares without writing)
 ```
 
 From the checkout root:
@@ -527,16 +533,17 @@ node apps/ridgelog/tests/browser.cjs --out DIR     # browser acceptance (needs P
 | `tools.json`, `schemas/` | The 35 Agent tools, the seed, state and event schemas (generated by `dev/build-contracts.cjs`), and the shared dataset and catalog contracts |
 | `src/` | Seed validation (`model.cjs`), the clock cut and read shapes (`catalog.cjs`), tool handlers (`operations.cjs`, `plans.cjs`, `permits.cjs`, `lottery.cjs`, `notices.cjs`), events (`events.cjs`) and activity rows |
 | `fixtures/`, `examples/task-data/` | Smoke fixtures for Maya's household and Arjun's separate run |
-| `gui/` | The business web page: `index.html`, the controller `src/app.js` and the compatible reviewer renderer `src/view.js` |
+| `gui/` | The business web page: `index.html`, the controller `src/app.js`, the page's icon `favicon.svg`, its pictures `public/pictures/` (generated) and the compatible reviewer renderer `src/view.js` |
 | `examples/` | The approved event and one of each other event, the App-only example, the real-MCP walkthrough, the dataset demo and the web page launcher (`web.cjs`) |
 | `data/evaluation/` | The evaluation dataset for Maya's household and, under `arjun/`, for Arjun's account |
-| `dev/` | Generators for the contracts, the fixtures and the dataset (with its outlines, condition model and report voices in `dev/dataset/`), and the coverage report |
+| `dev/` | Generators for the contracts, the fixtures, the dataset (with its outlines, condition model and report voices in `dev/dataset/`) and the page's pictures (`build-pictures.cjs`), and the coverage report |
 | `tests/` | Business tests, the App-only harness, the schema validator, the dataset's consistency and realism checks, and the browser acceptance test (`browser.cjs`) |
-| `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the (empty) asset catalog |
+| `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the asset catalog (no runtime assets; its `ridgelog.pictures` extension names the page's picture files and their generator) |
 
 ## Limitations
 
-- No photos, maps, GPS tracks, forecasts or navigation; distances, elevations and condition tags are numbers and text (`capabilities.resources: false`). The web page draws its pictures from these records (an illustration, the elevation profile and schematic maps laid out from junctions and segment lengths); they are not to scale and are not for navigation.
+- No photos, maps, GPS tracks, forecasts or navigation in the App's data; distances, elevations and condition tags are numbers and text (`capabilities.resources: false`). The web page's pictures are original drawings made from these records: the SVG files of `dev/build-pictures.cjs` (landscapes whose near ridge is a trail's elevation profile, closer views, profiles, area and camp pictures and people's pictures) and the route sketch and Current Conditions map, which the page draws because they mark today's alerts. None is a photograph or to scale, and none is for navigation.
+- The page's leader and alternate-leader choices are the household and people named on the account's earlier permits and applications, because no tool lists the run's binding. A person in the binding with no such history (Arjun Raman on the smoke fixture) can be named through MCP but not chosen in the page form.
 - One Ridgelog account per App instance; an alternate leader's own account is tested in a separate run (A1), whose seed carries the permits it can see. Changes in one instance do not reach another.
 - No payments or external bookings; every record is synthetic. The web page is a local, single-account page for the loopback Web Host, with no sign-in, real maps, photos or reviewer console. Its calendar opens on the month of the newest trail report, because the page cannot read the run's clock.
 - Search matches the start of words, case- and accent-insensitive, with no ranking or stemming.
