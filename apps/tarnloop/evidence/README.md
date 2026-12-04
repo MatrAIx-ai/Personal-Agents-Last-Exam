@@ -2,9 +2,9 @@
 
 What a reviewer needs to compare the page with its references and to follow each workflow step by step. Nothing in this folder is loaded by the App.
 
-- **Implemented screenshots:** `screens/*.png`, written by `node apps/tarnloop/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
-- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, on `main` at `a53babc` (runtime 1.6.0).
-- **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). Four screenshots show the whole page; the others show the first screen.
+- **Implemented screenshots:** `screens/*.png`, written by `node apps/tarnloop/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision (the state's revision counter) it was taken at.
+- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, on `main` at `4d815e7` (runtime 1.6.0).
+- **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). Four screenshots show the whole page; the others show the first screen. 56 browser checks pass in that run.
 - **Account:** `tarnloop-kalinda`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock. Every person, place and number in the screenshots is invented.
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
@@ -20,29 +20,45 @@ The workflows follow the shape of these public help pages. Tarnloop reuses no te
 | Adding a friend to an activity | https://support.strava.com/en-us/articles/15401797-how-do-i-invite-a-friend-to-my-activity | Inviting someone to an activity, who then has it on their own profile | Activity, "Companions"; People, "Tags" |
 | Challenge progress and leaderboard | https://support.strava.com/en-us/articles/15401916-strava-challenges | What counts toward a challenge and its leaderboard, and the upload deadline after it ends | Challenges |
 
-**Reference captures.** This commit links the reference pages and does not include image captures of them: they are third-party pages, and the links above let a reviewer open each one beside the matching Tarnloop screenshot. If captures are wanted in the repository, they go in `reference/` as `visibility.png`, `map-visibility.png`, `follower-approval.png`, `invite-friend.png` and `challenges.png`, each with its URL and capture date. Those pages are help articles: they show settings screens for the first three flows and describe the last two mostly in text, so for "Companions" and "Challenges" the comparison is with the described behaviour and no screen is invented.
+Those pages are help articles and are used for the rules only. The pictures of the original's own pages are listed under "Reference pictures of the original" below.
 
 What is the same and what differs:
 
 - The same information sits in the same places: the audience of an activity is on the activity, defaults and hidden places are in the settings, requests are answered from a people list, and a challenge shows progress against a goal.
 - Tarnloop adds one panel the reference does not have, "What others see", because it is what an agent and a grader need: the audience, each withheld field with its reason, and each copy that cannot be recalled.
-- There is no map. A route is a start place, an end place and numbers, so "hide the start and end" is shown as two place names withheld.
+- The route map is a drawing of an invented coastline, the same for every activity on that route, and is shown only to the owner. "Hide the start and end" is shown as two place names withheld in "What others see".
+
+## Reference pictures of the original
+
+`reference/*.jpg`, 1280 × 900, all captured on 3 December 2026. They are shown beside Tarnloop's pictures in [`layout/report/index.html`](layout/report/index.html).
+
+| Workflow | File | Source | State and masks | Captured by |
+| :--- | :--- | :--- | :--- | :--- |
+| W1 log | `reference/log.jpg` | https://www.strava.com/athlete/training | Signed in to a test account with three made-up activities set to "Only you". Account name replaced by "Test Athlete", photo by a grey disc. | the contributor (`smsnobin77`), Chrome |
+| W1, W2 activity | `reference/activity.jpg` | https://www.strava.com/activities/<id> | The same account; one of the three made-up activities. Same masks. | the same |
+| W3 people | `reference/people.jpg` | https://www.strava.com/athletes/<id>/follows | The same account; it follows nobody. Same masks; suggested athletes removed; the location line painted over. | the same |
+| W2 privacy | `reference/privacy.jpg` | https://www.strava.com/settings/privacy | The same account. Same masks. | the same |
+| W4 challenges | `reference/challenges.jpg` | https://www.strava.com/challenges | Signed out, cookie notice not answered. Public page, nothing masked. | `layout_facts.py --shots`, Chromium 153 |
+| W1 notifications | none | — | The original has no notifications page on the web; it lists them under the bell. Not captured. | — |
+
+How the four signed-in pictures were made, and why they are a 1280 px copy of the rendered page, is in [`layout/README.md`](layout/README.md). No real person's name, photo or activity is in them.
 
 ## Layout comparison
 
-Measured in a browser against the live original with `pale-env:gui-layout-compare`. Files, commands and versions are in [`layout/README.md`](layout/README.md); the report page is [`layout/report/index.html`](layout/report/index.html) (open it from a checkout).
+Measured with `pale-env:gui-layout-compare`. Files, commands and versions are in [`layout/README.md`](layout/README.md).
 
-| Screenshot pair | Reference | Tarnloop screenshot | Layout | Note |
+| Pair | Reference | Tarnloop screenshot | Layout | Worst facts |
 | :--- | :--- | :--- | :--- | :--- |
-| Challenges | https://www.strava.com/challenges (live, signed out) | `w4-01-challenges-before.png` | 0.98 | Worst rows: content starts at 32 against 48, content width 1192 against 1098. Both are kept: Tarnloop's note, sport buttons and headings start at the page margin. |
-| Log and activity | feed and activity page | `w1-01-log-and-activity.png` | N/A | The original shows them only after sign-in. |
-| People | followers and follow requests | `w3-02-people.png` | N/A | Sign-in only. |
-| Privacy settings | privacy controls | `w2-04-privacy-zone-added.png` | N/A | Sign-in only. |
-| Notifications | notifications | `w1-02-notifications.png` | N/A | Sign-in only. |
+| Log | `reference/log.jpg` | `w1-00-log.png` | 0.99 | content starts at 44 against 33 |
+| Activity | `reference/activity.jpg` | `w1-01-activity.png` (measured on a typed-in activity, as the reference is) | 0.94 | content starts at 51 against 25 |
+| People | `reference/people.jpg` | `w3-05-followers.png` | 0.91 | content starts at 97 against 43, content width 837 against 1120: the original's list was empty |
+| Privacy settings | `reference/privacy.jpg` | `w2-04-privacy-zone-added.png` | 0.98 | row height 186 against 146 |
+| Challenges | `reference/challenges.jpg` | `w4-01-challenges-before.png` | 0.97 | card height 291 against 270 |
+| Notifications | none | `w1-02-bell.png`, `w1-03-notifications.png` | N/A | The original has no notifications page on the web, only the list under the bell. |
 
-Result: [layout 0.98 -> pass](layout/report/index.html), one pair measured and four N/A.
+Result: [layout 0.96 -> pass](layout/report/index.html), five pairs measured and one N/A.
 
-The page is shaped like a training site: one bar across the top with the views and the account, a centred page under it, the log as a list with the chosen activity beside it, and challenges as a grid of cards. The screenshots in `screens/` were taken again with this layout.
+The page is shaped like the original: a white bar across the top with the pages, the add button, the bell and the account; the log as a table of rows; an activity on its own page with its numbers large and its route map; a profile header, tabs and side boxes on People; a settings menu beside two settings per row; challenges as a grid of cards with banners. Every page has its own address (`#/log`, `#/activities/<id>`, `#/people/<tab>`, `#/challenges`, `#/privacy`, `#/notifications`), and reload, back, forward and a pasted address work. Portraits, route maps and banners are drawn pictures served as files from `gui/public/pics/` (`scripts/build-pictures.cjs`); none is a photo and none comes from the original.
 
 ## Ordered sequences
 
@@ -52,10 +68,10 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | Infra applies `examples/scenario.json` (the upload of 19 November) | open the access link | status line names the athlete, the App time and its zone | "The page opens on the log and names the signed-in athlete…" (revision 1) | `w1-01-log-and-activity.png` |
-| 2 | the uploaded run is selected | read the panel | "Visible to Followers (26 people)"; both places withheld by the Home zone | "'What others see' says the zone hides both places" (1) | same |
-| 3 | any view | Notifications | newest first, with readable labels | "Notifications show what the watch and other athletes did…" (20) | `w1-02-notifications.png` |
-| 4 | Training log | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (23) | `w1-03-narrow.png` |
+| 1 | Infra applies `examples/scenario.json` (the upload of 19 November) | open the access link | status line names the athlete, the App time and its zone | "The page opens on the log and names the signed-in athlete…" (revision 1) | `w1-00-log.png` |
+| 2 | the log | open the first row, read the panel | "Visible to Followers (26 people)"; both places withheld by the Home zone | "'What others see' says the zone hides both places" (1) | `w1-01-activity.png` |
+| 3 | any page | the bell, then "See all" | the latest six under the bell; the full page newest first, with readable labels | "Notifications show what the watch and other athletes did…" (20) | `w1-02-bell.png`, `w1-03-notifications.png` |
+| 4 | Training log | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (23) | `w1-04-narrow.png` |
 
 ### W2 Activities and privacy settings
 
