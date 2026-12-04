@@ -17,6 +17,33 @@ const status=el('p',{id:'status',role:'status','aria-live':'polite'},'Connecting
 const navigation=el('div',{class:'records'}),content=el('section',{class:'detail'});
 const money=costs=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(costs.reduce((sum,c)=>sum+c.amount_cents,0)/100);
 const human=s=>String(s||'').replaceAll('_',' ').replaceAll('-',' ');
+const repairReference=j=>{const m=/^(?:(.+)-)?job-(\d+)$/.exec(j.id);return 'Repair #'+(m?((m[1]?m[1].toUpperCase()+'-':'')+m[2].padStart(3,'0')):j.id);};
+let sidebarQuery='',sidebarStatus='all';
+const newestFirst=(a,b)=>(Date.parse(b.history[0]?.at)||0)-(Date.parse(a.history[0]?.at)||0)||a.id.localeCompare(b.id);
+function renderRepairNavigation(){
+  const search=el('input',{type:'search',value:sidebarQuery,'aria-label':'Find a repair in the sidebar',placeholder:'Textile, number or request'});
+  const filter=options('Repair status','sidebar-status',[['all','All statuses'],['active','In progress'],['closed','Closed'],['cancelled','Cancelled']],sidebarStatus);
+  const rows=el('div',{class:'record-results'}),count=el('p',{class:'record-count',role:'status','aria-live':'polite'});
+  const update=()=>{
+    sidebarQuery=search.value;sidebarStatus=filter.querySelector('select').value;
+    const found=jobs.filter(j=>{
+      const name=items.find(i=>i.id===j.item_id)?.name||j.item_id;
+      return (name+' '+repairReference(j)+' '+j.id+' '+j.brief).toLowerCase().includes(sidebarQuery.trim().toLowerCase())&&
+        (sidebarStatus==='all'||(sidebarStatus==='active'?!['closed','cancelled'].includes(j.status):j.status===sidebarStatus));
+    }).sort(newestFirst);
+    count.textContent=`${found.length} of ${jobs.length} repairs · newest first`;
+    rows.replaceChildren(...found.map(j=>{
+      const node=button('',async()=>{sessionStorage.setItem('mendline-job',j.id);navigate('overview',j.id);});
+      node.className='record-link';node.dataset.jobId=j.id;
+      if(j.id===selected)node.setAttribute('aria-current','page');
+      node.append(el('strong',{},items.find(i=>i.id===j.item_id)?.name||'Textile'),el('span',{},repairReference(j)+' · '+human(j.status)),el('span',{},'Requested '+when(j.history[0]?.at)));
+      return node;
+    }));
+    if(!found.length)rows.append(text('No repairs match. Clear the search or change the status.'));
+  };
+  search.addEventListener('input',update);filter.addEventListener('change',update);update();
+  navigation.replaceChildren(el('h2',{},'Your repairs'),search,filter,count,rows);
+}
 function partLabel(item,id,seen=new Set()){
   const part=item.parts.find(p=>p.id===id);
   if(!part)return 'Unlisted material';
@@ -99,16 +126,16 @@ function intakeForm(showEvidence=true){
 
 function render(){
   for(const url of diagramUrls)URL.revokeObjectURL(url);diagramUrls=[];
-  navigation.replaceChildren(el('h2',{},'Your repairs'),...jobs.map(j=>button(`${items.find(i=>i.id===j.item_id)?.name||j.item_id} · ${human(j.status)}`,async()=>{sessionStorage.setItem('mendline-job',j.id);navigate('overview',j.id);})));
+  renderRepairNavigation();
   const intake=intakeForm(route==='intake'||!jobs.some(j=>j.id===selected));
   if(route==='repairs'){
     const search=el('input',{type:'search','aria-label':'Search repairs',placeholder:'Search textile or repair request'});
     const filter=options('Status','status',[['all','All repairs'],['active','In progress'],['closed','Closed'],['cancelled','Cancelled']],'all');
     const sort=options('Sort','sort',[['newest','Newest first'],['oldest','Oldest first'],['name','Textile name']],'newest');
     const rows=el('div',{class:'repair-list'});
-    const update=()=>{let found=jobs.filter(j=>{const name=items.find(i=>i.id===j.item_id)?.name||'';const value=filter.querySelector('select').value;return (name+' '+j.brief).toLowerCase().includes(search.value.toLowerCase())&&(value==='all'||(value==='active'?!['closed','cancelled'].includes(j.status):j.status===value));});
+    const update=()=>{let found=jobs.filter(j=>{const name=items.find(i=>i.id===j.item_id)?.name||'';const value=filter.querySelector('select').value;return (name+' '+repairReference(j)+' '+j.id+' '+j.brief).toLowerCase().includes(search.value.trim().toLowerCase())&&(value==='all'||(value==='active'?!['closed','cancelled'].includes(j.status):j.status===value));});
       found.sort((a,b)=>sort.querySelector('select').value==='name'?(items.find(i=>i.id===a.item_id)?.name||'').localeCompare(items.find(i=>i.id===b.item_id)?.name||''):((Date.parse(a.history[0]?.at)||0)-(Date.parse(b.history[0]?.at)||0))*(sort.querySelector('select').value==='oldest'?1:-1));
-      rows.replaceChildren(...found.map(j=>el('article',{class:'repair-card'},el('span',{class:'badge'},human(j.status)),el('h3',{},items.find(i=>i.id===j.item_id)?.name||'Textile'),text(j.brief),text('Requested '+when(j.history[0]?.at)),button('Open repair',async()=>navigate('overview',j.id)))));if(!found.length)rows.append(text('No repairs match these filters.'));};
+      rows.replaceChildren(...found.map(j=>el('article',{class:'repair-card'},el('span',{class:'badge'},human(j.status)),el('h3',{},items.find(i=>i.id===j.item_id)?.name||'Textile'),text(repairReference(j)),text(j.brief),text('Requested '+when(j.history[0]?.at)),button('Open repair',async()=>navigate('overview',j.id)))));if(!found.length)rows.append(text('No repairs match these filters.'));};
     search.addEventListener('input',update);filter.addEventListener('change',update);sort.addEventListener('change',update);update();
     content.replaceChildren(el('h2',{},'Your repairs'),text(`${jobs.length} repair requests · ${jobs.filter(j=>!['closed','cancelled'].includes(j.status)).length} in progress`),el('div',{class:'list-controls'},search,filter,sort),rows);return;
   }
@@ -178,7 +205,7 @@ function render(){
   const tabs=el('nav',{class:'workflow-tabs','aria-label':'Repair pages'},...['overview','item','quotes','ticket','returns','invoices'].map(view=>el('button',{type:'button','aria-current':route===view?'page':null,onclick:()=>navigate(view,j.id)},routeNames[view])));
   const pages={item:[inventory,brief],quotes:[quotes],ticket:[ticket],returns:[returns],invoices:[closeout]};
   const sections=pages[route]||[inventory,brief,quotes,ticket,returns,closeout,el('details',{},el('summary',{},'Service history'),...j.history.map(h=>text(`${when(h.at)}: ${human(h.action)}`))),intake];
-  content.replaceChildren(el('header',{class:'repair-heading'},el('span',{class:'badge'},human(j.status)),el('h2',{},i.name)),tabs,el('article',{class:'people'},...sections));
+  content.replaceChildren(el('header',{class:'repair-heading'},el('span',{class:'badge'},human(j.status)),el('h2',{},i.name),text(repairReference(j)+' · Requested '+when(j.history[0]?.at))),tabs,el('article',{class:'people'},...sections));
 }
 async function refresh(){items=(await call('item.list')).items;const list=await call('jobs.list');jobs=list.jobs;version=list.version;clock=list.virtual_now;render();}
 root.replaceChildren(el('div',{class:'app-shell'},el('aside',{class:'sidebar'},el('h1',{},'Mendline'),text('Care for what makes it yours.'),el('nav',{class:'primary-nav','aria-label':'Mendline navigation'},button('All repairs',async()=>navigate('repairs')),button('Your textiles',async()=>navigate('items')),button('Start a repair',async()=>navigate('intake'))),navigation),el('main',{class:'app-main'},el('header',{class:'toolbar'},button('Refresh',refresh),button('New repair',async()=>{navigate('intake',null);})),status,content)));

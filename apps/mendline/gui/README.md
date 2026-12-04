@@ -103,3 +103,5 @@ work-authorization, return and invoice query routes retain the selected job acro
 reloads and browser history. Direct visits require the same authenticated session.
 Cancellation before any handover may close without booking a return, provided
 settlement and material-claim gates are satisfied.
+
+Historical repair navigation now shows stable repair references and Eastern request dates in the sidebar, list cards and detail headings. Sidebar search and status filters retain their values while opening a repair; results are newest first. The main list also supports reference search. See [navigation evidence](../evidence/repair-navigation/README.md) for browser checks and responsive screenshots.

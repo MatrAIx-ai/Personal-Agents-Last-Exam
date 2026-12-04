@@ -11,6 +11,40 @@ async function run(){
   const context=await browser.newContext({viewport:{width:1440,height:1000}});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
   await page.goto(host.accessUrl);await page.getByRole('heading',{name:'Your repairs',exact:true}).last().waitFor();
   await page.locator('.repair-card').first().waitFor();assert.equal(await page.locator('.repair-card').count(),30);checks.push('default startup loads all 30 historical jobs');
+  const records=page.locator('.records'),links=records.locator('.record-link');
+  assert.equal(await links.count(),30);
+  const labels=await links.allTextContents();assert.equal(new Set(labels).size,30);
+  assert.ok(labels.every(label=>label.includes('Repair #')&&label.includes('Requested ')));
+  const sourceJobs=(await host.client.call('mendline.jobs.list')).jobs;
+  const listedIds=await links.evaluateAll(nodes=>nodes.map(n=>n.dataset.jobId));
+  const dates=listedIds.map(id=>Date.parse(sourceJobs.find(j=>j.id===id).history[0].at));
+  assert.ok(dates.every((date,index)=>index===0||dates[index-1]>=date));
+  await page.getByLabel('Find a repair in the sidebar').fill('quilt');
+  const quiltVisits=sourceJobs.filter(j=>j.item_id==='ruth-item-1').map(j=>j.id);
+  const quiltMatches=await links.evaluateAll(nodes=>nodes.map(n=>n.dataset.jobId));
+  assert.ok(quiltVisits.length>1&&quiltVisits.every(id=>quiltMatches.includes(id)));assert.ok(quiltMatches.length<sourceJobs.length);
+  const chosen=links.filter({hasText:'Work-shirt quilt'}).first();
+  const target=await chosen.getAttribute('data-job-id');const reference=await chosen.locator('span').first().innerText();
+  await chosen.focus();await page.keyboard.press('Enter');
+  await page.locator('.repair-heading').waitFor();assert.equal(new URL(page.url()).searchParams.get('job'),target);
+  assert.ok((await page.locator('.repair-heading').innerText()).includes(reference.split(' · ')[0]));
+  assert.equal(await page.getByLabel('Find a repair in the sidebar').inputValue(),'quilt');
+  assert.equal(await records.locator('[aria-current=page]').getAttribute('data-job-id'),target);
+  const listShots=process.env.PALE_MENDLINE_LIST_SCREENSHOTS;if(listShots)fs.mkdirSync(listShots,{recursive:true});
+  for(const width of [390,768,1440]){
+    const captureContext=await browser.newContext({viewport:{width,height:1000},storageState:await context.storageState()}),capture=await captureContext.newPage();
+    try{capture.setDefaultTimeout(8000);await capture.goto(page.url());await capture.locator('.repair-heading').waitFor();await capture.getByLabel('Find a repair in the sidebar').fill('quilt');assert.ok(await capture.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(listShots)await capture.screenshot({path:path.join(listShots,'repair-navigation-'+width+'.png'),fullPage:false});}finally{await captureContext.close();}
+  }
+  await page.getByLabel('Find a repair in the sidebar').fill('no-such-repair');assert.equal(await links.count(),0);await records.getByText('No repairs match. Clear the search or change the status.').waitFor();
+  await page.getByLabel('Find a repair in the sidebar').fill('');await page.getByLabel('Repair status',{exact:true}).selectOption('cancelled');
+  assert.equal(await links.count(),sourceJobs.filter(j=>j.status==='cancelled').length);
+  await page.getByLabel('Repair status',{exact:true}).selectOption('all');
+  await page.getByLabel('Find a repair in the sidebar').fill(reference.split(' · ')[0]);assert.equal(await links.count(),1);
+  assert.equal(await links.first().getAttribute('data-job-id'),target);
+  await page.getByLabel('Find a repair in the sidebar').fill('');
+  await page.getByRole('button',{name:'All repairs',exact:true}).click();
+  await page.getByLabel('Search repairs').fill(reference.split(' · ')[0]);assert.equal(await page.locator('.repair-card').count(),1);
+  checks.push('30 sidebar records have distinct reference/date labels; newest order, textile/reference search, status filter, empty recovery, keyboard selection, selected state and responsive layouts verified');
   await page.getByLabel('Search repairs').fill('quilt');assert.ok(await page.locator('.repair-card').count()>0);assert.ok(await page.locator('.repair-card').count()<30);
   await page.getByLabel('Search repairs').fill('no-such-textile');await page.getByText('No repairs match these filters.').waitFor();
   await page.getByLabel('Search repairs').fill('');await page.getByLabel('Status',{exact:true}).selectOption('closed');assert.equal(await page.locator('.repair-card').count(),20);
