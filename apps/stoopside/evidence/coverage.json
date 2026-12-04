@@ -1,0 +1,578 @@
+{
+  "report": "Stoopside environment dataset coverage",
+  "scope": "Every delivered fixture in fixtures/index.json and its companion Mail seed (the records loaded with env.load_seed and Mail 1.3.0 seeding). Environment coverage window, not a Task history count.",
+  "generated_by": "apps/stoopside/scripts/coverage-report.cjs",
+  "reproduce": "cd apps/stoopside && node scripts/coverage-report.cjs --check",
+  "time_zone": "Etc/GMT+5",
+  "time_zone_note": "Etc/GMT+5 is the IANA fixed-offset zone for UTC-05:00 with no daylight-saving change, used here as one counting zone so a single global deduplicated count is possible. The groups themselves use America/New_York (Maple St), America/Chicago (Riverside) and America/Los_Angeles (Hillcrest), with daylight saving time; each source's count in its own time zone is also given.",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "provenance": "All records in every source are synthetic (0 real, 0 mixed). No real group, person, post or message is used, nothing was crawled, and there is no real-data anchor. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.",
+  "authoritative_fields": [
+    {
+      "collection": "groups",
+      "field": "created_at",
+      "meaning": "group founded"
+    },
+    {
+      "collection": "members",
+      "field": "created_at",
+      "meaning": "member account created"
+    },
+    {
+      "collection": "memberships",
+      "field": "revisions[].at",
+      "meaning": "join, leave, removal or role change"
+    },
+    {
+      "collection": "events",
+      "field": "start",
+      "meaning": "event occurrence (start time)"
+    },
+    {
+      "collection": "events",
+      "field": "revisions[].at",
+      "meaning": "event posted, edited or cancelled"
+    },
+    {
+      "collection": "rsvps",
+      "field": "revisions[].at",
+      "meaning": "RSVP answered or changed"
+    },
+    {
+      "collection": "posts",
+      "field": "revisions[].at",
+      "meaning": "post, comment or announcement written, edited or deleted"
+    },
+    {
+      "collection": "swaps",
+      "field": "proposed_at",
+      "meaning": "swap proposed"
+    },
+    {
+      "collection": "swaps",
+      "field": "decided_at",
+      "meaning": "swap answered (null while pending)"
+    },
+    {
+      "collection": "deliveries",
+      "field": "at",
+      "meaning": "notification delivered to a member"
+    },
+    {
+      "collection": "mail.messages",
+      "field": "received_at",
+      "meaning": "Mail message received or sent (companion Mail seed)"
+    }
+  ],
+  "excluded_fields": [
+    {
+      "collection": "events",
+      "field": "end",
+      "reason": "end of the same occurrence as start"
+    },
+    {
+      "collection": "events",
+      "field": "rsvp_open, rsvp_close",
+      "reason": "deadlines, not occurrences"
+    },
+    {
+      "collection": "rsvps",
+      "field": "created_at, updated_at",
+      "reason": "equal to the first and last revision"
+    },
+    {
+      "collection": "rsvps",
+      "field": "waitlisted_at, offer_expires_at, reconfirm_by",
+      "reason": "queue key and deadlines"
+    },
+    {
+      "collection": "posts",
+      "field": "created_at, updated_at",
+      "reason": "equal to the first and last revision"
+    },
+    {
+      "collection": "memberships",
+      "field": "created_at",
+      "reason": "equal to the first revision"
+    },
+    {
+      "collection": "sheets",
+      "field": "lock_at",
+      "reason": "deadline; a sheet has no date of its own (its event is counted)"
+    },
+    {
+      "collection": "swaps",
+      "field": "expires_at",
+      "reason": "deadline"
+    },
+    {
+      "collection": "groups",
+      "field": "digest_through",
+      "reason": "bookkeeping time for the Monday digest"
+    },
+    {
+      "collection": "scenario events",
+      "field": "at",
+      "reason": "staged events applied by Infra after the fixture clock; reported separately, never counted as history"
+    }
+  ],
+  "counting_rules": [
+    "A timestamp counts as history when it is at or before the fixture clock. Upcoming event starts after the clock are reported as scheduled_after_clock and are not counted as history.",
+    "Dates are taken in the counting zone and kept only when they fall in the window; records outside it are counted as out of window.",
+    "A timestamp that does not parse is listed under invalid and not counted."
+  ],
+  "invalid": [],
+  "sources": [
+    {
+      "source_id": "maple-street",
+      "kind": "synthetic",
+      "files": {
+        "seed": "fixtures/minimal.json",
+        "seed_sha256": "66045cdae6104f6291d17a1f381c6b9348115dffdf48a9b3717a0f27cd6268b8",
+        "binding": "fixtures/binding.json",
+        "binding_sha256": "d142277ba9064803d9079347152c3d4828b99bb22adb72e4a3c57b53e7469cb8",
+        "mail_seed": "fixtures/mail/maple-street.json",
+        "mail_seed_sha256": "ba263642c4f9aee76d559ceaea7a8efbd87166f4a8c84f227a3eac74fafab073",
+        "scenario": "examples/scenarios/maple-street.json",
+        "scenario_sha256": "ffc81826d2e83325ee38f79cd2959c519d5b79cfd09eff66c944d19fbcd5df05"
+      },
+      "group_time_zone": "America/New_York",
+      "clock": "2027-03-01T09:00:00-05:00",
+      "dated_records_total": 1330,
+      "history_records_in_window": 780,
+      "history_records_out_of_window": 543,
+      "distinct_dates": 429,
+      "earliest": "2025-01-04",
+      "latest": "2026-12-31",
+      "distinct_dates_in_group_time_zone": {
+        "zone": "America/New_York",
+        "count": 429
+      },
+      "by_collection": {
+        "groups.created_at": {
+          "records": 4,
+          "distinct_dates": 4
+        },
+        "members.created_at": {
+          "records": 64,
+          "distinct_dates": 56
+        },
+        "memberships.revisions[].at": {
+          "records": 91,
+          "distinct_dates": 83
+        },
+        "events.start": {
+          "records": 29,
+          "distinct_dates": 29
+        },
+        "events.revisions[].at": {
+          "records": 33,
+          "distinct_dates": 33
+        },
+        "rsvps.revisions[].at": {
+          "records": 371,
+          "distinct_dates": 219
+        },
+        "posts.revisions[].at": {
+          "records": 168,
+          "distinct_dates": 138
+        },
+        "swaps.proposed_at": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "swaps.decided_at": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "deliveries.at": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "mail.messages.received_at": {
+          "records": 18,
+          "distinct_dates": 17
+        }
+      },
+      "months": {
+        "2025-01": 9,
+        "2025-02": 25,
+        "2025-03": 25,
+        "2025-04": 23,
+        "2025-05": 23,
+        "2025-06": 12,
+        "2025-07": 19,
+        "2025-08": 17,
+        "2025-09": 25,
+        "2025-10": 14,
+        "2025-11": 18,
+        "2025-12": 17,
+        "2026-01": 13,
+        "2026-02": 8,
+        "2026-03": 21,
+        "2026-04": 16,
+        "2026-05": 20,
+        "2026-06": 23,
+        "2026-07": 11,
+        "2026-08": 16,
+        "2026-09": 18,
+        "2026-10": 24,
+        "2026-11": 14,
+        "2026-12": 18
+      },
+      "empty_months": [],
+      "scheduled_after_clock": {
+        "records": 0,
+        "distinct_dates": 0,
+        "months": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 0,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 0,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 0,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 0
+        }
+      },
+      "scenario_events": {
+        "count": 16,
+        "in_window": 0,
+        "first": "2027-03-01T10:00:00-05:00",
+        "last": "2027-03-09T10:00:00-05:00"
+      }
+    },
+    {
+      "source_id": "riverside",
+      "kind": "synthetic",
+      "files": {
+        "seed": "fixtures/riverside.json",
+        "seed_sha256": "050bd5a88978b909ac87bebebd598dd597a950c870137394427f468fcfe86ed2",
+        "binding": "fixtures/riverside.binding.json",
+        "binding_sha256": "f1c499e31450bda4c44a1c7a2ba53825a256337ecc20b9a10c171ea84c657a35",
+        "mail_seed": "fixtures/mail/riverside.json",
+        "mail_seed_sha256": "b017546ff3d8cfdbd82ef190d3589a84a1df6295a941828b369267c9b310a763",
+        "scenario": "examples/scenarios/riverside.json",
+        "scenario_sha256": "3980624f0989aad52de31d973fa0f8b2e39cb0e7e59e8ca184f7c56a82200bcf"
+      },
+      "group_time_zone": "America/Chicago",
+      "clock": "2026-04-20T09:00:00-05:00",
+      "dated_records_total": 1114,
+      "history_records_in_window": 1107,
+      "history_records_out_of_window": 0,
+      "distinct_dates": 334,
+      "earliest": "2025-01-05",
+      "latest": "2026-04-19",
+      "distinct_dates_in_group_time_zone": {
+        "zone": "America/Chicago",
+        "count": 333
+      },
+      "by_collection": {
+        "groups.created_at": {
+          "records": 3,
+          "distinct_dates": 3
+        },
+        "members.created_at": {
+          "records": 70,
+          "distinct_dates": 9
+        },
+        "memberships.revisions[].at": {
+          "records": 93,
+          "distinct_dates": 87
+        },
+        "events.start": {
+          "records": 32,
+          "distinct_dates": 32
+        },
+        "events.revisions[].at": {
+          "records": 42,
+          "distinct_dates": 38
+        },
+        "rsvps.revisions[].at": {
+          "records": 370,
+          "distinct_dates": 202
+        },
+        "posts.revisions[].at": {
+          "records": 103,
+          "distinct_dates": 82
+        },
+        "swaps.proposed_at": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "swaps.decided_at": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "deliveries.at": {
+          "records": 368,
+          "distinct_dates": 15
+        },
+        "mail.messages.received_at": {
+          "records": 23,
+          "distinct_dates": 19
+        }
+      },
+      "months": {
+        "2025-01": 22,
+        "2025-02": 20,
+        "2025-03": 12,
+        "2025-04": 22,
+        "2025-05": 19,
+        "2025-06": 16,
+        "2025-07": 15,
+        "2025-08": 23,
+        "2025-09": 26,
+        "2025-10": 18,
+        "2025-11": 25,
+        "2025-12": 26,
+        "2026-01": 26,
+        "2026-02": 24,
+        "2026-03": 23,
+        "2026-04": 17,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 0
+      },
+      "empty_months": [
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12"
+      ],
+      "scheduled_after_clock": {
+        "records": 7,
+        "distinct_dates": 7,
+        "months": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 0,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 0,
+          "2026-04": 3,
+          "2026-05": 3,
+          "2026-06": 1,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 0
+        }
+      },
+      "scenario_events": {
+        "count": 16,
+        "in_window": 16,
+        "first": "2026-04-20T12:00:00-05:00",
+        "last": "2026-05-01T10:00:00-05:00"
+      }
+    },
+    {
+      "source_id": "hillcrest",
+      "kind": "synthetic",
+      "files": {
+        "seed": "fixtures/hillcrest.json",
+        "seed_sha256": "23820a07370b6474dd909da8c1c063f4b88a418e73ae7e28412eaae5eea7c8e7",
+        "binding": "fixtures/hillcrest.binding.json",
+        "binding_sha256": "f9a2acc7e4e5816e631c9ae7d08698b2957f9e467dc16601bbb242ba9312b491",
+        "mail_seed": "fixtures/mail/hillcrest.json",
+        "mail_seed_sha256": "e20510470e34fb04ba0ab769edecfc81ddbd74bafb38ecc5d818025f84c3894b",
+        "scenario": "examples/scenarios/hillcrest.json",
+        "scenario_sha256": "a148a87f2b926e601d40ae15f069723c6e36f7d4ec862613556ca00013b6c38a"
+      },
+      "group_time_zone": "America/Los_Angeles",
+      "clock": "2026-11-18T09:00:00-08:00",
+      "dated_records_total": 2335,
+      "history_records_in_window": 2327,
+      "history_records_out_of_window": 0,
+      "distinct_dates": 606,
+      "earliest": "2025-01-06",
+      "latest": "2026-11-17",
+      "distinct_dates_in_group_time_zone": {
+        "zone": "America/Los_Angeles",
+        "count": 607
+      },
+      "by_collection": {
+        "groups.created_at": {
+          "records": 4,
+          "distinct_dates": 4
+        },
+        "members.created_at": {
+          "records": 82,
+          "distinct_dates": 11
+        },
+        "memberships.revisions[].at": {
+          "records": 106,
+          "distinct_dates": 96
+        },
+        "events.start": {
+          "records": 121,
+          "distinct_dates": 120
+        },
+        "events.revisions[].at": {
+          "records": 132,
+          "distinct_dates": 122
+        },
+        "rsvps.revisions[].at": {
+          "records": 1469,
+          "distinct_dates": 522
+        },
+        "posts.revisions[].at": {
+          "records": 167,
+          "distinct_dates": 138
+        },
+        "swaps.proposed_at": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "swaps.decided_at": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "deliveries.at": {
+          "records": 222,
+          "distinct_dates": 13
+        },
+        "mail.messages.received_at": {
+          "records": 21,
+          "distinct_dates": 16
+        }
+      },
+      "months": {
+        "2025-01": 22,
+        "2025-02": 21,
+        "2025-03": 27,
+        "2025-04": 21,
+        "2025-05": 26,
+        "2025-06": 27,
+        "2025-07": 28,
+        "2025-08": 27,
+        "2025-09": 27,
+        "2025-10": 28,
+        "2025-11": 28,
+        "2025-12": 17,
+        "2026-01": 30,
+        "2026-02": 27,
+        "2026-03": 29,
+        "2026-04": 30,
+        "2026-05": 25,
+        "2026-06": 30,
+        "2026-07": 29,
+        "2026-08": 30,
+        "2026-09": 29,
+        "2026-10": 31,
+        "2026-11": 17,
+        "2026-12": 0
+      },
+      "empty_months": [
+        "2026-12"
+      ],
+      "scheduled_after_clock": {
+        "records": 8,
+        "distinct_dates": 8,
+        "months": {
+          "2025-01": 0,
+          "2025-02": 0,
+          "2025-03": 0,
+          "2025-04": 0,
+          "2025-05": 0,
+          "2025-06": 0,
+          "2025-07": 0,
+          "2025-08": 0,
+          "2025-09": 0,
+          "2025-10": 0,
+          "2025-11": 0,
+          "2025-12": 0,
+          "2026-01": 0,
+          "2026-02": 0,
+          "2026-03": 0,
+          "2026-04": 0,
+          "2026-05": 0,
+          "2026-06": 0,
+          "2026-07": 0,
+          "2026-08": 0,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 3,
+          "2026-12": 5
+        }
+      },
+      "scenario_events": {
+        "count": 17,
+        "in_window": 17,
+        "first": "2026-11-18T12:00:00-08:00",
+        "last": "2026-11-30T09:00:00-08:00"
+      }
+    }
+  ],
+  "global": {
+    "distinct_dates": 692,
+    "earliest": "2025-01-04",
+    "latest": "2026-12-31",
+    "months": {
+      "2025-01": 25,
+      "2025-02": 27,
+      "2025-03": 31,
+      "2025-04": 29,
+      "2025-05": 31,
+      "2025-06": 30,
+      "2025-07": 31,
+      "2025-08": 31,
+      "2025-09": 30,
+      "2025-10": 31,
+      "2025-11": 30,
+      "2025-12": 30,
+      "2026-01": 31,
+      "2026-02": 28,
+      "2026-03": 31,
+      "2026-04": 30,
+      "2026-05": 28,
+      "2026-06": 30,
+      "2026-07": 29,
+      "2026-08": 31,
+      "2026-09": 30,
+      "2026-10": 31,
+      "2026-11": 19,
+      "2026-12": 18
+    },
+    "empty_months": []
+  }
+}

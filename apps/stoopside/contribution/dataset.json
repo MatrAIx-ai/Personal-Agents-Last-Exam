@@ -1,0 +1,166 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "stoopside-community-groups",
+  "version": "0.6.0",
+  "description": "Three synthetic community-group fixtures (Maple St, Riverside, Hillcrest), each with 3-4 groups, 60-90 members, 25-40 one-off events (Hillcrest also has the choir's weekly Tuesday rehearsal, 90 plain events), 6-10 sign-up sheets, RSVP and post history from January 2025, a companion Mail seed and an example scenario. The manifest seed is Hillcrest. For reproducible checks; not a benchmark task. All records are synthetic: no real group, person, post or message is used, nothing was crawled or collected, and there is no real-data anchor (the approved plan has no collection, and the reviewer confirmed that synthetic data is acceptable). Coverage of 2025-01-01 to 2026-12-31 by month and source is in evidence/coverage.md (scripts/coverage-report.cjs).",
+  "record_source_ids": [
+    "hillcrest"
+  ],
+  "sources": [
+    {
+      "source_id": "maple-street",
+      "kind": "synthetic",
+      "description": "Maple St: a school parents group, a community garden, a block association and a run club. Eastern time (America/New_York). The user is Dana Okafor (m-001). People, groups, events (titles, venues and descriptions), sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup's public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside's own rules.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/stoopside/scripts/generate-fixture.cjs",
+        "tool_version": "0.6.0",
+        "seed": 20270301,
+        "parameters": {
+          "provenance": {
+            "kind": "synthetic",
+            "real_records": 0,
+            "real_anchor": "none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor",
+            "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
+            "language_model_assistance": "The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir's weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs. A fixed-seed generator draws who else answers a past event and when, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group's own time zone. Member email addresses take one of several styles at one of eight fictional domains under reserved names, fixed by a hash of the name.",
+            "human_review": "pending: the data was regenerated for the third review after the last read-through. Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Maple St has never had a human read-through. For this version its 53 replies were rewritten to answer their posts and 11 misdated post texts were reworded, with AI assistance; a person still has to read all of it."
+          },
+          "fixture": "fixtures/minimal.json",
+          "fixture_sha256": "66045cdae6104f6291d17a1f381c6b9348115dffdf48a9b3717a0f27cd6268b8",
+          "binding": "fixtures/binding.json",
+          "binding_sha256": "d142277ba9064803d9079347152c3d4828b99bb22adb72e4a3c57b53e7469cb8",
+          "mail_seed": "fixtures/mail/maple-street.json",
+          "mail_seed_sha256": "ba263642c4f9aee76d559ceaea7a8efbd87166f4a8c84f227a3eac74fafab073",
+          "scenario": "examples/scenarios/maple-street.json",
+          "scenario_sha256": "ffc81826d2e83325ee38f79cd2959c519d5b79cfd09eff66c944d19fbcd5df05",
+          "history_from": "2025-01-06",
+          "clock": "2027-03-01T09:00:00-05:00",
+          "counts": {
+            "groups": 4,
+            "members": 64,
+            "events": 37,
+            "rsvps": 403,
+            "posts": 183,
+            "sheets": 6,
+            "mail_threads": 23,
+            "mail_messages": 33
+          }
+        }
+      }
+    },
+    {
+      "source_id": "riverside",
+      "kind": "synthetic",
+      "description": "Riverside: a housing co-op, a kids' soccer team and a book circle. Central time (America/Chicago). The user is Nadia Haddad (m-001). People, groups, events (titles, venues and descriptions), sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup's public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside's own rules.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/stoopside/scripts/fixture-builder.cjs",
+        "tool_version": "0.6.0",
+        "seed": 20260420,
+        "parameters": {
+          "provenance": {
+            "kind": "synthetic",
+            "real_records": 0,
+            "real_anchor": "none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor",
+            "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
+            "language_model_assistance": "The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir's weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs. A fixed-seed generator draws who else answers a past event and when, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group's own time zone. Member email addresses take one of several styles at one of eight fictional domains under reserved names, fixed by a hash of the name.",
+            "human_review": "pending: the data was regenerated for the third review after the last read-through. Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from the time of one post on a clock-change day. New since then: seven monthly book nights."
+          },
+          "fixture": "fixtures/riverside.json",
+          "fixture_sha256": "050bd5a88978b909ac87bebebd598dd597a950c870137394427f468fcfe86ed2",
+          "binding": "fixtures/riverside.binding.json",
+          "binding_sha256": "f1c499e31450bda4c44a1c7a2ba53825a256337ecc20b9a10c171ea84c657a35",
+          "mail_seed": "fixtures/mail/riverside.json",
+          "mail_seed_sha256": "b017546ff3d8cfdbd82ef190d3589a84a1df6295a941828b369267c9b310a763",
+          "scenario": "examples/scenarios/riverside.json",
+          "scenario_sha256": "3980624f0989aad52de31d973fa0f8b2e39cb0e7e59e8ca184f7c56a82200bcf",
+          "history_from": "2025-01-08",
+          "clock": "2026-04-20T09:00:00-05:00",
+          "counts": {
+            "groups": 3,
+            "members": 70,
+            "events": 39,
+            "rsvps": 345,
+            "posts": 99,
+            "sheets": 7,
+            "mail_threads": 18,
+            "mail_messages": 23
+          }
+        }
+      }
+    },
+    {
+      "source_id": "hillcrest",
+      "kind": "synthetic",
+      "description": "Hillcrest: a community choir, a dog park group, a cycling club and the library friends. Pacific time (America/Los_Angeles). The user is Jonah Feld (m-001). People, groups, events (titles, venues and descriptions), sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup's public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside's own rules.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/stoopside/scripts/fixture-builder.cjs",
+        "tool_version": "0.6.0",
+        "seed": 20261118,
+        "parameters": {
+          "provenance": {
+            "kind": "synthetic",
+            "real_records": 0,
+            "real_anchor": "none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor",
+            "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
+            "language_model_assistance": "The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir's weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs. A fixed-seed generator draws who else answers a past event and when, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group's own time zone. Member email addresses take one of several styles at one of eight fictional domains under reserved names, fixed by a hash of the name.",
+            "human_review": "pending: the data was regenerated for the third review after the last read-through. Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from two reworded choir posts and the time of one post on a clock-change day. New since then: 90 weekly Tuesday rehearsals."
+          },
+          "fixture": "fixtures/hillcrest.json",
+          "fixture_sha256": "23820a07370b6474dd909da8c1c063f4b88a418e73ae7e28412eaae5eea7c8e7",
+          "binding": "fixtures/hillcrest.binding.json",
+          "binding_sha256": "f9a2acc7e4e5816e631c9ae7d08698b2957f9e467dc16601bbb242ba9312b491",
+          "mail_seed": "fixtures/mail/hillcrest.json",
+          "mail_seed_sha256": "e20510470e34fb04ba0ab769edecfc81ddbd74bafb38ecc5d818025f84c3894b",
+          "scenario": "examples/scenarios/hillcrest.json",
+          "scenario_sha256": "a148a87f2b926e601d40ae15f069723c6e36f7d4ec862613556ca00013b6c38a",
+          "history_from": "2025-01-09",
+          "clock": "2026-11-18T09:00:00-08:00",
+          "counts": {
+            "groups": 4,
+            "members": 82,
+            "events": 129,
+            "rsvps": 1363,
+            "posts": 157,
+            "sheets": 7,
+            "mail_threads": 19,
+            "mail_messages": 21
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Each fixture has one IANA time zone (America/New_York, America/Chicago, America/Los_Angeles); every timestamp carries the UTC offset the zone has on that date, daylight saving time included. IDs are stable across resets.",
+    "Retention: each fixture keeps delivery records (who was notified of which post) from the first day of the month before its clock month, about seven weeks: Maple St from 2027-01-01, Riverside from 2026-03-01, Hillcrest from 2026-10-01. Older delivery records are not in the seed; posts, RSVPs, memberships and their revisions are kept for the whole history. The companion Mail seed is the user's mailbox as it stands at the clock: recent weeks in full and a few older threads that were kept.",
+    "A weekly series is written as plain events, one per week, each with its own RSVPs (the approved plan has no recurrence feature). Riverside's book circle meets monthly.",
+    "The manifest seed is fixtures/hillcrest.json (clock 2026-11-18 09:00 PST, the shared registry time); Maple St and Riverside load with env.load_seed, their own binding and their own clock (see README). scripts/generate-fixture.cjs --cutoff builds any fixture as a coherent prefix at an earlier clock."
+  ],
+  "expected_counts": {
+    "records": 129,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Pending. The data was regenerated for the third review (events moved off Saturdays, weekly rehearsals and monthly book nights added, daylight saving time, varied display names and email domains, new RSVP timing and attendance), so the earlier approval no longer describes these files. What was read before: Rohan Pandey, the author, read every group page of Riverside and Hillcrest on 2026-11-28 and 2026-11-29 at commit 69ea3d8 and approved that version; Maple St was not read. What awaits a read now: all three fixtures as regenerated, and all of Maple St for the first time, by someone other than the author. The fixture text was drafted with AI assistance (see each source's generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and not done. Automated checks (scripts/check-fixtures.cjs, the realism tests, scripts/text-audit.cjs) do not replace the read."
+  }
+}
