@@ -107,3 +107,5 @@ Package 0.2.3 pins adapter 0.3.1, which retains private per-session grading chec
 Package 0.2.4 migrates to the current examples layout and pins the merged adapter/Core/App source snapshot. Earlier run evidence remains historical; this update does not claim a new Harbor or model run.
 
 Package 0.2.5 pins experimental adapter 0.4.0 for audited expected business rejections. This example does not opt into rejection handling; historical model/Harbor evidence remains unchanged.
+
+Package 0.2.6 locks the source snapshot containing an inactive service-response coordinator. Neither this task nor the Agent door enables it; existing execution behavior and historical run evidence remain unchanged.
