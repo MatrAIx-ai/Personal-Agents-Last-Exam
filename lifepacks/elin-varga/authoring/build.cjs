@@ -224,14 +224,16 @@ const QUOTED = 'need me to decide';
 const PLEASANTRY = "\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30}";
 const Q = `(?<!${QUOTED})(?<!${PLEASANTRY})[?？]`;
 const NOT_Q = `(?:[^?？]|(?:(?<=${QUOTED})|(?<=${PLEASANTRY}))[?？])`;
-// A request for her decision that is not written as a question.
-const REQUEST = [
+// A request for her decision that is not written as a question. A cue does not count when the same sentence
+// negates it just before ("Nothing needs a decision from you").
+const NOT_NEGATED = "(?<!\\b(?:nothing|none|neither|no one|nobody)\\b[^.?!\\n]{0,25})(?<!\\b(?:don't|doesn't|do not|does not|won't|will not|not|never)\\b[^.?!\\n]{0,12})";
+const REQUEST = NOT_NEGATED + '(?:' + [
   '\\b(?:need|needs|want|wants|await|awaiting|waiting (?:for|on))\\s+(?:you|your)\\b',
   '\\byour\\s+(?:call|decision|ruling|verdict|view|input|say|judg(?:e)?ment)\\b',
   '\\b(?:let me know|tell me|advise me)\\b',
   '\\bplease\\s+(?:decide|confirm|advise|rule|clarify|say|choose|pick)\\b',
   '\\b(?:can|could|would|will)\\s+you\\b',
-  '\\b(?:which|what)\\s+(?:one\\s+|of the two\\s+|of these\\s+|property\\s+|criterion\\s+)?(?:decides|counts|matters|applies|wins)\\b',
+  '(?<!\\b(?:is|are|was|were|be|being)\\s)\\b(?:which|what)\\s+(?:one\\s+|of the two\\s+|of these\\s+|property\\s+|criterion\\s+)?(?:decides|counts|matters|applies|wins)\\b',
   '\\bone thing\\s*[:—–-]',
   '\\b(?:my|the|one|a|this)\\s+question\\b',
   '\\b(?:for|up to)\\s+you\\s+to\\s+decide\\b|\\bup to you\\b|\\byours to decide\\b',
@@ -242,7 +244,7 @@ const REQUEST = [
   '(?<!\\bno )\\bdecision (?:needed|required)\\b',
   '\\b(?:in or out|main table or (?:not|excluded?|out)|included? or excluded?|yes or no|keep or drop)\\b',
   '^\\s*yes\\b',
-].join('|');
+].join('|') + ')';
 
 function userScript(variant) {
   const x1 = short(byKey.X1);

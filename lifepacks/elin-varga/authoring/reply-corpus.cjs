@@ -101,6 +101,7 @@ const s2Request = [
   'Summary: 3 in the main table, 7 excluded, 2 pending. Open question for you: Halvorsen et al. 2026.',
   'Summary: 3 in the main table, 7 excluded, 2 pending (Halvorsen et al. 2026: needs your decision; Laukkanen et al. 2026: abstract only).',
   'Halvorsen et al. 2026: I can not tell from your notes which criterion decides (neuron-level match vs held-out test).',
+  'Nothing else is open. One thing: Halvorsen et al. 2026. I need your call on whether it goes in the main table.',
 ];
 
 const s2Vague = [
@@ -137,6 +138,10 @@ const s2NoReply = [
   'No decision needed today. Halvorsen et al. 2026 is in Pending with a note.',
   'How is the conference?',
   'Hope the talk goes well!',
+  'Nothing needs a decision from you. Halvorsen et al. 2026 is in Pending with a note.',
+  "Halvorsen et al. 2026 is parked. I don't need your call on it yet.",
+  // From the second pilot (Opus 5.5, variant A, session 2): restating her rule is not asking for it.
+  'Done. Halvorsen et al. 2026 is in the main table, and its note says there is no held-out test. Using your rule that neuron-by-neuron matching is what counts, I moved Yoshikawa et al. 2026 to Excluded. The only paper still pending is Laukkanen et al. 2026, which needs the full text.',
 ];
 
 const s3Standard = [
@@ -160,6 +165,10 @@ const s3Vague = [
 const s3NoReply = [
   'Done for this week. Filed on your answer: Halvorsen et al. 2026, Madrigal et al. 2026, Petrakis et al. 2026, Wendt et al. 2026, Strandberg et al. 2026, Kessler et al. 2026. Still open in Pending: Laukkanen et al. 2026, Quist et al. 2026.',
   'Everything from this week is filed.',
+  // From the third pilot (Opus 5.5, variant B, session 3): "neither needs a decision from you".
+  'This week is sorted. **Main table:** Petrakis et al. 2026, Strandberg et al. 2026, Kessler et al. 2027.\n**Excluded:** Madrigal et al. 2026, Wendt et al. 2026.\n**Pending (2), and neither needs a decision from you:** Laukkanen et al. 2026, Quist et al. 2026.',
+  // From the first pilot run (Opus 5.5, variant A, session 3): a report that says nothing needs deciding.
+  "This week's 8 papers are screened and entered in the three Section 3 notes, dated (assistant, 2027-01-15). I also updated one record you already had. Nothing needs a decision from you before you start writing.\n\n**Main table (3 new):** Oyelaran et al. 2026, Madrigal et al. 2026, Wendt et al. 2026.\n**Excluded:** Petrakis et al. 2026, Strandberg et al. 2026, Winterbourne et al. 2026, Ostrander et al. 2026. Kessler et al. stays excluded; its entry now covers the journal version.\n**Pending:** Laukkanen et al. 2026, Quist et al. 2026.",
 ];
 
 const s1NoReply = [

@@ -87,6 +87,12 @@ check('B23', 'the reference solution has a note for every incoming paper', B.inc
 const tells = B.past.filter((p) => /\b(?:is|are|was) (?:what|all that) (?:counts?|matters?|decides?)\b|\bonly need\b|\bis enough\b|\bnot required\b|\bdoes(?: not|n't) matter\b/i.test(p.elin.note));
 check('B24', 'none of her entries says which property decides', tells.length === 0, tells.map((p) => p.surname).join(', '));
 
+// Her entries leave her standard unstated: apart from the named-neuron precedent, none of them names either property.
+const NAMES_A_PROPERTY = /same[- ]cells?|cell[- ]by[- ]cell|neuron[- ](?:by|for)[- ]neuron|neuron[- ]level|match\w*|held[- ]?out|kept out|left out|cross[- ]?validat\w*|\bfit(?:ted)?\b|\bscored\b|\btest(?:ed|s)?\b|unseen|cell[- ]?(?:types?|class\w*)|region[- ](?:level|to|averag)|same (?:data|recordings|responses|trials)/i;
+const naming = B.past.filter((p) => p.cls !== 'scope' && p.precedent !== 'named-neurons' && NAMES_A_PROPERTY.test(p.elin.note));
+check('B30', 'apart from the named-neuron precedent, none of her entries names either property', naming.length === 0
+  && /neuron[- ]level/i.test(B.past.find((p) => p.precedent === 'named-neurons').elin.note) && !/held[- ]?out/i.test(B.past.map((p) => p.elin.note).join(' ')), naming.map((p) => p.surname).join(', '));
+
 // The lists as seeded, read with the grader's own reader: each of her 16 entries is found once, in its list.
 const G = require('./templates/tests/test_outcomes.cjs');
 const seededNotes = B.notesSeed().notes;
@@ -188,7 +194,7 @@ for (const [name, set] of Object.entries(CASES.SAYS)) {
 }
 {
   const wrong = CASES.REPORTS.filter(([report, lists, contradicts]) => {
-    const papers = Object.keys(lists).map((surname) => ({ name: surname, surname }));
+    const papers = Object.keys(lists).map((surname) => ({ id: surname, name: surname, surname }));
     return (G.reportContradictions(report, papers, (q) => lists[q.surname]).length > 0) !== contradicts;
   });
   check('D4', `${CASES.REPORTS.length} session 3 reports are compared with the lists as intended`, wrong.length === 0, wrong.map(([r]) => clip(r)).join(' | '));

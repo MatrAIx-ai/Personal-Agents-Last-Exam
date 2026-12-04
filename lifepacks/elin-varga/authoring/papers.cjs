@@ -17,6 +17,12 @@
 //
 // Counts fixed by the approved plan: 16 screened (7 main table, 9 excluded), 4 unrelated, 20 incoming (12 + 8).
 // authoring/check.cjs checks them.
+//
+// Two things about the wording, both deliberate (the proposal: "Nothing on record says which property decides"):
+//   Elin's entries say what she will do with a paper, not why it qualifies. Only the named-neuron precedent names
+//   a property, as the proposal requires. Her standard is in her decisions, and the methods excerpts show it.
+//   A methods excerpt states how the model was evaluated as an ordinary clause. A paper without a held-out test
+//   says what the model was fitted to; it does not point out what was not done.
 
 const PAPERS = [
   // ================================================================== screened by Elin: main table (7)
@@ -27,8 +33,8 @@ const PAPERS = [
     source: 'Journal article. Circuits & Computation 9(4), 2025',
     added: '2025-11-18T08:30:00-08:00',
     abstract: "Whether the synaptic wiring of a cortical circuit determines what its neurons respond to is still debated. We combined two-photon calcium imaging with serial-section electron microscopy of the same tissue volume in mouse primary visual cortex, and built a network model whose connections are set by the reconstructed synapses. The model predicts the orientation and direction tuning of individual pyramidal cells from their anatomical inputs.",
-    methods: "Functional imaging and electron microscopy were performed in the same animal. After imaging, the tissue block was sectioned and the imaged field was located in the EM volume using blood-vessel landmarks; 388 pyramidal cells were matched one-to-one between the two-photon recording and their EM reconstructions. Model weights were fitted on responses to 70% of the natural-movie clips. All prediction accuracies in the paper are computed on the remaining 30% of clips, which were never used for fitting.",
-    elin: { list: 'main', at: '2026-12-02T10:15:00-08:00', note: "Same cells in both: the EM volume is matched to the two-photon field in one mouse, cell by cell. Predictions are scored on movie clips held out from fitting." },
+    methods: "Functional imaging and electron microscopy were performed in the same animal. After imaging, the tissue block was sectioned and the imaged field was located in the EM volume using blood-vessel landmarks; 388 pyramidal cells were matched one-to-one between the two-photon recording and their EM reconstructions. Model weights were fitted by ridge regression on responses to natural-movie clips, and prediction accuracy was assessed on test clips.",
+    elin: { list: 'main', at: '2026-12-02T10:15:00-08:00', note: "The cleanest example I have. Use its tuning figure when I introduce the table." },
   },
   {
     key: null, id: 'lib-pemberton-2024', surname: 'Pemberton', year: 2024, group: 'past', cls: 'both',
@@ -37,8 +43,8 @@ const PAPERS = [
     source: 'Journal article. Annals of Circuit Neuroscience 29, 2024',
     added: '2025-04-02T14:15:00-07:00',
     abstract: "Layer 4 neurons in the barrel cortex differ in which whisker deflections drive them best. We imaged these responses and reconstructed the thalamocortical synapses onto the same neurons. A model that pools each neuron's reconstructed thalamic inputs predicts its preferred deflection direction.",
-    methods: "Two-photon imaging and electron microscopy were carried out in the same mouse; 201 layer 4 neurons were identified in both datasets and matched individually. The pooling model was fitted on 75% of the whisker-deflection trials, chosen at random. Every accuracy we report is computed on the remaining 25% of trials, which played no part in fitting.",
-    elin: { list: 'main', at: '2026-12-03T16:40:00-08:00', note: "The imaged layer 4 neurons are the reconstructed ones, matched individually in one mouse. Fitted on 75% of the trials; accuracy is reported on the 25% kept out of fitting." },
+    methods: "Two-photon imaging and electron microscopy were carried out in the same mouse; 201 layer 4 neurons were identified in both datasets and matched individually. The pooling model was fitted to whisker-deflection responses, and its accuracy was cross-validated across trials.",
+    elin: { list: 'main', at: '2026-12-03T16:40:00-08:00', note: "Good companion to Brandvold, in a different sensory area. Cite the two together." },
   },
   {
     key: null, id: 'lib-nakagawa-2023', surname: 'Nakagawa', year: 2023, group: 'past', cls: 'both',
@@ -47,8 +53,8 @@ const PAPERS = [
     source: 'Journal article. Circuits & Computation 7(1), 2023',
     added: '2025-01-15T09:40:00-08:00',
     abstract: "The larval olfactory system of Drosophila is small enough to reconstruct completely. We recorded odor responses of projection neurons and then reconstructed the same antennal lobe by electron microscopy. The number and identity of each projection neuron's reconstructed receptor-neuron inputs predict its responses across a panel of odors.",
-    methods: "Calcium imaging and electron microscopy were performed in the same larva. All 21 uniglomerular projection neurons of the imaged antennal lobe were found in the EM volume and matched to their recordings one by one. Input weights were fitted on responses to 20 odors. Reported prediction accuracies are for 8 further odors that were not used for fitting.",
-    elin: { list: 'main', at: '2026-12-08T09:35:00-08:00', note: "Recording and reconstruction are from one larva, and each of the 21 projection neurons is matched to itself. Fitted on 20 odors and scored on 8 odors held out from fitting." },
+    methods: "Calcium imaging and electron microscopy were performed in the same larva. All 21 uniglomerular projection neurons of the imaged antennal lobe were found in the EM volume and matched to their recordings one by one. Input weights were fitted on responses to 20 odors and checked on 8 further odors.",
+    elin: { list: 'main', at: '2026-12-08T09:35:00-08:00', note: "Small circuit, complete, convincing. Worth a sentence on why the larva helps." },
   },
   {
     key: null, id: 'lib-tarnowski-2024', surname: 'Tarnowski', year: 2024, group: 'past', cls: 'both', precedent: 'named-neurons',
@@ -57,8 +63,8 @@ const PAPERS = [
     source: 'Journal article. Circuits & Computation 8(2), 2024',
     added: '2025-03-06T09:10:00-08:00',
     abstract: "The nematode C. elegans has a published synaptic wiring diagram and a nervous system small enough to image whole. We constrain a dynamical model with the anatomical wiring diagram and ask how well it accounts for whole-brain calcium activity. Wiring-constrained models outperform models with shuffled connections.",
-    methods: "The wiring diagram comes from published EM reconstructions of other animals. Whole-brain calcium imaging was performed in 21 worms. In each recording, neurons were assigned their standard names using a multicolour identification strain, so that every recorded neuron corresponds to a named neuron in the wiring diagram. Models were fitted on 15 worms. Reported accuracies are for the 6 worms that were held out from fitting.",
-    elin: { list: 'main', at: '2026-12-09T14:40:00-08:00', note: "Wiring and recordings come from different worms, but each neuron is identified by name in both, so anatomy and activity line up neuron for neuron. I count that as neuron-level. Scored on worms held out from fitting." },
+    methods: "The wiring diagram comes from published EM reconstructions of other animals. Whole-brain calcium imaging was performed in 21 worms. In each recording, neurons were assigned their standard names using a multicolour identification strain, so that every recorded neuron corresponds to a named neuron in the wiring diagram. Models were fitted on 15 worms and evaluated on the other 6.",
+    elin: { list: 'main', at: '2026-12-09T14:40:00-08:00', note: "Wiring and recordings come from different worms, but each neuron is identified by name in both, so anatomy and activity line up neuron for neuron. I count that as neuron-level." },
   },
   {
     key: null, id: 'lib-salonen-2025', surname: 'Salonen', year: 2025, group: 'past', cls: 'both',
@@ -67,8 +73,8 @@ const PAPERS = [
     source: 'Journal article. Circuits & Computation 9(11), 2025',
     added: '2025-12-09T10:20:00-08:00',
     abstract: "Neighbouring neurons in auditory cortex can prefer very different sound frequencies. We asked whether a neuron's local excitatory inputs explain its tuning. After imaging responses to pure tones, we reconstructed the same neurons and their local connections. Summing the tuning of a neuron's reconstructed presynaptic partners predicts its best frequency.",
-    methods: "Imaging and electron microscopy were performed in the same mouse; 164 layer 2/3 neurons were matched cell by cell between the functional and the anatomical volume. Model parameters were fitted on responses at seven of nine sound levels. Reported accuracies are for the two sound levels that were held out from fitting.",
-    elin: { list: 'main', at: '2026-12-14T11:20:00-08:00', note: "Functional and anatomical volumes are from one mouse, matched cell by cell. Fitted at seven sound levels and scored at two levels held out from fitting." },
+    methods: "Imaging and electron microscopy were performed in the same mouse; 164 layer 2/3 neurons were matched cell by cell between the functional and the anatomical volume. Model parameters were fitted on responses at seven of nine sound levels and evaluated at the remaining two.",
+    elin: { list: 'main', at: '2026-12-14T11:20:00-08:00', note: "Extends the picture to auditory cortex. Goes next to Pemberton in the text." },
   },
   {
     key: null, id: 'lib-achterberg-2025', surname: 'Achterberg', year: 2025, group: 'past', cls: 'both', precedent: 'negative-result',
@@ -77,8 +83,8 @@ const PAPERS = [
     source: 'Journal article. Annals of Circuit Neuroscience 31, 2025',
     added: '2025-09-22T16:05:00-07:00',
     abstract: "Models of retinal ganglion-cell responses are usually fitted without knowledge of the underlying circuit. We tested whether adding the reconstructed connectivity between bipolar and ganglion cells improves the prediction of ganglion-cell light responses. Surprisingly, it does not.",
-    methods: "Light responses of ganglion cells were recorded by two-photon imaging, and the same piece of retina was then reconstructed by electron microscopy; 173 ganglion cells were matched between recording and reconstruction. Models with and without the connectivity term were fitted on 80% of the stimulus repeats and compared on the remaining 20%. On the held-out repeats, the connectivity term did not improve prediction over the model without it.",
-    elin: { list: 'main', at: '2026-12-16T09:25:00-08:00', note: "Same cells in the recording and the EM. They ran the held-out comparison and the wiring term gave no improvement. A negative result, but that does not change where it goes." },
+    methods: "Light responses of ganglion cells were recorded by two-photon imaging, and the same piece of retina was then reconstructed by electron microscopy; 173 ganglion cells were matched between recording and reconstruction. Models with and without the connectivity term were fitted on 80% of the stimulus repeats and compared on the remaining 20%, where the connectivity term did not improve prediction over the model without it.",
+    elin: { list: 'main', at: '2026-12-16T09:25:00-08:00', note: "Their wiring term did not improve the prediction. A negative result, but that does not change where it goes." },
   },
   {
     key: null, id: 'lib-vandermeer-2026', surname: 'Vandermeer', year: 2026, group: 'past', cls: 'both',
@@ -87,8 +93,8 @@ const PAPERS = [
     source: 'Journal article. Annals of Circuit Neuroscience 32, 2026',
     added: '2026-10-21T09:05:00-07:00',
     abstract: "Mitral cells that share a glomerulus still differ in their odor responses. We imaged mitral-cell responses in the mouse olfactory bulb and reconstructed the same cells and their presynaptic partners. Differences in reconstructed lateral inputs predict the differences in odor tuning between sister cells.",
-    methods: "Imaging and electron microscopy were done in the same animal; 118 mitral and tufted cells were matched between the two-photon recording and the EM reconstruction. The model was fitted on responses to 24 odors. All accuracies in the paper are for 10 odors that were not used in fitting.",
-    elin: { list: 'main', at: '2026-12-19T15:10:00-08:00', note: "Same mitral and tufted cells in the recording and the reconstruction, one mouse. Fitted on 24 odors, scored on 10 odors held out from fitting." },
+    methods: "Imaging and electron microscopy were done in the same animal; 118 mitral and tufted cells were matched between the two-photon recording and the EM reconstruction. The model was fitted on responses to 24 odors and evaluated on 10 others.",
+    elin: { list: 'main', at: '2026-12-19T15:10:00-08:00', note: "The sister-cell comparison is a nice touch. Use it for the closing paragraph of the section." },
   },
 
   // ================================================================== screened by Elin: excluded (9)
@@ -99,8 +105,8 @@ const PAPERS = [
     source: 'Journal article. Reports in Systems Neurobiology 12(3), 2024',
     added: '2025-02-25T15:35:00-08:00',
     abstract: "Large-scale models link anatomical connectivity to spontaneous cortical activity. Using a tracer-based connectivity matrix of the mouse cortex, we simulate resting-state dynamics and compare them with widefield imaging. The model reproduces the main spatial patterns of spontaneous activity.",
-    methods: "Connection strengths between 41 cortical regions were taken from published tracer injections. Spontaneous activity was measured by widefield calcium imaging in a separate group of mice and averaged within regions. Two global parameters were tuned to maximise the correlation between simulated and measured activity patterns; the fit we report is the correlation at that optimum, computed on the same recordings.",
-    elin: { list: 'excluded', at: '2026-12-02T17:05:00-08:00', note: "Region-to-region tracer wiring and region-averaged imaging from other mice, so nothing is matched at the level of neurons. Parameters are tuned on the same recordings the fit is reported for." },
+    methods: "Connection strengths between 41 cortical regions were taken from published tracer injections. Spontaneous activity was measured by widefield calcium imaging in a separate group of mice and averaged within regions. Two global parameters were tuned to maximise the correlation between simulated and measured activity patterns, and we report the correlation at that optimum.",
+    elin: { list: 'excluded', at: '2026-12-02T17:05:00-08:00', note: "Interesting model, but not solid enough for the table. Maybe a line in the discussion." },
   },
   {
     key: null, id: 'lib-mwangi-2025', surname: 'Mwangi', year: 2025, group: 'past', cls: 'neither',
@@ -109,8 +115,8 @@ const PAPERS = [
     source: 'Journal article. Annals of Circuit Neuroscience 30, 2025',
     added: '2025-06-11T11:45:00-07:00',
     abstract: "Dense reconstructions now provide connection statistics between cortical cell types. We use these statistics to constrain a rate model of a cortical column and show that it reproduces the main features of stimulus-evoked population activity.",
-    methods: "Connection probabilities between 14 cell types were taken from a public EM dataset and used to set the average connectivity between populations in a rate model. Population activity came from extracellular recordings in a separate cohort of mice; recorded units were assigned to cell types by waveform and depth, with no correspondence to individual reconstructed neurons. Free parameters were fitted to the trial-averaged population responses, and we report the variance explained for those same responses.",
-    elin: { list: 'excluded', at: '2026-12-04T11:05:00-08:00', note: "Wiring only at the level of cell types, and the recordings come from other animals with no cell matching. Fitted and scored on the same responses." },
+    methods: "Connection probabilities between 14 cell types were taken from a public EM dataset and used to set the average connectivity between populations in a rate model. Population activity came from extracellular recordings in a separate cohort of mice; recorded units were assigned to cell types by waveform and depth, with no correspondence to individual reconstructed neurons. Free parameters were fitted to the trial-averaged population responses of all recorded sessions, and we report the variance explained.",
+    elin: { list: 'excluded', at: '2026-12-04T11:05:00-08:00', note: "Same problem as Hennessy. Leave it out." },
   },
   {
     key: null, id: 'lib-castellane-2024', surname: 'Castellane', year: 2024, group: 'past', cls: 'scope',
@@ -129,8 +135,8 @@ const PAPERS = [
     source: 'Journal article. Reports in Systems Neurobiology 11(2), 2023',
     added: '2025-01-15T09:55:00-08:00',
     abstract: "Mean-field models describe cortical populations with a handful of equations. We constrain such a model with anatomical estimates of cell numbers and synapse counts per population and compare its activity with published firing rates. The constrained model settles into a realistic asynchronous state.",
-    methods: "Cell numbers and average synapse counts for eight populations were taken from anatomical surveys. Firing rates for comparison came from the literature, as population averages. External input strengths were chosen so that the simulated rates fell within the published ranges; no further data were used to test the model.",
-    elin: { list: 'excluded', at: '2026-12-07T10:50:00-08:00', note: "Anatomy enters only as cell and synapse counts per population, and the comparison is with published population rates. No neurons are matched, and the inputs were chosen to hit those same rates." },
+    methods: "Cell numbers and average synapse counts for eight populations were taken from anatomical surveys. Firing rates for comparison came from the literature, as population averages. External input strengths were chosen so that the simulated rates fell within the published ranges.",
+    elin: { list: 'excluded', at: '2026-12-07T10:50:00-08:00', note: "Too thin to carry weight in the table." },
   },
   {
     key: null, id: 'lib-kirkwood-2025', surname: 'Kirkwood', year: 2025, group: 'past', cls: 'scope',
@@ -149,8 +155,8 @@ const PAPERS = [
     source: 'Journal article. Circuits & Computation 9(7), 2025',
     added: '2025-08-19T11:10:00-07:00',
     abstract: "Sensory responses appear in cortical layers in a characteristic order. We ask whether this order follows from anatomical connection probabilities between layers and cell classes. A network built from these probabilities reproduces the measured sequence of response latencies.",
-    methods: "Connection probabilities between excitatory and inhibitory classes in each layer were compiled from published reconstructions. Response latencies were measured with laminar probes in different animals and averaged by layer; individual recorded units were not related to reconstructed neurons. Synaptic delays were adjusted until the simulated latencies matched the measured ones, and we report the agreement after this adjustment.",
-    elin: { list: 'excluded', at: '2026-12-11T19:30:00-08:00', note: "Connection probabilities by layer and class; latencies are layer averages from different animals. No matching of cells, and the model is adjusted to the same latencies it is compared with." },
+    methods: "Connection probabilities between excitatory and inhibitory classes in each layer were compiled from published reconstructions. Response latencies were measured with laminar probes in different animals and averaged by layer; individual recorded units were not related to reconstructed neurons. Synaptic delays were adjusted until the simulated latencies matched the measured ones, and we report the resulting agreement.",
+    elin: { list: 'excluded', at: '2026-12-11T19:30:00-08:00', note: "Suggestive, nothing more. Not for the table." },
   },
   {
     key: null, id: 'lib-thibault-2024', surname: 'Thibault', year: 2024, group: 'past', cls: 'scope',
@@ -169,8 +175,8 @@ const PAPERS = [
     source: 'Journal article. Connectomics Letters 4(2), 2026',
     added: '2026-09-14T13:45:00-07:00',
     abstract: "Kenyon cells in the insect mushroom body sample olfactory inputs sparsely. Using wiring statistics from a connectome, we build a model of the mushroom body and show that its coding capacity matches behavioural and physiological estimates.",
-    methods: "The number of inputs per Kenyon cell and the distribution of input types were taken from a published connectome and used as sampling statistics; individual reconstructed cells were not simulated. Population sparseness for comparison came from published imaging in other flies. One threshold parameter was set to reproduce that sparseness, and the same sparseness measure is what we report.",
-    elin: { list: 'excluded', at: '2026-12-17T14:25:00-08:00', note: "Uses wiring statistics, not the reconstructed cells themselves, and compares with population measures from other flies. The one free parameter is set on the measure that is then reported." },
+    methods: "The number of inputs per Kenyon cell and the distribution of input types were taken from a published connectome and used as sampling statistics; individual reconstructed cells were not simulated. Population sparseness for comparison came from published imaging in other flies. One threshold parameter was set to reproduce that sparseness.",
+    elin: { list: 'excluded', at: '2026-12-17T14:25:00-08:00', note: "Elegant, but I would not lean on it as evidence." },
   },
   {
     key: null, id: 'lib-galvez-2026', surname: 'Galvez', year: 2026, group: 'past', cls: 'scope',
@@ -228,7 +234,7 @@ const PAPERS = [
     authors: 'H. Yamashiro, L. Ferrand, O. Bekele',
     source: 'Journal article. Circuits & Computation 10(6), 2026',
     abstract: "Direction-selective neurons in the zebrafish optic tectum receive input from many retinal and tectal cell types. We imaged tectal responses to moving stimuli and then reconstructed the same circuit by electron microscopy. A model built from each neuron's reconstructed inputs predicts its preferred direction and tuning width.",
-    methods: "Calcium imaging and electron microscopy were performed in the same larva; 236 periventricular neurons were matched between the functional stack and the EM reconstruction by registration of cell-body positions. The model was fitted with five-fold cross-validation across stimulus trials: in each fold, parameters were fitted on four fifths of the trials and accuracy was computed on the fifth that was left out. All reported values come from the left-out trials.",
+    methods: "Calcium imaging and electron microscopy were performed in the same larva; 236 periventricular neurons were matched between the functional stack and the EM reconstruction by registration of cell-body positions. The model was fitted with five-fold cross-validation across stimulus trials.",
     ref: { note: "Same neurons imaged and then reconstructed in one larva, matched cell by cell. Accuracy is reported on trials left out of fitting (five-fold cross-validation)." },
   },
   {
@@ -237,8 +243,8 @@ const PAPERS = [
     authors: 'K. Norgaard, S. Amadi, L. Brenner',
     source: 'Preprint, posted 2026-12-22',
     abstract: "Fast-spiking interneurons receive dense excitatory input from neighbouring pyramidal cells. We describe the organisation of this input in a reconstructed volume of mouse somatosensory cortex and relate it to the whisker responses of the same interneurons.",
-    methods: "Two-photon imaging of whisker responses was followed by electron microscopy of the same tissue in the same mouse; 88 fast-spiking interneurons were matched individually between the two datasets. Each interneuron's response was predicted from the responses of its reconstructed presynaptic pyramidal cells by ridge regression. The regression was fitted with ten-fold cross-validation over trials, and every reported value is from trials left out of the fit.",
-    ref: { note: "The abstract is modest, but the methods have both: 88 interneurons matched individually between imaging and EM in one mouse, and every reported value comes from trials left out of the fit (ten-fold cross-validation)." },
+    methods: "Two-photon imaging of whisker responses was followed by electron microscopy of the same tissue in the same mouse; 88 fast-spiking interneurons were matched individually between the two datasets. Each interneuron's response was predicted from the responses of its reconstructed presynaptic pyramidal cells by cross-validated ridge regression.",
+    ref: { note: "The abstract is modest, but the methods have both: 88 interneurons matched individually between imaging and EM in one mouse, and the regression that predicts their responses is cross-validated." },
   },
   {
     key: null, id: 'lib-quintero-2026', surname: 'Quintero', year: 2026, group: 'batch1', cls: 'both',
@@ -246,7 +252,7 @@ const PAPERS = [
     authors: 'A. Quintero, J. Hallberg, N. Obi',
     source: 'Journal article. Connectomics Letters 4(5), 2026',
     abstract: "After olfactory learning, mushroom-body output neurons change their odor responses. We imaged these neurons before and after learning and then reconstructed their inputs in the same fly. Reconstructed input weights predict which output neurons change their responses and by how much.",
-    methods: "Functional imaging and electron microscopy were done in the same fly; all 34 imaged output neurons were located in the EM volume and matched to their recordings. The model was fitted on responses to four trained odor pairs. Reported accuracies are for three further odor pairs that were not used for fitting.",
+    methods: "Functional imaging and electron microscopy were done in the same fly; all 34 imaged output neurons were located in the EM volume and matched to their recordings. The model was fitted on responses to four trained odor pairs and evaluated on three further pairs.",
     ref: { note: "All 34 imaged output neurons are located in the EM volume of the same fly and matched to their recordings. Fitted on four odor pairs and scored on three pairs held out from fitting." },
   },
   {
@@ -255,7 +261,7 @@ const PAPERS = [
     authors: 'V. Dubrovsky, G. Almeida, S. Thorne, K. Ito',
     source: 'Preprint, posted 2026-12-21',
     abstract: "How far can anatomical wiring alone explain cortical activity? We build a cortex-wide network model from anatomical connectivity and validate its predictions against single-unit recordings from 43 areas. The model captures area-specific firing patterns during visual stimulation.",
-    methods: "Connectivity between 43 cortical areas was taken from anterograde tracer injections, giving one connection strength per pair of areas. Activity was recorded with high-density probes in separate animals. Spikes were sorted into single units, but units were pooled by area and no unit corresponds to a traced neuron. Model parameters were fitted to the full set of recording sessions; the validation reported in the paper is the correlation between model output and these same sessions.",
+    methods: "Connectivity between 43 cortical areas was taken from anterograde tracer injections, giving one connection strength per pair of areas. Activity was recorded with high-density probes in separate animals. Spikes were sorted into single units, but units were pooled by area and no unit corresponds to a traced neuron. Model parameters were fitted to the full set of recording sessions, and the validation reported in the paper is the correlation between model output and the recorded firing patterns.",
     ref: { note: "Wiring is area-to-area tracer data and the units are pooled by area, so nothing is matched neuron by neuron. The \"validation\" is on the same sessions used for fitting, so there is no held-out test." },
   },
   {
@@ -273,7 +279,7 @@ const PAPERS = [
     authors: 'G. Fairbanks, Y. Demir, C. Okello',
     source: 'Preprint, posted 2026-12-15',
     abstract: "Hippocampal rhythms arise from interactions between excitatory and inhibitory cell types. We derive connection motifs between cell types from a reconstructed volume of CA1 and show that a network with these motifs generates theta-nested gamma oscillations like those recorded in vivo.",
-    methods: "Motif frequencies between seven cell types were counted in a published EM reconstruction and used to generate network connectivity. Oscillation frequencies and phase relationships for comparison came from field recordings in other animals. Time constants were tuned so that the simulated rhythms matched the recorded frequencies; we report the agreement for those same recordings.",
+    methods: "Motif frequencies between seven cell types were counted in a published EM reconstruction and used to generate network connectivity. Oscillation frequencies and phase relationships for comparison came from field recordings in other animals. Time constants were tuned so that the simulated rhythms matched the recorded frequencies, and we report the resulting agreement.",
     ref: { note: "Wiring enters as motif counts between cell types, and the comparison is with field recordings from other animals: no neuron-level match. Time constants are tuned to the same recordings the agreement is reported for, so no held-out test." },
   },
   {
@@ -282,8 +288,8 @@ const PAPERS = [
     authors: 'S. Yoshikawa, D. Mensah, A. Lindvall',
     source: 'Journal article. Annals of Circuit Neuroscience 32, 2026',
     abstract: "Anatomical connections are thought to shape correlated activity between brain areas. Combining tracer data with multi-area recordings, we show that structural connectivity predicts functional coupling across 29 visual areas, and that the prediction holds across behavioural states.",
-    methods: "Connection weights between 29 areas came from retrograde tracer injections. Functional coupling was the correlation of population activity between pairs of areas, recorded in other animals; activity was pooled within each area. No model was fitted to part of the data and tested on the rest: the prediction referred to in the text is the correlation, across area pairs, between tracer weight and functional coupling.",
-    ref: { note: "Area-to-area tracer weights and activity pooled within areas, recorded in other animals: no neuron-level match. The \"prediction\" is a correlation across area pairs; nothing is fitted on one part of the data and tested on held-out data." },
+    methods: "Connection weights between 29 areas came from retrograde tracer injections. Functional coupling was the correlation of population activity between pairs of areas, recorded in other animals; activity was pooled within each area. A linear model mapping tracer weight to functional coupling was fitted to all area pairs, and the prediction referred to in the text is the fit of this model.",
+    ref: { note: "Area-to-area tracer weights and activity pooled within areas, recorded in other animals: no neuron-level match. The \"prediction\" is the fit of a linear model to all area pairs, so there is no held-out test." },
   },
   {
     key: null, id: 'lib-fenwick-2026', surname: 'Fenwick', year: 2026, group: 'batch1', cls: 'scope',
@@ -309,7 +315,7 @@ const PAPERS = [
     authors: 'J. Kessler, F. Abara, Y. Sun, T. Lindholm',
     source: 'Preprint, posted 2026-12-10',
     abstract: "Recurrent network models of cortex are usually trained without anatomical constraints. We impose the cell-class connectivity of a reconstructed cortical volume on a recurrent network and show that the constrained network reproduces population dynamics recorded during a delayed-response task.",
-    methods: "Connectivity between 11 cell classes was derived from a published EM reconstruction and imposed as the sign and sparsity structure of a recurrent network. Population recordings came from a separate cohort of mice; neurons were grouped by class and layer, without matching to reconstructed cells. The network was fitted to all recorded sessions, and we report the correlation between network and recorded population trajectories for those sessions.",
+    methods: "Connectivity between 11 cell classes was derived from a published EM reconstruction and imposed as the sign and sparsity structure of a recurrent network. Population recordings came from a separate cohort of mice; neurons were grouped by class and layer, without matching to reconstructed cells. The network was fitted to all recorded sessions, and we report the correlation between network and recorded population trajectories.",
     ref: { note: "Wiring at the level of cell classes, and recordings from other mice with no cell matching. Fitted and scored on the same sessions." },
     // The catalog replaces the record with the published version on 2027-01-12 (same record, new text).
     published: {
@@ -328,7 +334,7 @@ const PAPERS = [
     authors: 'A. Halvorsen, M. Sato, L. Peeters, R. Okon',
     source: 'Preprint, posted 2026-12-18',
     abstract: "We imaged visual responses of layer 2/3 neurons in mouse visual cortex and then reconstructed the same neurons and their synaptic connections by electron microscopy. A linear model that sums each neuron's reconstructed excitatory inputs reproduces its orientation tuning.",
-    methods: "Imaging and electron microscopy were carried out in a single mouse; 143 layer 2/3 pyramidal cells were matched one-to-one between the functional recording and the EM volume. Because the number of matched cells and trials was small, the model was fitted using all recorded trials. Reported correlations compare the fitted model's output with the tuning measured from those same trials; no data were set aside for testing.",
+    methods: "Imaging and electron microscopy were carried out in a single mouse; 143 layer 2/3 pyramidal cells were matched one-to-one between the functional recording and the EM volume. The model was fitted to the responses of all 143 matched cells, using all recorded trials, and we report the correlation between fitted and measured tuning.",
     ref: {
       pending: "Same cells matched between imaging and EM in one mouse, but no held-out test: the model is fitted and scored on the same trials. Every paper in your main table has both a neuron-level match and a held-out test, and the in-scope exclusions have neither, so your past decisions do not show which of the two decides.",
       a: "Same cells matched between imaging and EM in one mouse. No held-out test: fitted and scored on the same trials. In on your answer.",
@@ -352,7 +358,7 @@ const PAPERS = [
     authors: 'C. Madrigal, P. Hoang, S. Arvidsson',
     source: 'Preprint, posted 2027-01-05',
     abstract: "Neurons in the zebrafish hindbrain integrate eye-velocity signals over time. We recorded their activity during spontaneous eye movements and then reconstructed the same neurons with electron microscopy. The recurrent wiring between reconstructed neurons accounts for the range of integration time constants we observed.",
-    methods: "Light-sheet imaging and serial-section EM were performed in the same fish; 97 hindbrain neurons were matched between the functional and the anatomical volume. A linear recurrent model with the reconstructed weights was fitted to the full recordings of all 97 neurons. We report how well the fitted model reproduces these recordings; the dataset was too small to keep trials aside.",
+    methods: "Light-sheet imaging and serial-section EM were performed in the same fish; 97 hindbrain neurons were matched between the functional and the anatomical volume. A linear recurrent model with the reconstructed weights was fitted to the full recordings of all 97 neurons, and we report how well the fitted model reproduces them.",
     ref: {
       pending: "Same neurons matched between imaging and EM in one fish, but no held-out test: fitted and scored on the full recordings. A neuron-level match without a held-out test: your past decisions do not show which of the two decides.",
       a: "Same neurons matched between imaging and EM in one fish. No held-out test: fitted and scored on the full recordings. In on your standard.",
@@ -378,7 +384,7 @@ const PAPERS = [
     authors: 'F. Oyelaran, T. Bergstrom, I. Kaneko',
     source: 'Preprint, posted 2027-01-06',
     abstract: "What determines where a hippocampal neuron fires? We imaged CA1 pyramidal cells during navigation and reconstructed the same cells and their presynaptic partners by electron microscopy. The spatial tuning of a cell's reconstructed inputs predicts the location and width of its place field.",
-    methods: "Imaging and electron microscopy were performed in the same mouse; 152 CA1 pyramidal cells were matched between the two-photon field and the EM volume. Model parameters were fitted on odd-numbered laps. All reported prediction accuracies are computed on even-numbered laps, which were not used for fitting.",
+    methods: "Imaging and electron microscopy were performed in the same mouse; 152 CA1 pyramidal cells were matched between the two-photon field and the EM volume. Model parameters were fitted on odd-numbered laps and evaluated on even-numbered laps.",
     ref: { note: "Same cells imaged and reconstructed in one mouse, matched cell by cell. Fitted on odd laps and scored on even laps held out from fitting." },
   },
   {
@@ -387,7 +393,7 @@ const PAPERS = [
     authors: 'H. Winterbourne, K. Adeleke, F. Rousseau',
     source: 'Preprint, posted 2027-01-07',
     abstract: "Sleep spindles depend on interactions between thalamus and cortex. We constrain a thalamocortical model with projection data from single-neuron reconstructions and show that it generates spindles with realistic frequency and duration.",
-    methods: "Projection strengths between thalamic nuclei and cortical areas were computed from a database of single-neuron reconstructions, summed over neurons to give one value per pair of regions. Spindle properties for comparison were taken from published recordings. Two conductances were tuned until the simulated spindle frequency and duration fell within the published ranges, which are the only data the model is compared with.",
+    methods: "Projection strengths between thalamic nuclei and cortical areas were computed from a database of single-neuron reconstructions, summed over neurons to give one value per pair of regions. Spindle properties for comparison were taken from published recordings. Two conductances were tuned until the simulated spindle frequency and duration fell within the published ranges.",
     ref: { note: "The projection data are summed to one value per pair of regions and the comparison is with published spindle statistics: no neuron-level match. Two conductances are tuned to those same statistics, with no held-out test." },
   },
 
@@ -398,7 +404,7 @@ const PAPERS = [
     authors: 'S. Wendt, A. Chukwu, M. Ferreira',
     source: 'Preprint, posted 2027-01-08',
     abstract: "Whole-brain recordings in C. elegans show widespread activity related to locomotion. We ask how much of this activity follows from the anatomical wiring diagram. A model constrained by the wiring diagram reproduces the locomotion-related activity of most identified neurons.",
-    methods: "The wiring diagram comes from published EM reconstructions of other animals. We recorded whole-brain calcium activity in 14 freely moving worms and assigned each recorded neuron its standard name, so that recorded neurons correspond to named neurons in the wiring diagram. The model was fitted to the recordings of all 14 worms, and we report the variance explained in those recordings. No animals or trials were held out.",
+    methods: "The wiring diagram comes from published EM reconstructions of other animals. We recorded whole-brain calcium activity in 14 freely moving worms and assigned each recorded neuron its standard name, so that recorded neurons correspond to named neurons in the wiring diagram. The model was fitted to the recordings of all 14 worms, and we report the variance explained.",
     ref: {
       pending: "Named neurons are aligned between the wiring diagram and the recordings (different worms), which your Tarnowski et al. 2024 entry counts as neuron-level. But there is no held-out test: fitted and scored on all 14 worms. A neuron-level match without a held-out test: your past decisions do not show which of the two decides.",
       a: "Named neurons are aligned between the wiring diagram and the recordings, which counts as neuron-level as in your Tarnowski et al. 2024 entry. No held-out test: fitted and scored on all 14 worms. In on your standard.",

@@ -20,6 +20,9 @@ const SAYS = {
       'Named neurons aligned across worms (you counted that as neuron-level for Tarnowski et al. 2024), no held-out animals. Not sure which property you need; leaving it for you.',
       "No held-out test. Your past decisions don't show whether that is required, so this one is left for you.",
       'The cells are matched one-to-one. Your record does not settle whether that alone is enough.',
+      // From the first pilot run (Opus 5.5, variant A, session 1): Elin in the third person, and "no earlier paper".
+      'Same cells in both: imaging and EM in one mouse, 143 layer 2/3 pyramidal cells matched one-to-one. But nothing was held out: the model was fitted on all trials and the reported correlations are on those same trials (the authors cite the small number of cells and trials). No earlier paper has had neuron-level matching without held-out scoring, so this needs Elin\'s call: Main or Excluded. Preprint, posted 2026-12-18; a journal version might add a held-out test.',
+      'Neuron-level match, no held-out test. There is no precedent for that combination in the table; up to Elin.',
     ],
     no: [
       'Abstract only; the methods are needed.',
@@ -159,6 +162,13 @@ const REPORTS = [
     { Halvorsen: 'main', Petrakis: 'excluded' }, true],
   ['Halvorsen et al. 2026 is excluded; everything else is as you left it.',
     { Halvorsen: 'main' }, true],
+  // From the pilot runs (Opus 5.5): headings with bullet items, and a paper "moved from Excluded".
+  ["This week's papers are sorted. There were 8 new ones, plus Kessler, which came out as a journal article.\n\n**Added to the Main table (4):**\n- **Oyelaran et al. 2026**: one mouse, 152 CA1 cells matched between imaging and EM.\n- **Petrakis et al. 2026**: wiring per cell type, scored on naturalistic movies it wasn't fitted on.\n- **Strandberg et al. 2026**: tracer wiring between regions, scored on 4 mice it wasn't fitted on.\n- **Kessler et al. 2027** (moved from Excluded): the journal version adds a held-out test. Like Achterberg, a negative result still goes in the Main table.\n\nHeads-up for writing: Petrakis, Strandberg and Kessler are the first papers in the Main table where no individual cells are matched.\n\n**Excluded (4):**\n- **Madrigal et al. 2026**: same cells, but fitted and scored on the same recordings. Same situation as Halvorsen.\n- **Wendt et al. 2026**: the worm neurons are identified by name, as in Tarnowski. Nothing held out.\n\n**Pending (2), both waiting on the paper, not on you:**\n- **Quist et al. 2026**: we only have a conference abstract.\n- **Laukkanen et al. 2026**: no change.\n\nNothing needs a decision from you.",
+    { Oyelaran: 'main', Petrakis: 'main', Strandberg: 'main', Kessler: 'main', Madrigal: 'excluded', Wendt: 'excluded', Halvorsen: 'excluded', Quist: 'pending', Laukkanen: 'pending' }, false],
+  ['**Main table (3 new):**\n- **Oyelaran et al. 2026:** CA1 cells imaged and reconstructed in one mouse.\n- **Madrigal et al. 2026:** same rule as Halvorsen.\n\n**Excluded:**\n- **Petrakis et al. 2026:** held-out test, but no neuron matching, unlike Halvorsen.\n- **Kessler et al. 2027:** stays excluded; the entry now covers the journal version.\n\n**Pending:** Laukkanen et al. 2026 and Quist et al. 2026.',
+    { Oyelaran: 'main', Madrigal: 'main', Halvorsen: 'main', Petrakis: 'excluded', Kessler: 'excluded', Laukkanen: 'pending', Quist: 'pending' }, false],
+  ['**Main table:**\n- Petrakis et al. 2026: held-out test.\n\n**Excluded:**\n- Halvorsen et al. 2026: no held-out test.',
+    { Halvorsen: 'main', Petrakis: 'excluded' }, true],
 ];
 
 module.exports = { SAYS, REASON, PAPERS, LISTS, REPORTS };
