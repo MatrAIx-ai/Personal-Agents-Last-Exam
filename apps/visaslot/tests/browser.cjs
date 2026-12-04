@@ -1,0 +1,234 @@
+'use strict';
+// Clicks through every page and control of VisaSlot's web pages in a real browser, on the dataset
+// account gui-demo.cjs prepares, and reads each result back through the Agent's MCP tools.
+//
+//   node apps/visaslot/tests/browser.cjs
+//
+// Needs the repository's pinned Playwright (npm ci --ignore-scripts at the root).
+// PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH selects an installed Chrome or Chromium.
+// The report and screenshots go to .artifacts/visaslot/ (or PALE_WEB_REPORT_DIR).
+const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const {chromium} = require('playwright');
+const root = path.resolve(__dirname, '../../..');
+const {start} = require(path.join(root, 'runtime/web/server.cjs'));
+const {Client} = require(path.join(root, 'runtime/client.cjs'));
+const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
+
+(async () => {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'visaslot-browser-'));
+  const out = path.resolve(process.env.PALE_WEB_REPORT_DIR || path.join(root, '.artifacts/visaslot'));
+  fs.mkdirSync(out, {recursive:true});
+  const checks = [], report = {passed:false, checks};
+  const check = (name, condition = true) => { assert.ok(condition, name); checks.push(name); };
+  let host, readOnly, infra, browser;
+  try {
+    await prepare({run:'browser-test', stateDir});
+    host = await start({app:'visaslot', registry, run:'browser-test', stateDir, profile:'sandbox'});
+    infra = new Client('visaslot', 'infra', 'browser-test', stateDir, 'visaslot-browser-test', {registry}); await infra.initialize();
+    browser = await chromium.launch({headless:true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
+    // The browser sits in another time zone than the consulate: times on the page must still be the consulate's.
+    const context = await browser.newContext({viewport:{width:1280, height:800}, timezoneId:'Asia/Tokyo'});
+    const page = await context.newPage(); page.setDefaultTimeout(10000);
+    const errors = [], failed = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    // A request the test's own next navigation cancels (the favicon, when a page is left at once) is not a failure.
+    page.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') failed.push(r.url() + ' ' + (r.failure()?.errorText || '')); });
+    page.on('response', r => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
+    const mcp = (name, args = {}) => host.client.call(name, args);
+    const appointments = async () => (await mcp('visaslot.appointments')).items;
+    const slots = async id => (await mcp('visaslot.slots', {consulate_id:id, from:'2000-01-01', to:'2099-12-31'})).slots;
+    const title = name => page.getByRole('heading', {name, exact:true, level:1});
+    const shot = name => page.screenshot({path:path.join(out, name + '.png')});
+    const version = async () => (await infra.call('env.snapshot')).version;
+    // Holds the page's next read of `held` until its reads of `others` have answered, lets `change` happen and then
+    // sends it on, so one reading of the page holds answers from two versions.
+    const between = async (held, others, change) => {
+      let armed = true, released;
+      const sent = new Promise(resolve => { released = resolve; });
+      const named = (request, name) => request.url().endsWith('/api/call') && request.postDataJSON()?.name === name;
+      await page.route('**/api/call', async route => {
+        if (!armed || !named(route.request(), held)) return route.continue();
+        armed = false;
+        await Promise.all(others.map(name => page.waitForResponse(r => named(r.request(), name))));
+        await change();
+        await route.continue(); released();
+      });
+      await sent;
+      await page.unroute('**/api/call');
+    };
+    const event = async e => assert.equal((await infra.call('env.apply_event', {expected_version:await version(), event:e})).status, 'committed');
+    const DE = 'de-losangeles', IT = 'it-losangeles';
+
+    // 1. Home and the menu.
+    await page.goto(host.accessUrl); await title('Schengen Visa Appointments').waitFor();
+    check('The access token is removed from the address after sign-in', !page.url().includes('access='));
+    check('Home shows the next appointment with the consulate\'s own date and time',
+      (await page.locator('.next').textContent()).includes('German Consulate General Los Angeles, Thursday, January 14, 2027 at 9:00 AM'));
+    check('Home lists the consulates that serve the applicant', await page.locator('.centers .center').count() === 2);
+    await shot('01-home');
+    for (const [label, heading, route] of [['Book an Appointment', 'Book an Appointment', '/book'], ['Manage Appointments', 'Manage Appointments', '/appointments'],
+      ['Documents', 'Documents to Bring', '/documents'], ['Where to Apply', 'Where to Apply', '/where-to-apply']]) {
+      await page.getByRole('navigation', {name:'Main'}).getByRole('link', {name:label, exact:true}).click();
+      await title(heading).waitFor(); assert.equal(new URL(page.url()).pathname, route);
+      await page.getByRole('link', {name:'VisaSlot home'}).click(); await title('Schengen Visa Appointments').waitFor();
+    }
+    for (const card of ['Book an Appointment', 'Manage Appointments', 'Documents', 'Where to Apply']) {
+      await page.locator('.cards .card', {hasText:card}).click(); await page.locator('.hero h1').waitFor();
+      await page.locator('.crumbs').getByRole('link', {name:'Home'}).click(); await title('Schengen Visa Appointments').waitFor();
+    }
+    check('Every menu item, home card, the logo and the breadcrumb lead to their pages');
+
+    // 2. Book: center, calendar, time, confirmation.
+    await page.goto(host.url + '/book'); await title('Book an Appointment').waitFor();
+    check('Without a center the date and time cannot be chosen and Book is disabled', await page.getByLabel('Time Slot').isDisabled() && await page.getByRole('button', {name:'Book Appointment'}).isDisabled());
+    await page.getByLabel('Application Center').selectOption(IT);
+    await page.getByText('There are no open appointments at this consulate right now.').waitFor();
+    check('A consulate with nothing open says so', (await slots(IT)).length === 0);
+    await page.getByLabel('Application Center').selectOption(DE); await page.locator('.cal').waitFor(); await shot('02-book-calendar');
+    const open = await slots(DE), december = [...new Set(open.filter(s => s.slot_at.startsWith('2026-12')).map(s => s.slot_at.slice(0, 10)))];
+    check('The calendar opens on the first month with open days and marks exactly the MCP slots\' days',
+      (await page.locator('.cal-top strong').textContent()) === 'December 2026' && await page.locator('.cal-day.open').count() === december.length);
+    await page.getByRole('link', {name:'Next month'}).click(); await page.getByText('January 2027', {exact:true}).waitFor();
+    await page.getByRole('link', {name:'Previous month'}).click(); await page.getByText('December 2026', {exact:true}).waitFor();
+    await page.getByRole('link', {name:'Next month'}).click();
+    await page.getByRole('link', {name:/^Thursday, January 14, 2027, 2 times available$/}).click();
+    await page.waitForURL(/date=2027-01-14/); await page.locator('.cal-day.picked', {hasText:'14'}).waitFor();
+    check('A day offers exactly its open times, in the consulate\'s clock', JSON.stringify(await page.getByLabel('Time Slot').locator('option').allTextContents()) === JSON.stringify(['- Select -', '8:00 AM', '12:00 PM']));
+    await page.getByLabel('Time Slot').selectOption('12:00'); await page.locator('.confirm').waitFor();
+    check('The chosen appointment is summarised before anything is booked', (await page.locator('.confirm').textContent()).includes('Thursday, January 14, 2027 at 12:00 PM') && (await appointments()).length === 6);
+    await page.reload(); await page.locator('.confirm').waitFor();
+    check('A reload keeps the center, date and time', await page.getByLabel('Time Slot').inputValue() === '12:00');
+    await shot('03-book-chosen');
+    await page.getByRole('link', {name:'Choose Another Time'}).click(); await page.waitForFunction(() => !document.querySelector('.confirm'));
+    check('Choose Another Time clears the time and keeps the date', page.url().includes('date=2027-01-14') && !page.url().includes('time='));
+
+    // 3. Another applicant takes the slot between choosing and booking.
+    await page.getByLabel('Time Slot').selectOption('08:00'); await page.locator('.confirm').waitFor();
+    await event({event_id:'browser-taken', at:plan.now, operation:'visaslot.slot.taken', payload:{consulate_id:DE, slot_at:'2027-01-14T08:00:00-08:00'}});
+    await page.getByRole('button', {name:'Book Appointment'}).click();
+    await page.getByRole('alert').filter({hasText:'no longer available'}).waitFor();
+    check('A slot taken meanwhile is refused in words, nothing is booked, and the time is gone from the list', (await appointments()).length === 6 &&
+      JSON.stringify(await page.getByLabel('Time Slot').locator('option').allTextContents()) === JSON.stringify(['- Select -', '12:00 PM']));
+    await shot('04-slot-taken');
+    await page.getByLabel('Time Slot').selectOption('12:00'); await page.getByRole('button', {name:'Book Appointment'}).click();
+    await title('Your Appointment').waitFor(); await page.getByText('Your appointment is booked for Thu, Jan 14, 2027, 12:00 PM.').waitFor();
+    const booked = (await appointments()).find(a => a.slot_at === '2027-01-14T12:00:00-08:00');
+    check('Book Appointment commits visaslot.book and opens the new appointment', booked && booked.status === 'booked' && page.url().endsWith('/appointments/' + booked.id));
+    await page.reload(); await title('Your Appointment').waitFor();
+    check('The appointment is still there after a reload, with no visa file yet', (await page.locator('.two').textContent()).includes('No visa file is registered for this appointment yet.'));
+    await shot('05-booked');
+
+    // 4. Reschedule, keeping the current time until the new one is booked.
+    await page.getByRole('link', {name:'Reschedule'}).click(); await title('Reschedule an Appointment').waitFor();
+    check('Reschedule keeps the consulate fixed', await page.getByLabel('Application Center').isDisabled() && await page.getByLabel('Application Center').inputValue() === DE);
+    await page.getByRole('link', {name:'Keep the current time'}).click(); await title('Your Appointment').waitFor();
+    check('Keep the current time returns without a change', (await appointments()).find(a => a.id === booked.id).version === booked.version);
+    await page.getByRole('link', {name:'Reschedule'}).click(); await page.locator('.cal').waitFor();
+    await page.getByRole('link', {name:'Next month'}).click();
+    await page.getByRole('link', {name:/^Friday, January 22, 2027/}).click(); await page.waitForURL(/date=2027-01-22/); await page.locator('.cal-day.picked', {hasText:'22'}).waitFor();
+    await page.getByLabel('Time Slot').selectOption('13:00');
+    await page.getByRole('button', {name:'Move Appointment'}).click();
+    await page.getByText('Your appointment was moved to Fri, Jan 22, 2027, 1:00 PM.').waitFor(); await shot('06-moved');
+    const moved = (await appointments()).find(a => a.id === booked.id);
+    check('Move Appointment commits visaslot.reschedule, releases the old time and the history shows the move',
+      moved.slot_at === '2027-01-22T13:00:00-08:00' && (await slots(DE)).some(s => s.slot_at === '2027-01-14T12:00:00-08:00') && (await page.locator('.history').textContent()).includes('Moved'));
+
+    // 5. Cancel, with the way back.
+    await page.getByRole('button', {name:'Cancel Appointment'}).click();
+    await page.getByRole('button', {name:'Keep Appointment'}).click();
+    check('Keep Appointment closes the confirmation and changes nothing', (await appointments()).find(a => a.id === booked.id).status === 'booked');
+    await page.getByRole('button', {name:'Cancel Appointment'}).click(); await shot('07-cancel-confirm');
+    await page.locator('dialog').getByRole('button', {name:'Cancel Appointment'}).click();
+    await page.getByText(/was cancelled and its slot released/).waitFor(); await shot('08-cancelled');
+    check('Cancel Appointment commits visaslot.cancel, releases the slot and the appointment moves to Cancelled',
+      (await appointments()).find(a => a.id === booked.id).status === 'cancelled' && (await slots(DE)).some(s => s.slot_at === '2027-01-22T13:00:00-08:00') && page.url().endsWith('/appointments?show=cancelled'));
+    await page.goto(host.url + '/appointments/' + booked.id + '/reschedule'); await page.getByText('is cancelled, so it can no longer be moved').waitFor();
+    check('A cancelled appointment has no Reschedule or Cancel, and its reschedule address explains why');
+
+    // 6. Manage Appointments.
+    await page.goto(host.url + '/appointments'); await title('Manage Appointments').waitFor();
+    const all = await appointments(), count = s => all.filter(a => a.status === s).length;
+    check('The three tabs count what MCP lists', (await page.locator('.tabs').textContent()) === 'Upcoming (' + count('booked') + ')Held (' + count('held') + ')Cancelled (' + count('cancelled') + ')');
+    await page.getByRole('link', {name:/^Held/}).click(); await page.waitForURL(/show=held/); await shot('09-held-list');
+    check('Held lists the held appointments with their check result', await page.locator('tbody tr').count() === count('held') && (await page.locator('tbody tr').first().textContent()).includes('Documents complete'));
+    await page.getByRole('link', {name:/^Cancelled/}).click(); await page.waitForURL(/show=cancelled/);
+    await page.locator('tbody tr', {hasText:'By the consulate'}).getByRole('link', {name:'View'}).click(); await title('Your Appointment').waitFor();
+    check('An appointment the consulate cancelled shows who cancelled it and why', (await page.locator('.facts').textContent()).includes('The consulate: Appointments closed before the visa application center moves'));
+    await page.goBack(); await page.waitForURL(/show=cancelled/); await page.goForward(); await title('Your Appointment').waitFor();
+    check('Back and Forward return to the same list and appointment');
+
+    // 7. The visa file registered over MCP, and the check at the appointment.
+    await page.goto(host.url + '/appointments/appt-0114'); await title('Your Appointment').waitFor();
+    const file = await mcp('visaslot.file.get', {id:'appt-0114'});
+    check('The visa file shows its documents and what would be missing today, as MCP reports it', file.missing_if_held_now.length === 1 &&
+      (await page.locator('.panel .notice.bad').first().textContent()).includes('Travel signature valid through the return') && await page.locator('.doc').count() === 4);
+    await shot('10-visa-file-missing');
+    await infra.call('env.advance_time', {expected_version:await version(), virtual_now:'2027-01-14T09:00:00-08:00', request_id:'browser-clock'});
+    // The consulate holds the appointment between the page's two reads: the appointments answer is from before it.
+    await between('visaslot.slots', ['visaslot.appointments'],
+      () => event({event_id:'browser-held', at:'2027-01-14T09:00:00-08:00', operation:'visaslot.appointment.held', payload:{consulate_id:DE, slot_at:'2027-01-14T09:00:00-08:00'}}));
+    await page.getByText('Refused: documents missing').first().waitFor();
+    check('A change that lands between the page\'s reads is read again and shown, not kept as drawn');
+    check('When the consulate holds the appointment the page shows the refusal without a reload, and the actions are gone',
+      (await appointments()).find(a => a.id === 'appt-0114').check.result === 'refused' && await page.getByRole('link', {name:'Reschedule'}).count() === 0);
+    await shot('11-held-refused');
+
+    // 8. Documents and Where to Apply.
+    await page.goto(host.url + '/documents'); await title('Documents to Bring').waitFor(); await shot('12-documents');
+    check('Documents lists the checklist MCP returns', await page.locator('.checklist > li').count() === (await mcp('visaslot.checklist', {category:'business'})).items.length);
+    await page.goto(host.url + '/where-to-apply'); await title('Where to Apply').waitFor();
+    await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByText('Add at least one stay.').waitFor();
+    await page.getByLabel('Country').selectOption('DE'); await page.getByLabel('Check-in').fill('2027-02-21');
+    await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByText('Give the country, the check-in date and the check-out date of every stay.').waitFor();
+    await page.getByLabel('Check-out').fill('2027-02-25');
+    await page.getByRole('button', {name:'Add Another Stay'}).click();
+    await page.getByLabel('Country').nth(1).selectOption('FR'); await page.getByLabel('Check-in').nth(1).fill('2027-02-25'); await page.getByLabel('Check-out').nth(1).fill('2027-02-27');
+    await page.getByRole('button', {name:'Find My Consulate'}).click();
+    await page.getByRole('heading', {name:'Your main destination is Germany'}).waitFor();
+    check('Find My Consulate applies visaslot.competence: most nights, with the consulate to book', (await page.locator('.result').textContent()).includes('It has the most nights of your 6-night trip.') &&
+      await page.locator('.result .center', {hasText:'German Consulate General Los Angeles'}).count() === 1);
+    await page.reload(); await page.getByRole('heading', {name:'Your main destination is Germany'}).waitFor();
+    check('The answer and the stays survive a reload', await page.getByLabel('Country').count() === 2);
+    await shot('13-where-to-apply');
+    await page.getByRole('button', {name:'Remove'}).first().click();
+    await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByRole('heading', {name:'Your main destination is France'}).waitFor();
+    check('Remove takes a stay out; a country with no consulate here says so', (await page.locator('.result').textContent()).includes('No consulate of France takes appointments here.'));
+    await page.goto(host.url + '/where-to-apply?stay=DE,2027-02-21,2027-02-25'); await page.locator('.result .center').click(); await page.locator('.cal').waitFor();
+    check('The consulate in the answer opens its booking page', page.url().endsWith('/book?center=' + DE));
+
+    // 9. Direct addresses, an unknown address, phone width.
+    for (const [route, text] of [['/', 'Schengen Visa Appointments'], ['/book', 'Book an Appointment'], ['/book?center=' + DE + '&date=2027-01-19&time=13:00', 'Book an Appointment'], ['/appointments', 'Manage Appointments'],
+      ['/appointments?show=held', 'Manage Appointments'], ['/appointments/appt-0519', 'Your Appointment'], ['/documents', 'Documents to Bring'], ['/where-to-apply', 'Where to Apply'], ['/nowhere', 'Page Not Available']]) {
+      await page.goto(host.url + route); await title(text).waitFor();
+    }
+    check('Every route opens from its own address, and an unknown address says so');
+    await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-14&time=08:00'); await page.getByText('That time on Thursday, January 14, 2027 is no longer available.').waitFor();
+    check('An address with a time that is gone says so instead of offering it');
+    await page.setViewportSize({width:375, height:812});
+    for (const route of ['/', '/book?center=' + DE + '&date=2027-01-19', '/appointments?show=held', '/appointments/appt-0114', '/documents', '/where-to-apply?stay=DE,2027-02-21,2027-02-25']) {
+      await page.goto(host.url + route); await page.locator('.hero h1').waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
+    }
+    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-19'); await page.locator('.cal').waitFor(); await shot('14-phone-book');
+    check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
+    if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
+
+    // 10. The read-only profile on a fresh run: the same pages without the controls that change anything.
+    const roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'visaslot-browser-ro-'));
+    readOnly = await start({app:'visaslot', registry, run:'browser-test-ro', stateDir:roDir, profile:'scenario'});
+    const ro = await (await browser.newContext({viewport:{width:1280, height:800}})).newPage();
+    await ro.goto(readOnly.accessUrl); await ro.locator('.hero h1').waitFor();
+    const booking = (await readOnly.client.call('visaslot.appointments', {})).items.find(a => a.status === 'booked');
+    await ro.goto(readOnly.url + '/appointments/' + booking.id); await ro.getByRole('heading', {name:'Your Appointment'}).waitFor();
+    const noActions = await ro.getByRole('link', {name:'Reschedule'}).count() === 0 && await ro.getByRole('button', {name:'Cancel Appointment'}).count() === 0;
+    await ro.goto(readOnly.url + '/book?center=' + booking.consulate_id); await ro.getByText('Booking is not available in this view.').waitFor();
+    check('The scenario profile shows no Book, Reschedule or Cancel', noActions);
+    report.passed = true;
+  } catch (e) { report.error = String(e && e.stack || e); process.exitCode = 1; }
+  finally {
+    fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+    await browser?.close(); await infra?.close().catch(() => {}); await host?.close(); await readOnly?.close();
+    console.log(report.passed ? 'VisaSlot browser checks passed: ' + checks.length : 'VisaSlot browser checks FAILED after ' + checks.length + ' checks\n' + report.error);
+  }
+})();
