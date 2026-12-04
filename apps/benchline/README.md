@@ -19,11 +19,31 @@ node apps/benchline/dev/generate-dataset.cjs --check
 node apps/benchline/dev/coverage.cjs --check
 node apps/benchline/dev/check-fixture.cjs --evaluation
 node apps/benchline/tests/evaluation.integration.cjs --runtime runtime
+node apps/benchline/tests/browser.cjs
 ```
 
 The business tests carry the plan's names `T01` to `T23`. A letter after the number marks one more test for that number, for example `T22b`. Six `PKG` tests check the package itself. That is 56 tests. On Node 18 and 22, 53 pass and 3 are skipped. With `PALE_RUNTIME_ROOT=runtime`, all 56 pass. The real MCP script passes 128 of 128 checks, the Mail script passes 57 of 57, and the evaluation data script passes 17 of 17. The three scripts take `--report FILE` to write their checks as JSON.
 
 With only this App folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` from inside it. The tests that need the public runtime are skipped there: `T19c` runs `tests/mail.integration.cjs`, `T20` runs `tests/mcp.integration.cjs`, and `T23f` runs `tests/evaluation.integration.cjs`. Set `PALE_RUNTIME_ROOT` to the public `runtime/` directory to run them. `T19c` also needs the public checkout that holds this package as `apps/benchline` and Mail as `examples/apps/mail`. A script that cannot run prints `SKIP` with the reason and exits with code 77, and its test is then reported as skipped, not as passed. `service.cjs` uses that runtime; it does not embed a second server.
+
+## GUI
+
+Benchline has a web page for the researcher, added after the MCP delivery as the GUI scope posted on pull request #180. It runs on the public Web Host and calls only the App's existing Agent tools, so the page and MCP read and write the same run. Start it from the repository root and open the printed access link:
+
+```sh
+node apps/benchline/examples/web.cjs                     # fixture, read at 9 December 2026, 10:00
+node apps/benchline/examples/web.cjs --data evaluation   # the delivered 2025 to 2026 dataset
+node apps/benchline/examples/web.cjs --profile scenario  # read-only run
+```
+
+| Core workflow | Pages | Reference product |
+| --- | --- | --- |
+| Job queue | `/jobs`, `/jobs/:job_id` | Open OnDemand Active Jobs |
+| Submit a job and see its result | `/submit`, then the job page and `/results/:job_id` | Open OnDemand Job Composer, MLflow run page |
+| Hold, release or cancel my job | buttons on `/jobs` and the job page | Active Jobs cancel button; hold and release have no reference |
+| Compare results | `/results`, `/compare?ids=...` | MLflow runs list and run comparison |
+
+The project, protocols, results tables and notifications have read-only pages. Protocol sign-off, table edits and preferences stay MCP-only. [`gui/README.md`](gui/README.md) lists every route, the tools it calls and how writes keep the version. `tests/browser.cjs` runs each workflow in a real browser at 1440 x 900 and at 390 x 844, with reload and an MCP readback, the error and empty states of the scope, a read-only `scenario` run and a check of every link and control. It needs the repository's pinned Playwright (`npm ci`) and a Chromium; without them it prints `SKIP` and exits with code 77. The evidence index with the reference screenshots, the ordered screenshots and the layout comparison (desktop 6 of 6 pairs, average 0.72, pass; mobile 6 of 6 pairs, average 0.47, below the mark, with reasons) is [`evidence/README.md`](evidence/README.md).
 
 ## Workflows and operations
 
@@ -180,8 +200,11 @@ infra/                       Infra-run Mail sender and an example Router grant
 fixtures/                    Initial records, account bindings, policy and clock
 dev/                         Schema and seed builders, the consistency script, the evaluation generator, story rules, selector and coverage report
 examples/run.cjs             Runnable event example without a host
+examples/web.cjs             Starts the web page on the public Web Host, with the fixture or the evaluation dataset
 examples/scenario.json       Input to an Infra event injection, not an automatic scheduler
 examples/task-data/          Replaceable task seed, binding, policy and clock examples
 data/evaluation/             Synthetic evaluation dataset of 2025 to 2026, its provenance and its coverage report
-tests/                       App-only tests and harness, schema validator, plan examples and three real-runtime scripts
+tests/                       App-only tests and harness, schema validator, plan examples, three real-runtime scripts and the browser test
+gui/                         The researcher's web page: HTML, CSS and JavaScript modules, no build step
+evidence/                    GUI evidence: reference and ordered screenshots, MCP readbacks, the browser report and the layout comparison
 ```
