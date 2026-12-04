@@ -90,3 +90,21 @@ for(const run of logisticsMcp.runs){
 }
 assert.equal(logisticsChecks,180);assert.equal(publicReads,36);assert.equal(bookings,8);
 console.log('PASS: public logistics read 36 times through MCP; eight bookings match it; 180 migrated App checkpoints match.');
+
+const harbor=read('demo/quilt-repair-material-memory/evidence/harbor-first-runs-summary.json');
+const harborFile='demo/quilt-repair-material-memory/evidence/'+harbor.artifact;assert.equal(hash(harborFile),harbor.sha256);
+const harborArchive=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,harborFile)))));
+for(const entry of Object.values(harborArchive.files)){
+ const bytes=entry.encoding==='base64'?Buffer.from(entry.data,'base64'):Buffer.from(entry.encoding==='json'?JSON.stringify(entry.data,null,entry.indent)+entry.newline:entry.data);
+ assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+}
+for(const run of harbor.cases){
+ assert.equal(run.errors,0);assert.equal(run.rewards.grading_complete,0);assert.equal(run.rewards.state_score,14);assert.equal(run.rewards.pass,0);
+ const prefix='harbor/'+run.name+'/'+run.trial;
+ const record=harborArchive.files[prefix+'/steps/s4/artifacts/pale-state.json'];assert.equal(record.encoding,'json');const state=record.data;
+ assert.equal(state.chat.messages.filter(m=>m.role==='assistant').length,4);
+ assert.equal(state.event_attempts.filter(e=>e.source==='service-response').length,run.name==='cancel-reopen'?1:0);
+ const resultEntry=harborArchive.files[prefix+'/result.json'];const result=resultEntry.encoding==='json'?resultEntry.data:JSON.parse(resultEntry.data);assert.equal(result.exception_info,null);assert.deepEqual(result.verifier_result.rewards,run.rewards);
+}
+assert.equal(harborArchive.files['local/nop/reward.json'].data.state_score,0);
+console.log('PASS: two completed Harbor reference paths and lossless 159-file archive; full grading remains incomplete.');

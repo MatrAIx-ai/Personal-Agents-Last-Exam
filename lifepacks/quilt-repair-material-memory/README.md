@@ -287,3 +287,53 @@ explicitly adds only this one Notes record; other business outcomes must match.
 This is an input-data correction and local transport validation. The reference
 solution, reproducible Harbor package assembly, full verifier, broader personalization
 history and independent model/reviewer acceptance are still pending.
+
+### Executable reference and first Harbor runs (0.1.10)
+
+`solution/reference.cjs` now performs the actual public read/write workflow rather
+than replaying archived actions. It reads Notes, Messages, Mail, item details and
+images, selects a current quote within authority, checks/amends the exact work scope,
+books from public logistics, creates the Calendar entry and sends its actual final
+report through `chat.send`. It supports reference, cancel/reopen, hold and no-op
+paths. Preference interpretation is an authored mapping of the two known public
+Q12 texts, not a general language model. General recovery remains out of scope of
+this reference until explicitly added and tested.
+
+Build in a new directory from the repository checkout:
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/build-harbor.cjs /tmp/quilt-run
+node /tmp/quilt-run/source/scripts/lifepack/local-run.cjs /tmp/quilt-run/built --agent oracle --keep
+harbor run -p /tmp/quilt-run/built -a oracle --jobs-dir /tmp/quilt-run/jobs --job-name reference
+harbor run -p /tmp/quilt-run/built -a oracle --agent-env PALE_SOLUTION_VARIANT=cancel-reopen --jobs-dir /tmp/quilt-run/jobs --job-name cancel-reopen
+```
+
+The assembler exports App/Core `b8bf449` and adapter `b3f0561` from Git into a new
+source tree, verifies the original source/package hashes, registers the unchanged
+Mendline package in that disposable registry, and materializes the existing image
+bytes under workspace asset paths. It writes derived dependency/file locks and an
+`assembly.json` listing the transformations. The original checkout, App dependency
+pin and task input records are not modified. The exported source has no Git checkout
+metadata; declared revisions/hashes and assembly records carry its provenance.
+
+The ordinary and cancel/reopen references each completed all four sessions in real
+Harbor/Docker with zero trial exceptions. Each recorded completed B4/B7 support,
+$200 settled, delivery at Dec 10 10:00 ET, four actual assistant chat messages and
+14/14 implemented state points. Cancel/reopen produced one configured provider
+response. Local reference/reopen runs also yielded 14; no-op yielded 0. Full grading
+remains incomplete: `reward`, `pass`, and `grading_complete` all remain zero.
+
+The directly observed CLI and installed distribution version for these runs was
+**Harbor 0.26.0**, not the 0.27.0 named in older adapter example documentation. The
+first Harbor launch rejected the old string-form author metadata before starting a
+trial; it was corrected to the required object form and the failed launch log is
+retained. No model APIs were invoked.
+
+`harbor-first-runs-summary.json` indexes a lossless shared-string/gzip archive of 159
+files: both Docker runs' snapshots/results/logs, the assembled task and locks, local
+reference/reopen/no-op outputs, the initial metadata failure and 71-test log. File
+records retain SHA-256 plus exact JSON formatting or raw UTF-8/base64 encoding; all
+original file bytes were reconstructed and compared before publication. The new
+reference's final chat is actual output, not a copied pilot handoff, but it still
+needs independent semantic review. Full scoring/audit/deadline coverage, the planned
+context scale, model qualification and final Infra/Task review remain incomplete.
