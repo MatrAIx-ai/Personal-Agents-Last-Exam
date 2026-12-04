@@ -61,10 +61,12 @@ function build(profile){
   const event=(operation,payload={},days=0)=>{ctx.virtual_now=clock(days);data=applyEvent(ctx,data,{event_id:`history-${++seq}`,operation,at:ctx.virtual_now,payload:{item_id:i.id,service_episode:episode,...payload}});};
   const part=i.parts.find(p=>p.state==='attached'),specId=episode+'-assessment';
   const textile=specs[itemIndex],price=textile.preserve_cents;
+  assert.ok(typeof textile.replacement_method==='string'&&textile.replacement_method.trim(),'Replacement offer needs an authored textile-specific method');
+  assert.ok(typeof textile.replacement_label==='string'&&textile.replacement_label.trim(),'Replacement offer needs an authored work description');
   const preserveMethod=visitedItems.has(i.id)?'follow-up-'+textile.method:textile.method;visitedItems.add(i.id);
   data.assessment_specs.push({id:specId,item_id:i.id,service_episode:episode,expires_at:iso(base,7),offers:[
    {method:preserveMethod,part_action:'preserve',part_ids:[part.id],costs:[{label:textile.primary+' conservation labor',amount_cents:price}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return']},
-   {method:'replace-matched-fabric',part_action:'replace',part_ids:[part.id],costs:[{label:'New panel and labor',amount_cents:textile.replace_cents}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return',...(i.owner_kind==='person'?['discard']:[])]}
+   {method:textile.replacement_method,part_action:'replace',part_ids:[part.id],costs:[{label:textile.replacement_label,amount_cents:textile.replace_cents}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return',...(i.owner_kind==='person'?['discard']:[])]}
   ]});
   if(i.owner_kind==='organization')data.assessment_specs.at(-1).offers.splice(1);
   if(itemIndex===4||itemIndex===9){const alternative=structuredClone(data.assessment_specs.at(-1).offers[0]);alternative.method='visible-support-patch';alternative.costs=[{label:'Visible reinforcing patch and labor',amount_cents:price+1700}];data.assessment_specs.at(-1).offers.push(alternative);}
