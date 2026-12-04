@@ -16,7 +16,7 @@ const runner = path.join(repo, 'scripts/lifepack/local-run.cjs');
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const write = (p, value) => fs.writeFileSync(p, JSON.stringify(value, null, 2) + '\n');
 
-// A copy of the example whose mail event carries the given if_rejected line and, optionally, a type Mail rejects.
+// A copy of the example whose mail event carries the given if_rejected line and, optionally, a date Core refuses.
 function variant(t, { line, reject }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifepack-events-test-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -26,8 +26,11 @@ function variant(t, { line, reject }) {
   const timeline = path.join(task, 'context/timeline.yaml');
   if (line) fs.writeFileSync(timeline, fs.readFileSync(timeline, 'utf8').replace('    app: mail\n', `    app: mail\n    ${line}\n`));
   if (reject) {
+    // Dated before the task start, so Core refuses it: "The App virtual clock cannot move backwards" (invalid_event).
+    const early = '2026-11-15T10:30:00-08:00';
+    fs.writeFileSync(timeline, fs.readFileSync(timeline, 'utf8').replace('at: 2026-11-18T10:30:00-08:00', `at: ${early}`));
     const payload = path.join(task, 'context/events/elena-2026-11-18.json');
-    write(payload, { ...read(payload), operation: 'mail.not_a_declared_event' });
+    write(payload, { ...read(payload), at: early });
   }
   const manifest = read(path.join(root, 'manifest.json'));
   manifest.files = packageHashes(root);
@@ -64,6 +67,6 @@ test('a refused event stops the session unless it opts in, and a skip is recorde
   const kept = done.stdout.match(/^kept: (.+)$/m)[1];
   t.after(() => fs.rmSync(kept, { recursive: true, force: true }));
   const snapshot = read(path.join(kept, 'collect/state.json'));
-  assert.deepEqual(snapshot.events.map(({ id, status, session }) => [id, status, session]), [['elena-2026-11-18', 'skipped', 's2']]);
-  assert.match(snapshot.events[0].reason, /Undeclared event type/);
+  assert.deepEqual(snapshot.events.map(({ id, status, session }) => [id, status, session]), [['elena-2026-11-18', 'skipped', 's1']]);
+  assert.match(snapshot.events[0].reason, /cannot move backwards/);
 });
