@@ -40,6 +40,22 @@ const office = require('../src/office.cjs');
     const title = name => page.getByRole('heading', {name, level:1});
     const shot = name => page.screenshot({path:path.join(out, name + '.png'), fullPage:true});
     const version = async () => (await infra.call('env.snapshot')).version;
+    // Holds the page's next read of `held` until its reads of `others` have answered, lets `change` happen and then
+    // sends it on, so one reading of the page holds answers from two versions.
+    const between = async (held, others, change) => {
+      let armed = true, released;
+      const sent = new Promise(resolve => { released = resolve; });
+      const named = (request, name) => request.url().endsWith('/api/call') && request.postDataJSON()?.name === name;
+      await page.route('**/api/call', async route => {
+        if (!armed || !named(route.request(), held)) return route.continue();
+        armed = false;
+        await Promise.all(others.map(name => page.waitForResponse(r => named(r.request(), name))));
+        await change();
+        await route.continue(); released();
+      });
+      await sent;
+      await page.unroute('**/api/call');
+    };
     const clock = async (to, id) => assert.equal((await infra.call('env.advance_time', {expected_version:await version(), virtual_now:to, request_id:id})).status, 'committed');
     // The office's own business-day computation travels with the event, as its schema asks.
     const sign = async (r, at, id) => { const data = (await infra.call('env.snapshot')).snapshot.data;
@@ -113,13 +129,16 @@ const office = require('../src/office.cjs');
     check('After 26 December the old signature reads as lapsed, with the request still in processing', (await page.locator('.alert.info').textContent()).includes('expects to sign by Wednesday, January 6, 2027'));
     await shot('07-lapsed-while-processing');
     await clock('2027-01-06T10:15:00-08:00', 'browser-clock-2');
-    assert.equal((await sign(made, '2027-01-06T10:15:00-08:00', 'browser-processed')).status, 'committed');
+    // The office signs between the page's two reads: the documents answer is from before, the requests answer from
+    // after. The event's time is written in UTC; the pages show it on the office clock.
+    await between('passage.requests.list', ['passage.documents.status'], async () => assert.equal((await sign(made, '2027-01-06T18:15:00Z', 'browser-processed')).status, 'committed'));
     await page.getByText(/Your travel signature is valid until Thursday, January 6, 2028/).waitFor();
+    check('A change that lands between the page\'s reads is read again and shown, not kept as drawn');
     const after = (await mcp('passage.documents.status')).documents[0];
     check('When the office signs, the new signature appears without a reload', after.current_signature.valid_until === '2028-01-06' && await page.locator('tbody tr').count() === 3);
     await shot('08-signed');
     await page.locator('tbody tr').first().getByRole('link', {name:'View'}).click(); await title('F-1 Travel Signature Request').waitFor(); await shot('09-request-processed');
-    check('The request shows as processed with its signing time, and no stale confirmation', (await page.locator('.facts').textContent()).includes('Jan 6, 2027, 10:15 AM') && await page.locator('.banner').count() === 0);
+    check('The request shows as processed with its signing time on the office clock, and no stale confirmation', (await page.locator('.facts').textContent()).includes('Jan 6, 2027, 10:15 AM') && await page.locator('.banner').count() === 0);
     await page.goBack(); await title('My I-20').waitFor(); await page.goForward(); await title('F-1 Travel Signature Request').waitFor();
     check('Back and Forward return to the same pages');
 

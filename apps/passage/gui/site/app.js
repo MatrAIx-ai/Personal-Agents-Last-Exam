@@ -3,7 +3,8 @@
 // App state the Agent's MCP tools read, through the Host bridge, and the one change, submitting the
 // e-form, is one of those tools. Processing a request is an Infra event on its due date: the pages
 // show its result and cannot cause it.
-import {connect, call, write, can, currentVersion} from '/bridge.js';
+import {connect, call, write, can} from '/bridge.js';
+import {setZone, day, shortDay, dayOf, when, zoneName} from '/time.js';
 
 const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
@@ -25,13 +26,6 @@ function h(tag, attrs, ...children) {
 }
 
 // ---------- words ----------
-// Dates are the office's calendar dates; times are the office's wall clock, read from the timestamp's own offset.
-const utc = (key, options) => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', ...options}).format(new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10))));
-const day = iso => utc(iso, {weekday:'long', month:'long', day:'numeric', year:'numeric'});
-const shortDay = iso => utc(iso, {month:'short', day:'numeric', year:'numeric'});
-const clock = iso => { const m = /T(\d{2}):(\d{2})/.exec(iso || ''); if (!m) return ''; const hour = +m[1]; return (hour % 12 || 12) + ':' + m[2] + ' ' + (hour < 12 ? 'AM' : 'PM'); };
-const when = iso => shortDay(iso) + ', ' + clock(iso);
-const zoneName = zone => { try { return new Intl.DateTimeFormat('en-US', {timeZone:zone, timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p => p.type === 'timeZoneName').value; } catch { return zone; } };
 const STATUS = {submitted:'In processing', processed:'Processed'};
 const SIGNATURE = {valid:'Valid', lapsed:'Lapsed', none:'No signature'};
 const doc = () => state.status.documents[0];
@@ -39,10 +33,22 @@ const pending = () => state.requests.find(r => r.status === 'submitted') || null
 const processingDays = () => (state.requests[0] && state.requests[0].business_days) || null;
 
 // ---------- reading the office ----------
+// The reads are separate calls, so the office's records may change between them. A reading is used only when
+// every answer comes from the same version (a version is {epoch, revision}); a mixed one is read again. The stamp
+// names each version, so a mixed reading that is kept anyway differs from the next one and the page is drawn again.
+async function together(read) {
+  let answers;
+  for (let tries = 0; tries < 4; tries++) {
+    answers = await read();
+    if (new Set(answers.map(a => JSON.stringify(a.version))).size === 1) break;
+  }
+  return answers;
+}
 async function reread() {
-  const [status, requests] = await Promise.all([call('passage.documents.status', {}), call('passage.requests.list', {})]);
+  const [status, requests] = await together(() => Promise.all([call('passage.documents.status', {}), call('passage.requests.list', {})]));
   const items = [...requests.items].sort((a, b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at));
-  Object.assign(state, {ready:true, status, requests:items, stamp:JSON.stringify([currentVersion(), status.today])});
+  setZone(status.timezone);
+  Object.assign(state, {ready:true, status, requests:items, stamp:JSON.stringify([status.version, requests.version, status.today])});
 }
 
 // ---------- routes ----------
@@ -152,7 +158,7 @@ function requestsPage() {
       h('tbody', {}, state.requests.map(r => h('tr', {},
         h('td', {'data-label':'Submitted'}, when(r.submitted_at)), h('td', {'data-label':'E-form'}, 'F-1 Travel Signature Request'),
         h('td', {'data-label':'Expected by'}, shortDay(r.due_on)),
-        h('td', {'data-label':'Status'}, badge(r.status, STATUS[r.status] || r.status), r.processed_at ? h('small', {}, 'Signed ' + shortDay(r.processed_at)) : null),
+        h('td', {'data-label':'Status'}, badge(r.status, STATUS[r.status] || r.status), r.processed_at ? h('small', {}, 'Signed ' + dayOf(r.processed_at)) : null),
         h('td', {}, h('a', {href:'/requests/' + idPart(r.id)}, 'View'))))))) :
       h('p', {class:'alert info'}, 'You have not submitted a request yet.'),
     !pending() && can('passage.travel_signature.request') ? h('div', {class:'buttons'}, h('a', {class:'button', href:'/eforms/travel-signature'}, 'New Travel Signature Request')) : null]);

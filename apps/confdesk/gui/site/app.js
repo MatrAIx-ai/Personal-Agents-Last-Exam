@@ -3,7 +3,7 @@
 // conference information). Every page reads the same App state the Agent's MCP tools read, through
 // the Host bridge, and every change is one of those tools. Opening the registration window, the
 // deadline and issuing letters are Infra events: the pages show their results and cannot cause them.
-import {connect, call, write, can, currentVersion} from '/bridge.js';
+import {connect, call, write, can} from '/bridge.js';
 
 const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
@@ -42,10 +42,22 @@ const fullName = d => d.given_names + ' ' + d.surname.charAt(0) + d.surname.slic
 const zoneName = zone => { try { return new Intl.DateTimeFormat('en-GB', {timeZone:zone, timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p => p.type === 'timeZoneName').value; } catch { return zone; } };
 
 // ---------- reading the desk ----------
+// The reads are separate calls, so the desk's records may change between them. A reading is used only when every answer
+// comes from the same version (a version is {epoch, revision}); a mixed one is read again. The stamp names each
+// version, so a mixed reading that is kept anyway differs from the next one and the page is drawn again.
+async function together(read) {
+  let answers;
+  for (let tries = 0; tries < 4; tries++) {
+    answers = await read();
+    if (new Set(answers.map(a => JSON.stringify(a.version))).size === 1) break;
+  }
+  return answers;
+}
 async function reread() {
-  const [conference, paper, reg, letters] = await Promise.all([call('confdesk.conference.get', {}), call('confdesk.paper.status', {}),
-    call('confdesk.registration.get', {}), call('confdesk.letter.get', {})]);
-  Object.assign(state, {ready:true, conference:conference.conference, paper, reg, letters, stamp:JSON.stringify(currentVersion())});
+  const answers = await together(() => Promise.all([call('confdesk.conference.get', {}), call('confdesk.paper.status', {}),
+    call('confdesk.registration.get', {}), call('confdesk.letter.get', {})]));
+  const [conference, paper, reg, letters] = answers;
+  Object.assign(state, {ready:true, conference:conference.conference, paper, reg, letters, stamp:JSON.stringify(answers.map(a => a.version))});
 }
 
 // ---------- routes ----------

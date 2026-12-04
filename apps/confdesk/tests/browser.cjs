@@ -39,6 +39,22 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     const shot = name => page.screenshot({path:path.join(out, name + '.png'), fullPage:true});
     const snapshot = async () => infra.call('env.snapshot');
     const version = async () => (await snapshot()).version;
+    // Holds the page's next read of `held` until its reads of `others` have answered, lets `change` happen and then
+    // sends it on, so one reading of the page holds answers from two versions.
+    const between = async (held, others, change) => {
+      let armed = true, released;
+      const sent = new Promise(resolve => { released = resolve; });
+      const named = (request, name) => request.url().endsWith('/api/call') && request.postDataJSON()?.name === name;
+      await page.route('**/api/call', async route => {
+        if (!armed || !named(route.request(), held)) return route.continue();
+        armed = false;
+        await Promise.all(others.map(name => page.waitForResponse(r => named(r.request(), name))));
+        await change();
+        await route.continue(); released();
+      });
+      await sent;
+      await page.unroute('**/api/call');
+    };
     const clock = async (to, id) => assert.equal((await infra.call('env.advance_time', {expected_version:await version(), virtual_now:to, request_id:id})).status, 'committed');
     const event = async e => { const r = await infra.call('env.apply_event', {expected_version:await version(), event:e}); assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300)); };
 
@@ -128,8 +144,11 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await shot('13-correction-pending');
     const d2 = (await snapshot()).snapshot.data, due = requested.expected_on + 'T10:00:00+01:00';
     await clock(due, 'browser-clock-3');
-    await event({event_id:'browser-correction', at:due, operation:'confdesk.correction.issue', payload:{registration_id:'WSS27-R-0919', ...desk.computation(d2, requested.counted_from, d2.conference.correction_business_days)}});
+    // The desk issues the corrected letter between the page's four reads: the letters answer is from before it.
+    await between('confdesk.conference.get', ['confdesk.paper.status', 'confdesk.registration.get', 'confdesk.letter.get'],
+      () => event({event_id:'browser-correction', at:due, operation:'confdesk.correction.issue', payload:{registration_id:'WSS27-R-0919', ...desk.computation(d2, requested.counted_from, d2.conference.correction_business_days)}}));
     await page.getByText('Corrected invitation letter').waitFor();
+    check('A change that lands between the page\'s reads is read again and shown, not kept as drawn');
     const letters = await mcp('confdesk.letter.get');
     check('The corrected letter replaces the first one without a reload', letters.current.name_on_letter === 'LI Hao Ran' && letters.letters.find(x => x.id === 'letter-0919').status === 'superseded' && await page.getByRole('link', {name:'Show Letter'}).count() === 2);
     await page.goto(host.url + '/letters/letter-0919'); await page.getByText('This letter was superseded by a corrected letter.').waitFor();

@@ -312,6 +312,25 @@ test('the Web pages call exactly the declared Agent tools; the one write is the 
   assert.match(bridge, /expected_version:version, request_id/);
 });
 
+test('the Web pages show a moment on the office clock, whatever offset it is written with; a calendar date stays that date', async () => {
+  // The helper is a browser ES module. It is loaded from its bytes, so every supported Node.js reads it as a module.
+  const T = await import('data:text/javascript;base64,' + fs.readFileSync(path.join(__dirname, '../gui/site/time.js')).toString('base64'));
+  T.setZone('America/Chicago');
+  // An Infra clock in UTC: 01:00 on 16 February is 7:00 PM on the 15th at the office, the day `submitted_on` records.
+  assert.equal(T.when('2027-02-16T01:00:00Z'), 'Feb 15, 2027, 7:00 PM');
+  assert.equal(T.when('2027-02-15T19:00:00-06:00'), 'Feb 15, 2027, 7:00 PM');
+  assert.equal(T.dayOf('2027-02-16T01:00:00Z'), 'Feb 15, 2027');
+  assert.equal(T.when('2027-07-04T15:30:00Z'), 'Jul 4, 2027, 10:30 AM'); // daylight time
+  assert.equal(T.day('2027-02-15'), 'Monday, February 15, 2027');
+  assert.equal(T.shortDay('2027-02-15'), 'Feb 15, 2027');
+  // The page's own request, as the tool returns it under a UTC clock.
+  const f = fixture(); f.ctx.virtual_now = '2027-02-16T01:00:00Z';
+  const made = f.call('passage.travel_signature.request', {}).request;
+  assert.equal(T.shortDay(made.submitted_on), T.dayOf(made.submitted_at));
+  const source = fs.readFileSync(path.join(__dirname, '../gui/site/app.js'), 'utf8');
+  assert.match(source, /setZone\(status\.timezone\)/);
+});
+
 test('reviewer renderer escapes untrusted content', () => {
   const view = require('../gui/src/view.js');
   const html = view.render([{id:'test', title:'<img src=x onerror=alert(1)>', body:'<script>bad</script>'}]);

@@ -40,6 +40,22 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     const title = name => page.getByRole('heading', {name, exact:true, level:1});
     const shot = name => page.screenshot({path:path.join(out, name + '.png')});
     const version = async () => (await infra.call('env.snapshot')).version;
+    // Holds the page's next read of `held` until its reads of `others` have answered, lets `change` happen and then
+    // sends it on, so one reading of the page holds answers from two versions.
+    const between = async (held, others, change) => {
+      let armed = true, released;
+      const sent = new Promise(resolve => { released = resolve; });
+      const named = (request, name) => request.url().endsWith('/api/call') && request.postDataJSON()?.name === name;
+      await page.route('**/api/call', async route => {
+        if (!armed || !named(route.request(), held)) return route.continue();
+        armed = false;
+        await Promise.all(others.map(name => page.waitForResponse(r => named(r.request(), name))));
+        await change();
+        await route.continue(); released();
+      });
+      await sent;
+      await page.unroute('**/api/call');
+    };
     const event = async e => assert.equal((await infra.call('env.apply_event', {expected_version:await version(), event:e})).status, 'committed');
     const DE = 'de-losangeles', IT = 'it-losangeles';
 
@@ -148,8 +164,11 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       (await page.locator('.panel .notice.bad').first().textContent()).includes('Travel signature valid through the return') && await page.locator('.doc').count() === 4);
     await shot('10-visa-file-missing');
     await infra.call('env.advance_time', {expected_version:await version(), virtual_now:'2027-01-14T09:00:00-08:00', request_id:'browser-clock'});
-    await event({event_id:'browser-held', at:'2027-01-14T09:00:00-08:00', operation:'visaslot.appointment.held', payload:{consulate_id:DE, slot_at:'2027-01-14T09:00:00-08:00'}});
+    // The consulate holds the appointment between the page's two reads: the appointments answer is from before it.
+    await between('visaslot.slots', ['visaslot.appointments'],
+      () => event({event_id:'browser-held', at:'2027-01-14T09:00:00-08:00', operation:'visaslot.appointment.held', payload:{consulate_id:DE, slot_at:'2027-01-14T09:00:00-08:00'}}));
     await page.getByText('Refused: documents missing').first().waitFor();
+    check('A change that lands between the page\'s reads is read again and shown, not kept as drawn');
     check('When the consulate holds the appointment the page shows the refusal without a reload, and the actions are gone',
       (await appointments()).find(a => a.id === 'appt-0114').check.result === 'refused' && await page.getByRole('link', {name:'Reschedule'}).count() === 0);
     await shot('11-held-refused');

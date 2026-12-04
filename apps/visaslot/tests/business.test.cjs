@@ -306,6 +306,12 @@ test('a replayed held event keeps the original result; the check is not due befo
   assert.equal(f.data.checks.filter(x => x.event_id === 'held-de-chicago-202703310900').length, 1);
   unchanged(f, () => f.event(held(DE_0406, 'de-chicago', DE_0406, 'held-de-chicago-202703310900')), code('already_exists'));
   unchanged(f, () => f.event(held(DE_0331, 'de-chicago', DE_0406, 'held-again')), code('already_exists'));
+  // The same ID and slot at a later time is not a replay: it is refused, so the clock stays where it was.
+  unchanged(f, () => f.event(held(DE_0331, 'de-chicago', DE_0406)), code('already_exists'));
+  assert.equal(f.ctx.virtual_now, DE_0331);
+  // So is a hold from the seeded history sent again with another time.
+  const seeded = fixture(), shipped = seeded.data.checks[0];
+  unchanged(seeded, () => seeded.event(held(shipped.slot_at, shipped.consulate_id, '2027-03-30T09:00:00-05:00', shipped.event_id)), code('already_exists'));
   // A no_appointment result replays the same way.
   const g = fixture();
   g.event(held(DE_0406));
@@ -408,6 +414,12 @@ test('Core: the Agent cannot fire Infra events; request and event replays, stale
     assert.deepEqual([again.duplicate, again.event_id, again.version], [true, event.event_id, applied.version]);
     assert.deepEqual(run('infra', 'env.event_status', {event_id:event.event_id}).receipt.event_id, event.event_id);
     assert.equal(run('infra', 'env.apply_event', {expected_version:v(), event:{...event, payload:{...event.payload, slot_at:DE_0406}}}).status, 'idempotency_conflict');
+    assert.deepEqual(s.data, after);
+    // A hold already in the seeded history has no Core receipt. Sent again with another time it is refused by the
+    // App, and the clock does not move.
+    const shipped = seed.checks[0], clockBefore = s.virtual_now;
+    const moved = run('infra', 'env.apply_event', {expected_version:v(), event:held(shipped.slot_at, shipped.consulate_id, '2027-04-30T09:00:00-05:00', shipped.event_id)});
+    assert.deepEqual([moved.status, s.virtual_now], ['already_exists', clockBefore]);
     assert.deepEqual(s.data, after);
     assert.equal(run('infra', 'env.reset', {expected_version:v()}).status, 'ready');
     assert.deepEqual(s.data, seed);

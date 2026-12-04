@@ -45,14 +45,17 @@ function cancelledByConsulate(ctx, data, {consulate_id, slot_at, reason}) {
 }
 
 // The appointment check. It names the consulate and slot, matches the appointment booked there,
-// applies the rules at the event time, locks the file and records the result. A replayed event ID
-// leaves everything as the original application recorded it.
+// applies the rules at the event time, locks the file and records the result. A replayed event (the same
+// ID, slot and time) leaves everything as the original application recorded it.
 function held(ctx, data, event) {
   const {consulate_id, slot_at} = event.payload;
   s.consulate(data, consulate_id);
   const prior = data.checks.find(x => x.event_id === event.event_id);
   if (prior) {
     if (prior.consulate_id !== consulate_id || !c.sameInstant(prior.slot_at, slot_at)) c.fail('already_exists', 'Event ' + event.event_id + ' already held another slot.');
+    // A replay carries the time of the original hold. The same ID at another time is a different event: answering it
+    // as a replay would move the clock to that time while the check stays as it was.
+    if (!c.sameInstant(prior.held_at, ctx.virtual_now)) c.fail('already_exists', 'Event ' + event.event_id + ' already held that slot on ' + w.when(prior.held_at) + '.');
     c.log(ctx, 'visaslot.held_replay', {record_id:prior.appointment_id || consulate_id});
     return data;
   }

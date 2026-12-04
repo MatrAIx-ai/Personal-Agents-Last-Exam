@@ -3,7 +3,7 @@
 // Agent's MCP tools read, through the Host bridge, and every change is one of those tools.
 // Slot changes by other applicants, consulate cancellations and the check at the appointment are
 // Infra events: the pages show their results and cannot cause them.
-import {connect, call, write, can, currentVersion} from '/bridge.js';
+import {connect, call, write, can} from '/bridge.js';
 
 const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
@@ -58,11 +58,24 @@ async function findConsulates() {
   }));
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+// The reads are separate calls, so the consulates' records may change between them. A reading is used only when every answer
+// comes from the same version (a version is {epoch, revision}); a mixed one is read again. The stamp names each
+// version, so a mixed reading that is kept anyway differs from the next one and the page is drawn again.
+async function together(read) {
+  let answers;
+  for (let tries = 0; tries < 4; tries++) {
+    answers = await read();
+    if (new Set(answers.map(a => JSON.stringify(a.version))).size === 1) break;
+  }
+  return answers;
+}
 async function reread() {
   if (!state.consulates.length) state.consulates = await findConsulates();
-  const list = await call('visaslot.appointments', {});
-  if (state.consulates.length) state.now = (await call('visaslot.slots', {consulate_id:state.consulates[0].id, from:'2000-01-01', to:'2000-01-02'})).as_of;
-  Object.assign(state, {ready:true, appointments:list.items, stamp:JSON.stringify([currentVersion(), state.now])});
+  // The second read is only for the consulate's clock (`as_of`); it asks for a range with no slots in it.
+  const [list, clock] = await together(() => Promise.all([call('visaslot.appointments', {}),
+    ...(state.consulates.length ? [call('visaslot.slots', {consulate_id:state.consulates[0].id, from:'2000-01-01', to:'2000-01-02'})] : [])]));
+  if (clock) state.now = clock.as_of;
+  Object.assign(state, {ready:true, appointments:list.items, stamp:JSON.stringify([list.version, clock && clock.version, state.now])});
 }
 const openSlots = id => call('visaslot.slots', {consulate_id:id, from:'2000-01-01', to:'2099-12-31'});
 
