@@ -1,0 +1,1857 @@
+{
+  "schema": "parcel-delivery-manager.web-acceptance.v2",
+  "checked_at": "2026-12-04T10:46:53.579Z",
+  "app_id": "parcel-delivery-manager",
+  "app_version": "0.3.0",
+  "runtime_version": "1.6.0",
+  "node": "v22.23.5",
+  "browser": "chromium 158.0.8127.36",
+  "package_sha256": "1d810a35351268298fa91511d5d138c96c642de09001607616739fcc8da1a0ab",
+  "checks": [
+    "Shared Web Host serves the App-owned page from the package registry",
+    "The page is the App's own document: its stylesheet, controller and pictures come from the package, nothing from the Host's shared shell or another origin",
+    "The access token leaves the address as soon as the session starts",
+    "Controller covers every declared business tool",
+    "Business discovery has no management tools",
+    "Page has no management controls",
+    "The list is grouped by what is happening, most pressing first, and ordered by date within a group",
+    "A row leads with the date that matters and the stage, not the last update",
+    "A tab shows only the parcels that need action, and has its own address",
+    "An empty tab shows an empty state, not stale rows",
+    "Search narrows the list through the App, keeps the words being typed and puts them in the address",
+    "A tracking number typed in full opens that parcel",
+    "Detail shows tracking number, plan and timeline",
+    "The detail leads with the estimated delivery date and where the parcel is",
+    "A progress bar shows the four stages, the ones behind the parcel and the one it is in",
+    "A picture of the stage stands beside the date",
+    "Tracking history is grouped by day, newest first, each entry with its time and what happened",
+    "Options offer only what the policy and plan allow",
+    "Dates are chosen from the days the App allows, worded like the rest of the page; no date is typed",
+    "Nothing is sent until a date is chosen",
+    "Cancel leaves the form for the parcel it was opened from",
+    "An address change may name a day or leave it to the carrier",
+    "Nothing is sent until a pickup point is chosen",
+    "A request the App refuses stays in the form with its reason and no confirm step",
+    "Preview shows the current and requested plan before anything is sent",
+    "Edit returns to the form without sending",
+    "Sent request appears as pending on the parcel's page; the plan is unchanged",
+    "Independent Agent MCP reads the browser's pending request",
+    "Reload shows the committed pending request on the same address",
+    "Carrier decision is applied through Infra MCP",
+    "The page follows the ledger: the carrier's decision and its timeline entry show with nothing clicked",
+    "Agent MCP submits a request outside the browser",
+    "A request made through MCP shows in the page with nothing clicked",
+    "Withdrawing asks first, in a dialog",
+    "Withdrawing in the browser cancels the request in the App",
+    "An open form is not redrawn while the ledger changes under it",
+    "A stale form shows the conflict and sends nothing",
+    "A lost response is shown as a failure, not as success",
+    "Retrying after a lost response has exactly one effect",
+    "Recipient sees their own valid pickup pass",
+    "Times are shown in the carrier's and the point's own zone whatever the browser's zone is, with no raw timestamp",
+    "Every line of the pass card is at least 12px",
+    "Authorization form offers saved collectors and defaults to the latest allowed time",
+    "The end of an authorization is chosen from full hours in the pickup point's zone, from the next hour to the latest allowed",
+    "Authorization preview states the limited access before it is granted",
+    "Authorization appears as current",
+    "Agent MCP sees the authorization and the collector's pass",
+    "Replace form preselects the authorization being replaced",
+    "Replacement preview says the old pass stops working",
+    "Replacing in the browser swaps the authorization in one step",
+    "Revoking in the browser ends the authorization and its pass",
+    "A parcel waiting at a pickup point can be sent home instead, to the addresses the App allows",
+    "Its preview names the home address and sends nothing",
+    "Pickup-point directory lists hours, access and status",
+    "The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town",
+    "Pins are placed from the App's coordinates",
+    "The list and the filters lie over a map that fills the page from edge to edge, no mark is under them, and the map says what its marks mean",
+    "A pin and its card choose each other, and the choice is in the address",
+    "A filter narrows the cards and the pins together, through the address",
+    "Filters that leave nothing show an empty state",
+    "Distances can be measured from another of the person's own addresses",
+    "Change history lists every request with its decision",
+    "A request in the history opens its parcel",
+    "Collectors view lists saved collectors and past authorizations",
+    "Notices view lists exactly the notices this person may read",
+    "Every view has its own address: a direct visit, a reload, back and forward show the same view and the same state",
+    "The address of a change that is no longer possible says why, and offers no form",
+    "An address for nothing says so and leads back",
+    "Every link, button, list and map pin on every page does something: it opens an address, changes the page, asks before acting or reads the App again",
+    "Every picture the pages name arrived",
+    "Management operations are refused by the Host even when requested directly",
+    "A request naming another person is rejected by the App",
+    "No state, fixture or source file is downloadable",
+    "Crossing the narrow breakpoint changes the layout in place, without drawing the page again",
+    "On a 390px screen nothing runs off the side, the columns stack and the pass stays readable",
+    "On a 390px screen the navigation is a strip that keeps the current section in view",
+    "On a 390px screen the map goes under the cards and shows the town, with every mark inside it",
+    "Between the two, at 1000px, the page is one column and nothing runs off its side",
+    "Infra loads history containing markup",
+    "Markup in App data and in the address is shown as text and never executed",
+    "Failed delivery shows its reason, the action deadline and the recovery options",
+    "Redelivery requested in the browser after a failed attempt is pending in the App",
+    "Once the carrier applies it the parcel is on its way again and the failure stays in the timeline",
+    "Infra advances the clock past the deadline without any event",
+    "A deadline that passes by the clock alone shows with nothing clicked, and no change is offered",
+    "Return in progress is shown with its reason and no change is offered",
+    "A change sent directly for a returning parcel is refused",
+    "A date next to the run clock is worded tomorrow, from the App's clock and not the browser's",
+    "A parcel out for delivery is listed under Arriving today with its stage on the progress bar",
+    "A delivered parcel says who signed for it, on its row and in its detail",
+    "Returned parcel leaves the active list",
+    "Terminal outcome keeps the failure reason and timeline visible",
+    "The address of each form opens that form: on a direct visit, after a reload, and when it is come back to",
+    "Every control on a parcel that can still be changed, and on its forms, does something",
+    "Pickup points are chosen from cards, nearest first, each with its address, distance, kind, access, hours and whether it is open",
+    "The same points are numbered pins on the map beside the cards",
+    "One card is chosen at a time and the choice is marked on the card and on the map",
+    "A pin chooses the same pickup point as its card",
+    "Redirect preview names the pickup point before anything is sent, and the choice is fixed while it is reviewed",
+    "Redirect sent from the browser is pending in the App",
+    "An applied redirect shows the new plan and no pass before the parcel arrives",
+    "Arrival shows the pass and the deadline, the same as MCP",
+    "A collected parcel leaves the active list",
+    "The handoff is shown with who collected and where",
+    "Restricted profile shows options as text with no write controls",
+    "Under the restricted profile the address of a form says the account cannot change parcels",
+    "Restricted profile shows the pass but cannot authorize",
+    "A write sent directly under the restricted profile is denied and changes nothing",
+    "Under the restricted profile every control still does something, and none of them writes",
+    "Collector sees exactly one parcel, as an authorized pickup",
+    "Collector gets their own pass and the pickup details",
+    "Collector sees no tracking number, sender, address, plan, options or timeline",
+    "Collector's notices mention only their authorization",
+    "Collector cannot authorize anyone else, even directly",
+    "To a collector, the addresses of someone else's parcel and of the forms for the parcel they may collect look like an unknown parcel",
+    "A catalog seed loaded through Infra appears in the Web App",
+    "Seed with a deadline passed before its event shows the unchanged status, an expired pass and no change",
+    "Seed parcel being returned shows its reason",
+    "January history is visible on a closed parcel",
+    "The same seed loaded for its collector shows only the authorized parcel and their pass",
+    "The two-year dataset loads in the Web App with the same parcels the Agent tools return",
+    "In the dataset a delivered parcel's row says where it was left, as the Agent tools do",
+    "Search reaches both years of the dataset, and a parcel from January 2025 opens with its timeline in the carrier's time zone",
+    "Back from a parcel returns to the same search and the same rows",
+    "With two years of history every address still shows the same view on a direct visit, after a reload, and going back",
+    "No script error or content-security violation in any run",
+    "Package files are unchanged by the run"
+  ],
+  "addresses": [
+    {
+      "run": "recipient",
+      "address": "/",
+      "view": "deliveries",
+      "title": "My deliveries · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=action",
+      "view": "deliveries",
+      "title": "My deliveries · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "view": "deliveries",
+      "title": "My deliveries · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "view": "deliveries",
+      "title": "My deliveries · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/?q=glasses",
+      "view": "deliveries",
+      "title": "My deliveries · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "view": "tracking",
+      "title": "Wool blanket · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "view": "tracking",
+      "title": "Two paperback books · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "view": "tracking",
+      "title": "Prescription glasses · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "view": "change",
+      "title": "Send to a pickup point · Two paperback books · Northline Parcel",
+      "forms": 1,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/home-delivery",
+      "view": "change",
+      "title": "Deliver to a home address · Two paperback books · Northline Parcel",
+      "forms": 1,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "view": "authorize",
+      "title": "Authorize a collector · Two paperback books · Northline Parcel",
+      "forms": 1,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "view": "locations",
+      "title": "Pickup points · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/locations?kind=locker",
+      "view": "locations",
+      "title": "Pickup points · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/locations?stepfree=1&open=1",
+      "view": "locations",
+      "title": "Pickup points · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/locations?from=addr-maya-work&point=P02",
+      "view": "locations",
+      "title": "Pickup points · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "view": "requests",
+      "title": "Change requests · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "view": "collectors",
+      "title": "Collectors · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "view": "change",
+      "title": "Change delivery date · Wool blanket · Northline Parcel",
+      "forms": 1,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/address",
+      "view": "change",
+      "title": "Deliver to another address · Wool blanket · Northline Parcel",
+      "forms": 1,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/hold",
+      "view": "change",
+      "title": "Hold the parcel · Wool blanket · Northline Parcel",
+      "forms": 1,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "view": "change",
+      "title": "Send to a pickup point · Wool blanket · Northline Parcel",
+      "forms": 1,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "history",
+      "address": "/",
+      "view": "deliveries",
+      "title": "My deliveries · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "history",
+      "address": "/?show=closed",
+      "view": "deliveries",
+      "title": "My deliveries · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "history",
+      "address": "/requests",
+      "view": "requests",
+      "title": "Change requests · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "history",
+      "address": "/collectors",
+      "view": "collectors",
+      "title": "Collectors · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    },
+    {
+      "run": "history",
+      "address": "/track/S1002",
+      "view": "tracking",
+      "title": "Monthly book box · Northline Parcel",
+      "forms": 0,
+      "direct": true,
+      "reload": true,
+      "back": true,
+      "forward": true,
+      "pictures": true
+    }
+  ],
+  "controls": [
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"My deliveries1\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Active (3)\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Needs action (1)\"",
+      "effect": "opens /?show=action"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Waiting for carrier (2)\"",
+      "effect": "opens /?show=waiting"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Delivered and closed (0)\"",
+      "effect": "opens /?show=closed"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Wed 4 Mar Two paperback books Brightleaf Books · NL861617219\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Fri 6 Mar Wool blanket Cedar & Loom · NL5728083762 Arriving \"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "recipient",
+      "address": "/",
+      "control": "a \"Fri 6 Mar Prescription glasses Halden Optics · NL6318052915 \"",
+      "effect": "opens /track/S003"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Active (3)\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Needs action (1)\"",
+      "effect": "opens /?show=action"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Waiting for carrier (2)\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Delivered and closed (0)\"",
+      "effect": "opens /?show=closed"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Fri 6 Mar Wool blanket Cedar & Loom · NL5728083762 Arriving \"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=waiting",
+      "control": "a \"Fri 6 Mar Prescription glasses Halden Optics · NL6318052915 \"",
+      "effect": "opens /track/S003"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Active (3)\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Needs action (1)\"",
+      "effect": "opens /?show=action"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Waiting for carrier (2)\"",
+      "effect": "opens /?show=waiting"
+    },
+    {
+      "run": "recipient",
+      "address": "/?show=closed",
+      "control": "a \"Delivered and closed (0)\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S001",
+      "control": "button \"Withdraw request\"",
+      "effect": "asks before acting"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"Send to a pickup point\"",
+      "effect": "opens /track/S002/change/pickup-point"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"Deliver to a home address\"",
+      "effect": "opens /track/S002/change/home-delivery"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002",
+      "control": "a \"Authorize a collector\"",
+      "effect": "opens /track/S002/authorize"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S003",
+      "control": "button \"Withdraw request\"",
+      "effect": "asks before acting"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"Two paperback books\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "button \"1 Quay Street depot counter 870 m 30 Quay Street, Harlow Bay\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "button \"2 Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow \"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "a \"Cancel\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "g \"1. Quay Street depot counter\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/change/pickup-point",
+      "control": "g \"2. Foundry Lane parcel locker\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"Two paperback books\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "select \"Collector *\"",
+      "effect": "offers its only choice"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "select \"Valid until (Toronto time) *\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "recipient",
+      "address": "/track/S002/authorize",
+      "control": "a \"Cancel\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Pickup points\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"All\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Counters\"",
+      "effect": "opens /locations?kind=counter"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Lockers\"",
+      "effect": "opens /locations?kind=locker"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Step-free\"",
+      "effect": "opens /locations?stepfree=1"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"Open now\"",
+      "effect": "opens /locations?open=1"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "select \"Distances from\"",
+      "effect": "opens /locations?from=addr-maya-work"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"1 Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlow\"",
+      "effect": "opens /locations?point=P01"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"2 Quay Street depot counter 870 m 30 Quay Street, Harlow Bay\"",
+      "effect": "opens /locations?point=P03"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "a \"3 Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow \"",
+      "effect": "opens /locations?point=P02"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "g \"1. Larchmere Pharmacy counter\"",
+      "effect": "opens /locations?point=P01"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "g \"2. Quay Street depot counter\"",
+      "effect": "opens /locations?point=P03"
+    },
+    {
+      "run": "recipient",
+      "address": "/locations",
+      "control": "g \"3. Foundry Lane parcel locker\"",
+      "effect": "opens /locations?point=P02"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Change requests\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"On hold until Sun 8 Mar 2026, then delivery to Home — 418 La\"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Pickup at Quay Street depot counter Pending Prescription gla\"",
+      "effect": "opens /track/S003"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Home delivery to Home — 418 Larchmere Row, Harlow Bay on Sat\"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Home delivery to Home — 418 Larchmere Row, Harlow Bay on Fri\"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "recipient",
+      "address": "/requests",
+      "control": "a \"Pickup at Larchmere Pharmacy counter Applied Two paperback b\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "a \"Collectors\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "a \"Alex Rivera — Two paperback books Revoked At Larchmere Pharm\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "recipient",
+      "address": "/collectors",
+      "control": "a \"Alex Rivera — Two paperback books Replaced At Larchmere Phar\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "a \"Notices\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "a \"Change applied 2 Mar 2026, 10:00 Delivery plan updated for W\"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "recipient",
+      "address": "/notices",
+      "control": "a \"Ready for pickup 1 Mar 2026, 10:00 Two paperback books from \"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Change delivery date\"",
+      "effect": "opens /track/S001/change/date"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Deliver to another address\"",
+      "effect": "opens /track/S001/change/address"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Hold the parcel\"",
+      "effect": "opens /track/S001/change/hold"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001",
+      "control": "a \"Send to a pickup point\"",
+      "effect": "opens /track/S001/change/pickup-point"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"Wool blanket\"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "select \"New delivery date *\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/date",
+      "control": "a \"Cancel\"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"Wool blanket\"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "button \"1 Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlow\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "button \"2 Quay Street depot counter 870 m 30 Quay Street, Harlow Bay\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "button \"3 Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow \"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "a \"Cancel\"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "g \"1. Larchmere Pharmacy counter\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "g \"2. Quay Street depot counter\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "pickup",
+      "address": "/track/S001/change/pickup-point",
+      "control": "g \"3. Foundry Lane parcel locker\"",
+      "effect": "changes the page"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"My deliveries1\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Active (3)\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Needs action (1)\"",
+      "effect": "opens /?show=action"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Waiting for carrier (0)\"",
+      "effect": "opens /?show=waiting"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Delivered and closed (0)\"",
+      "effect": "opens /?show=closed"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Wed 4 Mar Two paperback books Brightleaf Books · NL861617219\"",
+      "effect": "opens /track/S002"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Wed 4 Mar Wool blanket Cedar & Loom · NL5728083762 Arriving \"",
+      "effect": "opens /track/S001"
+    },
+    {
+      "run": "read-only",
+      "address": "/",
+      "control": "a \"Fri 6 Mar Prescription glasses Halden Optics · NL6318052915 \"",
+      "effect": "opens /track/S003"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S001",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S001",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S001",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S001",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S001",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S001",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S001",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S001",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S002",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S002",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S002",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S002",
+      "control": "a \"Pickup points\"",
+      "effect": "opens /locations"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S002",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S002",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S002",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "read-only",
+      "address": "/track/S002",
+      "control": "a \"My deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "button \"Refresh\"",
+      "effect": "reads the App again"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Northline Parcel, my deliveries\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"My deliveries1\"",
+      "effect": "opens /"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Pickup points\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Change requests\"",
+      "effect": "opens /requests"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Collectors\"",
+      "effect": "opens /collectors"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Notices\"",
+      "effect": "opens /notices"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"All\"",
+      "effect": "stays on this page"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Counters\"",
+      "effect": "opens /locations?kind=counter"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Lockers\"",
+      "effect": "opens /locations?kind=locker"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Step-free\"",
+      "effect": "opens /locations?stepfree=1"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"Open now\"",
+      "effect": "opens /locations?open=1"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "select \"Distances from\"",
+      "effect": "opens /locations?from=addr-maya-work"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"1 Larchmere Pharmacy counter 180 m 402 Larchmere Row, Harlow\"",
+      "effect": "opens /locations?point=P01"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"2 Quay Street depot counter 870 m 30 Quay Street, Harlow Bay\"",
+      "effect": "opens /locations?point=P03"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "a \"3 Foundry Lane parcel locker 1.5 km 80 Foundry Lane, Harlow \"",
+      "effect": "opens /locations?point=P02"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "g \"1. Larchmere Pharmacy counter\"",
+      "effect": "opens /locations?point=P01"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "g \"2. Quay Street depot counter\"",
+      "effect": "opens /locations?point=P03"
+    },
+    {
+      "run": "read-only",
+      "address": "/locations",
+      "control": "g \"3. Foundry Lane parcel locker\"",
+      "effect": "opens /locations?point=P02"
+    }
+  ],
+  "screenshots": [
+    "recipient-1-deliveries.png",
+    "recipient-2-change-review.png",
+    "recipient-3-pending.png",
+    "recipient-4-stale-conflict.png",
+    "recipient-5-authorize-review.png",
+    "recipient-6-collection.png",
+    "recipient-7-pickup-points.png",
+    "recipient-8-change-history.png",
+    "recipient-9-notices.png",
+    "recipient-10-narrow.png",
+    "recipient-11-untrusted-text.png",
+    "recovery-1-delivery-failed.png",
+    "recovery-2-deadline-passed.png",
+    "recovery-3-returning.png",
+    "recovery-4-returned.png",
+    "pickup-1-ready-after-redirect.png",
+    "read-only-1-read-only.png",
+    "collector-1-collector.png",
+    "catalog-1-catalog-deadline-passed.png"
+  ],
+  "passed": true
+}
