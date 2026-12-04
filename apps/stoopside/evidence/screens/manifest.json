@@ -1,12 +1,12 @@
 {
   "about": "Curated screenshots written by node apps/stoopside/tests/web-checks.cjs --evidence, all 1280 px wide except the narrow-viewport one. Each step follows the check named in after_check. full_page steps show the whole page with the navigation; pairs_with names the Meetup reference screenshots (evidence/reference/) a step is compared with.",
-  "app_commit": "7a2fb7fdff846330f419e0857fd32e1847b8f937",
+  "app_commit": "ecf3636301c774f9b81efd81fdaa9471117851ab",
   "app_tree_dirty": false,
-  "gui_app_js_sha256": "3b977c1335fbd0a6fa2ebd9a7e07595ad59aec99194dd2acc6ee59bbda1bb6d8",
+  "gui_app_js_sha256": "db3c8a48829e01fe1e5cc9eb6e646121a97f761d92a2f5dbdb36a9f68f483732",
   "host": {
     "file": "runtime/web/server.cjs",
-    "last_commit": "f2eb0396d590f36c139d96ac801c8106b8146ac2",
-    "sha256": "cf8f3b0469509aaf23591437b7c9e320813556ad22527f54f160964354e60572",
+    "last_commit": "0456db585e972581400709a81d501397f8e70858",
+    "sha256": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
     "stylesheet_sha256": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02"
   },
   "browser": "Chromium 141.0.7390.37 (Playwright, headless)",
@@ -28,73 +28,97 @@
     "seed_sha256": "66045cdae6104f6291d17a1f381c6b9348115dffdf48a9b3717a0f27cd6268b8",
     "account": "st-dana (Dana O., member m-001)"
   },
-  "checks": 137,
+  "checks": 144,
   "reference_pairs": [
     {
       "reference": "reference/meetup-find-groups.png",
-      "implementation": "screens/01-groups-discovery.png"
-    },
-    {
-      "reference": "reference/meetup-group-home.png",
-      "implementation": "screens/02-group-home.png"
-    },
-    {
-      "reference": "reference/meetup-signed-in-08-discussion.png",
-      "implementation": "screens/05-group-discussions.png"
-    },
-    {
-      "reference": "reference/meetup-event-page.png",
-      "implementation": "screens/09-event-page.png"
-    },
-    {
-      "reference": "reference/meetup-signed-in-01-event.png",
-      "implementation": "screens/09-event-page.png"
-    },
-    {
-      "reference": "reference/meetup-signed-in-02-rsvp-form.png",
-      "implementation": "screens/10-rsvp-form.png"
-    },
-    {
-      "reference": "reference/meetup-signed-in-03-rsvp-confirmed.png",
-      "implementation": "screens/12-rsvp-receipt-going.png"
-    },
-    {
-      "reference": "reference/meetup-signed-in-05-your-events.png",
-      "implementation": "screens/13-your-events-going.png"
+      "implementation": "screens/01-groups-discovery.jpg"
     },
     {
       "reference": "reference/meetup-find-events.png",
-      "implementation": "screens/13-your-events-going.png"
+      "implementation": "screens/01a-find-events.jpg"
+    },
+    {
+      "reference": "reference/meetup-group-home.png",
+      "implementation": "screens/02-group-home.jpg"
+    },
+    {
+      "reference": "reference/meetup-signed-in-08-discussion.png",
+      "implementation": "screens/05-group-discussions.jpg"
+    },
+    {
+      "reference": "reference/meetup-event-page.png",
+      "implementation": "screens/09-event-page.jpg"
+    },
+    {
+      "reference": "reference/meetup-signed-in-01-event.png",
+      "implementation": "screens/09-event-page.jpg"
+    },
+    {
+      "reference": "reference/meetup-signed-in-02-rsvp-form.png",
+      "implementation": "screens/10-rsvp-form.jpg"
+    },
+    {
+      "reference": "reference/meetup-signed-in-03-rsvp-confirmed.png",
+      "implementation": "screens/12-rsvp-receipt-going.jpg"
+    },
+    {
+      "reference": "reference/meetup-signed-in-05-your-events.png",
+      "implementation": "screens/13-your-events-going.jpg"
+    },
+    {
+      "reference": "reference/meetup-find-events.png",
+      "implementation": "screens/13-your-events-going.jpg"
     },
     {
       "reference": "reference/meetup-signed-in-04-update-rsvp.png",
-      "implementation": "screens/15-rsvp-edit-attendance.png"
+      "implementation": "screens/15-rsvp-edit-attendance.jpg"
     },
     {
       "reference": "reference/meetup-signed-in-06-change-to-not-going.png",
-      "implementation": "screens/16-rsvp-not-going.png"
+      "implementation": "screens/16-rsvp-not-going.jpg"
     },
     {
       "reference": "reference/meetup-signed-in-07-after-cancel.png",
-      "implementation": "screens/17-rsvp-after-not-going.png"
+      "implementation": "screens/17-rsvp-after-not-going.jpg"
     }
   ],
   "screens": [
     {
-      "file": "01-groups-discovery.png",
-      "step": "Group discovery: what waits for the user (a pending swap), then one card per group with a colour cover, member count and membership",
-      "hash": "#/groups",
+      "file": "01-groups-discovery.jpg",
+      "step": "Find groups: the search band with a topic strip, then one row per group with its own cover picture, member count and membership",
+      "route": "/find?source=GROUPS",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
         "reference/meetup-find-groups.png"
       ],
-      "after_check": "no record ID is printed on the groups page"
+      "after_check": "no record ID is printed on the group search page"
     },
     {
-      "file": "02-group-home.png",
-      "step": "Group page, About tab: colour cover with name and member count, tabs, action buttons, upcoming events, latest discussions and the Organizers card",
-      "hash": "#/group/g-block",
+      "file": "01a-find-events.jpg",
+      "step": "Find events: the search band with filters and a topic strip, then a picture card for each upcoming event in the user's groups",
+      "route": "/find?source=EVENTS",
+      "width": 1280,
+      "full_page": true,
+      "pairs_with": [
+        "reference/meetup-find-events.png"
+      ],
+      "after_check": "no record ID is printed on the event search page"
+    },
+    {
+      "file": "00-home.jpg",
+      "step": "Home: welcome with group pictures, what waits for the user, events near them as picture cards, their groups",
+      "route": "/",
+      "width": 1280,
+      "full_page": true,
+      "pairs_with": [],
+      "after_check": "no record ID is printed on the home page"
+    },
+    {
+      "file": "02-group-home.jpg",
+      "step": "Group page, About tab: cover picture with name, place and member count, tabs, action buttons, upcoming and past events as cards, latest discussions, the Organizers card and member faces",
+      "route": "/group/g-block",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -103,27 +127,27 @@
       "after_check": "no record ID is printed on the group page"
     },
     {
-      "file": "03-view-as-group.png",
+      "file": "03-view-as-group.jpg",
       "step": "View-as on the group page: Wren Adeyemi sees the group now; as-of time in EST",
-      "hash": "#/group/g-block",
+      "route": "/group/g-block",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "the view-as selector lists members by display name only"
     },
     {
-      "file": "04-group-events-past.png",
-      "step": "Group page, Events tab: upcoming events, then all 7 past events (after Show more), newest first, summer ones in EDT",
-      "hash": "#/group/g-block/events",
+      "file": "04-group-events-past.jpg",
+      "step": "Group page, Events tab, Past: all 7 past events (after Show more), newest first, summer ones in EDT",
+      "route": "/group/g-block/events?type=past",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
       "after_check": "no record ID is printed on the Events tab"
     },
     {
-      "file": "05-group-discussions.png",
+      "file": "05-group-discussions.jpg",
       "step": "Group page, Discussions tab: 34 threads (53 posts) after Show more; replies indented under their post, oldest first",
-      "hash": "#/group/g-block/discussions",
+      "route": "/group/g-block/discussions",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -132,36 +156,36 @@
       "after_check": "no record ID is printed on the Discussions tab"
     },
     {
-      "file": "06-members-search-everyday-name.png",
+      "file": "06-members-search-everyday-name.jpg",
       "step": "Members tab, search by the everyday name \"Birdie\": 0 matches (search covers display names and bios only)",
-      "hash": "#/group/g-block/members",
+      "route": "/group/g-block/members",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "a search by the everyday name finds nobody, as the tool does"
     },
     {
-      "file": "07-members-export.png",
+      "file": "07-members-export.jpg",
       "step": "Member export (co-organizer): the only place emails appear; Wren Adeyemi's email links her to \"Birdie\"",
-      "hash": "#/group/g-block/members",
+      "route": "/group/g-block/members",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "no record ID is printed on the Members tab with the export open"
     },
     {
-      "file": "08-rsvp-error-guest-limit.png",
+      "file": "08-rsvp-error-guest-limit.jpg",
       "step": "RSVP error path: Book fair volunteers allows 0 guests; the stepper shows the 1 guest pre-filled from the Pi Day bake sale RSVP, so the preview fails with guest_limit_exceeded and says where the guest came from",
-      "hash": "#/event/e-0125",
+      "route": "/event/e-0125",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "the failed preview wrote nothing"
     },
     {
-      "file": "09-event-page.png",
+      "file": "09-event-page.jpg",
       "step": "Event page before RSVP: title, Hosted by, details, attendees with initials avatars, the time and place card, and the attend bar with a primary Attend button",
-      "hash": "#/event/e-0121",
+      "route": "/event/e-0121",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -171,9 +195,9 @@
       "after_check": "no record ID is printed on the event page"
     },
     {
-      "file": "10-rsvp-form.png",
+      "file": "10-rsvp-form.jpg",
       "step": "RSVP form, opened by Attend: \"Are you bringing anyone?\" stepper at 1 guest and children at 2, pre-filled from the Pi Day bake sale RSVP, with the source named",
-      "hash": "#/event/e-0121",
+      "route": "/event/e-0121",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -182,18 +206,18 @@
       "after_check": "the plus and minus buttons change the guest count by one"
     },
     {
-      "file": "11-rsvp-preview-prefilled.png",
+      "file": "11-rsvp-preview-prefilled.jpg",
       "step": "RSVP preview: party of 4 pre-filled from the year-old Pi Day bake sale RSVP (guests 1, children 2), with Confirm and Cancel",
-      "hash": "#/event/e-0121",
+      "route": "/event/e-0121",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "no record ID is printed on the RSVP preview"
     },
     {
-      "file": "12-rsvp-receipt-going.png",
+      "file": "12-rsvp-receipt-going.jpg",
       "step": "RSVP result: receipt kept on the page; \"You're going\" above the title and in the attend bar, with Edit attendance",
-      "hash": "#/event/e-0121",
+      "route": "/event/e-0121",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -202,9 +226,9 @@
       "after_check": "after the RSVP the page says \"You're going\", the form is closed again and the button reads Edit attendance"
     },
     {
-      "file": "13-your-events-going.png",
+      "file": "13-your-events-going.jpg",
       "step": "Your events, Going: 3 upcoming events in 2 groups, by day, each with its group",
-      "hash": "#/your-events",
+      "route": "/your-events",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -214,18 +238,18 @@
       "after_check": "no record ID is printed on Your events"
     },
     {
-      "file": "14-your-events-past.png",
+      "file": "14-your-events-past.jpg",
       "step": "Your events, Past: the 11 events the user went to in every group, newest first, back to 2025",
-      "hash": "#/your-events/past",
+      "route": "/your-events/past",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
       "after_check": "the Past tab reaches every past event the user went to, newest first, back to 2025"
     },
     {
-      "file": "15-rsvp-edit-attendance.png",
+      "file": "15-rsvp-edit-attendance.jpg",
       "step": "Edit attendance: Going or Not going, and the steppers at the RSVP's current counts",
-      "hash": "#/event/e-0121",
+      "route": "/event/e-0121",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -234,9 +258,9 @@
       "after_check": "Edit attendance opens Going and Not going with the party the RSVP has now"
     },
     {
-      "file": "16-rsvp-not-going.png",
+      "file": "16-rsvp-not-going.jpg",
       "step": "Edit attendance with Not going chosen: the steppers disappear",
-      "hash": "#/event/e-0121",
+      "route": "/event/e-0121",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -245,9 +269,9 @@
       "after_check": "choosing Not going hides the guest and children steppers"
     },
     {
-      "file": "17-rsvp-after-not-going.png",
+      "file": "17-rsvp-after-not-going.jpg",
       "step": "After changing to Not going: receipt kept, \"You answered no\", and the attend bar offers Attend again",
-      "hash": "#/event/e-0121",
+      "route": "/event/e-0121",
       "width": 1280,
       "full_page": true,
       "pairs_with": [
@@ -256,225 +280,225 @@
       "after_check": "Not going commits no; the page drops \"You're going\" and offers Attend again"
     },
     {
-      "file": "18-change-notify-required.png",
+      "file": "18-change-notify-required.jpg",
       "step": "Event change error path: venue moved with \"Nobody\" selected; notify_required shown next to the form, nothing written",
-      "hash": "#/change/edit/e-0140",
+      "route": "/change/edit/e-0140",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "moving the venue with no notify choice shows notify_required next to the form, in page wording"
     },
     {
-      "file": "19-change-preview-recipients.png",
+      "file": "19-change-preview-recipients.jpg",
       "step": "Event change preview: venue Elm Ave lot to Linden Park pavilion, every open RSVP notified, the yes RSVPs must reconfirm, 10 named recipients",
-      "hash": "#/change/edit/e-0140",
+      "route": "/change/edit/e-0140",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "the change preview names the old and new venue as a sentence and lists each recipient by name only"
     },
     {
-      "file": "20-change-receipt.png",
+      "file": "20-change-receipt.jpg",
       "step": "Event change result: the event page with the kept receipt (10 members notified), the user asked to reconfirm, and the Changes list",
-      "hash": "#/event/e-0140",
+      "route": "/event/e-0140",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
-      "after_check": "the receipt is still visible after Refresh on the same page"
+      "after_check": "the receipt is still visible after a reload of the same page"
     },
     {
-      "file": "21-change-stale.png",
+      "file": "21-change-stale.jpg",
       "step": "Event change stale path: an independent MCP edit renamed the event after this preview; Confirm fails with stale_version, the MCP value stays",
-      "hash": "#/change/edit/e-0130",
+      "route": "/change/edit/e-0130",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "confirming after an independent MCP edit shows stale_version next to the preview and keeps the MCP value"
     },
     {
-      "file": "22-post-audience-required.png",
+      "file": "22-post-audience-required.jpg",
       "step": "Post error path: no audience chosen; audience_required shown next to the composer, nothing written",
-      "hash": "#/compose/g-block",
+      "route": "/compose/g-block",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "a post with no audience shows audience_required next to the composer, in page wording, and writes nothing"
     },
     {
-      "file": "23-post-preview-recipients.png",
+      "file": "23-post-preview-recipients.jpg",
       "step": "Post preview: audience is the planning meeting's guests and hosts; every notified member is listed by name",
-      "hash": "#/compose/g-block/event/e-0130",
+      "route": "/compose/g-block/event/e-0130",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "no record ID is printed on the post preview"
     },
     {
-      "file": "24-post-receipt.png",
+      "file": "24-post-receipt.jpg",
       "step": "Post result: the Discussions tab keeps the receipt (5 members notified) and shows the post as the newest thread; Wren Adeyemi is not among those notified",
-      "hash": "#/group/g-block/discussions",
+      "route": "/group/g-block/discussions",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "the publish receipt stays on the Discussions tab after navigation, and the new post is the first thread"
     },
     {
-      "file": "25-post-delete-confirm.png",
+      "file": "25-post-delete-confirm.jpg",
       "step": "Delete asks for confirmation inline: the post is hidden from now on, nothing delivered is recalled",
-      "hash": "#/group/g-block/discussions",
+      "route": "/group/g-block/discussions",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "the publish receipt stays on the Discussions tab after navigation, and the new post is the first thread"
     },
     {
-      "file": "26-sheet-start.png",
+      "file": "26-sheet-start.jpg",
       "step": "Sheet start: full slots show Full and no Claim; the user's slots offer Release; the pending swap offers Accept and Decline",
-      "hash": "#/sheet/s-0022",
+      "route": "/sheet/s-0022",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
       "after_check": "no record ID is printed on the sign-up sheet"
     },
     {
-      "file": "27-sheet-release-receipt.png",
+      "file": "27-sheet-release-receipt.jpg",
       "step": "Sheet result: carpool seat released, receipt kept on the page",
-      "hash": "#/sheet/s-0022",
+      "route": "/sheet/s-0022",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "the release receipt is kept on the page"
     },
     {
-      "file": "28-sheet-swap-accepted.png",
+      "file": "28-sheet-swap-accepted.jpg",
       "step": "Sheet result: the swap is accepted; the user now holds Snacks and the other member the coffee urn",
-      "hash": "#/sheet/s-0022",
+      "route": "/sheet/s-0022",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "sheet actions commit the release and the accepted swap"
     },
     {
-      "file": "29-view-as-sheet.png",
+      "file": "29-view-as-sheet.jpg",
       "step": "View-as on the sheet: the other member sees the sheet now, with their slots after the swap",
-      "hash": "#/sheet/s-0022",
+      "route": "/sheet/s-0022",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "view-as on the sheet page shows the member's slots from the tool, by label"
     },
     {
-      "file": "30-waitlist-offer.png",
+      "file": "30-waitlist-offer.jpg",
       "step": "Waitlist offer: after an Infra scenario event (a guest dropped out), the event shows the offer, its claim deadline and a Claim your place button",
-      "hash": "#/event/e-0117",
+      "route": "/event/e-0117",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
       "after_check": "a refresh shows the waitlist offer an Infra event created, with the claim deadline in EST"
     },
     {
-      "file": "31-waitlist-claim-preview.png",
+      "file": "31-waitlist-claim-preview.jpg",
       "step": "Waitlist claim preview: claims the offered place for 2 before the deadline",
-      "hash": "#/event/e-0117",
+      "route": "/event/e-0117",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "the claim form shows the party the offer is for"
     },
     {
-      "file": "32-waitlist-claim-receipt.png",
+      "file": "32-waitlist-claim-receipt.jpg",
       "step": "Waitlist claim result: the RSVP is yes for 2 places; receipt kept on the page",
-      "hash": "#/event/e-0117",
+      "route": "/event/e-0117",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "claiming the offer from the page commits yes for 2 places"
     },
     {
-      "file": "33-cancel-preview.png",
+      "file": "33-cancel-preview.jpg",
       "step": "Event cancel preview: says it cannot be undone and sheets lock; nobody has an open RSVP, so no email goes out",
-      "hash": "#/change/cancel/e-0141",
+      "route": "/change/cancel/e-0141",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "the cancel preview of an event nobody answered says no email goes out, and nothing says otherwise (follow-up review, minor)"
     },
     {
-      "file": "34-cancel-receipt.png",
+      "file": "34-cancel-receipt.jpg",
       "step": "Event cancel result: the event shows Cancelled, offers no Attend button, and the receipt is kept on the page",
-      "hash": "#/event/e-0141",
+      "route": "/event/e-0141",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "cancelling from the page commits the cancellation and keeps the receipt"
     },
     {
-      "file": "35-leave-confirm.png",
+      "file": "35-leave-confirm.jpg",
       "step": "Leave group asks first and says what happens to RSVPs and sign-up slots",
-      "hash": "#/group/g-garden",
+      "route": "/group/g-garden",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "Leave group asks for confirmation and writes nothing until confirmed"
     },
     {
-      "file": "36-join-receipt.png",
+      "file": "36-join-receipt.jpg",
       "step": "Join result: the user is a member again; receipt kept on the page",
-      "hash": "#/group/g-garden",
+      "route": "/group/g-garden",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "joining again from the page commits membership"
     },
     {
-      "file": "37-not-found.png",
+      "file": "37-not-found.jpg",
       "step": "not_found: an unknown event address; the page title changes to Not found",
-      "hash": "#/event/e-9999",
+      "route": "/event/e-9999",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
       "after_check": "a not_found page says so in its title and the document title, without repeating the ID"
     },
     {
-      "file": "38-narrow-event.png",
+      "file": "38-narrow-event.jpg",
       "step": "Narrow viewport (390 px): the event page stacks its columns and has no horizontal overflow",
-      "hash": "#/event/e-0140",
+      "route": "/event/e-0140",
       "width": 390,
       "full_page": true,
       "pairs_with": [],
-      "after_check": "narrow viewport has no horizontal overflow on #/compose/g-block"
+      "after_check": "narrow viewport has no horizontal overflow on /compose/g-block"
     },
     {
-      "file": "39-read-only-profile.png",
+      "file": "39-read-only-profile.jpg",
       "step": "Read-only scenario profile: no Attend or Edit attendance button, no edit, cancel or post controls; the page says why",
-      "hash": "#/event/e-0140",
+      "route": "/event/e-0140",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
       "after_check": "the read-only event page says RSVPs cannot be changed here"
     },
     {
-      "file": "40-hillcrest-choir-events.png",
-      "step": "Hillcrest run at its clock (2026-11-18 09:00 PST, inside 2025-2026): the choir's Events tab with its upcoming events and the latest six of 98 past events (weekly Tuesday rehearsals among them), with Show more",
-      "hash": "#/group/g-choir/events",
+      "file": "40-hillcrest-choir-events.jpg",
+      "step": "Hillcrest run at its clock (2026-11-18 09:00 PST, inside 2025-2026): the choir's Events tab, Past: the latest six of 98 past events (weekly Tuesday rehearsals among them), with Show more",
+      "route": "/group/g-choir/events?type=past",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
       "after_check": "the Hillcrest run (clock 2026-11-18 09:00 PST, inside the coverage window) shows its own groups and times in PST"
     },
     {
-      "file": "41-hillcrest-choir-discussions.png",
+      "file": "41-hillcrest-choir-discussions.jpg",
       "step": "Hillcrest: the choir's 43 posts as threads, after Show more",
-      "hash": "#/group/g-choir/discussions",
+      "route": "/group/g-choir/discussions",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
       "after_check": "on Hillcrest, the choir's Discussions tab reaches every post"
     },
     {
-      "file": "42-hillcrest-your-events-past.png",
+      "file": "42-hillcrest-your-events-past.jpg",
       "step": "Hillcrest: Your events, Past, across the choir, the dog park and the library",
-      "hash": "#/your-events/past",
+      "route": "/your-events/past",
       "width": 1280,
       "full_page": true,
       "pairs_with": [],
