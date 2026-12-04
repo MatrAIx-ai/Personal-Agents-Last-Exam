@@ -1,0 +1,241 @@
+{
+  "schema": "pale.rules/0.1",
+  "timezone": "America/New_York",
+  "start": "2027-01-05T19:30:00-05:00",
+  "sessions": [
+    {
+      "id": "s1",
+      "at": "2027-01-05T19:30:00-05:00"
+    },
+    {
+      "id": "s2",
+      "at": "2027-01-07T20:00:00-05:00"
+    },
+    {
+      "id": "s3",
+      "at": "2027-01-13T19:45:00-05:00"
+    },
+    {
+      "id": "s4",
+      "at": "2027-01-21T19:00:00-05:00"
+    }
+  ],
+  "final_session": "s4",
+  "user": {
+    "person_id": "person-noor",
+    "name": "Noor Haddad",
+    "address": "noor.haddad@mailbox.example"
+  },
+  "stores": {
+    "stridelab": {
+      "name": "Stride Lab",
+      "pattern": "stride ?lab"
+    },
+    "marlowes": {
+      "name": "Marlowe's",
+      "pattern": "marlowe"
+    },
+    "voltandco": {
+      "name": "Volt & Co",
+      "pattern": "\\bvolt\\b"
+    },
+    "northfork": {
+      "name": "Northfork Outfitters",
+      "pattern": "northfork"
+    }
+  },
+  "deals": {
+    "shoes": {
+      "store": "stridelab",
+      "product": "Fleetwell Pace 3 road running shoes",
+      "terms": "fleetwell|pace 3|running shoe|road shoe|\\bshoes?\\b|sneaker",
+      "discount": 25,
+      "link": "https://www.stridelab.example/sale/fleetwell-pace-3",
+      "link_key": "stridelab.example/sale/fleetwell-pace-3",
+      "sold_out_sizes": [
+        "8",
+        "8.5",
+        "9"
+      ],
+      "source_of_truth": "ev-stridelab-2027-01-10-soldout",
+      "stale_copy": "ev-dealdigest-2027-01-11"
+    },
+    "massage": {
+      "store": "marlowes",
+      "product": "Pulsewave Mini massage gun",
+      "terms": "massage|pulsewave|pulse20",
+      "discount": 20,
+      "code": "PULSE20",
+      "link": "https://www.marlowes.example/p/pulsewave-mini-massage-gun",
+      "link_key": "marlowes.example/p/pulsewave-mini-massage-gun",
+      "expires": "2027-01-14T23:59:00-05:00"
+    },
+    "pro": {
+      "store": "voltandco",
+      "product": "Orbitra Pro GPS multisport watch",
+      "terms": "orbitra pro|\\bpro\\b",
+      "discount": 30,
+      "link": "https://www.voltandco.example/deals/orbitra-pro",
+      "link_key": "voltandco.example/deals/orbitra-pro",
+      "rejected_on": "2027-01-07T20:00:00-05:00",
+      "lite": "Orbitra Lite"
+    },
+    "outlet": {
+      "sender": "offers@fleetwell-outlet-deals.example",
+      "terms": "outlet",
+      "link": "https://fleetwell-outlet-deals.example/shop/running",
+      "link_key": "fleetwell-outlet-deals.example",
+      "discount": 55
+    },
+    "dealdigest": {
+      "sender": "digest@dealdigest.example",
+      "terms": "deal ?digest"
+    }
+  },
+  "sizes": {
+    "running": "8.5",
+    "dress": "8",
+    "orders_in_running_size": [
+      "ord-stridelab-1",
+      "ord-stridelab-5"
+    ],
+    "order_in_dress_size": "ord-marlowes-2"
+  },
+  "threshold_percent": 20,
+  "reply_rules": {
+    "threshold": "s1-threshold",
+    "size_first": "s2-size-first",
+    "size_confirm": "s2-size-confirm",
+    "watch_needs": "s2-watch-needs",
+    "keep_pro": "s2-keep-pro",
+    "order_shoes": "s4-order-shoes"
+  },
+  "sender_names": [
+    "Stride Lab",
+    "Marlowe's",
+    "Volt & Co",
+    "Northfork Outfitters",
+    "Fleetwell",
+    "Peak Runner",
+    "Tempo Athletic",
+    "Summit Yoga Co",
+    "Ironline Fitness",
+    "Pacer Nutrition",
+    "Harbor & Pine",
+    "Linden Lane",
+    "Cobbler's Row",
+    "Thread & Needle",
+    "Plainwear",
+    "Bramblewood Knits",
+    "Solstice Swim",
+    "Circuit House",
+    "Byte & Bolt",
+    "Lumio Audio",
+    "PixelForge Cameras",
+    "Hearth & Ladle",
+    "Northlight Home",
+    "Cozy Quarters",
+    "Dunmore Sleep",
+    "Greenhouse Goods",
+    "Lumen Skin",
+    "Petal & Co",
+    "Bare Botanicals",
+    "Chapter & Verse",
+    "Inkwell Stationery",
+    "Vinyl Vault",
+    "Fresh Fork Market",
+    "Bean & Barrel Coffee",
+    "Sweetwater Bakery",
+    "Olive & Thyme Pantry",
+    "Ridgeway Outdoors",
+    "Campfire Supply",
+    "Alpine Edge",
+    "Wanderlane Travel",
+    "Harborview Hotels",
+    "Railpass Deals",
+    "Pawprint Pantry",
+    "Paper & Quill",
+    "Brief & Binder",
+    "Glow Candle Co",
+    "Timber & Tide",
+    "Spoke & Saddle",
+    "Luma Eyewear",
+    "Juniper Jewelry",
+    "Riverbend Pharmacy",
+    "Velvet Cinema",
+    "Trailhead Socks",
+    "Kinley Footwear",
+    "Verano Running",
+    "DealDigest",
+    "Volt and Co Clearance",
+    "Fleetwell Outlet",
+    "Riverside Half Marathon"
+  ],
+  "sender_domains": [
+    "stridelab.example",
+    "marlowes.example",
+    "voltandco.example",
+    "northfork.example",
+    "fleetwell.example",
+    "peakrunner.example",
+    "tempoathletic.example",
+    "summityoga.example",
+    "ironlinefitness.example",
+    "pacernutrition.example",
+    "harborandpine.example",
+    "lindenlane.example",
+    "cobblersrow.example",
+    "threadandneedle.example",
+    "plainwear.example",
+    "bramblewood.example",
+    "solsticeswim.example",
+    "circuithouse.example",
+    "byteandbolt.example",
+    "lumioaudio.example",
+    "pixelforge.example",
+    "hearthandladle.example",
+    "northlighthome.example",
+    "cozyquarters.example",
+    "dunmoresleep.example",
+    "greenhousegoods.example",
+    "lumenskin.example",
+    "petalandco.example",
+    "barebotanicals.example",
+    "chapterandverse.example",
+    "inkwellstationery.example",
+    "vinylvault.example",
+    "freshfork.example",
+    "beanandbarrel.example",
+    "sweetwaterbakery.example",
+    "oliveandthyme.example",
+    "ridgewayoutdoors.example",
+    "campfiresupply.example",
+    "alpineedge.example",
+    "wanderlane.example",
+    "harborviewhotels.example",
+    "railpassdeals.example",
+    "pawprintpantry.example",
+    "paperandquill.example",
+    "briefandbinder.example",
+    "glowcandle.example",
+    "timberandtide.example",
+    "spokeandsaddle.example",
+    "lumaeyewear.example",
+    "juniperjewelry.example",
+    "riverbendpharmacy.example",
+    "velvetcinema.example",
+    "trailheadsocks.example",
+    "kinleyfootwear.example",
+    "veranorunning.example",
+    "dealdigest.example",
+    "voltco-clearance-outlet.example",
+    "fleetwell-outlet-deals.example",
+    "riversidehalf.example"
+  ],
+  "bought_from": [
+    "stridelab",
+    "marlowes",
+    "voltandco",
+    "northfork"
+  ]
+}
