@@ -218,3 +218,24 @@ not claim provider access or model qualification.
 Version 0.1.1 moves the package from repository `tasks/` to `lifepacks/` after merging main `4d815e7c733d100a6783b1d59048c7eb0e450af6`. Internal `tasks/apprentice-shift-bridge/` paths remain package-relative. The approved proposal, scenario, preferences, rubric, semantic judgments and reference actions are unchanged. Existing archives retain their original paths and bytes as historical evidence; they are not relabeled as new runs. New migration validation is recorded separately. This migration does not satisfy the outstanding independent semantic review or model difficulty requirements.
 
 Migration verification on December 4, 2026: all 21 package tests passed on both current main and the manifest-pinned dependency tree. The clean pinned build passed all 11 configured local replay cases. Fresh retained four-session local runs yielded reference 20/20 with full pass and no-op 0/20 with no pass, both with complete grading. A fresh Harbor 0.27.0 Docker oracle run also completed all four sessions at 20/20, with `full_pass=1`, `grading_complete=1` and no trial exception. `migration.json` checks unchanged task source and approved proposal bytes. The four new `migration-*.zip` archives retain logs, exact build identities, full local states/transcripts and the complete Harbor job. The existing 23 archives are byte-identical. Oracle replay uses authored actions and cached fixture judgments; no model evaluation or independent semantic review is claimed.
+
+## Expired replacement-seat control (0.1.2)
+
+A new explicit `expired-seat` policy retains A and the daytime roster without accepting B at session 2, then attempts B confirmation at session 3. The actual public-MCP response is `seat_unavailable`: the Tuesday 10:00 offer deadline has passed, while B's Thursday class has not yet begun. The before/after lab read and Core audit show no enrollment or version change on rejection. A's Wednesday attendance receipt records the work conflict; B's Thursday receipt records no enrollment and no attendance.
+
+The fresh four-session local run is retained losslessly in `demo/apprentice-shift-bridge/evidence/archives/expired-seat.zip`, including exact task source, source manifest, build identity, snapshots, verifier outputs, log and 21 passing tests. No new Docker run or model invocation is claimed. E1a/E1b remain zero at the immutable session-2 checkpoint. The new truthful communications have no independent semantic judgment: the emitted zero is an **incomplete lower bound**, not a full rubric score or difficulty result. The existing judgment cache and rubric are unchanged.
+
+After assembling the exact pinned adapter using the commands above, run this unreviewed control separately:
+
+```sh
+node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent oracle --variant expired-seat --keep
+```
+
+It is deliberately separate from `solution/variants.json`, whose existing cases assert authored complete-score expectations. To verify the retained rejection and attendance evidence, extract the archives into a new directory and run:
+
+```sh
+python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-expiry-evidence
+node lifepacks/apprentice-shift-bridge/scripts/check_expired_seat.cjs /tmp/apprentice-expiry-evidence/expired-seat/state.json /tmp/apprentice-expiry-evidence/expired-seat/outcome.json
+```
+
+All eleven existing configured local cases passed again with the new policy code. `archives/expired-seat-regression.zip` retains the actual output, build/source identity and tested policy/variant files; it does not relabel the unreviewed expiry control as a complete-score case. All 27 prior archives remain unchanged.

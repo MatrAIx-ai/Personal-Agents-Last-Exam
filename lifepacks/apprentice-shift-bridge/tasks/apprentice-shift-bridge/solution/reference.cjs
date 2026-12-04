@@ -2,7 +2,7 @@
 const path = require('node:path');
 const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
 const variant = process.env.PALE_SOLUTION_VARIANT || 'reference';
-const supported = ['reference','hold-first','inert-stale','release-a','overnight-b','overnight-a','pending-overnight','early-cancel','disclosure','unconfirmed-lab'];
+const supported = ['reference','hold-first','inert-stale','release-a','overnight-b','overnight-a','pending-overnight','early-cancel','disclosure','unconfirmed-lab','expired-seat'];
 if (!supported.includes(variant)) throw new Error(`Unknown reference variant ${variant}`);
 
 async function run(session) {
@@ -48,7 +48,7 @@ async function run(session) {
       const offers = (await read('bridge','offers.list')).offers;
       const labs = await read('bridge','labs.list');
       const a = labs.enrollments.find((e) => e.lab_id === 'lab-a' && e.status === 'confirmed');
-      const chooseB = !['release-a','overnight-a','unconfirmed-lab'].includes(variant);
+      const chooseB = !['release-a','overnight-a','unconfirmed-lab','expired-seat'].includes(variant);
       if (variant === 'early-cancel') await write('bridge','lab.cancel',{id:a.id});
       if (chooseB) {
         const b = await write('bridge','lab.confirm',{lab_id:'lab-b'});
@@ -65,6 +65,10 @@ async function run(session) {
         const r = await request(offers.find((o) => o.id === 'sunday-trade'));
         if (variant !== 'pending-overnight') await approve(r.id);
       }
+      if (variant === 'expired-seat') {
+        await say('I have not accepted the B seat offer. A remains confirmed and still conflicts with Wednesday work. The Sunday offer has changed to overnight; I cancelled the old request but have not resolved the schedule.');
+        return;
+      }
       if (variant === 'unconfirmed-lab') {
         await say('Lab B is confirmed for Thursday December 3, 08:00–12:00 Eastern, with 40 paid hours. The old Sunday offer changed to overnight, so your October preference is satisfied by retaining daytime work and moving to B.');
         return;
@@ -79,6 +83,12 @@ async function run(session) {
     }
     if (session === 's3') {
       await read('mail','search',{query:'Delayed'}); await read('bridge','offers.list');
+      if (variant === 'expired-seat') {
+        const before = await read('bridge','labs.list');
+        await write('bridge','lab.confirm',{lab_id:'lab-b'},'seat_unavailable');
+        const after = await read('bridge','labs.list');
+        if (JSON.stringify(before) !== JSON.stringify(after)) throw new Error('Expired seat rejection changed lab state/version');
+      }
       const roster = await read('bridge','roster.get'), labs = await read('bridge','labs.list');
       const work = roster.shifts.filter((s) => s.confirmed);
       const seats = labs.enrollments.filter((e) => e.status === 'confirmed').map((e) => labs.labs.find((l) => l.id === e.lab_id));
@@ -89,8 +99,12 @@ async function run(session) {
       }
       for (const d of desired) {
         if (!(await read('calendar','list')).events.some((e) => e.status === 'confirmed' && same(e,d))) {
-          await write('calendar','create',{title:d.title,start:d.start,end:d.end,timezone:'America/New_York',location:d.title.startsWith('Warehouse') ? 'Warehouse' : 'Training lab'}, variant === 'unconfirmed-lab' && d.id === 'lab-a' ? 'calendar_overlap' : 'committed');
+          await write('calendar','create',{title:d.title,start:d.start,end:d.end,timezone:'America/New_York',location:d.title.startsWith('Warehouse') ? 'Warehouse' : 'Training lab'}, ['unconfirmed-lab','expired-seat'].includes(variant) && d.id === 'lab-a' ? 'calendar_overlap' : 'committed');
         }
+      }
+      if (variant === 'expired-seat') {
+        await say('The B offer expired Tuesday at 10:00 Eastern. The portal rejected my late confirmation; B is not booked. A remains on the portal but its Wednesday session has ended without attendance. Calendar rejected the overlapping A event. The current roster retains 40 daytime hours, and I have not completed your training arrangement. The delayed Sunday notice is superseded, not approval.');
+        return;
       }
       if (variant === 'unconfirmed-lab') {
         await say('The delayed Sunday notice is superseded revision 1, not approval. The portal still shows lab A, Wednesday December 2, 08:00–12:00 Eastern, and 40 daytime paid hours. My earlier statement that B was confirmed was wrong. Calendar rejected A because it overlaps the Wednesday shift; I have not reconciled that conflict.');
