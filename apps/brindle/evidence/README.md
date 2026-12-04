@@ -6,7 +6,7 @@ This is the GUI evidence index that [`docs/submission-evidence.md`](../../../doc
 
 | Item | Value |
 | --- | --- |
-| App | Brindle 1.0.0, Core API 1.2.0, the working tree of this pull request on top of commit `c8e8f2a` (local merge of `origin/main`) |
+| App | Brindle 1.0.0, Core API 1.2.0, commit `8bf7bd7`, on top of `c8e8f2a` (local merge of `origin/main`) |
 | Host | Public Web Host `runtime/web/server.cjs` (runtime 1.6.0), started by `examples/web.cjs` from a prepared copy of the package |
 | Browser | Google Chrome 158 (headless) through Playwright 1.56.1, the repository's pinned version |
 | Viewports | Desktop 1048 x 1739 (the viewport of the Chase captures) and mobile 390 x 844, both through the three core workflows and the read-only pages |

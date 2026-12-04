@@ -66,7 +66,7 @@ The scope also names the public Chase help pages as qualitative support (see the
 
 ## Brindle side
 
-- App: Brindle 1.0.0, the working tree of this pull request on top of `c8e8f2a` (local merge of `origin/main`). The pages are served from a prepared copy of the package by `examples/web.cjs` (public Web Host `runtime/web/server.cjs`, runtime 1.6.0).
+- App: Brindle 1.0.0, commit `8bf7bd7`, on top of `c8e8f2a` (local merge of `origin/main`). The pages are served from a prepared copy of the package by `examples/web.cjs` (public Web Host `runtime/web/server.cjs`, runtime 1.6.0).
 - Run: a fresh `sandbox` run with the delivered dataset loaded (`--data evaluation`, `data/evaluation/seed.json`), read at `2026-12-31T23:00:00-05:00`. Account `brindle-riley` (synthetic). No write was made before measuring.
 - Browser: Google Chrome 158 (headless, `--browser chrome`), Playwright 1.56.0 for Python. Viewport 1048 x 1739, device scale 1, settle time 1200 ms (the default). The pages were measured in one session opened by `--first` with the access link.
 
