@@ -22,34 +22,34 @@ function at(local, zone = 'America/New_York') {
   }
   throw new Error('Not a local time in ' + zone + ': ' + local);
 }
-const ctxAt = (now, role = 'agent') => Object.freeze({app_id: APP, role, virtual_now: now, binding: structuredClone(binding)});
-function check(data, now, label) {
+const ctxAt = (now, role = 'agent', people = binding) => Object.freeze({app_id: APP, role, virtual_now: now, binding: structuredClone(people)});
+function check(data, now, label, people = binding) {
   assert.ok(seedValid(data), 'Seed schema after ' + label);
-  plugin.validateSeed(ctxAt(now), data);
+  plugin.validateSeed(ctxAt(now, 'agent', people), data);
 }
 // One step: {at, call, args, request_id?} or {at, event, payload, event_id}. A payload or args can be a function of the data at its time.
-function apply(data, step, n) {
+function apply(data, step, n, people = binding) {
   const value = x => typeof x === 'function' ? x(data) : x;
   if (step.call) {
     const name = APP + '.' + step.call, args = {expected_version: {epoch: 1, revision: n}, request_id: step.request_id || 'req-' + String(n + 1).padStart(5, '0'), ...value(step.args)};
     assert.ok(input.get(name)(args), 'Input schema of ' + name + ' at ' + step.at);
-    const out = plugin.handleTool(ctxAt(step.at), structuredClone(data), name, args);
+    const out = plugin.handleTool(ctxAt(step.at, 'agent', people), structuredClone(data), name, args);
     return {data: out.data, result: out.result};
   }
   const event = {event_id: step.event_id, at: step.at, operation: APP + '.' + step.event, payload: value(step.payload)};
   assert.ok(eventValid(event), 'Event schema of ' + event.event_id + ' ' + JSON.stringify(eventValid.errors || ''));
-  return {data: plugin.applyEvent(ctxAt(step.at, 'infra'), structuredClone(data), event), result: null};
+  return {data: plugin.applyEvent(ctxAt(step.at, 'infra', people), structuredClone(data), event), result: null};
 }
 // Steps must be in time order. `onStep(data, step, result)` can look at the data after each step. With `checkEvery: false`
-// the seed schema is checked only at the end, which is faster for long histories.
-function replay(base, steps, {checkEvery = true, onStep = null} = {}) {
+// the seed schema is checked only at the end, which is faster for long histories. `binding` replaces fixtures/binding.json.
+function replay(base, steps, {checkEvery = true, onStep = null, binding: people = binding} = {}) {
   let data = structuredClone(base), last = null;
   steps.forEach((step, n) => {
     if (last !== null && Date.parse(step.at) < Date.parse(last)) throw new Error('Steps out of time order at ' + step.at);
     let out;
-    try { out = apply(data, step, n); } catch (error) { error.message = 'Step ' + n + ' (' + (step.call || step.event) + ' at ' + step.at + '): ' + error.message; throw error; }
+    try { out = apply(data, step, n, people); } catch (error) { error.message = 'Step ' + n + ' (' + (step.call || step.event) + ' at ' + step.at + '): ' + error.message; throw error; }
     data = out.data;
-    if (checkEvery) check(data, step.at, step.call || step.event_id);
+    if (checkEvery) check(data, step.at, step.call || step.event_id, people);
     if (onStep) onStep(data, step, out.result);
     last = step.at;
   });

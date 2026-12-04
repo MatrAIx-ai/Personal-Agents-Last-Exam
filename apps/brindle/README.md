@@ -20,6 +20,8 @@ node apps/brindle/dev/coverage.cjs --check
 node apps/brindle/dev/check-fixture.cjs --evaluation
 node apps/brindle/tests/evaluation.integration.cjs --runtime runtime
 node apps/brindle/tests/browser.cjs
+node apps/brindle/dev/build-second-cardholder.cjs --check
+node apps/brindle/examples/second-cardholder.cjs --runtime runtime
 ```
 
 The business tests carry the plan's names `T01` to `T21`. A letter after the number marks one more test for that number, for example `T07b`. Five `PKG` tests check the package itself. That is 56 tests. On Node 18 and 22, 53 pass and 3 are skipped. With `PALE_RUNTIME_ROOT=runtime`, all 56 pass. The real MCP script passes 118 of 118 checks, the Mail script passes 54 of 54, and the evaluation data script passes 25 of 25. The three scripts take `--report FILE` to write their checks as JSON.
@@ -64,13 +66,15 @@ The App has 25 Agent operations, named `brindle.<name>`, and four workflows.
 
 `fixtures/minimal.json` is the initial history, read at `2026-12-05T10:00:00-05:00` (`fixtures/clock.json`). It has the counts of the plan: 1 issuer with its four rules, 2 products (Brindle Reserve with an annual fee of 550.00 and 3 transfer partners, and Brindle Everyday with no fee), 1 account, 13 statements, 180 transactions (12 pending, 9 refunds, 2 annual fees, 6 credits, 3 temporary credits and 2 reversals among them), 16 payments (3 autopay, 2 returned, 1 cancelled and 1 skipped among them), 5 disputes (one in each state), 7 offers (the 4 kinds and the 5 read states), 30 points entries and the 24 newest notifications. That is 251 records in about 275 KB. `fixtures/binding.json` binds people and accounts, and `fixtures/policies.json` grants the local scenario and sandbox actions. Task authors replace them through Infra's `env.load_seed`; Agents cannot load history, reset or inject events. `examples/task-data/` holds a smaller seed that a task can edit. The acceptance tests use it, because the plan's examples (a statement of 1,240.00 and one hotel hold of 300.00) fit a small account better than the larger fixture.
 
+A run has one cardholder. To prepare a different synthetic cardholder, Infra loads another seed and binding in a fresh run with `env.load_seed`; no tool, signup page or real card or bank detail is needed. `examples/second-cardholder/` is such a seed: Noor Calloway (`person-noor`, account `brindle-noor`) with a Brindle Everyday card, a credit limit of 3,500.00, two statements, 14 purchases at her own merchants and the bank label `Savings ending 7302`, read at `2026-11-20T09:00:00-05:00`. `dev/build-second-cardholder.cjs` writes it through the App's own hooks. `examples/second-cardholder.cjs --runtime runtime` loads Riley's task seed in the run `cardholder-riley` and Noor's seed in the run `cardholder-noor`, each with its own binding, and passes 8 checks: each run shows only its own cardholder, card and bank label; the two runs have no merchant in common; Riley's purchase and account are `not_found` in Noor's run; and a payment that Noor schedules is in her run only, while Riley's data and revision do not change.
+
 The App has no timer and no scheduler. It uses `ctx.virtual_now`, and an event is handled at its own time. Time-based states are never stored. They are computed when they are read or checked: a payment that reads `posted` or `skipped`, an offer that reads `expired`, the dispute window, the fee refund window, the spending window of an offer, the due time of a statement and the flags. A day is a calendar day in the issuer's time zone. A limit of N days from a moment ends at the end of the calendar day that is N days after the day of that moment.
 
 The balance is computed when it is read: the posted purchases, fees, interest and reversals, minus the posted refunds, credits and temporary credits, minus the payments that posted and were not returned. Only posted transactions count in any sum. A pending transaction of another kind than a purchase is shown and counts nowhere.
 
 Core owns commit receipts and audit; the App owns business history. The state has one activity row for every committed Agent write, one for every applied event and one for each effect of an event: an autopay payment, a temporary credit or a reversal of `dispute.updated`, and a notification. Effect rows have `effect: true`. The effects of a write are in the records it changes: transactions, payments, disputes, offers and points entries keep a `history` list, and the account keeps one for autopay, product changes and closing. Optional `ctx.log` gets the action and the object ID of each row, not amounts or text.
 
-`examples/scenario.json` is one event for the fixture, applied through `env.apply_event` at the supplied time. `dev/build.cjs` writes `tools.json` and the seed and event schemas from one set of record shapes. `dev/build-fixture.cjs` and `dev/build-task-seed.cjs` write the two seeds: they replay a scripted history through the App's own hooks (`dev/replay.cjs`), so the App accepted every step. `dev/check-fixture.cjs` is the consistency script of the plan, with its own code, and `dev/check-plan-examples.cjs` compares the example events and the example message in `tests/` with the approved plan. They are development tools and do not run in the App.
+`examples/scenario.json` is one event for the fixture, applied through `env.apply_event` at the supplied time. `dev/build.cjs` writes `tools.json` and the seed and event schemas from one set of record shapes. `dev/build-fixture.cjs`, `dev/build-task-seed.cjs` and `dev/build-second-cardholder.cjs` write the seeds: they replay a scripted history through the App's own hooks (`dev/replay.cjs`), so the App accepted every step. `dev/check-fixture.cjs` is the consistency script of the plan, with its own code, and `dev/check-plan-examples.cjs` compares the example events and the example message in `tests/` with the approved plan. They are development tools and do not run in the App.
 
 ## Evaluation data
 
@@ -229,6 +233,8 @@ examples/run.cjs             Runnable event example without a host
 examples/web.cjs             Starts the web page on the public Web Host, with the fixture or the evaluation dataset
 examples/scenario.json       Input to an Infra event injection, not an automatic scheduler
 examples/task-data/          Replaceable task seed, binding and policy examples
+examples/second-cardholder/  Seed and binding of a second synthetic cardholder
+examples/second-cardholder.cjs  Loads two cardholders in two runs and checks that they share no state
 data/evaluation/             Synthetic evaluation dataset of 2025 to 2026, its provenance and its coverage report
 tests/                       App-only tests and harness, schema validator, plan examples, three real-runtime scripts and the browser test
 gui/                         The cardholder's web page: HTML, CSS and JavaScript modules, no build step
