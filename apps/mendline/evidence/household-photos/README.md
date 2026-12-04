@@ -1,6 +1,6 @@
-# Forty distinct synthetic intake photographs
+# Forty-eight distinct synthetic intake photographs
 
-Forty of the 48 textiles have original built-in image_gen photographs showing an overall view and an initial damaged area. No real customer pictures were collected. Full prompts, original filenames and accessible descriptions are in [photo provenance](../../dataset/photos/provenance.json). Full-resolution PNG originals remain in the local generation output directory; committed JPEG copies use reproducible Pillow 12.3.0 progressive encoding, with per-image quality, source/output hashes and dimensions recorded in provenance. There is no cropping, resizing or semantic editing.
+Forty-eight of the 48 textiles have original built-in image_gen photographs showing an overall view and an initial damaged area. No real customer pictures were collected. Full prompts, original filenames and accessible descriptions are in [photo provenance](../../dataset/photos/provenance.json). Full-resolution PNG originals remain in the local generation output directory; committed JPEG copies use reproducible Pillow 12.3.0 progressive encoding, with per-image quality, source/output hashes and dimensions recorded in provenance. There is no cropping, resizing or semantic editing.
 
 | Item | Initial damage represented | Browser screenshot |
 | --- | --- | --- |
@@ -44,10 +44,18 @@ Forty of the 48 textiles have original built-in image_gen photographs showing an
 | Devin dorm blanket | Loose edge binding | [View](screenshots/devin-item-10.png) |
 | Cam rented backdrop | Eyelet pulling through reinforcement | [View](screenshots/cam-item-10.png) |
 | Lee desk cushion | Split corner seam | [View](screenshots/lee-item-10.png) |
+| Ruth garden trousers | Split right knee | [View](screenshots/ruth-item-11.png) |
+| Devin rain shell | Snagged pocket flap | [View](screenshots/devin-item-11.png) |
+| Cam linen shirt | Thinning elbow weave | [View](screenshots/cam-item-11.png) |
+| Lee rain jacket | Lifting wrist seam tape | [View](screenshots/lee-item-11.png) |
+| Ruth flannel overshirt | Frayed second buttonhole | [View](screenshots/ruth-item-12.png) |
+| Devin work cap | Unravelled forehead sweatband stitches | [View](screenshots/devin-item-12.png) |
+| Cam picnic cloth | Snagged bound corner seam | [View](screenshots/cam-item-12.png) |
+| Lee weekend overshirt | Worn-thin elbow panel | [View](screenshots/lee-item-12.png) |
 
-The preceding 36 delivery JPEGs retain their reviewed hashes; the four newly added JPEGs were individually inspected after encoding, bringing reviewed coverage to 40. Initial damage remains distinguishable, including loose threads, open seams and torn anchors. Fine textures show lossy compression, so retained original PNGs remain the source of record. Current browser screenshots were regenerated and all 40 automatic display checks rerun. Captions identify synthetic origin and initial condition. They do not establish present ownership, custody, repair quality or delivery. Stable identities remain available through the separate locator maps and service records.
+The preceding 40 delivery JPEGs retain their reviewed hashes; the eight newly added JPEGs were individually inspected after encoding, bringing reviewed coverage to 48. Initial damage remains distinguishable, including loose threads, open seams and torn anchors. Fine textures show lossy compression, so retained original PNGs remain the source of record. Current browser screenshots were regenerated and all 48 automatic display checks rerun. Captions identify synthetic origin and initial condition. They do not establish present ownership, custody, repair quality or delivery. Stable identities remain available through the separate locator maps and service records.
 
-Photographs replace the corresponding text-led parts diagrams; obsolete replaced PNGs are removed. Each household still has 24 bundled assets and remains under 1 MiB decoded: Ruth 932,073 bytes, Devin 932,902, Cam 923,242 and Lee 930,156. Eight textiles still lack photographs. This is incremental coverage, not completion of the implementation review.
+Photographs replace the corresponding text-led parts diagrams; obsolete replaced PNGs are removed. Each household still has 24 bundled assets and remains under 1 MiB decoded: Ruth 1,018,592 bytes, Devin 1,022,674, Cam 1,011,279 and Lee 1,015,475. All 48 household textiles now have distinct photographs. This completes authored photo coverage, not the implementation review.
 
 Reproduce:
 
@@ -58,15 +66,15 @@ node apps/mendline/tests/media.cjs
 PALE_BROWSER_EXECUTABLE='/path/to/chrome' PALE_MENDLINE_PHOTO_SCREENSHOTS='/tmp/mendline-photo-evidence' node apps/mendline/tests/household-photos-browser.cjs
 ```
 
-`dataset-import.json` records all four real MCP imports, exact attachment bytes/descriptions, wrong-parent denial and reset. `media.json` checks MIME/hash identity, cross-run URI denial, parent-read denial and corrupt-bundle rejection. `browser.json` now covers all forty photo-backed items, selected from the provenance inventory: automatic display, decoded dimensions, readable labels with expandable stable IDs, initial-condition captions, reload, and 390/1440-pixel layouts without overflow or page errors.
+`dataset-import.json` records all four real MCP imports, exact attachment bytes/descriptions, wrong-parent denial and reset. `media.json` checks MIME/hash identity, cross-run URI denial, parent-read denial and corrupt-bundle rejection. `browser.json` now covers all forty-eight photo-backed items, selected from the provenance inventory: automatic display, decoded dimensions, readable labels with expandable stable IDs, initial-condition captions, reload, and 390/1440-pixel layouts without overflow or page errors.
 
 Screenshots are actual Chrome 158.0.8127.108 viewport captures after scrolling captions into view. They are not edited or offered as public-reference layout pairs. Full-page capture is avoided because earlier captures after viewport resizing produced a duplicated compositor view. No source layout score or final acceptance is inferred from these implementation screenshots.
 
-`dataset/media-coverage.json` now derives photographed and remaining textile counts from the actual built catalogs, excluding the duplicate smoke fixture. Current coverage is 40/48, ten different items in each household.
+`dataset/media-coverage.json` now derives photographed and remaining textile counts from the actual built catalogs, excluding the duplicate smoke fixture. Current coverage is 48/48, twelve different items in each household.
 
-The builder now enforces a 65,536-byte budget per photo and reserves that amount for every item, including the two not yet photographed in each household. With existing locator maps, full twelve-photo budgets are Ruth 1,033,740; Devin 1,040,945; Cam 1,032,535; Lee 1,030,813 bytes, all below the unchanged 1,048,576-byte account limit. These are conservative capacity bounds, not assertions that remaining images exist or have passed visual review. Changes to locator maps must also pass this guard.
+The builder now enforces a 65,536-byte budget per photo and reserves that amount for every item, now all photographed in each household. With existing locator maps, full twelve-photo budgets are Ruth 1,033,740; Devin 1,040,945; Cam 1,032,535; Lee 1,030,813 bytes, all below the unchanged 1,048,576-byte account limit. These are conservative capacity bounds; actual bundle sizes are reported above. Changes to locator maps must also pass this guard.
 
-[Encoding evidence](encoding.json) verifies all 40 source and delivery hashes, original dimensions and exact byte limits. To reproduce encoding before the normal build, run:
+[Encoding evidence](encoding.json) verifies all 48 source and delivery hashes, original dimensions and exact byte limits. To reproduce encoding before the normal build, run:
 
 ```sh
 uv run --no-project --with pillow==12.3.0 python apps/mendline/dataset/encode_photos.py /path/to/retained/originals
@@ -81,3 +89,7 @@ The item-8 batch adds the raincoat, weekend jeans, camping quilt and linen trous
 The item-9 batch adds a cotton blanket, kitchen towel set, canvas apron and display cloth. Original PNGs and delivered JPEGs were inspected separately; the preceding 32 photo records and hashes are unchanged. Compression softens fine weave texture but the reported damage and surrounding construction remain visible.
 
 The item-10 batch adds the reading pillow, dorm blanket, rented backdrop and desk cushion. Original and delivery rasters were inspected individually; preceding 36 photo records and hashes remain unchanged. These show initial wear only, not a repaired state.
+
+The item-11 batch adds garden trousers, a rain shell, a linen shirt and a rain jacket. Original and delivery rasters were inspected individually; preceding 40 photo records and hashes remain unchanged. Rainwear damage remains distinct: pocket-flap tear versus lifting interior wrist tape.
+
+The item-12 batch completes coverage with the flannel overshirt, adjustable work cap, picnic cloth and weekend overshirt. All eight new originals and delivery JPEGs in this revision were inspected separately. The preceding 40 photo records remain unchanged. Complete inventory coverage does not establish independent realism acceptance, layout compliance or Task difficulty.

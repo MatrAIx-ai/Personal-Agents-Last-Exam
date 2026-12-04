@@ -61,8 +61,10 @@ listed in the approved proposal inform workflow design only; none of these dates
 prices, customer records or outcomes were scraped or observed at those businesses.
 
 `build_media.py` packages 24 views per persona, plus two separate smoke views.
-Most are original 720×440 PNG diagrams. The first four textiles in each household use original
-generated JPEG intake images in place of its text-led parts view. Each item has a locator map plus either a parts diagram or photograph, with an equivalent text description. No external customer photographs are downloaded. Diagrams, descriptions and generated imagery are MIT. The
+Each household item has one original 720×440 PNG locator map and one distinct
+generated JPEG intake photograph with an overall view and damage detail, both
+with accessible text descriptions. No external customer photographs are downloaded.
+Diagrams, descriptions and generated imagery are MIT. The
 static maps identify original parts only, never current custody or treatment.
 Run the history builder before the media builder when changing item inventory.
 Committed `bundle.json` files contain the catalog, provenance and exact bytes
@@ -85,19 +87,27 @@ These changes improve the former repeating template, but historical realism is
 still under review. `history-schedules.json` now supplies 120 explicit intake dates across independent
 household calendars, varied phase pacing and separate timestamps for successive
 operations. The builder shares business operation implementations and parts of the nominal phase structure, but special cases now have separate explicit assignments and combinations in `history-cases.json`. Historical appointments now use Monday–Saturday 09:00–17:00 Eastern hours, with Sunday/closing-time deferral and DST handling; holidays remain unmodeled. This is fixture authoring, not a runtime restriction. See
-[historical timing evidence](../evidence/history-timing/README.md). The PNGs remain part diagrams, **not damage photography**. Forty representative textiles now have
-generated item/damage images; this does not complete photographic coverage. Neither
-this update nor a passing import test completes those review requirements.
+[historical timing evidence](../evidence/history-timing/README.md). The PNGs remain part diagrams, **not damage photography**. All forty-eight household textiles now have
+generated item/damage images, completing authored photo coverage. Independent
+realism review and public-reference layout requirements remain outstanding.
 
-## Generated intake-image pilot
+## Generated intake photographs
 
-`photos/provenance.json` records the original generated quilt image and its
-source prompt. `photos/ruth-item-1.jpg` is a JPEG encoding of the generated
-1536×1024 raster, without cropping, resizing or semantic edits. The full-resolution
-PNG remains in the local image-generation output directory, outside the repository.
-`build_media.py` copies the selected JPEG into the smoke and Ruth bundles and
-records exact bytes, MIME type, dimensions, hash and parent-item authorization.
-The generated image represents initial damage, not later repair/custody facts;
-its GUI caption and Agent description state this limitation. Other 24 textile
-images and varied damage views remain pending. The chef coat, drape and cardigan
-are documented in [household photo evidence](../evidence/household-photos/README.md).
+`photos/provenance.json` records all 48 original images, exact source prompts,
+accessible descriptions, original/output hashes, dimensions and encoding settings.
+Each JPEG is encoded from its retained original PNG without cropping, resizing
+or semantic edits. Full-resolution PNGs remain in the local generation output
+directory; the delivered JPEGs are committed here and in each account bundle.
+The smoke fixture reuses Ruth's quilt photograph and is not counted as a 49th item.
+
+`build_media.py` records exact bytes, MIME type, dimensions, hash and parent-item
+authorization. Each photograph is at most 65,536 bytes; all four complete bundles
+remain below the unchanged 1,048,576-byte account limit. `media-coverage.json`
+derives coverage and capacity from the actual delivered inventory.
+
+Images represent synthetic initial damage, not later repair or custody facts.
+GUI captions and Agent descriptions state that limitation. All source images and
+delivery JPEGs were visually inspected. Real browser display, reload, narrow/wide
+layout and MCP media authorization evidence for all 48 items is documented in
+[household photo evidence](../evidence/household-photos/README.md). These checks do
+not substitute for independent visual realism review or final acceptance.
