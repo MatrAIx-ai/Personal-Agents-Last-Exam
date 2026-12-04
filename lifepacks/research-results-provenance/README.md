@@ -57,6 +57,8 @@ Set `out` to the original or hinted compiled build used for that trial, and `sta
 
 The reviewer approved five independent unhinted trials and one fixed-hint trial with the same listed model, configuration and budget. Build the unhinted and hinted versions with the commands above. Start each trial from fresh state. Claude Opus 5.5 (`claude-opus-5-5`) is the planned candidate from the December 1 roster, subject to provider access. Freeze the harness version, model ID, reasoning setting and resource budget before the first trial. The model harness needs provider connectivity while preserving the task's restrictions on simulations and external sharing. Verify that setup before starting the batch. [Reviewer confirmation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/34#issuecomment-7334667788) · [Evaluation-model list](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam#evaluation-models)
 
+The Linux installation preflight built and checked both task variants and installed Claude Code 2.1.332 under Harbor 0.27.0. It used `--install-only` and no provider credentials. The next preflight needs contributor-provided Anthropic access and a provider-only network configuration for the agent process. [Installation record](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/47264042671)
+
 Collect every attempt's configuration, trace, wall-clock time, token usage, billed cost, criterion scores and failure analysis. Report infrastructure faults separately. The unhinted batch must have zero full passes and a mean score below 50%. The hinted run must score 100/100 and clear both vetoes. [Validation rules](../../CONTRIBUTING.md#task-difficulty-and-validation)
 
 ## Records
