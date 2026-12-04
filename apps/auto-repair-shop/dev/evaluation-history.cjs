@@ -505,4 +505,6 @@ const ENTRY_TIMES = [
   entry('ars-henrik', '2026-12-31', '18:00', 'The end of the window: an oil service is booked for 5 January and nothing is in the shop.')
 ];
 
-module.exports = {ZONE, WINDOW, CUT, ACCOUNTS, BINDING, ENTRY_TIMES};
+module.exports = {ZONE, WINDOW, CUT, ACCOUNTS, BINDING, ENTRY_TIMES,
+  // For the scenario seeds (dev/scenarios.cjs), which branch from this history.
+  visit, clock, all, northgate, harbor, keystone, SHOP_WARRANTY};

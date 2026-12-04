@@ -363,7 +363,7 @@ test('Lifecycle: reset restores the loaded baseline; runs are isolated; two fres
   assert.deepEqual((await snapshot(a.infra)).snapshot.data, changed.snapshot.data, 'a replay after reset reproduces the same records, IDs included');
 });
 
-test('Web Host: the three views are served on the same records as MCP, and nothing else is exposed', async () => {
+test('Web Host: the six views are served on the same records as MCP, and nothing else is exposed', async () => {
   const {start} = require(path.join(runtime, 'web/server.cjs'));
   const host = await start({app: APP, registry, run: 'web', stateDir, profile: 'sandbox'});
   try {
@@ -372,6 +372,24 @@ test('Web Host: the three views are served on the same records as MCP, and nothi
     assert.equal(page.status, 200);
     assert.match(await page.text(), /<script type="module" src="\/app\.js">/);
     assert.equal(await (await fetch(host.url + '/app.js')).text(), fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8'));
+    // The page is the package's own: its document, its stylesheet, its icon and its picture come from gui/site/,
+    // and it loads nothing of the Host's shared shell.
+    const html = fs.readFileSync(path.join(pkg, 'gui/site/index.html'), 'utf8');
+    assert.equal(await (await fetch(host.url + '/')).text(), html);
+    assert.ok(!/shared\//.test(html) && !/shared\//.test(fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8')), 'the page loads no shared stylesheet or client');
+    for (const [route, file, type] of [['/site.css', 'gui/site/site.css', 'text/css'], ['/favicon.svg', 'gui/site/favicon.svg', 'image/svg+xml'], ['/art/service-bay.svg', 'gui/site/art/service-bay.svg', 'image/svg+xml']]) {
+      const served = await fetch(host.url + route);
+      assert.deepEqual([served.status, served.headers.get('content-type').split(';')[0]], [200, type], route);
+      assert.equal(await served.text(), fs.readFileSync(path.join(pkg, file), 'utf8'), route);
+    }
+    // Every view has an address; each one serves the same document, which draws the view the address names.
+    for (const route of ['/repair', '/repair/lkf-4471', '/appointments/lkf-2086', '/invoice/lkf-9302', '/garage/lkf-9302', '/activity/lkf-4471?show=shop', '/review/lkf-4471?estimate=est-2038-1&line=ln-01%3Aauthorize', '/book/lkf-4471', '/book/lkf-4471/time?service=oil-service', '/book/lkf-4471/details?service=oil-service&day=2026-03-04&time=08%3A00']) {
+      const served = await fetch(host.url + route);
+      assert.equal(served.status, 200, route);
+      assert.equal(await served.text(), html, route);
+    }
+    // The addresses the page declares are the ones it draws.
+    assert.deepEqual(require('../contribution/gui.json').routes.map(r => r.path), ['/', '/repair', '/appointments', '/invoice', '/garage', '/activity', '/review', '/book']);
     // No session, no data.
     assert.equal((await fetch(host.url + '/api/tools')).status, 401);
     assert.equal((await post('/session', {token: 'guess'})).status, 403);
@@ -382,7 +400,7 @@ test('Web Host: the three views are served on the same records as MCP, and nothi
     const tools = (await (await fetch(host.url + '/api/tools', {headers: {Cookie: cookie}})).json()).tools.map(t => t.name);
     assert.deepEqual(tools, require('../tools.json').map(t => t.name), 'the page is offered the Agent tools and only those');
     // No route to management, snapshots, fixtures or source.
-    for (const route of ['/api/snapshot', '/api/admin', '/fixtures/minimal.json', '/src/operations.cjs', '/tools.json', '/api/events']) {
+    for (const route of ['/api/snapshot', '/api/admin', '/fixtures/minimal.json', '/src/operations.cjs', '/tools.json', '/api/events', '/art/none.svg', '/site.css.map', '/gui/src/app.js', '/index.htm']) {
       assert.equal((await fetch(host.url + route, {headers: {Cookie: cookie}})).status, 404, route);
     }
     for (const name of ['env.snapshot', 'env.apply_event', 'env.reset', 'env.load_seed', 'env.advance_time']) {
@@ -446,4 +464,16 @@ test('Evaluation history: every seed of data/evaluation/ loads through Infra and
   const committed = JSON.parse(fs.readFileSync(path.join(pkg, 'evidence/dataset/readback.json'), 'utf8'));
   delete committed.node;
   assert.deepEqual(committed, JSON.parse(JSON.stringify(report)), 'evidence/dataset/readback.json is out of date; run: node examples/evaluation-history.cjs --write');
+});
+
+test('Scenarios: every walkthrough of data/scenarios/ replays on the public runtime, ends with its expected records and resets to its seed', async () => {
+  const {replayAll} = require('../examples/scenarios.cjs');
+  const report = await replayAll({stateDir});
+  const index = JSON.parse(fs.readFileSync(path.join(pkg, 'data/scenarios/index.json'), 'utf8'));
+  assert.deepEqual(report.scenarios.map(s => s.id), index.scenarios.map(s => s.id));
+  assert.ok(report.scenarios.every(s => s.reset === 'ready' && s.refused >= 1));
+  // The committed record of this check is what a fresh run gives.
+  const committed = JSON.parse(fs.readFileSync(path.join(pkg, 'evidence/scenarios/replay.json'), 'utf8'));
+  delete committed.node;
+  assert.deepEqual(committed, JSON.parse(JSON.stringify(report)), 'evidence/scenarios/replay.json is out of date; run: node examples/scenarios.cjs --write');
 });

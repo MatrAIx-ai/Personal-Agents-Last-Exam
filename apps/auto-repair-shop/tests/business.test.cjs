@@ -9,3 +9,4 @@ require('./suite-fees.cjs');
 require('./suite-ledger.cjs');
 require('./suite-seed.cjs');
 require('./suite-evaluation.cjs');
+require('./suite-scenarios.cjs');

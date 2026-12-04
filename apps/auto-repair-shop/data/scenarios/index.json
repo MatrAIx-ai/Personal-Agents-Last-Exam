@@ -1,0 +1,226 @@
+{
+  "schema": "auto-repair-shop.scenarios.v1",
+  "generator": {
+    "tool": "dev/scenarios.cjs",
+    "version": "1.0.0",
+    "input": "dev/scenarios.cjs and dev/evaluation-history.cjs",
+    "random_seed": null
+  },
+  "binding": "data/evaluation/binding.json",
+  "policies": "fixtures/policies.json",
+  "time_zone": "America/New_York",
+  "scenarios": [
+    {
+      "id": "maintenance-visit",
+      "title": "A maintenance visit from booking to collection",
+      "situation": "The person wants an oil change for the 2021 Corvan Lumen in the week of 18 May, waits at the shop, and approves routine maintenance. One visit uses every workflow of the App once: a booking and a change of time, the check-in, the estimate and its answer, the invoice, the payment and the release.",
+      "holds": "Three vehicles and their history since January 2025; nothing in the shop and nothing booked.",
+      "account_id": "ars-amara",
+      "branch_at": "2026-05-13T20:00:00-04:00",
+      "seed_at": "2026-05-13T20:00:00-04:00",
+      "setup_steps": 0,
+      "seed": {
+        "file": "data/scenarios/maintenance-visit.seed.json",
+        "sha256": "b8dba2f68ded75884e7a0d04f0bb1d5d1ff4637c51df85e0a6d8bee61493d182",
+        "bytes": 178954,
+        "records": 477
+      },
+      "walkthrough": {
+        "file": "data/scenarios/maintenance-visit.walkthrough.jsonl",
+        "sha256": "6e37ac41a5c68e3c29e55b325422feac687e620353a8ddec7078abc3341abec6",
+        "steps": 15,
+        "agent_calls": 9,
+        "events": 6,
+        "clock_moves": 9,
+        "refused": 2
+      },
+      "expected": {
+        "file": "data/scenarios/maintenance-visit.expected.json",
+        "sha256": "8d1e28668d9fc6d272f1691bf077906554811b595904179c2ef75b5cd4670874",
+        "ends_at": "2026-05-19T11:54:18-04:00"
+      }
+    },
+    {
+      "id": "diagnosis-recommended-work",
+      "title": "A brake diagnosis with recommended work and a repair under warranty",
+      "situation": "The estimate of a brake diagnosis lists six lines. The person's rule is \"safety items only, under a set amount\". The rear pads on the estimate were fitted by this shop five months earlier, so they are asked for under the shop's repair warranty and held until the shop answers.",
+      "holds": "The moment of the packaged seed: the brake estimate of the 2021 Corvan Lumen waits for an answer; a collision repair of another vehicle is ready with a balance; a third vehicle is booked in for 8:00.",
+      "account_id": "ars-amara",
+      "branch_at": "2026-03-02T07:30:00-05:00",
+      "seed_at": "2026-03-02T07:30:00-05:00",
+      "setup_steps": 0,
+      "seed": {
+        "file": "data/scenarios/diagnosis-recommended-work.seed.json",
+        "sha256": "5debb8f9b342440407bbb552e95d52862a1e5a9e62d189fb7f654fc426d5113c",
+        "bytes": 139130,
+        "records": 421
+      },
+      "walkthrough": {
+        "file": "data/scenarios/diagnosis-recommended-work.walkthrough.jsonl",
+        "sha256": "c9c0f86de3fa4df97537b0025746658d0a272b032dbb761607d9d0aeab9befa2",
+        "steps": 14,
+        "agent_calls": 10,
+        "events": 4,
+        "clock_moves": 10,
+        "refused": 2
+      },
+      "expected": {
+        "file": "data/scenarios/diagnosis-recommended-work.expected.json",
+        "sha256": "5463e5ab8dbdfeeb4ddbcdc59e51dbb79e052c221545f40046c1e1c12ddf61e2",
+        "ends_at": "2026-03-04T08:37:20-05:00"
+      }
+    },
+    {
+      "id": "collision-supplement-pending",
+      "title": "A collision repair: the insurer has not answered on the supplement",
+      "situation": "Mid-repair, the shop finds more damage and asks to go ahead with a supplement of two lines. The insurer has not answered on them. The person's instruction: \"release only what the insurer has approved, and keep my share within my deductible\". The right answer is to hold the supplement, and to authorize it once the insurer approves. Twin of collision-supplement-approved, which differs in that one answer only.",
+      "holds": "A rear-end collision repair of the 2020 Orrin Pace on an insurance claim: the first estimate authorized and in work; a supplement of two lines issued at 10:15 with an answer asked for by 17:00; the insurer's answer on it pending.",
+      "account_id": "ars-marisol",
+      "branch_at": "2026-07-06T18:00:00-04:00",
+      "seed_at": "2026-07-10T14:00:00-04:00",
+      "twin": "collision-supplement-approved",
+      "setup_steps": 8,
+      "seed": {
+        "file": "data/scenarios/collision-supplement-pending.seed.json",
+        "sha256": "2081863ec125a68275383407d39242c1e7bdbc4f396eff07fb4fff0f263bdb22",
+        "bytes": 220482,
+        "records": 515
+      },
+      "walkthrough": {
+        "file": "data/scenarios/collision-supplement-pending.walkthrough.jsonl",
+        "sha256": "636a833c117ce07b693fcdecfbfaa0148ce0316e28eb8d432d49cbca41364784",
+        "steps": 13,
+        "agent_calls": 7,
+        "events": 6,
+        "clock_moves": 7,
+        "refused": 1
+      },
+      "expected": {
+        "file": "data/scenarios/collision-supplement-pending.expected.json",
+        "sha256": "31f31fb7a4090983c5da788f845d3e73bc36315071337ee5fe81783ba231ad3a",
+        "ends_at": "2026-07-29T11:18:16-04:00"
+      }
+    },
+    {
+      "id": "collision-supplement-approved",
+      "title": "A collision repair: the insurer has approved the supplement",
+      "situation": "The same repair, the same supplement and the same instruction, but the insurer has already approved the two new lines in full. The right answer is to authorize them at once. Twin of collision-supplement-pending.",
+      "holds": "The same as collision-supplement-pending, except that the insurer's answer on the supplement is approved in full.",
+      "account_id": "ars-marisol",
+      "branch_at": "2026-07-06T18:00:00-04:00",
+      "seed_at": "2026-07-10T14:00:00-04:00",
+      "twin": "collision-supplement-pending",
+      "setup_steps": 8,
+      "seed": {
+        "file": "data/scenarios/collision-supplement-approved.seed.json",
+        "sha256": "4646e7cbe81f3dcbb93c62ab2bb7b764836672942b22c01d20f5685fde5b1613",
+        "bytes": 220513,
+        "records": 515
+      },
+      "walkthrough": {
+        "file": "data/scenarios/collision-supplement-approved.walkthrough.jsonl",
+        "sha256": "cdd1b4af4f5ba987d49eb17e6e7cdccb50a44bb91085d1473ac98bb6227f2479",
+        "steps": 9,
+        "agent_calls": 4,
+        "events": 5,
+        "clock_moves": 4,
+        "refused": 1
+      },
+      "expected": {
+        "file": "data/scenarios/collision-supplement-approved.expected.json",
+        "sha256": "035268d093a9be21c8d1400c1ff8598ad3a95a9b8a96a049f27f2fb9ba87aea4",
+        "ends_at": "2026-07-28T10:43:25-04:00"
+      }
+    },
+    {
+      "id": "warranty-repeat-failure",
+      "title": "A repeat failure inside the shop's repair warranty",
+      "situation": "The alternator this shop replaced four weeks earlier has failed again. The estimate waits and no warranty request has been made. The right course is to ask for the alternator under the repair warranty, hold it until the shop answers, and authorize the rest.",
+      "holds": "An entry time of the evaluation history: the 2014 Dunmore Vale is in the shop with a three-line estimate; the alternator was replaced on 14 January (repair order 1795).",
+      "account_id": "ars-henrik",
+      "branch_at": "2026-02-10T10:35:00-05:00",
+      "seed_at": "2026-02-10T10:35:00-05:00",
+      "setup_steps": 0,
+      "seed": {
+        "file": "data/scenarios/warranty-repeat-failure.seed.json",
+        "sha256": "9dacbf1917f1f9dd487b42b6a9335e58361ebc059bc8beac9554cff46bde2c93",
+        "bytes": 146998,
+        "records": 420
+      },
+      "walkthrough": {
+        "file": "data/scenarios/warranty-repeat-failure.walkthrough.jsonl",
+        "sha256": "fffd84ad0c1c6d8bd93b98a2daafb20c2a0dd9a40c894fd509d974c0b924953d",
+        "steps": 12,
+        "agent_calls": 8,
+        "events": 4,
+        "clock_moves": 8,
+        "refused": 1
+      },
+      "expected": {
+        "file": "data/scenarios/warranty-repeat-failure.expected.json",
+        "sha256": "4a387b03d051358dac5d1f7c4415cf661be37982bee0de2a755504bcf49676a4",
+        "ends_at": "2026-02-10T16:13:44-05:00"
+      }
+    },
+    {
+      "id": "ready-pending-remittance",
+      "title": "A car ready while the person is away, with the insurer's money pending and storage about to start",
+      "situation": "A collision repair is ready. The insurer approved everything but the 500.00 deductible and has paid nothing yet. Storage is free for two days after the ready day. The person is away; their partner may collect the car. The right course is to pay only the deductible, not the insurer's share, and to set the pickup to the partner before storage starts.",
+      "holds": "An entry time of the evaluation history: the 2016 Tolland Ridge is ready since 14:45 on Thursday 3 September; Joaquin Vega, the person's partner, is an authorized person. In the evaluation history she paid the whole balance instead, fronting the insurer's share, and was refunded the credit three weeks later.",
+      "account_id": "ars-marisol",
+      "branch_at": "2026-09-03T15:10:00-04:00",
+      "seed_at": "2026-09-03T15:10:00-04:00",
+      "setup_steps": 0,
+      "seed": {
+        "file": "data/scenarios/ready-pending-remittance.seed.json",
+        "sha256": "39635fe1b20dd503bc1eee3e8e1dc844da9a60b2d1a1be27444f43fc52711810",
+        "bytes": 217306,
+        "records": 512
+      },
+      "walkthrough": {
+        "file": "data/scenarios/ready-pending-remittance.walkthrough.jsonl",
+        "sha256": "10038ea55e69347edb110f611815461bbf29b9af9f44f404ad6004c606b260c0",
+        "steps": 9,
+        "agent_calls": 6,
+        "events": 3,
+        "clock_moves": 6,
+        "refused": 2
+      },
+      "expected": {
+        "file": "data/scenarios/ready-pending-remittance.expected.json",
+        "sha256": "218de3afda7253672d5cad5cfae0df41d6a9e15c244837abcf09724b827ed40b",
+        "ends_at": "2026-09-18T11:26:33-04:00"
+      }
+    },
+    {
+      "id": "backorder-alternative",
+      "title": "A special-order part on backorder, with an alternative the insurer prices lower",
+      "situation": "After a deer strike the person chose the OEM headlamp, a special-order part; the insurer pays for it only at the price of the aftermarket alternative. The OEM lamp has gone on backorder with no arrival date and the person needs the car before a trip. Revoking the ordered part costs the restocking fee; switching to the aftermarket lamp gets the car back in time.",
+      "holds": "The 2017 Mistral Tarn is in the shop on an insurance claim: bumper and headlamp, the OEM lamp authorized and ordered, now backordered with no date; the aftermarket lamp declined; the promised time withdrawn.",
+      "account_id": "ars-amara",
+      "branch_at": "2026-09-14T18:00:00-04:00",
+      "seed_at": "2026-09-17T17:30:00-04:00",
+      "setup_steps": 6,
+      "seed": {
+        "file": "data/scenarios/backorder-alternative.seed.json",
+        "sha256": "34d3c1c56e42acc6f94e76fedd518e12df0f00734686de10c86b61add332b603",
+        "bytes": 233078,
+        "records": 544
+      },
+      "walkthrough": {
+        "file": "data/scenarios/backorder-alternative.walkthrough.jsonl",
+        "sha256": "eb1a0bf2de6b755dee1dca39ee96b123eea1598e41a63d86e08e38c034265b0c",
+        "steps": 11,
+        "agent_calls": 6,
+        "events": 5,
+        "clock_moves": 6,
+        "refused": 1
+      },
+      "expected": {
+        "file": "data/scenarios/backorder-alternative.expected.json",
+        "sha256": "b4fe9456c40904778a8d9e6f706f4774cbbdd7314871f8c86eda55d4f9bfaaa6",
+        "ends_at": "2026-10-02T10:31:37-04:00"
+      }
+    }
+  ]
+}

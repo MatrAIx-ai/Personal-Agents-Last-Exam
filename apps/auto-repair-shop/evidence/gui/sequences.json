@@ -1,5 +1,5 @@
 {
-  "schema": "auto-repair-shop.browser-sequences.v3",
+  "schema": "auto-repair-shop.browser-sequences.v5",
   "app": {
     "id": "auto-repair-shop",
     "version": "1.0.0",
@@ -8,8 +8,17 @@
   },
   "page_errors": 0,
   "made_from": {
-    "gui/src/app.js": "668c1e7bff09fab87ca1b5ce951fcf36dde82bf37e7658f96cb50da47d02c887",
-    "fixtures/minimal.json": "5debb8f9b342440407bbb552e95d52862a1e5a9e62d189fb7f654fc426d5113c"
+    "gui/src/app.js": "03eea67549fdc62e18cd6e51a5ce3c17035139d68e78badd1ebdfd2b26f7208e",
+    "gui/site/index.html": "66237ca01b03fdb3f2efd160f5a2c9d96fc49d5e0c587485c8feb7f2c8ec0148",
+    "gui/site/site.css": "63c185b5d5a234f0425d51d0517201ba164e4e2a652b3e72245c2b9395421156",
+    "gui/site/favicon.svg": "7255c5958628e39fce73f99278a9c917814d398d2141068c752cc188a463de40",
+    "gui/site/art/service-bay.svg": "c6bedb738ef29696f49a89a4fbec9f1689d744f1592a21f0330e5dc84dba2d71",
+    "fixtures/minimal.json": "5debb8f9b342440407bbb552e95d52862a1e5a9e62d189fb7f654fc426d5113c",
+    "data/scenarios/backorder-alternative.seed.json": "34d3c1c56e42acc6f94e76fedd518e12df0f00734686de10c86b61add332b603",
+    "data/scenarios/diagnosis-recommended-work.seed.json": "5debb8f9b342440407bbb552e95d52862a1e5a9e62d189fb7f654fc426d5113c",
+    "data/evaluation/ars-marisol.json": "d25dd6c14cc55666a06c85d7f03552e8f2ba1d2e2e089271f00d5b34a0da0dd3",
+    "data/evaluation/ars-henrik.json": "bf08c64a002b74347031660415c96841f5570d34037e37c1ede23a4fd0db63a3",
+    "data/evaluation/binding.json": "c8a5d92d75cab737654efef7bfa1e31c11da4bfef45880ddcb5c77cb2c251b5e"
   },
   "sequences": [
     {
@@ -43,7 +52,11 @@
             "Agent order.get ro-2038: the same names, prices, states, offered answers, totals and history"
           ],
           "version": "epoch 1, revision 0",
-          "clock": "2026-03-02T07:30:00-05:00"
+          "clock": "2026-03-02T07:30:00-05:00",
+          "part": {
+            "file": "decide-01-part.png",
+            "shows": "the estimate as a document"
+          }
         },
         {
           "frame": "decide-02",
@@ -100,7 +113,11 @@
             "Agent order.get: fee waived as it stands, customer share $616.44"
           ],
           "version": "epoch 1, revision 5",
-          "clock": "2026-03-02T07:30:00-05:00"
+          "clock": "2026-03-02T07:30:00-05:00",
+          "part": {
+            "file": "decide-04-part.png",
+            "shows": "the estimate with the customer's answers"
+          }
         },
         {
           "frame": "decide-05",
@@ -166,7 +183,11 @@
             "Agent order.get: ln-07 and ln-08 pending, each offering authorize, hold and decline; customer share unchanged at $615.19"
           ],
           "version": "epoch 1, revision 8",
-          "clock": "2026-03-02T11:00:00-05:00"
+          "clock": "2026-03-02T11:00:00-05:00",
+          "part": {
+            "file": "decide-08-part.png",
+            "shows": "the additional work found during the repair"
+          }
         },
         {
           "frame": "decide-09",
@@ -301,11 +322,11 @@
           "frame": "appointments-05",
           "file": "appointments-05.png",
           "action": "Click \"Cancel appointment\".",
-          "expected": "The appointment is cancelled and stays in the list as cancelled. Its place is free again. The vehicle has no booked appointment now, so the page offers a booking: a list of the shop's services to choose from.",
+          "expected": "The appointment is cancelled and stays in the list as cancelled. Its place is free again. The vehicle has no booked appointment now, so the page offers to book one.",
           "page": [
             "Saved: Your appointment on Tue, Mar 3, 2026, 1:00 PM is cancelled.",
             "Collision estimate · Tue, Mar 3, 2026, 1:00 PM: Cancelled, no buttons",
-            "Book your appointment: 12 services"
+            "Book your appointment: Book an appointment"
           ],
           "mcp": [
             "Infra snapshot: apt-0412 cancelled",
@@ -317,7 +338,26 @@
         {
           "frame": "appointments-06",
           "file": "appointments-06.png",
-          "action": "Under \"Book your appointment\", click the service \"Tire rotation and balance\", then the day Wed, Mar 4.",
+          "action": "Click \"Book an appointment\". On the booking page, click the service \"Tire rotation and balance\".",
+          "expected": "The booking is a page of its own: a narrow card with a picture and the shop at its head, the vehicle it is for, the shop's twelve services one under another, each with a sign, its name and a line about it, and one button at the foot. The chosen service is marked, the address names it, and Continue can now be clicked.",
+          "page": [
+            "Larkfield Auto & Collision; Contact shop · (845) 555-0142",
+            "Booking for 2019 Halvern Strada, plate LKF 2086",
+            "Select a service: 12 services; chosen: Tire rotation and balance",
+            "Continue: available once a service is chosen",
+            "Address /book/lkf-2086?service=tire-service"
+          ],
+          "mcp": [
+            "Agent policy.get: the same twelve service types with the same names and descriptions",
+            "Infra snapshot: no appointment has been added"
+          ],
+          "version": "epoch 1, revision 2",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "appointments-07",
+          "file": "appointments-07.png",
+          "action": "Click \"Continue\", then the day Wed, Mar 4.",
           "expected": "The page lists the next twenty drop-off days for that kind of work, each with the number of times still open, and for the chosen day its times of day with the places left. A time that is full cannot be clicked. The times and places are not the same from day to day.",
           "page": [
             "Days: Mon, Mar 2 4 times open; Tue, Mar 3 4 times open; Wed, Mar 4 3 times open; Thu, Mar 5 5 times open; Fri, Mar 6 3 times open; …",
@@ -330,12 +370,12 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "appointments-07",
-          "file": "appointments-07.png",
-          "action": "Click the 8:00 AM time. The Book appointment button cannot be clicked while \"What should the shop look at?\" is empty. Type the concerns, including HTML markup, and choose \"I wait at the shop\".",
-          "expected": "With a time chosen the page asks what the shop should look at and whether the customer waits. Nothing is stored yet. The button becomes available once the concerns are filled in.",
+          "frame": "appointments-08",
+          "file": "appointments-08.png",
+          "action": "Click the 8:00 AM time and \"Continue\". The Book appointment button cannot be clicked while \"What should the shop look at?\" is empty. Type the concerns, including HTML markup, and choose \"I wait at the shop\".",
+          "expected": "The last step names the service, the time and the vehicle, and asks what the shop should look at and whether the customer waits. Nothing is stored yet. The button becomes available once the concerns are filled in.",
           "page": [
-            "Chosen: Wed, Mar 4, 8:00 AM, 1 place left",
+            "Chosen: Tire rotation and balance Wed, Mar 4, 2026, 8:00 AM · 2019 Halvern Strada",
             "Book appointment: unavailable while the concerns are empty, available after",
             "I wait at the shop: chosen"
           ],
@@ -346,10 +386,10 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "appointments-08",
-          "file": "appointments-08.png",
+          "frame": "appointments-09",
+          "file": "appointments-09.png",
           "action": "Click \"Book appointment\".",
-          "expected": "The appointment is booked with the customer's words exactly as typed. The markup in them is shown as text: no bold text, no image, and no script ran. The time that had one place left is now full.",
+          "expected": "The appointment is booked with the customer's words exactly as typed, and the page is back on Appointments, where it says so. The markup in the words is shown as text: no bold text, no image, and no script ran. The time that had one place left is now full.",
           "page": [
             "Saved: Your tire rotation and balance is booked for Wed, Mar 4, 2026, 8:00 AM. You wait at the shop.",
             "Tire rotation and balance · Wed, Mar 4, 2026, 8:00 AM",
@@ -364,8 +404,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "appointments-09",
-          "file": "appointments-09.png",
+          "frame": "appointments-10",
+          "file": "appointments-10.png",
           "action": "Through the Infra connection, apply the proposal's example check-in event, written before the run: visit.resolve for the vehicle at 2026-03-02T08:40:00-05:00, naming no appointment. On the page, click \"Check for updates\".",
           "expected": "The event reaches the appointment that was booked from the page a moment ago. The vehicle arrived two days before the booked time; the App does not compare the two, and the page shows both.",
           "page": [
@@ -382,8 +422,8 @@
           "clock": "2026-03-02T08:40:00-05:00"
         },
         {
-          "frame": "appointments-10",
-          "file": "appointments-10.png",
+          "frame": "appointments-11",
+          "file": "appointments-11.png",
           "action": "Click the 2021 Corvan Lumen and book an oil service for today at 9:30 AM from the page. Through the Infra connection move the clock to 2026-03-02T09:30:00-05:00 and click \"Check for updates\". Then send a cancellation from inside the page.",
           "expected": "Once the drop-off time has passed the page offers neither Change time nor Cancel and says why. The cancellation sent anyway is refused by the App, in words a customer can read, and stores nothing.",
           "page": [
@@ -445,7 +485,11 @@
             "Agent ledger.get ro-2035: customer due $195.75, balance $496.37, the same charges, totals and entries"
           ],
           "version": "epoch 1, revision 0",
-          "clock": "2026-03-02T07:30:00-05:00"
+          "clock": "2026-03-02T07:30:00-05:00",
+          "part": {
+            "file": "ledger-02-part.png",
+            "shows": "the amount due and the invoice"
+          }
         },
         {
           "frame": "ledger-03",
@@ -512,7 +556,11 @@
             "Agent ledger.get: customer due $0.00, payer outstanding $300.62"
           ],
           "version": "epoch 1, revision 1",
-          "clock": "2026-03-02T07:30:00-05:00"
+          "clock": "2026-03-02T07:30:00-05:00",
+          "part": {
+            "file": "ledger-06-part.png",
+            "shows": "the invoice after the payment, with the payment history"
+          }
         },
         {
           "frame": "ledger-07",
@@ -623,8 +671,332 @@
       ]
     },
     {
+      "id": "review",
+      "title": "Review the estimate: several answers at once, and the repair warranty",
+      "about": "Workflow 3 of the proposal from its own page, as the reference products' customer screens have it: every line with its choice, the total worked out by the App before anything is sent, one button for all the answers. The scenario seed backorder-alternative: the OEM headlamp is backordered and the aftermarket one is its alternative. Then the scenario seed diagnosis-recommended-work, for a request under the repair warranty and a request the App refuses.",
+      "run": "gui-review",
+      "profile": "sandbox",
+      "seed": "data/scenarios/backorder-alternative.seed.json",
+      "account": "ars-amara",
+      "clock_at_start": "2026-09-17T17:30:00-04:00",
+      "viewport": "1280x900",
+      "frames": [
+        {
+          "frame": "review-01",
+          "file": "review-01.png",
+          "action": "Open the access link and the 2017 Mistral Tarn. Under Estimate & repair, click \"Review and answer the estimate\".",
+          "expected": "The review page of the estimate: each line with the answers it can take now, and beside them a box for the total that says nothing is sent until the button is pressed. The OEM headlamp, authorized and on backorder, can be withdrawn; the aftermarket headlamp, declined, can be held; started work takes no answer.",
+          "page": [
+            "Address /review/lkf-9302?estimate=…, view Estimate & repair",
+            "OEM headlamp: authorized, Withdraw; aftermarket headlamp: declined, Hold; bumper: in progress, no answer",
+            "Send answers: unavailable until a line is chosen"
+          ],
+          "mcp": [
+            "Agent order.get ro-2577: ln-02 authorized with its part backordered, ln-03 declined",
+            "Infra snapshot: the scenario seed, nothing written"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-09-17T17:30:00-04:00"
+        },
+        {
+          "frame": "review-02",
+          "file": "review-02.png",
+          "action": "Click Withdraw on the OEM \"Left headlamp assembly\", then Authorize on the aftermarket one, which is now offered, and \"Give me the replaced part\" under it.",
+          "expected": "Withdrawing the OEM lamp makes its alternative available to authorize in the same answers. The App works out the total before anything is sent: the person pays $591.39 after these answers, of which the restocking fee of $91.39 for the ordered lamp. Nothing is stored; the choices are in the address.",
+          "page": [
+            "Chosen: Withdraw on the OEM lamp, Authorize and give back the replaced part on the aftermarket lamp",
+            "You pay now $725.75; after these answers $591.39; restocking fee $91.39",
+            "Send 2 answers: available"
+          ],
+          "mcp": [
+            "Agent authorization.preview with the same answers: acceptable, customer share after $591.39",
+            "Infra snapshot: unchanged, nothing stored by choosing"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-09-17T17:30:00-04:00",
+          "part": {
+            "file": "review-02-part.png",
+            "shows": "the review of the estimate with its total"
+          }
+        },
+        {
+          "frame": "review-03",
+          "file": "review-03.png",
+          "action": "Reload the page: the same choices and the same total come back from the address. Click \"Send 2 answers\".",
+          "expected": "Both answers are stored in one commit with one receipt. The page goes back to Estimate & repair and says what was saved: the OEM lamp declined, the aftermarket lamp authorized with the replaced part to be given back, the restocking fee charged.",
+          "page": [
+            "After the reload: Withdraw and Authorize still chosen, the part still to be given back, the same total",
+            "Saved: Your 2 answers on the estimate of RO #2577 are recorded. Your share of the authorized work is now $591.39. A restocking fee of $91.39 was charged.",
+            "OEM lamp under Declined; aftermarket lamp under Authorized"
+          ],
+          "mcp": [
+            "Infra snapshot: ln-02 declined, ln-03 authorized with return_parts, a restocking fee of $91.39 on the order",
+            "One new receipt: authorization.submit (request web-…, receipt rcp-00224)"
+          ],
+          "version": "epoch 2, revision 1",
+          "clock": "2026-09-17T17:30:00-04:00"
+        },
+        {
+          "frame": "review-04",
+          "file": "review-04.png",
+          "action": "In a run of the scenario seed diagnosis-recommended-work, open the review of the brake estimate of the 2021 Corvan Lumen. On \"Replace rear brake pads\", click \"Ask under the repair warranty\"; choose RO #1377 and its line \"Replace rear brake pads\".",
+          "expected": "The sheet lists the earlier repairs of this vehicle at this shop with how long each warranty runs: RO #1377, collected on 1 October 2025, is under warranty; RO #1012 is not. Choosing a repair lists its lines; the request can be sent once one is chosen.",
+          "page": [
+            "RO #1377: under warranty until Thu, Oct 1, 2026 or 43,950 miles",
+            "RO #1012: warranty ended",
+            "Chosen: RO #1377, \"Replace rear brake pads\"; Send the request available"
+          ],
+          "mcp": [
+            "Agent vehicle.history veh-01: two released orders, ro-1377 with its warranty in force",
+            "Infra snapshot: the scenario seed, nothing written"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00",
+          "run": "gui-review-warranty"
+        },
+        {
+          "frame": "review-05",
+          "file": "review-05.png",
+          "action": "Click \"Send the request\".",
+          "expected": "The request is stored as a coverage record of the shop's repair warranty, pending, and the line says so, with the amount that stays with the person if the answer is a denial. The line can no longer be asked for again.",
+          "page": [
+            "Saved: You asked for “Replace rear brake pads” under the repair warranty of RO #1377. The shop's answer appears on the line; until then, you may hold the line.",
+            "“Replace rear brake pads”: The shop's repair warranty: answer pending; $146.25 stays with you if the pending answer is a denial"
+          ],
+          "mcp": [
+            "Infra snapshot: coverage of ln-04 by the shop's warranty, pending, naming ro-1377 ln-01",
+            "One new receipt: warranty.request (request web-…, receipt rcp-00106)"
+          ],
+          "version": "epoch 2, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00",
+          "run": "gui-review-warranty"
+        },
+        {
+          "frame": "review-06",
+          "file": "review-06.png",
+          "action": "On \"Rear brake pad set\", click \"Ask under the repair warranty\", choose RO #1012 and its \"Rear brake pad set\", and send the request although the sheet says the warranty has ended.",
+          "expected": "The sheet warns before sending that this repair is outside the warranty. Sent anyway, the App refuses the request in words a customer can read, and nothing is stored.",
+          "page": [
+            "In the sheet: This repair is outside the warranty",
+            "Refused: The warranty has ended. The warranty of the repair released on Mon, Feb 10, 2025 ended on Tue, Feb 10, 2026 or at 36,180 miles, whichever came first. This request was made on Mon, Mar 2, 2026, and the vehicle came in on Fri, Feb 27, 2026 at 35,940 miles."
+          ],
+          "mcp": [
+            "Sent from the page: refused as warranty_expired",
+            "Infra snapshot: version unchanged"
+          ],
+          "version": "epoch 2, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00",
+          "run": "gui-review-warranty"
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "title": "My garage and Activity: two years of history, and one account per run",
+      "about": "Workflow 1 of the proposal from the page: a vehicle's service history at the shop with its invoices and warranty, the shop's rules and price list, and everything the shop told the customer and the customer did, with filters and paging. The evaluation history of ars-marisol, two vehicles and two years, loaded as a Task would. Last, a second run of another account, open in the same browser.",
+      "run": "gui-history",
+      "profile": "sandbox",
+      "seed": "data/evaluation/ars-marisol.json",
+      "account": "ars-marisol",
+      "clock_at_start": "2026-12-31T18:00:00-05:00",
+      "viewport": "1280x900",
+      "frames": [
+        {
+          "frame": "history-01",
+          "file": "history-01.png",
+          "action": "Open the access link. Click \"My garage\", then the 2016 Tolland Ridge.",
+          "expected": "The vehicle with its drawing, plate and odometer; then its visits to the shop, the latest first, each with its date, service, repair order, mileage, the lines done and the invoice total; and the shop's rules. Every visit is one the App returns for this vehicle.",
+          "page": [
+            "7 visits: Wed, Dec 23, 2026 Oil and filter service RO #2779 · 107,280 miles · 3 lines done Under warranty $164.26 | Thu, Sep 3, 2026 Collision repair RO #2499 · 104,390 miles · 3 lines done Under warranty $1,238.98 | Mon, Jun 15, 2026 Brake repair RO #2306 · 102,340 miles · 4 lines done Under warranty $623.82 …",
+            "How Larkfield Auto & Collision works: estimates, diagnosis, special orders, storage, repair warranty, hours"
+          ],
+          "mcp": [
+            "Agent vehicle.history veh-05: 7 released orders, the same IDs, dates and invoice totals in the same order"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-12-31T18:00:00-05:00"
+        },
+        {
+          "frame": "history-02",
+          "file": "history-02.png",
+          "action": "Click the visit RO #2306 to open it, and the price list under the shop's rules.",
+          "expected": "The visit opens on its invoice: the lines with their Parts, Labor and Price columns, what payers and the shop's warranty covered, the person's share, who collected the vehicle and whether its repair warranty is still in force. The price list in force lists the shop's standard labor, parts and sublet work with their prices.",
+          "page": [
+            "Mon, Jun 15, 2026 Brake repair RO #2306 · 102,340 miles · 4 lines done Under warranty $623.82",
+            "Replace front brake pads and rotors $243.75; Front brake pad set and rotors $226.44; Replace front brake hoses $97.50; Front brake hose pair $56.13",
+            "Price list In force from Wed, Jul 1, 2026 · labor $165.00 an hour, 70 items"
+          ],
+          "mcp": [
+            "Agent vehicle.history: the invoice lines of ro-2306 as shown",
+            "Agent policy.get: price list 2026-2 with 70 catalog items"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-12-31T18:00:00-05:00",
+          "part": {
+            "file": "history-02-part.png",
+            "shows": "one visit of the service history, opened"
+          }
+        },
+        {
+          "frame": "history-03",
+          "file": "history-03.png",
+          "action": "Click \"Activity\".",
+          "expected": "What the shop told the person about the 2016 Tolland Ridge and what the person did, the latest first, under the month it happened in, each with its time and a link to the repair. Twenty at a time.",
+          "page": [
+            "Showing 20 of 59",
+            "Months: DECEMBER 2026, SEPTEMBER 2026, AUGUST 2026, JUNE 2026",
+            "Latest: Collected · 2016 Tolland Ridge was released to the account holder on Wed, Dec 23, 2026, 11:55 AM. The repair warranty runs 12 months or 12,000 miles."
+          ],
+          "mcp": [
+            "Agent activity.list: the notices and receipts of this vehicle, the same texts in the same order"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-12-31T18:00:00-05:00"
+        },
+        {
+          "frame": "history-04",
+          "file": "history-04.png",
+          "action": "Click \"From the shop\", then \"Show earlier activity\", then reload the page.",
+          "expected": "Only what the shop said, forty entries now; the filter and the number shown are in the address, so the reload shows the same list.",
+          "page": [
+            "Address /activity/lkf-3340?show=shop&more=2",
+            "Showing 40 of 43.",
+            "Every entry is from the shop"
+          ],
+          "mcp": [
+            "Agent activity.list: 43 notices for this vehicle",
+            "Infra snapshot: nothing written"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-12-31T18:00:00-05:00"
+        },
+        {
+          "frame": "history-05",
+          "file": "history-05.png",
+          "action": "Start a second run with the evaluation history of ars-henrik and open its access link in the same browser, on My garage. From the first page, ask for a repair order of the second account; from the second, one of the first; and from the first page, call the second run's address.",
+          "expected": "Each run shows only its own account: the second page is Henrik Aalto's wagon with its own history. A repair order of the other account is not found from either page, and a page cannot reach the other run at all. Neither run changed.",
+          "page": [
+            "Second run: Henrik Aalto, 2014 Dunmore Vale, 12 visits",
+            "First run still shows 2020 Orrin Pace and 2016 Tolland Ridge",
+            "From the first page, order ro-2691 of the second account: not_found; from the second, ro-2499: not_found",
+            "A request from the first page to the second run: blocked"
+          ],
+          "mcp": [
+            "Infra snapshots of both runs: versions unchanged"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-12-31T18:00:00-05:00",
+          "run": "gui-history-other"
+        }
+      ]
+    },
+    {
+      "id": "controls",
+      "title": "Links, addresses, back and forward, and changes made elsewhere",
+      "about": "Every link of the frame is clicked, the browser goes back and forward, every address is typed in directly and reloaded, addresses that name nothing are tried, and the page is watched while an Agent and Infra change the records with nothing clicked.",
+      "run": "gui-controls",
+      "profile": "sandbox",
+      "seed": "fixtures/minimal.json",
+      "account": "ars-amara",
+      "clock_at_start": "2026-03-02T07:30:00-05:00",
+      "viewport": "1280x900",
+      "frames": [
+        {
+          "frame": "controls-01",
+          "file": "controls-01.png",
+          "action": "Open the access link. Click \"Appointments\", \"Invoice & payment\", the card of the 2017 Mistral Tarn and the shop's name. Then press the browser's Back twice and Forward once.",
+          "expected": "Each link opens its view and changes the address; a view keeps the vehicle that was open, and a vehicle's card keeps the view. Back and Forward walk the same pages. The frame shows where Forward ended: the invoice of the 2017 Mistral Tarn.",
+          "page": [
+            "/ → Estimate & repair: Estimate for Amara Bello’s 2021 Corvan Lumen",
+            "/appointments/lkf-4471 → Appointments: Appointments for 2021 Corvan Lumen",
+            "/invoice/lkf-4471 → Invoice & payment: Charges so far for Amara Bello’s 2021 Corvan Lumen",
+            "/invoice/lkf-9302 → Invoice & payment: Invoice for Amara Bello’s 2017 Mistral Tarn",
+            "/ → Estimate & repair: Estimate for Amara Bello’s 2021 Corvan Lumen",
+            "/invoice/lkf-9302 → Invoice & payment: Invoice for Amara Bello’s 2017 Mistral Tarn",
+            "/invoice/lkf-4471 → Invoice & payment: Charges so far for Amara Bello’s 2021 Corvan Lumen",
+            "/invoice/lkf-9302 → Invoice & payment: Invoice for Amara Bello’s 2017 Mistral Tarn",
+            "Icon /favicon.svg: loaded",
+            "No failed request and no script error"
+          ],
+          "mcp": [
+            "Infra snapshot: the packaged seed; nothing was written"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "controls-02",
+          "file": "controls-02.png",
+          "action": "Type each of the page's fourteen addresses into the browser, and reload each one. From the last, the third step of a booking, click \"← Back\" twice and press the browser's Back.",
+          "expected": "An address typed in shows the same view as the link that leads to it, and a reload shows it again: the view, the vehicle, and in a booking the chosen service, day and time are all in the address. Nothing typed into a booking is kept in the browser. The frame shows the second step with the day and the time that the address names.",
+          "page": [
+            "/ → Estimate for Amara Bello’s 2021 Corvan Lumen",
+            "/repair → Estimate for Amara Bello’s 2021 Corvan Lumen",
+            "/repair/lkf-9302 → Estimate for Amara Bello’s 2017 Mistral Tarn",
+            "/appointments → Appointments for 2021 Corvan Lumen",
+            "/appointments/lkf-2086 → Appointments for 2019 Halvern Strada",
+            "/invoice → Charges so far for Amara Bello’s 2021 Corvan Lumen",
+            "/invoice/lkf-9302 → Invoice for Amara Bello’s 2017 Mistral Tarn",
+            "/garage/lkf-9302 → 2017 Mistral Tarn",
+            "/activity/lkf-4471?show=shop → Activity for 2021 Corvan Lumen",
+            "/review/lkf-4471?estimate=est-2038-1&line=ln-01%3Aauthorize → Review the estimate for 2021 Corvan Lumen",
+            "/book/lkf-4471 → Select a service",
+            "/book/lkf-4471?service=oil-service → Select a service",
+            "/book/lkf-4471/time?service=oil-service&day=2026-03-02 → Pick a day and a time",
+            "/book/lkf-4471/details?service=oil-service&day=2026-03-02&time=09%3A30 → Tell the shop what to look at",
+            "Back from the third step: the day and time of the address are marked; back again: the service is marked"
+          ],
+          "mcp": [
+            "Agent slots.search: the day and time used in the addresses is a drop-off time with a place left",
+            "Infra snapshot: nothing was written"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "controls-03",
+          "file": "controls-03.png",
+          "action": "Type five addresses that are not pages of the portal. Then the booking page of a vehicle that already has an appointment, the second step of a booking without a service, and the last step with a time the shop does not offer.",
+          "expected": "An address that names no page says so and leads back; none shows a broken or empty view. A booking step that cannot be shown says why: the vehicle is already booked, a service is missing, or the time is not open, and offers no button that would store anything.",
+          "page": [
+            "/repair/zzz-0000 → Page not found",
+            "/settings → Page not found",
+            "/invoice/lkf-9302/extra → Page not found",
+            "/book → Page not found",
+            "/book/lkf-4471/pay → Page not found",
+            "/book/lkf-2086 → Already booked, no service list",
+            "/book/lkf-4471/time → Start with a service",
+            "A time that is not offered → \"That time is not open any more\", Book appointment unavailable"
+          ],
+          "mcp": [
+            "Infra snapshot: nothing was written"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "controls-04",
+          "file": "controls-04.png",
+          "action": "With the estimate open and nothing clicked: through a separate Agent connection decline \"Brake fluid flush\", wait; then through the Infra connection reset the run, wait.",
+          "expected": "The page looks at the records every three seconds while it is visible. Within seconds of the Agent's write the line stands under Declined and five lines wait; within seconds of the reset the estimate is as the seed has it, six lines waiting. No button was clicked and the page was not reloaded.",
+          "page": [
+            "After the Agent's write: “Brake fluid flush” declined, 5 lines wait for your answer",
+            "After the reset: 6 lines wait for your answer",
+            "Looks at the records so far: 2"
+          ],
+          "mcp": [
+            "Agent authorization.submit from the other connection: committed",
+            "Infra env.reset: ready",
+            "Infra snapshot: the packaged seed again"
+          ],
+          "version": "epoch 2, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        }
+      ]
+    },
+    {
       "id": "phone",
-      "title": "The three views on a phone-sized screen",
+      "title": "The six views on a phone-sized screen",
       "about": "The same page at 390 by 844 pixels. Every frame is checked for the page being wider than the screen.",
       "run": "gui-phone",
       "profile": "sandbox",
@@ -637,9 +1009,9 @@
           "frame": "phone-01",
           "file": "phone-01.png",
           "action": "Open the access link on a phone-sized screen.",
-          "expected": "The shop, the three views in one row, the vehicles one under another and the estimate fit the width of the screen. A line shows its description and its price; the Parts and Labor columns give way to the kind of line written under the description.",
+          "expected": "The shop, the five views in two rows, the vehicles one under another and the estimate fit the width of the screen. A line shows its description and its price; the Parts and Labor columns give way to the kind of line written under the description.",
           "page": [
-            "Views in one row: Estimate & repair, Appointments, Invoice & payment",
+            "Views in two rows: Estimate & repair, Appointments, Invoice & payment, My garage, Activity",
             "Estimate for Amara Bello’s 2021 Corvan Lumen",
             "Six lines with their prices and three answers each; nothing is cut off at the right edge"
           ],
@@ -667,11 +1039,11 @@
         {
           "frame": "phone-03",
           "file": "phone-03.png",
-          "action": "Tap \"Appointments\", then the 2017 Mistral Tarn. Tap the service \"Seasonal inspection\", the day Thu, Mar 5 and the time 1:00 PM.",
-          "expected": "Services are listed one under another, days three to a row and times two to a row, so each can be tapped. The chosen ones are marked and the page asks what the shop should look at.",
+          "action": "Tap \"Appointments\", then the 2017 Mistral Tarn and \"Book an appointment\". Tap the service \"Seasonal inspection\" and \"Continue\", then the day Thu, Mar 5 and the time 1:00 PM.",
+          "expected": "The booking page fills the width of the screen. Days stand four to a row and times two to a row, so each can be tapped. The chosen ones are marked and Continue can be tapped.",
           "page": [
             "Chosen: Seasonal inspection, Thu, Mar 5, 1:00 PM 1 place left",
-            "Book appointment: unavailable until the concerns are filled in"
+            "Continue: available"
           ],
           "mcp": [
             "Infra snapshot: no appointment has been added"
@@ -710,12 +1082,43 @@
           ],
           "version": "epoch 1, revision 1",
           "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "phone-06",
+          "file": "phone-06.png",
+          "action": "Tap \"My garage\", the 2021 Corvan Lumen, and its visit of October 2025.",
+          "expected": "The vehicle, its two visits and the shop's rules fit the width of the screen; an opened visit shows its invoice with each line and its price.",
+          "page": [
+            "Wed, Oct 1, 2025 Brake diagnosis RO #1377 · 31,950 miles · 3 lines done Under warranty $460.56 | Mon, Feb 10, 2025 Oil and filter service RO #1012 · 24,180 miles · 2 lines done $116.57",
+            "Replace rear brake pads $139.95; Rear brake pad set $97.86; Resurface rear rotors $77.75"
+          ],
+          "mcp": [
+            "Agent vehicle.history veh-01: ro-1377 and ro-1012"
+          ],
+          "version": "epoch 1, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "phone-07",
+          "file": "phone-07.png",
+          "action": "Tap \"Estimate & repair\" and \"Review and answer the estimate\", then Authorize on both sets of front brake pads, the OEM and the aftermarket one.",
+          "expected": "The lines stand one under another with their answers as buttons that fill the width; the total box follows the lines. The two front pad sets are alternatives, so the App refuses this pair before anything is sent and the button stays unavailable.",
+          "page": [
+            "2 lines to authorize.",
+            "Refused before sending: Choose one of the two “Front brake pad set and rotors” (OEM) and “Front brake pad set and rotors” (aftermarket) are alternatives of each other; only one of them can be authorized.",
+            "Send 2 answers: unavailable"
+          ],
+          "mcp": [
+            "Infra snapshot: nothing stored by choosing"
+          ],
+          "version": "epoch 1, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00"
         }
       ]
     }
   ],
   "captured_with": {
-    "browser": "Chrome/158.0.8127.37",
+    "browser": "Chrome/158.0.8127.108",
     "viewports": [
       "1280 by 900",
       "390 by 844"
@@ -723,9 +1126,7 @@
     "timezone": "Asia/Shanghai",
     "node": "v22.23.5",
     "host_files": {
-      "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
-      "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
-      "runtime/web/server.cjs": "cf8f3b0469509aaf23591437b7c9e320813556ad22527f54f160964354e60572"
+      "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2"
     }
   }
 }

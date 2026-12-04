@@ -163,6 +163,26 @@ function natural(steps, zone) {
 // lines); and a customer refund of 'credit'.
 // Steps run in time order; steps at the same instant keep their list order. Pass them through natural() first.
 // `until` stops the replay: steps dated after it are not applied.
+// An event payload with its named amounts written out, as they stand in `data` at `at`.
+function resolve(data, at, operation, payload) {
+  if (operation === 'coverage.update') {
+    const amountOf = id => (rec.findLine(data, payload.order_id, id) || (() => { throw Error('No line ' + id); })()).line.amount_cents;
+    return {...payload, decisions: payload.decisions.map(d => d.approved_cents === 'full' ? {...d, approved_cents: amountOf(d.line_id)}
+      : d.approved_cents && d.approved_cents.as ? {...d, approved_cents: amountOf(d.approved_cents.as)}
+        : d.approved_cents && d.approved_cents.less ? {...d, approved_cents: amountOf(d.line_id) - d.approved_cents.less} : d)};
+  }
+  if (operation === 'payment.post' && typeof payload.amount_cents !== 'number') {
+    const named = payload.amount_cents, sums = money.summary(data, views.orderOf(data, payload.order_id), at);
+    const amount = named === 'outstanding' ? (sums.payers.find(p => p.reference === payload.payer_reference) || {outstanding_cents: 0}).outstanding_cents
+      : named === 'credit' ? sums.totals.credit_cents
+        : named && named.approved_on ? data.coverage.filter(c => c.order_id === payload.order_id && c.payer.reference === payload.payer_reference
+          && named.approved_on.includes(c.line_id) && c.state === 'approved').reduce((total, c) => total + c.approved_cents, 0) : null;
+    if (!amount) throw Error('Nothing is ' + JSON.stringify(named) + ' on ' + payload.order_id + ' at ' + at);
+    return {...payload, amount_cents: amount};
+  }
+  return payload;
+}
+
 function replay({data, binding, steps, until = null}) {
   let number = 0;
   const zone = rec.zone(data);
@@ -171,26 +191,8 @@ function replay({data, binding, steps, until = null}) {
     if (!seedValid(data)) throw Error('Generated data does not match the seed schema at ' + at);
     plugin.validateSeed(ctx('infra', at), data);
   };
-  const resolve = (at, operation, payload) => {
-    if (operation === 'coverage.update') {
-      const amountOf = id => (rec.findLine(data, payload.order_id, id) || (() => { throw Error('No line ' + id); })()).line.amount_cents;
-      return {...payload, decisions: payload.decisions.map(d => d.approved_cents === 'full' ? {...d, approved_cents: amountOf(d.line_id)}
-        : d.approved_cents && d.approved_cents.as ? {...d, approved_cents: amountOf(d.approved_cents.as)}
-          : d.approved_cents && d.approved_cents.less ? {...d, approved_cents: amountOf(d.line_id) - d.approved_cents.less} : d)};
-    }
-    if (operation === 'payment.post' && typeof payload.amount_cents !== 'number') {
-      const named = payload.amount_cents, sums = money.summary(data, views.orderOf(data, payload.order_id), at);
-      const amount = named === 'outstanding' ? (sums.payers.find(p => p.reference === payload.payer_reference) || {outstanding_cents: 0}).outstanding_cents
-        : named === 'credit' ? sums.totals.credit_cents
-          : named && named.approved_on ? data.coverage.filter(c => c.order_id === payload.order_id && c.payer.reference === payload.payer_reference
-            && named.approved_on.includes(c.line_id) && c.state === 'approved').reduce((total, c) => total + c.approved_cents, 0) : null;
-      if (!amount) throw Error('Nothing is ' + JSON.stringify(named) + ' on ' + payload.order_id + ' at ' + at);
-      return {...payload, amount_cents: amount};
-    }
-    return payload;
-  };
   const event = (at, operation, raw) => {
-    const payload = resolve(at, operation, raw);
+    const payload = resolve(data, at, operation, raw);
     const envelope = {event_id: 'hist-' + String(++number).padStart(4, '0'), at, operation: APP + '.' + operation, payload};
     if (!eventValid(envelope)) throw Error('Invalid event ' + operation + ' at ' + at);
     data = plugin.applyEvent(ctx('infra', at), structuredClone(data), envelope);
@@ -247,4 +249,4 @@ function replay({data, binding, steps, until = null}) {
   return {data, applied, total: ordered.length, check};
 }
 
-module.exports = {APP, replay, natural, wall, weekday, dayOfWeek, dropOffDay, planOf, takenAt, slotRecord, firstOpenDay, calendar, withCalendar, seedValid, eventValid, SLOT_PLAN, SLOT_CATEGORIES, CLOSED};
+module.exports = {APP, replay, resolve, natural, wall, weekday, dayOfWeek, dropOffDay, planOf, takenAt, slotRecord, firstOpenDay, calendar, withCalendar, seedValid, eventValid, SLOT_PLAN, SLOT_CATEGORIES, CLOSED};

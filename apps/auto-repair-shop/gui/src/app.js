@@ -1,200 +1,222 @@
-import {mount, el} from '/shared/client.js';
-
-// The customer portal of one repair shop: Estimate & repair, Appointments, and
-// Invoice & payment. This file owns only presentation. Every value on the page
-// was read through the same Agent MCP tools an Agent uses, every button calls
-// one of them, and nothing is stored in the browser: the App's records are the
-// single source of truth. The shared client supplies the connection, the
-// version each write is checked against, and safe retries.
+// The customer portal of one repair shop: Estimate & repair, Appointments, Invoice & payment,
+// and the booking page.
 //
-// The page is written for the customer. It is laid out like the documents and
-// screens it stands for (see evidence/reference-comparison.md): the shop's
-// name and address at the top, an estimate with its lines, subtotals and total
-// and one answer per line, an invoice with the amount due and a payment, and a
-// booking that goes service, day, time. Record IDs, stored instants and
-// integer cents are not shown: a line is named by its description, a time is
-// written as the shop's wall clock and an amount in the shop's currency. What a
-// check needs to compare with the records is kept in attributes (data-line,
-// data-state, data-failure, <time datetime>), not in the text.
+// This file owns only presentation. Every value on the page was read through the same Agent MCP
+// tools an Agent uses, every button calls one of them, and nothing is stored in the browser: the
+// App's records are the single source of truth, and the address says which view of them is open.
+// Each view has an address of its own, so a reload, the back button and a direct visit show it again.
+//
+// The page is written for the customer. It is laid out like the documents and screens it stands
+// for (see evidence/reference-comparison.md): the shop's name and address at the top, an estimate
+// with its lines, subtotals and total and one answer per line, an invoice with the amount due and
+// a payment, and a booking page that stands alone, as the reference's does: a narrow card with a
+// picture at its head, one step at a time and one button at its foot. Record IDs, stored instants
+// and integer cents are not shown: a line is named by its description, a time is written as the
+// shop's wall clock and an amount in the shop's currency. What a check needs to compare with the
+// records is kept in attributes (data-line, data-state, data-failure, <time datetime>), not in the text.
+//
+// The records are shared with the MCP tools, so the page also looks at them every few seconds and
+// when its window gets the focus, and follows a change made elsewhere without a click.
+//
+// A write carries the version the page last read. If the records changed in the meantime the App
+// refuses it and the page says that it was out of date. If no answer to a payment arrives, the page
+// does not claim either outcome: it offers to send the identical request once more, which the App
+// answers with its first result and never stores twice.
 const APP = 'auto-repair-shop';
 const T = name => APP + '.' + name;
+const sameVersion = (a, b) => Boolean(a && b) && a.epoch === b.epoch && a.revision === b.revision;
 
-// ---- layout -----------------------------------------------------------------------
-// The Host serves one stylesheet, shared by every App, and nothing else from
-// this package. The rules this page needs beyond it are added here, from this
-// script, scoped to this App. They are constants: no text that comes from the
-// records ever reaches a style.
-const B = 'body[data-app=' + APP + ']';
-const STYLE = `
-${B}{--accent:#1f5a96;--soft:#eef4fb;--good:#1d7a4d;--bad:#a23a2f;--hold:#8a6410;background:#f4f6f9}
-${B} .tag,${B} .kicker,${B} .record-subtitle,${B} small,${B} .field small,${B} .form-error{font-size:12px}
-${B} .app-shell{display:block;min-height:100vh}
-${B} .app-main{background:transparent}
-${B} .sidebar{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:14px 28px;padding:22px max(24px,calc((100vw - 980px)/2 + 24px)) 0;background:#fff;border-right:0;border-bottom:1px solid var(--line)}
-${B} .brand{padding:0;display:block}
-${B} .brand-mark,${B} .sidebar>.actions,${B} .toolbar,${B} .detail-actions,${B} .collection-head,${B} .sidebar-foot .avatar,${B} .sidebar nav .nav-symbol,${B} .sidebar nav small{display:none}
-${B} .brand h1{font-size:24px}
-${B} .shop-lines{font-size:12px;color:var(--muted);margin-top:3px}
-${B} .sidebar-foot{display:block;margin:0 0 0 auto;padding:0;border:0;text-align:right}
-${B} .sidebar-foot strong{font-size:13px;display:block}
-${B} .sidebar-foot small{font-size:12px;display:block}
-${B} .sidebar-foot button{margin-top:6px;padding:3px 9px;font-size:12px;color:var(--muted)}
-${B} .sidebar nav{flex-direction:row;flex-basis:100%;gap:2px;order:3}
-${B} .sidebar nav button{border-radius:8px 8px 0 0;padding:11px 18px;border-bottom:3px solid transparent;font-size:13px}
-${B} .sidebar nav button[aria-current=page]{background:transparent;border-bottom-color:var(--accent)}
-${B} #status{display:none}
-${B} #status[data-error=true]{display:block;max-width:932px;margin:14px auto 0;padding:12px 16px;border-radius:10px;font-size:13px}
-${B} .workspace{display:block;min-height:0;max-width:980px;margin:0 auto;padding:22px 24px 70px}
-${B} .collection,${B} .detail{border:0;background:transparent}
-${B} #records{display:flex;flex-wrap:wrap;gap:10px;max-height:none;overflow:visible}
-${B} #records .kicker{flex-basis:100%;margin:0}
-${B} .record{flex:1 1 230px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px 15px;background:#fff}
-${B} .record[aria-pressed=true]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-${B} .record .state{display:block;font-size:12px;margin-top:6px;color:var(--accent);font-weight:600}
-${B} .record .due{display:block;font-size:12px;margin-top:2px;color:#48556a}
-${B} .detail article{padding:0;max-width:none;margin:22px 0 0}
-${B} .detail article>h2{font-size:22px}
-${B} .lead{margin-top:6px;font-size:14px;color:#48556a;max-width:760px}
-${B} button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-${B} button.primary:hover{background:#184a7d}
-${B} button.quiet{border-color:transparent;color:var(--accent);padding:6px 8px}
-${B} .panel{margin-top:16px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:#fff}
-${B} .panel>strong{display:block;font-size:14px}
-${B} .panel>p{margin-top:4px;font-size:13px;color:#48556a}
-${B} .panel.good{border-color:#cfe6d6;background:#f3faf5}
-${B} .panel.good>strong{color:var(--good)}
-${B} .panel.bad{border-color:#f0cdc6;background:#fff5f3}
-${B} .panel.bad>strong{color:var(--bad)}
-${B} .panel.hold{border-color:#ecdcae;background:#fffaf0}
-${B} .due{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
-${B} .due small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-${B} .due .amount{font-size:28px;font-weight:700;letter-spacing:-.02em}
-${B} .due p{flex-basis:100%;margin:0;font-size:13px;color:#48556a}
-${B} .due button{padding:11px 22px}
-${B} .now{margin-top:16px;padding:18px 22px;border:1px solid var(--line);border-radius:12px;background:#fff}
-${B} .now-head{display:flex;gap:24px;align-items:flex-start;justify-content:space-between}
-${B} .now-what{min-width:0}
-${B} .now-what>strong{display:block;font-size:20px;letter-spacing:-.01em}
-${B} .now-what>p{margin-top:4px;font-size:14px;color:#48556a}
-${B} .now-when{flex:0 0 auto;text-align:right}
-${B} .now-when>span{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7a8596}
-${B} .now-when>strong{display:block;margin-top:2px;font-size:20px;letter-spacing:-.01em}
-${B} .now-when.none>strong{font-size:14px;font-weight:500;color:#7a8596}
-${B} .now .actions{margin-top:12px}
-${B} .stages{display:flex;list-style:none;margin:16px 0 0;padding:0;gap:6px}
-${B} .stages li{flex:1 1 0;min-width:0;padding-top:9px;border-top:4px solid #dfe5ee;font-size:12px;color:#7a8596}
-${B} .stages li[data-stage=done]{border-top-color:var(--accent);color:#253144}
-${B} .stages li[data-stage=current]{border-top-color:var(--hold);color:#253144;font-weight:650}
-${B} .doc{margin-top:16px;padding:30px 34px 34px;border:1px solid var(--line);border-radius:12px;background:#fff}
-${B} .doc-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
-${B} .doc-head h3{font-size:18px}
-${B} .doc-head p{font-size:12px;color:#48556a}
-${B} .doc-title{text-align:right}
-${B} .doc-title strong{display:block;font-size:22px;letter-spacing:.06em;color:var(--accent)}
-${B} .parties{display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:12px}
-${B} .parties h4,${B} .doc h4{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-${B} .parties p{color:#253144}
-${B} .tags{margin:16px 0 0}
-${B} .tag.good{background:#e6f4ec;color:var(--good)}
-${B} .tag.bad{background:#fbe9e6;color:var(--bad)}
-${B} .tag.hold{background:#fbf2d9;color:var(--hold)}
-${B} .revision{margin-top:26px}
-${B} .revision>h3{font-size:15px}
-${B} .revision>p{margin-top:4px;font-size:12px;color:#48556a}
-${B} .rows{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-${B} .row{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 104px;gap:0 14px;padding:11px 16px;border-top:1px solid #f1f3f7;font-size:13px;align-items:start}
-${B} .row:first-child{border-top:0}
-${B} .row.head{background:#f3f6fa;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5d6a7e;font-weight:650}
-${B} .row.group{background:#fafbfd;font-size:12px;font-weight:650;color:#48556a;grid-template-columns:1fr}
-${B} .row .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-${B} .row .price{font-weight:600}
-${B} .row .what>strong{display:block;font-weight:600}
-${B} .row .what>span{display:block;font-size:12px;color:#5d6a7e;margin-top:2px}
-${B} .row .what>span.tag{display:inline-block;margin-top:5px;margin-right:5px;color:var(--accent)}
-${B} .row .what>span.tag.good{color:var(--good)}
-${B} .row .what>span.tag.hold{color:var(--hold)}
-${B} .row .actions{grid-column:1/-1;margin-top:9px;gap:8px}
-${B} .row .actions button{padding:6px 14px;font-size:12px}
-${B} .row[data-replaced=true] .what>strong,${B} .row[data-state=declined] .price{color:var(--muted)}
-${B} .totals{margin:16px 0 0 auto;width:min(100%,400px);font-size:13px}
-${B} .totals>div{display:flex;justify-content:space-between;gap:18px;padding:6px 0;border-bottom:1px solid #f1f3f7}
-${B} .totals>div>span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
-${B} .totals .sum{font-weight:650;border-top:1px solid #cfd6e1}
-${B} .totals .grand{font-weight:700;font-size:15px;border-bottom:0;border-top:2px solid #253144}
-${B} .totals .sub{color:#5d6a7e;font-size:12px}
-${B} .doc .note{margin-top:22px;font-size:12px;color:#5d6a7e}
-${B} .history{margin-top:10px;font-size:12px}
-${B} .history>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;padding:8px 0;border-top:1px solid #f1f3f7}
-${B} .history time{color:var(--muted)}
-${B} .history .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-${B} .history.money>div{grid-template-columns:170px minmax(0,1fr) 110px}
-${B} .facts{margin-top:18px;font-size:13px}
-${B} .facts>div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:8px 0;border-top:1px solid #f1f3f7}
-${B} .facts>div>span:first-child{color:var(--muted)}
-${B} .card{margin-top:16px;padding:18px 22px;border:1px solid var(--line);border-radius:12px;background:#fff}
-${B} .card h3{font-size:15px}
-${B} .card .actions{margin-top:14px;gap:8px}
-${B} .step{margin-top:20px}
-${B} .step>h4{margin:0 0 8px;font-size:13px}
-${B} .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
-${B} .choices.days{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
-${B} .choices.times{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-${B} .choice{text-align:left;padding:10px 12px;border-radius:10px}
-${B} .choice>strong{display:block;font-size:13px}
-${B} .choice>span{display:block;font-size:12px;color:#5d6a7e;margin-top:2px}
-${B} .choice[aria-pressed=true]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-${B} .week{margin:10px 0 4px;font-size:12px;color:var(--muted)}
-${B} .field input,${B} .field select,${B} .field textarea{border:1px solid #cfd6e1;border-radius:8px;padding:9px 11px;background:#fff;width:100%;box-sizing:border-box}
-${B} .field textarea{min-height:76px}
-${B} .radio{display:flex;gap:8px;flex-wrap:wrap}
-${B} .radio label{display:flex;align-items:center;gap:7px;border:1px solid #dce1e9;border-radius:8px;padding:8px 12px;font-size:13px;background:#fff;white-space:nowrap}
-${B} .radio input{width:auto;padding:0;border:0;margin:0}
-${B} .choices.days .choice>strong{white-space:nowrap}
-${B} dialog .fields{margin-top:16px}
-${B} dialog .choices{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-${B} dialog .choices.days{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
-${B} dialog .choice{padding:8px 10px}
-${B} dialog .choices.days .choice{padding:6px 8px}
-${B} dialog .choices.days .choice>strong{font-size:12px}
-${B} dialog .explain{margin-top:6px;padding-left:18px;font-size:13px;color:#253144}
-${B} dialog .explain li{margin-top:4px}
-${B} dialog .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-${B} dialog .quick button{font-size:12px;padding:6px 10px}
-${B} .empty{background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:16px}
-@media(max-width:760px){
-${B} .sidebar{padding:16px 16px 0;gap:10px 16px}
-${B} .brand h1{font-size:20px}
-${B} .sidebar nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
-${B} .sidebar nav button{white-space:normal;justify-content:center;text-align:center;padding:9px 4px;font-size:12px;line-height:1.3}
-${B} .workspace{padding:16px 14px 56px}
-${B} .record{flex-basis:100%}
-${B} .doc{padding:20px 16px 24px}
-${B} .doc-title{text-align:left}
-${B} .parties{grid-template-columns:1fr}
-${B} .row{grid-template-columns:minmax(0,1fr) auto;padding:11px 12px}
-${B} .row .parts,${B} .row .labor{display:none}
-${B} .row .actions button{flex:1 1 auto}
-${B} .totals{width:100%}
-${B} .history>div,${B} .history.money>div,${B} .facts>div{grid-template-columns:1fr;gap:2px}
-${B} .history .num{text-align:left}
-${B} .due button{flex:1 1 100%}
-${B} .stages{flex-wrap:wrap}
-${B} .stages li{flex:1 1 30%}
-${B} .now-head{flex-direction:column;gap:12px}
-${B} .now-when{text-align:left}
-${B} .now-what>strong,${B} .now-when>strong{font-size:18px}
-${B} .card{padding:16px}
-${B} .choices{grid-template-columns:1fr}
-${B} .choices.days{grid-template-columns:repeat(3,minmax(0,1fr))}
-${B} .choices.days .choice{padding:8px 6px}
-${B} .choices.days .choice>strong{font-size:12px}
-${B} .choices.times{grid-template-columns:repeat(2,minmax(0,1fr))}
-}`;
-try {
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(STYLE);
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-} catch { /* a browser without constructable stylesheets shows the shared layout as it is */ }
+// ---- building blocks ---------------------------------------------------------------
+// Text is always inserted as text. The Host's policy allows no inline style, so a look is a class
+// in site.css, and a drawing is an SVG element with its own attributes.
+const fill = (node, attrs, children) => {
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class' && !(node instanceof SVGElement)) node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return node;
+};
+const el = (name, attrs = {}, ...children) => fill(document.createElement(name), attrs, children);
+const svg = (name, attrs = {}, ...children) => fill(document.createElementNS('http://www.w3.org/2000/svg', name), attrs, children);
+
+// ---- the connection: the Host's session and its two routes -----------------------------
+let csrf = '', tools = [], version = null, aux = {account: null, policy: null};
+async function request(url, method = 'GET', value) {
+  const r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
+  const out = await r.json();
+  if (!r.ok) throw Error(out.error || 'Request failed');
+  return out;
+}
+// A refusal by the App carries its code and its own sentence; a failure of the connection carries no code.
+async function call(name, args) {
+  const r = await request('/api/call', 'POST', {name, arguments: args});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(r.message || r.status), {code: r.status});
+  return r;
+}
+// The reads and writes under way; the page says it is busy until the last one has ended.
+const app = document.querySelector('#app');
+let pending = 0, writing = false;
+const begin = () => { pending++; app.setAttribute('aria-busy', 'true'); };
+const end = () => { pending = Math.max(0, pending - 1); if (!pending) app.setAttribute('aria-busy', 'false'); };
+// One write. It carries the version the page last read, so the App refuses it when the records have
+// moved on, and a request ID that stays the same for the same request until an answer has come back,
+// so a request sent again after a lost answer is never stored twice.
+const pendingWrites = new Map();
+async function perform(name, args) {
+  if (writing) throw Error('An operation is already in progress.');
+  const tool = tools.find(t => t.name === name);
+  if (!tool) throw Error('This is not available on this account.');
+  const payload = structuredClone(args);
+  let key = null;
+  if (tool.inputSchema.properties.expected_version) {
+    payload.expected_version = structuredClone(version);
+    key = name + JSON.stringify(payload);
+    if (!pendingWrites.has(key)) pendingWrites.set(key, 'web-' + crypto.randomUUID());
+    payload.request_id = pendingWrites.get(key);
+  }
+  writing = true;
+  begin();
+  try {
+    const result = await call(name, payload);
+    if (key) pendingWrites.delete(key);
+    return result;
+  } finally { writing = false; end(); }
+}
+
+// ---- the page frame ----------------------------------------------------------------
+const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+const brand = el('a', {class: 'brand', href: '/'});
+const who = el('div', {class: 'who'});
+const nav = el('nav', {class: 'views wrap', 'aria-label': 'Customer portal'});
+const view = el('main', {id: 'view'});
+const foot = el('footer', {class: 'site-foot wrap'});
+function showError(error) { status.textContent = error.message; status.dataset.error = 'true'; }
+app.replaceChildren(el('header', {class: 'site-head'}, el('div', {class: 'wrap top'}, brand, who), nav), status, view, foot);
+// The shop's mark: a wrench on the shop's colour. The same drawing is the page's icon.
+const shopMark = () => svg('svg', {class: 'mark', viewBox: '0 0 64 64', 'aria-hidden': 'true'},
+  svg('rect', {width: 64, height: 64, rx: 14, fill: '#1f5a96'}),
+  svg('path', {fill: '#fff', d: 'M41.6 12.5a11 11 0 0 0-13.9 13.8L13.6 40.4a5 5 0 0 0 0 7.1l2.9 2.9a5 5 0 0 0 7.1 0l14.1-14.1a11 11 0 0 0 13.8-13.9l-6.7 6.7-6.1-1.7-1.7-6.1zM19 47.3a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6z'}));
+
+// ---- addresses -------------------------------------------------------------------------
+// One address per view and vehicle: /repair/<plate>, /appointments/<plate>, /invoice/<plate>,
+// /garage/<plate>, /activity/<plate>, the review of an estimate /review/<plate>, and the booking page
+// /book/<plate> with its steps /time and /details. A view without a plate shows the first vehicle.
+// What is chosen and not yet sent (a booking, the answers of a review) and a filter are in the query,
+// so a page can be reloaded and gone back to.
+const PATHS = {orders: 'repair', appointments: 'appointments', ledger: 'invoice', garage: 'garage', activity: 'activity', review: 'review', book: 'book'};
+const TITLES = {orders: 'Estimate & repair', appointments: 'Appointments', ledger: 'Invoice & payment', garage: 'My garage', activity: 'Activity', review: 'Review the estimate', book: 'Book an appointment'};
+const vehicles = () => aux.account ? aux.account.vehicles : [];
+const plateSlug = vehicle => vehicle.plate.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const urlOf = (section, vehicle, more = '') => '/' + PATHS[section] + (vehicle ? '/' + plateSlug(vehicle) : '') + more;
+function route() {
+  let parts;
+  try { parts = location.pathname.split('/').filter(Boolean).map(decodeURIComponent); } catch { return {section: 'missing'}; }
+  const section = parts.length ? Object.keys(PATHS).find(k => PATHS[k] === parts[0]) : 'orders';
+  if (!section) return {section: 'missing'};
+  const q = new URLSearchParams(location.search);
+  if (section === 'review') {
+    if (parts.length > 2) return {section: 'missing'};
+    const lines = q.getAll('line').map(x => x.split(':')).filter(x => x.length === 2 && /^[a-z0-9-]+$/.test(x[0]) && ['authorize', 'hold', 'decline', 'revoke'].includes(x[1]));
+    return {section, plate: parts[1] || null, estimate: q.get('estimate') || '', lines, returns: q.getAll('return')};
+  }
+  if (section === 'activity') {
+    if (parts.length > 2) return {section: 'missing'};
+    const more = Number(q.get('more') || 1);
+    return {section, plate: parts[1] || null, show: ['shop', 'you'].includes(q.get('show')) ? q.get('show') : 'all', more: Number.isInteger(more) && more >= 1 && more <= 100 ? more : 1};
+  }
+  if (section !== 'book') return parts.length > 2 ? {section: 'missing'} : {section, plate: parts[1] || null};
+  const step = parts.length === 2 ? 1 : parts.length === 3 ? ({time: 2, details: 3})[parts[2]] : 0;
+  if (!step) return {section: 'missing'};
+  const day = q.get('day') || '', time = q.get('time') || '';
+  return {section, plate: parts[1], step, service: q.get('service') || '', day: /^\d{4}-\d\d-\d\d$/.test(day) ? day : '', time: /^\d\d:\d\d$/.test(time) ? time : ''};
+}
+const bookUrl = (vehicle, step, chosen = {}) => {
+  const q = new URLSearchParams();
+  for (const key of ['service', 'day', 'time']) if (chosen[key]) q.set(key, chosen[key]);
+  const text = q.toString();
+  return urlOf('book', vehicle, ['', '/time', '/details'][step - 1] + (text ? '?' + text : ''));
+};
+// What the address names, once the account has been read.
+let shown = {section: 'orders', vehicle: null, route: {}};
+// Where the reader was when the page read the records again by itself; a part that arrives later puts them back there.
+let keep = null;
+function go(path, {replace = false, top = true} = {}) {
+  if (path !== location.pathname + location.search) history[replace ? 'replaceState' : 'pushState'](null, '', path);
+  render();
+  if (top) window.scrollTo(0, 0);
+}
+// A link to another view of this page changes the address and draws the view; it does not load the page again.
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const a = event.target.closest && event.target.closest('a[href]');
+  if (!a || a.target || a.origin !== location.origin) return;
+  event.preventDefault();
+  go(a.pathname + a.search);
+});
+window.addEventListener('popstate', () => render());
+
+// ---- reading the records ------------------------------------------------------------------
+// The account, with its open orders and appointments, and the shop's policy, at one version; if a
+// change landed between the two reads they are read again.
+async function load() {
+  const read = name => tools.some(t => t.name === T(name)) ? call(T(name), {}) : Promise.resolve(null);
+  for (let attempt = 0; ; attempt++) {
+    const [account, policy] = await Promise.all([read('account.get'), read('policy.get')]);
+    const versions = [account, policy].filter(Boolean).map(r => r.version);
+    if (versions.every(v => sameVersion(v, versions[0])) || attempt === 2) return {account, policy, version: versions[0] || null};
+  }
+}
+async function refresh() {
+  begin();
+  try {
+    tools = (await request('/api/tools')).tools;
+    const got = await load();
+    aux = {account: got.account, policy: got.policy};
+    version = got.version;
+    if (aux.account) { currency = aux.account.shop.currency; zone = aux.account.shop.timezone; }
+    render();
+    status.textContent = 'Up to date';
+    delete status.dataset.error;
+  } catch (error) { showError(error); }
+  finally { end(); }
+}
+// The records are shared: an Agent working through MCP, or an event the shop applies, can change
+// them while a page is open. So the page looks at them again every few seconds while it is visible,
+// and when its window gets the focus, with one small read; only when the records have moved on does
+// it read everything again, keeping the reader where they were. It does not look while the customer
+// is typing, while a sheet is open, or while a read or a write is under way. The number of looks is
+// kept in an attribute, for a check that must act between two.
+const LOOK_EVERY = 3000;
+let looking = false;
+async function look() {
+  const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if (looking || pending || writing || typing || sheet.open || !version || document.visibilityState !== 'visible') return;
+  looking = true;
+  try {
+    const seen = await call(T('account.get'), {});
+    if (!pending && !writing && !sheet.open && !sameVersion(seen.version, version)) {
+      keep = window.scrollY;
+      await refresh();
+      window.scrollTo(0, keep);
+    }
+  } catch { /* a look that fails says nothing; the next thing the customer does reports the connection */ }
+  finally { looking = false; app.dataset.checked = String(Number(app.dataset.checked || 0) + 1); }
+}
+setInterval(look, LOOK_EVERY);
+window.addEventListener('focus', look);
+document.addEventListener('visibilitychange', look);
+// Anything the customer does next ends the wish to stay where they were.
+document.addEventListener('click', () => { keep = null; }, true);
+
+// What a view is given: the tools of this session, a read, a write, and what the page knows.
+const ui = {
+  has: name => tools.some(t => t.name === name), call, perform, refresh, error: showError,
+  get aux() { return aux; },
+  get section() { return shown.section; },
+  navigate: async section => go(urlOf(section, shown.vehicle))
+};
 
 // ---- words --------------------------------------------------------------------------
 let zone = 'UTC', currency = 'USD';
@@ -277,6 +299,7 @@ const fact = (label, ...content) => el('div', {}, el('span', {}, label), el('spa
 const total = (label, value, cls) => el('div', {class: cls || ''}, el('span', {}, label), el('span', {}, value));
 // Children that may be absent: unlike el(), the DOM's own append would write the word "null".
 const add = (parent, ...nodes) => { parent.append(...nodes.filter(Boolean)); return parent; };
+const put = (parent, ...nodes) => { parent.replaceChildren(...nodes.filter(Boolean)); return parent; };
 const panel = (tone, title, text, attrs = {}) => el('div', {class: 'panel ' + tone, role: tone === 'bad' ? 'alert' : 'status', ...attrs}, el('strong', {}, title), text ? el('p', {}, text) : null);
 
 // ---- what the page knows, all of it read from the App ----------------------------
@@ -296,8 +319,6 @@ const pickupWords = (ui, pickup) => pickup ? (pickup.time ? when(pickup.time) : 
 
 // What the last action did, shown once at the top of the view.
 let flash = null;
-// The booking in progress, per vehicle.
-const booking = new Map();
 
 // Run one write, then re-read the App. A refusal is shown in the App's own words and changes nothing.
 async function act(ui, vehicle, tool, args, done) {
@@ -326,7 +347,12 @@ const flashPanel = () => flash ? panel(flash.tone, flash.title, flash.text, {'da
 // Part of a view that needs one more read.
 function later(ui, read, render) {
   const box = el('div', {}, note('Loading…'));
-  read().then(result => { if (box.isConnected) box.replaceChildren(...render(result).filter(Boolean)); }).catch(ui.error);
+  begin();
+  read().then(result => {
+    if (!box.isConnected) return;
+    box.replaceChildren(...render(result).filter(Boolean));
+    if (keep != null) window.scrollTo(0, keep);
+  }).catch(ui.error).finally(end);
   return box;
 }
 
@@ -365,17 +391,123 @@ function vehicleTime(ui, vehicle) {
   if (ui.section === 'appointments') return null;
   return ordersFor(ui, vehicle).map(o => o.state === 'ready' ? 'Ready since ' + when(o.ready_at) : o.promise_time ? 'Promised for ' + when(o.promise_time) : null).filter(Boolean).join(' · ') || null;
 }
-function renderList(shown, ui) {
-  const fragment = document.createDocumentFragment();
-  fragment.append(el('span', {class: 'kicker'}, 'Your vehicles'));
-  for (const vehicle of shown) {
-    fragment.append(ui.record(vehicle,
-      el('span', {class: 'record-title'}, vehicleName(vehicle)),
-      el('span', {class: 'record-subtitle'}, vehicle.color + ' · plate ' + vehicle.plate + ' · ' + vehicle.mileage.toLocaleString('en-US') + ' miles'),
-      el('span', {class: 'state'}, vehicleState(ui, vehicle)), vehicleTime(ui, vehicle) ? el('span', {class: 'due'}, vehicleTime(ui, vehicle)) : null));
+// A drawing of the vehicle, in its paint: the side view of its kind of body, facing right, with its
+// windows, pillars, doors, handles, mirror, lamps and wheels, and a light from above. The records name
+// a make, a model and a colour; the kind of body is known here for the shop's own models and is drawn
+// from the model's name for any other, so two vehicles of one model look alike and others differ.
+// Every body stands on the same ground (y 108) with its wheel centres at y 92; `top` runs from the
+// tail over the roof to the front, and the outline is closed along the sills around the wheel arches.
+const BODIES = {
+  sedan: {rear: 17, rw: 58, fw: 186, crease: 73,
+    top: 'M12 90L11 79Q11 71 18 69L56 65C68 62 80 43 99 39L148 38C161 39 174 51 186 61L220 66Q231 68 232 77L233 89Q233 96 226 96',
+    glass: 'M66 63C76 53 88 43 101 42L146 41C157 42 168 52 177 62Z', pillars: ['M119 41h5v22h-5z'],
+    doors: ['M84 64V95', 'M122 63V95', 'M174 63C170 70 168 76 167 84'], handles: [[89, 70], [128, 70]],
+    head: 'M218 67L230 70Q232 72 231 75L219 73Q216 70 218 67Z', tail: 'M11 74L24 71L23 76L11 79Z',
+    mirror: 'M176 60L184 57Q188 57 188 61L187 64H177Z'},
+  hatchback: {rear: 26, rw: 62, fw: 180, crease: 72,
+    top: 'M22 90L21 75Q21 67 27 63L36 56C44 48 52 43 66 41L132 40C146 41 160 53 170 61L208 66Q220 68 221 77L222 89Q222 96 216 96',
+    glass: 'M39 60C47 51 55 46 68 44L130 43C141 44 152 52 161 61Z', pillars: ['M66 44h8l3 17h-8z', 'M106 43h5v18h-5z'],
+    doors: ['M78 62V79', 'M108 62V95', 'M163 62C162 70 161 78 161 86'], handles: [[84, 68], [115, 68]],
+    head: 'M207 66L219 69Q221 71 220 74L208 72Q205 69 207 66Z', tail: 'M21 64L29 62L28 74L21 76Z',
+    mirror: 'M164 59L172 56Q176 56 176 60L175 63H165Z'},
+  suv: {rear: 18, rw: 58, fw: 184, crease: 64, cladding: true,
+    top: 'M14 88L13 58Q13 50 18 46L26 27Q28 22 34 22L140 21C152 22 164 35 174 47L214 54Q228 57 229 66L230 88Q230 96 223 96',
+    glass: 'M22 47L30 30Q31 27 35 27L138 26C148 27 158 37 166 47Z', pillars: ['M56 27h9v20h-9z', 'M108 26h5v21h-5z'],
+    doors: ['M66 47V74', 'M110 47V95', 'M168 48C167 60 166 72 166 83'], handles: [[72, 54], [116, 54]],
+    head: 'M214 54L227 57Q229 59 228 62L216 60Q212 57 214 54Z', tail: 'M13 51L21 49L20 63L13 65Z',
+    mirror: 'M168 45L177 42Q181 42 181 46L180 50H169Z', rails: 'M36 20L136 19'},
+  wagon: {rear: 16, rw: 58, fw: 188, crease: 71,
+    top: 'M12 88L11 64Q11 56 15 52L22 40Q24 36 30 36L150 35C162 36 176 49 188 59L220 65Q231 67 232 76L233 88Q233 96 226 96',
+    glass: 'M20 57L27 43Q28 40 32 40L148 39C158 40 169 49 179 59Z', pillars: ['M56 40h8l1 18h-8z', 'M114 39h5v20h-5z'],
+    doors: ['M66 58V74', 'M116 58V95', 'M180 59C176 66 172 74 170 83'], handles: [[72, 65], [122, 65]],
+    head: 'M220 65L230 68Q232 70 231 73L221 71Q218 68 220 65Z', tail: 'M11 60L18 58L18 70L11 72Z',
+    mirror: 'M180 57L188 54Q192 54 192 58L191 61H181Z', rails: 'M32 34L146 33'},
+  pickup: {rear: 14, rw: 52, fw: 186, crease: 62, cladding: true, bumpers: true,
+    top: 'M10 86L10 54Q10 50 14 50L92 50L95 27Q96 22 102 22L146 22C156 23 166 35 174 46L216 52Q229 55 230 64L231 86Q231 96 224 96',
+    glass: 'M100 46L103 29Q104 26 108 26L144 26C152 27 160 36 166 45Z', pillars: ['M124 26h5v20h-5z'],
+    doors: ['M93 50V95', 'M127 46V95', 'M168 47C167 60 167 72 167 85', 'M12 53H90'], handles: [[100, 54], [133, 54]],
+    head: 'M216 52L228 55Q230 57 229 60L218 58Q214 55 216 52Z', tail: 'M10 55H16V67H10Z',
+    mirror: 'M170 43L180 40Q184 40 184 44L183 49H171Z'},
+  van: {rear: 16, rw: 46, fw: 184, crease: 67,
+    top: 'M12 88L11 36Q11 26 20 25L150 23C162 24 178 37 190 50L218 58Q229 61 230 70L231 88Q231 96 224 96',
+    glass: 'M17 51L18 34Q19 30 24 30L148 28C158 29 170 39 180 50Z', pillars: ['M58 30h7v21h-7z', 'M106 29h5v22h-5z'],
+    doors: ['M68 51V95', 'M108 51V95', 'M178 51C172 60 167 72 165 85', 'M20 56H64'], handles: [[98, 58], [115, 58]],
+    head: 'M216 58L227 61Q229 63 228 66L218 64Q214 61 216 58Z', tail: 'M11 38H17V62H11Z',
+    mirror: 'M178 48L187 45Q191 45 191 49L190 53H179Z'}
+};
+const MODEL_BODIES = {lumen: 'van', strada: 'sedan', tarn: 'suv', pace: 'hatchback', ridge: 'pickup', vale: 'wagon'};
+const PAINTS = {silver: '#b9c2ce', blue: '#2f6fb5', white: '#f2f5f9', red: '#c2402f', gray: '#7d8794', grey: '#7d8794', green: '#2e7d5b', black: '#2b313b'};
+function bodyOf(vehicle) {
+  const known = MODEL_BODIES[String(vehicle.model).toLowerCase()];
+  if (known) return known;
+  const kinds = Object.keys(BODIES), text = vehicle.make + ' ' + vehicle.model;
+  let n = 0;
+  for (const ch of text) n = (n * 31 + ch.codePointAt(0)) % 9973;
+  return kinds[n % kinds.length];
+}
+const WHEEL_Y = 92, TIRE = 17, WELL = 20, WELL_SIDE = 19.6;
+const outlineOf = b => b.top + [b.fw, b.rw].map(cx => `L${cx + WELL_SIDE} 96A${WELL} ${WELL} 0 1 0 ${cx - WELL_SIDE} 96`).join('') + `L${b.rear} 96Z`;
+const frontOf = b => Math.max(...b.top.match(/[\d.]+/g).map(Number).filter((v, i) => i % 2 === 0));
+// A level line at height y from one x to another, broken where it would cross a wheel arch.
+function levelLine(b, y, from, to) {
+  let x = from, d = '';
+  for (const cx of [b.rw, b.fw]) {
+    const rise = WHEEL_Y - y;
+    if (rise >= WELL) continue;
+    const half = Math.sqrt(WELL * WELL - rise * rise) + 1.5;
+    if (cx - half > x) d += `M${x} ${y}H${(cx - half).toFixed(1)}`;
+    x = Math.max(x, cx + half);
   }
-  if (!shown.length) fragment.append(el('div', {class: 'empty'}, el('h3', {}, 'No vehicle on file'), el('p', {}, 'Ask the shop to add your vehicle to this account.')));
-  return fragment;
+  return to > x ? d + `M${x.toFixed(1)} ${y}H${to}` : d;
+}
+const wheelOf = cx => [
+  svg('circle', {cx, cy: WHEEL_Y, r: TIRE, fill: '#1f2227'}),
+  svg('circle', {cx, cy: WHEEL_Y, r: 14.3, fill: 'none', stroke: '#33383f', 'stroke-width': 1.2}),
+  svg('circle', {cx, cy: WHEEL_Y, r: 11.2, fill: '#cdd3da', stroke: '#7d8794', 'stroke-width': 0.8}),
+  svg('circle', {cx, cy: WHEEL_Y, r: 9.3, fill: '#4f5761'}),
+  svg('path', {d: [0, 1, 2, 3, 4].map(k => { const a = (k * 72 - 90) * Math.PI / 180; return `M${cx} ${WHEEL_Y}L${(cx + 9.3 * Math.cos(a)).toFixed(2)} ${(WHEEL_Y + 9.3 * Math.sin(a)).toFixed(2)}`; }).join(''),
+    stroke: '#cdd3da', 'stroke-width': 2.8, 'stroke-linecap': 'round'}),
+  svg('circle', {cx, cy: WHEEL_Y, r: 3.4, fill: '#dfe4e9', stroke: '#7d8794', 'stroke-width': 0.6})];
+const stops = (id, x2, list) => svg('linearGradient', {id, x1: 0, y1: 0, x2, y2: 1},
+  ...list.map(([offset, color, opacity]) => svg('stop', {offset, 'stop-color': color, 'stop-opacity': opacity})));
+let drawings = 0;
+function carPicture(vehicle) {
+  const b = BODIES[bodyOf(vehicle)], paint = PAINTS[String(vehicle.color).toLowerCase()] || '#8fa0b5';
+  const outline = outlineOf(b), front = frontOf(b), n = ++drawings, light = 'car-light-' + n, glass = 'car-glass-' + n;
+  const trim = '#30353c', edge = {stroke: '#3f4954', 'stroke-opacity': 0.6, 'stroke-width': 1, 'stroke-linejoin': 'round'};
+  return svg('svg', {class: 'car', viewBox: '4 12 236 102', role: 'img', 'aria-label': vehicle.color + ' ' + vehicleName(vehicle)},
+    svg('defs', {},
+      stops(light, 0, [[0, '#fff', 0.42], [0.4, '#fff', 0], [0.62, '#000', 0], [1, '#000', 0.32]]),
+      stops(glass, 0.7, [[0, '#2f3c49', 1], [0.46, '#6e8296', 1], [0.5, '#b4c4d1', 1], [0.57, '#5a6e82', 1], [1, '#2a3541', 1]])),
+    svg('ellipse', {cx: (b.rear + front) / 2, cy: 108.6, rx: (front - b.rear) / 2 + 4, ry: 3.6, fill: '#000', 'fill-opacity': 0.2}),
+    [b.rw, b.fw].map(cx => svg('path', {d: `M${cx - WELL_SIDE} 96A${WELL} ${WELL} 0 1 1 ${cx + WELL_SIDE} 96Z`, fill: '#15181c'})),
+    svg('path', {d: outline, fill: paint, ...edge}),
+    b.cladding ? [svg('path', {d: levelLine(b, 92.5, b.rear + 2, front - 4), stroke: trim, 'stroke-width': 7}),
+      [b.rw, b.fw].map(cx => svg('path', {d: `M${cx - 20.6} 95A21 21 0 1 1 ${cx + 20.6} 95`, fill: 'none', stroke: trim, 'stroke-width': 3}))] : null,
+    svg('path', {d: outline, fill: `url(#${light})`}),
+    svg('path', {d: levelLine(b, b.crease, b.rear + 4, front - 6), stroke: '#fff', 'stroke-opacity': 0.35, 'stroke-width': 1.2}),
+    svg('path', {d: b.glass, fill: `url(#${glass})`, stroke: '#22272d', 'stroke-width': 1.3, 'stroke-linejoin': 'round'}),
+    b.pillars.map(d => svg('path', {d, fill: '#22272d'})),
+    b.rails ? svg('path', {d: b.rails, stroke: '#2a2f35', 'stroke-width': 2.6, 'stroke-linecap': 'round'}) : null,
+    svg('path', {d: b.doors.join(''), fill: 'none', stroke: '#15181c', 'stroke-opacity': 0.5, 'stroke-width': 1}),
+    b.handles.map(([x, y]) => svg('rect', {x: x - 4.5, y: y - 1.3, width: 9, height: 2.6, rx: 1.3, fill: '#15181c', 'fill-opacity': 0.45})),
+    svg('path', {d: b.mirror, fill: paint, ...edge, 'stroke-opacity': 0.7, 'stroke-width': 0.9}),
+    svg('path', {d: b.head, fill: '#eef2f5', stroke: '#6f7984', 'stroke-width': 0.8}),
+    svg('path', {d: b.tail, fill: '#b3262d', stroke: '#6e161b', 'stroke-width': 0.8}),
+    b.bumpers ? [svg('rect', {x: front - 8, y: 84, width: 10, height: 8, rx: 2, fill: '#a3acb6'}), svg('rect', {x: b.rear - 7, y: 84, width: 8, height: 8, rx: 2, fill: '#a3acb6'})] : null,
+    wheelOf(b.rw), wheelOf(b.fw));
+}
+// The customer's vehicles, each a link to the same view for that vehicle.
+function vehicleCards(current) {
+  return el('section', {id: 'vehicles', 'aria-label': 'Your vehicles'}, el('span', {class: 'kicker'}, 'Your vehicles'), ...vehicles().map(vehicle => {
+    const time = vehicleTime(ui, vehicle);
+    return el('a', {class: 'record', href: urlOf(ui.section, vehicle), 'data-record-id': vehicle.id, 'aria-current': vehicle.id === current.id ? 'true' : false},
+      carPicture(vehicle),
+      el('span', {class: 'record-text'},
+        el('span', {class: 'record-title'}, vehicleName(vehicle)),
+        el('span', {class: 'record-subtitle'}, vehicle.color + ' · plate ' + vehicle.plate + ' · ' + vehicle.mileage.toLocaleString('en-US') + ' miles'),
+        el('span', {class: 'state'}, vehicleState(ui, vehicle)), time ? el('span', {class: 'due'}, time) : null));
+  }));
 }
 
 // ---- the head of a document: the shop, the customer, the vehicle -----------------------------------
@@ -516,6 +648,10 @@ function orderDetail(ui, vehicle, result) {
           : 'Every line has your answer. You can change an answer until the shop starts the work on that line.')));
   out.push(flashPanel());
   out.push(standing(ui, order, estimates, live, m));
+  const answerable = order.state === 'open' && ui.has(T('authorization.preview')) ? estimates.find(e => !e.superseded && live.some(l => l.estimate_id === e.id && l.open_decisions.length)) : null;
+  if (answerable) out.push(el('div', {class: 'card review-offer', 'data-review': answerable.id}, heading('Answer several lines at once'),
+    note('Choose an answer for each line, see what you would pay before anything is sent, ask for a line under the repair warranty, and send all your answers together.'),
+    el('div', {class: 'actions'}, el('a', {class: 'button primary', href: reviewUrl(vehicle, answerable.id), 'data-go': 'review'}, 'Review and answer the estimate'))));
   const doc = el('div', {class: 'doc', 'data-order': order.id, 'data-state': order.state},
     ...documentHead(ui, vehicle, estimates.length ? 'ESTIMATE' : 'REPAIR ORDER', orderNumber(order.id), 'Opened ' + dayOf(order.opened_at)),
     tags(chip(ORDER_STATE[order.state], order.state === 'ready' ? 'good' : ''), ...order.status_reasons.map(r => chip(REASONS[r] || capital(words(r)), r === 'payment_due' ? 'bad' : r === 'awaiting_authorization' ? 'hold' : '')),
@@ -638,59 +774,129 @@ async function rescheduleSheet(ui, vehicle, a) {
     draw();
   } catch (e) { error.textContent = e.message; }
 }
-function bookingCard(ui, vehicle) {
-  const types = policy(ui) ? policy(ui).service_types : [];
-  if (!types.length || !ui.has(T('slots.search')) || !ui.has(T('appointment.book'))) return el('div', {class: 'card'}, note('Booking is not available on this account.'));
-  if (!booking.has(vehicle.id)) booking.set(vehicle.id, {service_type_id: null, date: null, slot_id: null, concerns: '', stay: 'leaves', slots: null});
-  const state = booking.get(vehicle.id), card = el('section', {class: 'card', 'data-booking': vehicle.id});
-  const draw = () => {
-    const type = types.find(t => t.id === state.service_type_id);
-    const concerns = el('textarea', {'data-field': 'concerns', maxlength: 1000, required: true, 'aria-label': 'What should the shop look at?'});
-    concerns.value = state.concerns;
-    const submit = el('button', {type: 'button', class: 'primary', 'data-operation': 'appointment.book'}, 'Book appointment');
-    const ready = () => { submit.disabled = !(state.slot_id && state.concerns.trim()); };
-    concerns.addEventListener('input', () => { state.concerns = concerns.value; ready(); });
-    submit.addEventListener('click', async () => {
-      const slot = state.slots.find(s => s.id === state.slot_id);
-      const ok = await act(ui, vehicle, 'appointment.book', {vehicle_id: vehicle.id, slot_id: slot.id, service_type_id: type.id, concerns: state.concerns.trim(), stay: state.stay},
-        () => 'Your ' + type.name.toLowerCase() + ' is booked for ' + when(slot.start) + '. ' + (state.stay === 'waits' ? 'You wait at the shop.' : 'You leave the car.'));
-      if (ok) booking.delete(vehicle.id);
-    });
-    const stay = (value, label) => {
-      const input = el('input', {type: 'radio', name: 'stay-' + vehicle.id, value, 'data-field': 'stay'});
-      input.checked = state.stay === value;
-      input.addEventListener('change', () => { state.stay = value; });
-      return el('label', {}, input, label);
-    };
-    card.replaceChildren();
-    add(card, heading('Book your appointment'), note('Bring ' + vehicleName(vehicle) + ' in for service: pick a service, a day and a drop-off time.'),
-      el('div', {class: 'step'}, el('h4', {}, '1. Select a service'), el('div', {class: 'choices', 'data-services': ''}, ...types.map(t => {
-        const button = el('button', {type: 'button', class: 'choice', 'data-service': t.id, 'aria-pressed': String(t.id === state.service_type_id)}, el('strong', {}, t.name), el('span', {}, t.description));
-        button.addEventListener('click', async () => {
-          Object.assign(state, {service_type_id: t.id, date: null, slot_id: null, slots: null});
-          draw();
-          try { state.slots = (await ui.call(T('slots.search'), {service_type_id: t.id})).slots; } catch (error) { state.slots = []; ui.error(error); }
-          if (state.service_type_id === t.id && card.isConnected) draw();
-        });
-        return button;
-      }))),
-      type ? el('div', {class: 'step'}, el('h4', {}, '2. Pick a day and a drop-off time'), ...(state.slots === null ? [note('Loading…')] : slotPicker(state.slots, state, draw))) : null,
-      type && state.slot_id ? el('div', {class: 'step'}, el('h4', {}, '3. Tell the shop what to look at'),
-        el('div', {class: 'fields'}, field('What should the shop look at?', concerns),
-          el('div', {class: 'field'}, el('span', {}, 'Will you wait or leave the car?'), el('div', {class: 'radio'}, stay('leaves', 'I leave the car'), stay('waits', 'I wait at the shop')))),
-        el('div', {class: 'actions'}, submit)) : null);
-    ready();
-  };
-  draw();
-  return card;
-}
 function appointmentsView(vehicle, ui) {
   const list = appointmentsFor(ui, vehicle), booked = list.some(a => a.status === 'booked');
   const box = el('article', {'data-view': 'appointments'}, el('h2', {}, 'Appointments for ' + vehicleName(vehicle)),
     el('p', {class: 'lead'}, booked ? 'A vehicle has one booked appointment at a time. Change its time or cancel it to pick another.' : 'This vehicle has no appointment booked.'), flashPanel());
-  if (!booked) box.append(bookingCard(ui, vehicle));
+  if (!booked) {
+    const can = policy(ui) && policy(ui).service_types.length && ui.has(T('slots.search')) && ui.has(T('appointment.book'));
+    box.append(el('section', {class: 'card', 'data-book': vehicle.id}, heading('Book your appointment'),
+      note(can ? 'Bring ' + vehicleName(vehicle) + ' in for service: pick a service, a day and a drop-off time.' : 'Booking is not available on this account.'),
+      can ? el('div', {class: 'actions'}, el('a', {class: 'button primary', href: bookUrl(vehicle, 1), 'data-go': 'book'}, 'Book an appointment')) : null));
+  }
   for (const a of list.slice().reverse()) box.append(appointmentCard(ui, vehicle, a));
   return box;
+}
+
+// ---- the booking page ---------------------------------------------------------------------------
+// It stands alone, as the reference's booking page does: a narrow card in the middle of the window
+// with a picture and the shop at its head, one step at a time in the middle, and the step's one
+// button at its foot. Three steps: a service, a day and a drop-off time, and what the shop should
+// look at. What is chosen is in the address; what is typed is kept here until it is sent.
+const draft = new Map();
+const SERVICE_ICONS = [
+  [/oil/, 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'],
+  [/tire/, 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  [/season/, 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9'],
+  [/engine/, 'M5 9h3l2-2h5v2h2l2 3v5h-3l-1 1H9l-2-2H5z'],
+  [/brake/, 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 6v2M12 16v2M6 12h2M16 12h2'],
+  [/electric/, 'M13 3L5 14h6l-1 7 8-11h-6z'],
+  [/noise/, 'M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0'],
+  [/cool/, 'M10 5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z'],
+  [/collision/, 'M4 15l2-6h12l2 6v4h-3v-2H7v2H4zM7 15h2M15 15h2'],
+  [/suspension/, 'M7 4l10 3-10 3 10 3-10 3 10 3'],
+  [/./, 'M15 5a4 4 0 0 0-4.5 5.3L4 16.8 7.2 20l6.5-6.5A4 4 0 0 0 19 9l-2.5 2.5-2-.5-.5-2z']
+];
+const serviceIcon = type => svg('svg', {class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true'},
+  svg('path', {d: SERVICE_ICONS.find(([test]) => test.test(type.id))[1], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}));
+// The time of day of a stored instant at the shop, as the address carries it: "08:00".
+const shopClock = stamp => { const p = parts(stamp, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}); return p.hour + ':' + p.minute; };
+function bookPage(vehicle, r) {
+  const a = account(ui), types = policy(ui) ? policy(ui).service_types : [], type = types.find(t => t.id === r.service) || null;
+  const chosen = {service: type ? type.id : '', day: r.day, time: r.time}, home = urlOf('appointments', vehicle);
+  const booked = appointmentsFor(ui, vehicle).find(x => x.status === 'booked');
+  const can = types.length && ui.has(T('slots.search')) && ui.has(T('appointment.book'));
+  const body = el('div', {class: 'step-body detail'}), footer = el('div', {class: 'step-foot'});
+  const back = (href, label) => el('a', {class: 'back', href}, '← ' + label);
+  const next = (label, attrs = {}) => el('button', {type: 'button', class: 'primary', ...attrs}, label);
+  // A step that cannot be shown says why and leads back; it never shows a step with a part missing.
+  const stop = (title, text) => { add(body, back(home, 'Back to appointments'), flashPanel(), el('h2', {}, title), note(text)); };
+  let step = r.step;
+  if (!can) { step = 0; stop('Booking is not available', 'This account cannot book an appointment here.'); }
+  else if (booked) { step = 0; stop('Already booked', vehicleName(vehicle) + ' has an appointment on ' + when(booked.slot_start) + '. A vehicle has one booked appointment at a time: change its time or cancel it under Appointments.'); }
+  else if (step > 1 && !type) { step = 0; stop('Start with a service', 'This step needs a service first.'); footer.append(next('Select a service', {onclick: () => go(bookUrl(vehicle, 1))})); }
+  if (step === 1) {
+    const proceed = next('Continue', {'data-action': 'continue', disabled: !type, onclick: () => go(bookUrl(vehicle, 2, {service: chosen.service}))});
+    add(body, back(home, 'Back to appointments'), flashPanel(), el('h2', {}, 'Select a service'), note('Pick the one that fits best. You tell the shop more in the last step.'),
+      el('div', {class: 'services', 'data-services': ''}, ...types.map(t => el('button', {type: 'button', class: 'service', 'data-service': t.id, 'aria-pressed': String(t.id === chosen.service),
+        onclick: () => go(bookUrl(vehicle, 1, {service: t.id}), {replace: true, top: false})},
+      serviceIcon(t), el('span', {class: 'what'}, el('strong', {}, t.name), el('span', {}, t.description)), el('span', {class: 'mark', 'aria-hidden': 'true'})))));
+    footer.append(proceed);
+    // A service chosen further down the list stays in sight when the step is drawn again.
+    const picked = body.querySelector('.service[aria-pressed=true]');
+    if (picked) queueMicrotask(() => picked.scrollIntoView({block: 'nearest'}));
+  } else if (step === 2) {
+    const state = {date: chosen.day || null, slot_id: null};
+    const proceed = next('Continue', {'data-action': 'continue', disabled: true});
+    const picker = el('div', {'data-picker': ''}, note('Loading…'));
+    add(body, back(bookUrl(vehicle, 1, {service: chosen.service}), 'Back'), flashPanel(), el('h2', {}, 'Pick a day and a time'), note(type.name + ' for ' + vehicleName(vehicle) + '. The time is when you bring the vehicle in.'), picker);
+    footer.append(proceed);
+    begin();
+    ui.call(T('slots.search'), {service_type_id: type.id}).then(result => {
+      if (!picker.isConnected) return;
+      const slots = result.slots, at = slot => ({day: shopDate(slot.start), time: shopClock(slot.start)});
+      const named = slots.find(s => at(s).day === chosen.day && at(s).time === chosen.time && s.remaining > 0);
+      if (named) state.slot_id = named.id;
+      const draw = () => {
+        picker.replaceChildren(...slotPicker(slots, state, () => {
+          const slot = slots.find(s => s.id === state.slot_id);
+          // The choice goes into the address, so a reload and the back button keep it.
+          history.replaceState(null, '', bookUrl(vehicle, 2, {service: chosen.service, day: state.date, time: slot ? at(slot).time : ''}));
+          draw();
+        }));
+        proceed.disabled = !state.slot_id;
+      };
+      proceed.addEventListener('click', () => { const slot = slots.find(s => s.id === state.slot_id); go(bookUrl(vehicle, 3, {service: chosen.service, ...at(slot)})); });
+      draw();
+    }).catch(ui.error).finally(end);
+  } else if (step === 3) {
+    if (!draft.has(vehicle.id)) draft.set(vehicle.id, {concerns: '', stay: 'leaves'});
+    const typed = draft.get(vehicle.id), form = el('div', {'data-details': ''}, note('Loading…'));
+    const submit = next('Book appointment', {'data-operation': 'appointment.book', disabled: true});
+    add(body, back(bookUrl(vehicle, 2, chosen), 'Back'), flashPanel(), el('h2', {}, 'Tell the shop what to look at'), form);
+    footer.append(submit);
+    begin();
+    ui.call(T('slots.search'), {service_type_id: type.id, ...(chosen.day ? {from: chosen.day, to: chosen.day} : {})}).then(result => {
+      if (!form.isConnected) return;
+      const slot = result.slots.find(s => shopDate(s.start) === chosen.day && shopClock(s.start) === chosen.time);
+      if (!slot || slot.remaining <= 0) {
+        form.replaceChildren(panel('hold', 'That time is not open any more', 'Go back and pick another day or time.'));
+        return;
+      }
+      const concerns = el('textarea', {'data-field': 'concerns', maxlength: 1000, required: true, 'aria-label': 'What should the shop look at?'});
+      concerns.value = typed.concerns;
+      const ready = () => { submit.disabled = !typed.concerns.trim(); };
+      concerns.addEventListener('input', () => { typed.concerns = concerns.value; ready(); });
+      const stay = () => choices('stay', [{value: 'leaves', label: 'I leave the car'}, {value: 'waits', label: 'I wait at the shop'}], typed.stay, value => { typed.stay = value; where.replaceChildren(stay()); }, 'stay');
+      const where = el('div', {}, stay());
+      form.replaceChildren(el('div', {class: 'summary', 'data-summary': ''}, el('strong', {}, type.name), el('span', {}, when(slot.start) + ' · ' + vehicleName(vehicle))),
+        el('div', {class: 'fields'}, field('What should the shop look at?', concerns), el('div', {class: 'field'}, el('span', {}, 'Will you wait or leave the car?'), where)));
+      submit.addEventListener('click', async () => {
+        const ok = await act(ui, vehicle, 'appointment.book', {vehicle_id: vehicle.id, slot_id: slot.id, service_type_id: type.id, concerns: typed.concerns.trim(), stay: typed.stay},
+          () => 'Your ' + type.name.toLowerCase() + ' is booked for ' + when(slot.start) + '. ' + (typed.stay === 'waits' ? 'You wait at the shop.' : 'You leave the car.'));
+        if (ok) { draft.delete(vehicle.id); go(home, {replace: true}); }
+      });
+      ready();
+    }).catch(ui.error).finally(end);
+  }
+  return el('div', {class: 'booking', 'data-booking': vehicle.id, 'data-step': String(step)},
+    el('div', {class: 'hero'}, el('img', {class: 'hero-picture', src: '/art/service-bay.svg', alt: ''}),
+      el('a', {class: 'close', href: home, 'aria-label': 'Close the booking'}, '×'),
+      el('div', {class: 'hero-text'}, el('h1', {}, a.shop.name),
+        el('span', {class: 'contact'}, el('strong', {}, 'Contact shop'), ' · ' + a.shop.phone),
+        el('p', {class: 'for'}, 'Booking for ' + vehicleName(vehicle) + ', plate ' + vehicle.plate))),
+    el('div', {class: 'progress', 'data-step': String(step || 1), role: 'img', 'aria-label': step ? 'Step ' + step + ' of 3' : 'Booking'}, el('span', {})),
+    body, footer);
 }
 
 // ---- view 3: Invoice & payment -----------------------------------------------------------------------
@@ -878,7 +1084,8 @@ function ledgerView(vehicle, ui) {
   const orders = ordersFor(ui, vehicle), box = el('article', {'data-view': 'ledger'});
   if (!orders.length) {
     add(box, el('h2', {}, vehicleName(vehicle)), flashPanel(),
-      el('div', {class: 'empty'}, el('h3', {}, 'Nothing to pay for this vehicle'), el('p', {}, 'An invoice appears here when a repair is finished. Paid invoices of earlier visits are in your repair history.')));
+      el('div', {class: 'empty'}, el('h3', {}, 'Nothing to pay for this vehicle'), el('p', {}, 'An invoice appears here when a repair is finished. Paid invoices of earlier visits are in the service history.'),
+      el('div', {class: 'actions'}, el('a', {class: 'button', href: urlOf('garage', vehicle)}, 'See the service history'))));
   }
   for (const summary of orders) {
     box.append(later(ui, () => Promise.all([ui.call(T('order.get'), {id: summary.id}), ui.call(T('ledger.get'), {id: summary.id})]), read => ledgerDetail(ui, vehicle, summary, read)));
@@ -886,56 +1093,341 @@ function ledgerView(vehicle, ui) {
   return box;
 }
 
-const VIEWS = {orders: ordersView, appointments: appointmentsView, ledger: ledgerView};
-
-// The shell's corner names the shop and the customer in place of its placeholders.
-function dress(ui) {
-  const a = account(ui);
-  if (!a) return;
-  document.title = a.shop.name + ' · Customer portal';
-  const brand = document.querySelector('.brand'), foot = document.querySelector('.sidebar-foot');
-  brand.replaceChildren(el('h1', {}, a.shop.name), el('p', {class: 'shop-lines'}, a.shop.address + ' · ' + a.shop.phone));
-  const again = el('button', {type: 'button', 'data-action': 'refresh'}, 'Check for updates');
-  again.addEventListener('click', () => { flash = null; ui.refresh().catch(ui.error); });
-  foot.replaceChildren(el('div', {}, el('strong', {}, a.customer.name), el('small', {}, 'Customer account'), again));
+// ---- view 4: Review the estimate: several answers at once ---------------------------------------
+// The customer's screen of the reference products: every line of an estimate with its choice, a
+// running total, and one button that sends them all. Each change is previewed by the App before it is
+// sent; nothing is stored until the button is pressed. What is chosen and not yet sent is in the
+// address, so the page can be reloaded or shared without losing it. A line repeating an earlier repair
+// can be asked for under the shop's repair warranty, and a replaced part asked back, from here.
+const reviewUrl = (vehicle, estimateId, chosen = new Map(), returns = new Set()) => {
+  const q = new URLSearchParams();
+  if (estimateId) q.set('estimate', estimateId);
+  for (const [line, decision] of chosen) q.append('line', line + ':' + decision);
+  for (const line of returns) q.append('return', line);
+  const text = q.toString();
+  return urlOf('review', vehicle) + (text ? '?' + text : '');
+};
+const REVIEW_CHOICES = {authorize: 'Authorize', hold: 'Hold', decline: 'Decline', revoke: 'Withdraw'};
+function reviewView(vehicle, ui) {
+  const open = ordersFor(ui, vehicle).filter(o => o.state === 'open'), box = el('article', {'data-view': 'review'});
+  box.append(el('h2', {}, 'Review the estimate for ' + vehicleName(vehicle)));
+  if (!open.length) {
+    add(box, flashPanel(), el('div', {class: 'empty'}, el('h3', {}, 'Nothing waits for your answer'),
+      el('p', {}, 'This vehicle has no repair in the shop. An estimate to review appears here when the shop has written one.'),
+      el('div', {class: 'actions'}, el('a', {class: 'button', href: urlOf('orders', vehicle)}, 'Go to Estimate & repair'))));
+    return box;
+  }
+  box.append(later(ui, () => Promise.all(open.map(o => ui.call(T('order.get'), {id: o.id}))), results => reviewDetail(ui, vehicle, results)));
+  return box;
+}
+function reviewDetail(ui, vehicle, results) {
+  const r = shown.route, out = [];
+  const estimates = results.flatMap(res => res.estimates.filter(e => !e.superseded)
+    .map(estimate => ({res, estimate, lines: res.lines.filter(l => l.estimate_id === estimate.id && !l.replaced)})));
+  const answerable = estimates.filter(x => x.lines.some(l => l.open_decisions.length));
+  const chosen = answerable.find(x => x.estimate.id === r.estimate) || answerable[0];
+  out.push(el('p', {class: 'lead'}, 'Choose an answer for each line, check the total, then send all your answers at once. Nothing is sent until you press the button; a line you leave alone keeps its answer.'));
+  out.push(flashPanel());
+  if (!chosen) {
+    out.push(el('div', {class: 'empty'}, el('h3', {}, 'Every line has your answer'), el('p', {}, 'There is nothing left to decide on this repair. You can still follow it under Estimate & repair.'),
+      el('div', {class: 'actions'}, el('a', {class: 'button primary', href: urlOf('orders', vehicle)}, 'Go to Estimate & repair'))));
+    return out;
+  }
+  const {res, estimate, lines} = chosen, order = res.order;
+  if (answerable.length > 1) {
+    out.push(el('nav', {class: 'choices estimates', 'aria-label': 'Estimates with lines to answer'}, ...answerable.map(x =>
+      el('a', {class: 'choice', href: reviewUrl(vehicle, x.estimate.id), 'aria-current': x === chosen ? 'page' : false, 'data-estimate-link': x.estimate.id},
+        el('strong', {}, (x.estimate.kind === 'initial' ? 'Estimate' : x.estimate.kind === 'supplement' ? 'Additional work' : 'Revised estimate') + ' · ' + orderNumber(x.res.order.id)),
+        el('span', {}, 'Issued ' + dayOf(x.estimate.issued_at) + ' · ' + money(x.estimate.total_cents))))));
+  }
+  // What the address says is chosen, as far as it still applies to the lines.
+  const draft = new Map((r.lines || []).filter(([id]) => lines.some(l => l.id === id)));
+  const returns = new Set((r.returns || []).filter(id => draft.get(id) === 'authorize' && lines.some(l => l.id === id && l.kind === 'part')));
+  const list = el('div', {class: 'rows review-lines', role: 'table', 'aria-label': 'Lines to answer'});
+  const summary = el('aside', {class: 'card review-total', 'aria-live': 'polite', 'data-review-total': estimate.id});
+  const title = estimate.kind === 'initial' ? 'Estimate' : estimate.kind === 'supplement' ? 'Additional work found during the repair' : 'Revised estimate';
+  let asked = 0;
+  const decisions = () => [...draft].map(([line_id, decision]) => ({line_id, decision}));
+  // What can be chosen on a line: what the App offers now, and authorizing a line whose alternative these answers give up.
+  const offered = l => {
+    const own = new Set(l.open_decisions);
+    if (!own.has('authorize') && !estimate.expired && ['pending', 'held', 'declined'].includes(l.state)
+      && l.alternative_line_ids.length && l.alternative_line_ids.every(id => ['revoke', 'decline'].includes(draft.get(id)) || !lines.some(x => x.id === id && ['authorized', 'in_progress', 'completed'].includes(x.state)))) own.add('authorize');
+    return ['authorize', 'hold', 'decline', 'revoke'].filter(d => own.has(d));
+  };
+  // A choice that no longer applies after another changed is taken back.
+  const settle = () => { for (const [id, d] of [...draft]) { const l = lines.find(x => x.id === id); if (!offered(l).includes(d)) draft.delete(id); } for (const id of [...returns]) if (draft.get(id) !== 'authorize') returns.delete(id); };
+  function drawLines() {
+    list.replaceChildren(rowsHead(), ...lines.map(l => {
+      const picked = draft.get(l.id), extra = [chip(LINE_STATE[l.state] || capital(words(l.state)), l.state === 'pending' ? 'hold' : l.state === 'declined' ? '' : 'good'), ...coverageLines(l)];
+      if (l.special_order) extra.push(chip('Special order'));
+      if (l.alternative_line_ids.length) extra.push(el('span', {}, 'Offered instead of “' + l.alternative_line_ids.map(id => lineLabel(lines.find(x => x.id === id) || {description: 'another line'})).join('”, “') + '”'));
+      const can = offered(l);
+      const buttons = can.length ? el('div', {class: 'actions', role: 'group', 'aria-label': 'Answer for ' + lineLabel(l)}, ...can.map(d => {
+        const b = el('button', {type: 'button', class: 'choice-button', 'data-choice': d, 'aria-pressed': String(picked === d)}, REVIEW_CHOICES[d]);
+        b.addEventListener('click', () => { if (draft.get(l.id) === d) draft.delete(l.id); else draft.set(l.id, d); sync(); });
+        return b;
+      })) : el('div', {class: 'actions'}, note(l.state === 'in_progress' || l.state === 'completed' ? 'The work has started; the answer can no longer change.' : 'No answer can be given on this line now.'));
+      if (picked === 'authorize' && l.kind === 'part') {
+        const back = el('button', {type: 'button', class: 'choice-button', 'data-return': l.id, 'aria-pressed': String(returns.has(l.id))}, 'Give me the replaced part');
+        back.addEventListener('click', () => { if (returns.has(l.id)) returns.delete(l.id); else returns.add(l.id); sync(); });
+        buttons.append(back);
+      }
+      if (['pending', 'held'].includes(l.state) && ui.has(T('warranty.request')) && !l.coverage.some(c => c.payer.kind === 'shop_warranty')) {
+        const w = el('button', {type: 'button', class: 'link-button', 'data-form': 'warranty.request', 'data-warranty': l.id}, 'Ask under the repair warranty');
+        w.addEventListener('click', () => warrantySheet(ui, vehicle, order, l));
+        buttons.append(w);
+      }
+      return lineRow(l, {'data-line': l.id, 'data-state': l.state, 'data-picked': picked || ''}, extra, buttons);
+    }));
+  }
+  async function preview() {
+    const mine = ++asked;
+    if (!draft.size) {
+      put(summary, heading('Your answers'), note('Choose an answer for at least one line. The total of what you would pay is worked out here before anything is sent.'), sendButton(false));
+      return;
+    }
+    put(summary, heading('Your answers'), note('Working out the total…'));
+    try {
+      const p = await ui.call(T('authorization.preview'), {id: estimate.id, decisions: decisions(), ...(returns.size ? {return_parts: [...returns]} : {})});
+      if (mine !== asked || !summary.isConnected) return;
+      const count = d => [...draft.values()].filter(x => x === d).length;
+      put(summary, heading('Your answers'),
+        el('p', {class: 'muted'}, [['authorize', 'to authorize'], ['hold', 'to hold'], ['decline', 'to decline'], ['revoke', 'to withdraw']].filter(([d]) => count(d)).map(([d, w]) => plural(count(d), 'line') + ' ' + w).join(', ') + '.'),
+        el('div', {class: 'totals', 'data-totals': 'review'},
+          total('You pay now', money(p.before.customer_share_cents)),
+          total('You pay after these answers', money(p.after.customer_share_cents), 'grand'),
+          p.after.exposure_cents ? total('of which depends on a payer answer still pending', money(p.after.exposure_cents), 'sub') : null,
+          p.lines.some(l => l.restocking_fee_cents) ? total('Restocking fee for withdrawing an ordered part', money(sum(p.lines, l => l.restocking_fee_cents))) : null,
+          returns.size ? total('Replaced parts given back to you', plural(returns.size, 'part')) : null),
+        p.after.exposure_cents ? el('p', {class: 'note'}, 'If the pending payer answer is a denial, you pay ' + money(p.after.exposure_cents) + ' more.') : null,
+        p.acceptable ? null : panel('bad', REFUSALS[p.refusal.code] || 'These answers cannot be sent', p.refusal.message, {'data-failure': p.refusal.code}),
+        sendButton(p.acceptable));
+    } catch (error) {
+      if (mine !== asked) return;
+      put(summary, heading('Your answers'), panel('bad', 'The total could not be worked out', error.message), sendButton(false));
+    }
+  }
+  function sendButton(enabled) {
+    const b = el('button', {type: 'button', class: 'primary', 'data-operation': 'authorization.submit', disabled: !enabled}, draft.size ? 'Send ' + plural(draft.size, 'answer') : 'Send answers');
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const sent = decisions(), back = [...returns];
+      const ok = await act(ui, vehicle, 'authorization.submit', {id: estimate.id, decisions: sent, ...(back.length ? {return_parts: back} : {})}, result =>
+        'Your ' + plural(sent.length, 'answer') + ' on the ' + title.toLowerCase() + ' of ' + orderNumber(order.id) + (sent.length === 1 ? ' is' : ' are') + ' recorded. Your share of the authorized work is now ' + money(result.customer_share_cents)
+        + (result.exposure_cents ? ', of which ' + money(result.exposure_cents) + ' depends on a payer answer that is still pending' : '')
+        + (result.restocking_fee_cents ? '. A restocking fee of ' + money(result.restocking_fee_cents) + ' was charged' : '') + '.');
+      if (ok) go(urlOf('orders', vehicle), {replace: true});
+    });
+    return b;
+  }
+  function sync() {
+    settle();
+    history.replaceState(null, '', reviewUrl(vehicle, estimate.id, draft, returns));
+    drawLines();
+    preview();
+  }
+  settle();
+  drawLines();
+  preview();
+  out.push(el('div', {class: 'review', 'data-estimate': estimate.id},
+    el('section', {class: 'doc'}, ...documentHead(ui, vehicle, title.toUpperCase(), orderNumber(order.id), 'Issued ' + dayOf(estimate.issued_at)),
+      el('p', {}, estimate.expired ? 'This estimate expired on ' + when(estimate.valid_until) + ': a line can no longer be authorized on it; hold and decline are still accepted.'
+        : 'Prices are held until ' + when(estimate.valid_until) + '.', estimate.respond_by ? ' The shop asks for your answer by ' + when(estimate.respond_by) + '.' : ''),
+      estimate.note ? el('p', {}, 'From the shop: ' + estimate.note) : null, list),
+    summary));
+  return out;
+}
+const LINE_STATE = {pending: 'Waiting for your answer', held: 'On hold', authorized: 'Authorized', in_progress: 'In progress', completed: 'Completed', declined: 'Declined'};
+// Ask for one line under the warranty of an earlier repair of this vehicle at this shop.
+async function warrantySheet(ui, vehicle, order, l) {
+  openSheet('warranty.request', 'Ask under the repair warranty', note('Loading the earlier repairs of ' + vehicleName(vehicle) + '…'));
+  let history;
+  try { history = await ui.call(T('vehicle.history'), {id: vehicle.id}); } catch (error) { openSheet('warranty.request', 'Ask under the repair warranty', panel('bad', 'The earlier repairs could not be read', error.message), el('div', {class: 'form-actions'}, closeButton('Close'))); return; }
+  const p = policy(ui).policy, past = history.orders.slice().reverse();
+  let prior = null, priorLine = null;
+  const submit = el('button', {type: 'button', class: 'primary', 'data-operation': 'warranty.request', disabled: true}, 'Send the request');
+  const body = el('div', {class: 'fields'});
+  const draw = () => {
+    const o = past.find(x => x.id === prior);
+    put(body,
+      el('p', {}, 'Which earlier repair does “' + lineLabel(l) + '” repeat? The shop\'s repair warranty runs ' + p.warranty_months + ' months or ' + p.warranty_miles.toLocaleString('en-US') + ' miles from the day the vehicle was collected, whichever comes first.'),
+      past.length ? choices('prior', past.map(x => ({value: x.id, label: orderNumber(x.id) + ' · collected ' + dayOf(x.released_at),
+        help: (x.warranty.in_force ? 'Under warranty until ' + dateWords(x.warranty.expires_on) + ' or ' + x.warranty.expires_at_mileage.toLocaleString('en-US') + ' miles' : 'Warranty ended')}))
+        , prior, value => { prior = value; priorLine = null; draw(); }) : note('This vehicle has no earlier repair at this shop.'),
+      o ? choices('prior_line', o.lines.filter(x => x.state === 'completed').map(x => ({value: x.id, label: x.description, help: kindWords(x) + ' · ' + money(x.amount_cents)})), priorLine, value => { priorLine = value; draw(); }) : null,
+      o && !o.warranty.in_force ? panel('hold', 'This repair is outside the warranty', 'The shop will refuse the request. Its warranty ended on ' + dateWords(o.warranty.expires_on) + ' or at ' + o.warranty.expires_at_mileage.toLocaleString('en-US') + ' miles.') : null);
+    submit.disabled = !(prior && priorLine);
+  };
+  submit.addEventListener('click', async () => {
+    closeSheet();
+    await act(ui, vehicle, 'warranty.request', {id: order.id, line_id: l.id, prior_order_id: prior, prior_line_id: priorLine}, () =>
+      'You asked for “' + lineLabel(l) + '” under the repair warranty of ' + orderNumber(prior) + '. The shop\'s answer appears on the line; until then, you may hold the line.');
+  });
+  draw();
+  openSheet('warranty.request', 'Ask under the repair warranty', el('p', {class: 'muted'}, orderNumber(order.id) + ' · ' + vehicleName(vehicle)), body, el('div', {class: 'form-actions'}, closeButton(), submit));
 }
 
-export const config = {
-  id: APP,
-  title: 'Customer portal',
-  description: 'Estimates and repair orders, appointments, and invoices and payments of one customer account at one repair shop.',
-  symbol: ' ',
-  list: T('account.get'), collection: 'vehicles', listArgs: {},
-  get: T('vehicle.history'), item: 'vehicle',
-  heading: vehicleName,
-  subtitle: vehicle => vehicle.plate,
-  initialSection: 'orders',
-  // Every operation has its own button or sheet in a view; the shared form is not used.
-  actions: [],
-  // The account, with its open orders and appointments, and the shop policy, re-read with every refresh.
-  load: async ui => {
-    const read = (name, args = {}) => ui.has(T(name)) ? ui.call(T(name), args) : Promise.resolve(null);
-    const [acct, rules] = await Promise.all([read('account.get'), read('policy.get')]);
-    if (acct) { currency = acct.shop.currency; zone = acct.shop.timezone; }
-    const aux = {account: acct, policy: rules};
-    dress({...ui, aux});
-    return aux;
-  },
-  sections: () => [
-    {id: 'orders', label: 'Estimate & repair', count: false},
-    {id: 'appointments', label: 'Appointments', count: false},
-    {id: 'ledger', label: 'Invoice & payment', count: false}
-  ],
-  renderList,
-  view: (vehicle, ui) => (VIEWS[ui.section] || ordersView)(vehicle, ui),
-  emptyView: () => el('div', {class: 'empty'}, el('h3', {}, 'No vehicle on file'), el('p', {}, 'Ask the shop to add your vehicle to this account.'))
+// ---- view 5: My garage: the vehicle, its service history at this shop, and the shop's rules ------------
+function garageView(vehicle, ui) {
+  const box = el('article', {'data-view': 'garage'}), now = ordersFor(ui, vehicle)[0], booked = appointmentsFor(ui, vehicle).find(a => a.status === 'booked');
+  add(box, el('h2', {}, vehicleName(vehicle)), flashPanel(),
+    el('section', {class: 'card garage-head', 'data-garage': vehicle.id}, el('div', {class: 'garage-picture'}, carPicture(vehicle)),
+      el('div', {class: 'facts'}, fact('Plate', vehicle.plate), fact('Color', vehicle.color), fact('Odometer', vehicle.mileage.toLocaleString('en-US') + ' miles, as last recorded by the shop'),
+        fact('In the shop', now ? el('a', {href: urlOf('orders', vehicle)}, orderNumber(now.id) + ' · ' + (now.status_reasons.map(r => REASONS[r] || capital(words(r))).join(', ') || ORDER_STATE[now.state])) : 'Not now'),
+        fact('Next appointment', booked ? el('a', {href: urlOf('appointments', vehicle)}, when(booked.slot_start)) : 'None booked'))));
+  box.append(later(ui, () => ui.call(T('vehicle.history'), {id: vehicle.id}), history => [serviceHistory(ui, vehicle, history), shopRules(ui)]));
+  return box;
+}
+function serviceHistory(ui, vehicle, history) {
+  const visits = history.orders.slice().reverse();
+  const card = el('section', {class: 'card', 'data-service-history': vehicle.id}, heading('Service history'),
+    note(visits.length ? plural(visits.length, 'visit') + ' at ' + account(ui).shop.name + ', the latest first. Open a visit to see its invoice.' : 'No earlier visit at this shop.'));
+  for (const o of visits) {
+    const type = serviceType(ui, o.service_type_id), m = o.money, inv = o.invoice;
+    const done = o.lines.filter(l => l.state === 'completed');
+    card.append(el('details', {class: 'visit', id: o.id, 'data-visit': o.id},
+      el('summary', {},
+        el('span', {class: 'visit-date'}, dayOf(o.released_at)),
+        el('span', {class: 'visit-what'}, el('strong', {}, type ? type.name : 'Repair'), el('span', {}, orderNumber(o.id) + ' · ' + o.mileage.toLocaleString('en-US') + ' miles · ' + plural(done.length, 'line') + ' done')),
+        el('span', {class: 'visit-flag'}, o.warranty.in_force ? chip('Under warranty', 'good') : null),
+        el('span', {class: 'num'}, money(inv ? inv.total_cents : 0))),
+      el('div', {class: 'visit-body'},
+        el('div', {class: 'facts'}, fact('Brought in', moment(o.opened_at)), fact('Your concerns', o.concerns || 'None recorded'),
+          fact('Collected', moment(o.released_at), ' by ' + personName(ui, o.released_to)),
+          fact('Repair warranty', o.warranty.in_force ? 'In force until ' + dateWords(o.warranty.expires_on) + ' or ' + o.warranty.expires_at_mileage.toLocaleString('en-US') + ' miles'
+            : 'Ended ' + dateWords(o.warranty.expires_on) + ' or at ' + o.warranty.expires_at_mileage.toLocaleString('en-US') + ' miles, whichever came first')),
+        el('div', {class: 'rows', role: 'table', 'aria-label': 'Invoice of ' + orderNumber(o.id)}, rowsHead(),
+          ...(inv ? inv.lines : []).map(l => lineRow(l, {'data-charge': l.line_id})),
+          ...(inv ? inv.fees : []).map(f => el('div', {class: 'row', role: 'row'}, el('div', {class: 'what', role: 'cell'}, el('strong', {}, f.description || capital(words(f.kind))), el('span', {}, 'Fee')),
+            el('div', {class: 'num parts', role: 'cell'}, ''), el('div', {class: 'num labor', role: 'cell'}, ''), el('div', {class: 'num price', role: 'cell'}, f.waived ? 'Waived' : money(f.amount_cents))))),
+        el('div', {class: 'totals'}, total('Invoice total', money(m.charges_cents), 'sum'),
+          m.payer_approved_cents ? total('Paid by your payers', '−' + money(m.payer_approved_cents)) : null,
+          m.shop_warranty_cents ? total('Covered by the shop’s repair warranty', '−' + money(m.shop_warranty_cents)) : null,
+          total('Your share', money(m.customer_share_cents), 'grand'),
+          m.credit_cents ? total('Credit owed to you', money(m.credit_cents), 'sub') : null))));
+  }
+  return card;
+}
+const DAY_NAMES = {MON: 'Monday', TUE: 'Tuesday', WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday', SUN: 'Sunday'};
+function shopRules(ui) {
+  const got = policy(ui);
+  if (!got) return null;
+  const p = got.policy, list = got.price_list, catalog = got.catalog || [];
+  const group = (kind, label) => {
+    const items = catalog.filter(i => i.kind === kind);
+    return items.length ? [el('div', {class: 'row group', role: 'row'}, el('div', {role: 'cell'}, label)),
+      ...items.map(i => el('div', {class: 'row', role: 'row', 'data-item': i.id}, el('div', {class: 'what', role: 'cell'}, el('strong', {}, i.name),
+        el('span', {}, kind === 'labor' ? (i.minutes ? 'Book time ' + (i.minutes >= 60 ? (i.minutes / 60).toLocaleString('en-US', {maximumFractionDigits: 1}) + ' h' : i.minutes + ' min') : 'Labor') : kind === 'part' ? GRADES[i.grade] || 'Part' : 'Sublet work')),
+        el('div', {class: 'num price', role: 'cell'}, money(i.price_cents))))] : [];
+  };
+  return el('section', {class: 'card', 'data-shop-rules': p.id}, heading('How ' + got.shop.name + ' works'),
+    el('div', {class: 'facts'},
+      fact('Estimates', 'Prices are held for ' + plural(p.estimate_validity_days, 'day') + ' from the day an estimate is issued. No work starts on a line until you authorize it.'),
+      fact('Diagnosis', 'A diagnosis visit costs ' + money(p.diagnostic_fee_cents) + ', waived when the repair work done on that visit comes to ' + money(p.diagnostic_waiver_threshold_cents) + ' or more.'),
+      fact('Special orders', 'Withdrawing a special-order part after the shop has ordered it costs a restocking fee of ' + p.restocking_percent + '% of its price.'),
+      fact('Storage', 'Free on the day the vehicle is ready and for ' + plural(p.storage_free_days, 'day') + ' after; then ' + money(p.storage_daily_rate_cents) + ' a day until it is collected.'),
+      fact('Repair warranty', p.warranty_months + ' months or ' + p.warranty_miles.toLocaleString('en-US') + ' miles from collection, whichever comes first.'),
+      fact('Hours', el('span', {class: 'hours'}, ...p.business_hours.map(h => el('span', {}, DAY_NAMES[h.day] + ' ' + hourWords(h.open) + ' to ' + hourWords(h.close)))))),
+    el('p', {class: 'note'}, p.liability_statement),
+    list ? el('details', {class: 'visit price-list', 'data-price-list': list.id},
+      el('summary', {}, el('span', {class: 'visit-what'}, el('strong', {}, 'Price list'), el('span', {}, 'In force from ' + dateWords(list.effective_from) + ' · labor ' + money(list.labor_rate_cents) + ' an hour'))),
+      el('div', {class: 'visit-body'}, list.note ? el('p', {class: 'note'}, list.note) : null,
+        el('div', {class: 'rows', role: 'table', 'aria-label': 'Price list'}, ...group('labor', 'Labor'), ...group('part', 'Parts'), ...group('sublet', 'Sublet work')))) : null);
+}
+
+// ---- view 6: Activity: what the shop told the customer, and what the customer did ---------------------
+const NOTICE_TITLES = {checked_in: 'Checked in', estimate_issued: 'New estimate', work_updated: 'Work update', order_ready: 'Ready for pickup', payment_posted: 'Payment recorded',
+  vehicle_released: 'Collected', coverage_updated: 'Answer from a payer', no_show: 'Missed appointment'};
+const RECEIPT_TITLES = {'authorization.submit': 'Your answers on an estimate', 'pickup.set': 'Pickup arranged', 'payment.submit': 'Your payment', 'warranty.request': 'Warranty request',
+  'appointment.book': 'Appointment booked', 'appointment.reschedule': 'Appointment moved', 'appointment.cancel': 'Appointment cancelled'};
+const ACTIVITY_FILTERS = [['all', 'Everything'], ['shop', 'From the shop'], ['you', 'Your actions']];
+const PAGE = 20;
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const activityUrl = (vehicle, show, more) => {
+  const q = new URLSearchParams();
+  if (show && show !== 'all') q.set('show', show);
+  if (more > 1) q.set('more', String(more));
+  const text = q.toString();
+  return urlOf('activity', vehicle) + (text ? '?' + text : '');
 };
+function activityView(vehicle, ui) {
+  const r = shown.route, show = r.show || 'all', box = el('article', {'data-view': 'activity'});
+  add(box, el('h2', {}, 'Activity for ' + vehicleName(vehicle)), el('p', {class: 'lead'}, 'Everything the shop has told you about this vehicle, and everything you have done here, the latest first.'), flashPanel(),
+    el('nav', {class: 'choices filters', 'aria-label': 'Show'}, ...ACTIVITY_FILTERS.map(([id, label]) =>
+      el('a', {class: 'choice', href: activityUrl(vehicle, id, 1), 'data-filter': id, 'aria-current': id === show ? 'page' : false}, el('strong', {}, label)))));
+  box.append(later(ui, () => Promise.all([ui.call(T('activity.list'), {}), ui.call(T('vehicle.history'), {id: vehicle.id})]), ([activity, history]) => {
+    const orders = new Set([...history.orders.map(o => o.id), ...ordersFor(ui, vehicle).map(o => o.id)]);
+    const appointments = new Set(appointmentsFor(ui, vehicle).map(a => a.id));
+    const mine = item => item.refs.vehicle_id === vehicle.id || orders.has(item.refs.order_id) || appointments.has(item.refs.appointment_id);
+    const items = [...(show === 'you' ? [] : activity.notices.filter(mine).map(n => ({...n, from: 'shop'}))), ...(show === 'shop' ? [] : activity.receipts.filter(mine).map(x => ({...x, from: 'you'})))]
+      .sort((a, b) => b.seq - a.seq);
+    const visible = items.slice(0, PAGE * (r.more || 1)), open = new Set(ordersFor(ui, vehicle).map(o => o.id));
+    const list = el('ol', {class: 'activity', 'aria-label': 'Activity'});
+    let month = null;
+    for (const item of visible) {
+      const [year, mon] = shopDate(item.at).split('-'), label = MONTH_NAMES[Number(mon) - 1] + ' ' + year;
+      if (label !== month) { month = label; list.append(el('li', {class: 'month', 'aria-hidden': 'true'}, label)); }
+      const order = item.refs.order_id, link = order ? el('a', {href: open.has(order) ? urlOf('orders', vehicle) : urlOf('garage', vehicle) + '#' + order}, open.has(order) ? 'Open the repair' : 'See the visit') : null;
+      list.append(el('li', {class: 'entry ' + item.from, 'data-activity': item.id, 'data-from': item.from},
+        el('span', {class: 'who-icon', 'aria-hidden': 'true'}, item.from === 'shop' ? shopMark() : el('span', {}, (account(ui).customer.name || '?').charAt(0))),
+        el('div', {}, el('div', {class: 'entry-head'}, el('strong', {}, item.from === 'shop' ? NOTICE_TITLES[item.kind] || 'From the shop' : RECEIPT_TITLES[item.action] || 'Your action'), moment(item.at)),
+          el('p', {}, item.text), link)));
+    }
+    return [
+      note(items.length ? 'Showing ' + visible.length + ' of ' + items.length + '.' : 'Nothing yet.'),
+      list,
+      visible.length < items.length ? el('div', {class: 'actions'}, el('a', {class: 'button', href: activityUrl(vehicle, show, (r.more || 1) + 1), 'data-more': ''}, 'Show earlier activity')) : null
+    ];
+  }));
+  return box;
+}
+
+// ---- drawing the view the address names ---------------------------------------------------
+const VIEWS = {orders: ordersView, appointments: appointmentsView, ledger: ledgerView, garage: garageView, activity: activityView, review: reviewView};
+const NAV = ['orders', 'appointments', 'ledger', 'garage', 'activity'];
+// The head of every portal page names the shop and the customer; the links keep the vehicle.
+function dress(section, vehicle) {
+  const a = account(ui);
+  brand.replaceChildren(shopMark(), el('span', {}, el('h1', {}, a.shop.name), el('p', {class: 'shop-lines'}, a.shop.address + ' · ' + a.shop.phone)));
+  who.replaceChildren(el('strong', {}, a.customer.name), el('small', {}, 'Customer account'),
+    el('button', {type: 'button', 'data-action': 'refresh', onclick: () => { flash = null; refresh(); }}, 'Check for updates'));
+  nav.replaceChildren(...NAV.map(id => el('a', {href: urlOf(id, vehicle), 'data-nav': id, 'aria-current': id === section ? 'page' : false}, TITLES[id])));
+  foot.replaceChildren(a.shop.name + ' · ' + a.shop.address + ' · ' + a.shop.phone + ' · All times are ' + a.shop.timezone.replace(/^.*\//, '').replace(/_/g, ' ') + ' time.');
+}
+const missing = (title, text) => el('div', {class: 'wrap'}, el('section', {class: 'detail'}, el('div', {class: 'empty'}, el('h3', {}, title), el('p', {}, text),
+  el('div', {class: 'actions'}, el('a', {class: 'button primary', href: '/'}, 'Go to Estimate & repair')))));
+function render() {
+  document.body.dataset.app = APP;
+  const a = account(ui), r = route();
+  if (!a) { document.body.dataset.view = 'none'; view.replaceChildren(); return; }
+  const named = r.section === 'missing' ? null : r.plate ? vehicles().find(v => plateSlug(v) === String(r.plate).toLowerCase()) || null : vehicles()[0] || null;
+  const section = r.section !== 'missing' && (named || (!r.plate && !vehicles().length)) ? r.section : 'missing';
+  shown = {section, vehicle: named, route: r};
+  document.body.dataset.view = section;
+  document.title = (TITLES[section] || 'Page not found') + ' · ' + a.shop.name;
+  dress(section === 'book' ? 'appointments' : section === 'review' ? 'orders' : section, named);
+  if (section === 'missing') view.replaceChildren(missing('Page not found', 'This address is not a page of the customer portal.'));
+  else if (!named) view.replaceChildren(el('div', {class: 'wrap'}, el('section', {class: 'detail'}, el('div', {class: 'empty'}, el('h3', {}, 'No vehicle on file'), el('p', {}, 'Ask the shop to add your vehicle to this account.')))));
+  else if (section === 'book') view.replaceChildren(bookPage(named, r));
+  else view.replaceChildren(el('div', {class: 'wrap'}, vehicleCards(named), el('section', {class: 'detail', 'aria-label': TITLES[section]}, VIEWS[section](named, ui))));
+}
 
 // What the last action did is said once. The next thing the customer does anywhere on the page takes it away.
 document.addEventListener('click', event => {
-  if (!(event.target.closest && event.target.closest('button'))) return;
+  if (!(event.target.closest && event.target.closest('button, a[href]'))) return;
   flash = null;
   for (const said of document.querySelectorAll('.detail [data-flash]')) said.remove();
 }, true);
 
-mount(config);
+// ---- start --------------------------------------------------------------------------------
+begin();
+(async () => {
+  try {
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) { history.replaceState(null, '', location.pathname + location.search); ({csrf} = await request('/session', 'POST', {token})); }
+    else ({csrf} = await request('/session'));
+    await refresh();
+  } catch (error) { showError(Error('This page needs its access link. Open the link you were given for this session.')); }
+  finally { end(); }
+})();

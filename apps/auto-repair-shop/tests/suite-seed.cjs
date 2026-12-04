@@ -151,3 +151,29 @@ test('Seed: reads never change a record, also when time has made things expire',
   assert.equal(f.call('estimate.get', {id: 'est-2038-1'}).estimate.expired, true);
   assert.equal(f.call('account.get').appointments[0].status, 'booked', 'a missed appointment is marked only by a no_show event');
 });
+
+// ---- the page's own folder ------------------------------------------------------------------------
+test('Page: the folder the Host publishes holds the page\'s own files, and its stylesheet sets no text under 12 pixels', () => {
+  const site = path.join(root, 'gui/site'), list = (dir, at = '') => fs.readdirSync(path.join(dir, at), {withFileTypes: true})
+    .flatMap(e => e.isDirectory() ? list(dir, path.join(at, e.name)) : [path.join(at, e.name)]).sort();
+  assert.deepEqual(list(site), ['art/service-bay.svg', 'favicon.svg', 'index.html', 'site.css']);
+  const web = require('../contribution/gui.json').extensions.find(e => e.namespace === 'pale.web').data;
+  assert.deepEqual([web.page, web.controller, web.root, web.spa, web.status], ['gui/site/index.html', 'gui/src/app.js', 'gui/site', true, 'implemented']);
+  // The document loads its own stylesheet, icon and controller and nothing from another origin or from the shared shell.
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8'), loads = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(loads, ['/favicon.svg', '/site.css', '/app.js']);
+  const controller = fs.readFileSync(path.join(root, 'gui/src/app.js'), 'utf8');
+  assert.ok(!/^import /m.test(controller) && !controller.includes('/shared/'), 'the controller imports nothing');
+  assert.deepEqual([...new Set([...controller.matchAll(/src: '([^']+)'/g)].map(m => m[1]))], ['/art/service-bay.svg']);
+  // Nothing is stored in the browser, and no text from a record is turned into markup.
+  for (const banned of ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'innerHTML', 'insertAdjacentHTML', 'outerHTML', 'eval(']) assert.ok(!controller.includes(banned), banned);
+  // Every font size of the stylesheet is at least 12 pixels; no rule takes anything from another origin.
+  const css = fs.readFileSync(path.join(site, 'site.css'), 'utf8'), sizes = [...css.matchAll(/font-size:\s*([\d.]+)px/g)].map(m => Number(m[1]));
+  assert.ok(sizes.length > 40 && Math.min(...sizes) >= 12, 'smallest font size ' + Math.min(...sizes));
+  assert.ok(!/url\(|@import/.test(css), 'the stylesheet loads nothing');
+  // The drawings are the package's own SVG: no script, no link out, no embedded picture.
+  for (const file of ['favicon.svg', 'art/service-bay.svg']) {
+    const drawing = fs.readFileSync(path.join(site, file), 'utf8');
+    assert.ok(!/<script|href=|<image|<foreignObject|on[a-z]+=/.test(drawing), file);
+  }
+});

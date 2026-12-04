@@ -129,7 +129,8 @@ async function launch({width = 1280, height = 900, timeout = 10000, timezone = n
     // The page is settled when the shared client is not loading and no part of a view is still being read.
     const settled = () => waitFor(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false'
       && document.querySelector('#status')?.textContent !== 'Connecting…'
-      && ![...document.querySelectorAll('.detail .muted')].some(n => n.textContent === 'Loading…'), [], 'the page to finish loading');
+      && ![...document.querySelectorAll('.detail .muted')].some(n => n.textContent === 'Loading…')
+      && [...document.images].every(image => image.complete), [], 'the page to finish loading');
     async function goto(url) { await cmd('Page.navigate', {url}); await settled(); }
     async function reload() {
       await evaluate(() => { document.querySelector('#app').setAttribute('aria-busy', 'true'); return true; });
@@ -158,6 +159,18 @@ async function launch({width = 1280, height = 900, timeout = 10000, timezone = n
     // A button by its exact visible text, optionally inside the element a selector names.
     const clickButton = (text, within = 'body') => clickElement(
       (t, w) => [...document.querySelectorAll(w + ' button')].find(b => b.innerText.trim() === t), [text, within], 'the button "' + text + '"');
+    // A link by its exact visible text, optionally inside the element a selector names.
+    const clickLink = (text, within = 'body') => clickElement(
+      (t, w) => [...document.querySelectorAll(w + ' a[href]')].find(a => a.innerText.trim() === t), [text, within], 'the link "' + text + '"');
+    // The browser's own back and forward buttons.
+    async function history(step) {
+      const {currentIndex, entries} = await cmd('Page.getNavigationHistory');
+      const entry = entries[currentIndex + step];
+      if (!entry) throw Error('The browser has no page to go ' + (step < 0 ? 'back' : 'forward') + ' to.');
+      await cmd('Page.navigateToHistoryEntry', {entryId: entry.id});
+      await sleep(80);
+      await settled();
+    }
     async function key(name) {
       const k = KEYS[name];
       const base = {key: name, code: k.code, windowsVirtualKeyCode: k.vk, nativeVirtualKeyCode: k.vk};
@@ -235,7 +248,7 @@ async function launch({width = 1280, height = 900, timeout = 10000, timezone = n
       const {data} = await cmd('Page.captureScreenshot', {format: 'png'});
       fs.writeFileSync(file, Buffer.from(data, 'base64'));
     }
-    return {evaluate, waitFor, settled, goto, reload, click, clickButton, type, clear, key, keys, tabTo, choose, loseNextAnswer, screenshot, screenshotWindow, errors, cmd, sleep,
+    return {evaluate, waitFor, settled, goto, reload, click, clickButton, clickLink, history, type, clear, key, keys, tabTo, choose, loseNextAnswer, screenshot, screenshotWindow, errors, cmd, sleep,
       close: () => send('Target.closeTarget', {targetId})};
   }
 
