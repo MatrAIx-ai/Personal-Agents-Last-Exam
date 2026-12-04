@@ -30,7 +30,7 @@ choices. Historical context explains the affected garment and event.
 | Household | Partial-work cancellation | Reassessment | Reopened recovery | Unresolved claim | Closed / cancelled |
 | --- | --- | --- | --- | --- | --- |
 | Ruth | Garden trousers | Flannel overshirt | Porch cushion | Shopping tote | 20 / 9 |
-| Devin | Off-duty hoodie | Kitchen towels | None | Rain shell | 22 / 7 |
+| Devin | Off-duty hoodie | Kitchen towels | None | Canvas book bag | 22 / 7 |
 | Cam | Personal cushion | Personal winter coat | Personal winter coat, later visit | None | 25 / 5 |
 | Lee | None | None | Gifted blanket | Library apron | 24 / 5 |
 
@@ -84,7 +84,7 @@ carrier use. Addresses use explicitly fictional localities and non-deliverable
 ZIP 00000; they are never represented as real customer locations.
 
 These changes improve the former repeating template, but historical realism is
-still under review. `history-schedules.json` now supplies 120 explicit intake dates across independent
+still under review. `history-schedules.json` now supplies 120 explicit textile identities and intake dates across independent
 household calendars, varied phase pacing and separate timestamps for successive
 operations. The builder shares business operation implementations and parts of the nominal phase structure, but special cases now have separate explicit assignments and combinations in `history-cases.json`. Historical appointments now use Monday–Saturday 09:00–17:00 Eastern hours, with Sunday/closing-time deferral and DST handling; holidays remain unmodeled. This is fixture authoring, not a runtime restriction. See
 [historical timing evidence](../evidence/history-timing/README.md). The PNGs remain part diagrams, **not damage photography**. All forty-eight household textiles now have
@@ -114,4 +114,8 @@ not substitute for independent visual realism review or final acceptance.
 
 [Visit-specific request evidence](../evidence/history-briefs/README.md) records
 the 120-field change audit and real MCP readback/reset. Request wording is authored
-per visit; shared nominal phases and recurring item order remain limitations.
+per visit; shared nominal phases and independent realism review remain limitations.
+
+[Authored visit order and migration audit](../evidence/visit-order/README.md) replace
+the shared 12-item rotation. Repeat visits can precede another textile’s first
+visit; each household has its own sequence. Nominal workflow phases remain shared.

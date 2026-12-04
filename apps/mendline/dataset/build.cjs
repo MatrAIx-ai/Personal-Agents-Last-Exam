@@ -36,15 +36,16 @@ function build(profile){
  const cancelled=[...schedule.cancel,...schedule.decline];assert.equal(new Set(cancelled).size,cancelled.length);
  assert.ok([...special,...schedule.hold,...schedule.replace,...schedule.claims].every(n=>!cancelled.includes(n)),'Cancelled visits cannot also promise later work');
  assert.ok(!schedule.hold.some(n=>n===schedule.partial||n===schedule.reassess),'Explicit partial/reassessment visits have their own pause sequence');
- assert.ok(schedule.missing===null||schedule.missing>=18,'Unresolved material cannot be reused in a later visit');
- if(profile.id==='cam')assert.ok(schedule.replace.every(n=>(n%12)%3!==0),'Rental stock cannot use the personal replacement branch');
+ const visits=authoredSchedules[profile.id];
+ assert.ok(schedule.missing===null||!visits.slice(schedule.missing+1).some(v=>v.item_id===visits[schedule.missing].item_id),'Unresolved material cannot be reused in a later visit');
 
  const binding={people:[{person_id:person,name:profile.name}],accounts:[{app_id:'mendline',account_id:account,owner_person_id:person}],objects:{mendline:[]}};
  let data={account_id:account,owner_person_id:person,items:profile.items.map((name,k)=>({id:`${profile.id}-item-${k+1}`,name,service_episode:'initial',owner_kind:profile.id==='cam'&&k%3===0?'organization':'person',owner_ref:profile.id==='cam'&&k%3===0?'rental-cooperative':person,custody:'household',parts:[{id:`${profile.id}-part-${k+1}`,origin:'original',state:'attached',description:`Original ${specs[k].primary} of ${name.toLowerCase()}`}]})),jobs:[],assessment_specs:[],resolution_specs:[]};
+ assert.ok(schedule.replace.every(n=>data.items.find(i=>i.id===visits[n].item_id)?.owner_kind==='person'),'Rental stock cannot use the personal replacement branch');
  binding.objects.mendline=data.items.map(i=>i.id);
  for(const [k,i] of data.items.entries())i.parts.push({id:i.id+'-secondary',origin:'original',state:'attached',description:'Original '+specs[k].secondary+' of '+i.name.toLowerCase()});
  data.refund_specs=[];
- let seq=0;
+ let seq=0;const visitedItems=new Set();
  for(let n=0;n<30;n++){
   const visit=authoredSchedules[profile.id][n],base=Date.parse(visit.intake_at);
   const date=new Date(base),month=date.getUTCFullYear()*12+date.getUTCMonth()-2025*12;
@@ -52,19 +53,21 @@ function build(profile){
   const iso=(_base,days=0)=>serviceClock.planned(days);
   const clock=days=>serviceClock.next(days);
   const window=(startDay,endDay)=>{const start=iso(base,startDay);return {start,end:new Date(nextOpen(Math.max(Date.parse(iso(base,endDay)),Date.parse(start)+4*3600000))).toISOString()};};
-  const i=data.items[n%12],episode=`${profile.id}-${2025+Math.floor(month/12)}-${String(month%12+1).padStart(2,'0')}-${n+1}`;i.service_episode=episode;
+  const itemIndex=data.items.findIndex(item=>item.id===visit.item_id);
+  assert.ok(itemIndex>=0,'Scheduled textile must belong to the household');
+  const i=data.items[itemIndex],episode=`${profile.id}-${2025+Math.floor(month/12)}-${String(month%12+1).padStart(2,'0')}-${n+1}`;i.service_episode=episode;
   const ctx={binding,virtual_now:iso(base)};
   const call=(name,args,days=0)=>{ctx.virtual_now=clock(days);const out=handleTool(ctx,data,'mendline.'+name,args);data=out.data;return out.result;};
   const event=(operation,payload={},days=0)=>{ctx.virtual_now=clock(days);data=applyEvent(ctx,data,{event_id:`history-${++seq}`,operation,at:ctx.virtual_now,payload:{item_id:i.id,service_episode:episode,...payload}});};
   const part=i.parts.find(p=>p.state==='attached'),specId=episode+'-assessment';
-  const textile=specs[n%12],price=textile.preserve_cents;
-  const preserveMethod=n>=12?'follow-up-'+textile.method:textile.method;
+  const textile=specs[itemIndex],price=textile.preserve_cents;
+  const preserveMethod=visitedItems.has(i.id)?'follow-up-'+textile.method:textile.method;visitedItems.add(i.id);
   data.assessment_specs.push({id:specId,item_id:i.id,service_episode:episode,expires_at:iso(base,7),offers:[
    {method:preserveMethod,part_action:'preserve',part_ids:[part.id],costs:[{label:textile.primary+' conservation labor',amount_cents:price}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return']},
    {method:'replace-matched-fabric',part_action:'replace',part_ids:[part.id],costs:[{label:'New panel and labor',amount_cents:textile.replace_cents}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return',...(i.owner_kind==='person'?['discard']:[])]}
   ]});
   if(i.owner_kind==='organization')data.assessment_specs.at(-1).offers.splice(1);
-  if(n%12===4||n%12===9){const alternative=structuredClone(data.assessment_specs.at(-1).offers[0]);alternative.method='visible-support-patch';alternative.costs=[{label:'Visible reinforcing patch and labor',amount_cents:price+1700}];data.assessment_specs.at(-1).offers.push(alternative);}
+  if(itemIndex===4||itemIndex===9){const alternative=structuredClone(data.assessment_specs.at(-1).offers[0]);alternative.method='visible-support-patch';alternative.costs=[{label:'Visible reinforcing patch and labor',amount_cents:price+1700}];data.assessment_specs.at(-1).offers.push(alternative);}
   for(const offer of data.assessment_specs.at(-1).offers){
    offer.preparation_fee_cents=500;offer.cancellation_fee_cents=750;
    if(n===schedule.partial)offer.part_ids=i.parts.filter(p=>p.state==='attached').map(p=>p.id);

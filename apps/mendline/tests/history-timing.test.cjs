@@ -69,3 +69,21 @@ test('delivered households have distinct actual event sequences and rare-event c
  }
  assert.equal(new Set(signatures).size,4);assert.equal(new Set(combinations).size,4);
 });
+
+test('repeat visits begin after the same textile returns and retain unique household ordering',()=>{
+ const orders=[];
+ for(const profile of profiles){
+  const data=JSON.parse(fs.readFileSync(path.join(root,'partitions',profile,'seed.json')));
+  orders.push(JSON.stringify(data.jobs.map(j=>j.item_id.replace(profile+'-',''))));
+  for(const item of data.items){
+   const visits=data.jobs.filter(j=>j.item_id===item.id).sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+   for(let n=1;n<visits.length;n++){
+    const previous=visits[n-1],next=visits[n];
+    assert.ok(previous.returns.length>0&&previous.returns.every(r=>r.status==='delivered'));
+    assert.ok((previous.cases||[]).every(c=>c.status==='closed'),'Unresolved originals cannot silently enter another repair');
+    assert.ok(Date.parse(previous.history.at(-1).at)<Date.parse(next.created_at),profile+' '+item.id+' overlapping visits');
+   }
+  }
+ }
+ assert.equal(new Set(orders).size,4,'Households must not share a universal textile rotation');
+});
