@@ -32,7 +32,8 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     const errors = [], failed = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    page.on('requestfailed', r => failed.push(r.url() + ' ' + (r.failure()?.errorText || '')));
+    // A request the test's own next navigation cancels (the favicon, when a page is left at once) is not a failure.
+    page.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') failed.push(r.url() + ' ' + (r.failure()?.errorText || '')); });
     page.on('response', r => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
     const mcp = (name, args = {}) => host.client.call(name, args);
     const reminders = async () => (await mcp('notify.reminder.list')).items;
