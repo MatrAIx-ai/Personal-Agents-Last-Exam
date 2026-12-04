@@ -143,3 +143,28 @@ The real service rejects the excess-$1 authorization without changing state. Rep
 The audit calculations bind each refund to a settled repair invoice in the same job, the original fixed specification, its price/reason, matching quote/ticket, cumulative refund ceiling and actual event times. A promise cannot masquerade as settlement. Mutating private terms, changing the parent, duplicating a specification, fabricating amounts or using the wrong settlement event is detected. Gross committed spending remains separate from net cash paid. Unknown charge kinds still fail coverage certification.
 
 All 50 state/transaction/semantic-contract tests pass. The two existing fee-probe audit sections were recalculated from their unchanged saved Core traces, not described as new runs. The nine Task pilot component scores remain unchanged; independent semantic review, production-runner provenance, deadline/general recovery coverage and model validation are still pending. Overall `complete` stays false and `full_pass` stays null.
+
+### Experimental adapter boundary integration
+
+`authoring/check-adapter-boundaries.cjs <pinned-mendline-source> <adapter-source>`
+checks the exact dependency tree hashes and the delivery helper from adapter source
+`775d2e390f0e33551427c6345599256706ccdd60` (experimental 0.4.0, PR #320).
+Export `scripts/lifepack` from that commit to provide the second source directory.
+The App dependency lock and initial task seeds are unchanged.
+
+For all nine archived baseline/counterfactual paths, it replays the first three
+sessions' recorded Mendline writes and provider events from the original initial seed
+through Core, verifies the session-3 checkpoint, and then attempts the same five
+fixed production/billing/carrier events through the adapter. No current-state guard
+skips those events, and no generated job ID is injected into their payloads.
+All nine final business states match the archived session-4 states. In particular,
+hold/no-op paths produce ten actual `invalid_state`/`no_match` rejections with unchanged
+state; seven other paths commit all five events. Cancellation/reopening resolves to
+the active order through the App's existing selector.
+
+`adapter-boundaries.json` records 45 event decisions, original pilot hashes, exact
+adapter module hash, operation replay counts and final full Core states. This is a
+local Core/adapter-helper contract check using recorded actions, not an adaptive
+agent run, full session transport, a Harbor run, or official task approval. It does
+not yet exercise the session-2/3 fixed-event package, general return-window recovery,
+or the Dec 12 deadline audit. Formal LifePack integration remains in progress.
