@@ -264,7 +264,18 @@ function render(){
     if(c.status==='open'&&c.part_ids.every(id=>i.parts.some(p=>p.id===id&&p.state==='held'))&&!(c.recoveries||[]).some(r=>r.cycle===c.cycle))claim.append(form('Return located originals',[input('Originals return address','address'),input('Originals window start','start','','datetime-local'),input('Originals window end','end','','datetime-local')],'Book originals return',a=>write('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:a.address,window:{start:wireTime(a.start),end:wireTime(a.end)}})));
     closeout.append(claim);
   }
-  if(['complete','cancelled'].includes(j.status)&&i.custody!=='inbound_carrier')closeout.append(text('Close this repair after delivery, settlement and any material claims are complete.'),button('Close repair',()=>write('job.close',{job_id:j.id})));
+  if(['complete','cancelled'].includes(j.status)){
+    const reasons=[];
+    if(!neverHandedOver(j,i)&&(!(j.returns||[]).length||j.returns.some(r=>r.status!=='delivered')))reasons.push('Wait for the item’s actual return delivery. A booking or collection is not delivery.');
+    if((j.obligations||[]).some(o=>o.status!=='settled'))reasons.push('Wait for all recorded charges and refunds to settle.');
+    if((j.cases||[]).some(c=>c.status!=='closed'))reasons.push('Resolve and close the open material claims.');
+    if(i.parts.some(p=>p.removed_by_job===j.id&&(['missing','in_return'].includes(p.state)||(p.disposition==='return'&&p.state!=='delivered'))))reasons.push('Complete the required return of original materials.');
+    const close=button('Close repair',()=>write('job.close',{job_id:j.id}));
+    close.disabled=reasons.length>0;
+    if(reasons.length){const why=el('div',{id:'close-repair-reasons',class:'receipt-exception'},el('h3',{},'Before this repair can close'),el('ul',{},...reasons.map(reason=>el('li',{},reason))));close.setAttribute('aria-describedby','close-repair-reasons');closeout.append(why);}
+    else closeout.append(text('Delivery, settlement and material-claim requirements are complete. You can close this repair.'));
+    closeout.append(close);
+  }
   const tabs=el('nav',{class:'workflow-tabs','aria-label':'Repair pages'},...['overview','item','quotes','ticket','returns','invoices'].map(view=>el('button',{type:'button','aria-current':route===view?'page':null,onclick:()=>navigate(view,j.id)},routeNames[view])));
   const pages={item:[inventory,brief],quotes:[quotes],ticket:[ticket],returns:[returns],invoices:[closeout]};
   const sections=pages[route]||[inventory,brief,quotes,ticket,returns,closeout,el('details',{},el('summary',{},'Service history'),...j.history.map(h=>text(`${when(h.at)}: ${human(h.action)}`))),intake];

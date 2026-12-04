@@ -16,7 +16,7 @@ GitHub displays the HTML source; open the report from a checkout.
   account with 12 textiles and 30 repairs. No management route is exposed.
 - Reference: public intake URL above; no sign-in, order or real payment attempted.
 - Host: main `4d815e7c733d100a6783b1d59048c7eb0e450af6`, Core 1.6.0, plus the
-  Mendline resource registration. App UI: `0b461bff5160bfc1493208acc70440ec339dba16`; exact selected jobs and states are in `capture-context.json`.
+  Mendline resource registration. The current UI and seed bytes are hash-bound in `capture-context.json`; its base commit is `357ebbb`, with the closeout-control change in the containing evidence commit. Exact selected jobs and states are recorded there.
 - Browser: installed Chrome 158.0.8127.108, Python Playwright 1.56.0.
 - Both viewports: 1440×1000. Facts v9; default 1200 ms settle time.
 - No MHTML retained. Committed facts, screenshots and report contain no access
@@ -77,3 +77,43 @@ The latest capture includes the delivery/invoice/material-claim presentation rev
 ## Reference availability follow-up
 
 [Observed source channels and six-workflow disposition](availability/README.md) now document the fresh Patagonia maintenance result and the supplemental provider's email-quote, private invoice-link and warranty-contact workflow. Four inspected captures support the observations. These are not substitute customer screens; the seven expected comparison entries and incomplete verdict are unchanged. Reviewer agreement to alternatives remains pending.
+
+## Current-state capture and intentional differences
+
+All seven candidate entries were recaptured after the household visit-order
+revision. `tests/layout-capture.cjs` starts a fresh, populated historical Ruth
+workspace and queries jobs through public MCP. It selects actual completed,
+reassessed, recovered and unresolved records by their state, rather than assuming
+old job numbers still identify those workflows. The ordinary porch-cushion
+record is now job-7 and the reassessment is job-13. It checks that every requested
+page produced content, retains exact GUI/CSS/seed hashes and never publishes the
+access fragment. Use a new output directory; prior files cannot mask a failed run.
+
+```sh
+node apps/mendline/tests/layout-capture.cjs /tmp/mendline-layout-new-capture
+```
+
+This command uses `uv`, Python Playwright 1.56.0 and installed Chrome. Inspect
+all screenshots before copying the resulting candidate facts, screenshots and
+capture context here and rerunning the comparison commands above. All six unique
+states in this revision were inspected, including the unresolved claim with its
+new disabled close control. The seventh capture is the duplicate intake state.
+The launcher is the documented App-only historical mode: these views do not
+claim delivered Mail or populated Notes/Calendar. Integration replays remain
+separate evidence.
+
+The latest result remains **0.2182, one of seven pairs scored, incomplete**.
+The original reference files and their access-failure flags are unchanged.
+The following design differences account for the low supplemental intake score:
+
+| Measured difference | Customer-facing reason and remaining gap |
+| --- | --- |
+| 215 px account sidebar versus none | Mendline navigates 30 existing repairs and stored textiles. The public reference is an anonymous one-item inquiry. Keeping history navigation is intentional; reviewer agreement on this comparison is pending. |
+| Two-cell repeated reference rows versus no qualifying candidate list | The reference repeats identity/contact/brand fields. Mendline already has a bound household and item; its form groups damage, preferences and optional quote conditions. Adding duplicate personal-contact fields would not perform a delivered operation. |
+| 14% candidate picture coverage versus no initial reference picture | Mendline shows the saved initial-damage photograph. The reference initially has an empty upload control. New damage-image upload remains an explicitly unimplemented capability. |
+| Content width 966 px versus 649 px | Candidate descriptions, quote controls and stored evidence use the available account content region. The reference text distribution is narrower. This is an explained layout difference, not a passing score. |
+
+No measurement threshold, feature weighting or page set was changed. These
+explanations do not themselves approve alternatives or finish the missing five
+workflow references. The documented source-channel alternatives still require
+review; no absent reference was silently marked N/A.

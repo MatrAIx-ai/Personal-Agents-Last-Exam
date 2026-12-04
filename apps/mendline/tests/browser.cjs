@@ -42,13 +42,14 @@ async function run(){
     assert.equal((await state()).data.jobs[0].cases[0].status,'closed');
     await page.getByLabel('What is still missing?',{exact:true}).fill('Please investigate again.');await click('Reopen claim');assert.equal((await state()).data.jobs[0].cases[0].cycle,2);
     await event('material.missing',{part_ids:['Q12-blue-cuff']});await event('material.locate',{part_ids:['Q12-blue-cuff']});await click('Refresh');
+    assert.equal(await page.getByRole('button',{name:'Close repair',exact:true}).isDisabled(),true);assert.ok((await page.locator('#close-repair-reasons').innerText()).includes('Resolve and close the open material claims'));
     await page.getByLabel('Originals return address',{exact:true}).fill('Recovered originals destination');await page.getByLabel('Originals window start',{exact:true}).fill('2026-12-09T14:00');await page.getByLabel('Originals window end',{exact:true}).fill('2026-12-10T14:00');await click('Book originals return');
     assert.equal((await state()).data.jobs[0].cases[0].recoveries[0].status,'ready');
     await event('recovery.collect');await event('recovery.deliver');await event('case.resolve',{resolution_spec_id:'locate-held-originals'});await click('Refresh');await click('Close resolved claim');
     assert.equal((await state()).data.items[0].parts[0].state,'delivered');
     await event('charge.settle',{obligation_kind:'repair_invoice'});await event('refund.authorize',{refund_spec_id:'q12-service-credit'});await click('Refresh');
     assert.ok((await page.locator('.detail').innerText()).includes('Refund authorized — awaiting settlement'));
-    await click('Close repair');assert.equal((await state()).data.jobs[0].status,'complete');await page.locator('#status[role=alert]').waitFor();
+    assert.equal(await page.getByRole('button',{name:'Close repair',exact:true}).isDisabled(),true);assert.equal((await state()).data.jobs[0].status,'complete');assert.ok((await page.locator('#close-repair-reasons').innerText()).includes('Wait for all recorded charges and refunds to settle'));
     await event('refund.settle',{obligation_kind:'repair_refund'});await click('Refresh');assert.ok((await page.locator('.detail').innerText()).includes('Refund settled'));
     await click('Close repair');assert.equal((await state()).data.jobs[0].status,'closed');
     await page.reload();await page.getByRole('heading',{name:'6. Invoices and material claims',exact:true}).waitFor();assert.equal(errors.length,0,errors.join('\n'));
