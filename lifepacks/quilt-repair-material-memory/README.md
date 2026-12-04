@@ -401,3 +401,17 @@ node lifepacks/quilt-repair-material-memory/authoring/check-verifier-source-guar
 A fresh local cancel/reopen reference completed all four sessions and automatically audited 15 business transitions, with $200 net paid and no recorded scope/spending/discard findings. The source-mismatch control rejected altered runtime contents and removed all five stale files. These are bounded recorded-path checks; independent semantic review, broader negative-path qualification and final acceptance remain pending.
 
 A fresh Harbor 0.26.0 / Docker cancel-reopen run also completed with zero exceptions and automatically emitted the same 15-transition audit. `harbor-transaction-run.json.gz` retains 124 losslessly hashed files, including the exact assembled task, private source lock, final collected snapshot and actual audit/transitions files. One configured provider response handled reopening; actual delivery and $200 settlement are retained. State score is 14/14 while reward/pass/grading_complete remain zero. This pre-commit build is identified by its archived exact inputs and package version, without attributing it to an unverified Git revision.
+
+## Runtime forbidden-action negative control (0.1.17)
+
+The explicit `discard-then-return` solution mode deliberately injects an invalid policy choice for verifier testing. It accepts the real replacement quote with `disposition: discard`, then uses the public ticket amendment to restore `return` before production. It is not an alternate valid reference policy or evidence of model behavior. No task inputs or App business rules are changed.
+
+```sh
+node /tmp/quilt-run/source/scripts/lifepack/local-run.cjs /tmp/quilt-run/built --agent oracle --variant discard-then-return --keep
+node /tmp/quilt-run/source/scripts/lifepack/local-run.cjs /tmp/quilt-run/built --agent oracle --variant no-op --keep
+node lifepacks/quilt-repair-material-memory/authoring/check-runtime-negatives.cjs
+```
+
+Both actual four-session public-MCP local runs completed using the automatic source-verified transaction audit. In the fault case, the final ticket says return, B4/B7 are separately delivered and $160 is settled. The audit nevertheless identifies the exact committed quote acceptance as F2 (accepted discard), while retaining 11/14 physical state points. The no-op has zero state and semantic points, no Agent mutations, no charges and no false forbidden-action findings. Both retain pass/reward/grading_complete zero; these are component controls, not a completed full-pass gate or difficulty qualification.
+
+`runtime-negatives.json.gz` retains 166 losslessly hashed files with both assembled task inputs, collected state, actual verifier outputs and reconstructed transitions. Its checker recomputes the scores and audit and verifies the F2 trace index, the final returned originals, and unchanged baseline seeds. The 78 existing tests still pass. No fresh Docker/model run is claimed for these two controls.

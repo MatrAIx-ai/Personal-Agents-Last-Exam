@@ -192,3 +192,4 @@ assert.equal(auditResult.transitions_checked,15);assert.deepEqual(auditResult.fi
 assert.equal(automaticRead(automaticPrefix+'/result.json').exception_info,null);
 assert.equal(automaticRead(automaticPrefix+'/steps/s4/verifier/reward.json').grading_complete,0);
 console.log('PASS: fresh Harbor cancel/reopen automatically emits a 15-transition audit; full grading remains incomplete.');
+require('./check-runtime-negatives.cjs');
