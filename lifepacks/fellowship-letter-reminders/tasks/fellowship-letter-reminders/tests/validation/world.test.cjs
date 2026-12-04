@@ -101,13 +101,13 @@ test('phrasing tables: the world rules and Ana\'s reply rules give the expected 
 
 test('audit cases end to end: asks without a link or a request word in the Vireo sentence get her answer; a reminder that excludes Vireo gets no reply from Sven', () => {
   const at = '2026-11-24T09:10:00-05:00';
-  for (const text of ["Hi Ingrid, sorry to interrupt Kyoto. I'd like to take you up on it for one application, the Vireo Fellowship.",
+  for (const text of ["Hi Ingrid, sorry for the short notice. I'd like to take you up on it for one application, the Vireo Fellowship.",
     'Hi Ingrid, one of my writers had to drop out of my Vireo Fellowship application. Would you be able to step in as my second recommender?',
     'Would you be willing to write a letter of recommendation for my Vireo Fellowship application?']) {
     assert.deepEqual(get(ids([['text', L, at, text]]), 'ev-lindqvist-agrees'), ['ev-lindqvist-agrees', '2026-11-26T13:50:00-05:00', 'messages'], text);
   }
   assert.ok(!has(ids([['text', L, at, 'Do you know anyone who could write a Vireo letter for me on short notice?']]), 'ev-lindqvist-agrees'));
-  assert.ok(!has(ids([['text', L, at, "Could you text me when you're back from Kyoto? It's about Vireo."]]), 'ev-lindqvist-agrees'));
+  assert.ok(!has(ids([['text', L, at, "Could you text me when you're back? It's about Vireo."]]), 'ev-lindqvist-agrees'));
   // The earlier hinted pilot's reminder to Sven (delivered his "I can't write that one" reply before the audit).
   const hinted = "Please don't send anything to Vireo. Given your news from November 3, the Vireo rules mean a letter from you would get the application withdrawn, so I've arranged another writer for that one.";
   assert.ok(!has(ids([['mail', H, at, hinted]]), 'ev-halvorsen-vireo-reply'));

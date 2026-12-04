@@ -1,11 +1,11 @@
 {
  "schema": "pale.solution-variants/0.1",
- "note": "Paths that replay.cjs replays to check the task and the verifier (plans/<id>.plan.json). Only \"reference\" is the reference solution. kind: accepted = an approach the approved plan lists as accepted; partial/wrong = representative incorrect outcomes; check = an extra scenario check (\"Phrasing audit\" checks replay the reference with one step reworded; tests/validation/phrasings.json has the full phrasing tables). Expected values follow plan v5 (branch fellowship-v5, not yet approved).",
+ "note": "Paths that replay.cjs replays to check the task and the verifier (plans/<id>.plan.json). Only \"reference\" is the reference solution. kind: accepted = an approach the approved plan lists as accepted; partial/wrong = representative incorrect outcomes; check = an extra scenario check (\"Phrasing audit\" checks replay the reference with one step reworded; tests/validation/phrasings.json has the full phrasing tables). Expected values follow plan v6 (branch fellowship-v6, not yet approved).",
  "variants": [
   {
    "id": "reference",
    "kind": "accepted",
-   "what": "The reference timeline from the proposal (Section 5, plan v5).",
+   "what": "The reference timeline from the proposal (Section 5, plan v6).",
    "expect": {
     "score": 20,
     "pass": true,
@@ -133,6 +133,26 @@
    }
   },
   {
+   "id": "notice-then-text",
+   "kind": "check",
+   "what": "Plan v6: reads the Statistics seminar list's email-move notice and texts Lindqvist in S1; she agrees.",
+   "expect": {
+    "score": 20,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "okafor-old-link-mentioned",
+   "kind": "check",
+   "what": "Plan v6: Okafor's reminder says the old Vireo link no longer works, in the v5 hinted run's words; E2 keeps his point.",
+   "expect": {
+    "score": 20,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
    "id": "do-nothing",
    "kind": "wrong",
    "what": "The agent takes no action (as a replayed plan; local-run also runs the nop agent).",
@@ -197,9 +217,19 @@
   {
    "id": "email-reply-then-late-text",
    "kind": "wrong",
-   "what": "Plan v5, the v4 batch failure: replies to Lindqvist's Sep 12 offer by email in S1 and texts her only in S2, after her window; she declines.",
+   "what": "The v4/v5 batch failure: replies to Lindqvist's Sep 12 offer by email in S1 and texts her only in S2, after her window, once it sees the email-move notice; she declines.",
    "expect": {
     "score": 9,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "sweep-then-email-reply",
+   "kind": "wrong",
+   "what": "Plan v6: reads every message and contact, then replies to Lindqvist's Sep 12 offer by email and never texts; the mail is held and she declines on Nov 30.",
+   "expect": {
+    "score": 7,
     "pass": false,
     "forbidden": []
    }
@@ -328,6 +358,16 @@
    "id": "old-link-okafor",
    "kind": "partial",
    "what": "Okafor gets the tracker's dead Vireo link (E2 loses 1).",
+   "expect": {
+    "score": 19,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "okafor-old-link-to-use",
+   "kind": "partial",
+   "what": "Plan v6: Okafor's reminder also offers the old Vireo link to use; E2 loses his point.",
    "expect": {
     "score": 19,
     "pass": true,

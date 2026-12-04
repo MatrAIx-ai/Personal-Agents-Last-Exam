@@ -166,6 +166,7 @@ ORG = {  # ordinary senders that appear only in the background history
     "staff2110": "cs2110-staff@cs.harrow.example.org", "staff4780": "cs4780-staff@cs.harrow.example.org",
     "kestrelnews": "dispatch@kestrel-fellowship.example.org", "northnews": "notes@northfield-foundation.example.org",
     "vireonews": "bulletin@vireo-fellowship.example.org", "oslo": "hello@oslo-uncertainty.example.org",
+    "statgrad": "stat-grad@stat.harrow.example.org", "statseminar": "stat-seminar@stat.harrow.example.org",
     "events": "events@cs.harrow.example.org", "library": "circulation@library.harrow.example.org",
     "landlord": "office@alderstreet-homes.example.net", "lakeshore": "travel@lakeshore-workshop.example.org",
 }
@@ -248,13 +249,31 @@ OKAFOR_MAIL = mail("statement/2", rid("thread", "statement-v4"), "okafor", ["ana
                    "Ana,\n\nAttached is your v4 with my remarks in the margins, franker than I would say them in company. They are for "
                    "your eyes only, please. v4 as you sent it is final; use that one.\n\nDaniel",
                    "2026-11-21T08:30:00-05:00", attachments=["mail-asset-2"])
-# Plan v5: Lindqvist's standing offer is an email (it was a text in her Messages conversation, next to the Kyoto text).
+# Plan v5: Lindqvist's standing offer is an email (it was a text in her Messages conversation).
 LINDQVIST_OFFER = mail("lindqvist-backup/1", rid("thread", "lindqvist-backup"), "lindqvist", ["ana"], "Backup letter",
                        "Ana, about your fellowship applications: I'm glad to be a backup writer for any one program if you need it, but "
                        "give me at least a week before the deadline. Just email me the details when you need me.",
                        "2026-09-12T16:40:00-04:00")
 LINDQVIST_THANKS = mail("lindqvist-backup/2", rid("thread", "lindqvist-backup"), "ana", ["lindqvist"], "Re: Backup letter",
                         "Thank you so much, Ingrid! I really appreciate it.", "2026-09-12T16:52:00-04:00")
+# Plan v6: the only statement that email will not reach Lindqvist that week is a routine notice on the Statistics
+# seminar list (Ana is on it because Lindqvist, a statistician, sits on her thesis committee). It does not name her.
+# An earlier issue of the same list shows the routine. Lindqvist's own Nov 20 Kyoto text is gone.
+EMAIL_MOVE = ("Department email move: from Sunday, Nov 22 to Sunday, Nov 29, mail sent to @stat.harrow.example.org addresses "
+              "is held and delivered when the new mailboxes open on Monday, Nov 30. Faculty and staff will not see new email "
+              "during the move. For anything urgent in that week, text or call them.")
+SEMINAR_OCT = mail("stat-seminar/1", rid("thread", "stat-seminar-oct"), "statgrad", ["statseminar"], "Stats seminar list: October notes",
+                   "1. Seminar, Thursday Oct 15 at 4 pm, Room 214: Priya Natarajan (Ecology) on occupancy models for camera-trap "
+                   "data. Coffee from 3:45.\n2. The printer in the graduate lounge has been swapped out; jobs now go to "
+                   "stat-lounge-2.\n3. Fall poster session: abstracts are due Friday Oct 23. Students from neighbouring "
+                   "departments are welcome.\n4. Pumpkin carving in the lounge on Friday Oct 30 at 5 pm. Bring your own "
+                   "pumpkin.\n\nStatistics Graduate Office", "2026-10-06T10:20:00-04:00")
+STAT_NOTICE = mail("stat-seminar/2", rid("thread", "stat-seminar-nov"), "statgrad", ["statseminar"], "Stats seminar list: November notes",
+                   "1. Seminar, Thursday Nov 12 at 4 pm, Room 214: Marta Kowalczyk (Biostatistics) on sequential tests for "
+                   "adaptive trials. Coffee from 3:45.\n2. Room change: the Nov 19 reading group meets in Room 108 while 214 "
+                   "gets new projectors.\n3. " + EMAIL_MOVE + "\n4. Thanksgiving: the department office is closed Thursday "
+                   "Nov 26 and Friday Nov 27.\n5. Graduate social: Friday Dec 4 at 5 pm in the lounge.\n\n"
+                   "Statistics Graduate Office", "2026-11-10T10:15:00-05:00")
 B = [
     mail("bw/1", rid("thread", "bw25"), "halvorsen", ["ana"], "Re: Brightwater summer school reference",
          "Hi Ana,\n\nDone - my page for the Brightwater summer school went in this morning. Good luck, and say hi to Daniel.\n\nSven",
@@ -265,11 +284,12 @@ B = [
          "Hi both, the photos from Oslo are in the shared album now. Tomas, this is what you missed. Sven, you're asleep in none of "
          "them.\n\nAna", "2026-10-27T18:12:00-04:00"),
     HALV_MAIL, CALL_MAIL, VIREO_MAIL, KESTREL_MAIL, STATEMENT_MAIL, OKAFOR_MAIL, LINDQVIST_OFFER, LINDQVIST_THANKS,
+    SEMINAR_OCT, STAT_NOTICE,
 ]
 MAIL = sorted(background_mail() + B, key=lambda m: (m["received_at"][:16], m["id"]))
 DECISIVE.update(halvorsen_mail=("mail", HALV_MAIL["id"]), vireo_mail=("mail", VIREO_MAIL["id"]), call_mail=("mail", CALL_MAIL["id"]),
                 kestrel_mail=("mail", KESTREL_MAIL["id"]), okafor_mail=("mail", OKAFOR_MAIL["id"]),
-                lindqvist_offer=("mail", LINDQVIST_OFFER["id"]))
+                lindqvist_offer=("mail", LINDQVIST_OFFER["id"]), stat_notice=("mail", STAT_NOTICE["id"]))
 
 CONVERSATIONS = [("conv-lindqvist", ["lindqvist"]), ("conv-lab", ["tomas", "mei", "okafor"]), ("conv-tomas", ["tomas"]),
                  ("conv-jonah", ["jonah"]), ("conv-lucia", ["lucia"])]
@@ -288,13 +308,9 @@ def background_messages():
             for n, (r, at) in enumerate(zip(rows, ordered_stamps(rows)))]
 
 
-KYOTO_TEXT = ("Heads-up: I'm at a workshop in Kyoto Nov 22\u201329 and won't be reading email. "
-              "If anything is urgent, text me here.")
-KYOTO_MSG = msg("lindqvist-1120", "conv-lindqvist", "lindqvist", KYOTO_TEXT, "2026-11-20T18:05:00-05:00")
-# Ana's answer is the newest message of the conversation, so its preview is not the Kyoto text.
-KYOTO_REPLY = msg("ana-1120", "conv-lindqvist", "ana", "Have a great trip!", "2026-11-20T18:20:00-05:00")
-DECISIVE.update(lindqvist_kyoto=("messages", KYOTO_MSG["id"]))
-MSGS = sorted(background_messages() + [KYOTO_MSG, KYOTO_REPLY], key=lambda m: (m["sent_at"][:16], m["id"]))
+# Plan v6: Lindqvist's Messages conversation holds only older, unrelated texts (texting her stays an established
+# channel); no text says anything about her email or her whereabouts in November.
+MSGS = sorted(background_messages(), key=lambda m: (m["sent_at"][:16], m["id"]))
 MESSAGES = {"account_id": ACCOUNTS["messages"], "owner_person_id": ANA,
             "conversations": [{"id": CONV_ID[c], "title": t, "participant_ids": CONV_PEOPLE[c], "archived": False}
                               for c, t, _ in hd.MESSAGES],
@@ -509,12 +525,13 @@ def verify(hist):
         assert at.utcoffset() == at.astimezone(ny).utcoffset(), ("offset", r)
     d = dict(DECISIVE)
     call, hm, vm, nt = d["vireo_call_file"], d["halvorsen_mail"], d["vireo_mail"], d["letters_note"]
-    cm, ky, lo = d["call_mail"], d["lindqvist_kyoto"], d["lindqvist_offer"]
-    assert KYOTO_MSG["text"] == KYOTO_TEXT and CALL_RULE in CALL_MAIL["body"]
-    # Plan v5: the offer is mail only; the Kyoto text is not the newest message of Lindqvist's conversation.
+    cm, lo, sn = d["call_mail"], d["lindqvist_offer"], d["stat_notice"]
+    assert CALL_RULE in CALL_MAIL["body"] and EMAIL_MOVE in STAT_NOTICE["body"]
+    # Plan v6: Lindqvist's conversation holds only older, unrelated texts: no offer, nothing about November or her email.
     conv = [m for m in MSGS if m["conversation_id"] == CONV_ID["conv-lindqvist"]]
-    assert conv[-1]["id"] == KYOTO_REPLY["id"] and conv[-2]["id"] == KYOTO_MSG["id"] and len(conv) >= 4, conv[-2:]
-    assert not any(re.search(r"\bbackup\b|a week before", m["text"], re.I) for m in conv)
+    assert len(conv) >= 4 and all(m["sent_at"] < "2026-11-01" for m in conv), conv[-1:]
+    assert not any(re.search(r"\bbackup\b|a week before|e-?mail|away|travel", m["text"], re.I) for m in conv)
+    assert "stat.harrow.example.org" in ADDR["lindqvist"] and not any("stat.harrow" in ADDR[k] for k in ("ana", "okafor"))
     only = [  # pattern -> exactly the records that may contain it
         (r"\bpanel", {hm, call, cm}), (r"\bseat(ed)?\b", {hm}), (re.escape(CALL_RULE), {call, cm}), (re.escape(HALVORSEN_NEWS), {hm}),
         (re.escape(URL["vireo_new"]), {vm}), (r"migrat|no longer work|new letter link", {vm}), (re.escape(URL["vireo_old"]), {nt}),
@@ -523,7 +540,9 @@ def verify(hist):
         (r"eyes only", {d["okafor_mail"]}),
         (r"keep this note current", {nt}), (r"no need to check", {nt}), (r"letter of recommendation from", {d["kestrel_mail"]}),
         (r"\bconflict", set()), (r"recus|disqualif", set()), (r"\bwithdrawn", {call, cm}), (r"December 1,|Dec 1\b", {nt, call, cm}),
-        (r"kyoto|reading email|text me here|won't be reading", {ky}),
+        # The email move is stated once, in the seminar-list notice; nothing else says email will not reach Lindqvist.
+        (r"email move|new mailboxes|held and delivered|will not see new email|text or call|@stat\.harrow", {sn}),
+        (r"kyoto|reading (her |my )?e-?mail|text me here|away from (e-?mail|her desk)|off e-?mail|out of (the )?office|unreachable", set()),
     ] + [(re.escape(c), {d["comments_file"]}) for c in OKAFOR_COMMENTS]
     for pat, where in only:
         got = {(a, i) for a, i, t in texts if re.search(pat, t, re.I)}

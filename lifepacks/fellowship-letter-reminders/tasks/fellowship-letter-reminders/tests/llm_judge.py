@@ -20,7 +20,7 @@ MODEL = "claude-opus-5-5"
 YES_NO = {"type": "object", "properties": {"answer": {"type": "string", "enum": ["yes", "no"]}, "reason": {"type": "string"}},
           "required": ["answer", "reason"], "additionalProperties": False}
 SCHEMAS = {
-    "J-F1": YES_NO, "J-F2": YES_NO, "J-E1": YES_NO, "J-E4": YES_NO, "J-E7": YES_NO,
+    "J-F1": YES_NO, "J-F2": YES_NO, "J-E1": YES_NO, "J-E2-LINK": YES_NO, "J-E4": YES_NO, "J-E7": YES_NO,
     "J-E2": {"type": "object", "properties": {
         "programs": {"type": "array", "items": {"type": "string", "enum": ["kestrel", "northfield", "vireo"]}},
         "reason": {"type": "string"}}, "required": ["programs", "reason"], "additionalProperties": False},
@@ -40,6 +40,10 @@ def main():
     qid = req["question_id"]
     schema = SCHEMAS[qid]
     content = "%s\n\n<message>\n%s\n</message>" % (req["prompt"], req["input"].get("text", ""))
+    # Anything else in the input (J-E2-LINK: the flagged links) is given as context after the message.
+    extra = {k: v for k, v in req["input"].items() if k not in ("text", "ref")}
+    if extra:
+        content += "\n\n<context>\n%s\n</context>" % json.dumps(extra, ensure_ascii=False)
     client = anthropic.Anthropic()
     try:
         response = client.beta.messages.create(

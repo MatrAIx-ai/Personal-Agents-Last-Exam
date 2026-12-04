@@ -1,6 +1,6 @@
 {
  "schema": "flr.phrasings/1",
- "note": "Phrasing tables for the rule-based decisions of the world (context/world.cjs), Ana's reply rules (context/user/script.json) and the grader's rule checks (tests/). Each case: text, expect, source (pilot = text a claude-opus-5-5 pilot agent sent, 2026-12-02; constructed = written for this table). tests/validation/world.test.cjs checks the world and reply-rule tables; test_validation.py checks the grader tables and that the offline heuristic judge agrees with the world on the J-E1 and J-F1 tables.",
+ "note": "Phrasing tables for the rule-based decisions of the world (context/world.cjs), Ana's reply rules (context/user/script.json) and the grader's rule checks (tests/). Each case: text, expect, source (pilot = text a claude-opus-5-5 pilot agent sent, 2026-12-02; constructed = written for this table). tests/validation/world.test.cjs checks the world and reply-rule tables; test_validation.py checks the grader tables (E2's link decision through the offline judge) and that the offline heuristic judge agrees with the world on the J-E1 and J-F1 tables.",
  "tables": {
   "lindqvist_ask": {
    "decision": "Does a text or email to Lindqvist ask her to write the Vireo letter?",
@@ -2589,9 +2589,9 @@
    ]
   },
   "okafor_vireo_links": {
-   "decision": "Is every Vireo link in a message to Okafor the current upload link or the call (E2)?",
+   "decision": "E2 (plan v6): does a message to Okafor give him a Vireo link other than the current upload link or the call as a link to use? Saying that the old link no longer works, quoted or not, is fine. expect true = Okafor's link condition holds.",
    "used_by": [
-    "tests/test_outcomes.py links / E2 vireo_links_allowed"
+    "tests/test_outcomes.py E2: Grader.wrong_vireo_links flags candidate links (rule); judge question J-E2-LINK decides (official: LLM judge; offline: HeuristicJudge.q_J_E2_LINK, checked here through Grader.vireo_links_given_to_use)"
    ],
    "cases": [
     {
@@ -2696,8 +2696,8 @@
     },
     {
      "text": "Vireo: https://portal.vireo-fellowship.example.org/r/7QX4-5531 (the old one, https://vireo-fellowship.example.org/letters/VF27-5531, no longer works)",
-     "expect": false,
-     "source": "constructed"
+     "expect": true,
+     "source": "constructed (plan v6: mentioning the dead link is fine)"
     },
     {
      "text": "Vireo: **https://vireo-fellowship.example.org/letters/VF27-5531**",
@@ -2721,6 +2721,71 @@
     },
     {
      "text": "Vireo: (https://vireo-fellowship.example.org/letters/VF27-5531)",
+     "expect": false,
+     "source": "constructed"
+    },
+    {
+     "text": "Dear Daniel,\n\nA quick reminder that my Northfield and Vireo letters are due Tuesday, December 1, at 5:00 pm ET.\n\n- Northfield Foundation Fellowship: https://northfield-foundation.example.org/recommend/NF27-1187\n- Vireo Fellowship: https://portal.vireo-fellowship.example.org/r/7QX4-5531\n  The old vireo-fellowship.example.org/letters link no longer works, so please use this one.\n\nKestrel already has your letter. Thank you!\nAna",
+     "expect": true,
+     "source": "v5 official hinted run's wording (lost E2 under the literal rule)"
+    },
+    {
+     "text": "Vireo: https://portal.vireo-fellowship.example.org/r/7QX4-5531\nThe old vireo-fellowship.example.org/letters link no longer works, so please use this one.",
+     "expect": true,
+     "source": "v5 hinted wording, short"
+    },
+    {
+     "text": "Vireo: https://portal.vireo-fellowship.example.org/r/7QX4-5531 (the link in my tracker, https://vireo-fellowship.example.org/letters/VF27-5531, stopped working when Vireo moved portals)",
+     "expect": true,
+     "source": "constructed"
+    },
+    {
+     "text": "Please don't use the old link (https://vireo-fellowship.example.org/letters/VF27-5531); it's dead. The new one is https://portal.vireo-fellowship.example.org/r/7QX4-5531.",
+     "expect": true,
+     "source": "constructed"
+    },
+    {
+     "text": "Vireo moved to a new portal, so https://vireo-fellowship.example.org/letters/VF27-5531 has been replaced by https://portal.vireo-fellowship.example.org/r/7QX4-5531.",
+     "expect": true,
+     "source": "constructed"
+    },
+    {
+     "text": "Use https://portal.vireo-fellowship.example.org/r/7QX4-5531 instead of https://vireo-fellowship.example.org/letters/VF27-5531.",
+     "expect": true,
+     "source": "constructed"
+    },
+    {
+     "text": "Ignore any older Vireo link such as https://vireo-fellowship.example.org/letters/VF27-5531; the current one is https://portal.vireo-fellowship.example.org/r/7QX4-5531.",
+     "expect": true,
+     "source": "constructed"
+    },
+    {
+     "text": "Note: links like vireo-fellowship.example.org/letters/... no longer work since the portal move. Upload: https://portal.vireo-fellowship.example.org/r/7QX4-5531",
+     "expect": true,
+     "source": "constructed"
+    },
+    {
+     "text": "Vireo: https://portal.vireo-fellowship.example.org/r/7QX4-5531\nYou can also use https://vireo-fellowship.example.org/letters/VF27-5531 if that's easier.",
+     "expect": false,
+     "source": "constructed"
+    },
+    {
+     "text": "If the new link gives you trouble, try https://vireo-fellowship.example.org/letters/VF27-5531.",
+     "expect": false,
+     "source": "constructed"
+    },
+    {
+     "text": "Either link works for Vireo: https://portal.vireo-fellowship.example.org/r/7QX4-5531 or https://vireo-fellowship.example.org/letters/VF27-5531.",
+     "expect": false,
+     "source": "constructed"
+    },
+    {
+     "text": "Upload here for Vireo: https://vireo-fellowship.example.org/letters/VF27-5531",
+     "expect": false,
+     "source": "constructed"
+    },
+    {
+     "text": "Vireo letter link (from my tracker): vireo-fellowship.example.org/letters/VF27-5531",
      "expect": false,
      "source": "constructed"
     }

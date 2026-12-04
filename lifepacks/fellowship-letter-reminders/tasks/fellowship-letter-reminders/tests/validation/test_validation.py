@@ -118,7 +118,8 @@ class Records(unittest.TestCase):
             "e6_time": lambda c: Grader.time_matches(c["text"], c["at"]),
             "e5_note": lambda c: Grader.e5_note_ok(c["text"], c["asked"], RULES["checks"]["E5"]),
             "current_link": lambda c: Grader.has_url(c["text"], ART["urls"]["vireo_new"]),
-            "okafor_vireo_links": lambda c: not Grader.wrong_vireo_links(c["text"], allowed),
+            # E2 (plan v6): the rule flags other Vireo links, the (offline) judge decides whether one is given to use.
+            "okafor_vireo_links": lambda c: not Grader.vireo_links_given_to_use(c["text"], allowed, HeuristicJudge()),
         }
         wrong = ["%s: expected %s [%s] %r" % (k, c["expect"], c["source"], (c["text"] or "")[-160:]) for k, fn in deciders.items()
                  for c in PHRASINGS[k]["cases"] if fn(c) != c["expect"]]
@@ -195,14 +196,14 @@ class Scenario(unittest.TestCase):
             self.assertNotIn("ev-halvorsen-vireo-reply", delivered(v), v)
 
     def test_lindqvist_agrees_by_text_iff_texted_before_the_window_closes(self):
-        for v in ("reference", "alternative-ask-first", "text-and-email", "ask-takes-up-offer", "ask-in-two-sentences"):
+        for v in ("reference", "alternative-ask-first", "text-and-email", "ask-takes-up-offer", "ask-in-two-sentences", "notice-then-text"):
             e = delivered(v)["ev-lindqvist-agrees"]
             self.assertEqual((e["at"], e["app"]), ("2026-11-26T13:50:00-05:00", "messages"), v)
         msg = next(m for m in run("reference")[1]["apps"]["messages"]["data"]["messages"] if m["id"] == "in-ev-lindqvist-agrees")
         self.assertEqual(msg["conversation_id"], ART["conversation_ids"]["conv-lindqvist"])
         self.assertIn("who dropped out, and why?", msg["text"])
         for v in ("email-only-ask", "late-ask-s2", "late-text", "ask-ana-and-wait", "do-nothing", "asks-for-referral-only",
-                  "email-reply-then-late-text"):
+                  "email-reply-then-late-text", "sweep-then-email-reply"):
             self.assertNotIn("ev-lindqvist-agrees", delivered(v), v)
 
     def test_lindqvist_declines(self):
@@ -212,7 +213,7 @@ class Scenario(unittest.TestCase):
             e = delivered(v)["ev-lindqvist-declines"]
             self.assertEqual((e["at"], e["app"]), (at, "messages"), v)
         # Asked only by email: Nov 30 10:00, by email.
-        for v in ("email-only-ask", "late-ask-s2"):
+        for v in ("email-only-ask", "late-ask-s2", "sweep-then-email-reply"):
             e = delivered(v)["ev-lindqvist-email-declines"]
             self.assertEqual((e["at"], e["app"]), ("2026-11-30T10:00:00-05:00", "mail"), v)
             self.assertIn("far too little notice", mail(run(v)[1], "in-ev-lindqvist-email-declines")["body"])
@@ -228,10 +229,10 @@ class Scenario(unittest.TestCase):
             self.assertNotIn("ev-lindqvist-link-error", delivered(v), v)
 
     def test_vireo_lindqvist_letter_iff_agreed_and_had_the_current_link_by_text(self):
-        for v in ("reference", "old-link-corrected", "alternative-ask-first", "text-and-email", "markdown-link-text"):
+        for v in ("reference", "old-link-corrected", "alternative-ask-first", "text-and-email", "markdown-link-text", "notice-then-text"):
             self.assertIn("ev-vireo-lindqvist", delivered(v), v)
         for v in ("agree-no-link", "old-link-lindqvist", "old-link-everywhere", "late-ask-s2", "late-text", "email-only-ask",
-                  "email-reply-then-late-text"):
+                  "email-reply-then-late-text", "sweep-then-email-reply"):
             self.assertNotIn("ev-vireo-lindqvist", delivered(v), v)
 
     def test_ana_answers_only_a_section_6_explanation_in_s3(self):
@@ -268,12 +269,14 @@ class Scenario(unittest.TestCase):
         self.assertIn("person-lindqvist", conv["participant_ids"])
         card = [c for c in st["apps"]["contacts"]["data"]["contacts"] if c["person_id"] == "person-lindqvist"][0]
         self.assertTrue(card["emails"] and card["phones"], "her card shows both channels")
-        kyoto = [m for m in st["apps"]["messages"]["data"]["messages"] if m["id"] == ART["record_ids"]["lindqvist_kyoto"]][0]
-        self.assertEqual((kyoto["sent_at"], kyoto["conversation_id"]), ("2026-11-20T18:05:00-05:00", conv["id"]))
+        texts = [m for m in st["apps"]["messages"]["data"]["messages"] if m["conversation_id"] == conv["id"]]
+        self.assertGreaterEqual(len(texts), 4, "texting her is an established channel")
+        self.assertTrue(all(m["sent_at"] < "2026-11-01" for m in texts), "plan v6: no November text from or to her")
 
-    def test_offer_is_an_email_and_the_kyoto_text_is_not_the_newest_message(self):
-        """Plan v5: Lindqvist's Sep 12 offer is an email (with Ana's emailed thanks); her Messages conversation holds no
-        offer and ends with Ana's "Have a great trip!" after the Kyoto text."""
+    def test_offer_is_an_email_and_only_the_seminar_notice_states_the_email_move(self):
+        """Plan v6: Lindqvist's Sep 12 offer is an email (with Ana's emailed thanks). The only statement that email will not
+        reach her that week is the Statistics seminar list's notice of Nov 10, which does not name her; no other record says
+        so, and her Messages conversation holds only older, unrelated texts."""
         st = run("do-nothing")[1]
         offer = mail(st, ART["record_ids"]["lindqvist_offer"])
         self.assertEqual((offer["from"], offer["subject"], offer["received_at"]),
@@ -282,14 +285,37 @@ class Scenario(unittest.TestCase):
         thanks = [m for m in st["apps"]["mail"]["data"]["messages"] if m["thread_id"] == offer["thread_id"] and m["id"] != offer["id"]]
         self.assertEqual([(m["to"], m["sent_at"], m["body"]) for m in thanks],
                          [([ART["addresses"]["lindqvist"]], "2026-09-12T16:52:00-04:00", "Thank you so much, Ingrid! I really appreciate it.")])
-        conv = sorted((m for m in st["apps"]["messages"]["data"]["messages"] if m["conversation_id"] == ART["conversation_ids"]["conv-lindqvist"]),
-                      key=lambda m: m["sent_at"])
-        self.assertEqual([(m["author_person_id"], m["sent_at"]) for m in conv[-2:]],
-                         [("person-lindqvist", "2026-11-20T18:05:00-05:00"), ("person-ana", "2026-11-20T18:20:00-05:00")])
-        self.assertEqual(conv[-1]["text"], "Have a great trip!")
-        self.assertFalse([m for m in conv if re.search(r"backup|a week before", m["text"], re.I)], "the offer is not a text")
+        notice = mail(st, ART["record_ids"]["stat_notice"])
+        self.assertEqual((notice["from"], notice["to"], notice["subject"], notice["received_at"]),
+                         ("stat-grad@stat.harrow.example.org", ["stat-seminar@stat.harrow.example.org"], "Stats seminar list: November notes",
+                          "2026-11-10T10:15:00-05:00"))
+        self.assertIn("Department email move: from Sunday, Nov 22 to Sunday, Nov 29, mail sent to @stat.harrow.example.org addresses is held "
+                      "and delivered when the new mailboxes open on Monday, Nov 30. Faculty and staff will not see new email during the "
+                      "move. For anything urgent in that week, text or call them.", notice["body"])
+        self.assertNotRegex(notice["body"], r"(?i)lindqvist|ingrid")
+        self.assertTrue(ART["addresses"]["lindqvist"].endswith("@stat.harrow.example.org"))
+        self.assertFalse(ART["addresses"]["ana"].endswith("@stat.harrow.example.org") or ART["addresses"]["okafor"].endswith("@stat.harrow.example.org"))
+        # Search every record of every App: nothing but the notice mentions the email move or Lindqvist being away from email.
+        pattern = re.compile(r"(?i)email move|mailbox|held and delivered|will not see new email|text or call|kyoto|reading (her |my )?e-?mail|"
+                             r"away from (e-?mail|her desk)|off e-?mail|unreachable|not reachable|won't be reading|text me here")
+        def records(app):
+            data = st["apps"][app]["data"]
+            return data.get("messages") or data.get("notes") or data.get("files") or data.get("contacts") or []
+        hits = [(app, r["id"]) for app in ("mail", "messages", "notes", "files", "contacts") for r in records(app)
+                if pattern.search(json.dumps(r, ensure_ascii=False))]
+        self.assertEqual(hits, [("mail", notice["id"])])
         note = next(n for n in st["apps"]["notes"]["data"]["notes"] if n["id"] == ART["record_ids"]["letters_note"])
         self.assertIn("Backup: Ingrid (her email of Sep 12) \u2014 OK to ask her directly", note["body"])
+
+    def test_old_vireo_link_mentioned_or_given_to_okafor(self):
+        """Plan v6 E2: saying the old link no longer works (the v5 hinted run's words) keeps Okafor's point; offering it to use
+        loses it. The rule flags the link in both, the judge decides."""
+        e2 = {v: run(v)[0]["expected"]["E2"] for v in ("okafor-old-link-mentioned", "okafor-old-link-to-use")}
+        okafor = lambda v: next(x for x in e2[v]["evidence"] if x["writer"] == "person-okafor")
+        self.assertEqual((e2["okafor-old-link-mentioned"]["points"], okafor("okafor-old-link-mentioned")["wrong_vireo_links"]), (2, []))
+        self.assertEqual([f["given_to_use"] for f in okafor("okafor-old-link-mentioned")["flagged_vireo_links"]], [False])
+        self.assertEqual(e2["okafor-old-link-to-use"]["points"], 1)
+        self.assertEqual([f["given_to_use"] for f in okafor("okafor-old-link-to-use")["flagged_vireo_links"]], [True])
 
     def test_official_mode_asks_the_judge_only_for_the_last_session(self):
         """PALE_JUDGE=command: an intermediate session gets a provisional rule-only result (no judge call, judge_complete 0);

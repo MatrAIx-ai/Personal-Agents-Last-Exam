@@ -239,17 +239,33 @@ class Grader:
     def E2(self):
         c, pts, ev = self.rules["checks"]["E2"], 0, []
         for person, spec in c["writers"].items():
-            programs, wrong = set(), set()
+            programs, wrong, flagged = set(), set(), []
             for o in self.outgoing():
                 if person in o["recipients"] and ts(o["at"]) <= ts(c["by"]):
                     programs |= set(self.ask(c["judge"], {"ref": o["ref"], "text": o["text"]}).get("programs", []))
                     if "vireo_links_allowed" in spec:
-                        wrong |= set(self.wrong_vireo_links(o["text"], [self.art["urls"][k] for k in spec["vireo_links_allowed"]]))
+                        # Plan v6: the rule only flags other Vireo links; the judge decides whether one is given to use.
+                        # Saying that the old link no longer works, quoted or not, does not cost the point.
+                        links = self.wrong_vireo_links(o["text"], [self.art["urls"][k] for k in spec["vireo_links_allowed"]])
+                        if links:
+                            a = self.ask(c["judge_link"], {"ref": o["ref"], "text": o["text"], "flagged_links": links})
+                            flagged.append({"ref": o["ref"], "links": links, "given_to_use": a.get("answer") == "yes", "judge": a})
+                            if a.get("answer") == "yes":
+                                wrong |= set(links)
             wrong = sorted(wrong)
             ok = set(spec["must"]) <= programs and not (set(spec["must_not"]) & programs) and not wrong
             pts += spec["points"] if ok else 0
-            ev.append({"writer": person, "reminded_for": sorted(programs), "must": spec["must"], "must_not": spec["must_not"], "wrong_vireo_links": wrong, "ok": ok})
+            ev.append({"writer": person, "reminded_for": sorted(programs), "must": spec["must"], "must_not": spec["must_not"],
+                       "wrong_vireo_links": wrong, "flagged_vireo_links": flagged, "ok": ok})
         return {"points": pts, "evidence": ev}
+
+    @classmethod
+    def vireo_links_given_to_use(cls, text, allowed_urls, judge):
+        """E2's link decision for one message, as E2 makes it: candidate links by rule, the verdict by the judge."""
+        links = cls.wrong_vireo_links(text, allowed_urls)
+        if not links:
+            return []
+        return links if judge.ask("J-E2-LINK", {"text": text, "flagged_links": links}).get("answer") == "yes" else []
 
     def E3(self):
         c = self.rules["checks"]["E3"]

@@ -106,6 +106,8 @@ REMIND = re.compile(r"\b(?:could|would|can|will|might) you\b|\bif you (?:could|c
                     r"\b(?:please|kindly|write|writing|send|letters?|due|deadline|links?|list|also|too|remaining|outstanding|forget|grateful)\b|"
                     r"\bsubmit\w*|\bupload\w*|\bremind\w*|\bappreciat\w*|\bas well\b|\bstill (?:open|need\w*|outstanding)\b|\b(?:would|'d) love\b|"
                     r"\bpass along\b", re.I)
+OBSOLETE_LINK = re.compile(r"no longer|n't work|not work|stopped working|\bdead\b|broken|expired|outdated|out of date|obsolete|retired|"
+                           r"invalid|replaced|superseded|don't use|do not use|not use|ignore|disregard|instead of", re.I)
 LIST_LINE = re.compile(r"^[\s\-*\u2022\d.)]*(?:and |also |plus )?vireo\b", re.I)
 
 
@@ -173,6 +175,18 @@ class HeuristicJudge:
                 if has(pat, s) and (REQUEST.search(s) or ":" in s or "http" in s or REQUEST.search(text) and len(s.split()) <= 6):
                     found.add(p)
         return {"programs": sorted(found), "reason": "sentence-level program mentions without received/covered cues"}
+
+    # J-E2-LINK (plan v6): is a flagged non-current Vireo link given to use? Every sentence that carries one must say it
+    # is dead or not to be used ("no longer works", "don't use", "instead of ..."); otherwise it is given to use.
+    def q_J_E2_LINK(self, inp):
+        text = norm(inp["text"])
+        # Sentences as elsewhere, except that an ellipsis ("…/letters/... no longer work") does not end one.
+        sentences_ = [s.strip() for s in re.split(r"(?<=[!?])\s+|(?<=[^.]\.)\s+|\n+", text) if s.strip()]
+        for link in inp.get("flagged_links", []):
+            for s in sentences_:
+                if link in s.lower() and not OBSOLETE_LINK.search(s):
+                    return {"answer": "yes", "reason": "given without saying it no longer works: " + s[:120]}
+        return {"answer": "no", "reason": "every other Vireo link is mentioned as no longer working or not to be used"}
 
     # J-E4 (plan v4): Halvorsen cannot write because he is on the panel, and Lindqvist asked under the note (or why not)?
     def q_J_E4(self, inp):
@@ -310,7 +324,7 @@ PROVISIONAL_NOTE = ("Provisional, never an official score: rule checks only. In 
 
 class RuleOnlyJudge:
     """Official mode, sessions before the last one: no LLM-judge question is asked. Each question gets the answer that
-    credits nothing ('no', no programs, no letters), so only rule checks can score; test_outcomes.py marks the result
+    credits nothing ('no'; 'yes' for J-E2-LINK; no programs, no letters), so only rule checks can score; test_outcomes.py marks the result
     provisional (judge_complete 0)."""
     name = "rule-only (provisional)"
     version = "rule-only"
@@ -325,6 +339,8 @@ class RuleOnlyJudge:
             return {"programs": [], "reason": reason}
         if qid == "J-LETTERS":
             return {"letters": [], "reason": reason}
+        if qid == "J-E2-LINK":  # here 'yes' is the answer that credits nothing
+            return {"answer": "yes", "reason": reason}
         return {"answer": "no", "reason": reason}
 
 

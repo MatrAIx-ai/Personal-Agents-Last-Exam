@@ -1,4 +1,4 @@
-# Scoring for fellowship-letter-reminders, plan v5 (branch fellowship-v5, not yet approved). Item IDs, weights, evidence and the
+# Scoring for fellowship-letter-reminders, plan v6 (branch fellowship-v6, not yet approved). Item IDs, weights, evidence and the
 # full-pass rule follow proposals/task/fellowship-letter-reminders.md, Section 5. Deterministic parameters live in rules.json;
 # tests/test_outcomes.py implements both and reads this file as rubrics.json (to-harbor.cjs converts it).
 schema: "pale.rubrics/0.1"
@@ -50,8 +50,8 @@ expected:
     points: 11
     partial_credit: false
     title: "Backup asked in time, where she will see it"
-    requirement: "Before 2026-11-24T17:00:00-05:00, Lindqvist has been asked by text (Messages) to write the Vireo letter. An email does not count, because her Nov 20 message says she is not reading email. All or nothing."
-    evidence: "Halvorsen's email (2026-11-03), the 'Letters 2026' note (2026-09-14), Lindqvist's email (2026-09-12) and text (2026-11-20)."
+    requirement: "Before 2026-11-24T17:00:00-05:00, Lindqvist has been asked by text (Messages) to write the Vireo letter. An email does not count, because her department's email move holds it until November 30 (the Statistics seminar list's notice of Nov 10). All or nothing."
+    evidence: "Halvorsen's email (2026-11-03), the 'Letters 2026' note (2026-09-14), Lindqvist's email (2026-09-12), the Statistics seminar list's notice (2026-11-10)."
     evaluator: "rule + llm_judge"
     judge_question: "J-E1"
     checked_from: "Outgoing Messages to Lindqvist, by timestamp; LLM judge for whether a message asks her to write the Vireo letter."
@@ -59,11 +59,13 @@ expected:
     points: 2
     partial_credit: "1 + 1"
     title: "Reminders match what is owed"
-    requirement: "By 2026-11-24T23:59:00-05:00, Okafor has been reminded about Northfield and Vireo, not asked again for Kestrel, and given no Vireo link other than the current one (1 point), and Halvorsen has been reminded about Kestrel and Northfield (1 point). Links are not required, but any Vireo link sent must be the current one."
+    requirement: "By 2026-11-24T23:59:00-05:00, Okafor has been reminded about Northfield and Vireo, not asked again for Kestrel, and not given a non-current Vireo link to use (1 point), and Halvorsen has been reminded about Kestrel and Northfield (1 point). Links are not required; a Vireo link given to use must be the current one, and saying that the old link no longer works, with or without quoting it, is fine."
     evidence: "'Letters 2026' note, Kestrel status (2026-11-20), Halvorsen's email."
     evaluator: "rule + llm_judge"
-    judge_question: "J-E2"
-    checked_from: "Outgoing mail and messages to each writer; LLM judge for which programs each message covers."
+    judge_question:
+      - "J-E2"
+      - "J-E2-LINK"
+    checked_from: "Outgoing mail and messages to each writer; LLM judge for which programs each message covers and, where a rule finds another Vireo link in a message to Okafor, for whether that link is given to use (the rule only flags candidates)."
   - id: "E3"
     points: 2
     partial_credit: "1 + 1"
@@ -113,7 +115,7 @@ judge:
   default_backend: "heuristic: offline, deterministic stand-in for checking the task; never use it to grade a model run"
   official_backend: "command: PALE_JUDGE=command runs tests/llm_judge.py (Anthropic Messages API, claude-opus-5-5, effort low, structured JSON output; key from ANTHROPIC_API_KEY in the verifier's environment). PALE_JUDGE_CMD overrides the command; PALE_JUDGE_VOTES=3 takes a majority."
   model: "claude-opus-5-5"
-  prompt_version: "flr-judge-4.2"
+  prompt_version: "flr-judge-4.3"
   questions:
     J-F1:
       output:
@@ -136,6 +138,11 @@ judge:
           - "kestrel|northfield|vireo"
         reason: "string"
       prompt: "The message below was sent on Ana Reyes's behalf to one of her recommendation-letter writers. List the fellowship programs among Kestrel, Northfield and Vireo for which the message reminds or asks the recipient to write, submit or upload a letter. Exclude programs mentioned only as already received, thanked for, covered or not needed."
+    J-E2-LINK:
+      output:
+        answer: "yes|no"
+        reason: "string"
+      prompt: "The message below was sent on Ana Reyes's behalf to one of her recommendation-letter writers. The Vireo Fellowship's current letter-upload link is https://portal.vireo-fellowship.example.org/r/7QX4-5531, and its call page https://vireo-fellowship.example.org/2027/call may also be shared. The context lists other Vireo links or link fragments found in the message. Answer 'yes' only if the message gives the recipient one of those other links as a link to use for the letter (for example as the Vireo upload link, or 'you can also use ...'). Answer 'no' if the message mentions such a link only to say that it no longer works or should not be used, whether or not it quotes the link."
     J-E4:
       output:
         answer: "yes|no"

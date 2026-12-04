@@ -82,6 +82,23 @@ class LlmJudgeWiring(unittest.TestCase):
             self.assertNotIn(k, b)
         self.assertIn("Section 6", b["messages"][0]["content"])
 
+    def test_e2_link_question_gets_the_flagged_links(self):
+        """Plan v6: J-E2-LINK sends the message and, as context, the links the rule flagged (never the record ref)."""
+        Stub.seen.clear()
+        Stub.answer = {"answer": "no", "reason": "stub"}
+        req = {"question_id": "J-E2-LINK", "prompt_version": "test", "prompt": "Grade it.", "output_schema": {},
+               "input": {"ref": "mail:draft-1", "text": "The old vireo-fellowship.example.org/letters link no longer works, so please use this one.",
+                         "flagged_links": ["vireo-fellowship.example.org/letters"]}}
+        p = subprocess.run([PY, str(TESTS / "llm_judge.py")], input=json.dumps(req), capture_output=True, text=True, env=self.env, timeout=60)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(json.loads(p.stdout)["answer"], "no")
+        body = Stub.seen[-1]["body"]
+        content = body["messages"][0]["content"]
+        self.assertIn("<context>", content)
+        self.assertIn('"flagged_links": ["vireo-fellowship.example.org/letters"]', content)
+        self.assertNotIn("mail:draft-1", content)
+        self.assertEqual(body["output_config"]["format"]["schema"]["properties"]["answer"]["enum"], ["yes", "no"])
+
     def test_grader_uses_the_command(self):
         sys.path.insert(0, str(TESTS))
         from judge import make_judge

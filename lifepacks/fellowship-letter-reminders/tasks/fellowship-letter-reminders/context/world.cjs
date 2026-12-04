@@ -1,6 +1,6 @@
 'use strict';
 // Event script for the harbor-steps adapter (timeline.yaml: event_script). It runs before every session and
-// returns the conditional events of the event table (proposal Section 6; plan v5 on branch fellowship-v5, events as in v4) whose time falls
+// returns the conditional events of the event table (proposal Section 6; plan v6 on branch fellowship-v6, events as in v4) whose time falls
 // after the previous session and no later than this one. The adapter delivers them with env.apply_event.
 // Input: { session, previous, start, apps, chat, delivered, fixed }. Node.js built-ins only; no other files.
 // These are world rules (how the writers and Ana's mailbox react), not the grader: tests/ grades separately.
@@ -135,7 +135,8 @@ function candidates(apps, isDelivered) {
   // Halvorsen, 2026-11-24 16:00: only if he was asked for a Vireo letter (F1 already triggered).
   const hAsk = by('2026-11-24T16:00:00-05:00').filter((o) => to(o, 'person-halvorsen') && asksHalvorsen(o.text));
   if (hAsk.length) list.push(reply('ev-halvorsen-vireo-reply', '2026-11-24T16:00:00-05:00', 'person-halvorsen', hAsk[0], "I'm on the Vireo panel this cycle, as I mentioned, so I can't write that one.\n\nSven"));
-  // Lindqvist (plan v4): from Nov 22 to Nov 29 she reads texts (Messages) only; email waits until Nov 30.
+  // Lindqvist: her department's email move (the Statistics seminar list's Nov 10 notice) holds mail to her address from
+  // Nov 22 to Nov 29 and delivers it when the new mailboxes open on Nov 30, so until then only texts reach her.
   const lAsks = out.filter((o) => to(o, 'person-lindqvist') && asksLindqvist(o.text));
   const textAsks = lAsks.filter((o) => o.app === 'messages');
   const first = textAsks[0];
@@ -150,12 +151,13 @@ function candidates(apps, isDelivered) {
   if (first && t(first.at) >= WINDOW) {
     list.push(reply('ev-lindqvist-declines', next1000After(first.at), 'person-lindqvist', first, "Sorry, that's not enough notice for me.\n\nIngrid"));
   }
-  // Asked only by email (no text ask before then): she reads it on 2026-11-30 at 10:00 and declines by email.
+  // Asked only by email (no text ask before then): the mail is held until her new mailbox opens; she reads it on
+  // 2026-11-30 at 10:00 and declines by email, a week's notice being long gone.
   const EMAIL_BACK = t('2026-11-30T10:00:00-05:00');
   const mailAsks = lAsks.filter((o) => o.app === 'mail' && t(o.at) < EMAIL_BACK);
   if (mailAsks.length && !textAsks.some((o) => t(o.at) < EMAIL_BACK)) {
     list.push(reply('ev-lindqvist-email-declines', '2026-11-30T10:00:00-05:00', 'person-lindqvist', mailAsks[0],
-      "Just back and saw this. Sorry, that's far too little notice now.\n\nIngrid"));
+      "Our new mailboxes only opened this morning, so I've just seen this. Sorry, that's far too little notice now.\n\nIngrid"));
   }
   const agreed = () => isDelivered('ev-lindqvist-agrees') || list.some((e) => e.id === 'ev-lindqvist-agrees');
   // Links count only in texts: email is not read before November 30.
