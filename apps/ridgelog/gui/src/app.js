@@ -7,7 +7,8 @@
 import {el} from '/shared/client.js';
 
 const T = {
-  account: 'ridgelog.account.get', areas: 'ridgelog.areas.search', trails: 'ridgelog.trails.search', trail: 'ridgelog.trails.get',
+  account: 'ridgelog.account.get', areas: 'ridgelog.areas.search', area: 'ridgelog.areas.get', trails: 'ridgelog.trails.search', trail: 'ridgelog.trails.get',
+  trailhead: 'ridgelog.trailheads.get',
   alerts: 'ridgelog.alerts.list', reports: 'ridgelog.reports.list', report: 'ridgelog.reports.get', lists: 'ridgelog.lists.list',
   plans: 'ridgelog.plans.list', search: 'ridgelog.permits.search', rules: 'ridgelog.permits.rules', preview: 'ridgelog.permits.preview',
   permits: 'ridgelog.permits.list', permit: 'ridgelog.permits.get', lotteries: 'ridgelog.lottery.list', notices: 'ridgelog.notices.list',
@@ -365,6 +366,16 @@ a.btn.danger{color:var(--red);border-color:#ecc9c6}
 .map-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12.5px;color:#3d4842}
 .map-key span{display:inline-flex;align-items:center;gap:7px}
 .map-key i{display:inline-block;width:22px;height:4px;border-radius:2px;background:var(--key)}
+/* Loading: a bar under the header while Ridgelog is read; a page being re-read in place dims after a moment. */
+#app[aria-busy=true] .rl-header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,transparent,var(--pine),transparent) no-repeat;background-size:35% 100%;animation:rl-load 1.1s linear infinite}
+@keyframes rl-load{from{background-position:-50% 0}to{background-position:150% 0}}
+#page[data-stale]{opacity:.55;transition:opacity .15s ease .25s}
+.page-loading{padding:10px 0 60px}
+.page-loading p{display:flex;align-items:center;gap:10px}
+.page-loading p::before{content:"";width:16px;height:16px;border-radius:50%;border:2.5px solid var(--moss-2);border-top-color:var(--pine);animation:rl-spin .8s linear infinite}
+@keyframes rl-spin{to{transform:rotate(360deg)}}
+[data-load-error]{align-items:center}
+@media (prefers-reduced-motion:reduce){#app[aria-busy=true] .rl-header::after,.page-loading p::before{animation:none}}
 @media (max-width:1240px){
 .rl-top{flex-wrap:wrap;row-gap:0}
 .rl-nav{order:5;flex-basis:100%;align-self:auto;margin:0 -9px}
@@ -678,8 +689,9 @@ function routeSketch(trail, current) {
     dot(g, pos.get(segs[0].from_junction.junction_id), 10, '#173a31');
   });
 }
-// Current Conditions' map: every segment of the area's trails, those covered by an alert drawn in the alert's colour
-// (dashed), detour routes dotted, and covered trailheads ringed. Zones have no place on it; each alert names them.
+// Current Conditions' map: every segment of the trails the alerts cover (the trails the page read), those covered by
+// an alert drawn in the alert's colour (dashed), detour routes dotted, and covered trailheads ringed. Zones have no
+// place on it; each alert names them.
 function alertMap(area, nm, alerts) {
   const segs = [...nm.segments.values()], covered = new Map(), via = new Set(), heads = new Map();
   for (const a of alerts) {
@@ -688,7 +700,7 @@ function alertMap(area, nm, alerts) {
     for (const t of v.covers.trailheads) heads.set(t, worst(heads.get(t), v.type));
     for (const s of v.detour?.via_segments || []) via.add(s);
   }
-  return picture(1504, 800, 'Schematic map of ' + area.name + ': trail segments and trailheads covered by its alerts, in each alert’s colour; not to scale', (g, W, H) => {
+  return picture(1504, 800, 'Schematic map of the trails in ' + area.name + ' that its alerts cover: segments and trailheads covered, in each alert’s colour; not to scale', (g, W, H) => {
     topo(g, W, H, rng(hash(area.area_id)));
     if (!segs.length) return;
     const pos = fit(layout(segs.map(s => ({a: s.from_junction.junction_id, b: s.to_junction.junction_id, len: s.distance_mi})), W / (H - 60)), W, H - 60, 60);
@@ -712,7 +724,10 @@ async function request(url, method = 'GET', value) {
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error('The connection to Ridgelog dropped before it answered.'), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  // The Host answers 400 when Ridgelog does not answer in time or is busy with another change; say so plainly.
+  const busyText = /timed out/i.test(out.error || '') ? 'Ridgelog did not answer in time. Try again in a moment.'
+    : /locked/i.test(out.error || '') ? 'Ridgelog is busy with another change. Try again in a moment.' : null;
+  if (!r.ok) throw Object.assign(Error(busyText || out.error || 'Request failed'), {code: 'http_' + r.status});
   return out;
 }
 // Plain wording for Ridgelog's refusals; the page adds the specifics it knows (the zone's cap, the deadline).
@@ -779,7 +794,9 @@ const searchForm = el('form', {class: 'rl-search', role: 'search', onsubmit: e =
   el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox);
 const who = el('div', {class: 'rl-account', 'data-account': ''});
 const page = el('main', {class: 'page', id: 'page'});
-const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
+// A view stages its page; refresh shows it only if no newer navigation has started meanwhile.
+let staged = null;
+const paint = (...xs) => { staged = {band: null, nodes: xs.flat().filter(x => x != null && x !== false)}; };
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 const header = el('header', {class: 'rl-header'},
   el('div', {class: 'rl-top'},
@@ -789,17 +806,21 @@ const header = el('header', {class: 'rl-header'},
 root.replaceChildren(header, band, page, status, dialog);
 const SECTIONS = [['explore', 'Explore'], ['alerts', 'Alerts'], ['lists', 'Lists'], ['plans', 'Planned hikes'], ['permits', 'My permits'], ['lottery', 'Lottery'], ['notices', 'Notices']];
 const SECTION_OF = {trail: 'explore', report: 'explore', plan: 'plans', 'permit-type': 'permits', book: 'permits', permit: 'permits'};
-function renderHeader(r) {
+// The sections are drawn from this list alone, before any read, so the requested one is highlighted at once and a
+// page that fails to load keeps its navigation.
+function renderNav(r) {
   const current = SECTION_OF[r.view] || r.view;
   nav.replaceChildren(...SECTIONS.map(([view, text]) => link([view], {'aria-current': view === current ? 'page' : false}, text)));
+  // On a narrow screen the sections scroll sideways; keep the current one in sight.
+  const on = nav.querySelector('[aria-current=page]');
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+function renderHeader() {
   const others = account.household.filter(p => !p.owner).map(p => p.name);
   who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, account.owner.name),
     el('small', {}, others.length ? 'Household: ' + others.join(', ') : 'Your account')),
   face(account.owner.person_id));
   who.dataset.account = account.account_id;
-  // On a narrow screen the sections scroll sideways; keep the current one in sight.
-  const on = nav.querySelector('[aria-current=page]');
-  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
 
 // "Up to date." fades from the window after a moment; a write's outcome and every refusal stay in sight. A refusal
@@ -807,7 +828,12 @@ function renderHeader(r) {
 function say(text, idle = false) { status.textContent = text; status.toggleAttribute('data-idle', idle); status.removeAttribute('data-inline'); delete status.dataset.error; delete status.dataset.code; }
 function fail(error, box) {
   status.textContent = error.message; status.removeAttribute('data-idle'); status.toggleAttribute('data-inline', !!box); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
-  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
+  if (box) {
+    box.textContent = error.message; box.dataset.code = error.code || 'error';
+    // The floating copy steps aside for the form's own, so the form's must be in sight (Book Now's is below the panel).
+    const at = box.getBoundingClientRect();
+    if (box.isConnected && (at.bottom > innerHeight || at.top < header.offsetHeight)) box.scrollIntoView({block: 'center'});
+  }
 }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
@@ -829,7 +855,11 @@ function explain(error, context = {}) {
   }
   if (error.code === 'hold_expired' && at) text = 'Your 15-minute hold ran out at ' + when(at) + ' and the places went back. Start a new booking.';
   if (error.code === 'award_lapsed' && at) text = 'The deadline to accept this award was ' + when(at) + '. It has passed, so the award lapsed.';
-  if (error.code === 'duplicate_party' && context.night) text = 'Your household already has a permit for ' + context.night + '. Only one active permit per night is allowed.';
+  // Ridgelog names the permit that is in the way; the page read it (blocking) and says which one, in words.
+  const b = context.blocking;
+  if (error.code === 'duplicate_party' && b) text = 'Your household already has a permit for ' + (context.nights === 1 ? 'that night' : 'one of these nights') + ': '
+    + (b.zone_name ? b.zone_name + ', ' : '') + day(b.entry_date) + (b.nights ? ', ' + plural(b.nights, 'night') : '') + ' (' + b.permit_type_name + ', ' + label(b.status).toLowerCase() + ').'
+    + ' Only one active permit per night is allowed' + (context.book && context.where && context.where !== b.zone_name ? ', so ' + context.where + ' can’t be booked for it.' : '.');
   return Object.assign(Error(text), {code: error.code, detail: error.detail});
 }
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
@@ -837,7 +867,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
   if (busy) return null;
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; loading(true);
+  busy = true; loading(true); say('Saving…');
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
@@ -848,9 +878,16 @@ async function write(tool, args, {done, then, box, context} = {}) {
   } catch (error) {
     // A lost response keeps its request ID: the retry is the same request, so Ridgelog cannot apply it twice.
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
-    else { pending.delete(signature); fail(explain(error, context), box); }
+    else { pending.delete(signature); fail(explain(error, {...context, blocking: await blocker(error)}), box); }
     return null;
   } finally { busy = false; loading(false); }
+}
+// duplicate_party: Ridgelog's refusal names the household's permit that holds one of the nights. The page reads
+// that permit so the message can say which one; it never shows the permit's ID.
+async function blocker(error) {
+  const id = error.code === 'duplicate_party' && (/\bpermit (\S+) for\b/.exec(error.detail || '') || [])[1];
+  if (!id || !can(T.permit)) return null;
+  return call(T.permit, {permit_id: id}).then(x => x.permit, () => null);
 }
 // A confirmation that can be cancelled; resolves true only for the confirming button.
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
@@ -873,31 +910,79 @@ const select = (name, options, value) => {
   return s;
 };
 const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
+// A list name box: it must hold a name. An empty or blank name is caught by the browser's own check, and the page
+// says why beside the box and on the status line instead of the browser's bubble; nothing is sent.
+const NO_NAME = 'Give the list a name first.';
+function nameBox(attrs, box) {
+  const input = el('input', {name: 'name', required: '', pattern: '.*\\S.*', autocomplete: 'off', ...attrs});
+  input.addEventListener('invalid', e => { e.preventDefault(); noName(box); input.focus(); });
+  input.addEventListener('input', () => { if (box.dataset.code === 'no_name') { box.textContent = ''; delete box.dataset.code; } });
+  return input;
+}
+function noName(box) {
+  const error = Object.assign(Error(NO_NAME), {code: 'no_name'});
+  fail(error); box.textContent = error.message; box.dataset.code = error.code;
+}
 const empty = (title, text) => el('div', {class: 'empty'}, el('h3', {}, title), el('p', {}, text));
 const crumbs = (...items) => el('nav', {class: 'crumbs', 'aria-label': 'Breadcrumb'},
   ...items.flatMap((x, i) => [i ? el('span', {class: 'sep', 'aria-hidden': 'true'}, '/') : null,
     x.path ? link(x.path, {}, x.text) : el('span', {'aria-current': 'page'}, x.text)]));
 const readOnlyNote = () => writable() ? null : el('div', {class: 'banner info', 'data-read-only': ''},
   el('p', {}, el('strong', {}, 'Read-only access'), 'This account can view Ridgelog but cannot save lists, plan hikes, post reports or book permits.'));
-// Catalog names for segments, trailheads and zones, read for the page being rendered (not kept between pages).
-async function names(areaIds) {
-  const out = {segments: new Map(), trailheads: new Map(), zones: new Map(), trails: new Map(), segTrail: new Map(), thJunction: new Map(), permitTypes: []};
-  const found = await Promise.all([...new Set(areaIds)].map(a => call(T.trails, {area_id: a, limit: 50})));
-  const trails = found.flatMap(x => x.trails);
-  const full = await Promise.all(trails.map(t => call(T.trail, {trail_id: t.trail_id})));
-  for (const {trail} of full) {
-    out.trails.set(trail.trail_id, trail);
-    for (const s of trail.segments) { out.segments.set(s.segment_id, s); if (!out.segTrail.has(s.segment_id)) out.segTrail.set(s.segment_id, trail); }
-    // A trail starts at its first trailhead; a second one is at its far end. The maps place trailheads there.
-    trail.trailheads.forEach((th, i) => {
-      out.trailheads.set(th.trailhead_id, th);
-      if (!out.thJunction.has(th.trailhead_id)) out.thJunction.set(th.trailhead_id, (i ? trail.segments.at(-1).to_junction : trail.segments[0].from_junction).junction_id);
-    });
-  }
-  const rules = await Promise.all([...new Set(areaIds)].map(a => call(T.rules, {area_id: a})));
-  for (const r of rules) for (const t of r.permit_types) { out.permitTypes.push(t); for (const z of t.zones) out.zones.set(z.zone_id, z); }
-  return out;
+// Reads made while one page is built: the same tool with the same arguments is sent once (the trail a segment
+// is named from, a report list two parts of the page show). A new render starts afresh; writes are never shared.
+let reads = new Map();
+function read(name, args = {}) {
+  const key = name + ' ' + JSON.stringify(args);
+  if (!reads.has(key)) reads.set(key, call(name, args));
+  return reads.get(key);
 }
+// Catalog names for the segments, trailheads and zones a page shows, read for that page only (not kept between
+// pages). Only the places the page refers to are read: an area's trailheads and zones come with one areas.get, and
+// a segment with trails.get of a trail that uses it (trails.search by segment), which brings that trail's other
+// segments too.
+const places = () => ({segments: new Map(), trailheads: new Map(), zones: new Map(), trails: new Map(), segTrail: new Map(), thJunction: new Map()});
+function addTrail(nm, trail) {
+  if (nm.trails.has(trail.trail_id)) return;
+  nm.trails.set(trail.trail_id, trail);
+  for (const s of trail.segments) { if (!nm.segments.has(s.segment_id)) nm.segments.set(s.segment_id, s); if (!nm.segTrail.has(s.segment_id)) nm.segTrail.set(s.segment_id, trail); }
+  // A trail starts at its first trailhead; a second one is at its far end. The maps place trailheads there.
+  trail.trailheads.forEach((th, i) => {
+    nm.trailheads.set(th.trailhead_id, th);
+    if (!nm.thJunction.has(th.trailhead_id)) nm.thJunction.set(th.trailhead_id, (i ? trail.segments.at(-1).to_junction : trail.segments[0].from_junction).junction_id);
+  });
+}
+// Adds to nm the given trails, the trailhead and zone names of the given areas, a trail for each segment not yet
+// named, and, for a map, the junction of each trailhead in heads, with a trail that starts there if no trail read
+// so far reaches it.
+async function resolve(nm, {trails = [], areas: areaIds = [], segments = [], heads = []} = {}) {
+  const full = await Promise.all([...new Set(trails)].filter(id => id && !nm.trails.has(id)).map(id => read(T.trail, {trail_id: id})));
+  for (const {trail} of full) addTrail(nm, trail);
+  for (const {area} of await Promise.all([...new Set(areaIds)].map(id => read(T.area, {area_id: id})))) {
+    for (const th of area.trailheads) if (!nm.trailheads.has(th.trailhead_id)) nm.trailheads.set(th.trailhead_id, th);
+    for (const z of area.zones) nm.zones.set(z.zone_id, z);
+  }
+  // One segment at a time: the trail read for one often carries the next ones.
+  const tried = new Set();
+  for (let id; (id = segments.find(s => !nm.segments.has(s) && !tried.has(s)));) {
+    tried.add(id);
+    const next = (await read(T.trails, {segment_id: id, limit: 50})).trails.find(t => !nm.trails.has(t.trail_id));
+    if (next) addTrail(nm, (await read(T.trail, {trail_id: next.trail_id})).trail);
+  }
+  for (const id of [...new Set(heads)].filter(h => !nm.thJunction.has(h))) {
+    const th = (await read(T.trailhead, {trailhead_id: id})).trailhead;
+    nm.thJunction.set(id, th.junction_id);
+    const reached = [...nm.segments.values()].some(x => x.from_junction.junction_id === th.junction_id || x.to_junction.junction_id === th.junction_id);
+    const next = !reached && th.trails.find(t => !nm.trails.has(t.trail_id));
+    if (next) addTrail(nm, (await read(T.trail, {trail_id: next.trail_id})).trail);
+  }
+  return nm;
+}
+// The places an alert's current version names: its segments, trailheads and zones, and its detour's segments.
+const named = alerts => {
+  const vs = alerts.map(a => a.current);
+  return {segments: vs.flatMap(v => [...v.covers.segments, ...(v.detour?.via_segments || [])]), trailheads: vs.flatMap(v => v.covers.trailheads), zones: vs.flatMap(v => v.covers.zones)};
+};
 for (let i = 0; i <= 100; i += 5) sheet.insertRule('.bar>i[data-w="' + i + '"]{width:' + i + '%}', sheet.cssRules.length);
 
 // ---------- Explore: areas and trail search ----------
@@ -998,7 +1083,7 @@ function saveDialog(trail, lists) {
       write(T.saveList, {id: l.list_id, patch: {name: l.name, trail_ids: l.trail_ids.filter(x => x !== trail.trail_id)}}, {done: 'Removed from “' + l.name + '”.'});
     else say('Nothing was removed.');
   };
-  const name = el('input', {name: 'name', placeholder: 'New list name', 'aria-label': 'New list name'});
+  const name = nameBox({placeholder: 'New list name', 'aria-label': 'New list name'}, box);
   dialog.replaceChildren(el('div', {},
     el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
     el('h2', {id: 'dialog-title'}, 'Save to a list'),
@@ -1008,7 +1093,7 @@ function saveDialog(trail, lists) {
         el('button', {type: 'button', class: 'round-btn' + (saved ? ' saved' : ''), 'data-action': saved ? 'unsave-list' : 'save-list', onclick: () => saved ? remove(l) : add(l)},
           el('span', {class: 'bookmark', 'aria-hidden': 'true'}), l.name + ' · ' + plural(l.trail_ids.length, 'trail') + (saved ? ' · saved' : '')));
     })),
-    el('form', {class: 'form-actions', onsubmit: e => { e.preventDefault(); if (!name.value.trim()) return; dialog.close();
+    el('form', {class: 'form-actions', onsubmit: e => { e.preventDefault(); if (!name.value.trim()) { noName(box); return; } dialog.close();
       write(T.saveList, {patch: {name: name.value.trim(), trail_ids: [trail.trail_id]}}, {done: 'Saved to the new list “' + name.value.trim() + '”.'}); }},
     name, el('button', {type: 'submit', class: 'primary', 'data-action': 'new-list'}, 'Create list and save')), box));
   dialog.onclose = null;
@@ -1016,18 +1101,18 @@ function saveDialog(trail, lists) {
 }
 async function showTrail(r) {
   const [id, tab = 'overview'] = r.args;
-  const {trail} = await call(T.trail, {trail_id: id});
+  const {trail} = await read(T.trail, {trail_id: id});
   const area = areas.find(a => a.area_id === trail.area_id);
-  const current = (await call(T.alerts, {trail_id: id, status: ['active', 'scheduled'], include_earlier_versions: true, limit: 50})).alerts;
-  const lists = can(T.lists) ? (await call(T.lists)).lists : [];
+  const [current, lists, recentReports] = await Promise.all([
+    read(T.alerts, {trail_id: id, status: ['active', 'scheduled'], include_earlier_versions: true, limit: 50}).then(x => x.alerts),
+    can(T.lists) ? read(T.lists).then(x => x.lists) : [], read(T.reports, {trail_id: id, limit: 100})]);
   const saved = lists.some(l => l.trail_ids.includes(id));
-  const recentReports = await call(T.reports, {trail_id: id, limit: 100}), rated = recentReports.reports.filter(x => x.rating);
-  const avg = rated.length ? rated.reduce((n, x) => n + x.rating, 0) / rated.length : 0;
-  // Alerts can cover places beyond this trail (a pass on the next trail, a detour, a zone): their names come from the area.
-  const own = {segments: new Map(trail.segments.map(s => [s.segment_id, s])), trailheads: new Map(trail.trailheads.map(t => [t.trailhead_id, t])), zones: new Map()};
-  const beyond = current.some(a => [a.current, ...(a.earlier_versions || [])].some(v => v.covers.zones.length || v.covers.segments.some(s => !own.segments.has(s))
-    || v.covers.trailheads.some(t => !own.trailheads.has(t)) || (v.detour?.via_segments || []).some(s => !own.segments.has(s))));
-  const nm = beyond ? await names([trail.area_id]) : own;
+  const rated = recentReports.reports.filter(x => x.rating), avg = rated.length ? rated.reduce((n, x) => n + x.rating, 0) / rated.length : 0;
+  // An alert can name places beyond this trail (a pass on the next trail, a detour, a zone). Only those are read:
+  // the area's trailhead and zone names, and a trail for each segment of another trail.
+  const nm = places(), ref = named(current);
+  addTrail(nm, trail);
+  await resolve(nm, {segments: ref.segments, areas: ref.zones.length || ref.trailheads.some(t => !nm.trailheads.has(t)) ? current.map(a => a.area_id) : []});
   const head = [
     crumbs({text: 'Explore', path: ['explore']}, {text: trail.area_name, path: ['explore']}, {text: trail.name}),
     el('h2', {class: 'title-xl'}, trail.name),
@@ -1094,7 +1179,7 @@ function waypoints(trail) {
   return out.sort((a, b) => a.mile - b.mile);
 }
 async function trailConditions(trail, current, nm) {
-  const {reports} = await call(T.reports, {trail_id: trail.trail_id, sort: 'hiked_on', limit: 100});
+  const {reports} = await read(T.reports, {trail_id: trail.trail_id, sort: 'hiked_on', limit: 100});
   const sorted = reports.slice().sort((a, b) => b.hiked_on.localeCompare(a.hiked_on) || b.posted_at.localeCompare(a.posted_at));
   const rows = uniqueSegments(trail).map(s => {
     const latest = sorted.find(x => x.segments.some(y => y.segment_id === s.segment_id));
@@ -1145,10 +1230,12 @@ function reportItem(x, {trail} = {}) {
 }
 async function trailReports(trail) {
   const f = (ui.reports ||= {})[trail.trail_id] ||= {sort: 'posted_at'};
-  const args = {trail_id: trail.trail_id, limit: 100, sort: f.sort || 'posted_at'};
+  // Newest posted first is Ridgelog's own order, so an unfiltered list is the same read as the rating summary's.
+  const args = {trail_id: trail.trail_id, limit: 100};
+  if (f.sort && f.sort !== 'posted_at') args.sort = f.sort;
   for (const k of ['segment_id', 'hiked_from', 'hiked_to', 'tag']) if (f[k]) args[k] = f[k];
   if (f.mine) args.mine = true;
-  const [list, all] = await Promise.all([call(T.reports, args), call(T.reports, {trail_id: trail.trail_id, limit: 100})]);
+  const [list, all] = await Promise.all([read(T.reports, args), read(T.reports, {trail_id: trail.trail_id, limit: 100})]);
   const rated = all.reports.filter(x => x.rating), avg = rated.length ? rated.reduce((n, x) => n + x.rating, 0) / rated.length : 0;
   const count = n => rated.filter(x => x.rating === n).length;
   const form = el('form', {class: 'filters', 'aria-label': 'Report filters', onsubmit: e => {
@@ -1236,25 +1323,30 @@ async function showAlerts(r) {
   const areaId = r.args[0] || areas[0].area_id, all = !!ui.alertsAll;
   const area = areas.find(a => a.area_id === areaId);
   if (!area) throw Object.assign(Error('Ridgelog has no such area.'), {code: 'not_found'});
-  const [list, nm] = await Promise.all([call(T.alerts, {area_id: areaId, status: all ? ['scheduled', 'active', 'lifted', 'expired'] : ['scheduled', 'active'], include_earlier_versions: true, limit: 100}), names([areaId])]);
-  const groups = TYPE_ORDER.map(t => [t, list.alerts.filter(a => a.current.type === t)]).filter(([, xs]) => xs.length);
-  const where = new Map();
-  for (const a of list.alerts) for (const s of a.current.covers.segments) {
-    const t = nm.segTrail.get(s);
-    if (t) where.set(t.trail_id, {trail: t, n: (where.get(t.trail_id)?.n || 0) + 1});
-  }
+  const list = await read(T.alerts, {area_id: areaId, status: all ? ['scheduled', 'active', 'lifted', 'expired'] : ['scheduled', 'active'], include_earlier_versions: true, limit: 100});
   // The map shows what is in force: lifted and expired alerts, when included, stay in the list only.
   const shown = list.alerts.filter(a => ['active', 'scheduled'].includes(a.status)), types = new Set(shown.map(a => a.current.type));
+  // Only the places the alerts name are read: the area's trailhead and zone names, and the trails that carry the
+  // covered segments, which are the trails the map draws.
+  const [{permit_types: permitTypes}, nm] = await Promise.all([read(T.rules, {area_id: areaId}),
+    resolve(places(), {areas: [areaId], segments: named(list.alerts).segments, heads: named(shown).trailheads})]);
+  const groups = TYPE_ORDER.map(t => [t, list.alerts.filter(a => a.current.type === t)]).filter(([, xs]) => xs.length);
+  // Each trail on the map, with the number of alerts that cover one of its segments.
+  const where = new Map();
+  for (const t of nm.trails.values()) {
+    const mine = new Set(t.segments.map(x => x.segment_id)), n = list.alerts.filter(a => a.current.covers.segments.some(x => mine.has(x))).length;
+    if (n) where.set(t.trail_id, {trail: t, n});
+  }
   const key = (text, colour) => { const i = el('i', {'aria-hidden': 'true'}); i.style.setProperty('--key', colour); return el('span', {}, i, text); };
   const explore = el('a', {href: hashOf('explore'), onclick: e => { e.preventDefault(); ui.explore = {area_id: areaId}; location.hash = hashOf('explore'); }}, 'Trails');
   // As a park's band on NPS: the area's name and agency under the header, with its own sections.
-  pageBand = el('section', {class: 'area-band', 'aria-label': area.name},
+  const areaBand = el('section', {class: 'area-band', 'aria-label': area.name},
     el('div', {class: 'band-in'},
       el('strong', {class: 'band-name'}, area.name),
       el('p', {class: 'band-sub'}, label(area.kind) + ' · ' + area.agency + (area.closed ? ' · closed now' : '')),
       el('nav', {class: 'band-nav', 'aria-label': area.name + ' sections'},
         link(['alerts', areaId], {'aria-current': 'page'}, 'Current conditions'), explore,
-        nm.permitTypes.length ? link(['permit-type', nm.permitTypes[0].permit_type_id], {}, 'Permits') : null, link(['lottery'], {}, 'Lottery'))));
+        permitTypes.length ? link(['permit-type', permitTypes[0].permit_type_id], {}, 'Permits') : null, link(['lottery'], {}, 'Lottery'))));
   paint(
     crumbs({text: 'Ridgelog', path: ['explore']}, {text: area.name, path: ['explore']}, {text: 'Current Conditions'}),
     el('h2', {class: 'title-xl'}, 'Current Conditions'),
@@ -1272,6 +1364,7 @@ async function showAlerts(r) {
       el('figure', {class: 'alert-map', 'data-map': ''}, alertMap(area, nm, shown), el('figcaption', {class: 'map-caption'}, 'Schematic map · not to scale'))),
     ...(groups.length ? groups.map(([t, xs]) => el('section', {class: 'alert-group', 'data-type': t},
       el('h3', {}, xs.length > 1 ? TYPE_PLURAL[t] : TYPE_LABEL[t]), ...xs.map(a => alertItem(a, nm)))) : [empty('No alerts', 'Nothing is closed, detoured or restricted in ' + area.name + '.')]));
+  staged.band = areaBand;
 }
 const TYPE_PLURAL = {closure: 'Closures', detour: 'Detours', fire_restriction: 'Fire restrictions', road: 'Roads', advisory: 'Advisories'};
 
@@ -1282,9 +1375,10 @@ async function showLists() {
   const save = (l, trail_ids, done, name = l.name) => write(T.saveList, {id: l.list_id, patch: {name, trail_ids}}, {box, done});
   const move = (l, i, d) => { const ids = l.trail_ids.slice(); [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; save(l, ids, 'Order saved.'); };
   const card = l => {
-    const rename = el('form', {class: 'form-actions', 'data-rename': '', onsubmit: e => { e.preventDefault(); const n = rename.querySelector('input').value.trim(); if (n) save(l, l.trail_ids, 'Renamed to “' + n + '”.', n); }},
-      el('input', {name: 'name', value: l.name, 'aria-label': 'List name'}), el('button', {type: 'submit', class: 'primary', 'data-write': ''}, 'Save name'));
-    const renameBox = el('div', {class: 'pad', hidden: ''}, rename);
+    const renameError = errorBox();
+    const rename = el('form', {class: 'form-actions', 'data-rename': '', onsubmit: e => { e.preventDefault(); const n = rename.querySelector('input').value.trim(); if (n) save(l, l.trail_ids, 'Renamed to “' + n + '”.', n); else noName(renameError); }},
+      nameBox({value: l.name, 'aria-label': 'List name'}, renameError), el('button', {type: 'submit', class: 'primary', 'data-write': ''}, 'Save name'));
+    const renameBox = el('div', {class: 'pad', hidden: ''}, rename, renameError);
     return el('article', {class: 'card list-card', 'data-list-id': l.list_id},
       el('div', {class: 'list-head'}, el('h3', {}, l.name), el('small', {}, plural(l.trail_ids.length, 'trail') + ' · updated ' + when(l.updated_at)),
         can(T.saveList) ? el('div', {class: 'mini'},
@@ -1307,11 +1401,12 @@ async function showLists() {
             else say('Nothing was removed.');
           })) : null))) : el('div', {class: 'pad'}, el('p', {class: 'muted'}, 'No trails yet. Use Save on a trail page to add one.')));
   };
-  const name = el('input', {name: 'name', placeholder: 'New list name', 'aria-label': 'New list name'});
+  const name = nameBox({placeholder: 'New list name', 'aria-label': 'New list name'}, box);
   paint(
     el('h2', {class: 'title-l'}, 'Lists'), el('p', {class: 'muted section'}, 'Your household’s saved trails. Save a trail from its page with the bookmark button; it fills once the trail is on a list.'),
     readOnlyNote(),
-    can(T.saveList) ? el('form', {class: 'form-actions', onsubmit: e => { e.preventDefault(); if (name.value.trim()) write(T.saveList, {patch: {name: name.value.trim(), trail_ids: []}}, {box, done: 'List “' + name.value.trim() + '” created.'}); }},
+    can(T.saveList) ? el('form', {class: 'form-actions', 'aria-label': 'New list', onsubmit: e => { e.preventDefault(); if (!name.value.trim()) { noName(box); return; }
+      write(T.saveList, {patch: {name: name.value.trim(), trail_ids: []}}, {box, done: 'List “' + name.value.trim() + '” created.'}); }},
       name, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'create-list'}, 'Create list')) : null,
     box,
     el('div', {class: 'section'}, ...(lists.length ? lists.map(card) : [empty('No lists yet', 'Save a trail from its page to start a list.')])));
@@ -1325,9 +1420,10 @@ function warningBanner(w, nm) {
       w.summary + ' Covers ' + routeText(w.segment_ids, nm).join(', ') + '.'));
 }
 async function showPlans() {
-  const {plans} = await call(T.plans), trails = (await call(T.trails, {limit: 50})).trails;
-  const trailName = id => trails.find(t => t.trail_id === id)?.name || 'Off-trail route';
-  const nm = await names(plans.filter(p => p.status === 'planned').map(p => trails.find(t => t.trail_id === p.trail_id)?.area_id).filter(Boolean));
+  const {plans} = await read(T.plans);
+  // Each plan's trail names its route; a segment from another trail is read with a trail that uses it.
+  const nm = await resolve(places(), {trails: plans.map(p => p.trail_id), segments: plans.flatMap(p => [...p.segment_ids, ...p.warnings.flatMap(w => w.segment_ids)])});
+  const trailName = id => nm.trails.get(id)?.name || 'Off-trail route';
   const box = errorBox();
   const card = p => el('article', {class: 'card plan-card', 'data-plan-id': p.plan_id, 'data-status': p.status},
     el('div', {class: 'meta-line'}, el('h3', {}, dateEl(p.date)), statusBadge(p.status === 'planned' ? 'scheduled' : p.status, label(p.status))),
@@ -1358,16 +1454,17 @@ async function showPlans() {
 // ---------- Plan a hike: date, times, party and a route built segment by segment ----------
 async function showPlanForm(r) {
   const [a, b] = r.args, editing = b === 'edit', key = r.args.join('/');
-  const plan = editing ? (await call(T.plans)).plans.find(p => p.plan_id === a) : null;
+  const plan = editing ? (await read(T.plans)).plans.find(p => p.plan_id === a) : null;
   if (editing && !plan) throw Object.assign(Error('Ridgelog has no such planned hike.'), {code: 'not_found'});
-  const trails = (await call(T.trails, {limit: 50})).trails;
+  const trails = (await read(T.trails, {limit: 50})).trails;
   if (ui.plan?.key !== key) {
     const t = editing ? plan.trail_id : b || trails[0].trail_id;
     ui.plan = {key, trail_id: t, source: t, route: editing ? plan.segment_ids.slice() : []};
   }
   const d = ui.plan, trail = trails.find(t => t.trail_id === d.trail_id);
   if (!trail) throw Object.assign(Error('Ridgelog has no such trail.'), {code: 'not_found'});
-  const nm = await names([trail.area_id]), areaTrails = trails.filter(t => t.area_id === trail.area_id);
+  // The segments offered come from the trail chosen under "From trail"; the route's own come with the plan's trail.
+  const nm = await resolve(places(), {trails: [d.source, d.trail_id], segments: d.route}), areaTrails = trails.filter(t => t.area_id === trail.area_id);
   const box = errorBox();
   const routeList = el('ol', {'data-route': ''}), total = el('p', {class: 'muted'});
   const drawRoute = () => {
@@ -1522,7 +1619,7 @@ async function showPermitType(r) {
         onclick: () => {
           const z = type.zones.find(x => x.zone_id === s.zone_id);
           write(T.hold, {permit_type_id: ptId, entry_date: s.date, ...(type.kind === 'overnight' ? {zone_id: s.zone_id, nights: s.nights} : {slot_id: s.slot_id}), group_size: s.group},
-            {box, context: {where: z ? z.name : type.name, night: day(s.date) + (z ? ' (' + z.name + ')' : '')},
+            {box, context: {where: z ? z.name : type.name, night: day(s.date), nights: type.kind === 'overnight' ? s.nights : 1, book: true},
               then: result => { ui.book[ptId] = null; return navigate(['book', result.receipt.object_id]); },
               done: result => 'Held until ' + when(result.hold_expires_at) + '. Confirm within ' + type.hold_minutes + ' minutes.'});
         }}, 'Book Now') : el('p', {class: 'muted'}, 'Read-only access: booking is not available.'),
@@ -1564,7 +1661,7 @@ const permitTerms = p => ({entry_date: p.entry_date, ...(p.zone_id ? {zone_id: p
 // lottery applications (Ridgelog accepts anyone in the run's binding; no tool lists them all).
 async function people() {
   const out = new Map(account.household.map(p => [p.person_id, p.name]));
-  const [{permits}, {lotteries}] = await Promise.all([call(T.permits), call(T.lotteries)]);
+  const [{permits}, {lotteries}] = await Promise.all([read(T.permits), read(T.lotteries)]);
   for (const x of [...permits.filter(p => p.own), ...lotteries.flatMap(l => l.applications)]) for (const p of [x.leader, ...x.alternate_leaders]) if (p && !out.has(p.person_id)) out.set(p.person_id, p.name);
   return [...out].map(([person_id, name]) => ({person_id, name}));
 }
@@ -1584,7 +1681,7 @@ async function showBook(r) {
     const chosen = [...alts.querySelectorAll('[name=alt]:checked')].map(x => x.value).filter(x => x !== leader.value);
     if (chosen.length > 2) { fail(Object.assign(Error('Choose at most two alternate leaders.'), {code: 'invalid_arguments'}), box); return; }
     write(T.confirm, {id: p.permit_id, patch: {leader_person_id: leader.value, alternate_leader_person_ids: chosen}}, {box,
-      context: {where: p.zone_name || p.permit_type_name, night: day(p.entry_date)},
+      context: {where: p.zone_name || p.permit_type_name, night: day(p.entry_date), nights: p.nights || 1, book: true},
       then: () => navigate(['permit', p.permit_id]), done: x => 'Reservation confirmed. Charged ' + money(x.fee.charged_cents) + ' once.'});
   };
   paint(
@@ -1735,7 +1832,7 @@ function releasedText(x, zoneName) {
 
 // ---------- Lottery ----------
 async function showLottery(r) {
-  const {lotteries} = await call(T.lotteries), id = r.args[0];
+  const {lotteries} = await read(T.lotteries), id = r.args[0];
   if (id && !lotteries.some(l => l.lottery_id === id)) throw Object.assign(Error('Ridgelog has no such lottery.'), {code: 'not_found'});
   const types = (await call(T.rules)).permit_types, who = await people();
   const shown = id ? lotteries.filter(l => l.lottery_id === id)
@@ -1821,9 +1918,15 @@ const VIEWS = {explore: showExplore, trail: showTrail, report: showReportForm, a
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
-// can tell when a navigation or write has finished.
-let ticket = 0, renders = 0, pageBand = null;
+// can tell when a navigation or write has finished. While a page is read, its section is already highlighted and
+// the status line says "Loading…": a different page's content is not left under the new highlight, and the page
+// being re-read in place is dimmed if the read takes more than a moment.
+let ticket = 0, renders = 0;
 const WIDE = new Set(['permit-type', 'book', 'permits', 'permit', 'lottery']);
+const TITLES = {explore: 'Explore trails', trail: 'Trail', report: 'Trip report', alerts: 'Current Conditions', lists: 'Lists', plans: 'Planned hikes',
+  plan: 'Plan a hike', 'permit-type': 'Permit', book: 'Complete your reservation', permits: 'My permits', permit: 'Permit', lottery: 'Permit lotteries', notices: 'Notices'};
+// The page a route shows: its view and record. Another tab or month of the same record is the same page.
+const pageOf = hash => { const [view, arg] = String(hash || '').replace(/^#\/?/, '').split('/'); return (view || 'explore') + '/' + (arg || ''); };
 function rendered() {
   root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
   if (scrollNext) {
@@ -1833,38 +1936,65 @@ function rendered() {
     window.scrollTo(0, bar ? Math.max(0, bar.getBoundingClientRect().top + window.scrollY - header.offsetHeight) : 0);
   }
 }
+// A page that could not be read: the reason and Retry, under the navigation.
+const loadError = (error, retry = () => refresh()) => el('div', {class: 'banner error', 'data-load-error': error.code || 'error'},
+  el('p', {}, el('strong', {}, 'This page could not be loaded.'), error.message),
+  el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: retry}, 'Retry'));
 async function refresh({keepStatus = false} = {}) {
-  const mine = ++ticket, r = route();
+  const mine = ++ticket, r = route(), moved = !root.dataset.rendered || pageOf(location.hash) !== pageOf(root.dataset.rendered);
+  reads = new Map(); staged = null;
   loading(true);
+  renderNav(r);
+  say('Loading…');
+  if (moved) {
+    band.replaceChildren(); page.className = 'page'; delete page.dataset.stale;
+    page.replaceChildren(el('div', {class: 'page-loading', 'data-loading': ''}, el('h2', {class: 'title-l'}, TITLES[r.view] || 'Ridgelog'), el('p', {class: 'muted'}, 'Loading…')));
+  } else {
+    page.dataset.stale = '';
+    // A tab of this page that links to the new route takes the highlight now.
+    for (const tabs of root.querySelectorAll('.tabs, .subtabs, .area-tabs, .band-nav')) {
+      const links = [...tabs.querySelectorAll('a[href]')], here = links.find(a => a.getAttribute('href') === location.hash);
+      if (here) for (const a of links) if (a === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+  }
   try {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     const acc = await call(T.account);
     if (mine !== ticket) return;
     account = acc.account; pageVersion = acc.version;
     areas = (await call(T.areas)).areas;
-    renderHeader(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'explore';
+    renderHeader();
+    root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
     if (r.view !== 'explore') searchBox.value = '';
-    pageBand = null;
-    try { await (VIEWS[r.view] || showExplore)(r); }
-    catch (error) {
+    try {
+      if (!VIEWS[r.view]) throw Object.assign(Error('Ridgelog has no such page.'), {code: 'not_found'});
+      await VIEWS[r.view](r);
+    } catch (error) {
       if (error.code !== 'not_found') throw error;
-      pageBand = null;
       paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', error.message + ' Check the link, or start from Explore.')),
         el('p', {class: 'section'}, link(['explore'], {class: 'btn primary'}, 'Explore trails')));
     }
     if (mine !== ticket) return;
     // The permit pages follow Recreation.gov's wider page; the trail, conditions and Ridgelog's own pages keep
     // AllTrails' and NPS's 1120 px content column.
-    page.className = 'page' + (WIDE.has(root.dataset.view) && !page.querySelector('[data-not-found]') ? ' wide' : '');
-    band.replaceChildren(...(pageBand ? [pageBand] : []));
+    const notFound = root.dataset.view === 'not-found' || staged.nodes.some(x => x.matches?.('[data-not-found]'));
+    page.className = 'page' + (WIDE.has(root.dataset.view) && !notFound ? ' wide' : '');
+    page.replaceChildren(...staged.nodes);
+    band.replaceChildren(...(staged.band ? [staged.band] : []));
+    delete page.dataset.stale;
     if (!keepStatus) say('Up to date.', true);
     rendered();
-  } catch (error) { if (mine === ticket) fail(error); }
-  finally { if (mine === ticket) loading(false); }
+  } catch (error) {
+    if (mine !== ticket) return;
+    // The page keeps what it showed when it was being re-read in place; a page it was moving to shows the failure.
+    fail(error);
+    delete page.dataset.stale;
+    if (moved) page.replaceChildren(loadError(error));
+  } finally { if (mine === ticket) loading(false); }
 }
 
 // ---------- start ----------
+renderNav(route());
 (async () => {
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
@@ -1873,5 +2003,5 @@ async function refresh({keepStatus = false} = {}) {
       history.replaceState(null, '', location.pathname + '#/explore');
     } else ({csrf} = await request('/session'));
     await refresh();
-  } catch (error) { fail(error); }
+  } catch (error) { fail(error); page.replaceChildren(loadError(error, () => location.reload())); }
 })();

@@ -7,7 +7,9 @@
 // annotated sequence per workflow, screenshots and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root,
 // then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/ridgelog/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/ridgelog/tests/browser.cjs [--out DIR] [--channel chrome]
+// --channel chrome runs installed Google Chrome (which reviewers use, and which asks for an icon) instead of
+// Playwright's Chromium.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -19,6 +21,7 @@ const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/ridgelog-web'));
+const channelIndex = process.argv.indexOf('--channel'), CHANNEL = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const EVENTS = (x => x.events || x)(JSON.parse(fs.readFileSync(path.join(pkg, 'examples/events.json'), 'utf8')));
 const SCENARIO = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/scenario.json'), 'utf8'));
@@ -58,14 +61,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
 (async () => {
   fs.mkdirSync(out, {recursive: true});
   for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true, ...(CHANNEL ? {channel: CHANNEL} : {})});
   const report = {
     schema: 'ridgelog.browser-acceptance.v1', app_id: 'ridgelog', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: require('playwright/package.json').version, browser: (CHANNEL === 'chrome' ? 'Google Chrome ' : CHANNEL ? CHANNEL + ' ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {maya: data('seed.json').account_id, arjun: data('arjun/seed.json').account_id}, started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], calls_per_page: [], account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
@@ -126,6 +129,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
     page.expected = [];
+    // Every Agent call the page sends, in order, so a check can count what one navigation costs.
+    page.calls = [];
+    page.on('request', r => { if (r.url().endsWith('/api/call') && r.method() === 'POST') { const b = r.postDataJSON(); page.calls.push({name: b.name, args: b.arguments}); } });
     pages.push(page);
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
@@ -357,10 +363,13 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W4 five in Granite Basin is refused with group_too_large and no permit is made', /at most 4 people; this request is for 5/.test(await text(page, '.inline-error')) && (await a.agent.call('ridgelog.permits.list')).permits.length === permitsBefore + 1);
       return 'Inline: "' + await text(page, '.inline-error') + '"';
     });
-    await step(page, 'Lower the group to 4 and click "Book Now" again.', 'Refused (duplicate_party): the household already has the Copper Lakes permit that night.', async () => {
+    await step(page, 'Lower the group to 4 and click "Book Now" again.', 'Refused (duplicate_party): the message names the permit that blocks the night, the household\'s Copper Lakes permit for Friday, July 17, not the Granite Basin zone requested.', async () => {
       await click(page, '[data-action=group-down]'); await page.click('[data-action=book]'); await refused(page, 'duplicate_party');
-      check('W4 a second permit for the same night is refused with duplicate_party', /already has a permit for Fri, Jul 17, 2026/.test(await text(page, '.inline-error')) && (await a.agent.call('ridgelog.permits.list')).permits.length === permitsBefore + 1);
-      return 'Inline: "' + await text(page, '.inline-error') + '"';
+      const msg = await text(page, '.inline-error');
+      check('W4 a second permit for the same night is refused with duplicate_party, naming the blocking Copper Lakes permit in words and no ID, and no permit is made',
+        msg.includes('already has a permit for that night: Copper Lakes, Fri, Jul 17, 2026, 1 night (Larkspur Wilderness overnight permit, confirmed).') && msg.includes('so Granite Basin can’t be booked for it')
+        && !ID_PATTERN.test(msg) && (await a.agent.call('ridgelog.permits.list')).permits.length === permitsBefore + 1);
+      return 'Inline: "' + msg + '"';
     });
 
     // S1. A stale page after an independent Agent write; Cancel in the confirmation keeps the plan.
@@ -416,17 +425,165 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('S2 the retry resends the same request ID and creates nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await named()) === 1);
       return 'Request IDs ' + requestIds.join(' = ') + '; MCP: one "Granite Basin trip"';
     });
-    await page.unroute('**/api/call');
+    await page.unroute('**/api/call'); page.expected.pop();
 
     // S3. Not found.
     sequence('s3', 'Links to records that do not exist', null);
-    for (const [hash, what] of [['#/trail/no-such-trail', 'trail'], ['#/permit/no-such-permit', 'permit']]) {
+    for (const [hash, what] of [['#/trail/no-such-trail', 'trail'], ['#/permit/no-such-permit', 'permit'], ['#/nonsense', 'page']]) {
       await step(page, 'Open a link to a ' + what + ' that does not exist (' + hash + ').', 'A not-found message and a way back to Explore.', async () => {
         await route(page, hash);
         check('S3 an unknown ' + what + ' shows a not-found message', (await page.locator('[data-not-found]').count()) === 1 && (await text(page, '[data-not-found]')).includes('no such'));
         return await text(page, '[data-not-found]');
       });
     }
+
+    // C1. What a page costs (review 7395035835, point 2): a page reads only the places it names. The bound for each
+    // page is its fixed reads plus what its records name, counted here from a separate Agent MCP session: for the
+    // named segments of other trails, two calls (trails.search by segment, then trails.get of a new trail that carries
+    // one) for each trail that can carry them, but never more than for each segment; one areas.get for zone or
+    // trailhead names; for each covered trailhead the map places, its trailheads.get and a trail from it; one
+    // trails.get per plan trail.
+    sequence('c1', 'Agent calls per page: only the places a page names are read', null);
+    const segsOf = alerts => alerts.map(x => x.current).flatMap(v => [...v.covers.segments, ...(v.detour?.via_segments || [])]);
+    const carriers = async segs => { const ts = new Set(); for (const sg of new Set(segs)) for (const t of (await a.agent.call('ridgelog.trails.search', {segment_id: sg, limit: 50})).trails) ts.add(t.trail_id); return ts; };
+    const loopTrail = (await a.agent.call('ridgelog.trails.get', {trail_id: LOOP})).trail;
+    const loopAlerts = (await a.agent.call('ridgelog.alerts.list', {trail_id: LOOP, status: ['active', 'scheduled'], limit: 50})).alerts;
+    const ownSegs = new Set(loopTrail.segments.map(x => x.segment_id)), ownHeads = new Set(loopTrail.trailheads.map(x => x.trailhead_id));
+    const foreign = new Set(segsOf(loopAlerts).filter(x => !ownSegs.has(x)));
+    const areaRead = loopAlerts.some(x => x.current.covers.zones.length || x.current.covers.trailheads.some(t => !ownHeads.has(t))) ? 1 : 0;
+    const loopCarriers = await carriers([...foreign]), loopMay = new Set([LOOP, ...loopCarriers]);
+    const larkspur = (await a.agent.call('ridgelog.areas.search', {})).areas.find(x => x.area_id === 'area-larkspur-wilderness');
+    const areaAlerts = (await a.agent.call('ridgelog.alerts.list', {area_id: larkspur.area_id, status: ['scheduled', 'active'], limit: 100})).alerts;
+    const areaSegs = new Set(segsOf(areaAlerts)), areaHeads = new Set(areaAlerts.flatMap(x => x.current.covers.trailheads)), areaCarriers = await carriers([...areaSegs]);
+    const areaMay = new Set([...areaCarriers]);
+    for (const th of areaHeads) for (const t of (await a.agent.call('ridgelog.trailheads.get', {trailhead_id: th})).trailhead.trails) areaMay.add(t.trail_id);
+    const loopExtra = 2 * Math.min(foreign.size, loopCarriers.size), areaExtra = 2 * Math.min(areaSegs.size, areaCarriers.size) + 2 * areaHeads.size;
+    const plansNow = (await a.agent.call('ridgelog.plans.list')).plans, planTrails = new Set(plansNow.map(x => x.trail_id).filter(Boolean));
+    const offTrail = new Set();
+    for (const t of planTrails) {
+      const segIds = new Set((await a.agent.call('ridgelog.trails.get', {trail_id: t})).trail.segments.map(x => x.segment_id));
+      for (const x of plansNow.filter(y => y.trail_id === t)) for (const sg of [...x.segment_ids, ...x.warnings.flatMap(w => w.segment_ids)]) if (!segIds.has(sg)) offTrail.add(sg);
+    }
+    const upcoming = plansNow.find(x => x.status === 'planned');
+    const pagesToCount = [
+      ['#/trail/' + LOOP, 'the trail page (Overview)', 6 + areaRead + loopExtra, loopMay],
+      ['#/trail/' + LOOP + '/conditions', 'the trail page\'s Conditions tab', 7 + areaRead + loopExtra, loopMay],
+      ['#/trail/' + LOOP + '/reports', 'the trail page\'s Reports tab', 6 + areaRead + loopExtra, loopMay],
+      ['#/trail/' + LOOP + '/permits', 'the trail page\'s Permits tab', 6 + areaRead + loopExtra, loopMay],
+      ['#/alerts/' + larkspur.area_id, 'Current Conditions for Larkspur Wilderness', 5 + areaExtra, areaMay],
+      ['#/plans', 'Planned hikes', 3 + planTrails.size + 2 * offTrail.size, null],
+      ['#/plan/new/' + LOOP, 'Plan a hike', 4, new Set([LOOP])],
+      ['#/plan/' + upcoming.plan_id + '/edit', 'a planned hike being edited', 5, new Set([upcoming.trail_id])],
+      ['#/explore', 'Explore', 6, new Set()], ['#/lists', 'Lists', 6, new Set()], ['#/permit-type/' + OVERNIGHT, 'the permit page', 6, new Set()],
+      ['#/permits', 'My permits', 6, new Set()], ['#/lottery', 'Lottery', 6, new Set()], ['#/notices', 'Notices', 6, new Set()]];
+    for (const [hash, what, bound, may] of pagesToCount) {
+      await step(page, 'Open ' + what + ' and count the Agent calls it sends.', 'At most ' + bound + ' calls (its fixed reads plus what its records name), none sent twice' + (may ? ', and no trail read that does not carry a place the page names.' : '.'), async () => {
+        await route(page, '#/notices'); page.calls.length = 0;
+        const t0 = Date.now(); await route(page, hash); const ms = Date.now() - t0;
+        const sent = page.calls.slice(), keys = sent.map(c => c.name + ' ' + JSON.stringify(c.args)), byTool = {};
+        for (const c of sent) byTool[c.name] = (byTool[c.name] || 0) + 1;
+        const trailsRead = sent.filter(c => c.name === 'ridgelog.trails.get').map(c => c.args.trail_id);
+        report.calls_per_page.push({route: hash, page: what, calls: sent.length, bound, by_tool: byTool, ms});
+        check('C1 ' + what + ' sends at most the Agent calls its records name, none twice' + (may ? ', and reads no trail beyond them' : ''),
+          sent.length <= bound && new Set(keys).size === keys.length && (!may || trailsRead.every(t => may.has(t))) && (!may || may.size === 0 || trailsRead.length < larkspur.trail_count));
+        return sent.length + ' calls (bound ' + bound + '): ' + Object.entries(byTool).map(([k, n]) => k.replace('ridgelog.', '') + ' ' + n).join(', ');
+      }, {shot: false});
+    }
+
+    // The names the pages show for the places an alert covers are the catalog's, read here by the separate session
+    // (a slug made from an ID would pass the ID scan, so it is checked here).
+    const segName = new Map(), areaInfo = (await a.agent.call('ridgelog.areas.get', {area_id: larkspur.area_id})).area;
+    for (const sg of new Set([...segsOf(areaAlerts), ...segsOf(loopAlerts)])) if (!segName.has(sg)) {
+      const t = (await a.agent.call('ridgelog.trails.search', {segment_id: sg, limit: 1})).trails[0];
+      for (const x of (await a.agent.call('ridgelog.trails.get', {trail_id: t.trail_id})).trail.segments) segName.set(x.segment_id, x.name);
+    }
+    const thName = new Map(areaInfo.trailheads.map(x => [x.trailhead_id, x.name])), zoneName = new Map(areaInfo.zones.map(x => [x.zone_id, x.name]));
+    const coversText = v => [['Segments', v.covers.segments.map(x => segName.get(x))], ['Trailheads', v.covers.trailheads.map(x => thName.get(x))], ['Zones', v.covers.zones.map(x => zoneName.get(x))]]
+      .filter(([, xs]) => xs.length).map(([k, xs]) => k + ': ' + xs.join(', ')).join(' · ');
+    for (const [hash, what, alerts] of [['#/trail/' + LOOP + '/conditions', 'the trail page\'s Conditions tab, which names segments of other trails', loopAlerts], ['#/alerts/' + larkspur.area_id, 'Current Conditions', areaAlerts]]) {
+      await step(page, 'Open ' + what + ' and read what each alert covers.', 'Each alert names the segments, trailheads and zones it covers by their catalog names.', async () => {
+        await route(page, hash);
+        const shown = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#page .alert-item')].map(x => [x.dataset.alertId, x.querySelector('.covers')?.innerText.replace(/\s+/g, ' ').trim()])));
+        const wrong = alerts.filter(x => shown[x.alert_id] !== coversText(x.current));
+        check('C1 ' + what + ' names every covered place as the catalog does', wrong.length === 0 && alerts.length > 0
+          && (what === 'Current Conditions' ? alerts.some(x => x.current.covers.trailheads.length) && alerts.some(x => x.current.covers.zones.length) : foreign.size > 0));
+        return alerts.length + ' alerts, every covered place named as in the catalog' + (wrong.length ? '; differs: ' + wrong.map(x => shown[x.alert_id]).join(' | ') : '') + '. For example: "' + shown[alerts.find(x => segsOf([x]).some(sg => foreign.has(sg)))?.alert_id || alerts[0].alert_id] + '"';
+      }, {shot: false});
+    }
+
+    // V1. A list needs a name (review 7395035835, point 3).
+    sequence('v1', 'Create a list with no name', REF.lists);
+    await route(page, '#/lists');
+    const listCount = async () => (await a.agent.call('ridgelog.lists.list')).lists.length, listsBefore = await listCount();
+    for (const [typed, how] of [['', 'empty'], ['   ', 'only spaces']]) {
+      await step(page, 'On Lists, leave the name box ' + (typed ? 'holding only spaces' : 'empty') + ' and click "Create list".', 'Nothing is sent; the page says to give the list a name, beside the box and on the status line.', async () => {
+        await page.fill('input[aria-label="New list name"]', typed); const sentBefore = page.calls.length;
+        await page.click('[data-action=create-list]'); await page.waitForSelector('#status[data-code=no_name]'); await settled(page);
+        const st = await page.evaluate(() => { const x = document.querySelector('#status'); return {text: x.textContent, inline: x.hasAttribute('data-inline'), error: x.dataset.error}; });
+        const inline = await text(page, '#page .inline-error[data-code=no_name]');
+        check('V1 "Create list" with a name that is ' + how + ' sends nothing and says why beside the box and on the status line',
+          inline === 'Give the list a name first.' && st.text === inline && !st.inline && st.error === 'true' && (await page.getAttribute('input[aria-label="New list name"]', 'required')) !== null
+          && page.calls.slice(sentBefore).every(c => c.name !== 'ridgelog.lists.save') && (await listCount()) === listsBefore);
+        return 'Beside the box: "' + inline + '"; status line: "' + st.text + '"; MCP lists.list unchanged (' + listsBefore + ')';
+      });
+    }
+
+    // L1. A page being loaded, and a page that cannot be loaded (review 7395035835, point 2; lessons 16 and 24).
+    sequence('l1', 'A page being loaded: its section is highlighted at once, and a failed load says so', null);
+    const held = async r => { await new Promise(res => setTimeout(res, 1500)); await r.continue().catch(() => {}); };
+    const timedOut = r => r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out'})});
+    let before_ = 0;
+    await step(page, 'Hold every Agent call back for 1.5 s, then click "Planned hikes" in the header while Lists is shown.', 'At once: "Planned hikes" is highlighted, the Lists page is gone, the page shows that it is loading and the status line reads "Loading…", not "Up to date."', async () => {
+      await page.route('**/api/call', held); before_ = await renders(page);
+      await page.click('.rl-nav a:has-text("Planned hikes")'); await page.waitForSelector('#page [data-loading]');
+      const mid = await page.evaluate(() => ({nav: [...document.querySelectorAll('.rl-nav a[aria-current=page]')].map(x => x.textContent), lists: document.querySelectorAll('#page [data-list-id]').length,
+        status: document.querySelector('#status').textContent, busy: document.querySelector('#app').getAttribute('aria-busy'), title: document.querySelector('#page [data-loading] h2')?.textContent}));
+      check('L1 while Planned hikes loads, its section is highlighted at once, the Lists page is gone and the status line says "Loading…"',
+        same(mid.nav, ['Planned hikes']) && mid.lists === 0 && mid.status === 'Loading…' && mid.busy === 'true' && mid.title === 'Planned hikes');
+      return 'Highlighted: ' + mid.nav.join(', ') + '; page: "' + mid.title + ' Loading…"; status line: "' + mid.status + '"';
+    });
+    await step(page, 'Wait for the page.', 'Planned hikes is shown and the status line says "Up to date."', async () => {
+      await after(page, before_); await page.unroute('**/api/call', held);
+      check('L1 the planned hikes then replace the loading state', (await page.locator('#page [data-plan-id]').count()) > 0 && (await page.locator('#page [data-loading]').count()) === 0 && (await text(page, '#status')) === 'Up to date.');
+      return (await page.locator('#page [data-plan-id]').count()) + ' planned hikes; status "' + await text(page, '#status') + '"';
+    }, {shot: false});
+    await route(page, '#/trail/' + LOOP);
+    await step(page, 'With every Agent call held back again, click the trail page\'s "Conditions" tab.', 'At once the Conditions tab is highlighted and the trail page dims while it is read; the status line reads "Loading…".', async () => {
+      await page.route('**/api/call', held); before_ = await renders(page);
+      await page.click('.tabbar .tabs a:has-text("Conditions")'); await page.waitForSelector('#page[data-stale]');
+      const mid = await page.evaluate(() => ({tab: [...document.querySelectorAll('.tabbar .tabs a[aria-current=page]')].map(x => x.textContent), status: document.querySelector('#status').textContent,
+        nav: [...document.querySelectorAll('.rl-nav a[aria-current=page]')].map(x => x.textContent)}));
+      check('L1 a tab of the same trail is highlighted at once and the page says it is loading', same(mid.tab, ['Conditions']) && same(mid.nav, ['Explore']) && mid.status === 'Loading…');
+      await after(page, before_); await page.unroute('**/api/call', held);
+      return 'Tab: ' + mid.tab.join(', ') + '; status line: "' + mid.status + '"';
+    }, {shot: false});
+    await step(page, 'Make every Agent call fail as the Host does when Ridgelog times out, then load the page afresh at Planned hikes.', 'The navigation is drawn with "Planned hikes" highlighted; the page says it could not be loaded and offers Retry; the status line shows the error, not "Up to date."', async () => {
+      await page.route('**/api/call', timedOut); page.expected.push(/status of 400/);
+      // A new document, not a hash change: nothing from the earlier page is left to draw the navigation from.
+      const origin = new URL(page.url()).origin; await page.goto('about:blank'); await page.goto(origin + '/#/plans');
+      await page.waitForSelector('#page [data-load-error]'); await settled(page);
+      const st = await page.evaluate(() => ({nav: [...document.querySelectorAll('.rl-nav a[aria-current=page]')].map(x => x.textContent), links: document.querySelectorAll('.rl-nav a').length,
+        status: document.querySelector('#status').textContent, error: document.querySelector('#status').dataset.error, retry: !!document.querySelector('[data-load-error] [data-action=retry]'),
+        renders: document.querySelector('#app').dataset.renders || null}));
+      check('L1 a fresh load whose reads all fail keeps the navigation with Planned hikes highlighted, offers Retry, and the status line shows the failure in plain words',
+        st.renders === null && same(st.nav, ['Planned hikes']) && st.links === 7 && st.retry && st.error === 'true' && !/up to date/i.test(st.status) && st.status.startsWith('Ridgelog did not answer in time'));
+      return 'Highlighted: ' + st.nav.join(', ') + '; page: "' + await text(page, '[data-load-error] p') + '"; status line: "' + st.status + '"';
+    });
+    await step(page, 'Let the calls through again and click Retry.', 'Planned hikes loads; the status line says "Up to date."', async () => {
+      await page.unroute('**/api/call', timedOut);
+      await act(page, () => page.click('[data-load-error] [data-action=retry]'));
+      check('L1 Retry loads the page once Ridgelog answers again', (await page.locator('#page [data-plan-id]').count()) > 0 && (await text(page, '#status')) === 'Up to date.');
+      return (await page.locator('#page [data-plan-id]').count()) + ' planned hikes; status "' + await text(page, '#status') + '"';
+    }, {shot: false});
+    await step(page, 'Make every Agent call fail again and click Refresh on Planned hikes.', 'The page keeps the planned hikes it shows; the status line shows the failure, not "Up to date."', async () => {
+      await page.route('**/api/call', timedOut);
+      await page.click('[data-action=refresh]'); await page.waitForSelector('#status[data-error=true]'); await settled(page);
+      check('L1 a failed re-read keeps the page as it was and the status line shows the failure instead of "Up to date."',
+        (await page.locator('#page [data-plan-id]').count()) > 0 && (await page.locator('#page [data-load-error], #page[data-stale]').count()) === 0 && !/up to date/i.test(await text(page, '#status')));
+      await page.unroute('**/api/call', timedOut);
+      await click(page, '[data-action=refresh]'); page.expected.pop();
+      return 'Status line "' + (await page.evaluate(() => document.querySelector('#status').textContent)) + '" after Refresh with Ridgelog answering again';
+    }, {shot: false});
 
     // W4, a hold running out: the clock moves on (Infra), Confirm is stale, then Ridgelog says hold_expired.
     sequence('w4-expiry', 'Let a hold run out (example 2 control)', REF.permit);
@@ -815,6 +972,40 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
         check('M the ' + what + ' fits a 390 px screen', width <= PHONE.width);
         return 'Document width ' + width + ' px';
       });
+    }
+
+    // P1. Popups (lessons 22 to 24): every popup the pages offer is a modal dialog, opened from the trail page's
+    // alerts link and Save, and from a confirmation such as Delete list or Cancel hike. At both sizes each one must
+    // lie inside the window, with its last control scrolled into view inside it. Each is opened from the lowest such
+    // control on the page's first screen, and closed without changing anything.
+    sequence('p1', 'Popups fit the window at 1360×900 and 390×844', null);
+    const fits = pg => pg.evaluate(() => {
+      const d = document.querySelector('dialog[open]'), b = d.getBoundingClientRect(), last = [...d.querySelectorAll('a[href],button,input,select,textarea')].at(-1);
+      last.scrollIntoView({block: 'nearest'});
+      const l = last.getBoundingClientRect(), inside = (r, o) => r.left >= o.left - 1 && r.top >= o.top - 1 && r.right <= o.right + 1 && r.bottom <= o.bottom + 1;
+      const win = {left: 0, top: 0, right: innerWidth, bottom: innerHeight};
+      return {box: [b.left, b.top, b.width, b.height].map(Math.round), window: innerWidth + '×' + innerHeight, fits: inside(b, win) && inside(l, b) && inside(l, win)};
+    });
+    // The lowest of the matching controls that is on the first screen (the first one if none is).
+    const lowest = (pg, sel) => pg.evaluate(sel => {
+      const xs = [...document.querySelectorAll(sel)], on = xs.map((x, i) => [x.getBoundingClientRect().bottom, i]).filter(([y]) => y <= innerHeight);
+      return on.length ? on.sort((p, q) => q[0] - p[0])[0][1] : 0;
+    }, sel);
+    for (const [pg, size] of [[page, '1360×900'], [phone, '390×844']]) {
+      for (const [hash, sel, what, close] of [['#/trail/' + LOOP, '[data-action=alerts]', 'the Alerts dialog on the trail page', null], ['#/trail/' + LOOP, '[data-action=save]', 'the Save to a list dialog', null],
+        ['#/lists', '[data-action=delete-list]', 'the Delete list confirmation', '[data-action=dialog-cancel]'], ['#/plans', '[data-action=cancel-plan]', 'the Cancel hike confirmation', '[data-action=dialog-cancel]']]) {
+        const state = async () => JSON.stringify(await Promise.all([a.agent.call('ridgelog.lists.list'), a.agent.call('ridgelog.plans.list')]));
+        let before = null, f = null;
+        await step(pg, 'At ' + size + ', open ' + what + ' from the lowest such control on the first screen.', 'The dialog lies inside the window and its last control can be scrolled into view inside it.', async () => {
+          await route(pg, hash); await pg.evaluate(() => window.scrollTo(0, 0)); before = await state();
+          await pg.locator(sel).nth(await lowest(pg, sel)).click(); await pg.waitForSelector('dialog[open]');
+          f = await fits(pg);
+          return 'Dialog at ' + f.box.join(', ') + ' (x, y, width, height) in a ' + f.window + ' window';
+        }, {shot: pg === phone});
+        if (close) await pg.click('dialog[open] ' + close); else await pg.keyboard.press('Escape');
+        await pg.waitForFunction(() => !document.querySelector('dialog[open]'));
+        check('P1 ' + what + ' fits the window at ' + size + ', and closing it changes nothing', f.fits && before === await state());
+      }
     }
 
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));

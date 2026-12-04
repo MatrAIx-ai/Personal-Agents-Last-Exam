@@ -12,7 +12,7 @@ Each page follows the product a hiker would use for that job, with Ridgelog's ow
 
 Every time is formatted in the account's zone, America/Los_Angeles (`ACCOUNT_ZONE` in `src/app.js`, from `data/evaluation/dataset.json`), never in the record's own offset or the browser's zone. Its CSS is a constructed stylesheet (`document.adoptedStyleSheets`) layered over the shared `/shared/style.css`. The Host's content policy refuses `style` attributes and `<style>` elements, and the page uses neither. `src/view.js` remains the compatible reviewer renderer.
 
-Every record comes from Ridgelog's Agent tools through the Host; the page never calls Infra and keeps no records between renders.
+Every record comes from Ridgelog's Agent tools through the Host; the page never calls Infra and keeps no records between renders. A render reads only the places its page names (`resolve` in `src/app.js`: a trail per named segment of another trail, found with `trails.search` by segment; trailhead and zone names from one `areas.get`), and sends each read once (`read`).
 
 **Routes.** Navigation uses hash routes, because the Host refuses query strings:
 - `#/explore/<words>`
@@ -27,6 +27,6 @@ Every record comes from Ridgelog's Agent tools through the Host; the page never 
 - `#/lottery`
 - `#/notices`
 
-**Render signals.** `#app[data-renders]` counts completed renders and `aria-busy` marks work in progress, so a browser test can tell when a navigation or write has finished. A refused write does not re-render: `#status[data-code]` carries Ridgelog's code.
+**Render signals.** `#app[data-renders]` counts completed renders and `aria-busy` marks work in progress, so a browser test can tell when a navigation or write has finished. A refused write does not re-render: `#status[data-code]` carries Ridgelog's code. While a page is read, the section is already highlighted (the navigation is drawn from the page's own list), the status line says "Loading…", and `#page` holds `[data-loading]` when moving to another page or carries `data-stale` while the same page is re-read; a page that cannot be read shows `[data-load-error]` with Retry. A view stages its page, and the page is shown only if no newer navigation has started meanwhile.
 
 Start it with `node apps/ridgelog/examples/web.cjs` from the repository root; see the App README's [Web page](../README.md#web-page) section and `tests/browser.cjs`.

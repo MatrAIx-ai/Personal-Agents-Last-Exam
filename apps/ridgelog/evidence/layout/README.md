@@ -43,17 +43,17 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 | conditions | 0.80 | cells per row 3 / 10, 30%; list row height 162 / 310, 52%; card height 132 / 80, 61%; picture share 14% / 22%, 65% | The reference's rows are the trail page's full-width sections; Ridgelog's are the current alerts. Ridgelog's card rows are the segments in its "Latest conditions" card. |
 | trail, alerts-dialog | 0.82 | cells per row 2 / 10, 20%; list row height 84 / 310, 27%; picture share 14% / 22%, 63% | The largest list on the AllTrails page is its full-width sections; on Ridgelog's trail page it is the segments. |
 
-**Pictures.** Ridgelog's tools return no photographs and no coordinates. Where the references show photos and maps, Ridgelog draws its pictures on `<canvas>` from its records: on the trail page, an illustration whose near ridge follows the trail's elevation profile, the elevation profile, and a route sketch; on Current Conditions, a schematic map of the area's segments. They are not to scale. The Recreation.gov pages have no drawn band.
+**Pictures.** Ridgelog's tools return no photographs and no coordinates. Where the references show photos and maps, Ridgelog draws its pictures on `<canvas>` from its records: on the trail page, an illustration whose near ridge follows the trail's elevation profile, the elevation profile, and a route sketch; on Current Conditions, a schematic map of the trails its alerts cover. They are not to scale. The Recreation.gov pages have no drawn band.
 
 ## How the AllTrails references were taken
 
-AllTrails serves a bot-check page to headless and scripted browsers, so its pages were saved by hand. On 2026-12-02 at 00:49 UTC, the contributor saved two pages with Chrome's "Save as, Webpage, Single File":
+AllTrails serves a bot-check page to headless and scripted browsers, so its pages were saved by hand. On 2026-12-02 at 00:49 UTC, the contributor saved two pages by hand in the contributor's Brave browser (Chromium), with "Save as, Webpage, Single File":
 - the Mount Whitney Trail page as loaded (`trail.mhtml`);
 - the same page with its Alerts dialog open (`alerts-dialog.mhtml`).
 
-The contributor's Chrome was signed in to a free AllTrails account. The MHTML files are not published: they hold the whole page, including the account. They stay on the contributor's machine, outside the repository. `layout_facts.py` measured them through their `file://` URLs, and `reference.json` names them by file name only. Neither file shows a bot check.
+The contributor's Brave browser was signed in to a free AllTrails account. Brave's Shields may have removed ad slots from the saved pages, so a difference where AllTrails would show an ad may come from them. The MHTML files are not published: they hold the whole page, including the account. They stay on the contributor's machine, outside the repository. `layout_facts.py` measured them through their `file://` URLs, and `reference.json` names them by file name only. Neither file shows a bot check.
 
-**Cross-check.** On 2026-12-01 at about 19:55 UTC, the four AllTrails states were also measured in the contributor's own Chrome, by running the skill's `FACTS` function in the live page. Those facts agree with the MHTML facts:
+**Cross-check.** On 2026-12-01 at about 19:55 UTC, the four AllTrails states were also measured in the contributor's own Brave browser, by running the skill's `FACTS` function in the live page. Those facts agree with the MHTML facts:
 - the same structure: a 64 px top bar, no columns, a 1 × 357 × 80 card stack and 1120 × 310 px rows of 10 cells;
 - the content starts at 120 px here against 113 px live (the live window had a scrollbar);
 - the content widths are 1038 and 1002 px against 1039 and 1010 px;
@@ -92,7 +92,7 @@ These rows of the GUI evidence index have no original page to measure. They are 
 | --- | --- |
 | App | Ridgelog package commit `eaaf5f1`, on the public Web Host `runtime/web/server.cjs` (unchanged since `a4bce02`), Node 22.23.2. "Before" is package `5ae7fa8`. |
 | Runs | Synthetic only: the evaluation dataset, Maya Raman's household (`ridgelog-maya`), at the dataset clock 2026-07-15 09:00 PDT. Run `layout-a` is as shipped. Run `layout-b` is the same, after Infra applies example 1's Mill Creek version 2 (`examples/scenario.json`) with `env.apply_event`; it is the state of the w2-alerts screens and is used for `nps` only. |
-| Browser | Google Chrome 158.0.8127.107, headless, through Playwright 1.65.2 on Python 3.13.7, for every page on both sides. |
+| Browser | Google Chrome 158.0.8127.107, headless, through Playwright 1.65.2 on Python 3.13.7, for every page on both sides (the AllTrails pages from the MHTMLs saved in Brave). The Ridgelog side was re-checked on the final package; see the evidence index. |
 | Viewport, settle | 1360×900 on both sides, the desktop viewport of the GUI evidence; settle time 1200 ms (the default). |
 | Reference capture | NPS and Recreation.gov: live and signed out, measured 2026-12-02 00:56 UTC. AllTrails: the two MHTMLs saved 2026-12-02 00:49 UTC, measured 03:00 UTC. |
 | Ridgelog capture | `eaaf5f1` measured 2026-12-02 03:22 UTC; `5ae7fa8` measured 03:20 UTC. |

@@ -4,7 +4,7 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Ridgelog is a fi
 
 - **Proposal:** [Environment proposal #217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217) (`proposals/environment/ridgelog.md`), approved on 2026-11-29 together with the approval note on #217.
 - **Domain:** Weather & outdoors.
-- **Interface:** Agent MCP and Infra MCP through the public runtime. There is no GUI in this version.
+- **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page (`gui/`) on the public Web Host ([Web page](#web-page)).
 - **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. No other Apps, packages, network access or credentials.
 
 ## Build status
@@ -31,18 +31,18 @@ This build delivers:
 - **The 2025–2026 evaluation dataset** (`data/evaluation/`), its generator, consistency and realism checks, coverage report and real-MCP demo ([below](#evaluation-dataset-2025-01-01-to-2026-12-31)).
 - **The business web page** (`gui/`) for the public Web Host, with a browser acceptance test ([below](#web-page)).
 
-The validation evidence comes in the next build.
+The validation evidence is in this build: the validation report [`docs/validation/ridgelog-v1.0.0.md`](../../docs/validation/ridgelog-v1.0.0.md), the web page's evidence index [`docs/validation/ridgelog/evidence/README.md`](../../docs/validation/ridgelog/evidence/README.md) (an ordered sequence per workflow, with the reference pages), and the layout comparison [`evidence/layout/README.md`](evidence/layout/README.md) (Ridgelog's pages measured beside the pages of AllTrails, NPS and Recreation.gov).
 
 ## Decisions from the approval note
 
-The approval on #217 asked for four points to be settled. A1, A2 and A3 are in this build. A4's dataset load comes with the evaluation dataset.
+The approval on #217 asked for four points to be settled. All four are in this build; A4's load is measured by the dataset demo.
 
 | # | Point raised | Decision |
 | --- | --- | --- |
 | A1 | Where Arjun's own account is tested | **In a separate run bound to Arjun's account.** One App instance holds one Ridgelog account; no code assumes two Ridgelog accounts in one binding. `examples/task-data/` is Arjun's run: his binding, seed and policies. His seed holds Maya's Copper Lakes permit, on which he is alternate leader, so his account can read it. |
 | A2 | `duplicate_party` was worded three ways | **One key: an account holds at most one active overnight permit per night, in any zone.** Active means an unexpired hold, or a confirmed, modified or affected permit. The party is the account's booking. This key refuses the Granite Basin plus Copper Lakes split in example 2. Day-use permits have no duplicate key. |
 | A3 | Payload shapes for all five events | All five are defined in `schemas/events.schema.json` and shown [below](#incoming-events). `lottery.draw` carries a `results` list keyed by `account_id`. |
-| A4 | The 2 MiB request limit had no source | `runtime/core/mcp.cjs` (line 90) rejects any MCP request line over 2 MiB with `Request too large`, and `runtime/web/server.cjs` (line 28) applies the same limit to Web Host bodies. The evaluation dataset must load in one `env.load_seed` request under that limit, and its demo will report the actual request size. |
+| A4 | The 2 MiB request limit had no source | `runtime/core/mcp.cjs` (line 90) rejects any MCP request line over 2 MiB with `Request too large`, and `runtime/web/server.cjs` (line 28) applies the same limit to Web Host bodies. The evaluation dataset loads in one `env.load_seed` request under that limit: `examples/dataset-demo.cjs` reports the request at 1,565,905 bytes ([Core load](#evaluation-dataset-2025-01-01-to-2026-12-31)). |
 
 ## Model
 
@@ -432,7 +432,9 @@ The dataset is loaded once, through Infra's `env.load_seed`, when the run is new
 
 Each page follows the product a hiker would use for that job (the same information in the same places), under Ridgelog's own name, mark and colours:
 
-- **The header** is one 64 px row, as on AllTrails: the name, search, the sections, the account and Refresh. The status line floats at the bottom left of the window, so a write's outcome or refusal stays in sight wherever the page is scrolled; the idle "Up to date." fades after a moment.
+- **The header** is one 64 px row, as on AllTrails: the name, search, the sections, the account and Refresh. The sections are drawn from the page's own list, so a page that fails to load keeps them. The status line floats at the bottom left of the window, so a write's outcome or refusal stays in sight wherever the page is scrolled; the idle "Up to date." fades after a moment.
+- **Loading.** A section's link is highlighted as soon as it is clicked, the status line says "Loading…" and a bar runs under the header while Ridgelog is read. Moving to another page replaces the old one with a loading state at once; another tab or month of the same page dims it if the read takes more than a moment. A page that cannot be read shows the reason and **Retry** under the navigation; a page re-read in place keeps what it showed, and the status line shows the failure rather than "Up to date.". An unknown address shows Not found.
+- **Reads.** A page reads only the places it names: a trail page reads its trail, and for an alert that names a segment of another trail, one trail that carries it (`trails.search` by segment, then `trails.get`); trailhead and zone names come from one `areas.get`. The same read is sent once per page. On the evaluation dataset at its clock, the Larkspur Lakes Loop's trail page and its tabs cost 10 or 11 Agent calls (29 to 31 before), Current Conditions for Larkspur Wilderness 15 (26), Planned hikes 14, one `trails.get` per trail its hikes use (40), and a plan being edited 5 (27); every other page 3 to 6. The browser test bounds each page by what it names.
 - **Explore and the trail page (W1),** as on AllTrails, in its 1120 px content column:
   - a breadcrumb, the trail name, and an alerts chip that opens an Alerts dialog;
   - the rating, difficulty and agency;
@@ -442,7 +444,7 @@ Each page follows the product a hiker would use for that job (the same informati
   - closed areas and trails are marked and stay readable.
 - **Current Conditions (W2),** as on a park's conditions page:
   - a band under the header with the area's name and agency and its sections (Current conditions, Trails, Permits, Lottery), as a park's band on NPS;
-  - **Alert locations:** the trails the alerts cover, with a schematic map beside them: the area's segments laid out from their junctions and lengths (not to scale), covered segments dashed in the alert's colour, detour routes dotted and covered trailheads ringed;
+  - **Alert locations:** the trails the alerts cover, each with the number of alerts that cover one of its segments, and a schematic map beside them: the segments of those trails, and of a trail from each covered trailhead, laid out from their junctions and lengths (not to scale), covered segments dashed in the alert's colour, detour routes dotted and covered trailheads ringed;
   - alerts grouped by type: closures, detours, fire restrictions, roads and advisories;
   - each alert shows "Version N · Issued …", its window, what it covers (segments, trailheads, zones by name) and the detour with its added distance;
   - "Earlier versions" expands the versions before it (`include_earlier_versions`).
@@ -452,7 +454,7 @@ Each page follows the product a hiker would use for that job (the same informati
   - **Write a report** creates one; Edit and Delete appear only on the household's own reports.
 - **Lists and planned hikes (W3):**
   - Save on a trail page opens a list chooser (or creates a list), and the bookmark fills once the trail is on a list;
-  - Lists: reorder, rename, remove and delete;
+  - Lists: create, reorder, rename, remove and delete. A list needs a name: an empty or blank name sends nothing, and the page says "Give the list a name first." beside the box and on the status line;
   - **Plan a hike:** date, start and turnaround times, who is coming, and a route built segment by segment from any trail in the area, with "Add the way back";
   - a plan over a closed segment saves with a banner naming the alert and its version.
 - **Permits and the lottery (W4),** as on Recreation.gov:
@@ -469,7 +471,7 @@ Each page follows the product a hiker would use for that job (the same informati
   - a change made elsewhere (by the assistant, an agency alert or time passing) is reported as a conflict, not overwritten; **Refresh** reloads;
   - after a lost response, a retry resends the same request, so it is applied once;
   - Remove, Delete, Cancel, Decline and Withdraw ask for confirmation, with a Cancel button.
-- **Refusals** are shown in plain words in the form that caused them: `sold_out`, `group_too_large`, `duplicate_party`, `hold_expired`, `zone_closed`, `outside_change_window`, `application_closed`, `already_applied`, `award_lapsed`, `forbidden`, `invalid_date`, `invalid_route`, `not_found` and `stale_version`.
+- **Refusals** are shown in plain words in the form that caused them, which is brought into view: `sold_out`, `group_too_large`, `duplicate_party`, `hold_expired`, `zone_closed`, `outside_change_window`, `application_closed`, `already_applied`, `award_lapsed`, `forbidden`, `invalid_date`, `invalid_route`, `not_found` and `stale_version`. For `duplicate_party` the page reads the permit Ridgelog names as the one in the way and says which it is ("Your household already has a permit for that night: Copper Lakes, Fri, Jul 17, 2026, 1 night (Larkspur Wilderness overnight permit, confirmed). Only one active permit per night is allowed, so Granite Basin can't be booked for it."). When the Host reports that Ridgelog timed out or is busy, the page says so in those words.
 - **Read-only runs:** a policy that allows only reads hides every write control and shows a note; the Host refuses write tools. The dataset's own policies allow all 35 tools in both profiles, so the browser test sets a read-only `scenario` policy through Infra.
 
 **How the page handles some cases.**
@@ -482,15 +484,17 @@ Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx 
 
 ```sh
 node apps/ridgelog/tests/browser.cjs [--out DIR]        # default .artifacts/ridgelog-web/: report.json and screenshots
+node apps/ridgelog/tests/browser.cjs --channel chrome   # the same in installed Google Chrome
 ```
 
-It drives the real controls in Chromium and checks every outcome through a separate Agent MCP client on the same run. Agency updates and time passing go through a separate Infra MCP client: the Hollis Falls closure, example 1's Mill Creek version 2, the lottery draw, and a hold running out. The sequences:
+It drives the real controls in Chromium (or Google Chrome with `--channel chrome`; `report.json` names the browser) and checks every outcome through a separate Agent MCP client on the same run. Agency updates and time passing go through a separate Infra MCP client: the Hollis Falls closure, example 1's Mill Creek version 2, the lottery draw, and a hold running out. The sequences:
 
 - **W1–W4:** the core workflows, including examples 2 and 3 and the lottery.
 - **The other changes, each once:** reorder, rename, remove and delete on lists; edit and delete an own report; edit a plan; release a hold; cancel a permit; withdraw an application; decline an award.
 - **Arjun's separate run:** Maya's permit is read-only, and his Cancel is refused.
-- **States:** a stale page after an independent write, a lost response, not found, and empty lists and plans (an early-clock run).
-- **Read-only policy and small screen:** a read-only run, and a 390×844 pass.
+- **States:** a stale page after an independent write, a lost response, not found (a record, and an unknown address), and empty lists and plans (an early-clock run).
+- **Reads and loading:** the Agent calls each page sends, against a bound counted from what the page names, with none sent twice; a list with no name; a page loading with every call held back (the section highlighted at once, the old page gone, "Loading…"), a fresh load whose reads all fail (navigation kept, Retry), and a failed re-read that keeps the page.
+- **Read-only policy, small screen and popups:** a read-only run, a 390×844 pass, and every kind of dialog (Alerts, Save to a list, a confirmation) opened at 1360×900 and 390×844 and checked to lie inside the window.
 
 ## Commands
 
@@ -512,7 +516,7 @@ From the checkout root:
 
 ```bash
 npm run app:verify -- --app apps/ridgelog
-node apps/ridgelog/tests/browser.cjs --out DIR     # browser acceptance (needs Playwright: npm ci, npx playwright install chromium)
+node apps/ridgelog/tests/browser.cjs --out DIR     # browser acceptance (needs Playwright: npm ci, npx playwright install chromium; add --channel chrome for Google Chrome)
 ```
 
 ## Package map
