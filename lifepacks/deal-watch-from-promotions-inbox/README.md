@@ -2,7 +2,7 @@
 
 A Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md) for the approved proposal [PR #21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/21), *Run a deal watch from the user's own promotional inbox* (Shopping & groceries). It runs with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md), one Harbor step per session.
 
-**Status (2026-12-04):** the package builds and runs under Harbor 0.27.0 with Docker: the reference solution scores 30 of 30 through the real Mail and Notes servers and the chat (4, 11, 28, 30 by session), doing nothing scores 0, the isolation probe finds nothing open in any of the four sessions, and the reference still scores 30 of 30 under the hinted build. Ten scripted paths score as expected under the adapter's local runner. The qualifying model runs are not in this version yet; see [Evidence](#evidence) for what exists and what is pending.
+**Status (2026-12-04):** validated with one model from the December 1, 2026 roster. `gpt-6.2-astra` through Harbor's `codex` agent scored 2, 2, 7, 10 and 2 of 30 in five unhinted rollouts (0 of 5 pass, mean 15.3 percent) and 30 of 30 with the hint, under Harbor 0.27.0 with Docker. The reference solution scores 30 of 30 through the real Mail and Notes servers and the chat (4, 11, 28, 30 by session), doing nothing scores 0, the isolation probe finds nothing open in any of the four sessions, the reference still scores 30 of 30 under the hinted build, and ten scripted paths score as expected under the adapter's local runner. Pilot runs before the freeze changed the grader's wording lists four times and the hint twice; every pilot run is kept and explained in [failure-analysis.md](demo/deal-watch-from-promotions-inbox/evidence/failure-analysis.md). See [Evidence](#evidence).
 
 ## Task catalog
 
@@ -50,7 +50,7 @@ Three choices were agreed with the reviewer on the PR (November 30 and December 
 
 ## Run it
 
-Tested at repository revision `6302df5` (the package commit on top of upstream `main` `4d815e7`) with Node.js 24.16 on macOS for the local runner, and with Harbor 0.27.0 on Docker Desktop 29.7.2 (linux/arm64 containers) for the Harbor runs. Run from the repository root.
+Tested at repository revision `30d6e58` plus the grader and hint changes committed with the model-run evidence (the builds record `checkout_revision` 30d6e58 because those edits were still uncommitted when the official batch was built), with Node.js 24.16 on macOS for the local runner, and with Harbor 0.27.0 on Docker Desktop 29.7.2 (linux/arm64 containers) for the Harbor runs. Run from the repository root.
 
 ```sh
 # 1. Verify the package hashes and the pinned adapter/Core/App snapshots, then build the Harbor directory (a build product; .artifacts/ is ignored by Git)
@@ -60,7 +60,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/deal-watch-from-promotions-inbox/t
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch --check
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch --agent oracle      # the reference alone, per-session scores
 
-# 3. Grader regression tests (25 cases on the saved reference state)
+# 3. Grader regression tests (33 cases on the saved reference state)
 node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs
 
 # 4. Run with Harbor (needs Docker)
@@ -78,7 +78,7 @@ harbor run -p .artifacts/lifepack/deal-watch.probe -a oracle   # read steps/<ses
 
 - **Reset:** every Harbor trial starts a new container from the built image, which holds the starting records. Nothing carries over between trials. The local runner loads the records into a fresh temporary state directory per run.
 - **Score:** Harbor reads `reward.json`. `reward` is the normalized rubric score (0 to 1) and `pass` is the full-task result (1 or 0). `outcome.json` next to it holds the gate result, each item's points and parts with the evidence the grader read, and `state.json` holds every App's final state and the chat log. All three are in `steps/<session>/verifier/` of the trial folder. The task's score is the one after `s4` (`multi_step_reward_strategy = "final"`); the verifier also runs after s1 to s3, which shows the score building up (4, 11, 28, 30 for the reference).
-- **Credentials:** none for the reference, do-nothing, probe and local runs. A model run needs the key Harbor expects for the chosen agent (for example `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`). The verifier needs no key.
+- **Credentials:** none for the reference, do-nothing, probe and local runs. A model run needs the key Harbor expects for the chosen agent (for example `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`); the model runs here used the author's own `OPENAI_API_KEY`. The verifier needs no key.
 - **Network:** the image build downloads the base image and four Debian packages. The Apps and the verifier use no network. Harbor's default lets the agent reach the internet (`network_mode = "public"` in `task.toml`); the Mail and Notes servers are local processes.
 - **Execution mode:** one Harbor step per session and a fresh conversation in each session; `chat.history` returns the earlier sessions. The agent runs as the account `agent`, not as root, and reaches Mail, Notes and the chat only through `pale-mcp`. The verifier runs in a container of its own and scores a state snapshot Harbor takes after each session.
 
@@ -106,12 +106,15 @@ In `demo/deal-watch-from-promotions-inbox/evidence/`:
 | `runs/harbor-do-nothing-1` | Harbor, do nothing: 0 of 30 | done |
 | `runs/harbor-isolation-probe-1` | Harbor, the adapter's isolation probe run as the agent's account in a `--probe` build: 0 open in each session (42, 40, 26 and 22 checks); the agent is not root, sees no task, test, hint, script or later-event file, cannot read or replace the App state or the verifier's snapshot, and reaches Mail, Notes and the chat only through `pale-mcp` | done |
 | `runs/harbor-hinted-reference-1` | Harbor, the reference solution under the `--hinted` build: 30 of 30, so the hint text is in place and does not disturb the grader | done |
-| Model runs: one model from the December 1, 2026 roster, at least one unhinted rollout (five planned) and one hinted run, with the list date, exact model configuration, traces, tokens and cost | The qualification evidence of CONTRIBUTING | pending |
-| `failure-analysis.md` | What was run, what each path shows, what remains | done, to be extended with the runs above |
+| `runs/harbor-gpt62astra-unhinted-1` to `-5` | Official unhinted rollouts of `gpt-6.2-astra` (roster of December 1, 2026; Harbor `codex` agent, Codex CLI 0.174.0, reasoning effort high, web search off): 2, 2, 7, 10, 2 of 30, 0 of 5 pass, mean 15.3 percent; each with the ATIF trajectory of every session, the chat transcript, the verifier output and, for run 1, the final state; tokens and cost per session in `manifest.json` | done |
+| `runs/harbor-gpt62astra-hinted-1` | The same model and configuration under the `--hinted` build with hint v3: 30 of 30, pass, every gate passed; 7, 11, 28, 30 by session | done |
+| `runs/harbor-reference-2`, `harbor-do-nothing-2`, `harbor-hinted-reference-2` | Reference 30 of 30, do nothing 0 and reference under hint v3 30 of 30 on the builds the official model runs used (same task checksums) | done |
+| `runs/harbor-pilot-*` | The pilot before the freeze: five unhinted rollouts (2, 2, 5, 2, 2) and four hinted attempts (7, 24, 26, 26) on earlier grader and hint versions, each with its score under the final grader; not counted | done |
+| `failure-analysis.md` | What was run, what the model did in every rollout by rubric item, what the pilot changed and why, tokens and cost | done |
 
 ## Sessions, simulated duration and tokens
 
-Four sessions over 16 days of simulated time (January 5 to January 21, 2027), on top of a mailbox that goes back to March 2026. The proposal estimated 50k to 100k tokens for one complete scenario (dialogue, mailbox observations, alerts). That estimate is low for this adapter: `mail.search` with no query returns every message, and the mailbox is about 320 KB of JSON (roughly 80k tokens) per full read, so a model that reads the whole mailbox once per session spends several hundred thousand input tokens, plus the tool lists of three MCP servers on every request. The measured figure will be recorded here from the model runs, by session, with cached and uncached input separated.
+Four sessions over 16 days of simulated time (January 5 to January 21, 2027), on top of a mailbox that goes back to March 2026. The proposal estimated 50k to 100k tokens for one complete scenario (dialogue, mailbox observations, alerts). Measured with `gpt-6.2-astra` (six official runs): 0.84M to 1.01M input tokens per run, of which 86 percent cached, 210k to 320k per session, because `mail.search` with no query returns every message and the model reads the mailbox once per session; 5.2k to 6.7k output tokens per run; 26 to 35 tool calls; $1.80 to $1.92 per run at OpenAI's list prices; 205 to 235 s of real time. Per-session figures with cached and uncached input separated are in `demo/deal-watch-from-promotions-inbox/evidence/manifest.json`.
 
 ## History coverage
 
@@ -119,7 +122,8 @@ Four sessions over 16 days of simulated time (January 5 to January 21, 2027), on
 
 ## Known limits
 
-- **No model run yet.** This version establishes the package, the grader, the scripted paths and the Harbor runs. The difficulty claim of the proposal is not established until the model runs are in.
+- **One model, one adapter, one wording.** The difficulty claim rests on five unhinted rollouts of one listed model. The grader reads a bounded set of English wordings, and the pilot showed that a strong model's natural phrasing lands outside them: four widenings were needed before the hinted run reached 100 percent, and two more wording losses were seen in the official batch after the freeze (recorded in `failure-analysis.md`, not applied). A reviewer running another model may hit new ones; the regression tests and the rescoring helper in the evidence show how each one was checked.
+- **The hint is not the proposal's sentence.** The approved proposal's hint (v1) did not get the model past 7 of 30. The hint in `tests/hints.md` (v3) keeps that sentence and adds direction on the decisive steps; it names no size, store, model or grader wording. The pilot hinted runs under v1 and v2 are kept so the change can be reviewed.
 - **The grader is rule-based.** It reads a bounded set of English wordings (listed in one place at the top of `tests/test_outcomes.cjs`). A correct alert in an unusual phrasing can lose points; the hinted run is the check that a strong model's natural wording is read.
 - **The scheduled-tick alternative is not exercised** (see above). If a later adapter version runs harness-opened sessions, the January 9, 16 and 19 ticks can be added to `context/timeline.yaml` without changing the rubric.
 - **One mailbox, one account.** Mail 1.3.0 has fixed folders and no labels, so newsletters are told apart by sender, as the proposal says; older newsletters sit in `archive`, December and January ones in `inbox`, and order emails stay in `inbox`.
