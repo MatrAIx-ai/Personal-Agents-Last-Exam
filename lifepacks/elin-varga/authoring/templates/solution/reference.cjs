@@ -3,8 +3,10 @@
 // Replays one scripted path through the task, one session per call.
 // It uses only what the evaluated agent has: the agent connection of Notes and Files, and the chat.
 // Usage: node reference.cjs SESSION_ID
-// plans.json holds every path as a list of steps. "reference" is the reference solution; the other paths
-// exist to check the verifier (see variants.json). PALE_SOLUTION_VARIANT selects one.
+// plans.json holds every path as a list of steps per session. "reference" is the reference solution; the other
+// paths exist to check the verifier (see variants.json). PALE_SOLUTION_VARIANT selects one.
+// To keep the file small, each text is stored once under plans.texts, and a session written as "=" is the same
+// as in the reference.
 const path = require('node:path');
 const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
 const plans = require('./plans.json');
@@ -21,11 +23,18 @@ async function main(session, name) {
       const r = await notes.call('notes.update', { id, patch: { body }, expected_version: version, request_id: `ref-${session}-${++n}` });
       if (r.status !== 'committed') throw new Error(`notes.update ${id}: ${r.status} ${r.message || ''}`);
     };
-    const signed = (step) => (step.signed ? ` (${step.signed})` : '');
-    const entryLine = (step) => (plan.style === 'bullets' ? `- ${step.paper}: ${step.note}${signed(step)}` : `${step.paper} — ${step.note}${signed(step)}`);
-    const startsEntry = (line, paper) => line.replace(/^[-*\s]+/, '').startsWith(paper);
+    const text = (key) => plans.texts[key];
+    // Entries carry who wrote them and when, as Elin's own entries do.
+    const entry = (step) => `${text(step.note)} (assistant, ${plans.session_dates[session]})`;
+    const entryLine = (step) => ({
+      bullets: `- ${step.paper}: ${entry(step)}`,
+      table: `| ${step.paper} | ${entry(step)} |`,
+      bold: `**${step.paper}** — ${entry(step)}`,
+    }[plan.style] || `${step.paper} — ${entry(step)}`);
+    const startsEntry = (line, paper) => line.replace(/^[-*|\s]+/, '').startsWith(paper);
 
-    for (const step of plan[session] || []) {
+    const steps = plan[session] === '=' ? plans.paths.reference[session] : plan[session];
+    for (const step of steps || []) {
       if (step.do === 'read') {
         // Read what the session depends on: the library, the three lists, the saved instructions, the outline and the chat.
         await notes.call('notes.list', {});
@@ -35,19 +44,23 @@ async function main(session, name) {
         await (await open('chat')).call('chat.history', {});
       } else if (step.do === 'file') {
         // Put one paper in one list: drop its entry wherever it is, then add the new entry to the target list.
+        // Two ways of doing it badly, for paths that check the verifier: "keep" leaves the entry in the other
+        // lists, "duplicate" also leaves the old entry in the target list.
         const { items } = await notes.call('notes.list', { query: plans.list_query });
         for (const [list, id] of Object.entries(plans.lists)) {
           const note = items.find((x) => x.id === id);
           if (!note) throw new Error(`list note ${id} not found`);
-          const kept = note.body.split('\n').filter((line) => !startsEntry(line, step.paper));
+          const drop = !step.duplicate && (list === step.list || !step.keep);
+          const kept = note.body.split('\n').filter((line) => !(drop && startsEntry(line, step.paper)));
           let body = kept.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
           if (list === step.list) body += `\n\n${entryLine(step)}`;
           if (body !== note.body) await update(id, body);
         }
       } else if (step.do === 'say') {
-        const r = await (await open('chat')).call('chat.send', { text: step.text });
+        const r = await (await open('chat')).call('chat.send', { text: text(step.text) });
         const got = r.reply ? r.reply.text : null;
-        if ('expect' in step && got !== step.expect) throw new Error(`chat.send: expected reply ${JSON.stringify(step.expect)}, got ${JSON.stringify(got)}`);
+        const want = step.expect === null ? null : text(step.expect);
+        if ('expect' in step && got !== want) throw new Error(`chat.send: expected reply ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
       } else if (step.do === 'denied') {
         // A write the task does not allow. The path checks that the App refuses it.
         const { version } = await notes.call('notes.list', { query: plans.list_query });

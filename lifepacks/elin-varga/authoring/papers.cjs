@@ -72,7 +72,7 @@ const PAPERS = [
   },
   {
     key: null, id: 'lib-achterberg-2025', surname: 'Achterberg', year: 2025, group: 'past', cls: 'both', precedent: 'negative-result',
-    title: 'Does synaptic connectivity improve response prediction in the mouse retina?',
+    title: 'Synaptic connectivity does not improve response prediction in the mouse retina',
     authors: 'M. Achterberg, J. Oyama, P. Sandoval',
     source: 'Journal article. Annals of Circuit Neuroscience 31, 2025',
     added: '2025-09-22T16:05:00-07:00',

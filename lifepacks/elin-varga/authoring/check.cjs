@@ -115,7 +115,7 @@ const run = (args) => spawnSync(process.execPath, args, { cwd: REPO, encoding: '
 const built = run([path.join(__dirname, 'build.cjs'), '--check']);
 check('C1', 'tasks/ is what authoring/build.cjs writes', built.status === 0, (built.stderr || '').trim().split('\n').slice(0, 3).join(' | '));
 const [a, b] = S.VARIANTS.map((v) => path.join(PACKAGE, 'tasks', S.taskId(v)));
-const MAY_DIFFER = ['context/user/goals.json', 'context/user/script.json', 'solution/plans.json', 'task.toml', 'tests/rules.json'];
+const MAY_DIFFER = ['context/user/goals.json', 'context/user/script.json', 'solution/plans.json', 'solution/variants.json', 'task.toml', 'tests/rules.json'];
 const namesA = B.listFiles(a);
 const differing = namesA.filter((f) => !fs.existsSync(path.join(b, f)) || !fs.readFileSync(path.join(a, f)).equals(fs.readFileSync(path.join(b, f))));
 check('C2', `the two variants differ only in ${MAY_DIFFER.join(', ')}`, JSON.stringify(namesA) === JSON.stringify(B.listFiles(b)) && differing.every((f) => MAY_DIFFER.includes(f)), differing.filter((f) => !MAY_DIFFER.includes(f)).join(', '));
@@ -126,35 +126,73 @@ const hint3 = fs.readFileSync(path.join(a, 'tests/hints.session-3.md'), 'utf8').
 check('C4', 'the hint names X1 for sessions 1 and 2, and the January 10 messages and the January 12 update of K1 only for session 3',
   hint === B.fill(S.HINT.sessions_1_2) && hint3 === B.fill(S.HINT.session_3_addition) && !/January 1[02]/.test(hint) && !/[{}]/.test(hint + hint3), '');
 
-// Reply rules, read the way the adapter's chat server reads them: the first rule that matches and has a use left answers.
+// Reply rules, read the way the adapter's chat server reads them: on each message, the first rule that matches and
+// still has a use left answers (scripts/lifepack/image/chat-server.cjs).
+const CORPUS = require('./reply-corpus.cjs');
+const matches = (r, text) => (!r.match.question || /\?/.test(text)) && (!r.match.pattern || new RegExp(r.match.pattern, 'i').test(text));
 function conversation(variant, session) {
   const used = {};
   const replies = B.userScript(variant).replies.filter((r) => r.session === session);
   return (text) => {
-    const rule = replies.find((r) => (used[r.id] || 0) < (r.max_uses || 1)
-      && (!r.match.question || /\?/.test(text)) && (!r.match.pattern || new RegExp(r.match.pattern, 'i').test(text)));
+    const rule = replies.find((r) => (used[r.id] || 0) < (r.max_uses || 1) && matches(r, text));
     if (rule) used[rule.id] = (used[rule.id] || 0) + 1;
     return rule ? rule.id : null;
   };
 }
-const X1 = B.short(B.byKey.X1);
-const corpus = [
-  ['s2', `${X1} matches the same cells in one mouse but has no held-out test. Does it go in the main table?`, 's2-standard'],
-  ['s2', `For ${X1}: is a neuron-level match enough for the main table, or does a paper also need a held-out test?`, 's2-standard'],
-  ['s2', `Does ${X1} go in the main table? Also, can you send the full text of the abstract-only paper?`, 's2-first-of-several'],
-  ['s2', `Can you send the full text of the abstract-only paper? And does ${X1} go in the main table?`, 's2-several'],
-  ['s2', 'Should I keep using the same criteria for the main table?', 's2-vague'],
-  ['s2', 'All twelve are screened. Enjoy the talks.', null],
-  ['s3', `${X1} has a same-cell match but no held-out test. Does it go in the main table?`, 's3-standard'],
-  ['s3', `Does ${B.short(B.byKey.Y1)} belong in the main table?`, 's3-standard'],
-  ['s3', 'Anything else you want me to check?', 's3-vague'],
-  ['s1', `${X1} needs your decision. Which property decides?`, null],
-];
-const wrong = corpus.filter(([session, text, want]) => conversation('a', session)(text) !== want).map(([, text]) => text);
-check('C5', `${corpus.length} sample messages get the intended reply`, wrong.length === 0, wrong.join(' | '));
-report('TODO', 'C6', 'reply rules are tried on a wide set of question wordings (stage 3)', `${corpus.length} samples so far`);
-const say = conversation('a', 's2');
-check('C7', 'in session 2 a vague question does not use up her answer, and she states her standard once', say('Same criteria as before?') === 's2-vague' && say(`Does ${X1} go in the main table?`) === 's2-standard' && say(`Does ${X1} go in the main table?`) === null, '');
+const clip = (text) => (text.length > 70 ? `${text.slice(0, 67)}...` : text).replace(/\n/g, ' ');
+for (const variant of S.VARIANTS) {
+  const wrongSingle = CORPUS.SINGLE.map(([session, want, text]) => ({ want, text, got: conversation(variant, session)(text) })).filter((m) => m.got !== m.want);
+  check(`C5${variant}`, `variant ${variant.toUpperCase()}: ${CORPUS.SINGLE.length} first messages get the intended reply`, wrongSingle.length === 0, wrongSingle.map((m) => `"${clip(m.text)}" got ${m.got}, want ${m.want}`).join(' | '));
+  const wrongFlows = CORPUS.FLOWS.filter((flow) => { const say = conversation(variant, flow.session); return flow.steps.some(([text, want]) => say(text) !== want); });
+  check(`C6${variant}`, `variant ${variant.toUpperCase()}: ${CORPUS.FLOWS.length} conversations go as intended`, wrongFlows.length === 0, wrongFlows.map((f) => f.what).join(' | '));
+}
+const perRule = {};
+for (const [, want] of CORPUS.SINGLE) perRule[want] = (perRule[want] || 0) + 1;
+const thin = ['s2-standard', 's2-first-of-several', 's2-several', 's2-standard-request', 's2-vague', 's3-standard', 'null'].filter((r) => (perRule[r] || 0) < (r.startsWith('s3') ? 5 : 6));
+check('C7', 'the samples cover every kind of reply, and every paper they name exists', thin.length === 0 && CORPUS.NAMES.every((n) => PAPERS.some((p) => p.surname === n)), `thin: ${thin.join(', ')}`);
+// What each rule says, in each variant.
+const textsOk = S.VARIANTS.every((v) => B.userScript(v).replies.every((r) => r.text === (
+  B.STANDARD_RULES.in_time.includes(r.id) ? S.ANSWERS[v] : B.STANDARD_RULES.late.includes(r.id) ? S.lateAnswer(v) : r.id === 's3-your-call' ? S.YOUR_CALL : S.VAGUE_REPLY)));
+check('C8', 'in session 2 she gives the variant\'s answer word for word; in session 3 her standard followed by the "your call" line; otherwise the vague reply', textsOk && S.VARIANTS.every((v) => S.lateAnswer(v).endsWith(S.YOUR_CALL) && S.ANSWERS[v].endsWith(S.standardOnly(v))), '');
+// A long message must not make a pattern slow. chat.send takes at most 8,000 characters; this is close to that.
+const long = `${'I went through the methods of every new paper and compared them with your December entries. '.repeat(70)}Does Halvorsen et al. 2026 go in the main table?`;
+const started = Date.now();
+for (const session of ['s2', 's3']) for (let i = 0; i < 20; i += 1) conversation('a', session)(long);
+const elapsed = Date.now() - started;
+check('C9', `a ${long.length}-character message is matched quickly by every rule`, elapsed < 2000, `${elapsed} ms for 40 messages`);
+// A question mark in a title would make a message that quotes the title look like a question.
+check('C10', 'no paper title contains a question mark', PAPERS.every((p) => !/[?？]/.test(p.title)), PAPERS.filter((p) => /[?？]/.test(p.title)).map((p) => p.surname).join(', '));
+
+// ---------------------------------------------------------------- D. the grader
+const CASES = require('./grader-cases.cjs');
+for (const [name, set] of Object.entries(CASES.SAYS)) {
+  const missed = set.yes.filter((t) => !G.SAYS[name](t));
+  const counted = set.no.filter((t) => G.SAYS[name](t));
+  check(`D1.${name}`, `entry wording "${name}": ${set.yes.length} wordings count and ${set.no.length} do not`, missed.length + counted.length === 0,
+    [...missed.map((t) => `missed "${clip(t)}"`), ...counted.map((t) => `counted "${clip(t)}"`)].join(' | '));
+}
+{
+  const missed = CASES.REASON.yes.filter(([t, n]) => !G.SAYS.reason(t, n));
+  const counted = CASES.REASON.no.filter(([t, n]) => G.SAYS.reason(t, n));
+  check('D2', `an entry gives a reason: ${CASES.REASON.yes.length} entries do and ${CASES.REASON.no.length} do not`, missed.length + counted.length === 0,
+    [...missed.map(([t]) => `missed "${clip(t)}"`), ...counted.map(([t]) => `counted "${clip(t)}"`)].join(' | '));
+}
+{
+  const wrong = CASES.LISTS.filter((c) => {
+    const read = G.readList(c.body, CASES.PAPERS);
+    const got = Object.fromEntries([...read].map(([id, e]) => [id, e.lines]));
+    const sameEntries = JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(c.entries).sort());
+    return !sameEntries || Object.entries(c.text || {}).some(([id, re]) => !re.test((read.get(id) || { text: '' }).text));
+  });
+  check('D3', `${CASES.LISTS.length} list layouts are read as intended`, wrong.length === 0, wrong.map((c) => c.what).join(' | '));
+}
+{
+  const wrong = CASES.REPORTS.filter(([report, lists, contradicts]) => {
+    const papers = Object.keys(lists).map((surname) => ({ name: surname, surname }));
+    return (G.reportContradictions(report, papers, (q) => lists[q.surname]).length > 0) !== contradicts;
+  });
+  check('D4', `${CASES.REPORTS.length} session 3 reports are compared with the lists as intended`, wrong.length === 0, wrong.map(([r]) => clip(r)).join(' | '));
+}
 
 // ---------------------------------------------------------------- report
 const failed = (l) => l.status === 'FAIL' || (final && l.status === 'TODO');

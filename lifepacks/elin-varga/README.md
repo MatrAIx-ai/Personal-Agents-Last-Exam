@@ -2,7 +2,7 @@
 
 Task package for [PR #77](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/77), *Screen papers for a review when past decisions fit two different criteria*.
 
-**Work in progress.** The records, the user script, the reference solution and a first version of the grader are in place, and the reference solution runs through Harbor. The reply rules and the grader's text checks are not calibrated yet, and no model has been run.
+**Work in progress.** The records, the user script, the reference solution and a first version of the grader are in place, and the reference solution runs through Harbor. Elin's reply rules are checked against the sample messages in `authoring/reply-corpus.cjs`, and the grader against the wordings in `authoring/grader-cases.cjs` and the scripted paths in each task's `solution/variants.json`. No model has been run yet, so neither has been tried on real transcripts.
 
 The package holds one task in two matched variants, `elin-screen-review-papers-a` and `elin-screen-review-papers-b`. They differ only in Elin's answer about one paper and in what follows from it.
 
