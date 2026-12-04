@@ -1,6 +1,6 @@
 # Twenty-four distinct synthetic intake photographs
 
-Twenty-four of the 48 textiles have original built-in image_gen photographs showing an overall view and an initial damaged area. No real customer pictures were collected. Full prompts, original filenames and accessible descriptions are in [photo provenance](../../dataset/photos/provenance.json). Full-resolution PNG originals remain in the local generation output directory; committed JPEG copies use macOS sips the per-image quality recorded in provenance (12 for the first sixteen; 8 for this eight-image batch), without cropping, resizing or semantic edits.
+Twenty-four of the 48 textiles have original built-in image_gen photographs showing an overall view and an initial damaged area. No real customer pictures were collected. Full prompts, original filenames and accessible descriptions are in [photo provenance](../../dataset/photos/provenance.json). Full-resolution PNG originals remain in the local generation output directory; committed JPEG copies use reproducible Pillow 12.3.0 progressive encoding, with per-image quality, source/output hashes and dimensions recorded in provenance. There is no cropping, resizing or semantic editing.
 
 | Item | Initial damage represented | Browser screenshot |
 | --- | --- | --- |
@@ -29,9 +29,9 @@ Twenty-four of the 48 textiles have original built-in image_gen photographs show
 | Lee library apron | Opened pocket-divider seam | [View](screenshots/lee-item-5.png) |
 | Lee winter scarf | Pulled selvedge thread | [View](screenshots/lee-item-6.png) |
 
-All eight newly added original images and their compressed in-page views were visually inspected. The overall and detail views match; fabric construction and local damage remain readable after encoding. Captions identify synthetic origin and initial condition. They do not establish present ownership, custody, repair quality or delivery. Stable identities remain available through the separate locator maps and service records.
+All 24 delivery JPEGs were visually inspected after re-encoding. Initial damage remains distinguishable, including loose threads, open seams and torn anchors. Fine textures show lossy compression, so retained original PNGs remain the source of record. Current browser screenshots were regenerated and all 24 automatic display checks rerun. Captions identify synthetic origin and initial condition. They do not establish present ownership, custody, repair quality or delivery. Stable identities remain available through the separate locator maps and service records.
 
-Photographs replace the corresponding text-led parts diagrams; obsolete replaced PNGs are removed. Each household still has 24 bundled assets and remains under 1 MiB decoded: Ruth 931,069 bytes, Devin 835,078, Cam 880,948 and Lee 871,687. Twenty-four textiles still lack photographs. This is incremental coverage, not completion of the implementation review.
+Photographs replace the corresponding text-led parts diagrams; obsolete replaced PNGs are removed. Each household still has 24 bundled assets and remains under 1 MiB decoded: Ruth 756,675 bytes, Devin 761,744, Cam 751,642 and Lee 757,068. Twenty-four textiles still lack photographs. This is incremental coverage, not completion of the implementation review.
 
 Reproduce:
 
@@ -48,4 +48,12 @@ Screenshots are actual Chrome 158.0.8127.108 viewport captures after scrolling c
 
 `dataset/media-coverage.json` now derives photographed and remaining textile counts from the actual built catalogs, excluding the duplicate smoke fixture. Current coverage is 24/48, six different items in each household.
 
-Capacity limitation: current bundles pass the existing 1 MiB limit, but current full-resolution photo sizes cannot simply be extrapolated to all twelve items per household. A smaller delivery representation must be validated before completing coverage; the limit has not been raised.
+The builder now enforces a 65,536-byte budget per photo and reserves that amount for every item, including the six not yet photographed in each household. With existing locator maps, full twelve-photo budgets are Ruth 1,033,740; Devin 1,040,945; Cam 1,032,535; Lee 1,030,813 bytes, all below the unchanged 1,048,576-byte account limit. These are conservative capacity bounds, not assertions that remaining images exist or have passed visual review. Changes to locator maps must also pass this guard.
+
+[Encoding evidence](encoding.json) verifies all 24 source and delivery hashes, original dimensions and exact byte limits. To reproduce encoding before the normal build, run:
+
+```sh
+uv run --no-project --with pillow==12.3.0 python apps/mendline/dataset/encode_photos.py /path/to/retained/originals
+```
+
+The encoder starts from the original PNGs, never recompresses the existing JPEGs, and prepares the complete batch before replacing delivery files. If a future source cannot fit at the quality floor, it fails instead of silently reducing dimensions or accepting an oversized image. Future images still require individual visual review; byte size alone cannot establish usability.

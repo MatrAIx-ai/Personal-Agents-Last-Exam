@@ -6,6 +6,7 @@ from pathlib import Path
 import textwrap
 import shutil
 from PIL import Image, ImageDraw, ImageFont, __version__
+from encode_photos import PHOTO_LIMIT
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT = ImageFont.load_default(size=17)
@@ -74,6 +75,8 @@ def build(folder, smoke=False):
                 description = diagram(item, view, png)
                 width, height = 720, 440
             body = png.read_bytes()
+            if photographic:
+                assert len(body) <= PHOTO_LIMIT, f'{asset_id}: exceeds per-photo delivery budget'
             blobs[asset_id] = base64.b64encode(body).decode()
             entries.append({'asset_id':asset_id,'description':description})
             catalog['assets'].append({'schema_version':'pale.asset-descriptor.v1','asset_id':asset_id,
@@ -95,6 +98,9 @@ def build(folder, smoke=False):
         dataset['description'] += f" This metadata counts only the one-item smoke fixture. Full delivery: {totals['items']} items, {totals['jobs']} jobs, {totals['linked_records']} linked records and 96 views across four partitions; see dataset/coverage.json and dataset/README.md."
     dataset['expected_counts'] = {'records':len(seed['items'])+len(seed['jobs']),'assets':len(catalog['assets'])}
     total = sum(a['integrity']['bytes'] for a in catalog['assets'])
+    locator_bytes = sum(a['integrity']['bytes'] for a in catalog['assets'] if a['asset_id'].endswith('-locator'))
+    full_photo_budget = locator_bytes + len(seed['items']) * PHOTO_LIMIT
+    assert full_photo_budget <= 1048576, 'Full photographic coverage would exceed the account limit'
     assert len(catalog['assets']) <= 24 and total <= 1048576
     write(seed_path, seed)
     if smoke:
@@ -103,7 +109,7 @@ def build(folder, smoke=False):
     else:
         write(folder/'media.json', {'attachments_by_item':mapping,'decoded_bytes':total,'views':len(catalog['assets'])})
         write(folder/'bundle.json', {'dataset':dataset,'catalog':catalog,'blobs':blobs})
-    return {'partition':'smoke' if smoke else folder.name,'views':len(catalog['assets']),'decoded_bytes':total,'photographed_items':sum(1 for a in catalog['assets'] if a['mime_type']=='image/jpeg')}
+    return {'partition':'smoke' if smoke else folder.name,'views':len(catalog['assets']),'decoded_bytes':total,'photographed_items':sum(1 for a in catalog['assets'] if a['mime_type']=='image/jpeg'),'full_photo_budget_bytes':full_photo_budget,'photo_limit_bytes':PHOTO_LIMIT}
 
 if __name__ == '__main__':
     reports = [build(ROOT, True)] + [build(p) for p in sorted((ROOT/'dataset/partitions').iterdir()) if p.is_dir()]
