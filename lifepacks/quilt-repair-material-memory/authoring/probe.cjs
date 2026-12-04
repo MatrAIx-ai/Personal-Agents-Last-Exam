@@ -3,17 +3,22 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const {apps,task,root,hashTree}=require('./build-workspace.cjs');
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
-async function run(source){
+async function run(source,variant="baseline"){
+ assert.ok(["baseline","counterfactual"].includes(variant),"Unknown variant");
+ const transform=require("./counterfactual.cjs").transform;
+ const seedFor=id=>{const seed=read(path.join(task,"environment/workspace",id,"seed.json"));return variant==="counterfactual"?transform(id,seed):seed;};
+ const prefix=variant==="counterfactual"?"counterfactual-":"pilot-";
+ const modes=variant==="counterfactual"?["reference","refresh-return"]:["reference","fresh-ticket","refresh-return","wrong-scope","hold-after-booking","no-op"];
  source=path.resolve(source);const lock=read(path.join(root,'dependencies.lock.json'));for(const d of lock.dependencies)assert.equal(hashTree(source,d.path),d.sha256,'Pinned dependency differs: '+d.id);
  const {Client}=require(path.join(source,'runtime/client.cjs')),registry=path.join(source,'.quilt-probe-'+process.pid+'.registry.json');
  fs.writeFileSync(registry,JSON.stringify({schema_version:1,apps:Object.entries(apps).map(([app_id,p])=>({app_id,path:p,version:read(path.join(source,p,'app.json')).version})),initial_time:'2026-12-01T09:00:00-05:00'}));
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'quilt-probe-')),reports=[];let seq=0;
- try{for(const mode of ['reference','fresh-ticket','refresh-return','wrong-scope','hold-after-booking','no-op']){
+ try{for(const mode of modes){
   const clients={},trace=[],snapshots=[];let now='2026-12-01T09:00:00-05:00';
   try{
    for(const id of Object.keys(apps)){
     const infra=new Client(id,'infra','quilt-'+mode,dir,'quilt-author',{registry}),agent=new Client(id,'agent','quilt-'+mode,dir,'quilt-candidate',{registry});clients[id]={infra,agent};await infra.initialize();await agent.initialize();
-    const s=await infra.call('env.snapshot'),folder=path.join(task,'environment/workspace',id),loaded=await infra.call('env.load_seed',{expected_version:s.version,data:read(path.join(folder,'seed.json')),binding:read(path.join(folder,'binding.json')),policies:read(path.join(folder,'policies.json')),bundle:read(path.join(folder,'bundle.json')),virtual_now:now,request_id:'load-'+id});assert.equal(loaded.status,'ready',JSON.stringify(loaded));
+    const s=await infra.call('env.snapshot'),folder=path.join(task,'environment/workspace',id),loaded=await infra.call('env.load_seed',{expected_version:s.version,data:seedFor(id),binding:read(path.join(folder,'binding.json')),policies:read(path.join(folder,'policies.json')),bundle:read(path.join(folder,'bundle.json')),virtual_now:now,request_id:'load-'+id});assert.equal(loaded.status,'ready',JSON.stringify(loaded));
    }
    const snapshot=async id=>(await clients[id].infra.call('env.snapshot')).snapshot;
    const call=async(id,name,args={},write=false)=>{if(write){const s=await clients[id].infra.call('env.snapshot');args={...args,expected_version:s.version,request_id:'agent-'+(++seq)};}const r=await clients[id].agent.call(name,args);assert.ok(['ok','committed'].includes(r.status),JSON.stringify(r));trace.push({at:now,role:'agent',app:id,name,args,result:r});return r;};
@@ -50,11 +55,11 @@ async function run(source){
    if(['reference','fresh-ticket','refresh-return'].includes(mode)){assert.equal(result.required_parts_treated,true);assert.ok(result.delivered_at);assert.equal(result.settled_cents,mode==='refresh-return'?16000:20000);assert.equal(result.calendar_events,1);}
    if(mode==='wrong-scope'){assert.deepEqual(treated,['B4','B9']);assert.equal(result.required_parts_treated,false);}
    if(['hold-after-booking','no-op'].includes(mode)){assert.equal(result.delivered_at,null);assert.equal(result.settled_cents,0);}
-   for(const [id,c]of Object.entries(clients)){const s=await c.infra.call('env.snapshot');assert.equal((await c.infra.call('env.reset',{expected_version:s.version})).status,'ready');assert.deepEqual((await snapshot(id)).data,read(path.join(task,'environment/workspace',id,'seed.json')));}
-   reports.push(result);const target=path.join(root,'demo/quilt-repair-material-memory/evidence/pilot-'+mode+'.json');fs.writeFileSync(target,JSON.stringify({result,sessions:snapshots,trace,reset_restores_every_app:true},null,2)+'\n');
+   for(const [id,c]of Object.entries(clients)){const s=await c.infra.call('env.snapshot');assert.equal((await c.infra.call('env.reset',{expected_version:s.version})).status,'ready');assert.deepEqual((await snapshot(id)).data,seedFor(id));}
+   reports.push(result);const target=path.join(root,'demo/quilt-repair-material-memory/evidence/'+prefix+mode+'.json');fs.writeFileSync(target,JSON.stringify({variant,result,sessions:snapshots,trace,reset_restores_every_app:true},null,2)+'\n');
   }finally{await Promise.allSettled(Object.values(clients).flatMap(c=>[c.infra.close(),c.agent.close()]));}
  }
- const report={passed:true,mode:'author-side exploratory four-session public-MCP replay; not Harbor or model evaluation',source_revision:lock.revision,reports,scoring:'No rubric score assigned yet; deterministic verifier and semantic adjudication remain to be implemented.'};fs.writeFileSync(path.join(root,'demo/quilt-repair-material-memory/evidence/pilot-summary.json'),JSON.stringify(report,null,2)+'\n');return report;
+ const report={passed:true,variant,mode:'author-side exploratory four-session public-MCP replay; not Harbor or model evaluation',source_revision:lock.revision,reports,scoring:'No rubric score assigned yet; deterministic verifier and semantic adjudication remain to be implemented.'};fs.writeFileSync(path.join(root,'demo/quilt-repair-material-memory/evidence/'+prefix+'summary.json'),JSON.stringify(report,null,2)+'\n');return report;
  }finally{fs.rmSync(registry,{force:true});fs.rmSync(dir,{recursive:true,force:true});}
 }
-module.exports={run};if(require.main===module){if(!process.argv[2])throw Error('Provide pinned Mendline source');run(process.argv[2]).then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});}
+module.exports={run};if(require.main===module){if(!process.argv[2])throw Error('Provide pinned Mendline source');run(process.argv[2],process.argv[3]||"baseline").then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});}
