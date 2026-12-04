@@ -73,7 +73,7 @@ const report = {
   scope: 'environment_evaluation_dataset',
   source_file: DATASET_REL,
   source_sha256: crypto.createHash('sha256').update(raw).digest('hex'),
-  provenance: '100% synthetic (MIT)',
+  provenance: 'Mixed: 8 real sourced products (public manufacturer specs + Wikimedia Commons CC0/CC-BY/CC-BY-SA photos) + 22 synthetic evaluation products + 30 simulated benchmark charts (MIT)',
   counting_time_zone: TIME_ZONE,
   coverage_window: { start: WINDOW_START, end: WINDOW_END },
   total_products: data.products.length,

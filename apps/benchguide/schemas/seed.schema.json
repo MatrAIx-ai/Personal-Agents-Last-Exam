@@ -165,6 +165,80 @@
               "additionalProperties": false
             },
             "maxItems": 50
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "product_origin": {
+                "enum": [
+                  "real_sourced",
+                  "synthetic"
+                ]
+              },
+              "specs_source": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "photo_asset_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "photo_credit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "photo_license": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "photo_source_url": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "test_values_origin": {
+                "enum": [
+                  "simulated_pale_benchmark"
+                ]
+              },
+              "test_values_note": {
+                "type": "string",
+                "maxLength": 240
+              }
+            },
+            "required": [
+              "product_origin",
+              "test_values_origin",
+              "test_values_note"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

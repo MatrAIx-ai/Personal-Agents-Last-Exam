@@ -2,9 +2,10 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "benchguide-minimal",
   "version": "1.0.0",
-  "description": "Synthetic lab-tested product reviews and matplotlib measurement PNG charts for BenchGuide.",
+  "description": "Mixed BenchGuide catalog combining 8 real sourced consumer products (manufacturer public specs + Wikimedia Commons CC0/CC-BY/CC-BY-SA product photos) with 22 synthetic evaluation products and 30 clearly labeled simulated benchmark charts.",
   "record_source_ids": [
-    "authored"
+    "authored",
+    "wikimedia-real-photos"
   ],
   "sources": [
     {
@@ -40,14 +41,38 @@
           "palette_colors": 64
         }
       }
+    },
+    {
+      "source_id": "wikimedia-real-photos",
+      "kind": "reused",
+      "description": "8 real consumer product photographs from Wikimedia Commons under permissive redistribution licenses (CC0, CC BY 2.0, CC BY-SA 2.0, CC BY-SA 4.0): Levoit Core 300 (Home Air Quality Guides, CC BY-SA 2.0), Xiaomi Mi Air Purifier 2S (GEEK KAZU, CC BY 2.0), Rowenta Intense Pure Air (Morn, CC0), Dyson V8 (Your Best Digs, CC BY 2.0), Dyson Cyclone V10 Absolute (MattClayt, CC BY-SA 4.0), Apple AirPods Max (SimonWaldherr, CC BY-SA 4.0), Bose QuietComfort 35 II (Carsonjp21, CC BY-SA 4.0), Baratza Encore (massage-techniques, CC BY-SA 2.0). Resized to <=640px local JPEGs.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC0 / CC-BY-2.0 / CC-BY-SA-2.0 / CC-BY-SA-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "wikimedia_commons_api",
+        "collected_at": "2026-12-03T20:55:00-08:00"
+      },
+      "generation": {
+        "method": "imported",
+        "tool": "Wikimedia Commons API + Pillow resize",
+        "tool_version": "1.0",
+        "seed": null,
+        "parameters": {
+          "max_dim": "640x480",
+          "jpeg_quality": 82
+        }
+      }
     }
   ],
   "transformations": [
-    "Normalized timestamps, verified SHA-256 hashes, quantized PNGs to <= 1 MiB bundle budget."
+    "Downloaded 8 permissively licensed Wikimedia Commons real product photographs matching exact real product models; resized to <=640x480 JPEG with SHA-256 verification.",
+    "Preserved all 22 synthetic evaluation products (including visual-blind-a/b matched pairs) and generated 8 clearly stamped simulated supporting charts for the 8 real products.",
+    "Separated photo provenance (Wikimedia Commons license/author) from simulated PALE benchmark scores & supporting charts across schema, catalog, and UI."
   ],
   "expected_counts": {
-    "records": 22,
-    "assets": 22
+    "records": 30,
+    "assets": 38
   },
   "quality_policy": {
     "duplicate_records": "reject",

@@ -1,48 +1,74 @@
 # BenchGuide GUI Layout Comparison Evidence (`gui-layout-compare`)
 
-- **Result:** **average `0.82` over 3 pages** (pass mark `0.50`, ceiling `0.97`) → **`pass`**
-- **Interactive HTML report:** [report/index.html](report/index.html) (open locally from checkout)
-- **Score summary:** [layout-compare.txt](layout-compare.txt)
+- **Desktop Result (`1280×900`):** **average `0.80` over 3 pages** (`catalog 0.84`, `compare 0.80`, `review 0.75`; pass mark `0.50`, ceiling `0.97`) → **`pass`**
+  - Interactive HTML report: [report/index.html](report/index.html) · Summary: [layout-compare.txt](layout-compare.txt) · Side-by-side composite: [side-by-side-desktop-compare.jpg](side-by-side-desktop-compare.jpg)
+- **Mobile Result (`390×844`):** **average `0.71` over 3 pages** (`catalog 0.83`, `review 0.86`, `compare 0.45`; pass mark `0.50`, ceiling `0.97`) → **`pass`**
+  - Interactive HTML report: [report-mobile/index.html](report-mobile/index.html) · Summary: [layout-compare-mobile.txt](layout-compare-mobile.txt) · Side-by-side composite: [side-by-side-mobile-compare.jpg](side-by-side-mobile-compare.jpg)
 - **Host & runtime:** PALE `1.6.0` (`core_api_version: 1.2.0`, `runtime/web/server.cjs`, `pale.web` v1 with `root: "gui"`, `spa: true`, `style: "gui/style.css"`)
-- **Browser & viewport:** Google Chrome (Playwright `--browser chrome`), `1280×900`, settle time `2500 ms` (reference) / `1500 ms` (candidate)
+- **Browser:** Google Chrome (Playwright `--browser chrome`), settle time `2500 ms` (reference) / `2000 ms` (candidate)
 - **Synthetic run / account:** `gui-layout-benchguide` / `benchguide-maya` (`person-maya`, `sandbox` profile)
-- **Reference capture date:** `2026-12-02` (public, unauthenticated RTINGS.com Air Purifier pages; zero personal data)
+- **Reference capture dates:** `2026-12-02` (desktop) & `2026-12-03` (mobile), public unauthenticated RTINGS.com Air Purifier pages; zero personal data.
 
-## Measured Page Pairs (Matched Category: Air Purifiers)
+## Measured Page Pairs (Matched Category: Air Purifiers — Identical Pair Across Desktop & Mobile)
 
-| Pair | Score | Reference URL (RTINGS.com) | Candidate Route (BenchGuide) |
-| --- | --- | --- | --- |
-| `catalog` | **0.81** | `https://www.rtings.com/air-purifier/tools/table` | `/?category=air_purifier` |
-| `review` | **0.81** | `https://www.rtings.com/air-purifier/reviews/coway/airmega-ap-1512hh-mighty` | `/reviews/purifier-pureleaf-s1` |
-| `compare` | **0.83** | `https://www.rtings.com/air-purifier/tools/compare/winix-c610-vs-winix-c710/119394/150004` | `/compare/purifier-pureleaf-s1-vs-purifier-clearair-x9` |
+| Pair | Desktop (`1280×900`) | Mobile (`390×844`) | Reference URL (RTINGS.com) | Candidate Route (BenchGuide) |
+| --- | ---: | ---: | --- | --- |
+| `catalog` | **0.84** | **0.83** | `https://www.rtings.com/air-purifier/tools/table` | `/?category=air_purifier` |
+| `review` | **0.75** | **0.86** | `https://www.rtings.com/air-purifier/reviews/coway/airmega-ap-1512hh-mighty` | `/reviews/purifier-levoit-core-300` |
+| `compare` | **0.80** | **0.45** | `https://www.rtings.com/air-purifier/tools/compare/winix-c610-vs-winix-c710/119394/150004` | `/compare/purifier-levoit-core-300-vs-purifier-xiaomi-2s` |
 
-## Commands Used
+## Reproduction Commands (Exact Matching RTINGS.com Product Pair)
 
 ```sh
-# Step 2a — Measure live RTINGS.com Air Purifier reference pages
+# Desktop (1280x900) — RTINGS.com reference
 python3 skills/env/skills/gui-layout-compare/scripts/layout_facts.py \
   apps/benchguide/evidence/layout/reference.json \
   --width 1280 --height 900 --browser chrome --settle-ms 2500 \
   --shots apps/benchguide/evidence/layout/shots-rtings \
   catalog="https://www.rtings.com/air-purifier/tools/table" \
-  review="https://www.rtings.com/air-purifier/reviews/coway/airmega-ap-1512hh" \
-  compare="https://www.rtings.com/air-purifier/tools/compare/coway-airmega-ap-1512hh-vs-levoit-core-300/18135/18141"
+  review="https://www.rtings.com/air-purifier/reviews/coway/airmega-ap-1512hh-mighty" \
+  compare="https://www.rtings.com/air-purifier/tools/compare/winix-c610-vs-winix-c710/119394/150004"
 
-# Step 2b — Measure BenchGuide routes on runtime/web/server.cjs
+# Desktop (1280x900) — BenchGuide candidate on runtime/web/server.cjs
 python3 skills/env/skills/gui-layout-compare/scripts/layout_facts.py \
   apps/benchguide/evidence/layout/candidate.json \
-  --width 1280 --height 900 --browser chrome --settle-ms 1500 \
+  --width 1280 --height 900 --browser chrome --settle-ms 2000 \
   --first "$BENCHGUIDE_ACCESS_URL" \
   --shots apps/benchguide/evidence/layout/shots-app \
   catalog="$BENCHGUIDE_URL/?category=air_purifier" \
-  review="$BENCHGUIDE_URL/reviews/purifier-pureleaf-s1" \
-  compare="$BENCHGUIDE_URL/compare/purifier-pureleaf-s1-vs-purifier-clearair-x9"
+  review="$BENCHGUIDE_URL/reviews/purifier-levoit-core-300" \
+  compare="$BENCHGUIDE_URL/compare/purifier-levoit-core-300-vs-purifier-xiaomi-2s"
 
-# Step 3 — Compute scores and build report/index.html
 python3 skills/env/skills/gui-layout-compare/scripts/layout_compare.py \
   apps/benchguide/evidence/layout/reference.json \
   apps/benchguide/evidence/layout/candidate.json \
-  --title "BenchGuide vs RTINGS.com (Air Purifiers · 1280x900)" \
+  --title "BenchGuide vs RTINGS.com (Air Purifiers · Desktop 1280x900)" \
   --report apps/benchguide/evidence/layout/report \
   > apps/benchguide/evidence/layout/layout-compare.txt
+
+# Mobile (390x844) — RTINGS.com reference (same product pair)
+python3 skills/env/skills/gui-layout-compare/scripts/layout_facts.py \
+  apps/benchguide/evidence/layout/reference-mobile.json \
+  --width 390 --height 844 --browser chrome --settle-ms 2500 \
+  --shots apps/benchguide/evidence/layout/shots-rtings-mobile \
+  catalog="https://www.rtings.com/air-purifier/tools/table" \
+  review="https://www.rtings.com/air-purifier/reviews/coway/airmega-ap-1512hh-mighty" \
+  compare="https://www.rtings.com/air-purifier/tools/compare/winix-c610-vs-winix-c710/119394/150004"
+
+# Mobile (390x844) — BenchGuide candidate on runtime/web/server.cjs
+python3 skills/env/skills/gui-layout-compare/scripts/layout_facts.py \
+  apps/benchguide/evidence/layout/candidate-mobile.json \
+  --width 390 --height 844 --browser chrome --settle-ms 2000 \
+  --first "$BENCHGUIDE_ACCESS_URL" \
+  --shots apps/benchguide/evidence/layout/shots-app-mobile \
+  catalog="$BENCHGUIDE_URL/?category=air_purifier" \
+  review="$BENCHGUIDE_URL/reviews/purifier-levoit-core-300" \
+  compare="$BENCHGUIDE_URL/compare/purifier-levoit-core-300-vs-purifier-xiaomi-2s"
+
+python3 skills/env/skills/gui-layout-compare/scripts/layout_compare.py \
+  apps/benchguide/evidence/layout/reference-mobile.json \
+  apps/benchguide/evidence/layout/candidate-mobile.json \
+  --title "BenchGuide vs RTINGS.com (Air Purifiers · Mobile 390x844)" \
+  --report apps/benchguide/evidence/layout/report-mobile \
+  > apps/benchguide/evidence/layout/layout-compare-mobile.txt
 ```

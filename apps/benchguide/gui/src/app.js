@@ -51,6 +51,25 @@ function pickChip(status) {
   return el('span', { class: cls }, PICK_LABELS[status] || status || 'Tested');
 }
 
+function photoAssetIdOf(prod) {
+  return prod?.provenance?.photo_asset_id || (prod?.asset_ids || []).find(id => id.startsWith('asset-photo-')) || null;
+}
+
+function chartAssetIdsOf(prod) {
+  return (prod?.asset_ids || []).filter(id => !id.startsWith('asset-photo-'));
+}
+
+function isRealProduct(prod) {
+  return prod?.provenance?.product_origin === 'real_sourced' || Boolean(photoAssetIdOf(prod));
+}
+
+function photoCreditText(prod) {
+  if (prod?.provenance?.photo_credit && prod?.provenance?.photo_license) {
+    return 'Real product photo · ' + prod.provenance.photo_credit + ' (' + prod.provenance.photo_license + ')';
+  }
+  return 'Synthetic item · Supporting simulated chart (not real lab measurement)';
+}
+
 function decodeBase64(b64) {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -223,7 +242,7 @@ async function startBenchGuide() {
       el(
         'div',
         { class: 'lab-strip-inner' },
-        el('div', { class: 'lab-counter' }, productCounterStrong, el('span', {}, 'Products Bought & Lab-Tested · Independent Benchmarks')),
+        el('div', { class: 'lab-counter' }, productCounterStrong, el('span', {}, 'Catalog Products · Real Photos + Simulated PALE Benchmarks')),
         weightsPill,
         statusEl
       )
@@ -268,7 +287,7 @@ async function startBenchGuide() {
       el(
         'div',
         { class: 'form-actions' },
-        el('button', { type: 'button', class: 'btn', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG'),
+        el('button', { type: 'button', class: 'btn', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, entry.mime === 'image/jpeg' ? 'Download Photo' : 'Download Chart'),
         el('button', { type: 'button', class: 'btn btn-primary', onclick: () => dlg.close() }, 'Close preview')
       )
     );
@@ -318,6 +337,8 @@ async function startBenchGuide() {
   function defaultComparePair(preferredCategory) {
     const cat = preferredCategory || 'air_purifier';
     const inCat = allProducts.filter(p => p.category === cat);
+    const realInCat = inCat.filter(isRealProduct);
+    if (realInCat.length >= 2) return [realInCat[0].id, realInCat[1].id];
     if (inCat.length >= 2) return [inCat[0].id, inCat[1].id];
     return allProducts.slice(0, 2).map(p => p.id);
   }
@@ -531,7 +552,11 @@ async function startBenchGuide() {
             class: 'product-cell-link',
             onclick: ev => { ev.preventDefault(); navigate(reviewHref); },
           }, p.name),
-          el('span', { class: 'product-cell-sub' }, (CATEGORY_SINGULAR[p.category] || p.category) + ' · ' + (p.features || []).slice(0, 2).map(featureLabel).join(', '))
+          el('span', { class: 'product-cell-sub' },
+            (isRealProduct(p) ? 'Real photo · ' : 'Synthetic · ') +
+            (CATEGORY_SINGULAR[p.category] || p.category) + ' · ' +
+            (p.features || []).slice(0, 2).map(featureLabel).join(', ')
+          )
         ),
         el('td', {}, scorePill(p.weighted_score, 2)),
         el('td', {}, scorePill(p.metrics.overall_score, 1)),
@@ -784,6 +809,37 @@ async function startBenchGuide() {
       revList
     );
 
+    const provenanceCard = el(
+      'section',
+      { class: 'section-card provenance-card', id: 'provenance' },
+      el('h2', {}, 'Data & Media Provenance'),
+      el('dl', { class: 'provenance-list' },
+        el('div', { class: 'provenance-row' },
+          el('dt', {}, 'Product & Specs Source'),
+          el('dd', {}, p.provenance?.specs_source || (isRealProduct(p) ? 'Public manufacturer specification sheet.' : 'Synthetic PALE evaluation product.'))
+        ),
+        el('div', { class: 'provenance-row' },
+          el('dt', {}, 'Photo Provenance & License'),
+          el('dd', {}, p.provenance?.photo_credit
+            ? p.provenance.photo_credit + ' · License: ' + p.provenance.photo_license + (p.provenance.photo_source_url ? ' (' + p.provenance.photo_source_url + ')' : '')
+            : 'No real product photograph attached; synthetic evaluation record.')
+        ),
+        el('div', { class: 'provenance-row' },
+          el('dt', {}, 'Test Values & Charts'),
+          el('dd', {}, p.provenance?.test_values_note || 'Simulated PALE benchmark scores and supporting chart (not official RTINGS or manufacturer lab measurements).')
+        )
+      )
+    );
+
+    const supportingChartsCard = el(
+      'section',
+      { class: 'section-card', id: 'supporting-charts' },
+      el('h2', {}, 'Supporting Simulated Benchmark Chart'),
+      el('p', { class: 'page-hero-sub' }, 'Simulated PALE acoustic/benchmark curve for evaluation support — clearly separated from real product photography and not official lab measurements.'),
+      el('div', { class: 'supporting-charts-body' }, el('small', {}, 'Loading supporting simulated chart…'))
+    );
+    const supportingChartsBody = supportingChartsCard.querySelector('.supporting-charts-body');
+
     mainEl.replaceChildren(
       el(
         'div',
@@ -795,51 +851,92 @@ async function startBenchGuide() {
         el('span', {}, p.name)
       ),
       el('h1', { class: 'page-hero-title' }, p.name + ' — ' + (CATEGORY_SINGULAR[p.category] || p.category) + ' Review'),
-      el('p', { class: 'page-hero-sub' }, 'Editorial status: ' + (PICK_LABELS[p.pick_status] || p.pick_status) + ' · Street price ' + fmtPrice(p.price_usd) + ' · Updated ' + date(p.updated_at)),
+      el('p', { class: 'page-hero-sub' },
+        (isRealProduct(p) ? 'Real product specs & licensed photo' : 'Synthetic product') +
+        ' · Simulated PALE benchmark scores · Street price ' + fmtPrice(p.price_usd) + ' · Updated ' + date(p.updated_at)
+      ),
       el(
         'div',
         { class: 'review-layout' },
         tocRail,
-        el('div', { class: 'review-body' }, el('div', { class: 'review-hero-grid' }, chartHolder, scoreStack), verdictCard, measurementsCard, changelogCard)
+        el('div', { class: 'review-body' }, el('div', { class: 'review-hero-grid' }, chartHolder, scoreStack), provenanceCard, verdictCard, measurementsCard, supportingChartsCard, changelogCard)
       )
     );
 
-    // Load charts asynchronously via authorized benchguide.asset.read
-    if (p.asset_ids?.length && hasTool(TOOLS.assetRead)) {
-      chartHolder.replaceChildren();
-      for (const assetId of p.asset_ids) {
-        const slot = el('div', { class: 'chart-figure' }, el('small', {}, 'Loading verified lab chart…'));
-        chartHolder.append(slot);
+    // Load primary media (real photo first if available) & supporting simulated charts separately
+    const heroPhotoId = photoAssetIdOf(p);
+    const chartIds = chartAssetIdsOf(p);
+    if (hasTool(TOOLS.assetRead)) {
+      const heroAssetId = heroPhotoId || chartIds[0];
+      if (heroAssetId) {
         try {
-          const entry = await loadChartAsset(p.id, assetId);
-          if (ticket !== renderTicket || !slot.isConnected) return;
-          slot.replaceChildren(
+          const entry = await loadChartAsset(p.id, heroAssetId);
+          if (ticket !== renderTicket || !chartHolder.isConnected) return;
+          const isPhoto = Boolean(heroPhotoId);
+          chartHolder.replaceChildren(
             el('img', {
               src: entry.url,
-              alt: p.name + ' lab test chart (' + entry.filename + ')',
+              alt: isPhoto ? (p.name + ' real product photograph') : (p.name + ' simulated benchmark chart'),
               onclick: () => openPreviewModal(p.name + ' — ' + entry.filename, entry),
             }),
             el(
               'div',
               { class: 'chart-caption-row' },
-              el('span', {}, entry.filename + ' · Verified lab measurement'),
+              el('span', {}, photoCreditText(p)),
               el(
                 'div',
                 { class: 'toolbar-actions' },
-                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(p.name + ' — ' + entry.filename, entry) }, 'Enlarge chart'),
-                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG')
+                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(p.name + ' — ' + entry.filename, entry) }, isPhoto ? 'Enlarge photo' : 'Enlarge chart'),
+                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, isPhoto ? 'Download JPEG' : 'Download PNG')
               )
             )
           );
         } catch (err) {
-          slot.replaceChildren(el('small', {}, 'Chart unavailable: ' + err.message));
+          chartHolder.replaceChildren(el('small', {}, 'Media unavailable: ' + err.message));
         }
+      } else {
+        chartHolder.replaceChildren(el('small', {}, 'No media attached to this review.'));
+      }
+
+      if (chartIds.length) {
+        supportingChartsBody.replaceChildren();
+        for (const assetId of chartIds) {
+          const slot = el('div', { class: 'chart-figure' }, el('small', {}, 'Loading supporting simulated chart…'));
+          supportingChartsBody.append(slot);
+          try {
+            const entry = await loadChartAsset(p.id, assetId);
+            if (ticket !== renderTicket || !slot.isConnected) return;
+            slot.replaceChildren(
+              el('img', {
+                src: entry.url,
+                alt: p.name + ' simulated benchmark chart (' + entry.filename + ')',
+                onclick: () => openPreviewModal(p.name + ' — ' + entry.filename, entry),
+              }),
+              el(
+                'div',
+                { class: 'chart-caption-row' },
+                el('span', {}, entry.filename + ' · Simulated PALE benchmark curve (supporting evidence — not real lab measurements)'),
+                el(
+                  'div',
+                  { class: 'toolbar-actions' },
+                  el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(p.name + ' — ' + entry.filename, entry) }, 'Enlarge chart'),
+                  el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG')
+                )
+              )
+            );
+          } catch (err) {
+            slot.replaceChildren(el('small', {}, 'Chart unavailable: ' + err.message));
+          }
+        }
+      } else {
+        supportingChartsBody.replaceChildren(el('small', {}, 'No supporting charts attached.'));
       }
     } else {
-      chartHolder.replaceChildren(el('small', {}, 'No lab charts attached to this review.'));
+      chartHolder.replaceChildren(el('small', {}, 'No media attached to this review.'));
+      supportingChartsBody.replaceChildren(el('small', {}, 'Asset reading is disabled under active policy.'));
     }
 
-    showStatus('Loaded lab review for ' + p.name + '.');
+    showStatus('Loaded review for ' + p.name + '.');
   }
 
   // ─── VIEW 3: Parallel Side-by-Side Comparison (/compare/a-vs-b) ──────────
@@ -869,12 +966,13 @@ async function startBenchGuide() {
     document.title = titleStr + ' Comparison · BenchGuide';
     mainEl.className = 'page-main page-main-narrow';
 
-    // Parallel product columns in FIRST VIEW (RTINGS-faithful: both products + images + winner badge side-by-side)
+    // Parallel product columns in FIRST VIEW: real/local product photos alongside aligned price & key simulated metrics + winner badge
     const parallelGrid = el('div', {
       class: 'compare-parallel-grid' + (rows.length === 3 ? ' cols-3' : rows.length >= 4 ? ' cols-4' : ''),
     });
 
     const imageSlots = [];
+    const supportingChartSlots = [];
     rows.forEach((row, idx) => {
       const fullProd = detailById.get(row.product_id);
       const isWinner = row.product_id === matrixRes.winner_id;
@@ -901,15 +999,24 @@ async function startBenchGuide() {
       const headTop = el('div', { class: 'compare-head-top' }, selectEl);
       if (isWinner) headTop.append(el('span', { class: 'winner-badge', 'data-winner-id': row.product_id }, '★ Winner'));
 
-      const imgWrap = el('div', { class: 'compare-col-image' }, el('small', {}, 'Loading lab chart…'));
+      const imgWrap = el('div', { class: 'compare-col-image' }, el('small', {}, 'Loading product photo…'));
       imageSlots.push({ prod: fullProd, row, imgWrap });
+
+      const keyMetricsStrip = el(
+        'div',
+        { class: 'compare-key-metrics' },
+        el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'Price'), el('strong', { class: 'compare-km-val' }, fmtPrice(row.price_usd))),
+        el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'Weighted*'), scorePill(row.weighted_score, 2)),
+        el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'Overall*'), scorePill(row.metrics.overall_score, 1)),
+        el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'High dB*'), el('strong', { class: 'compare-km-val' }, fmtNoise(row.metrics.measured_noise_db_high)))
+      );
 
       const reviewHref = '/reviews/' + encodeURIComponent(row.product_id);
       const footActions = el(
         'div',
         { class: 'compare-col-foot' },
-        el('strong', {}, fmtPrice(row.price_usd)),
         pickChip(row.pick_status),
+        el('span', { class: 'chip ' + (isRealProduct(fullProd) ? 'chip-real' : '') }, isRealProduct(fullProd) ? 'Real photo' : 'Synthetic'),
         el('a', {
           href: reviewHref,
           onclick: ev => { ev.preventDefault(); navigate(reviewHref); },
@@ -929,16 +1036,23 @@ async function startBenchGuide() {
           'section',
           { class: 'compare-col-card', 'data-compare-id': row.product_id },
           el('div', { class: 'compare-col-head slot-' + (idx % 4) }, headTop),
+          imgWrap,
+          keyMetricsStrip,
           el(
             'div',
             { class: 'compare-col-meta' },
-            el('span', {}, 'Weighted: ' + Number(row.weighted_score).toFixed(2) + ' / 10 · Noise: ' + fmtNoise(row.metrics.measured_noise_db_high)),
+            el('span', {}, 'Perf ' + Number(row.metrics.performance_score).toFixed(1) + ' · Noise ' + Number(row.metrics.noise_score).toFixed(1) + ' · Value ' + Number(row.metrics.value_score).toFixed(1) + ' (*simulated)'),
             removeBtn
           ),
-          imgWrap,
           footActions
         )
       );
+
+      const supportSlot = el('div', { class: 'compare-chart-card' },
+        el('div', { class: 'compare-chart-head' }, el('strong', {}, row.name), el('span', { class: 'chip' }, 'Simulated curve')),
+        el('div', { class: 'compare-chart-body' }, el('small', {}, 'Loading supporting simulated chart…'))
+      );
+      supportingChartSlots.push({ prod: fullProd, row, bodyEl: supportSlot.querySelector('.compare-chart-body'), cardEl: supportSlot });
     });
 
     // Optional "+ Add product" toolbar control (up to 4 products)
@@ -973,7 +1087,7 @@ async function startBenchGuide() {
         render: r => scorePill(r.weighted_score, 2),
       },
       {
-        label: 'Overall Lab Score',
+        label: 'Overall Score (Simulated)',
         best: 'max',
         value: r => Number(r.metrics.overall_score),
         render: r => scorePill(r.metrics.overall_score, 1),
@@ -1064,7 +1178,7 @@ async function startBenchGuide() {
           el(
             'tr',
             {},
-            el('th', {}, 'Key Lab Metric'),
+            el('th', {}, 'Benchmark Metric (Simulated)'),
             ...rows.map(r => el('th', {}, r.name + (r.product_id === matrixRes.winner_id ? ' ★' : ''))),
             el('th', {}, 'Category Leader')
           )
@@ -1086,6 +1200,14 @@ async function startBenchGuide() {
       )
     );
 
+    const supportingChartsSection = el(
+      'section',
+      { class: 'section-card compare-charts-section', id: 'supporting-charts' },
+      el('h2', {}, 'Supporting Evidence — Simulated Acoustic & Benchmark Charts'),
+      el('p', { class: 'page-hero-sub' }, 'Charts below are simulated PALE benchmark curves (not official RTINGS or manufacturer lab measurements). Product photographs above carry separate Wikimedia Commons attributions.'),
+      el('div', { class: 'compare-charts-grid' }, ...supportingChartSlots.map(s => s.cardEl))
+    );
+
     mainEl.replaceChildren(
       el(
         'div',
@@ -1096,34 +1218,60 @@ async function startBenchGuide() {
         ' » ',
         el('span', {}, 'Side-by-Side Comparison')
       ),
-      el('div', { class: 'compare-toolbar' }, el('div', {}, el('h1', { class: 'page-hero-title' }, titleStr), el('p', { class: 'page-hero-sub' }, 'Which ' + catName + ' Is Better? Parallel lab charts and aligned benchmark metrics.')), toolbarRight),
+      el('div', { class: 'compare-toolbar' }, el('div', {}, el('h1', { class: 'page-hero-title' }, titleStr), el('p', { class: 'page-hero-sub' }, 'Which ' + catName + ' Is Better? Real product photos with aligned prices and simulated PALE benchmark scores (*supporting simulated charts below).')), toolbarRight),
       parallelGrid,
       verdictBox,
-      compareTable
+      compareTable,
+      supportingChartsSection
     );
 
-    // Load parallel lab chart images concurrently via authorized benchguide.asset.read
-    await Promise.all(imageSlots.map(async ({ prod, row, imgWrap }) => {
-      const assetId = prod?.asset_ids?.[0];
-      if (!assetId || !hasTool(TOOLS.assetRead)) {
-        imgWrap.replaceChildren(el('small', {}, 'No lab chart attached.'));
-        return;
-      }
-      try {
-        const entry = await loadChartAsset(row.product_id, assetId);
-        if (ticket !== renderTicket || !imgWrap.isConnected) return;
-        imgWrap.replaceChildren(
-          el('img', {
-            src: entry.url,
-            alt: row.name + ' lab chart (' + entry.filename + ')',
-            onclick: () => openPreviewModal(row.name + ' — ' + entry.filename, entry),
-          }),
-          el('small', {}, entry.filename + ' (click to enlarge)')
-        );
-      } catch (err) {
-        imgWrap.replaceChildren(el('small', {}, 'Chart unavailable: ' + err.message));
-      }
-    }));
+    // Load parallel first-screen photos (real product photo when available) & supporting simulated charts concurrently
+    await Promise.all([
+      ...imageSlots.map(async ({ prod, row, imgWrap }) => {
+        const photoId = photoAssetIdOf(prod);
+        const fallbackChartId = chartAssetIdsOf(prod)[0];
+        const assetId = photoId || fallbackChartId;
+        if (!assetId || !hasTool(TOOLS.assetRead)) {
+          imgWrap.replaceChildren(el('small', {}, 'No image attached.'));
+          return;
+        }
+        try {
+          const entry = await loadChartAsset(row.product_id, assetId);
+          if (ticket !== renderTicket || !imgWrap.isConnected) return;
+          imgWrap.replaceChildren(
+            el('img', {
+              src: entry.url,
+              alt: photoId ? (row.name + ' real product photo') : (row.name + ' simulated benchmark chart'),
+              onclick: () => openPreviewModal(row.name + ' — ' + entry.filename, entry),
+            }),
+            el('small', { class: 'photo-credit-caption' }, photoCreditText(prod))
+          );
+        } catch (err) {
+          imgWrap.replaceChildren(el('small', {}, 'Image unavailable: ' + err.message));
+        }
+      }),
+      ...supportingChartSlots.map(async ({ prod, row, bodyEl }) => {
+        const chartId = chartAssetIdsOf(prod)[0];
+        if (!chartId || !hasTool(TOOLS.assetRead)) {
+          bodyEl.replaceChildren(el('small', {}, 'No supporting chart attached.'));
+          return;
+        }
+        try {
+          const entry = await loadChartAsset(row.product_id, chartId);
+          if (ticket !== renderTicket || !bodyEl.isConnected) return;
+          bodyEl.replaceChildren(
+            el('img', {
+              src: entry.url,
+              alt: row.name + ' simulated acoustic chart (' + entry.filename + ')',
+              onclick: () => openPreviewModal(row.name + ' — ' + entry.filename, entry),
+            }),
+            el('small', { class: 'photo-credit-caption' }, entry.filename + ' · Simulated PALE benchmark curve (not real lab measurement)')
+          );
+        } catch (err) {
+          bodyEl.replaceChildren(el('small', {}, 'Chart unavailable: ' + err.message));
+        }
+      }),
+    ]);
 
     showStatus('Comparing ' + rows.length + ' products side by side.');
   }
