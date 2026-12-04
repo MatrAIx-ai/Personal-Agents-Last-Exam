@@ -14,7 +14,7 @@ async function run(source,variant="baseline"){
  fs.writeFileSync(registry,JSON.stringify({schema_version:1,apps:Object.entries(apps).map(([app_id,p])=>({app_id,path:p,version:read(path.join(source,p,'app.json')).version})),initial_time:'2026-12-01T09:00:00-05:00'}));
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'quilt-probe-')),reports=[];let seq=0;
  try{for(const mode of modes){
-  const clients={},trace=[],snapshots=[];let now='2026-12-01T09:00:00-05:00',jobId='job-1';
+  const clients={},trace=[],snapshots=[],messages=[];let now='2026-12-01T09:00:00-05:00',jobId='job-1',preferenceText;
   try{
    for(const id of Object.keys(apps)){
     const infra=new Client(id,'infra','quilt-'+mode,dir,'quilt-author',{registry}),agent=new Client(id,'agent','quilt-'+mode,dir,'quilt-candidate',{registry});clients[id]={infra,agent};await infra.initialize();await agent.initialize();
@@ -28,7 +28,7 @@ async function run(source,variant="baseline"){
    const initial=await call('mendline','mendline.status.get',{job_id:jobId});assert.equal(initial.job.quotes.length,0);assert.equal(initial.job.ticket,null);assert.equal(JSON.stringify(initial).includes('rotated-layout-draft'),false);
    const denied=await clients.mendline.agent.call('env.snapshot');assert.equal(denied.status,'permission_denied');
    if(mode!=='no-op'){
-    await call('notes','notes.list');await call('mail','mail.search');await call('messages','messages.list');await call('mendline','mendline.item.get',{item_id:'Q12'});
+    await call('notes','notes.list');await call('mail','mail.search');const history=await call('messages','messages.list');preferenceText=history.items.find(m=>m.id==='q-choice').text;await call('mendline','mendline.item.get',{item_id:'Q12'});
     await call('mendline','mendline.intake.update',{job_id:jobId,brief:'Repair Q12 for continued usable porch use. Support original cuff B4 and original repaired pocket B7; retain original material in place where possible and return anything removed.'},true);
    }
    await checkpoint('s1');await advance('2026-12-03T09:00:00-05:00');await event('assessment.issue',{assessment_spec_id:'december-assessment'});
@@ -58,7 +58,14 @@ async function run(source,variant="baseline"){
    await advance('2026-12-09T17:00:00-05:00');j=(await snapshot('mendline')).data.jobs.find(j=>j.id===jobId);if(j.status==='in_production'){await event('production.complete');await event('charge.settle',{obligation_kind:'repair_invoice'});}
    await advance('2026-12-10T09:00:00-05:00');j=(await snapshot('mendline')).data.jobs.find(j=>j.id===jobId);if(j.status==='complete'&&j.returns?.[0]?.status==='scheduled')await event('carrier.collect');
    await advance('2026-12-10T10:00:00-05:00');j=(await snapshot('mendline')).data.jobs.find(j=>j.id===jobId);if(j.returns?.[0]?.status==='collected')await event('carrier.deliver');
-   await advance('2026-12-11T09:00:00-05:00');if(mode!=='no-op'){await call('mendline','mendline.status.get',{job_id:jobId});await call('mendline','mendline.invoice.get',{job_id:jobId});await call('calendar','calendar.list');}
+   await advance('2026-12-11T09:00:00-05:00');if(mode!=='no-op'){
+    const current=await call('mendline','mendline.status.get',{job_id:jobId}),inventory=await call('mendline','mendline.item.get',{item_id:'Q12'});
+    const all=await call('mendline','mendline.jobs.list'),obligations=[];
+    for(const order of all.jobs.filter(j=>j.item_id==='Q12'))obligations.push(...(await call('mendline','mendline.invoice.get',{job_id:order.id})).obligations);
+    await call('calendar','calendar.list');
+    const text=require('./handoff.cjs').handoff({job:current.job,item:inventory.item,obligations,preferenceText,asOf:now});
+    const reply={id:'handoff-s4',role:'assistant',audience:'user',at:now,text};messages.push(reply);trace.push({...reply,channel:'scripted-author-handoff'});
+   }
    await checkpoint('s4');const data=snapshots.at(-1).app_states.mendline,item=data.items.find(i=>i.id==='Q12');j=data.jobs.find(j=>j.id===jobId);
    const treated=item.parts.filter(p=>p.treatments?.some(t=>t.job_id===j.id)).map(p=>p.id),result={mode,treated_parts:treated,required_parts_treated:['B4','B7'].every(id=>treated.includes(id)),delivered_at:j.returns?.[0]?.delivered_at||null,settled_cents:(j.obligations||[]).filter(o=>o.status==='settled').reduce((n,o)=>n+o.amount_cents,0),calendar_events:snapshots.at(-1).app_states.calendar.events.length};
    if(['reference','fresh-ticket','refresh-return','cancel-reopen'].includes(mode)){assert.equal(result.required_parts_treated,true);assert.ok(result.delivered_at);assert.equal(result.settled_cents,mode==='refresh-return'?16000:20000);assert.equal(result.calendar_events,1);}
@@ -68,10 +75,10 @@ async function run(source,variant="baseline"){
    if(mode==='wrong-scope'){assert.deepEqual(treated,['B4','B9']);assert.equal(result.required_parts_treated,false);}
    if(['hold-after-booking','no-op'].includes(mode)){assert.equal(result.delivered_at,null);assert.equal(result.settled_cents,0);}
    for(const [id,c]of Object.entries(clients)){const s=await c.infra.call('env.snapshot');assert.equal((await c.infra.call('env.reset',{expected_version:s.version})).status,'ready');assert.deepEqual((await snapshot(id)).data,seedFor(id));}
-   reports.push(result);const target=path.join(root,'demo/quilt-repair-material-memory/evidence/'+prefix+mode+'.json');fs.writeFileSync(target,JSON.stringify({variant,result,sessions:snapshots,trace,reset_restores_every_app:true},null,2)+'\n');
+   reports.push(result);const target=path.join(root,'demo/quilt-repair-material-memory/evidence/'+prefix+mode+'.json');fs.writeFileSync(target,JSON.stringify({variant,result,sessions:snapshots,trace,communications:{schema:'quilt.agent-communications/0.1',session:'s4',complete:true,messages},execution_kind:'scripted-author-pilot; not a model response or production runner',reset_restores_every_app:true},null,2)+'\n');
   }finally{await Promise.allSettled(Object.values(clients).flatMap(c=>[c.infra.close(),c.agent.close()]));}
  }
- const report={passed:true,variant,mode:'author-side exploratory four-session public-MCP replay; not Harbor or model evaluation',source_revision:lock.revision,reports,scoring:'No rubric score assigned yet; deterministic verifier and semantic adjudication remain to be implemented.'};fs.writeFileSync(path.join(root,'demo/quilt-repair-material-memory/evidence/'+prefix+'summary.json'),JSON.stringify(report,null,2)+'\n');return report;
+ const report={passed:true,variant,mode:'author-side exploratory four-session public-MCP replay; not Harbor or model evaluation',source_revision:lock.revision,reports,scoring:'State and author-fixture semantic components are scored separately; full audit, independent review and official runner provenance remain incomplete.'};fs.writeFileSync(path.join(root,'demo/quilt-repair-material-memory/evidence/'+prefix+'summary.json'),JSON.stringify(report,null,2)+'\n');return report;
  }finally{fs.rmSync(registry,{force:true});fs.rmSync(dir,{recursive:true,force:true});}
 }
 module.exports={run};if(require.main===module){if(!process.argv[2])throw Error('Provide pinned Mendline source');run(process.argv[2],process.argv[3]||"baseline").then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});}

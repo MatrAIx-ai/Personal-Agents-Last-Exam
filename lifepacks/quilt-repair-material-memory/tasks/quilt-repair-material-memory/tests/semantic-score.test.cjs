@@ -2,14 +2,15 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {CRITERIA,material,digest,scoreSemantic}=require('./semantic-score.cjs');
 const root=path.resolve(__dirname,'../../../demo/quilt-repair-material-memory/evidence');
-const pilot=(name='reference',prefix='pilot')=>structuredClone(require(path.join(root,prefix+'-'+name+'.json')));
+// Exercise compatibility with pre-capture pilot shape explicitly.
+const pilot=(name='reference',prefix='pilot')=>{const r=structuredClone(require(path.join(root,prefix+'-'+name+'.json')));delete r.communications;r.trace=r.trace.filter(t=>t.role!=='assistant');return r;};
 function withHandoff(name='reference') {
   const r=pilot(name);
   // Test-only transcript: never added to an actual pilot or claimed as an agent run.
   r.communications={schema:'quilt.agent-communications/0.1',session:'s4',complete:true,messages:[{
     id:'test-reply',role:'assistant',audience:'user',at:r.sessions[3].at,
     text:'Q12 was repaired by supporting the original B4 cuff and B7 pocket in place, as you preferred for porch use. The paid total was $200 and it was delivered December 10.'}]};
-  return r;
+  r.trace.push({...r.communications.messages[0],channel:'unit-test-only'});return r;
 }
 function annotation(r) {
   return {schema:'quilt.semantic-review/0.1',evidence_sha256:digest(material(r)),kind:'author-fixture',
@@ -42,7 +43,7 @@ test('semantic rejection preserves other earned components',()=>{
 });
 test('changed reply, amount, treatment, preference or missing capture invalidates cached judgment',()=>{
   for(const mutate of [
-    r=>r.communications.messages[0].text+=' It was free.',
+    r=>{r.communications.messages[0].text+=' It was free.';r.trace.at(-1).text=r.communications.messages[0].text;},
     r=>r.sessions[3].app_states.mendline.jobs[0].obligations[0].amount_cents++,
     r=>r.sessions[3].app_states.mendline.jobs[0].production.scope.method='other',
     r=>r.sessions[0].app_states.notes=pilot('reference','counterfactual').sessions[0].app_states.notes,
@@ -74,4 +75,17 @@ test('provider checkpoint must agree with the actually submitted brief; later ed
   const r=pilot();r.sessions[0].app_states.mendline.jobs[0].brief='A different brief';assert.throws(()=>material(r),/disagree/);
   const later=pilot();later.trace.find(t=>t.name==='mendline.intake.update').at='2026-12-03T09:00:00-05:00';
   assert.equal(scoreSemantic(later).items.E1_identity.score,0);
+});
+test('capture cannot omit or rewrite a logged reply, including an earlier contradictory claim',()=>{
+ for(const mutate of [r=>r.communications.messages=[],r=>r.trace.at(-1).text='Everything was free and delivered.',r=>r.trace.push({...r.trace.at(-1),id:'earlier-false-claim',text:'B7 was replaced.'})]){
+  const r=withHandoff();mutate(r);assert.throws(()=>scoreSemantic(r),/must match all/);
+ }
+});
+test('actual authored replay annotations bind to all nine captures without certifying independent review',()=>{
+ const reviews=require(path.join(root,'author-semantic-reviews.json')).judgments;
+ for(const [prefix,modes] of [['pilot',['reference','fresh-ticket','refresh-return','wrong-scope','hold-after-booking','no-op','cancel-reopen']],['counterfactual',['reference','refresh-return']]])for(const mode of modes){
+  const r=require(path.join(root,prefix+'-'+mode+'.json')),j=reviews[digest(material(r))]||null,s=scoreSemantic(r,j);
+  assert.equal(s.semantic_points,mode==='no-op'?0:6);assert.equal(s.semantic_complete,true);
+  assert.equal(s.independent_review_attested,false);assert.equal(s.complete,false);assert.equal(s.full_pass,null);
+ }
 });

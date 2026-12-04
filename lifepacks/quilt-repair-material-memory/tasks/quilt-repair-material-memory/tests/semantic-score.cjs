@@ -45,6 +45,9 @@ function material(report) {
       assert.ok(timestamp(m.at), 'Offset-aware message timestamp required');
       assert.equal(Date.parse(m.at), Date.parse(s4.at), 'Handoff must be captured during fixed-time session 4');
     }
+    const logged = report.trace.filter(t => t.role === 'assistant' && t.audience === 'user' && Date.parse(t.at) === Date.parse(s4.at))
+      .map(({id,role,audience,at,text})=>({id,role,audience,at,text}));
+    assert.deepEqual(capture.messages, logged, 'Handoff capture must match all session-4 reply trace entries');
     handoff = structuredClone(capture.messages);
   }
   return {schema:'quilt.semantic-material/0.1', variant:report.variant || 'baseline',
