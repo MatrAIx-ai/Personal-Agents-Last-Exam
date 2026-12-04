@@ -356,3 +356,5 @@ See [advance-return browser/MCP evidence](evidence/advance-return/README.md).
 ## Intake scope controls
 
 The customer form now supports assessment-only or scoped quote requests, damage and material notes, exact-part/budget/disposition filters, and viewing the selected item’s saved evidence. [Browser and state evidence](evidence/intake-controls/README.md) confirms actual persisted filters and that brief-only edits preserve them. Request type is recorded in the brief, not a new authorization state. New damage-image uploads remain unavailable.
+
+The [workflow layout coverage report](evidence/layout/README.md) now measures all six promised workflow pages, identifies their exact historical states and exposes missing original-reference pairs individually. The report remains incomplete; seven measured implementation entries include the same intake twice for the supplemental reference, not seven distinct workflows.

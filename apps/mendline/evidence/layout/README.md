@@ -1,7 +1,6 @@
 # Layout capture — incomplete
 
-This report retains the failed approved-reference capture and adds one measured
-supplemental intake pair. It is not the completed comparison requested in #274.
+This report covers all six promised workflows on the implementation side, retains the failed approved-reference intake capture, and includes one measured supplemental intake pair. It is not the completed comparison requested in #274.
 On 2026-12-04, two real Chrome visits to
 <https://www.patagonia.com/start-repair/> displayed the provider's maintenance page.
 The reference screenshot was visually inspected. `measurement_error` records that
@@ -17,7 +16,7 @@ GitHub displays the HTML source; open the report from a checkout.
   account with 12 textiles and 30 repairs. No management route is exposed.
 - Reference: public intake URL above; no sign-in, order or real payment attempted.
 - Host: main `4d815e7c733d100a6783b1d59048c7eb0e450af6`, Core 1.6.0, plus the
-  Mendline resource registration. App: containing revision after `76ddcc4`.
+  Mendline resource registration. App UI: `ea94c5fc707440d5a06206e7ac8bec218f26e586`; exact selected jobs and states are in `capture-context.json`.
 - Browser: installed Chrome 158.0.8127.108, Python Playwright 1.56.0.
 - Both viewports: 1440×1000. Facts v9; default 1200 ms settle time.
 - No MHTML retained. Committed facts, screenshots and report contain no access
@@ -51,3 +50,22 @@ The `supplemental_intake` pair compares that live form with Mendline's real `/?v
 To reproduce the supplemental pair, run the same `layout_facts.py` commands above with `supplemental_intake` as the pair name, the Rugged Thread URL as reference, and the same candidate intake route. Capture into separate JSON files, merge their named entries into reference.json/candidate.json, and rebase each `shot` path relative to this directory. Keep the failed `intake` entry. Rerun layout_compare.py for the combined report.
 
 The original Patagonia URL was revisited in real Chrome and still displayed maintenance. The approved intake failure remains in the combined report. Quote, production-ticket, return-receipt, invoice and claim states have not been paired with real provider customer pages; they remain **not captured**, not blanket N/A. The provider's public inquiry form is not substituted for those later workflow states. No maintainer agreement to a reference alternative or final GUI acceptance is claimed.
+
+## Six-workflow implementation capture
+
+The current report includes seven expected pairs: six approved workflows plus the supplemental intake reference. All seven implementation entries were measured in real Chrome through the documented historical launcher. No original-page facts were invented for the five missing references. The unchanged comparator therefore reports six unscored pairs and one 0.22 supplemental score, overall **incomplete**. These are historical customer-page states, not demonstrations of new approvals or an ordered replay of every workflow.
+
+| Approved workflow | Implementation state | Original reference status |
+| --- | --- | --- |
+| [Intake and identity](shots-app/intake-4736bc313525a831796b50cd96372e4144ff3f53466f535349e476230e730c17.jpg) | Empty assessment request with saved quilt imagery | Approved Patagonia capture failed: maintenance page retained |
+| [Assessment and offers](shots-app/assessment_offers-5d9d51ccba07b99054ad74e9cbad7c5edf3cd8434a0e8f1bd156889befef2892.jpg) | Job 3, two historical offers after closure | Missing; no matching customer-page capture |
+| [Production authorization](shots-app/production_authorization-465e1ad3a2cd09a38261a84ef94f3406d5eefeff59a75854ae65cd743323516c.jpg) | Job 3, approved ticket and completed treatment | Missing; no matching customer-page capture |
+| [Changes during repair](shots-app/repair_changes-b7be430d3cff5cdc1e153d2cc261de40dc2302d7d8f5336978b7fdbe212f9046.jpg) | Job 12, three offers and prior production after reassessment | Missing; no matching customer-page capture |
+| [Custody and delivery](shots-app/custody_delivery-f7ae358671583679e6595322d7b35c79119160bdac24b210fbd2dcc44f19ae96.jpg) | Job 27, delivered booking; reopened-case details live on the invoices route | Missing; no matching customer-page capture |
+| [Closeout and correction](shots-app/closeout_correction-b7c010a06c72b7f88a0763de6ccb32b4c98e748cc5fed40abb3a44fad8c287c6.jpg) | Job 30, settled repair charge and an unresolved material case | Missing; no matching customer-page capture |
+
+Reproduce all implementation measurements with `node apps/mendline/examples/capture-layout.cjs`, then run the comparison command above. The script opens a temporary Ruth workspace, measures actual named routes, records selected job states, closes the Host and removes the workspace. It preserves the original-reference files. No access fragment is written into committed files. `coverage.json` is the comparator's machine-readable coverage result.
+
+All six distinct implementation screenshots were visually inspected. The supplemental intake image is byte-identical to intake because it captures the same page/state; it is not additional workflow coverage. The captures expose remaining design gaps: quotes, authorization and delivery/claim information still rely heavily on prose, and historical quote states need clearer differentiation. These pages require further design work. Missing original pages are not blanket N/A and no alternative has been accepted by the reviewer. A real matching customer page or an explicitly reviewed alternative is still required for each missing pair.
+
+The generated HTML report was opened in Chrome with no page errors and both scored-pair images loaded. Its unscored cards show missing-reference reasons rather than implementation images; the six workflow links in the table above open those separate actual screenshots.
