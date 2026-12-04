@@ -58,9 +58,9 @@ model-agent difficulty measurements or a completed #275 Task implementation.
 ## Remaining Task alignment
 
 This closes only the provider-draft/correction gap. The #275 plan also books a
-future return before production; `return.book` currently requires completed or
-cancelled work, so advance booking with guarded actual collection remains to be
-implemented in Mendline. The Task's LifePack, private timeline/grader, substantive
+future return before production. That gap was identified at this checkpoint and
+is subsequently addressed in [advance-return evidence](../advance-return/README.md),
+with collection still conditional on actual completion/cancellation. The Task's LifePack, private timeline/grader, substantive
 history and official model runs still require their own implementation and proof.
 Existing image, layout-reference, data-realism and Infra-registration review gaps
 for #274 remain open; this is not a final implementation resubmission.

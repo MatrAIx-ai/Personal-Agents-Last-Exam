@@ -49,7 +49,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 77 business and seed-consistency tests. The common verifier passes 60 checks
+The standalone suite has 81 business and seed-consistency tests. The common verifier passes 60 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -335,3 +335,20 @@ material receipts and invoices bind the approved revision and source specificati
 seed validation rejects forged scope, costs, unrelated material or missing issuance
 receipts. Provider events remain Infra-only. See
 [evidence/provider-drafts](evidence/provider-drafts/README.md).
+
+## Advance return booking
+
+A workshop-held item may have a return window booked after work approval, during
+production or while production is paused. These bookings have status `scheduled`
+and an empty, unconfirmed removed-original manifest. They are not carrier labels,
+collection receipts or proof of delivery. They remain amendable before collection.
+Production may proceed with its own scheduled return; an unresolved return for a
+different repair still blocks a new production cycle.
+
+Collection remains conditional on actual completion or cancellation. At collection,
+a scheduled booking inventories the actual removed originals marked for return,
+including partial work and any changed scope; it never treats planned removals as
+completed. Unremoved originals stay attached. Booking changes cannot modify a
+collected manifest, and delivery requires a separate collection receipt. A cancelled
+unrepaired item's delivery remains distinct from successful repair completion.
+See [advance-return browser/MCP evidence](evidence/advance-return/README.md).

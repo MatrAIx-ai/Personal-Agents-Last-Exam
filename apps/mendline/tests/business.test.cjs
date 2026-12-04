@@ -512,3 +512,34 @@ test('seed checks reject invented provider costs, unrelated parts and altered ap
  const foreign=structuredClone(base);foreign.provider_ticket_specs[0].part_ids[0]='foreign-item-part';assert.throws(()=>validate(foreign),/this item material/);
  f.event('ticket.issue',{provider_ticket_spec_id:'rotated-production-map'});f.call('ticket.approve',{job_id:id,ticket_revision:2});f.event('production.start');const bad=f.data;bad.jobs[0].production.scope.part_ids=['Q12-blue-cuff','original-pocket'];assert.throws(()=>validate(bad),/approved exact scope/);
 });
+
+test('advance return is only a reservation and captures actual originals after a later scope change',()=>{
+ const f=fixture(),id=accepted(f);
+ rejectUnchanged(f,()=>f.call('return.book',{job_id:id,...returnDetails}),'invalid_state');
+ f.call('ticket.approve',{job_id:id,ticket_revision:1});const r=f.call('return.book',{job_id:id,...returnDetails}).return;
+ assert.equal(r.status,'scheduled');assert.deepEqual(r.part_ids,[]);assert.equal(f.data.items[0].custody,'workshop');
+ rejectUnchanged(f,()=>f.event('carrier.collect'),'invalid_state');rejectUnchanged(f,()=>f.event('carrier.deliver'),'invalid_state');
+ const replacement=f.data.jobs[0].quotes[1];f.call('quote.accept',{job_id:id,quote_id:replacement.id,disposition:'return'});
+ rejectUnchanged(f,()=>f.event('carrier.collect'),'invalid_state');
+ f.call('ticket.approve',{job_id:id,ticket_revision:2});f.event('production.start');rejectUnchanged(f,()=>f.event('carrier.collect'),'invalid_state');f.event('production.complete');
+ assert.equal(f.data.jobs[0].returns[0].status,'scheduled');assert.deepEqual(f.data.jobs[0].returns[0].part_ids,[]);validModel(f);
+ f.event('carrier.collect');assert.deepEqual(f.data.jobs[0].returns[0].part_ids,['Q12-blue-cuff']);assert.equal(f.data.items[0].parts[0].state,'in_return');
+ f.event('carrier.deliver');assert.equal(f.data.items[0].parts[0].state,'delivered');validModel(f);
+});
+test('advance booking remains amendable but does not survive stale writes or permit closeout without delivery',()=>{
+ const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});const r=f.call('return.book',{job_id:id,...returnDetails}).return;
+ f.call('return.update',{job_id:id,return_id:r.id,return_revision:1,...returnDetails,address:'New synthetic address'});
+ rejectUnchanged(f,()=>f.call('return.update',{job_id:id,return_id:r.id,return_revision:1,...returnDetails}),'version_conflict');
+ f.call('ticket.cancel',{job_id:id,ticket_revision:1});rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
+ f.event('carrier.collect');f.event('carrier.deliver');f.call('job.close',{job_id:id});assert.equal(f.data.jobs[0].status,'closed');assert.equal(f.data.jobs[0].production,null);assert.deepEqual(f.data.jobs[0].returns[0].part_ids,[]);validModel(f);
+});
+test('partially cancelled work dispatches only originals actually removed, not the planned whole scope',()=>{
+ const f=fixture(),id=twoPartRepair(f);f.call('return.book',{job_id:id,...returnDetails});f.event('production.treat',{part_ids:['Q12-blue-cuff']});f.call('ticket.cancel',{job_id:id,ticket_revision:1});
+ f.event('carrier.collect');assert.deepEqual(f.data.jobs[0].returns[0].part_ids,['Q12-blue-cuff']);assert.equal(f.data.items[0].parts.find(p=>p.id==='Q12-lining').state,'attached');f.event('carrier.deliver');validModel(f);
+});
+test('scheduled-return seeds cannot fabricate shipment contents or delivery receipts',()=>{
+ const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.call('return.book',{job_id:id,...returnDetails});
+ const closed=f.data;closed.jobs[0].status='closed';assert.throws(()=>require('../plugin.cjs').validateSeed({binding:require('../fixtures/binding.json')},closed),/Closed repair cannot/);
+ const d=f.data;d.jobs[0].returns[0].collected_at=f.ctx.virtual_now;
+ assert.throws(()=>require('../plugin.cjs').validateSeed({binding:require('../fixtures/binding.json')},d),/Scheduled return cannot/);
+});

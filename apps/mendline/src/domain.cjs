@@ -326,7 +326,7 @@ function applyEvent(ctx, data, event) {
     activeQuote(ec,j,t.quote_id);
     if (item(data,j.item_id).custody !== 'workshop') fail('invalid_state','Workshop custody is required before production.');
     if(t.part_ids.some(id=>!item(data,j.item_id).parts.some(p=>p.id===id&&p.state==='attached')))fail('invalid_state','Approved material is no longer attached for this work.');
-    if(data.jobs.some(other=>other.item_id===j.item_id&&(other.returns||[]).some(r=>r.status!=='delivered'))) fail('invalid_state','An item awaiting return cannot start production.');
+    if(data.jobs.some(other=>other.item_id===j.item_id&&(other.returns||[]).some(r=>r.status!=='delivered'&&!(other.id===j.id&&r.status==='scheduled')))) fail('invalid_state','An item awaiting return cannot start production.');
     j.production={ticket_revision:t.revision,quote_id:t.quote_id,scope:copy(t),started_at:event.at,completed_at:null};
     j.status='in_production'; stamp(ec,j,'production_started',{ticket_revision:t.revision});
   } else if (event.operation === 'production.treat') {

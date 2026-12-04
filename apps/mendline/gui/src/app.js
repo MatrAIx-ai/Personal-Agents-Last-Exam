@@ -112,8 +112,8 @@ function render(){
   const booking=(j.returns||[])[0];
   const returnForm=(existing)=>form(existing?'Change return booking':'Arrange return',[
     input('Return address','address',existing?.address||''),input('Window start (UTC)','start',localTime(existing?.window.start),'datetime-local'),input('Window end (UTC)','end',localTime(existing?.window.end),'datetime-local')],existing?'Update return':'Book return',a=>write(existing?'return.update':'return.book',{job_id:j.id,address:a.address,window:{start:wireTime(a.start),end:wireTime(a.end)},...(existing?{return_id:existing.id,return_revision:existing.revision}:{})}));
-  if(booking){returns.append(text(`${human(booking.status)} · ${booking.address}`),text(`${when(booking.window.start)} – ${when(booking.window.end)}`),text(`Separate originals: ${partNames(booking.part_ids)||'None'}`));if(booking.status==='ready')returns.append(returnForm(booking));}
-  else if(['complete','cancelled'].includes(j.status)&&i.custody==='workshop')returns.append(returnForm());
+  if(booking){returns.append(text(`${human(booking.status)} · ${booking.address}`),text(`${when(booking.window.start)} – ${when(booking.window.end)}`),text(`Separate originals: ${booking.status==='scheduled'?'Inventory will be confirmed at collection':partNames(booking.part_ids)||'None'}`));if(['scheduled','ready'].includes(booking.status))returns.append(returnForm(booking));}
+  else if(['approved','in_production','production_held','complete','cancelled'].includes(j.status)&&i.custody==='workshop')returns.append(returnForm());
   else if(neverHandedOver(j,i))returns.append(text('Your item is still at home. No return booking is needed. You can close this cancelled request.'));
   else if(j.status==='cancelled'&&i.custody==='inbound_carrier')returns.append(text('Your item is on its way to the workshop. Arrange its return after the workshop receives it.'));
   const closeout=section('6. Invoices and material claims');

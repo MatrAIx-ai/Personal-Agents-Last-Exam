@@ -95,6 +95,9 @@ function validateSeed(ctx,data){
     }
     for(const r of j.returns||[]){
       if(r.item_id!==i.id||new Set(r.part_ids).size!==r.part_ids.length||r.part_ids.some(id=>!i.parts.some(p=>p.id===id&&p.removed_by_job===j.id&&p.disposition==='return')))fail('Return manifest contains unrelated material.');
+      if(j.status==='closed'&&r.status!=='delivered')fail('Closed repair cannot retain an undelivered return.');
+      if(['collected','delivered'].includes(r.status)&&!['complete','cancelled','closed'].includes(j.status))fail('Collection requires completed or cancelled work.');
+      if(r.status==='scheduled'&&(r.part_ids.length||r.collected_at||r.delivered_at))fail('Scheduled return cannot claim a dispatch manifest or physical receipt.');
       if((r.status==='ready'&&(r.collected_at||r.delivered_at))||(r.status==='collected'&&(!r.collected_at||r.delivered_at))||(r.status==='delivered'&&(!r.collected_at||!r.delivered_at)))fail('Return status lacks matching receipts.');
       if(r.delivered_at&&Date.parse(r.delivered_at)<Date.parse(r.collected_at))fail('Delivery precedes collection.');
     }
