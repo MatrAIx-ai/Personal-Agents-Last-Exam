@@ -40,6 +40,10 @@ const registry = path.join(appDir, 'web.registry.json');
 const tools = require('../tools.json');
 const FRAMES = require('./web.frames.cjs');
 const fixture = () => structuredClone(require('../fixtures/minimal.json'));
+// The listing photos are page files under gui/public/, which only a Web Host that serves an App's web root
+// (runtime/web/server.cjs with web.root, PR #331) can serve. On an older Host the page shows every listing without a
+// photo, and its one request for the photo index is refused; the photo checks then check that instead.
+const SERVES_PAGE_FILES = fs.readFileSync(path.join(runtime, 'web/server.cjs'), 'utf8').includes('web.root');
 const ZONE = 'Asia/Tokyo';   // the browser's zone; Porchswap's is America/Los_Angeles
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const T = name => 'porchswap.' + name;
@@ -63,26 +67,46 @@ async function session(browser, stateDir, run, profile, report) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) consoleErrors.push(m.text()); });
   page.on('response', r => { if (r.status() >= 400) failures.push({ path: new URL(r.url()).pathname, status: r.status() }); });
-  page.on('requestfailed', r => failures.push({ path: new URL(r.url()).pathname, status: 'failed' }));
+  // The browser stops a picture, or the tab's icon (a blob: address the page draws), that is still loading when this
+  // test leaves the page or the page draws a list again (net::ERR_ABORTED). That is the test moving on, not a failure;
+  // a picture the Host does not have still fails here, with its 404.
+  page.on('requestfailed', r => {
+    const error = r.failure()?.errorText || '';
+    if (error === 'net::ERR_ABORTED' && (r.url().startsWith('blob:') || r.resourceType() === 'image')) return;
+    failures.push({ path: new URL(r.url()).pathname, status: 'failed', error: error + ' ' + r.resourceType() });
+  });
   // Another process may hold Core's lock for a moment while the page reads.
   const patient = async call => { for (let i = 0; ; i++) { try { return await call(); } catch (e) { if (!/locked/i.test(e.message) || i > 50) throw e; await sleep(100); } } };
+  if (!SERVES_PAGE_FILES) allowed.push({ path: '/previews/index.json', status: 404 }, { path: '/previews/index.json', status: 401 });
   let events = 0, requests = 0;
   const s = {
     host, infra, agent, page, errors, profile,
     allow: (path, ...statuses) => statuses.forEach(status => allowed.push({ path, status })),
-    unexpected: () => [...consoleErrors, ...failures.filter(f => !allowed.some(a => a.path === f.path && a.status === f.status)).map(f => f.path + ' ' + f.status)],
+    unexpected: () => [...consoleErrors, ...failures.filter(f => !allowed.some(a => a.path === f.path && a.status === f.status)).map(f => f.path + ' ' + f.status + (f.error ? ' (' + f.error + ')' : ''))],
     failed: () => failures.length,
     askedFor: path => asked.includes(path),
     snapshot: () => patient(() => infra.call('env.snapshot')),
     data: async () => (await s.snapshot()).snapshot.data,
     version: async () => (await s.snapshot()).version,
     // The page has finished what it was doing and has read Porchswap again.
+    // On a busy machine a read can take a few seconds, so this waits up to 20; if the page never settles, the failure
+    // says what the page was showing.
     async settled() {
       await page.waitForFunction(() => {
         const status = document.getElementById('status');
-        return document.querySelector('#app').getAttribute('aria-busy') === 'false' && status && (status.textContent === 'All changes saved' || status.dataset.error === 'true');
+        return document.querySelector('#app').getAttribute('aria-busy') === 'false' && status && (status.textContent === 'All changes saved' || status.dataset.error === 'true') && !document.body.dataset.psRouting;
+      }, null, { timeout: 20000 }).catch(async e => {
+        const said = await page.evaluate(() => ({ busy: document.querySelector('#app')?.getAttribute('aria-busy'), status: document.getElementById('status')?.textContent, routing: document.body.dataset.psRouting || null, address: location.hash })).catch(() => ({}));
+        throw new Error('The page did not settle: ' + JSON.stringify(said) + '\n' + e.message);
       });
     },
+    // The page shows the page at this address, read and drawn.
+    async at(hash) { await page.waitForFunction(h => document.body.dataset.psRoute === h && !document.body.dataset.psRouting, hash); await s.settled(); },
+    // A fresh load of an address in the same session, as a bookmark or a typed address would open it.
+    async visit(hash, expect = hash) { await page.goto('about:blank'); await page.goto(host.url + '/' + hash); await page.locator('#records [data-clock]').waitFor({ state: 'attached' }); await s.at(expect); },
+    async back(expect) { await page.goBack(); await s.at(expect); },
+    async forward(expect) { await page.goForward(); await s.at(expect); },
+    address: () => page.evaluate(() => location.hash),
     async open() { await page.goto(host.accessUrl); await page.locator('#records [data-clock]').waitFor(); await s.settled(); },
     async click(target) { await (typeof target === 'string' ? page.locator(target) : target).click(); await s.settled(); },
     async go(section) { await page.locator('.sidebar nav button', { hasText: section }).click(); await s.settled(); },
@@ -154,14 +178,48 @@ async function session(browser, stateDir, run, profile, report) {
       const r = await fetch('/api/call', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf }, body: JSON.stringify({ name, arguments: args, ...extra }) });
       return { status: r.status, body: await r.json() };
     }, [name, args, extra]),
-    async shot(name) { const file = path.join(out, name + '.png'); await page.screenshot({ path: file }); report.screenshots.push(path.relative(repo, file)); },
+    // Every picture in the window has loaded and is decoded before the window is photographed: the photos load as
+    // they come near the window, and a picture taken too early would show an empty tile. One that never loads stops
+    // the run. Returns how many photos and how many "No photo" boxes the window shows.
+    async pictured(what) {
+      const look = () => page.evaluate(async () => {
+        const inView = n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+        const imgs = [...document.images].filter(inView), ok = img => img.complete && img.naturalWidth > 0;
+        await Promise.all(imgs.filter(ok).map(img => img.decode().catch(() => null)));
+        return { photos: imgs.filter(ok).length, missing: imgs.filter(img => !ok(img)).map(img => img.getAttribute('src')), no_photo: [...document.querySelectorAll('[data-photo=none]')].filter(inView).length };
+      });
+      let seen = await look();
+      for (let i = 0; seen.missing.length && i < 80; i++) { await sleep(250); seen = await look(); }
+      if (seen.missing.length) throw new Error(what + ': a picture in the window never loaded: ' + seen.missing.join(', '));
+      return { photos: seen.photos, no_photo: seen.no_photo };
+    },
+    // Before a picture the pointer leaves the page, so that no hover colour is in it, and the window comes to rest. A
+    // frame that is about something further down names it (`show` in tests/web.frames.cjs, a selector; the last match
+    // counts): its top is put just under the header. Without one, a window that a click only nudged down goes back to
+    // the top, so that the header does not cut through the first line. Returns how far down the window then is.
+    async rest(show) {
+      await page.mouse.move(1, 1);
+      const at = await page.evaluate(show => {
+        const bar = document.querySelector('.sidebar'), under = bar ? Math.round(bar.getBoundingClientRect().bottom) : 0, was = Math.round(scrollY);
+        const target = show ? [...document.querySelectorAll(show)].filter(n => n.getBoundingClientRect().height > 0).pop() : null;
+        if (target) scrollBy(0, Math.round(target.getBoundingClientRect().top) - under - 16);
+        else if (was > 0 && was < 240) scrollTo(0, 0);
+        return { was, now: Math.round(scrollY), found: show ? Boolean(target) : null };
+      }, show || null);
+      if (at.found === false) throw new Error('nothing on the page matches "' + show + '"');
+      await sleep(120);
+      return at;
+    },
+    async shot(name) { const file = path.join(out, name + '.png'); await s.rest(); await s.pictured(name); await page.screenshot({ path: file }); report.screenshots.push(path.relative(repo, file)); },
     // One picture of the window for the evidence: the page as it stands when a step has been checked.
     async frame(spec, expected) {
       const file = path.join(out, 'frames', spec.id + '.png');
       fs.mkdirSync(path.dirname(file), { recursive: true });
+      const at = await s.rest(spec.show);
+      const pictures = await s.pictured('frame ' + spec.id);
       await page.screenshot({ path: file });
       const size = page.viewportSize();
-      report.frames.push({ id: spec.id, workflow: spec.workflow, stage: spec.stage, action: spec.action, expected, state: spec.state, viewport: size.width + 'x' + size.height, profile, file });
+      report.frames.push({ id: spec.id, workflow: spec.workflow, stage: spec.stage, action: spec.action, expected, state: spec.state, viewport: size.width + 'x' + size.height, profile, pictures, scrolled: at.now, scrolled_before: at.was, file });
     },
     overflow: () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
     text: target => (typeof target === 'string' ? page.locator(target) : target).first().textContent(),
@@ -190,11 +248,11 @@ async function main(s, check, report) {
   assert.deepEqual(await listed('[data-list=listings] [data-listing-id]'), await found({}));
   await check('Browse shows exactly the listings Porchswap\'s search returns, in its order');
   await s.shot('01-browse');
-  const nothingOpen = (await s.count('article[data-listing]')) === 0 && !(await page.locator('.detail').isVisible());
+  const nothingOpen = (await s.count('article[data-listing]')) === 0 && !(await page.locator('.detail').isVisible()) && (await s.address()) === '#/';
   await s.click('[data-list=listings] [data-listing-id=lst-0103]');
-  const opened = (await s.count('article[data-listing=lst-0103]')) === 1 && (await page.locator('.detail').isVisible());
-  await s.click('[data-action=close-listing]');
-  await check('Browse opens on the list alone; a listing opens beside it when chosen, and "All listings" closes it', nothingOpen && opened && (await s.count('article[data-listing]')) === 0 && !(await page.locator('.detail').isVisible()));
+  const opened = (await s.count('article[data-listing=lst-0103]')) === 1 && (await page.locator('.detail').isVisible()) && !(await page.locator('.collection').isVisible()) && (await s.address()) === '#/item/lst-0103';
+  await s.click('[data-action=close-listing]'); await s.at('#/');
+  await check('Browse opens on the start page at #/; a listing opens on a page of its own at #/item/<listing>, and Back returns to the list', nothingOpen && opened && (await s.count('article[data-listing]')) === 0 && !(await page.locator('.detail').isVisible()));
 
   // ---- search and filters ----
   await s.search('stroller');
@@ -208,8 +266,10 @@ async function main(s, check, report) {
   assert.deepEqual(await listed('[data-list=listings] [data-listing-id]'), await found({ query: 'stroller' }));
   await check('A search typed on another page shows what it found in Browse');
   await s.search('');
-  await page.locator('[data-filter=category]').selectOption('furniture'); await s.settled();
+  await s.click('[data-category=furniture]');
   assert.deepEqual(await listed('[data-list=listings] [data-listing-id]'), await found({ category: 'furniture' }));
+  assert.equal(await s.address(), '#/search?category=furniture');
+  assert.equal(await page.locator('[data-filter=category] [data-value=furniture]').getAttribute('aria-pressed'), 'true');
   await check('The category filter narrows the list to Porchswap\'s result');
   await page.locator('[data-filter=min]').fill('abc'); await page.locator('[data-filter=min]').press('Tab'); await s.settled();
   await check('A price filter that is not an amount is named and ignored', (await alertCode('#records')) === 'invalid_input' && (await listed('[data-list=listings] [data-listing-id]')).length === (await found({ category: 'furniture' })).length);
@@ -217,7 +277,67 @@ async function main(s, check, report) {
   assert.deepEqual(await listed('[data-list=listings] [data-listing-id]'), await found({ category: 'furniture', min_price_cents: 9000 }));
   await check('A price filter in dollars is sent to Porchswap in cents');
   await page.locator('[data-filter=min]').fill(''); await page.locator('[data-filter=min]').press('Tab'); await s.settled();
-  await page.locator('[data-filter=category]').selectOption(''); await s.settled();
+  await s.click('[data-filter=category] [data-value=""]');
+  await check('Clearing the last filter returns to the start page', (await s.address()) === '#/' && (await s.count('[data-list=categories]')) === 1);
+
+  // ---- photos: every listing of the fixture has its own; one written during a run has none ----
+  const pictures = () => page.evaluate(() => [...document.querySelectorAll('[data-list=listings] [data-listing-id]')].map(card => ({ id: card.dataset.listingId, photo: card.querySelector('[data-photo]')?.dataset.photo })));
+  const cards = await pictures();
+  if (SERVES_PAGE_FILES) {
+    const files = cards.map(c => c.photo);
+    await check('Every listing on the start page shows a photo of its own: no placeholder, and no photo twice', cards.length > 0 && files.every(f => f && f.startsWith('previews/')) && new Set(files).size === files.length);
+    const covers = await page.evaluate(() => [...document.querySelectorAll('[data-list=categories] [data-photo]')].map(n => n.dataset.photo));
+    await check('Each category on the start page has a picture of its own', covers.length === 6 && covers.every(f => f.startsWith('previews/')) && new Set([...covers, ...files]).size === covers.length + files.length);
+    await page.locator('[data-list=listings] [data-listing-id] img').first().scrollIntoViewIfNeeded();
+    const decoded = await page.locator('[data-list=listings] [data-listing-id] img').first().evaluate(img => img.decode().then(() => img.naturalWidth));
+    await check('The photos are served by the Host as page files and decode', decoded >= 300 && s.askedFor('/previews/index.json'));
+  } else {
+    await check('On a Host that serves no page files every listing is shown with its category and "No photo"', cards.length > 0 && cards.every(c => c.photo === 'none'));
+  }
+
+  // ---- addresses: every page has its own, and reload, Back, Forward and a typed address return to it ----
+  await s.click('[data-list=listings] [data-listing-id=lst-0104]');
+  const itemAddress = await s.address();
+  await page.reload(); await page.locator('#records [data-clock]').waitFor({ state: 'attached' }); await s.at('#/item/lst-0104');
+  await check('A listing has its own address, #/item/<listing>, and a reload opens the same listing', itemAddress === '#/item/lst-0104' && (await s.count('article[data-listing=lst-0104]')) === 1);
+  await s.back('#/');
+  await check('Back returns to the start page', (await s.count('article[data-listing]')) === 0 && (await page.locator('[data-list=listings]').isVisible()));
+  await s.forward('#/item/lst-0104');
+  await check('Forward opens the listing again', (await s.count('article[data-listing=lst-0104]')) === 1);
+  await s.click('[data-open-profile]');
+  const blake = await s.address();
+  await check('A member\'s page has its own address, #/profile/<member>, with the member and what they have for sale', blake === '#/profile/mem-blake' && (await s.text('[data-member-page] h2')).includes('Blake Rourke')
+    && JSON.stringify(await listed('[data-list=member-listings] [data-listing-id]')) === JSON.stringify(await found({ seller_id: 'mem-blake' })));
+  await s.visit('#/search?category=baby_kids&max=100');
+  await check('A typed search address opens the results with its filters set', JSON.stringify(await listed('[data-list=listings] [data-listing-id]')) === JSON.stringify(await found({ category: 'baby_kids', max_price_cents: 10000 }))
+    && (await page.locator('[data-filter=category] [data-value=baby_kids]').getAttribute('aria-pressed')) === 'true' && (await page.locator('[data-filter=max]').inputValue()) === '100');
+  await s.visit('#/search?q=stroller');
+  await check('A search address puts its words in the search box', (await page.locator('.toolbar input[type=search]').inputValue()) === 'stroller' && JSON.stringify(await listed('[data-list=listings] [data-listing-id]')) === JSON.stringify(await found({ query: 'stroller' })));
+  await s.visit('#/profile/mem-june');
+  await check('A member\'s page opens from its address', (await s.count('[data-member-page=mem-june]')) === 1 && JSON.stringify(await listed('[data-list=member-listings] [data-listing-id]')) === JSON.stringify(await found({ seller_id: 'mem-june' })));
+  const start = await s.data();
+  const someOffer = start.offers.find(o => o.status === 'pending'), someOrder = start.orders[0], someThread = start.threads.find(t => t.messages.length);
+  const direct = [
+    ['#/selling/lst-0140', 'article[data-listing=lst-0140] [data-action=edit-listing]'], ['#/selling/new', '[data-form=new-listing]'],
+    ['#/offers/' + someOffer.offer_id, 'article[data-offer="' + someOffer.offer_id + '"]'], ['#/inbox/' + someThread.thread_id, 'article[data-thread="' + someThread.thread_id + '"]'],
+    ['#/orders/' + someOrder.order_id, 'article[data-order="' + someOrder.order_id + '"]'], ['#/balance', 'article[data-balance]'],
+    ['#/account/spots', 'article[data-tab=spots]']
+  ];
+  const opens = [];
+  for (const [hash, selector] of direct) { await s.visit(hash); if ((await s.count(selector)) !== 1) opens.push(hash); }
+  await check('Every page of the account opens from its own address: a listing of yours, the form to sell, an offer, a conversation, an order, the balance, the notifications filtered, a part of the account', opens.length === 0);
+  await s.visit('#/notifications?kind=order.paid');
+  await check('A filter in an address is applied: the notifications of one kind', (await page.locator('[data-filter=kind]').inputValue()) === 'order.paid'
+    && (await s.count('[data-list=notifications] [data-notification-id]')) === start.notifications.filter(n => n.kind === 'order.paid').length);
+  await s.visit('#/inbox/' + someThread.thread_id);
+  await s.go('Orders'); await s.at('#/orders');
+  await s.back('#/inbox/' + someThread.thread_id);
+  await check('Back from another section returns to the conversation that was open', (await s.count('article[data-thread="' + someThread.thread_id + '"]')) === 1);
+  await s.visit('#/nowhere', '#/');
+  await check('An address that names no page opens the start page and says so in the address', (await s.count('[data-list=categories]')) === 1);
+  await s.visit('#/item/lst-9999', '#/');
+  await check('An address of a listing that cannot be read says so', (await alertCode('.ps-top')) === 'not_found' && (await s.text('.ps-top [role=alert]')).includes('lst-9999'));
+  await s.visit('#/');
 
   // ---- selling: write a draft, edit it, publish it ----
   await s.click('[data-action=new-listing]');
@@ -268,7 +388,7 @@ async function main(s, check, report) {
   await check('A counter-offer replaces the buyer\'s offer with one from the account', offers.length === 2 && offers[0].status === 'countered' && offers[1].status === 'pending' && offers[1].amount_cents === 3800 && offers[1].counter_of === offers[0].offer_id);
   await s.event('porchswap.member.offer', { ...match, action: 'accept' }, 10);
   await s.refresh();
-  await check('When the buyer accepts, the listing is on hold for them until they pay', (await article.locator('[data-listing-status=pending]').count()) === 1 && (await s.text('[data-held]')).includes('whose offer of $38.00 you accepted'));
+  await check('When the buyer accepts, the listing is on hold for them until they pay', (await article.locator('[data-listing-status=pending]').count()) === 1 && (await s.text('[data-held]')).includes('who accepted your offer of $38.00'));
   await s.event('porchswap.member.checkout', { ...match, action: 'pay', pickup_code: '7319' }, 15);
   await s.event('porchswap.member.message', { ...match, text: 'Paid. Can I pick it up on Saturday morning?' }, 16);
   await s.refresh();
@@ -428,8 +548,10 @@ async function main(s, check, report) {
   await check('In a short window the buttons of a confirmation are scrolled into view', reachable);
   await page.setViewportSize({ width: 1280, height: 900 });
   await check('A checkout preview is shown under its own listing', (await s.text('[data-confirm] [data-preview]')).includes('(lst-0103)'));
+  await s.click('[data-action=close-listing]');
   await s.click('[data-list=listings] [data-listing-id=lst-0104]');
   await check('The other listing shows its own controls and no preview', (await s.count('[data-confirm]')) === 0 && (await s.count('article[data-listing=lst-0104] [data-action=buy-now]')) === 1 && (await s.count('[data-offer-form=lst-0104]')) === 1);
+  await s.click('[data-action=close-listing]');
   await s.click('[data-list=listings] [data-listing-id=lst-0103]');
   await check('Choosing another listing dropped the preview: back on the first one it has to be asked for again', (await s.count('[data-confirm]')) === 0 && (await s.count('article[data-listing=lst-0103] [data-action=buy-now]')) === 1);
   await s.search('wooden train');
@@ -541,9 +663,11 @@ async function main(s, check, report) {
   const marked = '<img src=x onerror="window.hacked=1"> Picture frames, set of three';
   await s.event('porchswap.listing.import', { members: [], listings: [{ listing_id: 'lst-0903', seller_id: 'mem-ellie', title: marked, description: 'Black wood with glass fronts. One has a scratch on the back.', category: 'home_garden', condition: 'good', price_cents: 1800, owner_pickup_code: '8642' }] }, 36);
   await s.search('picture frames');
+  const inList = { text: await s.text('[data-list=listings] [data-listing-id=lst-0903]'), pictures: await page.locator('[data-list=listings] .ps-card-title img').count() };
   await s.click('[data-list=listings] [data-listing-id=lst-0903]');
-  await check('A title with markup is shown as text and runs nothing', (await s.text('article[data-listing=lst-0903] h2')) === marked && (await s.text('[data-list=listings] [data-listing-id=lst-0903]')).includes('<img src=x onerror=')
-    && (await page.locator('article[data-listing=lst-0903] img, [data-list=listings] img').count()) === 0 && (await page.evaluate(() => window.hacked)) === undefined);
+  await check('A title with markup is shown as text and runs nothing', (await s.text('article[data-listing=lst-0903] h2')) === marked && inList.text.includes('<img src=x onerror=') && inList.pictures === 0
+    && (await page.locator('article[data-listing=lst-0903] h2 img').count()) === 0 && (await page.evaluate(() => window.hacked)) === undefined
+    && (await page.evaluate(() => [...document.querySelectorAll('img')].every(i => new URL(i.src).pathname.startsWith('/previews/')))));
   await s.click('[data-action=close-listing]');
   await s.search('');
 
@@ -690,7 +814,7 @@ async function main(s, check, report) {
 function writeEvidence(dir, report) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const frames = report.frames.map(({ file, ...frame }) => { fs.copyFileSync(file, path.join(dir, frame.id + '.png')); return { ...frame, file: frame.id + '.png' }; });
+  const frames = report.frames.map(({ file, scrolled_before, ...frame }) => { fs.copyFileSync(file, path.join(dir, frame.id + '.png')); return { ...frame, file: frame.id + '.png' }; });
   const run = {
     schema: 'porchswap.gui-sequences.v1', command: 'node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/evidence/gui', captured_on: report.checked_at.slice(0, 10),
     app: report.app, app_version: report.app_version, runtime_version: report.runtime_version, host: report.host, registry: report.registry,
@@ -701,6 +825,7 @@ function writeEvidence(dir, report) {
   };
   fs.writeFileSync(path.join(dir, 'sequences.json'), JSON.stringify(run, null, 1) + '\n');
   const cell = text => String(text).replace(/\|/g, '\\|');
+  const noPhoto = frames.filter(f => f.pictures && f.pictures.no_photo).map(f => f.id);
   const lines = ['# Porchswap pages: workflow sequences', '',
     'Written by `' + run.command + '` on ' + run.captured_on + '. Do not edit by hand: run the command again.', '',
     '- App `' + run.app + '` ' + run.app_version + ' on the public runtime ' + run.runtime_version + ', served by `' + run.host + '` with `' + run.registry + '`.',
@@ -708,7 +833,9 @@ function writeEvidence(dir, report) {
     '- Window 1280 by 900 pixels, and 390 by 844 for the phone frames, at device scale 1. Each frame is the whole window, not a crop.',
     '- Account: ' + run.account + '. Runs: ' + run.runs.join('; ') + '.',
     '- ' + run.checks_passed + ' checks and ' + run.read_only_checks_passed + ' read-only checks passed in this run, with no script, console or content-security error.',
-    '- A frame is written only after its check passed, so for every row the observed result is the expected one. "Checked outside the browser" is what the test compared in Porchswap\'s own state, read over a separate Infra or Agent connection.', ''];
+    '- A frame is written only after its check passed, so for every row the observed result is the expected one. "Checked outside the browser" is what the test compared in Porchswap\'s own state, read over a separate Infra or Agent connection.',
+    '- Every photo in a frame had loaded and was decoded when the frame was taken: the test waits for each one and stops if one never loads.',
+    '- A box that says "No photo" is a listing written during the run: through the form to sell or by the Agent, both with `porchswap.listing.create`, or by Infra with `porchswap.listing.import`. Porchswap\'s data holds no photos (`app.json`, limitations), so none of them can carry one; the photos on these pages are page files for the listings of the fixtures (`gui/public/previews/`). A picture chosen for a new listing would not be of the item, so the page shows the category\'s drawing and "No photo" instead. Frames with such a box: ' + (noPhoto.join(', ') || 'none') + '.', ''];
   const groups = [];
   for (const frame of frames) { let group = groups.find(g => g.name === frame.workflow); if (!group) groups.push(group = { name: frame.workflow, rows: [] }); group.rows.push(frame); }
   groups.sort((a, b) => a.rows[0].id.localeCompare(b.rows[0].id, 'en', { numeric: true }) * 0 + ['W', 'A', 'R', 'P'].indexOf(a.name[0]) - ['W', 'A', 'R', 'P'].indexOf(b.name[0]) || a.name.localeCompare(b.name));
@@ -756,6 +883,7 @@ async function restricted(s, check) {
   };
   // A check that has a frame in tests/web.frames.cjs is photographed once it has passed.
   const checker = (list, current) => async (name, condition = true) => {
+    if (!condition && current().errors) for (const what of [...current().errors, ...current().unexpected()]) console.log('  unexpected: ' + what);
     assert.ok(condition, name); list.push(name); console.log('  ok  ' + name);
     const spec = FRAMES.find(f => name.startsWith(f.check) && !report.frames.some(done => done.id === f.id && done.profile === current().profile));
     if (spec && spec.workflow.startsWith('Read-only') === (current().profile !== 'sandbox')) await current().frame(spec, name);

@@ -1,7 +1,7 @@
 {
  "schema": "porchswap.gui-sequences.v1",
  "command": "node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/evidence/gui",
- "captured_on": "2026-12-01",
+ "captured_on": "2026-12-04",
  "app": "porchswap",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -21,7 +21,7 @@
   "390x844"
  ],
  "device_scale_factor": 1,
- "checks_passed": 102,
+ "checks_passed": 118,
  "read_only_checks_passed": 8,
  "browser_errors": {
   "script": [],
@@ -38,6 +38,11 @@
    "state": "`porchswap.listing.search` over a separate Agent connection returns the same listing IDs in the same order.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 21,
+    "no_photo": 0
+   },
+   "scrolled": 498,
    "file": "w1-01-browse.png"
   },
   {
@@ -49,17 +54,27 @@
    "state": "Same IDs as `listing.search` with `query: \"stroller\"`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 1,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w1-02-search.png"
   },
   {
    "id": "w1-03-filter-category",
    "workflow": "W1 Listings",
    "stage": "action",
-   "action": "Clear the search and choose Furniture.",
+   "action": "Clear the search and choose Furniture among the categories of the start page.",
    "expected": "The category filter narrows the list to Porchswap's result",
    "state": "Same IDs as `listing.search` with `category: \"furniture\"`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 3,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w1-03-filter-category.png"
   },
   {
@@ -71,7 +86,92 @@
    "state": "The list is still the category search: the bad value was not sent.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 3,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w1-04-filter-refused.png"
+  },
+  {
+   "id": "w1-11-listing-page",
+   "workflow": "W1 Listings",
+   "stage": "outcome",
+   "action": "Open the panniers (`lst-0104`) from the start page, then reload the tab.",
+   "expected": "A listing has its own address, #/item/<listing>, and a reload opens the same listing",
+   "state": "The address is `#/item/lst-0104` before and after the reload, and the same listing is shown.",
+   "viewport": "1280x900",
+   "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
+   "file": "w1-11-listing-page.png"
+  },
+  {
+   "id": "w1-12-member-page",
+   "workflow": "W1 Listings",
+   "stage": "outcome",
+   "action": "On the listing, press the seller.",
+   "expected": "A member's page has its own address, #/profile/<member>, with the member and what they have for sale",
+   "state": "The address is `#/profile/mem-blake`; the listings shown are those `listing.search` returns with `seller_id: \"mem-blake\"`, in its order.",
+   "viewport": "1280x900",
+   "profile": "sandbox",
+   "pictures": {
+    "photos": 1,
+    "no_photo": 0
+   },
+   "scrolled": 0,
+   "file": "w1-12-member-page.png"
+  },
+  {
+   "id": "x-07-search-address",
+   "workflow": "Across the pages",
+   "stage": "start",
+   "action": "Open `#/search?category=baby_kids&max=100` in the tab, as a typed or bookmarked address.",
+   "expected": "A typed search address opens the results with its filters set",
+   "state": "The results are those of `listing.search` with `category: \"baby_kids\"` and `max_price_cents: 10000`; the category is chosen in the column and 100 is in the Max box.",
+   "viewport": "1280x900",
+   "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
+   "file": "x-07-search-address.png"
+  },
+  {
+   "id": "x-08-back-to-conversation",
+   "workflow": "Across the pages",
+   "stage": "outcome",
+   "action": "Open a conversation by its address, choose Orders in the navigation, then press the browser's Back.",
+   "expected": "Back from another section returns to the conversation that was open",
+   "state": "The address and the page are the conversation's again.",
+   "viewport": "1280x900",
+   "profile": "sandbox",
+   "pictures": {
+    "photos": 9,
+    "no_photo": 0
+   },
+   "scrolled": 0,
+   "file": "x-08-back-to-conversation.png"
+  },
+  {
+   "id": "x-09-missing-listing",
+   "workflow": "Across the pages",
+   "stage": "refused",
+   "action": "Open `#/item/lst-9999`.",
+   "expected": "An address of a listing that cannot be read says so",
+   "state": "Porchswap answers `not_found`; the page says the listing cannot be read and shows the start page at `#/`.",
+   "viewport": "1280x900",
+   "profile": "sandbox",
+   "pictures": {
+    "photos": 12,
+    "no_photo": 0
+   },
+   "scrolled": 0,
+   "file": "x-09-missing-listing.png"
   },
   {
    "id": "w1-05-new-listing-refused",
@@ -82,6 +182,11 @@
    "state": "Revision unchanged in `env.snapshot`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w1-05-new-listing-refused.png"
   },
   {
@@ -93,6 +198,11 @@
    "state": "`env.snapshot`: a listing with `status: draft`, `price_cents: 4550`, `category: sports_outdoors`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w1-06-draft-saved.png"
   },
   {
@@ -104,6 +214,11 @@
    "state": "Same `listing_id`, `price_cents: 4000`; its history shows the old and the new price.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w1-07-edit-price.png"
   },
   {
@@ -115,6 +230,11 @@
    "state": "`status: active` in `env.snapshot`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w1-08-published.png"
   },
   {
@@ -126,6 +246,11 @@
    "state": "The row under My listings is read back from Porchswap and says \"For sale\".",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w1-09-reload.png"
   },
   {
@@ -137,6 +262,11 @@
    "state": "The event was committed by `env.apply_event`; the page showed nothing until it read again.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w2-01-offer-received.png"
   },
   {
@@ -148,6 +278,11 @@
    "state": "Revision unchanged.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w2-02-counter-refused.png"
   },
   {
@@ -159,6 +294,11 @@
    "state": "Two offers on the listing: Blake's `countered`, the account's `pending` at 3800 cents with `counter_of` set.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w2-03-countered.png"
   },
   {
@@ -170,6 +310,11 @@
    "state": "Listing `pending`, `held_for` the buyer.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w2-04-on-hold.png"
   },
   {
@@ -181,6 +326,11 @@
    "state": "An order with `status: held` and one `hold` ledger row.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w2-05-paid.png"
   },
   {
@@ -192,6 +342,11 @@
    "state": "The message applied through Infra is shown as the member's.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w3-01-conversation.png"
   },
   {
@@ -203,6 +358,11 @@
    "state": "Revision unchanged.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w3-02-empty-refused.png"
   },
   {
@@ -214,6 +374,11 @@
    "state": "The thread's last message in `env.snapshot` has that text and is not the member's.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w3-03-sent.png"
   },
   {
@@ -225,6 +390,11 @@
    "state": "Revision unchanged.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w5-01-past-refused.png"
   },
   {
@@ -236,6 +406,11 @@
    "state": "One pickup, `proposed`, `spot-library`, starting at 10:00 in America/Los_Angeles although the browser is in Asia/Tokyo.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w5-02-proposed.png"
   },
   {
@@ -247,6 +422,11 @@
    "state": "The first call is refused with `confirm_required`; nothing is stored.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w5-03-address-preview.png"
   },
   {
@@ -258,6 +438,11 @@
    "state": "Revision unchanged.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w5-04-approval-needed.png"
   },
   {
@@ -269,6 +454,11 @@
    "state": "Two pickups: the first `cancelled` (`replaced`), the second with `approval.basis: owner_confirmed` and the previewed text. One message carries the address.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w5-05-address-sent.png"
   },
   {
@@ -280,6 +470,11 @@
    "state": "Pickup `confirmed`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w5-06-confirmed.png"
   },
   {
@@ -291,6 +486,11 @@
    "state": "`wrong_code`; the order counts one wrong code and stays `held`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 5,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w5-07-wrong-code.png"
   },
   {
@@ -302,6 +502,11 @@
    "state": "Order `completed`, listing `sold`, a `release` row of the amount less the 10% fee.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 5,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "w5-08-completed.png"
   },
   {
@@ -313,6 +518,11 @@
    "state": "The figure is the one `porchswap.balance.get` gives.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w6-01-balance.png"
   },
   {
@@ -324,6 +534,11 @@
    "state": "`below_minimum` from Porchswap; no payout row.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w6-02-below-minimum.png"
   },
   {
@@ -335,6 +550,11 @@
    "state": "The first call is refused with `confirm_required`; the balance is unchanged.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w6-03-payout-preview.png"
   },
   {
@@ -346,6 +566,11 @@
    "state": "Porchswap committed the payout. The page says it has no answer and offers Retry.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w6-04-no-answer.png"
   },
   {
@@ -357,6 +582,11 @@
    "state": "Same `request_id` and arguments; Porchswap answers `duplicate: true`; one payout.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w6-05-retry.png"
   },
   {
@@ -368,6 +598,11 @@
    "state": "`stale_version`; nothing is sent twice.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w6-06-stale.png"
   },
   {
@@ -379,6 +614,11 @@
    "state": "`preview_changed`: the page shows the new preview and asks again.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w6-07-preview-changed.png"
   },
   {
@@ -390,6 +630,11 @@
    "state": "One more payout, storing the new preview.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w6-08-sent.png"
   },
   {
@@ -401,17 +646,27 @@
    "state": "The first call is refused with `confirm_required`; there is no order.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 215,
    "file": "w4-01-checkout-preview.png"
   },
   {
    "id": "w4-02-another-listing",
    "workflow": "W4 Checkout and orders",
    "stage": "start",
-   "action": "Choose another listing (`lst-0104`).",
+   "action": "Go Back to the list and choose another listing (`lst-0104`).",
    "expected": "The other listing shows its own controls and no preview",
    "state": "The first listing's preview is gone; this one shows its own Buy now and offer box.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w4-02-another-listing.png"
   },
   {
@@ -423,6 +678,11 @@
    "state": "One offer on `lst-0125`, 3200 cents, `pending`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w2-06-offer-made.png"
   },
   {
@@ -434,6 +694,11 @@
    "state": "Nothing is written until the question is answered.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 1006,
    "file": "w2-07-accept-question.png"
   },
   {
@@ -445,6 +710,11 @@
    "state": "Offer `accepted`; listing `held_for` the account; `pay_by` is 24 hours later.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w2-08-accepted.png"
   },
   {
@@ -456,6 +726,11 @@
    "state": "The preview names the card and $36.00; nothing is charged.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 1167,
    "file": "w4-03-preview-accepted-offer.png"
   },
   {
@@ -467,6 +742,11 @@
    "state": "One order of 3600 cents, one `hold` row, the approval kept. The page shows the account's own pickup code.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w4-04-paid.png"
   },
   {
@@ -478,6 +758,11 @@
    "state": "Order `cancelled` with the reason, a `refund` row, the listing `active` again.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w4-05-cancelled.png"
   },
   {
@@ -489,6 +774,11 @@
    "state": "`payment_declined` from Porchswap; no order.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w4-06-declined.png"
   },
   {
@@ -500,6 +790,11 @@
    "state": "No sideways scroll.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-01-browse.png"
   },
   {
@@ -511,6 +806,11 @@
    "state": "No sideways scroll.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "phone-02-my-listings.png"
   },
   {
@@ -522,6 +822,11 @@
    "state": "No sideways scroll.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 3,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-03-offers.png"
   },
   {
@@ -533,6 +838,11 @@
    "state": "No sideways scroll.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "phone-04-messages.png"
   },
   {
@@ -544,6 +854,11 @@
    "state": "No sideways scroll.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "phone-05-orders.png"
   },
   {
@@ -555,6 +870,11 @@
    "state": "No sideways scroll.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-06-balance.png"
   },
   {
@@ -566,6 +886,11 @@
    "state": "No sideways scroll.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-07-notifications.png"
   },
   {
@@ -577,6 +902,11 @@
    "state": "No sideways scroll.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-08-account.png"
   },
   {
@@ -588,6 +918,11 @@
    "state": "The page has the screen, without the tab bar; Back returns to the list.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-09-browse-open.png"
   },
   {
@@ -599,6 +934,11 @@
    "state": "The page has the screen, without the tab bar; Back returns to the list.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "phone-10-my-listings-open.png"
   },
   {
@@ -610,6 +950,11 @@
    "state": "The page has the screen, without the tab bar; Back returns to the list.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 1,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-11-offers-open.png"
   },
   {
@@ -621,6 +966,11 @@
    "state": "The page has the screen, without the tab bar; Back returns to the list.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "phone-12-messages-open.png"
   },
   {
@@ -632,6 +982,11 @@
    "state": "The page has the screen, without the tab bar; Back returns to the list.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-13-account-open.png"
   },
   {
@@ -643,6 +998,11 @@
    "state": "The page has the screen, without the tab bar; Back returns to the list.",
    "viewport": "390x844",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 1,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "phone-14-orders-open.png"
   },
   {
@@ -654,6 +1014,11 @@
    "state": "The title is inside the preview as quoted text. The page then sends Porchswap's code, not the one in the title.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w7-06-forged-title.png"
   },
   {
@@ -665,6 +1030,11 @@
    "state": "The title is on the page as the characters written, in the list and on the listing; no image element was made and the script did not run.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w7-07-markup-title.png"
   },
   {
@@ -676,6 +1046,11 @@
    "state": "A report with `target_type: message`, that message's ID and the reason.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 8,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w7-01-reported.png"
   },
   {
@@ -687,6 +1062,11 @@
    "state": "Cass is in `account.blocked`; her messages are hidden and the message box is gone.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 8,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w7-02-blocked.png"
   },
   {
@@ -698,6 +1078,11 @@
    "state": "`unblocked_at` is set; the messages are back.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 8,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w7-03-unblocked.png"
   },
   {
@@ -709,6 +1094,11 @@
    "state": "Accept and Counter are not offered; Decline is, with the reason.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 4,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w7-04-blocked-offer.png"
   },
   {
@@ -720,6 +1110,11 @@
    "state": "Decline is offered, Confirm is not.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 8,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w7-05-blocked-pickup.png"
   },
   {
@@ -731,6 +1126,11 @@
    "state": "June's offer stays `pending`. The page offers no Accept for it and says the listing is held.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w2-09-second-offer-waits.png"
   },
   {
@@ -742,6 +1142,11 @@
    "state": "`status: removed`. No Relist is offered: Porchswap would refuse to publish it.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "w1-10-discarded-draft.png"
   },
   {
@@ -753,6 +1158,11 @@
    "state": "The message count in `env.snapshot` is unchanged; the page holds the request as unanswered.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 6,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "x-01-not-delivered.png"
   },
   {
@@ -764,6 +1174,11 @@
    "state": "The message is stored; the page says it could not read and asks for Refresh.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "x-02-read-failed.png"
   },
   {
@@ -775,6 +1190,11 @@
    "state": "`stale_version`; the other change stays and the typed price is kept in the form.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "x-03-stale-edit.png"
   },
   {
@@ -786,6 +1206,11 @@
    "state": "`price_cents: 2200`.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 1
+   },
+   "scrolled": 0,
    "file": "x-04-saved.png"
   },
   {
@@ -797,6 +1222,11 @@
    "state": "Same count and order as the notifications in `env.snapshot`, newest first.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "x-05-notifications.png"
   },
   {
@@ -808,6 +1238,11 @@
    "state": "The offer reads Expired and the page shows the new time.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 7,
+    "no_photo": 2
+   },
+   "scrolled": 0,
    "file": "x-06-clock-moved.png"
   },
   {
@@ -819,6 +1254,11 @@
    "state": "No Buy now; the offer box says the offer waits.",
    "viewport": "1280x900",
    "profile": "sandbox",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "w4-07-held-for-another.png"
   },
   {
@@ -830,6 +1270,11 @@
    "state": "No Sell button.",
    "viewport": "1280x900",
    "profile": "scenario",
+   "pictures": {
+    "photos": 12,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "ro-01-browse.png"
   },
   {
@@ -841,6 +1286,11 @@
    "state": "No Buy now and no offer box; the page says why.",
    "viewport": "1280x900",
    "profile": "scenario",
+   "pictures": {
+    "photos": 2,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "ro-02-listing.png"
   },
   {
@@ -852,6 +1302,11 @@
    "state": "Messages are shown; there is no message box and no pickup control.",
    "viewport": "1280x900",
    "profile": "scenario",
+   "pictures": {
+    "photos": 9,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "ro-03-conversation.png"
   },
   {
@@ -863,6 +1318,11 @@
    "state": "No payout control.",
    "viewport": "1280x900",
    "profile": "scenario",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "ro-04-balance.png"
   },
   {
@@ -874,6 +1334,11 @@
    "state": "The page says the read is not allowed, instead of showing an empty balance.",
    "viewport": "1280x900",
    "profile": "scenario",
+   "pictures": {
+    "photos": 0,
+    "no_photo": 0
+   },
+   "scrolled": 0,
    "file": "ro-05-unavailable.png"
   }
  ]

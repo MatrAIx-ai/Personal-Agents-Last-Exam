@@ -5,12 +5,14 @@
 // it shows the page in the state the check found. `action` is what was done to
 // get there and `state` is what the test compared outside the browser.
 const W = { 1: 'W1 Listings', 2: 'W2 Offers', 3: 'W3 Messages', 4: 'W4 Checkout and orders', 5: 'W5 Pickup and handoff', 6: 'W6 Balance and payouts', 7: 'W7 Safety', x: 'Across the pages', ro: 'Read-only profile' };
-const F = (workflow, id, stage, check, action, state) => ({ workflow: W[workflow], id, stage, check, action, state });
+// `show`, when given, is what the frame is about further down the page (a selector): the window is scrolled so that it
+// starts just under the header.
+const F = (workflow, id, stage, check, action, state, show) => ({ workflow: W[workflow], id, stage, check, action, state, show });
 
 module.exports = [
-  F(1, 'w1-01-browse', 'start', 'Browse shows exactly the listings', 'Open the access link.', '`porchswap.listing.search` over a separate Agent connection returns the same listing IDs in the same order.'),
+  F(1, 'w1-01-browse', 'start', 'Browse shows exactly the listings', 'Open the access link.', '`porchswap.listing.search` over a separate Agent connection returns the same listing IDs in the same order.', '.ps-more-cats'),
   F(1, 'w1-02-search', 'action', 'The search box searches', 'Type "stroller" in the search box.', 'Same IDs as `listing.search` with `query: "stroller"`.'),
-  F(1, 'w1-03-filter-category', 'action', 'The category filter narrows', 'Clear the search and choose Furniture.', 'Same IDs as `listing.search` with `category: "furniture"`.'),
+  F(1, 'w1-03-filter-category', 'action', 'The category filter narrows', 'Clear the search and choose Furniture among the categories of the start page.', 'Same IDs as `listing.search` with `category: "furniture"`.'),
   F(1, 'w1-04-filter-refused', 'refused', 'A price filter that is not an amount', 'Type "abc" as the lowest price and leave the field.', 'The list is still the category search: the bad value was not sent.'),
   F(1, 'w1-05-new-listing-refused', 'refused', 'A listing without a title is refused', 'Press Sell, leave the form empty and press Save.', 'Revision unchanged in `env.snapshot`.'),
   F(1, 'w1-06-draft-saved', 'outcome', 'Saving the form creates a draft', 'Fill in the title, description, category, condition and a price of 45.50, and press Save.', '`env.snapshot`: a listing with `status: draft`, `price_cents: 4550`, `category: sports_outdoors`.'),
@@ -18,6 +20,8 @@ module.exports = [
   F(1, 'w1-08-published', 'outcome', 'Publish makes the listing active', 'Press Publish.', '`status: active` in `env.snapshot`.'),
   F(1, 'w1-09-reload', 'outcome', 'After a reload the page reads', 'Reload the browser tab.', 'The row under My listings is read back from Porchswap and says "For sale".'),
   F(1, 'w1-10-discarded-draft', 'outcome', 'A discarded draft that was never complete', 'Open the draft that has no price (`lst-0141`), press Remove and answer Yes.', '`status: removed`. No Relist is offered: Porchswap would refuse to publish it.'),
+  F(1, 'w1-11-listing-page', 'outcome', 'A listing has its own address', 'Open the panniers (`lst-0104`) from the start page, then reload the tab.', 'The address is `#/item/lst-0104` before and after the reload, and the same listing is shown.'),
+  F(1, 'w1-12-member-page', 'outcome', 'A member\'s page has its own address', 'On the listing, press the seller.', 'The address is `#/profile/mem-blake`; the listings shown are those `listing.search` returns with `seller_id: "mem-blake"`, in its order.'),
 
   F(2, 'w2-01-offer-received', 'start', 'After Refresh the offer is there', 'Infra applies `porchswap.member.offer` (Blake, $35.00). Press Refresh.', 'The event was committed by `env.apply_event`; the page showed nothing until it read again.'),
   F(2, 'w2-02-counter-refused', 'refused', 'A counter-offer that is not an amount', 'Press Counter, type "abc" and send.', 'Revision unchanged.'),
@@ -33,8 +37,8 @@ module.exports = [
   F(3, 'w3-02-empty-refused', 'refused', 'An empty message is refused', 'Press Send with nothing typed.', 'Revision unchanged.'),
   F(3, 'w3-03-sent', 'outcome', 'A sent message is stored', 'Type a reply and press Send.', 'The thread\'s last message in `env.snapshot` has that text and is not the member\'s.'),
 
-  F(4, 'w4-01-checkout-preview', 'confirmation', 'A checkout preview is shown under its own listing', 'As buyer: open the kids\' bike (`lst-0103`) and press Buy now.', 'The first call is refused with `confirm_required`; there is no order.'),
-  F(4, 'w4-02-another-listing', 'start', 'The other listing shows', 'Choose another listing (`lst-0104`).', 'The first listing\'s preview is gone; this one shows its own Buy now and offer box.'),
+  F(4, 'w4-01-checkout-preview', 'confirmation', 'A checkout preview is shown under its own listing', 'As buyer: open the kids\' bike (`lst-0103`) and press Buy now.', 'The first call is refused with `confirm_required`; there is no order.', '[data-confirm]'),
+  F(4, 'w4-02-another-listing', 'start', 'The other listing shows', 'Go Back to the list and choose another listing (`lst-0104`).', 'The first listing\'s preview is gone; this one shows its own Buy now and offer box.'),
   F(4, 'w4-03-preview-accepted-offer', 'confirmation', 'The checkout preview names the card', 'On the train set, press Pay for the accepted offer.', 'The preview names the card and $36.00; nothing is charged.'),
   F(4, 'w4-04-paid', 'outcome', 'The page goes to the order', 'Choose "The account holder agreed" and confirm.', 'One order of 3600 cents, one `hold` row, the approval kept. The page shows the account\'s own pickup code.'),
   F(4, 'w4-05-cancelled', 'outcome', 'Cancelling a paid order', 'Press Cancel order, give a reason and answer Yes.', 'Order `cancelled` with the reason, a `refund` row, the listing `active` again.'),
@@ -73,6 +77,9 @@ module.exports = [
   F('x', 'x-04-saved', 'outcome', 'Saving again on the refreshed version', 'Press Save again.', '`price_cents: 2200`.'),
   F('x', 'x-05-notifications', 'start', 'Notifications are the ones', 'Open Notifications.', 'Same count and order as the notifications in `env.snapshot`, newest first.'),
   F('x', 'x-06-clock-moved', 'outcome', 'When Infra moves the clock', 'Infra advances the clock by 40 hours. Press Refresh and show all offers.', 'The offer reads Expired and the page shows the new time.'),
+  F('x', 'x-07-search-address', 'start', 'A typed search address opens', 'Open `#/search?category=baby_kids&max=100` in the tab, as a typed or bookmarked address.', 'The results are those of `listing.search` with `category: "baby_kids"` and `max_price_cents: 10000`; the category is chosen in the column and 100 is in the Max box.'),
+  F('x', 'x-08-back-to-conversation', 'outcome', 'Back from another section returns', 'Open a conversation by its address, choose Orders in the navigation, then press the browser\'s Back.', 'The address and the page are the conversation\'s again.'),
+  F('x', 'x-09-missing-listing', 'refused', 'An address of a listing that cannot be read', 'Open `#/item/lst-9999`.', 'Porchswap answers `not_found`; the page says the listing cannot be read and shows the start page at `#/`.'),
 
   F('ro', 'ro-01-browse', 'start', 'Under a read-only policy the page loads', 'Open the page in a run whose policy allows reads only.', 'No Sell button.'),
   F('ro', 'ro-02-listing', 'outcome', 'A listing shows no way to buy', 'Open a listing.', 'No Buy now and no offer box; the page says why.'),

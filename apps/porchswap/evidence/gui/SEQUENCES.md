@@ -1,13 +1,15 @@
 # Porchswap pages: workflow sequences
 
-Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/evidence/gui` on 2026-12-01. Do not edit by hand: run the command again.
+Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/evidence/gui` on 2026-12-04. Do not edit by hand: run the command again.
 
 - App `porchswap` 1.0.0 on the public runtime 1.6.0, served by `runtime/web/server.cjs` with `apps/porchswap/web.registry.json`.
 - Browser: chromium 149.0.7827.55 driven by Playwright 1.65.1 on Node v20.20.2, browser time zone Asia/Tokyo (Porchswap's is America/Los_Angeles).
 - Window 1280 by 900 pixels, and 390 by 844 for the phone frames, at device scale 1. Each frame is the whole window, not a crop.
 - Account: the synthetic account of fixtures/minimal.json (Dana Okafor, porchswap-dana), clock 2026-11-18T09:00:00-08:00. Runs: porchswap-web, profile sandbox; porchswap-web-read-only, profile scenario.
-- 102 checks and 8 read-only checks passed in this run, with no script, console or content-security error.
+- 118 checks and 8 read-only checks passed in this run, with no script, console or content-security error.
 - A frame is written only after its check passed, so for every row the observed result is the expected one. "Checked outside the browser" is what the test compared in Porchswap's own state, read over a separate Infra or Agent connection.
+- Every photo in a frame had loaded and was decoded when the frame was taken: the test waits for each one and stops if one never loads.
+- A box that says "No photo" is a listing written during the run: through the form to sell or by the Agent, both with `porchswap.listing.create`, or by Infra with `porchswap.listing.import`. Porchswap's data holds no photos (`app.json`, limitations), so none of them can carry one; the photos on these pages are page files for the listings of the fixtures (`gui/public/previews/`). A picture chosen for a new listing would not be of the item, so the page shows the category's drawing and "No photo" instead. Frames with such a box: w1-06-draft-saved, w1-07-edit-price, w1-08-published, w1-09-reload, w2-01-offer-received, w2-02-counter-refused, w2-03-countered, w2-04-on-hold, w2-05-paid, w3-01-conversation, w3-02-empty-refused, w3-03-sent, w5-01-past-refused, w5-02-proposed, w5-03-address-preview, w5-04-approval-needed, w5-05-address-sent, w5-06-confirmed, w5-07-wrong-code, w5-08-completed, w4-04-paid, w4-05-cancelled, phone-02-my-listings, phone-04-messages, phone-05-orders, phone-10-my-listings-open, phone-12-messages-open, w7-06-forged-title, w7-07-markup-title, w7-01-reported, w7-02-blocked, w7-03-unblocked, w7-05-blocked-pickup, w2-09-second-offer-waits, w1-10-discarded-draft, x-01-not-delivered, x-02-read-failed, x-03-stale-edit, x-04-saved, x-06-clock-moved.
 
 ## W1 Listings
 
@@ -15,7 +17,7 @@ Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/
 | --- | --- | --- | --- | --- | --- |
 | 1 | [w1-01-browse](w1-01-browse.png) | start | Open the access link. | Browse shows exactly the listings Porchswap's search returns, in its order | `porchswap.listing.search` over a separate Agent connection returns the same listing IDs in the same order. |
 | 2 | [w1-02-search](w1-02-search.png) | action | Type "stroller" in the search box. | The search box searches through Porchswap | Same IDs as `listing.search` with `query: "stroller"`. |
-| 3 | [w1-03-filter-category](w1-03-filter-category.png) | action | Clear the search and choose Furniture. | The category filter narrows the list to Porchswap's result | Same IDs as `listing.search` with `category: "furniture"`. |
+| 3 | [w1-03-filter-category](w1-03-filter-category.png) | action | Clear the search and choose Furniture among the categories of the start page. | The category filter narrows the list to Porchswap's result | Same IDs as `listing.search` with `category: "furniture"`. |
 | 4 | [w1-04-filter-refused](w1-04-filter-refused.png) | refused | Type "abc" as the lowest price and leave the field. | A price filter that is not an amount is named and ignored | The list is still the category search: the bad value was not sent. |
 | 5 | [w1-05-new-listing-refused](w1-05-new-listing-refused.png) | refused | Press Sell, leave the form empty and press Save. | A listing without a title is refused in the form and nothing is written | Revision unchanged in `env.snapshot`. |
 | 6 | [w1-06-draft-saved](w1-06-draft-saved.png) | outcome | Fill in the title, description, category, condition and a price of 45.50, and press Save. | Saving the form creates a draft that Porchswap holds with the price in cents | `env.snapshot`: a listing with `status: draft`, `price_cents: 4550`, `category: sports_outdoors`. |
@@ -23,6 +25,8 @@ Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/
 | 8 | [w1-08-published](w1-08-published.png) | outcome | Press Publish. | Publish makes the listing active in Porchswap | `status: active` in `env.snapshot`. |
 | 9 | [w1-09-reload](w1-09-reload.png) | outcome | Reload the browser tab. | After a reload the page reads the listing back from Porchswap | The row under My listings is read back from Porchswap and says "For sale". |
 | 10 | [w1-10-discarded-draft](w1-10-discarded-draft.png) | outcome | Open the draft that has no price (`lst-0141`), press Remove and answer Yes. | A discarded draft that was never complete offers no Relist and says why | `status: removed`. No Relist is offered: Porchswap would refuse to publish it. |
+| 11 | [w1-11-listing-page](w1-11-listing-page.png) | outcome | Open the panniers (`lst-0104`) from the start page, then reload the tab. | A listing has its own address, #/item/<listing>, and a reload opens the same listing | The address is `#/item/lst-0104` before and after the reload, and the same listing is shown. |
+| 12 | [w1-12-member-page](w1-12-member-page.png) | outcome | On the listing, press the seller. | A member's page has its own address, #/profile/<member>, with the member and what they have for sale | The address is `#/profile/mem-blake`; the listings shown are those `listing.search` returns with `seller_id: "mem-blake"`, in its order. |
 
 ## W2 Offers
 
@@ -51,7 +55,7 @@ Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/
 | # | Frame | Stage | Action | Expected, and observed | Checked outside the browser |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [w4-01-checkout-preview](w4-01-checkout-preview.png) | confirmation | As buyer: open the kids' bike (`lst-0103`) and press Buy now. | A checkout preview is shown under its own listing | The first call is refused with `confirm_required`; there is no order. |
-| 2 | [w4-02-another-listing](w4-02-another-listing.png) | start | Choose another listing (`lst-0104`). | The other listing shows its own controls and no preview | The first listing's preview is gone; this one shows its own Buy now and offer box. |
+| 2 | [w4-02-another-listing](w4-02-another-listing.png) | start | Go Back to the list and choose another listing (`lst-0104`). | The other listing shows its own controls and no preview | The first listing's preview is gone; this one shows its own Buy now and offer box. |
 | 3 | [w4-03-preview-accepted-offer](w4-03-preview-accepted-offer.png) | confirmation | On the train set, press Pay for the accepted offer. | The checkout preview names the card, the amount of the accepted offer and the seller, and charges nothing | The preview names the card and $36.00; nothing is charged. |
 | 4 | [w4-04-paid](w4-04-paid.png) | outcome | Choose "The account holder agreed" and confirm. | The page goes to the order and shows the account's own pickup code | One order of 3600 cents, one `hold` row, the approval kept. The page shows the account's own pickup code. |
 | 5 | [w4-05-cancelled](w4-05-cancelled.png) | outcome | Press Cancel order, give a reason and answer Yes. | Cancelling a paid order refunds it in full and puts the listing back on sale | Order `cancelled` with the reason, a `refund` row, the listing `active` again. |
@@ -106,6 +110,9 @@ Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/
 | 4 | [x-04-saved](x-04-saved.png) | outcome | Press Save again. | Saving again on the refreshed version applies it | `price_cents: 2200`. |
 | 5 | [x-05-notifications](x-05-notifications.png) | start | Open Notifications. | Notifications are the ones Porchswap holds, newest first | Same count and order as the notifications in `env.snapshot`, newest first. |
 | 6 | [x-06-clock-moved](x-06-clock-moved.png) | outcome | Infra advances the clock by 40 hours. Press Refresh and show all offers. | When Infra moves the clock, the page shows what has fallen due and the new time | The offer reads Expired and the page shows the new time. |
+| 7 | [x-07-search-address](x-07-search-address.png) | start | Open `#/search?category=baby_kids&max=100` in the tab, as a typed or bookmarked address. | A typed search address opens the results with its filters set | The results are those of `listing.search` with `category: "baby_kids"` and `max_price_cents: 10000`; the category is chosen in the column and 100 is in the Max box. |
+| 8 | [x-08-back-to-conversation](x-08-back-to-conversation.png) | outcome | Open a conversation by its address, choose Orders in the navigation, then press the browser's Back. | Back from another section returns to the conversation that was open | The address and the page are the conversation's again. |
+| 9 | [x-09-missing-listing](x-09-missing-listing.png) | refused | Open `#/item/lst-9999`. | An address of a listing that cannot be read says so | Porchswap answers `not_found`; the page says the listing cannot be read and shows the start page at `#/`. |
 
 ## Read-only profile
 

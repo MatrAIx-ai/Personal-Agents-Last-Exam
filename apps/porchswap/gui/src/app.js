@@ -28,7 +28,8 @@ const CATEGORY = {
 };
 const CONDITION = { new: 'New', like_new: 'Like new', good: 'Good', fair: 'Fair', for_parts: 'For parts' };
 const LISTING_STATUS = { draft: 'Draft', active: 'For sale', pending: 'On hold', sold: 'Sold', removed: 'Taken down' };
-const LISTING_CLOSED = { sold_on_porchswap: 'sold on Porchswap', sold_elsewhere: 'marked sold outside Porchswap', removed: 'taken down', event_passed: 'taken down by Porchswap after the event passed' };
+// Said beside the status chip ("Sold", "Taken down"), so the words do not repeat it.
+const LISTING_CLOSED = { sold_on_porchswap: 'Through Porchswap', sold_elsewhere: 'Outside Porchswap', removed: 'taken down', event_passed: 'By Porchswap after the event passed' };
 const OFFER_STATUS = { pending: 'Open', accepted: 'Accepted', declined: 'Declined', countered: 'Countered', withdrawn: 'Withdrawn', expired: 'Expired', lapsed: 'Not paid in time' };
 const OFFER_CLOSED = { listing_sold: 'the listing was sold', listing_removed: 'the listing was taken down', event_passed: 'the event passed' };
 const ORDER_STATUS = { held: 'Paid, waiting for handoff', completed: 'Completed', cancelled: 'Cancelled', expired: 'Expired and refunded' };
@@ -55,6 +56,7 @@ const S = {
   version: null, now: null, account: null, platform: null,
   browse: [], browseTotal: 0, mine: [], mineTotal: 0, offers: [], threads: [], orders: [], balance: null, ledger: [], payouts: [], notifications: [],
   listing: { browse: null, selling: null }, offerListing: null, seller: null, thread: null, threadMember: null, order: null,
+  member: null, profile: null, profileListings: [], profileTotal: 0,   // a member's own page, opened from a listing
   sel: { browse: null, selling: null, offers: null, messages: null, orders: null, notifications: null },
   pin: { browse: null, selling: null },
   filter: { category: '', condition: '', min: '', max: '', status: '', offers: 'open', orders: '', kind: '' },
@@ -109,7 +111,8 @@ function fromNow(iso) {
   return ms >= 0 ? 'in ' + text : text + ' ago';
 }
 // Shorter forms for lists and running text. A year is shown only when it is not Porchswap's current one.
-const partsOf = (iso, options) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone(), hourCycle: 'h23', ...options }).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+// en-GB writes September short as "Sept"; every other month has three letters, and so does this one here.
+const partsOf = (iso, options) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone(), hourCycle: 'h23', ...options }).formatToParts(new Date(iso)).map(x => [x.type, x.type === 'month' && x.value === 'Sept' ? 'Sep' : x.value]));
 const thisYear = iso => Boolean(S.now) && partsIn(Date.parse(S.now), zone()).year === partsIn(Date.parse(iso), zone()).year;
 // "Sat 21 Nov, 10:00"
 function moment(iso) {
@@ -236,12 +239,22 @@ async function gather(ui) {
     let id = N.sel[where];
     if (id && id !== N.pin[where] && !rows.some(l => l.listing_id === id)) id = null;
     let read = id ? await get(T.listing, { listing_id: id }) : null;
+    if (!read && id && id === N.pin[where] && where === 'browse') N.missing = 'Listing ' + id + ' cannot be read from this account.';
     if (!read && rows[0] && where === 'selling') { id = rows[0].listing_id; read = await get(T.listing, { listing_id: id }); }   // Browse opens a listing only when one is chosen
     N.listing[where] = read ? read.listing : null; N.sel[where] = read ? id : null;
     if (N.pin[where] !== N.sel[where]) N.pin[where] = null;
   }
   const shown = N.listing.browse;
   N.seller = shown && !shown.mine ? (await get(T.member, { member_id: shown.seller.member_id }))?.member || null : null;
+  // A member's page: who they are and what they have for sale now.
+  N.profile = null; N.profileListings = []; N.profileTotal = 0;
+  if (S.member && !shown) {
+    N.profile = (await get(T.member, { member_id: S.member }))?.member || null;
+    if (N.profile) {
+      const theirs = await get(T.search, { seller_id: S.member, limit: 100 }, { listings: [], total: 0 });
+      N.profileListings = theirs.listings; N.profileTotal = theirs.total;
+    } else N.missing = 'Member ' + S.member + ' cannot be read from this account.';
+  }
 
   const keep = (rows, key, id, first) => (rows.some(r => r[key] === id) ? id : first ? first[key] : null);
   N.sel.messages = keep(N.threads, 'thread_id', N.sel.messages, N.threads[0]);
@@ -260,6 +273,7 @@ async function gather(ui) {
 }
 
 async function load(ui) {
+  await photosReady;
   const seq = ++loads, intent = S.intent;
   let N = null;
   // An event or another client can change Porchswap between two reads. Read again rather than show two moments at once.
@@ -377,6 +391,137 @@ function openRecord(ui, section, id) {
   choose(ui, () => { S.sel[section] = id; S.goto = section; S.open[section] = true; if (section === 'offers') S.filter.offers = 'all'; if (section === 'orders') S.filter.orders = ''; });
 }
 
+// ---- addresses ---------------------------------------------------------------
+// Every page has an address of its own after "#": #/ (the start page), #/search?q=…&category=…, #/item/<listing>,
+// #/profile/<member>, #/selling[/<listing>|/new], #/offers[/<offer>], #/inbox[/<conversation>], #/orders[/<order>],
+// #/balance, #/notifications and #/account[/<part>]. A reload, the browser's Back and Forward, and an address typed or
+// followed from elsewhere all open that page in that state. The address is written from what the page shows, after
+// each drawing; a new page is a new history entry, while typing in the search box replaces the entry it started from.
+const PATH = { selling: 'selling', offers: 'offers', messages: 'inbox', orders: 'orders', balance: 'balance', notifications: 'notifications', account: 'account' };
+const SECTION_OF = Object.fromEntries(Object.entries(PATH).map(([section, path]) => [path, section]));
+const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
+const ACCOUNT_PARTS = ['profile', 'payment', 'blocked', 'codes', 'notices', 'spots', 'help', 'credits'];
+let lastRoute = null, applying = false, replacing = false, appliedHash = null;
+const searchBox = () => document.querySelector('.toolbar input[type=search]');
+let pendingQuery = null;   // a query from the address before the search box exists
+const setQuery = text => { const box = searchBox(); if (box) box.value = text; else pendingQuery = text; };
+
+function routeOf(section) {
+  const q = new URLSearchParams(), f = S.filter, text = query();
+  const tail = () => (String(q) ? '?' + q : '');
+  if (section === 'browse') {
+    if (S.sel.browse) return '#/item/' + S.sel.browse;
+    if (S.member) return '#/profile/' + S.member;
+    if (text) q.set('q', text);
+    for (const name of ['category', 'condition', 'min', 'max']) if (f[name]) q.set(name, f[name]);
+    return String(q) ? '#/search' + tail() : '#/';
+  }
+  const base = '#/' + PATH[section];
+  if (section === 'selling') {
+    if (S.panel?.key === 'new-listing') return base + '/new';
+    if (text) q.set('q', text);
+    if (f.status) q.set('status', f.status);
+  }
+  if (section === 'offers' && f.offers !== 'open') q.set('show', f.offers);
+  if (section === 'orders' && f.orders) q.set('show', f.orders);
+  if (section === 'notifications' && f.kind) q.set('kind', f.kind);
+  if (section === 'account') return S.open.account ? base + '/' + S.tab : base;
+  const id = { selling: S.sel.selling, offers: S.sel.offers, messages: S.sel.messages, orders: S.sel.orders }[section];
+  return base + (S.open[section] && id ? '/' + id : '') + tail();
+}
+
+// Sets what the page shows from an address, and says which section that is. Nothing is read here.
+function applyRoute(hash) {
+  const [path, search = ''] = String(hash || '').replace(/^#\/?/, '').split('?');
+  let parts;
+  try { parts = path.split('/').filter(Boolean).map(decodeURIComponent); } catch { parts = []; }
+  const q = new URLSearchParams(search), id = parts[1] && RECORD_ID.test(parts[1]) ? parts[1] : null, f = S.filter;
+  const known = (map, value) => (value && Object.hasOwn(map, value) ? value : '');
+  S.sel.browse = S.pin.browse = null; S.member = null; S.listing.browse = null; S.seller = null; S.profile = null;
+  S.panel = null;
+  const head = parts[0] || '';
+  if (head === 'item' && id) { S.sel.browse = S.pin.browse = id; return 'browse'; }
+  if (head === 'profile' && id) { S.member = id; return 'browse'; }
+  if (head === '' || head === 'search' || !SECTION_OF[head]) {
+    setQuery(head === 'search' ? (q.get('q') || '').slice(0, 200) : '');
+    f.category = head === 'search' ? known(CATEGORY, q.get('category')) : '';
+    f.condition = head === 'search' ? known(CONDITION, q.get('condition')) : '';
+    f.min = head === 'search' ? (q.get('min') || '').slice(0, 20) : '';
+    f.max = head === 'search' ? (q.get('max') || '').slice(0, 20) : '';
+    return 'browse';
+  }
+  const section = SECTION_OF[head];
+  if (section === 'selling') {
+    setQuery((q.get('q') || '').slice(0, 200));
+    f.status = known(LISTING_STATUS, q.get('status'));
+    if (parts[1] === 'new') { S.panel = { key: 'new-listing' }; S.open.selling = true; return section; }
+  }
+  if (section === 'offers') f.offers = ['all', 'selling', 'buying'].includes(q.get('show')) ? q.get('show') : 'open';
+  if (section === 'orders') f.orders = ['seller', 'buyer'].includes(q.get('show')) ? q.get('show') : '';
+  if (section === 'notifications') f.kind = known(KIND, q.get('kind'));
+  if (section === 'account') {
+    const tab = ACCOUNT_PARTS.includes(parts[1]) ? parts[1] : null;
+    S.tab = tab || 'profile'; S.open.account = Boolean(tab);
+    return section;
+  }
+  if (section in S.sel) { S.sel[section] = id; S.open[section] = Boolean(id); }
+  return section;
+}
+
+// After each drawing: the address says what is shown. A new page is a new entry in the history.
+function syncRoute(ui) {
+  if (!S.account) return;
+  // An address that came from outside (Back, Forward, typed) and has not been shown yet wins over what is drawn now.
+  if (applying ? location.hash !== appliedHash : lastRoute !== null && location.hash !== lastRoute) return;
+  const want = routeOf(ui.section), depth = history.state?.ps || 0;
+  if (location.hash !== want) {
+    const searchOnly = r => r && (r === '#/' || r.startsWith('#/search'));
+    const searched = replacing && searchOnly(lastRoute) && searchOnly(want);
+    if (applying || lastRoute === null || searched) {
+      history.replaceState({ ...(history.state || {}), ps: depth }, '', want);
+      if (!applying && searched && want !== lastRoute) scrollTo(0, 0);   // new results start at their top, as a new page does
+    } else {
+      // A new page opens at its top; the page it leaves keeps where it was scrolled to, for Back.
+      history.replaceState({ ...(history.state || {}), ps: depth, y: scrollY }, '', location.hash || '#/');
+      history.pushState({ ps: depth + 1, y: 0 }, '', want);
+      scrollTo(0, 0);
+    }
+  } else if (history.state?.ps === undefined) history.replaceState({ ps: 0 }, '', want);
+  lastRoute = want; replacing = false;
+  document.body.dataset.psRoute = want;
+}
+
+// The address changed under the page (Back, Forward, a typed or followed address): show what it names.
+async function followAddress() {
+  if (!page || location.hash === lastRoute) return;
+  if (S.busy || applying) { setTimeout(followAddress, 150); return; }
+  applying = true; appliedHash = location.hash;
+  document.body.dataset.psRouting = 'true';
+  try {
+    const section = applyRoute(location.hash);
+    S.intent++; S.error = null; S.flash = null; S.confirm = null; delete S.draft.approval;
+    await page.navigate(section);
+    await page.refresh();
+  } catch (e) { page.error(e); }
+  finally {
+    applying = false; delete document.body.dataset.psRouting;
+    scrollTo(0, typeof history.state?.y === 'number' ? history.state.y : 0);
+    if (location.hash !== lastRoute) setTimeout(followAddress, 0);   // another address came while this one was shown
+  }
+}
+history.scrollRestoration = 'manual';   // the page puts back where it was scrolled to itself
+window.addEventListener('popstate', () => { followAddress(); });
+window.addEventListener('hashchange', () => { followAddress(); });
+// "Back" on a listing or a member page goes back to where it was opened from, or to the start page.
+function back(ui) {
+  if (S.busy) return;
+  if ((history.state?.ps || 0) > 0) {
+    document.body.dataset.psRouting = 'true';   // until the address it goes back to has been shown
+    setTimeout(() => { if (!applying) delete document.body.dataset.psRouting; }, 2000);
+    history.back();
+  } else goHome(ui);
+}
+
 // ---- drawing ---------------------------------------------------------------
 
 // Icons are drawn in place as SVG outlines on a 24 by 24 grid; the Host serves no image for this page.
@@ -407,6 +552,7 @@ const ICON = {
   ban: ['c 12 12 8', 'M6.4 6.4l11.2 11.2'],
   send: ['M4.5 12 19.5 5l-4.6 14.5-3.4-6.1z', 'M11.5 13.4 19.5 5'],
   user: ['c 12 8.5 3.5', 'M5 20a7 7 0 0 1 14 0'],
+  photo: ['r 3.5 6 17 13 2.2', 'M8.5 6 10 3.8h4L15.5 6', 'c 12 12.5 3.6'],
   help: ['c 12 12 8.5', 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9', 'M12 16.8v.2'],
   pin: ['M12 20.5s6-5.2 6-9.8a6 6 0 1 0-12 0c0 4.6 6 9.8 6 9.8z', 'c 12 10.5 2.2'],
   card: ['r 3.5 6 17 12.5 2.2', 'M3.5 10.5h17'],
@@ -458,8 +604,43 @@ function tabIcon() {
   canvas.toBlob(drawn => { if (drawn) link.href = URL.createObjectURL(drawn); }, 'image/png');
 }
 tabIcon();
-// Porchswap has no photos, so a listing is shown with the picture of its category.
-const tile = (category, large) => el('span', { class: 'ps-tile' + (large ? ' large' : ''), 'data-cat': ICON[category] ? category : 'none', 'aria-hidden': 'true' }, icon(ICON[category] ? category : 'tag', large ? 46 : 28));
+// ---- photos ------------------------------------------------------------------
+// The listings of Porchswap's two fixtures each come with a photo. The photos are files of the page, served by the Web
+// Host from gui/public/previews/ beside previews/index.json; they are not App data, and no tool reads or writes them.
+// A listing is matched to its photo by its seller and its title, or by its ID in either fixture, so a task's own seed
+// that reuses an ID for something else does not get a wrong picture. A listing written during a run has no photo.
+let PHOTOS = { byTitle: new Map(), byId: new Map(), covers: {}, credits: [] };
+const photoKey = (seller, text) => seller + '\u0000' + text;
+const photosReady = fetch('/previews/index.json', { cache: 'no-store', credentials: 'same-origin' })
+  .then(r => (r.ok ? r.json() : r.text().then(() => null)), () => null)   // a refusal's body is read too, so the request ends there
+  .then(index => {
+    if (!index || !Array.isArray(index.photos)) return;
+    for (const p of index.photos) {
+      PHOTOS.byTitle.set(photoKey(p.seller_id, p.title), p);
+      for (const id of p.listing_ids || []) PHOTOS.byId.set(photoKey(p.seller_id, id), p);
+    }
+    PHOTOS.covers = index.covers || {};
+    PHOTOS.credits = Array.isArray(index.credits) ? index.credits : [];
+  });
+// What a photo is looked up by: the listing's ID, title and seller.
+const ref = (listingId, title, sellerId, category) => ({ listing_id: listingId, title, seller_id: sellerId, category });
+const refOf = l => ref(l.listing_id, l.title, l.seller ? l.seller.member_id : S.account?.member_id, l.category);
+// Offers, conversations and orders name a listing without its category; it is taken from wherever the page read that
+// listing, so a listing without a photo is drawn the same way in a row, on a card and on its own page.
+// A search narrows those lists, so what was read before is remembered too.
+const CATEGORY_SEEN = new Map();
+const categoryKnown = id => {
+  for (const l of [...S.mine, ...S.browse, ...S.profileListings, S.listing.selling, S.listing.browse, S.offerListing]) if (l && l.category) CATEGORY_SEEN.set(l.listing_id, l.category);
+  return CATEGORY_SEEN.get(id) || null;
+};
+const photoFor = r => (r && r.seller_id ? PHOTOS.byTitle.get(photoKey(r.seller_id, r.title)) || PHOTOS.byId.get(photoKey(r.seller_id, r.listing_id)) || null : null);
+// The photo of a listing, or, for one written during a run, its category's drawing with "No photo".
+function pic(r, size = '', alt = '') {
+  const photo = photoFor(r);
+  if (photo) return el('img', { class: 'ps-photo' + (size ? ' ' + size : ''), src: '/' + photo.file, alt, width: String(photo.width), height: String(photo.height), loading: 'lazy', decoding: 'async', 'data-photo': photo.file });
+  const cat = r && ICON[r.category] ? r.category : 'tag';
+  return el('span', { class: 'ps-nophoto' + (size ? ' ' + size : ''), 'data-cat': cat, 'data-photo': 'none' }, icon(cat, size === 'large' ? 52 : size === 'thumb' ? 22 : 34), size === 'thumb' ? null : el('small', {}, 'No photo'));
+}
 function face(name, size) {
   const text = String(name || '?').trim() || '?';
   let tone = 0;
@@ -512,6 +693,10 @@ function item(attrs, onclick, lead, title, lines, side) {
     side ? el('span', { class: 'ps-item-side' }, ...[side].flat().filter(Boolean)) : null);
 }
 const holder = () => firstName(S.account.name);
+// The seller of the listing an offer, a conversation or an order is about: the account, or the other member.
+const sellerOn = x => (x.role === 'seller' ? S.account.member_id : x.member_id);
+// A row's picture: the listing's photo, with the other member's initials on its corner.
+const lead = (x, name) => el('span', { class: 'ps-lead' }, pic(ref(x.listing_id, x.listing_title, sellerOn(x), categoryKnown(x.listing_id)), 'thumb'), face(name, 'tiny'));
 const orderNo = id => '#' + String(id).replace(/^ord-/, '').toUpperCase();
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 // On a phone a list and what it opens are separate screens; this goes back to the list.
@@ -698,9 +883,9 @@ function offerBlock(ui, o, listing) {
 }
 
 // What a conversation, an offer or an order is about: the listing as a small card that opens it.
-function listingChip(ui, id, title, words) {
+function listingChip(ui, id, title, words, sellerId) {
   const l = [...S.mine, ...S.browse, S.listing.selling, S.listing.browse, S.offerListing].find(x => x && x.listing_id === id) || null;
-  return el('button', { type: 'button', class: 'ps-strip', 'data-open-listing': id, onclick: () => openListing(ui, id) }, tile(l ? l.category : null),
+  return el('button', { type: 'button', class: 'ps-strip', 'data-open-listing': id, onclick: () => openListing(ui, id) }, pic(l ? refOf(l) : ref(id, title, sellerId, categoryKnown(id)), 'thumb'),
     el('span', {}, el('strong', {}, title), el('span', { class: 'ps-muted' }, [words, l && l.price_cents !== null ? money(l.price_cents) : null, l ? label(LISTING_STATUS, l.status) : null].filter(Boolean).join(' · '))), icon('next', 16));
 }
 
@@ -744,11 +929,16 @@ function blockControls(ui, member) {
   return [member.blocked ? quiet('ban', 'Unblock ' + name, () => set(false), { 'data-action': 'unblock' }) : quiet('ban', 'Block ' + name, () => ask(ui, key), { 'data-action': 'block' }),
     askBox(ui, key, 'Block ' + member.name + '? Their messages are hidden, their listings leave your search, and their new offers, pickups and checkouts are refused until you unblock them. An order already paid can still be handed over or cancelled.', 'Block ' + name, () => set(true))];
 }
+// "4.3 (17) · 14 sales · Riverside": each part stays whole, and a line breaks before a separator, never after one.
+function metaLine(tag, attrs, ...parts) {
+  return el(tag, { class: 'ps-person-meta ps-meta-line', ...attrs }, ...parts.filter(Boolean).map((x, i) => el('span', { class: 'ps-meta-part' }, i ? ' · ' : null, x)));
+}
 function memberCard(ui, m, fallback) {
   if (!m) return fallback ? el('div', { class: 'ps-person' }, face(fallback), el('div', {}, el('strong', {}, fallback))) : null;
   return el('div', { class: 'ps-person', 'data-member-id': m.member_id }, face(m.name, 'big'),
     el('div', {}, el('strong', {}, m.name, m.blocked ? chip('Blocked by you', 'bad') : null),
-      el('span', { class: 'ps-person-meta' }, rating(m), ' · ' + plural(m.sales_count, 'sale') + ' · ' + m.neighborhood + ' · Joined ' + monthYear(m.joined_at)),
+      metaLine('span', {}, rating(m), plural(m.sales_count, 'sale'), m.neighborhood),
+      el('span', { class: 'ps-person-meta' }, 'Joined ' + monthYear(m.joined_at)),
       m.about ? el('span', { class: 'ps-person-about' }, m.about) : null));
 }
 
@@ -824,7 +1014,7 @@ function listingForm(ui, key, l) {
 
 // The top of a listing: its picture, title, price and where it stands. The title is the page's only h2.
 function listingTop(l, ...extra) {
-  return el('header', { class: 'ps-hero' }, tile(l.category, true),
+  return el('header', { class: 'ps-hero' }, pic(refOf(l), 'hero', l.title),
     el('div', { class: 'ps-hero-text' }, el('h2', {}, l.title),
       el('p', { class: 'ps-price' + (l.price_cents === null ? ' none' : ''), 'data-price': String(l.price_cents) }, l.price_cents === null ? 'No price yet' : money(l.price_cents)),
       el('p', { class: 'ps-status' }, chip(label(LISTING_STATUS, l.status), TONE[l.status], { 'data-listing-status': l.status }),
@@ -846,8 +1036,52 @@ function chooser(ui, pairs, value, set, attrs) {
   return el('span', { class: 'ps-select' + (value && value !== pairs[0][0] ? ' on' : '') }, node);
 }
 
-function browseList(ui) {
-  if (!ui.has(T.search)) return denied('Searching listings');
+// A listing as a card in a grid: its photo, the price, the title and one line under it.
+function card(ui, l, meta) {
+  return el('button', { type: 'button', class: 'record ps-card', 'data-listing-id': l.listing_id, 'aria-pressed': String(l.listing_id === S.sel.browse), onclick: () => openItem(ui, l.listing_id) },
+    el('span', { class: 'ps-card-pic' }, pic(refOf(l), 'card')),
+    el('span', { class: 'ps-card-text' }, el('span', { class: 'ps-card-title' }, l.title), el('strong', { class: 'ps-card-price' }, money(l.price_cents)),
+      el('span', { class: 'ps-card-meta' }, meta || (l.mine ? 'Your listing' : l.ticket ? moment(l.ticket.event_at) : label(CONDITION, l.condition) + ' · ' + ago(l.published_at)))));
+}
+const openItem = (ui, id) => choose(ui, () => { S.sel.browse = S.pin.browse = id; S.member = null; });
+const narrowed = () => Boolean(query() || S.filter.category || S.filter.condition || S.filter.min || S.filter.max);
+const narrowedBeyondText = () => Boolean(S.filter.condition || S.filter.min || S.filter.max);
+const wide = () => !matchMedia('(max-width: 760px)').matches;
+// Back to the start page: no search, no filters.
+function goHome(ui) {
+  if (S.busy) return;
+  const box = document.querySelector('.toolbar input[type=search]');
+  if (box) box.value = '';
+  choose(ui, () => { Object.assign(S.filter, { category: '', condition: '', min: '', max: '' }); S.sel.browse = S.pin.browse = null; S.member = null; });
+}
+const categoryOf = (ui, id) => choose(ui, () => { S.filter.category = id; S.sel.browse = S.pin.browse = null; S.member = null; });
+
+// The start page: the categories, then everything for sale, newest first.
+function homePage(ui) {
+  // The six categories with most for sale get a picture; the others are listed after them.
+  const count = id => S.browse.filter(l => l.category === id).length;
+  const order = Object.entries(CATEGORY).sort((a, b) => count(b[0]) - count(a[0]) || a[1].localeCompare(b[1]));
+  const tiles = el('div', { class: 'ps-cats', 'data-list': 'categories' });
+  for (const [id, name] of order.slice(0, 6)) {
+    const cover = PHOTOS.covers[id];
+    tiles.append(el('button', { type: 'button', class: 'ps-cat', 'data-category': id, onclick: () => categoryOf(ui, id) },
+      el('span', { class: 'ps-cat-pic' }, cover ? el('img', { class: 'ps-photo', src: '/' + cover, alt: '', loading: 'lazy', decoding: 'async', 'data-photo': cover }) : el('span', { class: 'ps-nophoto', 'data-cat': id }, icon(id, 40))),
+      el('span', { class: 'ps-cat-name' }, name)));
+  }
+  const list = el('div', { class: 'ps-cards', 'data-list': 'listings' }, ...S.browse.map(l => card(ui, l)));
+  if (!S.browse.length) list.append(nothing('Nothing for sale', 'Nothing is for sale near you right now.'));
+  const more = el('p', { class: 'ps-more-cats' }, el('span', {}, 'More categories'),
+    ...order.slice(6).map(([id, name]) => el('button', { type: 'button', class: 'ps-chip-button', 'data-category': id, onclick: () => categoryOf(ui, id) }, name)));
+  return el('div', { class: 'ps-home' },
+    el('section', { 'aria-label': 'Shop by category' }, el('h2', { class: 'ps-h' }, 'Shop by category'), tiles, more),
+    el('section', { 'aria-label': 'For sale near you' },
+      el('p', { class: 'ps-found', 'data-count': String(S.browseTotal) }, el('strong', {}, 'For sale near you'),
+        el('span', {}, S.browse.length < S.browseTotal ? 'Newest ' + S.browse.length + ' of ' + S.browseTotal + ' listings' : plural(S.browseTotal, 'listing') + ' · ' + S.platform.region)),
+      list));
+}
+
+// Search results: the filters in a column on the left, the results in a grid.
+function searchPage(ui) {
   const f = S.filter;
   const price = (name, text) => {
     const node = el('input', { type: 'text', inputmode: 'decimal', 'data-filter': name, placeholder: text, 'aria-label': text + ' price in dollars' });
@@ -855,38 +1089,97 @@ function browseList(ui) {
     node.addEventListener('change', () => choose(ui, () => { f[name] = node.value.trim(); S.pin.browse = null; }));
     return dollarBox(node);
   };
-  const list = el('div', { class: 'ps-list ps-cards', 'data-list': 'listings' });
-  for (const l of S.browse) {
-    list.append(el('button', { type: 'button', class: 'record ps-card', 'data-listing-id': l.listing_id, 'aria-pressed': String(l.listing_id === S.sel.browse), onclick: () => choose(ui, () => { S.sel.browse = S.pin.browse = l.listing_id; }) },
-      el('span', { class: 'ps-card-pic', 'aria-hidden': 'true' }, icon(ICON[l.category] ? l.category : 'tag', 44)),
-      el('span', { class: 'ps-card-text' }, el('strong', { class: 'ps-card-price' }, money(l.price_cents)), el('span', { class: 'ps-card-title' }, l.title),
-        el('span', { class: 'ps-card-meta' }, l.ticket ? moment(l.ticket.event_at) : label(CONDITION, l.condition) + ' · ' + ago(l.published_at)),
-        el('span', { class: 'ps-card-meta' }, l.mine ? 'Your listing' : l.seller.rating === null ? l.seller.name : [l.seller.name + ' ', rating({ rating: l.seller.rating })]))));
-  }
-  const narrowed = query() || f.category || f.condition || f.min || f.max;
-  if (!S.browse.length) list.append(nothing('No listings found', narrowed ? 'Try other words or wider filters.' : 'Nothing is for sale right now.'));
+  const pick = (name, value, text, attrs) => {
+    const on = f[name] === value;
+    return el('button', { type: 'button', class: 'ps-pick', 'aria-pressed': String(on), disabled: on ? '' : null, ...attrs, onclick: () => choose(ui, () => { f[name] = value; S.pin.browse = null; }) }, text);
+  };
+  const go = el('button', { type: 'button', class: 'ps-go-price', 'data-action': 'apply-price', 'aria-label': 'Apply the price range' }, 'Go');
+  go.addEventListener('click', () => {
+    const typed = Object.fromEntries(['min', 'max'].map(name => [name, document.querySelector('[data-filter=' + name + ']')?.value.trim() ?? f[name]]));
+    choose(ui, () => { Object.assign(f, typed); S.pin.browse = null; });
+  });
+  const rail = el('details', { class: 'ps-rail', 'aria-label': 'Filters', open: wide() || narrowedBeyondText() ? '' : null }, el('summary', {}, icon('next', 14), 'Filters'),
+    el('h3', {}, 'Categories'),
+    el('div', { class: 'ps-picks', 'data-filter': 'category' }, pick('category', '', 'All categories', { 'data-value': '' }),
+      ...Object.entries(CATEGORY).map(([id, name]) => pick('category', id, name, { 'data-value': id }))),
+    el('h3', {}, 'Price'),
+    el('div', { class: 'ps-range' }, price('min', 'Min'), el('span', { 'aria-hidden': 'true' }, 'to'), price('max', 'Max'), go),
+    el('h3', {}, 'Condition'),
+    el('div', { class: 'ps-picks', 'data-filter': 'condition' }, pick('condition', '', 'Any condition', { 'data-value': '' }),
+      ...Object.entries(CONDITION).map(([id, name]) => pick('condition', id, name, { 'data-value': id }))),
+    narrowed() ? el('p', {}, link('Clear search and filters', () => goHome(ui), { 'data-action': 'clear-filters' })) : null);
+  const list = el('div', { class: 'ps-cards', 'data-list': 'listings' }, ...S.browse.map(l => card(ui, l)));
+  if (!S.browse.length) list.append(nothing('No listings found', 'Try other words or wider filters.'));
   const bad = ['min', 'max'].filter(name => f[name] && cents(f[name], 0) === null);
-  const found = S.browse.length < S.browseTotal ? 'Newest ' + S.browse.length + ' of ' + S.browseTotal + ' listings' : query() ? plural(S.browseTotal, 'result') + ' for “' + query() + '”' : plural(S.browseTotal, 'listing');
-  return el('div', {},
-    el('p', { class: 'ps-found', 'data-count': String(S.browseTotal) }, el('strong', {}, found), query() ? null : el('span', {}, S.platform.region)),
-    filterBar(chooser(ui, [['', 'All categories'], ...Object.entries(CATEGORY)], f.category, v => { f.category = v; S.pin.browse = null; }, { 'data-filter': 'category', 'aria-label': 'Category' }),
-      chooser(ui, [['', 'Any condition'], ...Object.entries(CONDITION)], f.condition, v => { f.condition = v; S.pin.browse = null; }, { 'data-filter': 'condition', 'aria-label': 'Condition' }),
-      el('span', { class: 'ps-range' }, price('min', 'Min'), el('span', { 'aria-hidden': 'true' }, '–'), price('max', 'Max'))),
-    bad.length ? el('p', { class: 'form-error ps-alert', role: 'alert', 'data-code': 'invalid_input' }, 'A price filter is an amount in dollars, such as 50 or 49.99. The one entered is ignored.') : null,
-    list);
+  const title = query() || (f.category ? label(CATEGORY, f.category) : 'All listings');
+  const found = S.browse.length < S.browseTotal ? 'Newest ' + S.browse.length + ' of ' + S.browseTotal : plural(S.browseTotal, 'result');
+  return el('div', { class: 'ps-search' }, rail,
+    el('section', { class: 'ps-results', 'aria-label': 'Results' },
+      el('nav', { class: 'ps-crumbs', 'aria-label': 'Breadcrumb' }, link('Home', () => goHome(ui), { 'data-action': 'go-home' }), el('span', {}, '›'), el('span', {}, 'Search')),
+      el('div', { class: 'ps-found', 'data-count': String(S.browseTotal) }, el('h2', {}, title), el('span', {}, found + ' · newest first')),
+      bad.length ? el('p', { class: 'form-error ps-alert', role: 'alert', 'data-code': 'invalid_input' }, 'A price filter is an amount in dollars, such as 50 or 49.99. The one entered is ignored.') : null,
+      list));
+}
+
+function browseList(ui) {
+  if (!ui.has(T.search)) return denied('Searching listings');
+  if (S.listing.browse || S.profile) return el('div', { class: 'ps-hidden-list' });
+  return narrowed() ? searchPage(ui) : homePage(ui);
+}
+
+// Where a listing or a member page sits: Home, then its category.
+// A listing and a member page have the whole width, so the time Porchswap was read and Refresh come up here.
+function crumbs(ui, ...after) {
+  return el('div', { class: 'ps-crumb-row' }, el('nav', { class: 'ps-crumbs', 'aria-label': 'Breadcrumb' },
+    quiet('back', 'Back', () => back(ui), { 'data-action': 'close-listing', class: 'ps-quiet ps-back' }),
+    link('Home', () => goHome(ui), { 'data-action': 'go-home' }), ...after.filter(Boolean).flatMap(x => [el('span', { 'aria-hidden': 'true' }, '›'), x])),
+    asOf());
+}
+const asOf = () => el('div', { class: 'ps-asof' }, el('span', { 'data-clock': S.now, title: when(S.now) }, 'As of ' + moment(S.now) + ' ' + zoneShort(S.now)), refresher);
+
+// A member's own page: who they are, and what they have for sale.
+function profileView(ui) {
+  const m = S.profile, block = blockControls(ui, m), name = firstName(m.name);
+  const grid = el('div', { class: 'ps-cards', 'data-list': 'member-listings' }, ...S.profileListings.map(l => card(ui, l)));
+  if (!S.profileListings.length) grid.append(nothing('Nothing for sale', m.blocked ? 'You have blocked ' + name + ', so their listings are not shown.' : name + ' has nothing for sale right now.'));
+  return el('article', { class: 'ps-profile', 'data-member-page': m.member_id }, crumbs(ui, el('span', {}, m.name)),
+    el('header', { class: 'ps-profile-head' }, face(m.name, 'huge'),
+      el('div', {}, el('h2', {}, m.name, m.blocked ? chip('Blocked by you', 'bad') : null),
+        el('p', { class: 'ps-person-meta' }, 'Joined ' + monthYear(m.joined_at) + ' · ' + m.neighborhood),
+        el('p', { class: 'ps-person-meta' }, rating(m), ' · ' + plural(m.sales_count, 'sale')),
+        m.about ? el('p', { class: 'ps-person-about' }, m.about) : null),
+      moreMenu(ui.has(T.report) ? quiet('flag', 'Report ' + name, () => reporting(ui, 'member', m.member_id, m.name), { 'data-action': 'report-member' }) : null, block[0])),
+    block[1], alertFor('block'), reportBox(ui),
+    el('section', { 'aria-label': 'Items for sale' }, el('h3', { class: 'ps-h' }, 'Items from ' + name, el('span', { class: 'ps-count' }, String(S.profileTotal))), grid));
 }
 
 function browseView(ui) {
   if (!ui.has(T.search)) return el('article', {}, denied('Browsing listings'));
   const l = S.listing.browse;
-  if (!l) return nothing('No listing selected', ui.has(T.listing) ? 'Choose a listing to see it here.' : 'Reading a listing is not allowed for this account under the current policy.');
+  if (!l) return S.profile ? profileView(ui) : el('div', { 'data-listing-closed': 'true' });
   const seller = S.seller, name = firstName(l.seller.name);
-  const close = el('div', { class: 'ps-crumb always' }, quiet('back', 'All listings', () => choose(ui, () => { S.sel.browse = S.pin.browse = null; }), { 'data-action': 'close-listing' }));
-  const head = [close, listingTop(l, l.published_at ? listed(l.published_at) : null, seller ? seller.neighborhood : null)];
-  const about = [...listingSpecs(l), l.description ? el('div', { class: 'body-text ps-about' }, l.description) : null];
+  const where = crumbs(ui, l.category ? link(label(CATEGORY, l.category), () => categoryOf(ui, l.category), { 'data-action': 'crumb-category' }) : null, el('span', { class: 'ps-crumb-now' }, l.title));
+  const spots = S.platform.spots || [];
+  const below = [
+    part('Description', { 'data-part': 'description' }, l.description ? el('div', { class: 'body-text' }, l.description) : note('The seller wrote no description.')),
+    part('Details', { 'data-part': 'details' }, listingSpecs(l)[1], facts(['Condition', l.condition ? label(CONDITION, l.condition) : '—'], ['Category', l.category ? label(CATEGORY, l.category) : '—'],
+      l.published_at ? ['Listed', moment(l.published_at)] : null)),
+    part('Meeting up', { 'data-part': 'meetup' }, note('Pickups are in person. ' + (seller ? firstName(seller.name) + ' is in ' + seller.neighborhood + '. ' : '') + 'Porchswap suggests these meetup spots:'),
+      el('ul', { class: 'ps-spots' }, ...spots.map(x => el('li', { 'data-spot-id': x.spot_id }, el('strong', {}, x.name), el('span', { class: 'ps-muted' }, x.address + ' · ' + x.hours), x.notes ? el('span', { class: 'ps-muted' }, x.notes) : null))))];
+  // A photo narrower than the frame stands on a blurred copy of itself, as marketplaces show one, not on bare bands.
+  const photo = pic(refOf(l), 'large', l.title);
+  const gallery = el('div', { class: 'ps-gallery' }, photo.tagName === 'IMG' ? el('img', { class: 'ps-backdrop', src: photo.getAttribute('src'), alt: '', 'aria-hidden': 'true', decoding: 'async' }) : null, photo);
+  const top = [el('p', { class: 'ps-price' + (l.price_cents === null ? ' none' : ''), 'data-price': String(l.price_cents) }, l.price_cents === null ? 'No price yet' : money(l.price_cents)),
+    el('h2', {}, l.title),
+    el('p', { class: 'ps-status' }, chip(label(LISTING_STATUS, l.status), TONE[l.status], { 'data-listing-status': l.status }),
+      l.closed_reason && l.closed_reason !== 'removed' ? el('span', {}, label(LISTING_CLOSED, l.closed_reason)) : null,
+      l.published_at ? el('span', {}, listed(l.published_at) + (seller ? ' in ' + seller.neighborhood : '')) : null)];
   if (l.mine) {
-    return el('article', { 'data-listing': l.listing_id }, ...head,
-      el('div', { class: 'ps-buy' }, note('This is your listing, as buyers see it.'), button('Manage listing', () => openListing(ui, l.listing_id), { class: 'primary', 'data-action': 'manage-listing' })), ...about);
+    return el('article', { class: 'ps-item-page', 'data-listing': l.listing_id }, where,
+      el('div', { class: 'ps-item-grid' }, gallery,
+        el('aside', { class: 'ps-aside' }, el('section', { class: 'ps-panel', 'aria-label': 'Price' }, ...top,
+          el('div', { class: 'ps-buy' }, note('This is your listing, as buyers see it.'), button('Manage listing', () => openListing(ui, l.listing_id), { class: 'primary', 'data-action': 'manage-listing' })))),
+        el('div', { class: 'ps-item-more' }, ...below)));
   }
   const offers = S.offers.filter(o => o.listing_id === l.listing_id && o.role === 'buyer');
   const open = offers.find(o => o.status === 'pending' || (o.status === 'accepted' && !o.order_id));
@@ -902,7 +1195,7 @@ function browseView(ui) {
   else if (l.status === 'sold') state = 'This has been sold.';
   else if (l.status === 'removed') state = 'This listing has been taken down.';
   else if (l.status === 'pending' && !forMe) state = open ? 'On hold for another buyer. Your offer waits until the hold ends.' : 'On hold for another buyer. It comes back if they do not pay; an offer you make now waits until then.';
-  else if (open && open.status === 'accepted') state = 'Your offer was accepted, and the listing is held for you. Pay the offered amount below.';
+  else if (open && open.status === 'accepted') state = 'Your offer of ' + money(open.amount_cents) + ' was accepted, and the listing is held for you. Pay by ' + moment(open.pay_by) + ' under “Your offers” further down this page.';
   else if (open) state = 'You have an open offer on this. To buy at the list price instead, withdraw it first.';
   else {
     if (forMe) state = name + ' is holding this for you.';
@@ -924,21 +1217,25 @@ function browseView(ui) {
       button('Make offer', send, { 'data-action': 'make-offer' })), problem);
   }
   const closed = S.confirm?.scope === scope;
-  return el('article', { 'data-listing': l.listing_id }, ...head,
-    el('section', { class: 'ps-buy', 'aria-label': 'Buy this', 'data-buy': l.listing_id }, state ? el('p', { class: 'ps-state', 'data-buy-state': 'true' }, state) : null,
-      closed ? null : buying.children.length ? buying : null, closed ? null : offerForm,
-      !ui.has(T.checkout) && !ui.has(T.offer) ? note('Buying and offering are not allowed for this account under the current policy.', { 'data-unavailable': 'true' }) : null,
-      confirmBox(ui, scope) || alertFor(scope)),
-    offers.length ? part('Your offers', {}, offers.map(o => offerBlock(ui, o, l))) : null,
-    orders.length ? part('Your orders', {}, orders.map(o => el('div', { class: 'ps-line' }, link('Order ' + orderNo(o.order_id) + ' · ' + money(o.amount_cents), () => openRecord(ui, 'orders', o.order_id), { 'data-open-order': o.order_id }), chip(label(ORDER_STATUS, o.status), TONE[o.status])))) : null,
-    ...about,
-    part('Seller', {}, el('div', { class: 'ps-with-more' }, memberCard(ui, seller, l.seller.name),
-      moreMenu(ui.has(T.report) ? quiet('flag', 'Report listing', () => reporting(ui, 'listing', l.listing_id, 'the listing “' + l.title + '”'), { 'data-action': 'report-listing' }) : null, block[0])),
-      block[1], alertFor('block'), reportBox(ui)),
-    part('Message ' + name, { 'data-message-seller': l.seller.member_id },
-      thread ? el('p', {}, link('Open your conversation (' + plural(thread.message_count, 'message') + ')', () => openRecord(ui, 'messages', thread.thread_id), { 'data-open-thread': thread.thread_id })) : null,
-      blocked ? null : composer(ui, l.listing_id, l.seller.member_id, l.seller.name)),
-    null);
+  const sellerRow = el('div', { class: 'ps-with-more' },
+    el('button', { type: 'button', class: 'ps-seller', 'data-open-profile': l.seller.member_id, onclick: () => choose(ui, () => { S.member = l.seller.member_id; S.sel.browse = S.pin.browse = null; }) },
+      memberCard(ui, seller, l.seller.name)),
+    moreMenu(ui.has(T.report) ? quiet('flag', 'Report listing', () => reporting(ui, 'listing', l.listing_id, 'the listing “' + l.title + '”'), { 'data-action': 'report-listing' }) : null, block[0]));
+  return el('article', { class: 'ps-item-page', 'data-listing': l.listing_id }, where,
+    el('div', { class: 'ps-item-grid' }, gallery,
+      el('aside', { class: 'ps-aside' },
+        el('section', { class: 'ps-panel', 'aria-label': 'Price' }, ...top,
+          el('section', { class: 'ps-buy', 'aria-label': 'Buy this', 'data-buy': l.listing_id }, state ? el('p', { class: 'ps-state', 'data-buy-state': 'true' }, state) : null,
+            closed ? null : buying.children.length ? buying : null, closed ? null : offerForm,
+            !ui.has(T.checkout) && !ui.has(T.offer) ? note('Buying and offering are not allowed for this account under the current policy.', { 'data-unavailable': 'true' }) : null,
+            confirmBox(ui, scope) || alertFor(scope))),
+        el('section', { class: 'ps-panel', 'aria-label': 'Seller' }, heading('Seller'), sellerRow, block[1], alertFor('block'), reportBox(ui)),
+        el('section', { class: 'ps-panel', 'aria-label': 'Message ' + name, 'data-message-seller': l.seller.member_id }, heading('Message ' + name),
+          thread ? el('p', {}, link('Open your conversation (' + plural(thread.message_count, 'message') + ')', () => openRecord(ui, 'messages', thread.thread_id), { 'data-open-thread': thread.thread_id })) : null,
+          blocked ? note('You cannot write to a member you have blocked.') : composer(ui, l.listing_id, l.seller.member_id, l.seller.name))),
+      el('div', { class: 'ps-item-more' }, ...below,
+        offers.length ? part('Your offers', {}, offers.map(o => offerBlock(ui, o, l))) : null,
+        orders.length ? part('Your orders', {}, orders.map(o => el('div', { class: 'ps-line' }, link('Order ' + orderNo(o.order_id) + ' · ' + money(o.amount_cents), () => openRecord(ui, 'orders', o.order_id), { 'data-open-order': o.order_id }), chip(label(ORDER_STATUS, o.status), TONE[o.status])))) : null)));
 }
 
 // ---- the member's own listings ---------------------------------------------
@@ -949,7 +1246,7 @@ function sellingList(ui) {
   for (const l of S.mine) {
     const offers = S.offers.filter(o => o.listing_id === l.listing_id && o.status === 'pending' && o.made_by === 'member').length;
     list.append(item({ 'data-listing-id': l.listing_id, 'aria-pressed': String(l.listing_id === S.sel.selling && S.panel?.key !== 'new-listing') },
-      () => choose(ui, () => { S.sel.selling = S.pin.selling = l.listing_id; S.open.selling = true; }), tile(l.category), l.title,
+      () => choose(ui, () => { S.sel.selling = S.pin.selling = l.listing_id; S.open.selling = true; }), pic(refOf(l), 'thumb'), l.title,
       [chip(label(LISTING_STATUS, l.status), TONE[l.status]), offers ? el('strong', { class: 'ps-todo' }, plural(offers, 'offer') + ' to answer') : null],
       [l.price_cents === null ? null : el('strong', { class: 'ps-item-price' }, money(l.price_cents)), l.published_at ? ago(l.published_at) : null]));
   }
@@ -975,7 +1272,7 @@ function historyLine(h) {
 }
 
 function sellingView(ui) {
-  if (!ui.has(T.search)) return el('article', {}, denied('Your listings'));
+  if (!ui.has(T.search)) return el('article', {}, denied('Reading your listings'));
   if (S.panel?.key === 'new-listing') {
     return el('article', { 'data-new-listing': 'true' }, crumb(ui, 'selling', 'My listings'), el('h2', {}, 'Sell an item'),
       note('Only a title is needed to save a draft.'), listingForm(ui, 'new-listing', null));
@@ -1023,7 +1320,8 @@ function sellingView(ui) {
   }
   const held = l.status !== 'pending' ? null
     : paid ? 'Held for ' + nameOf(l.held_for) + ', who has paid. Complete the order with their pickup code, or cancel it.'
-      : accepted ? 'Held for ' + nameOf(l.held_for) + ', whose offer of ' + money(accepted.amount_cents) + ' you accepted. They have until ' + moment(accepted.pay_by) + ' to pay.'
+      // The offer accepted was either the buyer's (accepted here) or one made from this account (accepted by the buyer).
+      : accepted ? 'Held for ' + nameOf(l.held_for) + ', ' + (accepted.by === 'member' ? 'whose offer of ' + money(accepted.amount_cents) + ' you accepted' : 'who accepted your offer of ' + money(accepted.amount_cents)) + '. They have until ' + moment(accepted.pay_by) + ' to pay.'
         : 'Held for ' + nameOf(l.held_for) + ' by you.';
   return el('article', { 'data-listing': id }, crumb(ui, 'selling', 'My listings'), listingTop(l, l.published_at ? listed(l.published_at) : 'Not published yet'),
     held ? el('p', { class: 'ps-state', 'data-held': l.held_for }, held) : null, stuck ? note(stuck, { 'data-stuck': 'true' }) : null,
@@ -1043,7 +1341,7 @@ function offersList(ui) {
   if (!ui.has(T.offers)) return denied('Reading offers');
   const rows = shownOffers(S.offers), list = el('div', { class: 'ps-list', 'data-list': 'offers' });
   for (const o of rows) {
-    list.append(item({ 'data-offer-id': o.offer_id, 'aria-pressed': String(o.offer_id === S.sel.offers) }, () => choose(ui, () => { S.sel.offers = o.offer_id; S.open.offers = true; }), face(o.member_name),
+    list.append(item({ 'data-offer-id': o.offer_id, 'aria-pressed': String(o.offer_id === S.sel.offers) }, () => choose(ui, () => { S.sel.offers = o.offer_id; S.open.offers = true; }), lead(o, o.member_name),
       o.listing_title,
       [o.role === 'seller' ? o.member_name + ' · your listing' : o.member_name + '’s listing',
         chip(replacedBy(o) ? 'Replaced' : label(OFFER_STATUS, o.status), replacedBy(o) ? 'off' : TONE[o.status])],
@@ -1054,14 +1352,14 @@ function offersList(ui) {
 }
 
 function offerView(ui) {
-  if (!ui.has(T.offers)) return el('article', {}, denied('Offers'));
+  if (!ui.has(T.offers)) return el('article', {}, denied('Reading offers'));
   const o = S.offers.find(x => x.offer_id === S.sel.offers);
   if (!o) return nothing('No offer selected', 'Offers you make and offers on your listings appear here.');
   const listing = S.offerListing && S.offerListing.listing_id === o.listing_id ? S.offerListing : { listing_id: o.listing_id, title: o.listing_title, price_cents: o.list_price_cents };
   const chain = S.offers.filter(x => x.listing_id === o.listing_id && x.member_id === o.member_id).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   return el('article', { 'data-offer': o.offer_id }, crumb(ui, 'offers', 'Offers'),
     el('h2', {}, o.role === 'seller' ? 'Offer from ' + o.member_name : 'Offer to ' + o.member_name),
-    listingChip(ui, o.listing_id, o.listing_title, o.role === 'seller' ? 'Your listing' : firstName(o.member_name) + '’s listing'),
+    listingChip(ui, o.listing_id, o.listing_title, o.role === 'seller' ? 'Your listing' : firstName(o.member_name) + '’s listing', sellerOn(o)),
     offerBlock(ui, o, listing),
     o.order_id ? el('div', { class: 'ps-links' }, onward('Order ' + orderNo(o.order_id), () => openRecord(ui, 'orders', o.order_id), { 'data-open-order': o.order_id })) : null,
     chain.length > 1 ? part('How it went', {}, el('ul', { class: 'ps-log' }, chain.map(x => el('li', { 'data-now': String(x.offer_id === o.offer_id) }, el('span', { class: 'ps-muted' }, moment(x.created_at)),
@@ -1075,14 +1373,35 @@ function messagesList(ui) {
   if (!ui.has(T.threads)) return denied('Reading messages');
   const list = el('div', { class: 'ps-list', 'data-list': 'threads' });
   for (const t of S.threads) {
-    list.append(item({ 'data-thread-id': t.thread_id, 'aria-pressed': String(t.thread_id === S.sel.messages) }, () => choose(ui, () => { S.sel.messages = t.thread_id; S.open.messages = true; }), face(t.member_name),
+    list.append(item({ 'data-thread-id': t.thread_id, 'aria-pressed': String(t.thread_id === S.sel.messages) }, () => choose(ui, () => { S.sel.messages = t.thread_id; S.open.messages = true; }), lead(t, t.member_name),
       [t.member_name, t.blocked ? chip('Blocked', 'bad') : null],
-      [t.listing_title, t.last_message_text ? (t.last_message_from === 'owner' ? 'You: ' : '') + t.last_message_text : t.hidden_messages ? plural(t.hidden_messages, 'hidden message') : 'No messages yet'],
+      [t.listing_title, t.last_message_text ? el('span', { class: 'ps-snippet' }, (t.last_message_from === 'owner' ? 'You: ' : '') + t.last_message_text) : t.hidden_messages ? plural(t.hidden_messages, 'hidden message') : 'No messages yet'],
       t.last_message_at ? stamp(t.last_message_at) : null));
   }
   if (!S.threads.length) list.append(nothing('No conversations yet', 'Write to a seller from a listing, or wait for a buyer to write to you.'));
+  requestAnimationFrame(fitPreviews);
   return list;
 }
+// A message preview cut to its line ends in one "…". The browser's own cut adds it after whatever comes last, so a
+// sentence's full stop would be followed by it ("after all.…"); the cut is made here instead, without that mark.
+const PREVIEW = new WeakMap();
+function fitPreviews() {
+  for (const span of document.querySelectorAll('.ps-item-meta>.ps-snippet')) {
+    const line = span.parentNode, full = PREVIEW.get(span) ?? span.textContent;
+    PREVIEW.set(span, full);
+    span.textContent = full;
+    const over = () => line.scrollHeight > line.clientHeight + 1;
+    if (!line.clientHeight || !over()) continue;
+    let fits = 0, tooLong = full.length;
+    while (tooLong - fits > 1) {
+      const mid = (fits + tooLong) >> 1;
+      span.textContent = full.slice(0, mid).trimEnd() + '…';
+      if (over()) tooLong = mid; else fits = mid;
+    }
+    span.textContent = full.slice(0, fits).trimEnd().replace(/[.,;:!?…]+$/, '') + '…';
+  }
+}
+addEventListener('resize', () => requestAnimationFrame(fitPreviews));
 
 function pickupBlock(ui, p, name) {
   const actions = el('div', { class: 'actions' });
@@ -1136,7 +1455,7 @@ function pickupForm(ui, t, scope) {
 }
 
 function threadView(ui) {
-  if (!ui.has(T.threads)) return el('article', {}, denied('Messages'));
+  if (!ui.has(T.threads)) return el('article', {}, denied('Reading messages'));
   const t = S.thread;
   if (!t) return nothing('No conversation selected', ui.has(T.thread) ? 'Conversations with other members appear here.' : 'Reading a conversation is not allowed for this account under the current policy.');
   const name = firstName(t.member_name), m = S.threadMember, bubbles = el('div', { class: 'ps-bubbles', 'data-messages': t.thread_id }), block = m ? blockControls(ui, m) : [];
@@ -1147,19 +1466,20 @@ function threadView(ui) {
     bubbles.append(el('div', { class: 'ps-bubble' + (mine ? ' mine' : ''), 'data-message-id': msg.message_id, 'data-from': msg.from }, msg.text,
       el('small', {}, !mine && ui.has(T.report) ? link('Report', () => reporting(ui, 'message', msg.message_id, 'a message from ' + name), { 'data-action': 'report-message' }) : null, clockIn(msg.at))));
   }
-  if (!t.messages.length) bubbles.append(note(t.hidden_messages ? 'Nothing to show while ' + name + ' is blocked.' : 'No messages yet.'));
+  if (!t.messages.length && !t.hidden_messages) bubbles.append(note('No messages yet.'));   // hidden ones are said in the notice above
+  // Hidden messages are said where the messages are, under the line that ends the pickup part.
+  if (t.hidden_messages) bubbles.prepend(el('p', { class: 'ps-alert', 'data-hidden': String(t.hidden_messages) }, plural(t.hidden_messages, 'message') + ' from ' + name + (t.hidden_messages === 1 ? ' is' : ' are') + ' hidden while they are blocked. Unblock them to read ' + (t.hidden_messages === 1 ? 'it' : 'them') + '.'));
   const scope = 'pickup:' + t.thread_id, proposing = S.panel?.key === 'pickup-form' && S.confirm?.scope !== scope;
   return el('article', { class: 'ps-thread', 'data-thread': t.thread_id }, crumb(ui, 'messages', 'Messages'),
     el('header', { class: 'ps-thread-head' }, face(t.member_name, 'big'),
       el('div', {}, el('h2', {}, t.member_name, m && m.blocked ? chip('Blocked by you', 'bad') : null),
-        m ? el('p', { class: 'ps-person-meta', 'data-member-id': m.member_id }, rating(m), ' · ' + plural(m.sales_count, 'sale') + ' · ' + m.neighborhood) : null),
+        m ? metaLine('p', { 'data-member-id': m.member_id }, rating(m), plural(m.sales_count, 'sale'), m.neighborhood) : null),
       moreMenu(ui.has(T.report) ? quiet('flag', 'Report ' + name, () => reporting(ui, 'member', t.member_id, t.member_name), { 'data-action': 'report-member' }) : null, block[0])),
-    listingChip(ui, t.listing_id, t.listing_title, t.role === 'seller' ? 'Your listing' : name + '’s listing'),
+    listingChip(ui, t.listing_id, t.listing_title, t.role === 'seller' ? 'Your listing' : name + '’s listing', sellerOn(t)),
     block[1], alertFor('block'), reportBox(ui),
     part('Pickup', { class: 'ps-part ps-pickups' }, t.pickups.length ? t.pickups.map(p => pickupBlock(ui, p, t.member_name)) : proposing || S.confirm?.scope === scope ? null : note('No pickup arranged yet.'),
       !t.blocked && ui.has(T.propose) && !proposing && S.confirm?.scope !== scope ? el('div', { class: 'actions' }, button(t.pickups.length ? 'Propose another time' : 'Propose a pickup', () => ask(ui, 'pickup-form'), { 'data-action': 'propose-pickup' })) : null,
       proposing ? pickupForm(ui, t, scope) : null, confirmBox(ui, scope) || alertFor(scope, 'pickup')),
-    t.hidden_messages ? el('p', { class: 'ps-alert', 'data-hidden': String(t.hidden_messages) }, plural(t.hidden_messages, 'message') + ' from ' + name + (t.hidden_messages === 1 ? ' is' : ' are') + ' hidden while they are blocked. Unblock them to read ' + (t.hidden_messages === 1 ? 'it' : 'them') + '.') : null,
     bubbles,
     t.blocked ? note('You cannot write to a member you have blocked.', { 'data-blocked': 'true' }) : composer(ui, t.listing_id, t.member_id, t.member_name),
     null);
@@ -1171,7 +1491,7 @@ function ordersList(ui) {
   if (!ui.has(T.orders)) return denied('Reading orders');
   const rows = shownOrders(S.orders), list = el('div', { class: 'ps-list', 'data-list': 'orders' });
   for (const o of rows) {
-    list.append(item({ 'data-order-id': o.order_id, 'aria-pressed': String(o.order_id === S.sel.orders) }, () => choose(ui, () => { S.sel.orders = o.order_id; S.open.orders = true; }), face(o.member_name), o.listing_title,
+    list.append(item({ 'data-order-id': o.order_id, 'aria-pressed': String(o.order_id === S.sel.orders) }, () => choose(ui, () => { S.sel.orders = o.order_id; S.open.orders = true; }), lead(o, o.member_name), o.listing_title,
       [(o.role === 'seller' ? 'Sold to ' : 'Bought from ') + o.member_name, chip(label(ORDER_STATUS, o.status), TONE[o.status])],
       [el('strong', { class: 'ps-item-price' }, money(o.amount_cents)), stamp(o.paid_at)]));
   }
@@ -1190,11 +1510,12 @@ function ledgerWords(r) {
 // A row that moved the balance shows by how much; a payment only held shows its amount.
 function ledgerLine(r, where) {
   const order = r.order_id ? (S.order && S.order.order_id === r.order_id ? S.order : S.orders.find(o => o.order_id === r.order_id)) : null;
-  const change = r.balance_change_cents, held = { hold: 'held', refund: 'refunded', release: 'released' }[r.type];
+  // A hold says "Held" only while the order still waits for its handoff; once released or refunded the next row says so.
+  const change = r.balance_change_cents, held = r.type === 'hold' && order && order.status !== 'held' ? null : { hold: ['Held', 'wait'], refund: ['Refunded', 'plain'], release: ['Released', 'ok'] }[r.type];
   return el('div', { class: 'ps-ledger', 'data-ledger-id': r.ledger_id, 'data-ledger-type': r.type },
     el('div', {}, el('strong', {}, ledgerWords(r)), el('span', { class: 'ps-muted' }, [moment(r.at), where, r.fee_cents ? 'fee ' + money(r.fee_cents) : null].filter(Boolean).join(' · '))),
     el('span', { class: 'ps-amount', 'data-sign': change > 0 ? 'plus' : change < 0 ? 'minus' : 'none' }, change ? (change > 0 ? '+' : '') + money(change) : money(r.amount_cents),
-      change || !held ? null : el('span', { class: 'ps-muted' }, held)));
+      change || !held ? null : chip(held[0], held[1])));
 }
 // Where an order stands, as the steps it went through and when.
 function orderSteps(o, name) {
@@ -1207,7 +1528,7 @@ function orderSteps(o, name) {
 }
 
 function orderView(ui) {
-  if (!ui.has(T.orders)) return el('article', {}, denied('Orders'));
+  if (!ui.has(T.orders)) return el('article', {}, denied('Reading orders'));
   const o = S.order;
   if (!o) return nothing('No order selected', ui.has(T.order) ? 'Sales and purchases appear here once a buyer has paid.' : 'Reading an order is not allowed for this account under the current policy.');
   const sale = o.role === 'seller', name = firstName(o.member_name), key = 'handoff:' + o.order_id, fee = S.platform.rules.seller_fee_percent;
@@ -1231,10 +1552,12 @@ function orderView(ui) {
         el('p', {}, 'When ' + name + ' has the item, ask for their four-digit pickup code. The right code completes the order and adds ' + money(o.amount_cents) + ' less the ' + fee + '% fee to your balance. This cannot be undone.'),
         o.wrong_codes ? note(plural(o.wrong_codes, 'wrong code') + ' so far; the handoff locks after ' + S.platform.rules.wrong_codes_before_lock + '.', { 'data-wrong-codes': String(o.wrong_codes) }) : null,
         el('div', { class: 'ps-inline' }, onEnter(bind(d, 'code', el('input', { type: 'text', class: 'ps-code-input', inputmode: 'numeric', maxlength: '4', autocomplete: 'off', 'data-field': 'handoff-code', 'aria-label': 'Pickup code', placeholder: '0000' })), enter),
-          button('Complete handoff', enter, { class: 'primary', 'data-action': 'handoff' })), problem);
+          button('Complete handoff', enter, { class: 'primary', 'data-action': 'handoff' })), problem,
+        S.error?.code === 'wrong_code' ? alertFor('order') : null);   // a wrong code is said beside the field it was typed in
     }
   }
-  const code = !sale && o.pickup_code ? box(o.status === 'held' ? 'Your pickup code' : 'Pickup code', { 'data-code-box': 'true' }, el('p', { class: 'ps-code', 'data-pickup-code': 'true' }, o.pickup_code),
+  // The code means something only while the order waits for its handoff; after that it is not shown.
+  const code = !sale && o.pickup_code && o.status === 'held' ? box(o.status === 'held' ? 'Your pickup code' : 'Pickup code', { 'data-code-box': 'true' }, el('p', { class: 'ps-code', 'data-pickup-code': 'true' }, o.pickup_code),
     o.status === 'held' ? note('Give this code to ' + name + ' in person, once the item is in your hands. It releases your money to them. Do not send it in a message.') : null) : null;
   const d = draft('cancel:' + o.order_id, () => ({ reason: '' })), what = 'cancel order ' + o.order_id;
   const cancel = () => act(ui, 'order', () => commit(ui, T.cancel, { order_id: o.order_id, ...(d.reason.trim() ? { reason: d.reason.trim() } : {}) }, what, r => {
@@ -1245,12 +1568,12 @@ function orderView(ui) {
     el('p', { class: 'ps-over' }, 'Order ' + orderNo(o.order_id) + ' · ' + (sale ? 'sold to ' : 'bought from ') + o.member_name),
     el('h2', {}, money(o.amount_cents)),
     el('p', { class: 'ps-status' }, chip(label(ORDER_STATUS, o.status), TONE[o.status], { 'data-order-status': o.status }), o.handoff_locked ? chip('Handoff locked', 'bad') : null),
-    listingChip(ui, o.listing_id, o.listing_title, sale ? 'Your listing' : name + '’s listing'),
+    listingChip(ui, o.listing_id, o.listing_title, sale ? 'Your listing' : name + '’s listing', sellerOn(o)),
     orderSteps(o, name), code, handoff,
     o.status === 'held' && ui.has(T.cancel) ? el('div', { class: 'actions' }, button('Cancel order', () => ask(ui, 'cancel:' + o.order_id), { 'data-action': 'cancel-order' })) : null,
     askBox(ui, 'cancel:' + o.order_id, 'Cancel this order? ' + money(o.amount_cents) + ' is refunded in full ' + (sale ? 'to ' + name : 'to your card') + ', the listing goes back on sale and the open pickup is cancelled.', 'Cancel order', cancel,
       field('Reason (optional)', bind(d, 'reason', el('input', { type: 'text', maxlength: '500', 'data-field': 'cancel-reason' })), name + ' sees it.')),
-    alertFor('order'),
+    handoff?.dataset.handoff === 'open' && S.error?.code === 'wrong_code' ? null : alertFor('order'),
     el('div', { class: 'ps-links' }, o.offer_id ? onward(offer ? 'Accepted offer of ' + money(offer.amount_cents) : 'Accepted offer', () => openRecord(ui, 'offers', o.offer_id), { 'data-open-offer': o.offer_id }) : el('span', { class: 'ps-muted' }, 'Bought at the list price')),
     o.approval ? el('details', { class: 'ps-help ps-approval', 'data-approval-kept': o.approval.basis }, el('summary', {}, approvalText(o.approval)), el('p', {}, o.approval.preview)) : null,
     part('Payment', {}, o.ledger.map(r => ledgerLine(r))),
@@ -1273,7 +1596,7 @@ function balanceList(ui) {
 }
 
 function balanceView(ui) {
-  if (!ui.has(T.balance)) return el('article', {}, denied('The balance'));
+  if (!ui.has(T.balance)) return el('article', {}, denied('Reading the balance'));
   const b = S.balance, bank = S.account.bank, rules = S.platform.rules, d = draft('payout', () => ({ amount: '' })), problem = problemLine();
   const request = () => {
     const amount = cents(d.amount);
@@ -1329,11 +1652,12 @@ function notificationView(ui) {
 // ---- account ---------------------------------------------------------------
 
 const ACCOUNT = [['profile', 'Profile', 'user'], ['payment', 'Payment methods', 'card'], ['blocked', 'Blocked members', 'close'], ['codes', 'Login codes', 'lock'],
-  ['notices', 'Notices', 'megaphone'], ['spots', 'Meetup spots', 'pin'], ['help', 'Help', 'help']];
+  ['notices', 'Notices', 'megaphone'], ['spots', 'Meetup spots', 'pin'], ['help', 'Help', 'help'], ['credits', 'Photo credits', 'photo']];
 function accountList(ui) {
   const a = S.account, list = el('div', { class: 'ps-list', 'data-list': 'account' });
   for (const [id, text, picture] of ACCOUNT) {
-    list.append(el('button', { type: 'button', class: 'record ps-item ps-menu', 'data-account-tab': id, 'aria-pressed': String(S.tab === id), onclick: () => { S.tab = id; S.open.account = true; S.error = null; S.flash = null; S.panel = null; redraw(ui); } },
+    const shown = S.tab === id && S.open.account;   // the part already open is marked, not offered again
+    list.append(el('button', { type: 'button', class: 'record ps-item ps-menu', 'data-account-tab': id, 'aria-pressed': String(S.tab === id), disabled: shown ? '' : null, 'aria-current': shown ? 'page' : null, onclick: () => { S.tab = id; S.open.account = true; S.error = null; S.flash = null; S.panel = null; redraw(ui); } },
       icon(picture, 20), el('span', { class: 'ps-item-main' }, text), id === 'blocked' && a.blocked.length ? el('span', { class: 'ps-count' }, String(a.blocked.length)) : null, icon('next', 16)));
   }
   return el('div', {}, el('div', { class: 'ps-person ps-me' }, face(a.name, 'big'), el('div', {}, el('strong', {}, a.name), el('span', { class: 'ps-person-meta' }, a.neighborhood + ' · Member since ' + monthYear(a.joined_at)))), list);
@@ -1354,7 +1678,11 @@ function accountView(ui) {
       note('A code is never shown here, and nobody from Porchswap will ask you for one.')],
     notices: () => (p.notices.length ? [...p.notices].reverse().map(x => el('div', { class: 'ps-entry', 'data-notice-id': x.notice_id }, el('strong', {}, x.title), el('span', {}, x.text), el('span', { class: 'ps-muted' }, moment(x.at)))) : [note('None.')]),
     spots: () => p.spots.map(s => el('div', { class: 'ps-entry', 'data-spot-id': s.spot_id }, el('strong', {}, s.name), el('span', {}, s.address + ' · ' + s.hours), s.notes ? el('span', { class: 'ps-muted' }, s.notes) : null)),
-    help: () => p.policy.map(x => el('details', { class: 'ps-help', 'data-policy-id': x.policy_id }, el('summary', {}, x.title), el('p', {}, x.text)))
+    help: () => p.policy.map(x => el('details', { class: 'ps-help', 'data-policy-id': x.policy_id }, el('summary', {}, x.title), el('p', {}, x.text))),
+    // The listing photos are other people's work, used under the licences named here.
+    credits: () => [note('The listing photos are real photographs used under open licences. Each was scaled down; some were cropped. Porchswap is an invented marketplace, and none of the photographers or places is connected with it.'),
+      PHOTOS.credits.length ? el('ol', { class: 'ps-credits', 'data-list': 'credits' }, ...PHOTOS.credits.map(c => el('li', { 'data-credit': c.file },
+        el('span', {}, c.subject), el('span', { class: 'ps-muted' }, c.attribution)))) : note('The Host serves no listing photos, so there is nothing to credit.')]
   }[S.tab]();
   return el('article', { 'data-account': a.member_id, 'data-tab': S.tab }, crumb(ui, 'account', 'Account'), el('h2', {}, title), el('div', { class: 'ps-tab' }, ...body.flat(2).filter(Boolean)));
 }
@@ -1369,7 +1697,8 @@ const CSS = `
 § button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650;box-shadow:none}
 § button.primary:hover{background:#9c3a17;border-color:#9c3a17;filter:none}
 § button:focus-visible,§ input:focus-visible,§ textarea:focus-visible,§ select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-§ input,§ textarea,§ select{border-color:#cfcbc3;border-radius:10px;padding:10px 12px;font-size:15px}
+§ input,§ textarea,§ select{border-color:#cfcbc3;border-radius:10px;padding:10px 12px;font-size:15px;color:var(--ink)}
+§ input::placeholder,§ textarea::placeholder{color:#8e9093;opacity:1}
 § h2{font-size:24px;line-height:1.25;letter-spacing:-.02em;font-weight:700}
 § small{color:var(--muted)}
 .ps-icon{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -1378,7 +1707,7 @@ const CSS = `
 .ps-muted{color:var(--muted)}
 
 § .app-shell{display:block;min-height:0}
-§ .sidebar{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:auto minmax(220px,560px) minmax(0,1fr) auto;grid-template-areas:"brand search gap sell" "nav nav nav nav";align-items:center;column-gap:22px;row-gap:0;padding:12px max(24px,calc((100vw - 1240px)/2)) 0;background:#fff;border-right:0;border-bottom:1px solid var(--line)}
+§ .sidebar{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:auto minmax(220px,560px) minmax(0,1fr) auto;grid-template-areas:"brand search gap sell" "nav nav nav nav";align-items:center;column-gap:22px;row-gap:0;padding:16px max(24px,calc((100vw - 1240px)/2)) 2px;background:#fff;border-right:0;border-bottom:1px solid var(--line)}
 § .brand{grid-area:brand;padding:0;gap:9px;cursor:pointer}
 § .brand h1{font-size:21px;letter-spacing:-.035em;font-weight:750}
 § .brand-mark{width:34px;height:34px;border-radius:10px}
@@ -1387,10 +1716,13 @@ const CSS = `
 § .toolbar input{max-width:none;background:#f1efea;border:1px solid transparent;border-radius:999px;padding:10px 16px 10px 40px;font-size:14.5px}
 § .toolbar input:focus{background:#fff;border-color:#cfcbc3}
 § .sidebar>.actions{grid-area:sell;flex-direction:row}
+.ps-where{grid-area:gap;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:#3b3b38;white-space:nowrap}
+.ps-where .ps-icon{color:var(--accent)}
 § .sidebar>.actions button.primary{display:flex;align-items:center;gap:6px;margin:0;padding:10px 18px;border-radius:999px;background:var(--accent);color:#fff}
-§ .sidebar nav{grid-area:nav;flex-direction:row;gap:2px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+§ .sidebar>.actions button.primary[disabled]{opacity:.55;cursor:default}
+§ .sidebar nav{grid-area:nav;flex-direction:row;gap:2px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
 § .sidebar nav button{padding:10px 12px 11px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-weight:550;white-space:nowrap;gap:7px;flex:none}
-§ .sidebar nav button:hover{background:transparent;color:var(--ink)}
+§ .sidebar nav button:hover{background:transparent;color:#47484b;border-bottom-color:#dedad2}
 § .sidebar nav button[aria-current=page]{background:transparent;color:var(--ink);font-weight:650;border-bottom-color:var(--accent)}
 § .sidebar nav button:nth-child(5){margin-left:auto}
 § .sidebar nav button:nth-child(-n+4) .nav-symbol{display:none}
@@ -1406,6 +1738,10 @@ const CSS = `
 § #status:not([data-error=true]){position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}
 .ps-top{display:grid;gap:10px;margin-top:16px}
 .ps-top:empty{display:none}
+.ps-top>*{scroll-margin-top:146px}
+§ #status[data-error=true]+.ps-top>*{scroll-margin-top:206px}
+§ #status[data-error=true]:has(+.ps-top [data-code=refresh_needed]){display:none}
+§ #status[data-error=true]+.ps-top:has([data-code=refresh_needed])>*{scroll-margin-top:146px}
 § .workspace{grid-template-columns:minmax(320px,390px) minmax(0,1fr);gap:0;min-height:calc(100vh - 113px);align-items:stretch;margin-top:0}
 § .collection{position:relative;border:0;border-right:1px solid var(--line);border-radius:0;background:#fff;padding:0 14px 28px 0;overflow:visible}
 § .collection-head{padding:24px 0 12px}
@@ -1414,31 +1750,94 @@ const CSS = `
 § .detail{border:0;border-radius:0;background:#fff;min-height:240px}
 § .detail article{padding:26px 0 40px 34px;max-width:820px;margin:0}
 § .detail article>h2+.ps-note{margin:6px 0 20px}
+§ .detail article>h2+.ps-status{margin-top:8px}
+§ .detail article>.ps-alert{margin-top:14px}
+§ .ps-hero+.ps-note{margin-top:14px}
+§ .ps-bubbles>.ps-alert[data-hidden]{margin:10px 0 4px}
+.ps-item-title .ps-chip{margin-left:8px;vertical-align:1px}
 § .empty{padding:56px 24px}
 § .empty h3{color:var(--ink);font-size:16px;margin-bottom:6px}
 § .empty p{font-size:14px}
 
 §[data-ps-section=browse] .collection{border-right:0;padding-right:0}
 §[data-ps-section=browse] .collection-head{display:none}
-.ps-found{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap;margin:22px 0 12px;padding-right:230px}
-.ps-found strong{font-size:21px;font-weight:700;letter-spacing:-.02em}
+§[data-ps-section=browse] .workspace{grid-template-columns:minmax(0,1fr)}
+§[data-ps-section=browse][data-ps-open=false] .detail{display:none}
+§[data-ps-section=browse][data-ps-open=true] .collection{display:none}
+§[data-ps-section=browse] .detail article{padding:0 0 48px;max-width:none}
+.ps-h{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;letter-spacing:-.02em;margin:26px 0 16px}
+.ps-found{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;margin:30px 0 16px;padding-right:230px}
+.ps-found strong,.ps-found h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}
 .ps-found span{color:var(--muted);font-size:14.5px}
-.ps-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:10px 18px}
+.ps-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 18px}
+.ps-results .ps-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 22px}
 § .ps-card{display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;border-radius:12px;background:transparent;text-align:left;font-weight:400}
 § .ps-card:hover{background:transparent}
-§ .ps-card:hover .ps-card-pic{background:#e6e2d9}
+§ .ps-card:hover .ps-photo{filter:brightness(.94)}
 § .ps-card[aria-pressed=true]{background:transparent;box-shadow:none}
-§ .ps-card[aria-pressed=true] .ps-card-pic{box-shadow:0 0 0 2px var(--ink)}
-.ps-card-pic{display:grid;place-items:center;height:132px;border-radius:12px;background:#f0ede6;color:#7b7468}
-.ps-card-text{display:grid;gap:2px;padding:10px 2px 14px;min-width:0}
-.ps-card-price{font-size:17px;font-weight:750;letter-spacing:-.01em}
-.ps-card-title{font-size:14.5px;font-weight:550;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.ps-card-pic{display:block;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#f3f0ea}
+.ps-card-text{display:grid;gap:1px;padding:8px 2px 14px;min-width:0}
+.ps-card-price{font-size:16px;font-weight:750;letter-spacing:-.01em}
+.ps-card-title{font-size:14.5px;font-weight:500;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ps-card-meta{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-§[data-ps-section=browse][data-ps-open=false] .workspace{grid-template-columns:minmax(0,1fr)}
-§[data-ps-section=browse][data-ps-open=false] .detail{display:none}
-§[data-ps-section=browse][data-ps-open=true] .workspace{grid-template-columns:minmax(360px,44%) minmax(0,1fr)}
-§[data-ps-section=browse][data-ps-open=true] .collection{border-right:1px solid var(--line);padding-right:22px}
-§[data-ps-section=browse][data-ps-open=true] .detail{position:sticky;top:113px;max-height:calc(100vh - 113px);overflow:auto}
+.ps-photo{display:block;width:100%;height:100%;object-fit:cover;background:#f3f0ea}
+.ps-nophoto{display:grid;place-items:center;align-content:center;gap:6px;width:100%;height:100%;background:#f7ebe4;color:#9a5a3c}
+.ps-nophoto small{font-size:12.5px;font-weight:600;color:#9a5a3c}
+.ps-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
+§ .ps-cat{display:grid;gap:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;text-align:left;font-weight:400}
+§ .ps-cat:hover{background:#fff;border-color:#cfcabf}
+.ps-cat-pic{display:block;aspect-ratio:5/2;overflow:hidden;background:#f3f0ea}
+.ps-cat-name{padding:10px 14px 12px;font-size:14.5px;font-weight:600}
+.ps-more-cats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0;font-size:14px}
+.ps-more-cats>span{color:var(--muted);margin-right:4px}
+§ .ps-chip-button{padding:6px 13px;border-radius:999px;font-size:13.5px;font-weight:550;background:#fff}
+.ps-search{display:grid;grid-template-columns:236px minmax(0,1fr);gap:36px;align-items:start}
+.ps-rail{position:sticky;top:132px;margin-top:22px;padding:14px 16px 18px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.ps-rail summary{display:none}
+.ps-rail h3{font-size:14.5px;font-weight:700;margin:14px 0 6px}
+.ps-rail h3:first-of-type{margin-top:0}
+.ps-picks{display:grid;gap:0}
+§ .ps-pick{justify-content:flex-start;padding:4px 0;border:0;border-radius:0;background:transparent;color:#3b3b38;font-size:14px;font-weight:450;text-align:left}
+§ .ps-pick:hover{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+§ .ps-pick[aria-pressed=true]{color:var(--accent);font-weight:700;opacity:1;cursor:default;text-decoration:none}
+§ .ps-rail>p{margin-top:10px}
+§ .ps-go-price{padding:7px 12px;border-radius:999px;font-size:13.5px}
+.ps-crumb-row{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:18px 0 14px}
+.ps-crumbs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0;font-size:13.5px;color:var(--muted)}
+.ps-crumb-row>.ps-asof{position:static;flex:none}
+§ .ps-crumbs .ps-link{color:#4b4c4e;font-weight:500;text-decoration:none}
+§ .ps-crumbs .ps-link:hover{color:var(--accent);text-decoration:underline}
+§ .ps-crumbs .ps-back{margin-right:6px;padding:4px 10px 4px 6px;border:1px solid var(--line);border-radius:999px;color:var(--ink)}
+.ps-crumb-now{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50ch}
+.ps-results .ps-crumbs{margin:18px 0 0}
+.ps-results .ps-found{margin-top:10px}
+§ .ps-results>.ps-alert{margin-bottom:16px}
+.ps-item-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"photo side" "more side";grid-template-rows:auto 1fr;gap:0 40px;align-items:start}
+.ps-gallery{grid-area:photo;height:min(620px,calc(100vh - 190px));min-height:380px;border-radius:14px;overflow:hidden;background:#f3f0ea}
+.ps-gallery{position:relative}
+.ps-gallery .ps-photo{position:relative;object-fit:contain;background:transparent}
+.ps-backdrop{position:absolute;left:-24px;top:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(22px) brightness(.9) saturate(.85)}
+.ps-gallery:has(>.ps-nophoto){height:240px;min-height:0}
+.ps-aside{grid-area:side;display:grid;gap:14px;min-width:0}
+.ps-panel{display:grid;gap:4px;padding:18px 18px 20px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.ps-panel>.ps-heading{margin-bottom:6px}
+.ps-panel>.ps-price{margin:0;font-size:32px}
+.ps-panel>h2{font-size:19px;font-weight:650;letter-spacing:-.01em}
+.ps-panel>.ps-status{margin-top:6px}
+.ps-panel>.ps-buy{margin-top:16px}
+.ps-panel>p+.ps-composer-wrap{margin-top:8px}
+.ps-item-more>.ps-part:first-child{border-top:0;margin-top:22px}
+.ps-spots{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:14.5px}
+.ps-spots li{display:grid;gap:1px}
+.ps-item-more{grid-area:more}
+§ .ps-seller{display:block;flex:1;padding:6px;margin:-6px;border:0;border-radius:12px;background:transparent;text-align:left;font-weight:400}
+§ .ps-seller:hover{background:#f6f4ef}
+.ps-profile-head{display:flex;gap:22px;align-items:flex-start;margin:6px 0 8px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.ps-profile-head>div{flex:1;display:grid;gap:4px;min-width:0}
+.ps-profile-head h2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:26px}
+.ps-profile-head .ps-person-meta{margin:0;font-size:14.5px}
+.ps-credits{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;font-size:13.5px}
+.ps-credits li{display:grid;gap:1px}
 §[data-ps-section=balance] .workspace,§[data-ps-section=notifications] .workspace{display:block;max-width:720px;margin-left:auto;margin-right:auto}
 §[data-ps-section=balance] .workspace{display:flex;flex-direction:column}
 §:is([data-ps-section=balance],[data-ps-section=notifications]) .collection{border-right:0;padding-right:0}
@@ -1448,6 +1847,10 @@ const CSS = `
 §[data-ps-section=balance] .collection-head{display:none}
 §[data-ps-section=balance] .ps-pad{padding:8px 0 0;border-top:1px solid var(--line)}
 §[data-ps-section=balance] .ps-asof{top:22px;right:0}
+§[data-ps-section=balance] .collection [data-unavailable]{display:none}
+§[data-ps-section=balance] .detail:has([data-unavailable]){min-height:0}
+§[data-ps-section=balance] .collection:has([data-unavailable]) .ps-asof{position:static;justify-content:center;margin-top:-28px}
+@media(min-width:761px){§:is([data-ps-section=selling],[data-ps-section=offers],[data-ps-section=messages],[data-ps-section=orders]) .workspace:has(.detail [data-unavailable]) .collection [data-unavailable]{display:none}}
 §[data-ps-section=balance] .ps-pad>.ps-heading{margin-top:18px}
 
 .ps-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 0 14px}
@@ -1459,14 +1862,21 @@ const CSS = `
 § .ps-select select:hover{border-color:#b6b0a5}
 § .ps-select.on select{border-color:var(--ink);background:#f1efea}
 .ps-range{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.ps-rail .ps-range{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px}
+§ .ps-rail .ps-range .ps-money{flex:none;min-width:0}
+§ .ps-rail .ps-range input{width:100%;padding-left:22px;padding-right:8px}
+§ .ps-rail .ps-range .ps-money::before{left:11px}
+§ .ps-rail .ps-go-price{padding:7px 11px}
 § .ps-range .ps-money{flex:0 0 92px}
 § .ps-range input{width:92px;border-radius:999px;padding:8px 12px 8px 25px;font-size:14px;background:#fff}
 .ps-result{margin-left:auto;color:var(--muted);font-size:14px}
 .ps-pad{padding:4px 0 16px}
 .ps-me{padding:26px 0 18px}
 § .ps-menu{align-items:center;gap:12px;padding:12px;font-size:15px;font-weight:550}
+§ .ps-menu[disabled]{opacity:1;cursor:default;color:var(--ink)}
 .ps-menu>.ps-icon:first-child{color:#55585b}.ps-menu>.ps-icon:last-child{color:#a5a29b}
 §[data-ps-section=account] .collection-head{display:none}
+§[data-ps-section=account] .collection .ps-asof{position:static;justify-content:flex-end;margin:16px 0 -14px}
 .ps-tab{display:grid;margin-top:16px}
 .ps-tab>.ps-part:first-child{margin-top:0;padding-top:0;border-top:0}
 .ps-setting{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
@@ -1481,6 +1891,7 @@ const CSS = `
 .ps-help summary::after{content:"";position:absolute;right:6px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:1.75px solid #8f8b83;border-bottom:1.75px solid #8f8b83;transform:rotate(45deg)}
 .ps-help[open] summary::after{transform:rotate(-135deg);margin-top:-2px}
 .ps-approval{margin-top:16px;border-top:1px solid var(--line)!important;border-bottom:1px solid var(--line)}
+.ps-approval+.ps-part{margin-top:0;border-top:0}
 .ps-help p{margin:0 0 12px;color:#3d3d3a;line-height:1.6}
 § .ps-item{display:flex;gap:14px;align-items:flex-start;margin:0 0 2px -12px;width:calc(100% + 12px);padding:12px;border:0;border-radius:12px;font-weight:400}
 § .record:hover{background:#f6f4ef}
@@ -1495,19 +1906,23 @@ div.ps-item{cursor:default}
 .ps-item-side{display:grid;gap:4px;justify-items:end;text-align:right;white-space:nowrap;font-size:12.5px;color:var(--muted);flex:none}
 .ps-item-price{font-size:16px;font-weight:700;color:var(--ink)}
 .ps-todo{color:var(--accent);font-weight:650}
-.ps-tile{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:#efece5;color:#6f685d;flex:none}
-.ps-tile.large{width:104px;height:104px;border-radius:18px}
+.ps-photo.thumb,.ps-nophoto.thumb{width:58px;height:58px;border-radius:10px;flex:none}
+.ps-photo.hero,.ps-nophoto.hero{width:116px;height:116px;border-radius:16px;flex:none}
+.ps-lead{position:relative;flex:none;width:58px;height:58px}
+.ps-lead .ps-face{position:absolute;right:-5px;bottom:-5px;border:2px solid #fff}
 .ps-face{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-weight:700;font-size:14px;flex:none;background:#e8e5de;color:#4a4944}
 .ps-face.big{width:52px;height:52px;font-size:17px}.ps-face.small{width:28px;height:28px;font-size:11px}
+.ps-face.tiny{width:24px;height:24px;font-size:9.5px}.ps-face.huge{width:96px;height:96px;font-size:30px}
 .ps-face[data-tone="0"]{background:#f5ddd2;color:#863212}.ps-face[data-tone="1"]{background:#d9e8f5;color:#1f5685}.ps-face[data-tone="2"]{background:#ddefe0;color:#236638}
 .ps-face[data-tone="3"]{background:#ede1f5;color:#643792}.ps-face[data-tone="4"]{background:#f6ebcd;color:#76570b}.ps-face[data-tone="5"]{background:#daeeed;color:#1a6662}
 .ps-dot{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f1efea;color:#55585b;flex:none}
-.ps-rating{display:inline-flex;align-items:center;gap:3px;font-weight:600;color:var(--ink)}
-.ps-rating .ps-icon{color:#d98a00}
+.ps-rating{display:inline-flex;align-items:baseline;gap:3px;font-weight:600;color:var(--ink)}
+.ps-rating .ps-icon{color:#d98a00;align-self:center}
 .ps-rating span,.ps-rating.none{font-weight:400;color:var(--muted)}
 .ps-chip{display:inline-flex;align-items:center;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 .ps-chip[data-tone=ok]{color:#12613a;background:#e3f2e9;padding:2px 9px;border-radius:999px}
 .ps-chip[data-tone=wait]{color:#7a4d00;background:#fbefd3;padding:2px 9px;border-radius:999px}
+.ps-chip[data-tone=plain]{color:#55585b;background:#efede8;padding:2px 9px;border-radius:999px}
 .ps-chip[data-tone=bad]{color:#9c1f18;background:#fbe5e3;padding:2px 9px;border-radius:999px}
 
 .ps-crumb{display:none;margin:-6px 0 14px -8px}
@@ -1549,10 +1964,12 @@ div.ps-item{cursor:default}
 .ps-person>div{display:grid;gap:3px;min-width:0}
 .ps-person strong{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:16px}
 .ps-person-meta{font-size:13.5px;color:var(--muted)}
-.ps-person-meta .ps-rating{vertical-align:-1px}
+.ps-meta-line{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.3em}
+.ps-meta-part{white-space:nowrap}
 .ps-person-about{font-size:14.5px;color:var(--ink)}
 .ps-line{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;font-size:14.5px}
 .ps-line>span{flex:1;min-width:0}
+.ps-line>.ps-chip{flex:none}
 .ps-entry{display:grid;gap:3px;padding:10px 0;font-size:14.5px}
 .ps-entry+.ps-entry,.ps-line+.ps-line{border-top:1px solid var(--line)}
 § .ps-row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:10px;padding:8px 10px;margin:0 -10px;background:transparent;font-weight:400}
@@ -1605,7 +2022,7 @@ div.ps-item{cursor:default}
 .ps-thread-head h2{font-size:21px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 § .ps-strip{display:flex;gap:12px;align-items:center;width:100%;margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;font-weight:400}
 § .ps-strip:hover{border-color:#c9c3b8;background:#fff}
-.ps-strip .ps-tile{width:44px;height:44px;border-radius:10px}
+.ps-strip .ps-photo.thumb,.ps-strip .ps-nophoto.thumb{width:48px;height:48px;border-radius:9px}
 .ps-strip>span:nth-child(2){flex:1;min-width:0;display:grid;gap:1px;font-size:14.5px}
 .ps-strip .ps-muted{font-size:13px}
 .ps-strip>.ps-icon{color:#a5a29b}
@@ -1668,13 +2085,18 @@ div.ps-item{cursor:default}
 § .sidebar nav button:nth-child(n+5)>span:nth-child(2){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:1000px){
-§[data-ps-section=browse][data-ps-open=true] .workspace{grid-template-columns:minmax(0,1fr)}
-§[data-ps-section=browse][data-ps-open=true] .collection{display:none}
-§[data-ps-section=browse][data-ps-open=true] .detail{position:static;max-height:none}
+.ps-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ps-results .ps-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ps-item-grid{grid-template-columns:minmax(0,1fr) 320px;gap:0 28px}
+.ps-search{grid-template-columns:200px minmax(0,1fr);gap:24px}
+.ps-rail .ps-range{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+§ .ps-rail .ps-go-price{grid-column:1/-1;justify-self:start}
+.ps-cats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
-§ .sidebar{position:static;grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-areas:"brand brand bell wallet me" "search sell sell sell sell";gap:10px 2px;padding:10px 16px 12px}
-§ .sidebar>.actions{margin-left:8px}
+§ .sidebar{position:static;grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-areas:"brand brand bell wallet me" "search search search search search";gap:10px 2px;padding:10px 16px 12px}
+§ .sidebar>.actions{margin-left:0;justify-self:end}
+§ .toolbar{margin-right:96px}
 § .sidebar nav{display:contents}
 § .sidebar nav button{margin:0}
 § .sidebar nav button:nth-child(6){grid-area:bell}
@@ -1693,8 +2115,8 @@ div.ps-item{cursor:default}
 § .sidebar nav button:nth-child(-n+5)>span:nth-child(2){position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 § .sidebar nav button:nth-child(-n+5)[aria-current=page]{color:var(--accent)}
 § .sidebar nav button:nth-child(-n+5) small{position:absolute;top:5px;left:calc(50% + 5px)}
-§ .sidebar>.actions{grid-area:sell}
-§ .sidebar>.actions button.primary{padding:10px 15px}
+§ .sidebar>.actions{grid-area:search}
+§ .sidebar>.actions button.primary{justify-content:center;width:86px;padding:10px 12px}
 .ps-wide{display:none}
 § .toolbar{height:auto;padding:0}
 § .app-main{padding:0 16px 96px}
@@ -1704,7 +2126,12 @@ div.ps-item{cursor:default}
 § .workspace{display:flex;flex-direction:column;align-items:stretch;min-height:0}
 § .collection{border-right:0;padding:0 0 12px}
 §[data-ps-section=browse][data-ps-open=true] .collection{border-right:0;padding-right:0}
-§ #records{max-height:none}
+§ #records{max-height:none;overflow:visible}
+§ .ps-item{margin:0 -12px 2px;width:calc(100% + 24px)}
+§[data-ps-open=false] .record[aria-pressed=true]{background:transparent}
+.ps-top>*{scroll-margin-top:16px}
+§ #status[data-error=true]+.ps-top>*{scroll-margin-top:76px}
+§ #status[data-error=true]+.ps-top:has([data-code=refresh_needed])>*{scroll-margin-top:16px}
 §:is([data-ps-section=selling],[data-ps-section=offers],[data-ps-section=messages],[data-ps-section=orders],[data-ps-section=account])[data-ps-open=false] .detail{display:none}
 §:is([data-ps-section=selling],[data-ps-section=offers],[data-ps-section=messages],[data-ps-section=orders],[data-ps-section=account])[data-ps-open=true] .collection{display:none}
 .ps-crumb{display:block;margin:0 0 12px -8px}
@@ -1713,13 +2140,35 @@ div.ps-item{cursor:default}
 .ps-asof{top:18px;right:0}
 §[data-ps-section=browse][data-ps-open=true] .ps-asof{right:0}
 .ps-found{margin-top:16px;padding-right:0}
+.ps-h{font-size:19px;margin:18px 0 12px}
 .ps-found span{flex-basis:100%}
 §[data-ps-section=browse] .ps-asof{position:static;justify-content:flex-end;margin:10px 0 -14px}
+§[data-ps-section=browse] .ps-crumb-row>.ps-asof{margin:0}
 .ps-filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:44px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
 .ps-filters>*{flex:none}
-.ps-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
-.ps-card-pic{height:104px}
-.ps-hero{gap:14px}.ps-tile.large{width:72px;height:72px;border-radius:14px}
+.ps-cards,.ps-results .ps-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.ps-hero{gap:14px}.ps-photo.hero,.ps-nophoto.hero{width:76px;height:76px;border-radius:14px}
+.ps-where{display:none}
+.ps-cats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.ps-cat-pic{aspect-ratio:2/1}
+.ps-cat-name{padding:7px 10px 9px;font-size:13.5px}
+.ps-search{grid-template-columns:minmax(0,1fr);gap:0}
+.ps-rail{position:static;margin-top:12px;padding:10px 14px}
+.ps-rail .ps-range{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}
+§ .ps-rail .ps-go-price{grid-column:auto}
+.ps-rail summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:650;list-style:none}
+.ps-rail summary::-webkit-details-marker{display:none}
+.ps-rail[open] summary{margin-bottom:8px}
+.ps-rail[open] summary .ps-icon{transform:rotate(90deg)}
+.ps-picks{display:flex;flex-wrap:wrap;gap:4px 14px}
+.ps-item-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"photo" "side" "more";grid-template-rows:none}
+.ps-gallery{height:auto;min-height:0;aspect-ratio:1/1;margin:0 -16px;border-radius:0}
+.ps-gallery:has(>.ps-nophoto){aspect-ratio:auto;height:160px}
+.ps-aside{margin-top:14px}
+.ps-panel>.ps-price{font-size:26px}
+.ps-profile-head{gap:14px}.ps-face.huge{width:64px;height:64px;font-size:21px}
+.ps-crumb-row{margin:12px 0 10px}
+.ps-crumbs>:not(.ps-back){display:none}
 § h2{font-size:21px}.ps-price{font-size:23px}
 .ps-bubble{max-width:90%}
 .ps-facts{grid-template-columns:max-content minmax(0,1fr)}
@@ -1759,10 +2208,11 @@ function header(ui) {
     brand.after(bar);
     brand.querySelector('.brand-mark').replaceChildren(icon('porch', 22));
     brand.setAttribute('role', 'link'); brand.setAttribute('tabindex', '0'); brand.setAttribute('aria-label', 'Porchswap, browse listings');
-    const home = () => { if (page && !S.busy) page.navigate('browse').catch(page.error); };
+    const home = () => { if (!page || S.busy) return; if (page.section !== 'browse') page.navigate('browse').then(() => goHome(page)).catch(page.error); else goHome(page); };
     brand.addEventListener('click', home);
     brand.addEventListener('keydown', event => { if (event.key === 'Enter') home(); });
     bar.prepend(icon('search', 18));
+    bar.after(el('span', { class: 'ps-where', title: 'Porchswap shows listings near you' }, icon('pin', 16), el('span', {}, 'Harbor Ridge')));
     refresher = bar.querySelector('button');
     refresher.replaceChildren(icon('refresh', 16), el('span', { class: 'ps-sr' }, 'Refresh'));
     refresher.setAttribute('title', 'Refresh');
@@ -1778,14 +2228,21 @@ function header(ui) {
     node.querySelector('small').textContent = badge[section.id] || '';
   });
   const actions = side.querySelector('.actions');
-  actions.replaceChildren(...(S.account && ui.has(T.create) ? [el('button', { type: 'button', class: 'primary', 'data-action': 'new-listing', onclick: () => {
+  // On the form to sell, its button shows where you are instead of doing nothing.
+  const selling = ui.section === 'selling' && S.panel?.key === 'new-listing';
+  actions.replaceChildren(...(S.account && ui.has(T.create) ? [el('button', { type: 'button', class: 'primary', 'data-action': 'new-listing', disabled: selling ? '' : null, 'aria-current': selling ? 'page' : null, onclick: () => {
     if (S.busy) return;
     S.panel = { key: 'new-listing' }; S.open.selling = true; S.error = null; S.flash = null; ui.navigate('selling').catch(ui.error);
   } }, icon('plus', 17), el('span', {}, 'Sell', el('span', { class: 'ps-wide' }, ' an item')))] : []));
   document.body.dataset.psSection = ui.section;
-  document.body.dataset.psOpen = String(ui.section === 'browse' ? Boolean(S.listing.browse) : Boolean(S.open[ui.section]));
+  document.body.dataset.psOpen = String(ui.section === 'browse' ? Boolean(S.listing.browse || S.profile) : Boolean(S.open[ui.section]));
+  document.body.dataset.psPage = ui.section !== 'browse' ? ui.section : S.listing.browse ? 'item' : S.profile ? 'profile' : narrowed() ? 'search' : 'home';
+  syncRoute(ui);
 }
 
+// The page opens on the address it was opened with.
+const startSection = applyRoute(location.hash);
+try { sessionStorage.setItem('porchswap-section', startSection); } catch (e) { /* the shell falls back to Browse */ }
 mount({
   id: 'porchswap', title: 'Porchswap', symbol: '', searchLabel: 'Search Porchswap', initialSection: 'browse',
   list: T.account, collection: 'none', get: T.account, item: 'account', heading: () => 'Porchswap', actions: [], load,
@@ -1795,7 +2252,7 @@ mount({
     header(ui);
     if (!S.account) return el('div');
     if (refresher) refresher.disabled = false;
-    return drawn(el('div', {}, el('div', { class: 'ps-asof' }, el('span', { 'data-clock': S.now, title: when(S.now) }, 'As of ' + moment(S.now) + ' ' + zoneShort(S.now)), refresher), LISTS[ui.section](ui)));
+    return drawn(el('div', {}, asOf(), LISTS[ui.section](ui)));
   },
   emptyView: ui => {
     if (!S.account) return nothing('Loading…', 'Reading Porchswap.');
@@ -1804,10 +2261,17 @@ mount({
   }
 });
 
+if (pendingQuery !== null) { setQuery(pendingQuery); pendingQuery = null; }
+
 // The shell writes "All changes saved" after every read. While a request has no answer that is not known, so the line says so.
 const statusLine = document.getElementById('status');
 if (statusLine) {
   new MutationObserver(() => {
+    // A read that never reached Porchswap leaves the browser's own words ("Failed to fetch"); the line says it plainly.
+    if (statusLine.dataset.error === 'true' && /^(Failed to fetch|NetworkError\b|Load failed|network error)/i.test(statusLine.textContent)) {
+      statusLine.textContent = 'Could not reach Porchswap. Check the connection, then press Refresh.';
+      return;
+    }
     if (!S.pending || statusLine.textContent !== 'All changes saved') return;
     statusLine.textContent = 'One change has no answer from Porchswap yet';
     statusLine.dataset.error = 'true';
@@ -1822,7 +2286,8 @@ document.addEventListener('input', event => {
   event.stopPropagation();
   clearTimeout(typing);
   typing = setTimeout(() => {
-    S.intent++; S.pin.browse = S.pin.selling = null; S.confirm = null; delete S.draft.approval;
+    S.intent++; S.pin.browse = S.pin.selling = null; S.confirm = null; delete S.draft.approval; replacing = true;
+    if (page.section === 'browse') { S.sel.browse = null; S.member = null; }
     const results = ['browse', 'selling'].includes(page.section) ? null : 'browse';
     page.refresh().then(() => (results ? page.navigate(results) : null)).catch(page.error);
   }, 250);
@@ -1832,10 +2297,14 @@ document.addEventListener('input', event => {
 document.addEventListener('click', event => {
   const tab = event.target.closest?.('.sidebar nav button');
   if (!tab || S.busy) return;
+  // The section already shown, chosen again: it is read again, as a tab bar does.
+  if (page && tab.dataset.nav === page.section && !S.open[tab.dataset.nav] && !S.listing.browse && !S.profile) setTimeout(() => page.refresh().catch(page.error), 0);
   if (tab.dataset.nav in S.open) S.open[tab.dataset.nav] = false;
+  // Leaving the form to sell for a section closes it; what was typed stays for the next time it is opened.
+  if (S.panel?.key === 'new-listing') S.panel = null;
   // Browse from the navigation is the listings themselves: a listing left open is closed, with any preview on it.
   if (tab.dataset.nav === 'browse') {
-    S.sel.browse = S.pin.browse = null; S.listing.browse = null; S.seller = null;
+    S.sel.browse = S.pin.browse = null; S.listing.browse = null; S.seller = null; S.member = null; S.profile = null;
     if (S.confirm && S.confirm.scope.startsWith('buy:')) { S.confirm = null; delete S.draft.approval; }
   }
 }, true);

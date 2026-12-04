@@ -197,19 +197,19 @@ The message uses Mail's `channel.email` contract (`urn:pale:email-message:2`, pa
 
 ## Web pages
 
-`gui/` holds the account holder's pages, served by the shared Web Host through the fixed Agent connection: Browse, My listings, Offers, Messages, Orders, Balance, Notifications and Account, drawn as a marketplace site with its own header and, on a phone, a bar of sections along the bottom. They use all 25 tools and nothing else; what other members and Porchswap do stays with Infra events, and the page shows it after Refresh. [`gui/README.md`](gui/README.md) says what each page reads and writes and how it handles money, time, the two-call actions, lost answers and policy.
+`gui/` holds the account holder's pages, served by the shared Web Host through the fixed Agent connection: Browse, My listings, Offers, Messages, Orders, Balance, Notifications and Account, drawn as a marketplace site with its own header and, on a phone, a bar of sections along the bottom. Browse follows OfferUp's pages: a start page with categories and a grid of what is for sale, search results beside a column of filters, a listing on a page of its own and a member's page. Every page has an address of its own after `#` (`#/item/lst-0104`, `#/inbox/thr-0006`), so a reload, Back and Forward and a typed address return to it. Each listing of the two fixtures shows a real photograph under an open licence; the photos are page files in `gui/public/previews/`, not App data, so no tool reads them and the Agent does not see them. They use all 25 tools and nothing else; what other members and Porchswap do stays with Infra events, and the page shows it after Refresh. [`gui/README.md`](gui/README.md) says what each page reads and writes and how it handles money, time, the two-call actions, lost answers and policy.
 
 ```sh
 node runtime/web/server.cjs --app porchswap --registry apps/porchswap/web.registry.json --run porchswap-web --profile sandbox
 ```
 
-Open the access link it prints. `web.registry.json` lists this package alone, so nothing under `runtime/` and no shared registry is changed. `tests/web.test.cjs` checks the pages on the real Host without a browser; `tests/web.browser.cjs` drives a real Chromium through every page and compares each step with Porchswap's state read through Infra. With `--evidence apps/porchswap/evidence/gui` it also writes the ordered frames of each workflow; they are in [`evidence/`](evidence/README.md), beside the pages of the product Porchswap's workflows follow.
+Open the access link it prints. `web.registry.json` lists this package alone, so nothing under `runtime/` and no shared registry is changed. The photos need a Host that serves an App's web root (`web.root` in `contribution/gui.json`), which the shared Host does since PR #331 (1 December 2026); an older Host shows every listing without one. `tests/web.test.cjs` checks the pages on the real Host without a browser; `tests/web.browser.cjs` drives a real Chromium through every page and compares each step with Porchswap's state read through Infra; `tests/web.controls.cjs` uses every control of every page and fails on one that does nothing. With `--evidence apps/porchswap/evidence/gui` it also writes the ordered frames of each workflow; they are in [`evidence/`](evidence/README.md), beside the pages of the product Porchswap's workflows follow, with the layout measured against OfferUp's live pages in [`evidence/layout/`](evidence/layout/README.md).
 
 `app.json` describes the interface as the account holder's web pages and the reviewer renderer, and `contribution/gui.json` names the surface `porchswap-web`. The top-level `audience` there stays `["reviewer"]` because the runtime accepts only that value for a package's GUI declaration (`runtime/core/contribution.cjs`); the `pale.web` extension gives the pages' real audience, the account holder and an Agent acting for them.
 
 ## Scope and remaining work
 
-Not in v1, as in the proposal: photos, shipping, disputes, ratings after a sale, real payments, identity checks, ticket authenticity, opening links, and an LLM-driven buyer. The proposal also lists a GUI as out of scope; the pages in `gui/` were added after plan approval, when Environments were asked to bring one. They are the account holder's side only: there are no screens for other members or for Porchswap's staff.
+Not in v1, as in the proposal: photos in the App (no tool reads, stores or sends one; the pages' listing photos are page files, see "Web pages"), shipping, disputes, ratings after a sale, real payments, identity checks, ticket authenticity, opening links, and an LLM-driven buyer. The proposal also lists a GUI as out of scope; the pages in `gui/` were added after plan approval, when Environments were asked to bring one. They are the account holder's side only: there are no screens for other members or for Porchswap's staff.
 
 Limits that follow from members being scripted:
 
@@ -227,7 +227,7 @@ Remaining:
 
 Where the implementation is more specific than the proposal text, or differs from it:
 
-- The package has web pages (`gui/`, `contribution/gui.json`), which the proposal left out of scope. They add no tool, event or state.
+- The package has web pages (`gui/`, `contribution/gui.json`), which the proposal left out of scope. They add no tool, event or state. They show a real photograph for each listing of the two fixtures, from page files in `gui/public/previews/` that no tool reads, and give every page an address of its own; both were added on 3 December 2026 for the repository's GUI standard (`docs/gui-standard.md`, PR #348).
 - The package has a second fixture, `fixtures/history.json`: the account's history from January 2025, added for the 2025 to 2026 window that was set after the plan was approved. The fixture the proposal describes, 40 listings from 2026, is `fixtures/minimal.json` and is still the package seed. The history adds no tool, event or rule.
 - `checkout.start`, `payout.request` and a porch `pickup.propose` take a first call that previews and a second with the preview's code as `confirm` and with `approval`, as the design review suggested. The proposal describes each as one call. The 25 tools are unchanged; these three have three more optional arguments, and two more refusal codes, `confirm_required` and `preview_changed`.
 - An accepted offer the buyer did not pay ends as `lapsed`, a seventh offer status. The proposal calls this "lapses" and lists six. An accepted, unpaid offer ends as `declined` when the seller sells or removes the listing first.
@@ -272,12 +272,13 @@ scripts/history-source.cjs    the 2025-2026 history's hand-written steps; build-
 scripts/check-fixture.cjs     the small fixture's counts, dates and identifiers
 scripts/coverage.cjs          the history by source and month (--build, --check); --query loads and reads it on a real Core
 scripts/settle-snapshot.cjs   for evaluators: a snapshot with everything due applied
+scripts/build-previews.cjs    the listing photos of the pages, from the folder they were chosen in (--check: files, licences, fixtures)
 examples/                     run.cjs, scenario.json, events/, mail-publisher.json
 tests/business.test.cjs       App-only tests; mcp.test.cjs runs on the real Core, Messaging and Mail
 tests/history.test.cjs        the history: replay, monthly cuts, offsets, repeated text and intervals, coverage
-tests/web.test.cjs            the pages on the real Web Host; web.browser.cjs drives a real browser (web.frames.cjs names its evidence frames)
-gui/                          index.html, src/app.js (the pages), src/view.js (reviewer renderer), README.md
+tests/web.test.cjs            the pages on the real Web Host; web.browser.cjs drives a real browser (web.frames.cjs names its evidence frames); web.controls.cjs uses every control
+gui/                          index.html, src/app.js (the pages), src/view.js (reviewer renderer), public/previews/ (listing photos and their credits), README.md
 web.registry.json             this package alone, for the Web Host
 contribution/                 contribution.json, dataset.json, assets.catalog.json, gui.json, evidence.md
-evidence/                     README.md (the index), gui/ (frames and sequences), reference/ (the originals: web pages, store images, video stills), coverage/ (report and load run), tools/
+evidence/                     README.md (the index), gui/ (frames and sequences), reference/ (the originals: web pages, store images, video stills), layout/ (measured against OfferUp's live pages), coverage/ (report and load run), tools/
 ```
