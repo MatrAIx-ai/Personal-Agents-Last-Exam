@@ -7,11 +7,11 @@ which implements the same business rules as the Core operations in
 fare rules, SkyMiles earn/spend, cancel preview = applied refund, and
 changes with fare difference.
 
-Status: **declared only**. `contribution/gui.json` records
-`transport: "undeclared"` and the App does not claim a live GUI: the
-repository contract (docs/developer/CONTRACT.md, "UI / GUI") requires a
-documented GUI transport and a stable `window.__PALE_GUI__` before a
-surface can be `ready` or `verified`, and neither is defined yet. Open
+Status: **declared only**. `contribution/gui.json` declares this
+surface with status `declared` and the App does not claim a live GUI. The
+client is not wired to the public runtime: it still uses the standalone
+Space's per-page server actions, while `contribution/gui.json` names the
+`pale.mcp_bridge` adapter used by the repository's reviewer bridge. Open
 question for maintainers: how should an App's GUI talk to Core (the
 standalone Space used per-page server actions over its own SQLite
 state), and how is per-surface state seeded from the task seed?
