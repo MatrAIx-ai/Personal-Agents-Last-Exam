@@ -100,12 +100,22 @@ These rows of the GUI evidence index have no original page to measure. They are 
 | --- | --- |
 | App | This round's Ridgelog package, with its pictures (the evidence index names the commit), on the public Web Host `runtime/web/server.cjs` of `main` at `4d815e7`, merged into the branch, Node 22.23.2. "Earlier" is package `eaaf5f1` on the Host as at `a4bce02`; "Before" is package `5ae7fa8`. |
 | Runs | Synthetic only: the evaluation dataset, Maya Raman's household (`ridgelog-maya`), at the dataset clock 2026-07-15 09:00 PDT. Run `layout-a` is as shipped. Run `layout-b` is the same, after Infra applies example 1's Mill Creek version 2 (`examples/scenario.json`) with `env.apply_event`; it is the state of the w2-alerts screens and is used for `nps` only. |
-| Browser | References: Google Chrome 158.0.8127.107, headless, through Playwright 1.65.2 on Python 3.13.7 (the AllTrails pages from the MHTMLs saved in Brave). Ridgelog: Google Chrome 158.0.8127.108, headless, through Playwright 1.56.0 (the skill's CI pin) on Python 3.13. Re-checked on the final package; see the evidence index. |
+| Browser | Both sides: Google Chrome 158.0.8127.108, headless, through Playwright 1.56.0 (the skill's CI pin) on Python 3.13.7; the AllTrails pages from the MHTMLs saved in Brave. The references were first measured through Playwright 1.65.2 with Chrome 158.0.8127.107 ([below](#references-measured-again-under-playwright-1560)). Re-checked on the final package; see the evidence index. |
 | Viewport, settle | 1360×900 on both sides, the desktop viewport of the GUI evidence; settle time 1200 ms (the default). |
-| Reference capture | NPS and Recreation.gov: live and signed out, measured 2026-12-02 00:56 UTC. AllTrails: the two MHTMLs saved 2026-12-02 00:49 UTC, measured 03:00 UTC. |
+| Reference capture | NPS and Recreation.gov: live and signed out, measured 2026-12-04 09:25 UTC (first 2026-12-02 00:56 UTC). AllTrails: the two MHTMLs saved 2026-12-02 00:49 UTC, measured 2026-12-04 09:25 UTC (first 2026-12-02 03:00 UTC). |
 | Ridgelog capture | This round's package measured 2026-12-04 07:00 UTC; `eaaf5f1` measured 2026-12-02 03:22 UTC; `5ae7fa8` measured 03:20 UTC. |
 
-Steps 2 and 3 of the skill, from the repository root, with `S=skills/env/skills/gui-layout-compare/scripts` and `L=apps/ridgelog/evidence/layout`:
+### References measured again under Playwright 1.56.0
+
+The references were first measured through Playwright 1.65.2. On 2026-12-04 they were measured again with the commands below through Playwright 1.56.0, the version the skill and CI pin, so that both sides use one version.
+- **AllTrails (the two MHTMLs) and NPS:** every fact is byte-identical.
+- **The four live Recreation.gov states:** only the page height (`scroll_h`) differs, by a few pixels: permit 4,391 → 4,398, permit-availability 4,392 → 4,399, fees 3,400 → 3,407 and lottery 5,062 → 5,063. No score uses the page height.
+
+`reference.json` now holds the 1.56.0 facts. Step 3 gives the same scores: `layout-compare.txt` and `before/layout-compare.txt` are byte-identical. With the report's own pictures, step 3 rebuilds `report/` identically apart from its build time. The report's reference pictures are those of the first measurement, blurred as described above; the second measurement's pictures were not used.
+
+### Commands
+
+Steps 2 and 3 of the skill, from the repository root, with `S=skills/env/skills/gui-layout-compare/scripts` and `L=apps/ridgelog/evidence/layout`, through Playwright 1.56.0:
 
 ```sh
 # Step 2, references. NPS and Recreation.gov live; AllTrails from the two MHTMLs (kept outside the repository).
@@ -142,7 +152,7 @@ python3 $S/layout_compare.py reference.json before/candidate.json --no-report > 
 - **`capture/ridgelog-hosts.cjs`** starts the two runs through `apps/ridgelog/examples/web.cjs` and applies the event through Infra.
 - **`capture/blur.py`** blurs the third-party photos, maps and artwork in the reference pictures (above).
 - **Before:** `5ae7fa8` was measured with the same commands, on hosts started from a checkout of that package.
-- **This round:** the reference pictures were taken from the report's copies, blurred with `capture/blur.py`, and the report rebuilt with step 3; the reference facts are unchanged.
+- **This round:** the reference facts were measured again through Playwright 1.56.0 (above). The reference pictures are the report's copies from the first measurement, blurred with `capture/blur.py`, and the report was rebuilt with step 3.
 
 ## Files
 

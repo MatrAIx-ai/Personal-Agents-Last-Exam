@@ -109,13 +109,47 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
   // full: the whole page, for a step whose claim runs below the window (the trail page's drawn band comes first).
-  async function step(page, action, expected, observe, {shot = true, full = false} = {}) {
+  // clip: the element that holds the claim (a CSS selector, or a function giving one after the step; every match counts). The page scrolls just enough to show it
+  // whole between the sticky header and the floating status line, and the picture is cut from the top of the window to
+  // the claim's lower edge, so the status line, which floats over the page's lower left, is not in it. If the claim
+  // reaches that far, an idle status ("Up to date.") is left to fade first. The step checks that the claim lies inside
+  // the picture and that no status line is in it.
+  async function step(page, action, expected, observe, {shot = true, full = false, clip = null} = {}) {
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     await scan(page, seq.id + '-' + n);
-    if (shot && full) await page.evaluate(() => window.scrollTo(0, 0)); // the sticky header belongs at the top of a whole-page picture
-    if (shot) await page.screenshot({path: path.join(out, file), fullPage: full});
+    let region = null;
+    if (shot && clip) region = await clipTo(page, typeof clip === 'function' ? clip() : clip, file);
+    else if (shot && full) await page.evaluate(() => window.scrollTo(0, 0)); // the sticky header belongs at the top of a whole-page picture
+    if (shot) await page.screenshot({path: path.join(out, file), ...(region ? {clip: region} : {fullPage: full})});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+  }
+  async function clipTo(page, selector, file) {
+    const r = await page.evaluate(sel => {
+      const box = () => {
+        const b = [...document.querySelectorAll(sel)].filter(n => n.getClientRects().length).map(n => n.getBoundingClientRect());
+        return b.length ? {top: Math.min(...b.map(x => x.top)), bottom: Math.max(...b.map(x => x.bottom)), left: Math.min(...b.map(x => x.left)), right: Math.max(...b.map(x => x.right))} : null;
+      };
+      const head = document.querySelector('.rl-header').getBoundingClientRect().bottom, limit = innerHeight - 72; // the status line's band
+      for (let i = 0; i < 6; i++) {
+        const b = box(); if (!b) return null;
+        const d = b.top < head + 8 ? b.top - head - 8 : b.bottom > limit ? Math.min(b.bottom - limit, b.top - head - 8) : 0;
+        const y = scrollY;
+        if (Math.abs(d) < 1) break;
+        window.scrollTo({top: y + d, behavior: 'instant'});
+        if (Math.abs(scrollY - y) < 1) break; // a sticky element, or the page's end
+      }
+      return {...box(), head, width: innerWidth, height: innerHeight};
+    }, selector);
+    if (!r) { check('Screenshot ' + file + ' finds its claim (' + selector + ')', false); return null; }
+    const region = {x: 0, y: 0, width: r.width, height: Math.min(r.height, Math.ceil(r.bottom) + 16)};
+    const statusIn = () => page.evaluate(h => { const s = document.querySelector('#status'), b = s.getBoundingClientRect();
+      return !!s.textContent.trim() && getComputedStyle(s).opacity !== '0' && b.top < h ? {idle: s.hasAttribute('data-idle')} : null; }, region.height);
+    const seen = await statusIn();
+    if (seen?.idle) await page.waitForFunction(() => getComputedStyle(document.querySelector('#status')).opacity === '0', null, {timeout: 8000}).catch(() => {});
+    check('Screenshot ' + file + ' holds the whole claim (' + selector + ') below the header, with no status line in the picture',
+      r.top >= r.head - 1 && r.left >= 0 && r.right <= r.width && r.bottom <= region.height && !(await statusIn()));
+    return region;
   }
   async function host(run, opts = {}) {
     const h = await startRidgelog({run, ...opts});
@@ -359,7 +393,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W4 the calendar marks available exactly the days permits.search has room for five, from the newest report\'s date (' + recent + ') on', same(shown, open) && shown.includes('2026-07-17'));
       check('W4 the panel shows Copper Lakes\' cap and the chosen day', (await text(page, '[data-group]')).includes('8 max') && (await page.getAttribute('[data-selected-date]', 'data-selected-date')) === '2026-07-17');
       return 'July 2026, ' + shown.length + ' available days; ' + (await text(page, '[data-group]')) + '; selected ' + await text(page, '[data-selected-date]');
-    }, {full: true}); // the claim is below the page's band of pictures
+    }, {clip: '[data-panel]'}); // the claim is below the page's band of pictures
     await step(page, 'Click the "Fees & Cancellations" tab.', 'Ridgelog\'s fees and refund rule: $6.00 reservation fee, $5.00 per person, refunds and changes until two days before entry, free changes for an affected permit.', async () => {
       await click(page, '.subtabs a:has-text("Fees & Cancellations")');
       const t = await text(page, '[data-policy]');
@@ -893,14 +927,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       const rules = (await b.agent.call('ridgelog.permits.rules', {permit_type_id: 'pt-hollis-timed'})).permit_types[0];
       check('N1 the entry-hour table writes each hour with PDT', cells.length === rules.slots.length && cells[0] === '8:00 AM PDT' && cells.every(x => /^\d{1,2}:\d{2} (AM|PM) PDT$/.test(x)));
       return 'Entry hours: ' + cells.join(', ');
-    }, {full: true}); // the claim is below the page's band of pictures
+    }, {clip: '#page .dates-table'}); // the claim is below the page's band of pictures
     await step(pageB, 'Pick the first available day in its calendar.', 'Each entry window reads like "8:00–9:00 AM PDT".', async () => {
       const date = await pageB.getAttribute('.cal [data-state=available]', 'data-date');
       await click(pageB, '.cal [data-date="' + date + '"]');
       const windows = await pageB.locator('[data-slot] span:first-child').allInnerTexts();
       check('N1 the entry windows of a day carry the zone', windows.length > 0 && windows[0] === '8:00–9:00 AM PDT' && windows.every(x => /^\d{1,2}:\d{2}( (AM|PM))?–\d{1,2}:\d{2} (AM|PM) PDT$/.test(x)));
       return date + ': ' + windows.join(', ');
-    }, {full: true}); // the claim is below the page's band of pictures
+    }, {clip: '[data-panel] [data-month], [data-panel] [data-slot]'}); // the claim is below the page's band of pictures
     const march = await host('browser-ridgelog-march', {clock: '2026-03-15T10:00:00-07:00'});
     const pageM = await open(march);
     await step(pageM, 'In a run at Mar 15, 2026, open Lottery.', 'The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT.', async () => {
@@ -910,7 +944,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('N1 a day-use lottery offers its entry hour with the zone on its entry date', same(options, ['4:00 AM PDT']));
       check('N1 the lottery\'s closing time is shown in the account zone', dates.includes('applications close ' + shownTime(l.closes_at) + ')') && shownTime(l.closes_at) === 'Mar 31, 2026, 9:00 PM PDT');
       return 'Entry hour options: ' + options.join(', ') + '; ' + dates.slice(0, 200);
-    }, {full: true}); // the claim is below the page's band of pictures
+    }, {clip: '[data-lottery-id="lot-calder-2026-07-25"]'}); // the claim is below the page's band of pictures
 
     sequence('a1', 'Arjun\'s separate run: Maya\'s permit is read-only', REF.alternate);
     const c = await host('browser-ridgelog-arjun', {account: 'arjun'});
@@ -953,7 +987,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       const month = await pageD.getAttribute('[data-month]', 'data-month');
       check('S4 the permit page opens a calendar even before the area has a report', /^2025-(0[6-9]|10)$/.test(month) && (await pageD.locator('.cal .day').count()) > 27);
       return 'Calendar for ' + await text(pageD, '[data-month]');
-    }, {full: true}); // the claim is below the page's band of pictures
+    }, {clip: '[data-panel]'}); // the claim is below the page's band of pictures
 
     // ================= Run F: the other changes, each once =================
     sequence('w-more', 'The other changes: reorder, rename, remove, delete, edit, cancel, release, withdraw, decline', null);
@@ -1040,12 +1074,17 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('More: withdrawing an application commits after confirmation', apps.length === 1 && apps[0].status === 'withdrawn');
       return 'MCP application ' + apps[0].application_id + ' ' + apps[0].status;
     }, {shot: false});
-    await step(pageF, 'Click Decline on the Ashby Basin award (deadline July 17) and confirm.', 'The award is declined.', async () => {
+    let ashbyRow = null;
+    await step(pageF, 'Click Decline on the Ashby Basin award (deadline July 17) and confirm, then open "Past lotteries".', 'The award is declined, and Past lotteries lists its lottery with "award declined".', async () => {
       await pageF.click('[data-application-id="' + ASHBY_AWARD + '"] [data-action=decline]'); await act(pageF, () => pageF.click('dialog [data-action=dialog-ok]')); await statusIs(pageF, 'Award declined');
-      const a = (await f.agent.call('ridgelog.lottery.list', {})).lotteries.flatMap(l => l.applications).find(x => x.application_id === ASHBY_AWARD);
-      check('More: declining an award commits after confirmation', a.award.status === 'declined');
-      return 'Status "' + await text(pageF, '#status') + '"; MCP award ' + a.award.status;
-    }, {full: true}); // the claim is below the page's band of pictures
+      const said = await text(pageF, '#status');
+      const l = (await f.agent.call('ridgelog.lottery.list', {})).lotteries.find(x => x.applications.some(y => y.application_id === ASHBY_AWARD)), a = l.applications.find(x => x.application_id === ASHBY_AWARD);
+      await pageF.click('#page details > summary:has-text("Past lotteries")');
+      ashbyRow = '#page details p.notice:has(a[href$="/' + l.lottery_id + '"])';
+      const row = await text(pageF, ashbyRow);
+      check('More: declining an award commits after confirmation, and Past lotteries lists it as declined', a.award.status === 'declined' && row.includes('award declined'));
+      return 'Status "' + said + '"; MCP award ' + a.award.status + '; Past lotteries: "' + row + '"';
+    }, {clip: () => ashbyRow}); // the claim is below the page's band of pictures
 
     // ================= Run E: read-only (scenario) policy =================
     sequence('s5', 'Read-only account (scenario profile)', null);
@@ -1071,7 +1110,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       await route(pageE, '#/permit-type/' + OVERNIGHT);
       check('S5 the permit page shows availability but no Book Now', (await pageE.locator('.cal .day').count()) > 0 && (await pageE.locator(writeControls).count()) === 0);
       return await text(pageE, '[data-panel] .avail-body > p.muted');
-    }, {full: true}); // the claim is below the page's band of pictures
+    }, {clip: '[data-panel]'}); // the claim is below the page's band of pictures
     pageE.expected.push(/status of 403 \(Forbidden\)/);
     await step(pageE, 'Send a list save directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
       const before_ = (await e.agent.call('ridgelog.lists.list')).lists.length;
