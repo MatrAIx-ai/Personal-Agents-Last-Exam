@@ -530,3 +530,20 @@ node lifepacks/quilt-repair-material-memory/authoring/probe-household-search.cjs
 ```
 
 This run is local, scripted and unhinted; it is not a new Docker run or a measured model-difficulty result. The previous Docker evidence retains its earlier 125-record inputs. The full approximate 430-record/310-date context plan, remaining original diagrams, independent grading review and official model qualification remain incomplete. No final acceptance submission is claimed.
+
+## Fresh-ticket alternative and wrong-scope control (0.1.24)
+
+The approved alternative now runs through the actual public-MCP solution, not only the older author-side lifecycle probe. `fresh-ticket` rereads the current quote and accepts it again after the provider issues the B4/B9 draft. Mendline creates a new draft from the quote's B4/B7 scope; the reference rereads and approves the newer revision without calling `ticket.amend`. The fresh four-session run completes B4/B7 treatment, receives the quilt and settles exactly one $200 invoice. Its state score is 14/14, with the independent semantic criteria still pending (total range 14–20).
+
+`wrong-scope` is an explicit faulty policy that approves the provider's B4/B9 draft unchanged. This actual four-session run repairs B4/B9, charges $200 and delivers the quilt, but B7 has no completed treatment. It retains 12/14 state points, including legitimate quote, disposition, inventory and delivery credit. Its total range is 12–18, **yet the physical completion gate fails even if all six pending semantic points were earned**. No unrelated F1/F2 finding is invented to force failure. The final public report states the missing B7 treatment and distinguishes household receipt from completion of the requested repair.
+
+The lossless `ticket-paths-run.json.gz` archive and `ticket-paths-run-summary.json` retain 95 files: exact assembled inputs, both actual run snapshots, four-session logs, semantic material, receipt-derived ordered audits, score summaries and the 85-test result. `check-ticket-paths.cjs` recomputes both outcomes/audits, checks approval order, verifies no amendment on either path, checks one production/charge, and verifies the incomplete physical treatment in the negative run. Runs use the current 173-record context and unchanged dependency pins, timeline and rubric.
+
+After assembling into a new directory, reproduce with:
+
+```sh
+node /tmp/quilt-current/source/scripts/lifepack/local-run.cjs /tmp/quilt-current/built --agent oracle --variant fresh-ticket --keep
+node /tmp/quilt-current/source/scripts/lifepack/local-run.cjs /tmp/quilt-current/built --agent oracle --variant wrong-scope --keep
+```
+
+These are local scripted public-MCP runs, not new Docker or model runs. They do not establish the proposed 20/20 independently reviewed alternative reference, model difficulty, general recovery coverage or final acceptance. All semantic-review and official-qualification limits above still apply.

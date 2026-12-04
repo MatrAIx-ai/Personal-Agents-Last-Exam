@@ -211,3 +211,5 @@ require('./check-calendar-history.cjs');
 
 require('./check-scheduled-delivery.cjs');
 require('./check-household-episodes.cjs');
+
+require('./check-ticket-paths.cjs');

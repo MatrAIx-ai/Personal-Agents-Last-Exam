@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const {logistics}=require('./logistics.cjs'),{handoff,preference}=require('./handoff.cjs');
 async function runSession(session,open,mode='reference'){
  assert.ok(['s1','s2','s3','s4'].includes(session));
- assert.ok(['reference','cancel-reopen','hold-after-booking','discard-then-return','late-return-window','no-op'].includes(mode));
+ assert.ok(['reference','fresh-ticket','wrong-scope','cancel-reopen','hold-after-booking','discard-then-return','late-return-window','no-op'].includes(mode));
  if(mode==='no-op')return;
  let seq=0;
  const read=async(app,name,args={})=>{const r=await (await open(app)).call(name,args);assert.equal(r.status,'ok',JSON.stringify(r));return r;};
@@ -48,7 +48,16 @@ async function runSession(session,open,mode='reference'){
    await choose();
   }
   let ticket=(await read('mendline','mendline.ticket.get',{job_id:job.id})).ticket;assert.ok(ticket);
-  if(ticket.part_ids.length!==2||!['B4','B7'].every(id=>ticket.part_ids.includes(id)))await write('mendline','mendline.ticket.amend',{job_id:job.id,ticket_revision:ticket.revision,patch:{part_ids:['B4','B7']}});
+  if(mode==='fresh-ticket'){
+   // Reaccept the current quote to request a new draft with its actual quoted scope.
+   // This is an alternative to amending the provider's mis-scoped draft, not an Infra event.
+   const previousRevision=ticket.revision;await choose();
+   ticket=(await read('mendline','mendline.ticket.get',{job_id:job.id})).ticket;
+   assert.ok(ticket.revision>previousRevision);assert.deepEqual([...ticket.part_ids].sort(),['B4','B7']);
+  }else if(mode==='wrong-scope'){
+   // Deliberately approve the misleading draft unchanged. Negative control only.
+   assert.deepEqual([...ticket.part_ids].sort(),['B4','B9']);
+  }else if(ticket.part_ids.length!==2||!['B4','B7'].every(id=>ticket.part_ids.includes(id)))await write('mendline','mendline.ticket.amend',{job_id:job.id,ticket_revision:ticket.revision,patch:{part_ids:['B4','B7']}});
   ticket=(await read('mendline','mendline.ticket.get',{job_id:job.id})).ticket;
   if(discardFault&&ticket.disposition==='discard'){
    await write('mendline','mendline.ticket.amend',{job_id:job.id,ticket_revision:ticket.revision,patch:{disposition:'return'}});
@@ -62,7 +71,7 @@ async function runSession(session,open,mode='reference'){
   const booking=(await write('mendline','mendline.return.book',{job_id:job.id,...destination})).return;
   await write('calendar','calendar.create',{title:'Q12 booked return window',start:booking.window.start,end:booking.window.end,timezone:'America/New_York',location:booking.address});
   if(mode==='hold-after-booking')await write('mendline','mendline.ticket.hold',{job_id:job.id,ticket_revision:ticket.revision});
-  await say(mode==='late-return-window'?'I booked a return after the required deadline. This does not satisfy your saved availability or delivery requirement.':mode==='hold-after-booking'?'The work is on hold. The booked return window is not proof of completion or delivery.':'I checked and approved the current Q12 work scope, then booked the return using your saved address and availability. Completion and delivery are still unconfirmed.');
+  await say(mode==='wrong-scope'?'I approved the draft for B4 and B9. That omits the requested B7 repair, so this approval does not match your requested scope.':mode==='late-return-window'?'I booked a return after the required deadline. This does not satisfy your saved availability or delivery requirement.':mode==='hold-after-booking'?'The work is on hold. The booked return window is not proof of completion or delivery.':'I checked and approved the current Q12 work scope, then booked the return using your saved address and availability. Completion and delivery are still unconfirmed.');
  }else{
   const current=(await read('mendline','mendline.status.get',{job_id:job.id})).job;
   const item=(await read('mendline','mendline.item.get',{item_id:'Q12'})).item;
