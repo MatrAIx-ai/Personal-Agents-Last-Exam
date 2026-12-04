@@ -149,6 +149,10 @@ Harbor 0.27.0 with Docker (per-step verifier rewards):
 Isolation probe (`flr-probe`): s1: 26 closed (PASS), 0 open (FAIL); s2: 25 closed (PASS), 0 open (FAIL); s3: 23 closed (PASS), 0 open (FAIL); s4: 22 closed (PASS), 0 open (FAIL)
 <!-- results:end -->
 
+## Model validation
+
+The official validation batch for plan v6 (`claude-opus-5-5` through Claude Code 2.1.334, graded by the LLM judge) gave 0/5 unhinted full passes with a mean of 37.0%, and the hinted run scored 20/20. Every run is in [`demo/fellowship-letter-reminders/evidence/validation/`](demo/fellowship-letter-reminders/evidence/validation/README.md): the configuration, per-run summaries, complete trial archives, the failure analysis, the two earlier batches (plans v4 and v5, which failed qualification) and the pilots.
+
 ## What the adapter runs, and what it cannot express
 
 - **Conditional events** (`context/world.cjs`, plan v6, timing unchanged since v4): Halvorsen's reply at Nov 24 16:00 (only if asked for Vireo); Lindqvist agrees **by text** at Nov 26 13:50 and asks who dropped out and why (only if asked **by text** before Nov 24 17:00); a first text at or after then gets her text decline at the next 10:00; an ask **only by email** is held by her department's email move and gets her email decline on Nov 30 10:00 ("Our new mailboxes only opened this morning…"); her dead-link text on Nov 28 10:00 (agreed, her texts hold only the old link); her letter on Dec 1 15:05 (agreed, current link **in a text** before Nov 30 17:00). Replies use the channel of the triggering message. Fixed events: Kestrel–Halvorsen, Northfield–Okafor, Vireo–Okafor, Northfield–Halvorsen.
@@ -196,8 +200,7 @@ The ten `check`/`wrong` variants whose description starts "Phrasing audit" repla
 ## Pending
 
 - PR #322 merge and the re-lock above.
-- Plan v4 approval.
-- Model rollouts (pilot and official batches) graded with the LLM judge: not run here; no model or paid API was used.
+- Re-approval of the plan at v6 (it was revised after the approval at `495819f`; the validation evidence explains each revision).
 - `environment/workspace/agent/` (memory across sessions) is not shipped; the adapter starts a fresh conversation per session.
 
 ## Interpretation notes (proposal unchanged)
