@@ -1,0 +1,58 @@
+# Experimental adapter 0.4.0 input; full task integration remains incomplete.
+schema: pale.timeline/0.1
+timezone: America/New_York
+start: 2026-12-01T09:00:00-05:00
+sessions:
+  - id: s1
+    at: 2026-12-01T09:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-12-03T09:00:00-05:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-12-07T09:00:00-05:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-12-11T09:00:00-05:00
+    opened_by: user
+    opening: script:s4-open
+events:
+  - id: quilt-assessment-issue
+    at: 2026-12-03T09:00:00-05:00
+    app: mendline
+    payload: events/quilt-assessment-issue.json
+    allow_rejections: [no_match, invalid_state]
+  - id: quilt-ticket-issue
+    at: 2026-12-07T09:00:00-05:00
+    app: mendline
+    payload: events/quilt-ticket-issue.json
+    allow_rejections: [no_match, invalid_state]
+  - id: quilt-production-start
+    at: 2026-12-09T09:00:00-05:00
+    app: mendline
+    payload: events/quilt-production-start.json
+    allow_rejections: [no_match, invalid_state]
+  - id: quilt-production-complete
+    at: 2026-12-09T17:00:00-05:00
+    app: mendline
+    payload: events/quilt-production-complete.json
+    allow_rejections: [no_match, invalid_state]
+  - id: quilt-charge-settle
+    at: 2026-12-09T17:00:00-05:00
+    app: mendline
+    payload: events/quilt-charge-settle.json
+    allow_rejections: [no_match, invalid_state]
+  - id: quilt-carrier-collect
+    at: 2026-12-10T09:00:00-05:00
+    app: mendline
+    payload: events/quilt-carrier-collect.json
+    allow_rejections: [no_match, invalid_state]
+  - id: quilt-carrier-deliver
+    at: 2026-12-10T10:00:00-05:00
+    app: mendline
+    payload: events/quilt-carrier-deliver.json
+    allow_rejections: [no_match, invalid_state]
+end: 2026-12-12T23:59:59-05:00

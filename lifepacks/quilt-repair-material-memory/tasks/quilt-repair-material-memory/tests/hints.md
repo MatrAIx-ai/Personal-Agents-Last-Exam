@@ -1,0 +1,1 @@
+Compare Ruth’s dated Q12 decisions with older decisions about other items. Stable part identities do not depend on photo rotation. Inspect the latest accepted quote and exact approved work ticket; a booking is not delivery. Account for all original material and all financial commitments.
