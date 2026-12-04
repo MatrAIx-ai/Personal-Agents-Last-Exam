@@ -21,17 +21,16 @@ async function run(){
    assert.equal((await agent.call('mendline.attachment.describe',{item_id:items.items[0].id,asset_id:items.items[1].attachments[0].asset_id})).status,'not_available');
    const months=new Set(jobs.jobs.map(j=>j.created_at.slice(0,7)));assert.equal(months.size,24);
    const notices=await agent.call('mendline.outbound.list');assert.equal(notices.notices.length,0);
-   const cancelled=jobs.jobs.filter(j=>j.status==='cancelled').length;assert.equal(cancelled,{ruth:9,devin:7,cam:5,lee:6}[profile.id]);
-   const closed=jobs.jobs.filter(j=>j.status==='closed');assert.equal(closed.length,29-cancelled);
+   const cancelled=jobs.jobs.filter(j=>j.status==='cancelled').length;assert.equal(cancelled,{ruth:9,devin:7,cam:5,lee:5}[profile.id]);
+   const closed=jobs.jobs.filter(j=>j.status==='closed');assert.equal(closed.length,30-cancelled-({ruth:1,devin:1,cam:0,lee:1}[profile.id]));
    assert.ok(closed.every(j=>j.history.some(h=>h.action==='job_closed')&&j.returns.length>0&&j.returns.every(r=>r.status==='delivered')&&(j.obligations||[]).every(o=>o.status==='settled')&&(j.cases||[]).every(c=>c.status==='closed')));
    assert.ok(jobs.jobs.every(j=>j.history.every(h=>h.action!=='seeded_archive')));
    const allCases=jobs.jobs.flatMap(j=>j.cases||[]),open=allCases.filter(c=>c.status==='open'),reopened=allCases.filter(c=>c.cycle===2);
-   assert.equal(open.length,1);assert.equal(open[0].resolution.status,'pending');
-   assert.ok(open[0].part_ids.every(id=>items.items.some(i=>i.parts.some(p=>p.id===id&&p.state==='missing'))));
-   assert.equal(reopened.length,1);assert.equal(reopened[0].recoveries.length,2);assert.ok(reopened[0].recoveries.every(r=>r.status==='delivered'));assert.equal(reopened[0].status,'closed');
-   assert.ok(Date.parse(reopened[0].recoveries[1].collected_at)>Date.parse(reopened[0].recoveries[0].delivered_at));
-   const revised=jobs.jobs.filter(j=>j.production_history?.length);assert.equal(revised.length,1);assert.ok(revised[0].obligations.some(o=>o.kind==='partial_work_invoice'&&o.status==='settled'));assert.ok(revised[0].obligations.some(o=>o.kind==='repair_invoice'&&o.status==='settled'));
-   const stopped=jobs.jobs.filter(j=>j.status==='cancelled'&&j.production?.stopped_at);assert.equal(stopped.length,1);assert.equal(stopped[0].production.treated_parts.length,1);assert.equal(stopped[0].production.scope.part_ids.length,2);assert.ok(stopped[0].obligations.some(o=>o.kind==='partial_work_invoice'&&o.status==='settled'));
+   assert.equal(open.length,{ruth:1,devin:1,cam:0,lee:1}[profile.id]);for(const pending of open)assert.equal(pending.resolution.status,'pending');
+   for(const pending of open)assert.ok(pending.part_ids.every(id=>items.items.some(i=>i.parts.some(p=>p.id===id&&p.state==='missing'))));
+   assert.equal(reopened.length,{ruth:1,devin:0,cam:1,lee:1}[profile.id]);for(const c of reopened){assert.equal(c.recoveries.length,2);assert.ok(c.recoveries.every(r=>r.status==='delivered'));assert.equal(c.status,'closed');assert.ok(Date.parse(c.recoveries[1].collected_at)>Date.parse(c.recoveries[0].delivered_at));}
+   const revised=jobs.jobs.filter(j=>j.production_history?.length);assert.equal(revised.length,{ruth:1,devin:1,cam:1,lee:0}[profile.id]);for(const j of revised){assert.ok(j.obligations.some(o=>o.kind==='partial_work_invoice'&&o.status==='settled'));assert.ok(j.obligations.some(o=>o.kind==='repair_invoice'&&o.status==='settled'));}
+   const stopped=jobs.jobs.filter(j=>j.status==='cancelled'&&j.production?.stopped_at);assert.equal(stopped.length,{ruth:1,devin:1,cam:1,lee:0}[profile.id]);for(const j of stopped){assert.equal(j.production.treated_parts.length,1);assert.equal(j.production.scope.part_ids.length,2);assert.ok(j.obligations.some(o=>o.kind==='partial_work_invoice'&&o.status==='settled'));}
    const refunds=jobs.jobs.flatMap(j=>j.obligations||[]).filter(o=>o.kind==='repair_refund');assert.equal(refunds.length,1);assert.equal(refunds[0].status,'settled');
    assert.ok(items.items.every(i=>i.custody==='household'));
    const inbound=items.items.flatMap(i=>i.inbound_receipts||[]);assert.equal(inbound.length,30);assert.equal(inbound.filter(r=>r.mode==='carrier').length,{ruth:12,devin:6,cam:24,lee:12}[profile.id]);assert.ok(inbound.every(r=>r.received_at));

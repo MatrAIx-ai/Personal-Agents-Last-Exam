@@ -6,7 +6,7 @@ and Lee (librarian). Ages, incomes, possessions and histories are entirely inven
 Demographics do not select treatments; explicit item/ownership context does.
 
 Each partition contains 12 items and 30 jobs spanning all 24 months from January
-2025 to December 2026. `coverage.json` reports actual counts. The 1005 linked records
+2025 to December 2026. `coverage.json` reports actual counts. The 997 linked records
 count items, parts, jobs, quotes, tickets, current and retired production records,
 returns, obligations, cases and recovery deliveries once each. History entries,
 notifications and specifications are excluded. This does not measure task difficulty.
@@ -21,13 +21,23 @@ its own Mail/Notes/Calendar history and exclude future events at session cutoff.
 The four persona documents provide distinct contextual tradeoffs and inventories.
 This release covers cancellations, declined quotes, completed repairs, replacements
 and material claims, including after-start pauses with renewed approval.
-Each profile includes a two-part repair cancelled after one part was treated,
-a remaining-work reassessment with separately retained earned charges, a settled
-refund, a claim reopened after delivery and resolved by a second recovery, and
-one unresolved missing-original claim at the December cutoff. Closed/cancelled counts are respectively 20/9 (Ruth), 22/7 (Devin),
-24/5 (Cam) and 23/6 (Lee); each retains one completed-but-not-closed claim.
+`history-cases.json` explicitly assigns each household's cancellations, quote refusals,
+carrier visits, holds, replacement decisions and exceptional episodes. Null means
+that a household did not experience that exception. Indexes are zero-based into
+its own authored schedule; the builder rejects conflicting or rental-incompatible
+choices. Historical context explains the affected garment and event.
+
+| Household | Partial-work cancellation | Reassessment | Reopened recovery | Unresolved claim | Closed / cancelled |
+| --- | --- | --- | --- | --- | --- |
+| Ruth | Garden trousers | Flannel overshirt | Porch cushion | Shopping tote | 20 / 9 |
+| Devin | Off-duty hoodie | Kitchen towels | None | Rain shell | 22 / 7 |
+| Cam | Personal cushion | Personal winter coat | Personal winter coat, later visit | None | 25 / 5 |
+| Lee | None | None | Gifted blanket | Library apron | 24 / 5 |
+
+Each household has one settled rescheduling credit, on a separately selected visit.
 Recovery shipments occur on distinct days; earlier receipts do not resolve a
-later reopened claim. The open claim intentionally prevents full closure.
+later reopened claim. Unresolved claims prevent closure. Actual event sequences
+and rare-event combinations are distinct in all four delivered partitions.
 
 `requests.json` supplies 48 item-specific requests; these are also included in
 each persona document. They distinguish rental custody from ownership, current
@@ -36,7 +46,7 @@ from ordinary replaceable material. These are authored preferences, not demograp
 inferences, questionnaire answers or claims about real people.
 Each partition retains 30 inbound receipts. Carrier/direct-dropoff counts are
 12/18 (Ruth), 6/24 (Devin), 24/6 (Cam) and 12/18 (Lee);
-these receipts are additional evidence, excluded from the 1005-record count above.
+these receipts are additional evidence, excluded from the 997-record count above.
 Detailed dataset/source quality review remains outstanding. The smoke
 fixture is separate and is not used to claim historical coverage.
 
@@ -75,8 +85,7 @@ ZIP 00000; they are never represented as real customer locations.
 These changes improve the former repeating template, but historical realism is
 still under review. `history-schedules.json` now supplies 120 explicit intake dates across independent
 household calendars, varied phase pacing and separate timestamps for successive
-operations. The builder still shares parts of the phase structure and special
-claim scenarios. Historical appointments now use Monday–Saturday 09:00–17:00 Eastern hours, with Sunday/closing-time deferral and DST handling; holidays remain unmodeled. This is fixture authoring, not a runtime restriction. See
+operations. The builder shares business operation implementations and parts of the nominal phase structure, but special cases now have separate explicit assignments and combinations in `history-cases.json`. Historical appointments now use Monday–Saturday 09:00–17:00 Eastern hours, with Sunday/closing-time deferral and DST handling; holidays remain unmodeled. This is fixture authoring, not a runtime restriction. See
 [historical timing evidence](../evidence/history-timing/README.md). The PNGs remain part diagrams, **not damage photography**. Four representative textiles now have
 generated item/damage images; this does not complete photographic coverage. Neither
 this update nor a passing import test completes those review requirements.

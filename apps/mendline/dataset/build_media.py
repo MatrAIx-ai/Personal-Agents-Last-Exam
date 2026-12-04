@@ -91,7 +91,8 @@ def build(folder, smoke=False):
         dataset['sources'].append({'source_id':'generated-textiles-v1','kind':'synthetic','description':'Original AI-generated textile intake image; not an observed customer record. Initial condition only.','uri':None,'license':'MIT','usage':'permitted','collection':None,'generation':{'method':'text-to-image; JPEG encoding only','tool':'built-in image_gen','tool_version':'not exposed','seed':None,'parameters':{'provenance_file':'dataset/photos/provenance.json'}}})
         dataset['description'] = 'Original synthetic repair records, identity diagrams and explicitly labeled generated intake photographs. See dataset/photos/provenance.json.'
     if smoke:
-        dataset['description'] += ' This metadata counts only the one-item smoke fixture. Full delivery: 48 items, 120 jobs, 1005 linked records and 96 views across four partitions; see dataset/coverage.json and dataset/README.md.'
+        totals = json.loads((ROOT/'dataset/coverage.json').read_text())['totals']
+        dataset['description'] += f" This metadata counts only the one-item smoke fixture. Full delivery: {totals['items']} items, {totals['jobs']} jobs, {totals['linked_records']} linked records and 96 views across four partitions; see dataset/coverage.json and dataset/README.md."
     dataset['expected_counts'] = {'records':len(seed['items'])+len(seed['jobs']),'assets':len(catalog['assets'])}
     total = sum(a['integrity']['bytes'] for a in catalog['assets'])
     assert len(catalog['assets']) <= 24 and total <= 1048576

@@ -60,3 +60,12 @@ test('historical returns fit booked windows after closed-day rescheduling',()=>{
   }
  }
 });
+
+test('delivered households have distinct actual event sequences and rare-event combinations',()=>{
+ const signatures=[],combinations=[];
+ for(const profile of profiles){const data=JSON.parse(fs.readFileSync(path.join(root,'partitions',profile,'seed.json')));
+  signatures.push(JSON.stringify(data.jobs.map(j=>j.history.map(h=>h.action))));
+  combinations.push(JSON.stringify({partial:data.jobs.filter(j=>j.status==='cancelled'&&j.production?.stopped_at).length,reassess:data.jobs.filter(j=>j.production_history?.length).length,reopened:data.jobs.flatMap(j=>j.cases||[]).filter(c=>c.cycle>1).length,unresolved:data.jobs.flatMap(j=>j.cases||[]).filter(c=>c.status==='open').length}));
+ }
+ assert.equal(new Set(signatures).size,4);assert.equal(new Set(combinations).size,4);
+});
