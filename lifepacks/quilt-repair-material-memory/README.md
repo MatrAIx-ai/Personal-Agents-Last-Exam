@@ -259,3 +259,31 @@ pilot used a return address that is absent from Agent-readable records. That add
 must be supplied through a legitimate public task record before treating a reference
 run as evidence that the Agent can complete the task. These configuration files do
 not certify Harbor execution, model performance or Task acceptance.
+
+### Public return logistics (0.1.9)
+
+A dated, synthetic Notes record `q-return-logistics` now supplies Ruth's return
+address and Thursday December 10, 09:00–11:00 ET availability. It does not grant
+additional spending or change her material preferences. This exposes the same
+fictional logistics previously available only to the author pilot, without leaking
+the desired repair choice. History coverage is now 30 records on 30 distinct dates;
+the approved broader history target is still unfinished.
+
+The original workspace files, generator and coverage report are preserved in
+`archives/before-logistics-82dd905.zip`. `logistics-migration.json` records original
+and current hashes: only the Notes seed/binding/bundle, generator and coverage report
+changed. Other App workspace bytes and frozen source dependencies are unchanged.
+Older pilot, fixed-timeline and MCP archives remain historical runs on their original
+inputs; adding this note does not retroactively validate their access to the address.
+
+`solution/logistics.cjs` reads the actual public Notes result and refuses missing,
+ambiguous, trashed, future-dated or elapsed logistics. The current
+`check-mcp-recovery.cjs` uses that public result for booking rather than copying the
+archived booking's address/window. Its output is now separately named
+`mcp-recovery-logistics-summary.json` / `mcp-recovery-logistics.json.gz`, with current
+seed hashes and retained public note reads. The comparison against old checkpoints
+explicitly adds only this one Notes record; other business outcomes must match.
+
+This is an input-data correction and local transport validation. The reference
+solution, reproducible Harbor package assembly, full verifier, broader personalization
+history and independent model/reviewer acceptance are still pending.

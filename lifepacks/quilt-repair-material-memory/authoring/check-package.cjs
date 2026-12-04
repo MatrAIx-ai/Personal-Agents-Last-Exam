@@ -60,3 +60,33 @@ for(const run of mcp.runs){
 }
 assert.equal(compared,180);
 console.log('PASS: nine real-MCP recorded-action paths, 180 App state comparisons, one reopened-order response; not full Task acceptance.');
+
+const migration=read('demo/quilt-repair-material-memory/evidence/logistics-migration.json');
+assert.equal(hash(migration.prior_archive),migration.prior_archive_sha256);
+for(const [file,digest]of Object.entries(migration.after_files))assert.equal(hash(file),digest);
+assert.equal(migration.other_app_workspace_bytes_unchanged,true);
+const logisticsSummary=read('demo/quilt-repair-material-memory/evidence/mcp-recovery-logistics-summary.json');
+const logisticsArchive='demo/quilt-repair-material-memory/evidence/'+logisticsSummary.artifact;
+assert.equal(hash(logisticsArchive),logisticsSummary.sha256);
+const logisticsMcp=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,logisticsArchive)))));
+for(const [app,digest]of Object.entries(logisticsMcp.input_seed_hashes))assert.equal(hash('tasks/quilt-repair-material-memory/environment/workspace/'+app+'/seed.json'),digest);
+const currentNotes=read('tasks/quilt-repair-material-memory/environment/workspace/notes/seed.json').notes;
+const addedIndex=currentNotes.findIndex(n=>n.id==='q-return-logistics');assert.ok(addedIndex>=0);
+assert.equal(logisticsMcp.runs.length,9);
+let logisticsChecks=0,publicReads=0,bookings=0;
+for(const run of logisticsMcp.runs){
+ const source='demo/quilt-repair-material-memory/evidence/'+run.source_pilot;assert.equal(hash(source),run.source_sha256);const pilot=read(source);
+ assert.equal(run.logistics_reads.length,4);
+ for(const item of run.logistics_reads){assert.deepEqual(item.record,currentNotes[addedIndex]);publicReads++;}
+ for(const snapshot of run.snapshots){
+  const expected=structuredClone(pilot.sessions.find(s=>s.session===snapshot.session.id).app_states);
+  expected.notes.notes.splice(addedIndex,0,currentNotes[addedIndex]);
+  for(const [app,data]of Object.entries(expected)){assert.deepEqual(snapshot.apps[app].data,data);logisticsChecks++;}
+ }
+ for(const write of run.writes.filter(w=>w.name==='mendline.return.book')){
+  const input=require('../tasks/quilt-repair-material-memory/solution/logistics.cjs').logistics([currentNotes[addedIndex]],run.snapshots.find(s=>s.session.id===write.session).session.at);
+  assert.equal(write.args.address,input.address);assert.deepEqual(write.args.window,input.window);bookings++;
+ }
+}
+assert.equal(logisticsChecks,180);assert.equal(publicReads,36);assert.equal(bookings,8);
+console.log('PASS: public logistics read 36 times through MCP; eight bookings match it; 180 migrated App checkpoints match.');
