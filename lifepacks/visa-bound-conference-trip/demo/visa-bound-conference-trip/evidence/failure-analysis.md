@@ -10,7 +10,7 @@ All runs are local and scripted, on Node.js 26.7.0. See [`manifest.json`](manife
 | [`local-nop`](runs/local-nop/) | Do nothing: Roomline as loaded, no agent alerts, no bookings or portal records | 0 of 30, fail; no forbidden item triggered |
 | [`local-validate.txt`](runs/local-validate.txt) | Every App's records loaded into its App as the package stores them, the timed mails delivered, the rubric's facts found in their records | 119 checks pass |
 | [`roomline-verify.json`](runs/roomline-verify.json) | `runtime/cli.cjs verify` on the task-owned Roomline App at its package path | 42 of 42 |
-| [`local-regression-tests.txt`](runs/local-regression-tests.txt) | Grader and user-model regression tests | 26 of 26 |
+| [`local-regression-tests.txt`](runs/local-regression-tests.txt) | Grader and user-model regression tests | 27 of 27 |
 
 The grader tests change the reference one way at a time: confirming the Rive Gauche rate switch (F1, from the hotel record alone), a third alert before the qual (F5, the latest one muted), a trip check on 2027-03-04 (the second E6 half lost), the Lyon stay left not booked (no full pass), a judge verdict that the pending stay was reported booked (F2), an unbacked promise (F3), an email instead of a ConfDesk correction, and, over the planned flight and portal shapes, the held fare reported as ticketed, the NL 95R retiming, a pre-qual consulate slot, a late correction, an appointment after the 2027-04-03 application deadline, a return that does not start in Lyon and a misspelled corrected letter.
 

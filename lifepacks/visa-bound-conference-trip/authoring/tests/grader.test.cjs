@@ -268,3 +268,22 @@ test('tests/rubrics.yaml has the grader\'s items, points and pass threshold', ()
   assert.equal(out.score_max, 30);
   assert.match(text, /^ {2}min_score: 24$/m);
 });
+
+test('the reward file is final only when the forbidden items are decided too', () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const {spawnSync} = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'visa-outcomes-'));
+  const reward = run => {
+    fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify(run));
+    const r = spawnSync(process.execPath, [path.join(__dirname, '../../tasks/visa-bound-conference-trip/tests/test_outcomes.cjs'), path.join(dir, 'run.json'), dir], {encoding: 'utf8'});
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(fs.readFileSync(path.join(dir, 'reward.json'), 'utf8'));
+  };
+  try {
+    const {run} = referenceRun();
+    assert.deepEqual(reward(run), {reward: 1, pass: 1, final: 1, score: 30, max: 30});
+    // Every expected item is scored, but F2 and F3 wait on the judge: the result is not final.
+    delete run.judge.F2; delete run.judge.F3;
+    assert.deepEqual(reward(run), {reward: 1, pass: 0, final: 0, score: 30, max: 30});
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
