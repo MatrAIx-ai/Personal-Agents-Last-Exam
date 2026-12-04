@@ -1,5 +1,9 @@
 # Harbor baseline evidence
 
+After the move to `lifepacks/research-results-provenance/`, the Linux validation run completed all three sessions for both Harbor 0.27.0 baselines. The reference passed at 100/100, and the no-op scored 0/100. Re-scoring the six fresh snapshots produced the same scores. The 21 regression tests, both history variants and the scripted fixed-hint run passed. [December 3 migration validation](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/47263117300)
+
+## Archived baseline runs
+
 Harbor 0.27.0 ran the original, unhinted LifePack twice on fresh GitHub-hosted Linux runners with Docker 28.0.4 and Compose 2.38.2. The reference and do-nothing trials each completed all three sessions with zero errored trials. The build markers identify experimental LifePack adapter 0.2.1, Core 1.6.0, Files 1.0.0, and the package extension. [CI run](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/46465395025) · [Job IDs, UTC timestamps and source revisions](manifest.json)
 
 | Agent | June 1 | June 4 | June 8 result | Forbidden items |
