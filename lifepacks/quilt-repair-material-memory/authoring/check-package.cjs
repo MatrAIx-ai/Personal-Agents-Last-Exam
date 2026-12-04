@@ -221,3 +221,5 @@ require('./check-docker-context.cjs');
 require('./check-daily-context.cjs');
 
 require('./check-community-context.cjs');
+
+require('./check-docker-complete-context.cjs');

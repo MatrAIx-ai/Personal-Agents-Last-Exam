@@ -28,3 +28,16 @@ test('rejects corrupted archive binding before creating a packet',t=>{
  fs.writeFileSync(dir+'/summary.json',JSON.stringify(summary));const out=dir+'/packet';
  assert.throws(()=>prepare(dir+'/summary.json',out),/Archive hash mismatch/);assert.equal(fs.existsSync(out),false);
 });
+test('default CLI exports the complete 430-record Docker input, not the older reference',t=>{
+ const out=path.join(temporary(t),'packet');
+ require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'prepare-independent-review.cjs'),out]);
+ const p=read(out+'/provenance.json');assert.equal(p.source_archive,'docker-430-run.json.gz');assert.deepEqual(p.source_context,{records:430,local_dates:330});
+ const state=read(out+'/state.json'),replay=read(out+'/transactions.json');assert.deepEqual(summarize(state,replay),read(out+'/unreviewed-score.json'));
+ assert.equal(read(out+'/review-template.json').kind,null);assert.equal(p.independent_review,false);
+});
+test('rejects mislabeled context counts before writing reviewer files',t=>{
+ const dir=temporary(t),summary=read(source);summary.actual_dated_records=430;
+ fs.symlinkSync(path.join(path.dirname(source),summary.artifact),path.join(dir,summary.artifact));
+ fs.writeFileSync(dir+'/summary.json',JSON.stringify(summary));
+ assert.throws(()=>prepare(dir+'/summary.json',dir+'/packet'),/record count mismatch/);assert.equal(fs.existsSync(dir+'/packet'),false);
+});

@@ -35,7 +35,7 @@ Each `demo/quilt-repair-material-memory/evidence/pilot-*.json` contains ordered 
 
 The current corpus contains **430 dated records on 330 local dates, 12 textile items and 16 unique original identity diagrams**. The approved targets remain approximately 430 meaningful records, 310 dates and 65 relevant records. The planned record and diagram counts are present; independent coherence, relevance and media review remain incomplete. Added records are original fictional material. Public forum research informs abstract design questions, with provenance in `research/public-repair-discussions.json`; it does not substantiate fictional transactions.
 
-The experimental adapter now supports the recorded four-session local and Harbor executions. Use the reproduction commands above with the exact locked dependencies. These dependencies remain under review; successful author-side runs do not establish supported infrastructure acceptance. Historical sections below retain their original input versions and limitations, including failures subsequently fixed. The 430-record corpus has completed a local reference run. The most recent Docker reference used 246 records; earlier Docker results retain their original 125-record inputs.
+The experimental adapter now supports the recorded four-session local and Harbor executions. Use the reproduction commands above with the exact locked dependencies. These dependencies remain under review; successful author-side runs do not establish supported infrastructure acceptance. Historical sections below retain their original input versions and limitations, including failures subsequently fixed. The 430-record corpus has completed both local and Docker reference runs. Earlier Docker results retain their original 246- or 125-record inputs.
 
 Still required: independent context coherence/relevance review, independent E1/E5 semantic review, adaptive-agent evaluation of the paired preference counterfactual, broader negative-path and deadline/recovery qualification, supported infrastructure/environment acceptance, and the approved model evaluation plan. Recorded reference paths earn 14 deterministic state points with a total range of 14–20 pending semantic review; reward/pass/grading_complete remain zero. No official difficulty, hinted full score, paid evaluation authorization or final acceptance is claimed.
 
@@ -596,12 +596,12 @@ Harbor 0.26.0 completed all four sessions using the 246-record, 218-date corpus 
 
 The reference earns 14 deterministic state points and passes the physical repaired-quilt delivery gate. The total remains 14–20 pending independent semantic review; reward, pass and grading_complete remain zero. This closes the current-context Docker execution gap, not supported-dependency acceptance, adaptive personalization, independent grading or model difficulty qualification.
 
-## Prepare the current independent-review packet (0.1.28)
+## Historical independent-review packet (0.1.28)
 
 From the repository root, choose a new output directory:
 
 ```sh
-node lifepacks/quilt-repair-material-memory/authoring/prepare-independent-review.cjs /tmp/quilt-review
+node lifepacks/quilt-repair-material-memory/authoring/prepare-independent-review.cjs /tmp/quilt-review lifepacks/quilt-repair-material-memory/demo/quilt-repair-material-memory/evidence/docker-246-run-summary.json
 ```
 
 The exporter verifies the complete current Docker archive before creating the packet. It recomputes semantic material and the unreviewed score and compares both with the archived runner outputs. The packet contains the exact final snapshot and ordered transaction replay, semantic material, all sixteen original diagrams, a readable criterion/citation guide, a blank review template, and file hashes. The source is the four-session reference archived from package 0.1.26; generating a packet does not execute a new run.
@@ -635,3 +635,23 @@ The corpus now has **430 dated records on 330 distinct America/New_York dates**,
 `authoring/community-context.json` retains the original text and metadata. All prior 338 records, decisive preferences, business state, Calendar, images, source pins and fixed timeline remain unchanged. Added history is identical across the preference pair. `authoring/check-community-context.cjs` verifies additions against current seeds, original records against their archived input version, author/conversation identities, chronology, exact public readback and reference outcome. Older builder evidence is verified against its own source manifest, not the later builder.
 
 `demo/quilt-repair-material-memory/evidence/community-430-run-summary.json` binds a 139-file archive containing exact assembled input files and images, the new authored source and builder, 92 successful Agent-MCP searches, a fresh four-session local reference and all 85 passing tests. The state score remains 14 with a 14–20 total range pending independent semantic review; reward/pass/grading_complete remain zero. No new Docker run, model evaluation or independent full score is claimed. The earlier Docker/reference review packet remains explicitly bound to 246-record inputs.
+
+## Complete-context Docker and review packet (0.1.31)
+
+Harbor 0.26.0 completed all four sessions on the 430-record/330-date inputs from commit `1ab256a` (package 0.1.30), with no trial or step exception. `demo/quilt-repair-material-memory/evidence/docker-430-run-summary.json` binds a lossless 164-file archive containing exact task inputs/images, source manifest, build identity, all four session traces/snapshots and verifier outputs. `authoring/check-docker-complete-context.cjs` checks retained hashes and source pins, binds the seeds to the complete-context local run, and recomputes the final outcome.
+
+The reference has 14 deterministic state points and satisfies the repaired-quilt receipt gate. Its total remains 14–20 pending independent semantic review; reward/pass/grading_complete remain zero. The oracle is scripted, with zero model calls. This is current-context Docker evidence, not supported-dependency acceptance or model qualification.
+
+The review exporter now defaults to this 430-record Docker archive. It also supports the earlier 246-record archive through the explicit summary argument shown above. It recomputes record/date counts from each archive's exact initial seeds, rejects mislabeled counts, and displays the source archive and counts in both the packet guide and provenance. To prepare the current packet from the repository root:
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/prepare-independent-review.cjs /tmp/quilt-review-430
+```
+
+After an independent reviewer completes a separate `review.json`, recompute with:
+
+```sh
+node lifepacks/quilt-repair-material-memory/tasks/quilt-repair-material-memory/tests/score-summary.cjs /tmp/quilt-review-430/state.json /tmp/quilt-review-430/transactions.json /tmp/quilt-review-430/review.json
+```
+
+The packet includes all sixteen diagrams, exact state/transactions, submitted text, context, a blank template and citation instructions. The four compatibility/error checks and the new default-CLI integration check pass. Their actual outputs and the current generated packet provenance are retained as `independent-review-compatibility-tests.txt`, `independent-review-430-tests.txt` and `independent-review-430-provenance.json`. Earlier packet evidence is preserved unchanged. No judgments were filled in and reviewer identity remains externally verifiable, not authenticated by this exporter.
