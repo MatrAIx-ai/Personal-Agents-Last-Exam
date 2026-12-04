@@ -103,3 +103,5 @@ These are experimental `harbor-steps` adapter conventions. They apply to this ad
 Package 0.2.2 updates the adapter lock to experimental 0.3.0 for task-owned App support. This example still uses only registered Apps. Previously retained Harbor/model evidence describes its original revisions; it is not evidence of a 0.3.0 Harbor run.
 
 Package 0.2.3 pins adapter 0.3.1, which retains private per-session grading checkpoints. Existing historical Harbor/model evidence remains tied to its original revisions.
+
+Package 0.2.4 migrates to the current examples layout and pins the merged adapter/Core/App source snapshot. Earlier run evidence remains historical; this update does not claim a new Harbor or model run.
