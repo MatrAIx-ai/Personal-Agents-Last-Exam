@@ -21,7 +21,7 @@ import {
   status,
   waiting,
 } from './ui.js';
-import { avatar } from './pictures.js';
+import { avatar, notePhoto } from './pictures.js';
 import { rememberNote, privateNotes } from './state.js';
 export function composer(c, { target = null, repost = false, compact = false } = {}) {
   const mode = repost ? 'Repost' : target ? 'Reply' : 'Post a note',
@@ -72,6 +72,7 @@ export function composer(c, { target = null, repost = false, compact = false } =
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     c.act(err, async () => {
+      if ([...text.value].length > 500) throw Error('A note can be at most 500 characters.');
       const tool = !schedule.hidden ? 'notes.schedule' : name;
       const args = {
         text: text.value,
@@ -97,8 +98,30 @@ export function composer(c, { target = null, repost = false, compact = false } =
   });
   return form;
 }
+async function originalPublication(c, record) {
+  const seen = new Set();
+  while (record.repost_of) {
+    const source = record.repost_of;
+    if (seen.has(source.object_id)) return null;
+    seen.add(source.object_id);
+    try {
+      record =
+        source.object_type === 'post'
+          ? (await c.read('blog.posts.get', { id: source.object_id })).post
+          : (await c.read('notes.get', { id: source.object_id })).note;
+      if (!['posted', 'published'].includes(record.status)) return null;
+    } catch (error) {
+      if (!['not_found', 'not_published', 'permission_denied'].includes(error.code)) throw error;
+      return null;
+    }
+  }
+  return record;
+}
 export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
-  const a = await c.person(n.account_id),
+  const source = n.repost_of;
+  const reposter = source && (await c.person(n.account_id));
+  const original = await originalPublication(c, n);
+  const a = original && (await c.person(original.account_id)),
     own = n.account_id === c.me.account_id;
   const err = box('form-error'),
     live = n.status === 'posted';
@@ -130,33 +153,57 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
   return h(
     'article',
     { class: 'note-card' + (focus ? ' focused' : '') },
-    n.kind === 'repost' &&
-      link(related(n.repost_of.object_id), [icon('repost'), 'Reposted from the original'], 'context'),
+    reposter &&
+      link(
+        profileUrl(reposter.handle),
+        [icon('repost'), reposter.display_name + ' reposted'],
+        'context',
+      ),
     n.reply_to &&
       link(
         related(n.reply_to),
         [icon('reply'), 'In reply to ' + (/:p\d+$/.test(n.reply_to) ? 'an article' : 'a note')],
         'context',
       ),
-    box(
-      'author',
-      link(profileUrl(a.handle), avatar(c, a), 'portrait-link', { 'aria-label': a.display_name }),
+    original &&
       box(
-        'identity',
-        link(profileUrl(a.handle), a.display_name, 'author-name'),
-        link(profileUrl(a.handle), '@' + a.handle, 'subtle'),
+        'author',
+        link(profileUrl(a.handle), avatar(c, a), 'portrait-link', { 'aria-label': a.display_name }),
+        box(
+          'identity',
+          link(profileUrl(a.handle), a.display_name, 'author-name'),
+          link(profileUrl(a.handle), '@' + a.handle, 'subtle'),
+        ),
+        link(
+          related(original.id),
+          time(original.published_at || original.created_at, focus ? 'full' : 'relative'),
+          'timestamp',
+        ),
       ),
-      link(url, time(n.published_at || n.created_at, focus ? 'full' : 'relative'), 'timestamp'),
-    ),
-    h('p', { class: 'note-text' }, rich(n.text)),
+    original
+      ? h(
+          'p',
+          { class: 'note-text' },
+          original.title ? link(postUrl(original.id), original.title) : rich(original.text),
+        )
+      : h('p', { class: 'subtle' }, 'The original is unavailable.'),
+    original && notePhoto(c, original.id),
+    focus &&
+      source &&
+      box(
+        'repost-comment',
+        h('small', {}, 'Repost note from ' + reposter.display_name),
+        h('p', {}, rich(n.text)),
+      ),
+
     !live && h('span', { class: 'chip' }, status(n)),
     focus &&
       h(
         'p',
         { class: 'meta' },
         (replies || 0) +
-          ' replies in thread' +
-          (boosts != null ? ' · ' + boosts + ' visible reposts' : ''),
+          (replies === 1 ? ' reply in thread' : ' replies in thread') +
+          (boosts ? ' · ' + boosts + (boosts === 1 ? ' visible repost' : ' visible reposts') : ''),
       ),
     actions,
     err,
@@ -164,11 +211,19 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
 }
 export async function timeline(c) {
   c.title = 'Notes';
-  const cursor = new URLSearchParams(location.search).get('cursor');
+  const params = new URLSearchParams(location.search);
+  const cursor = params.get('cursor');
   const page = await c.read('notes.feed', { limit: 15, ...(cursor ? { cursor } : {}) });
+  const seen = new Set();
+  const timelineRows = page.items.filter((n) => {
+    const id = n.repost_of?.object_id || n.id;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
   const privateRows = await privateNotes(c);
   return box(
-    'notes-layout',
+    'notes-layout home-notes' + (params.get('compose') === 'new' ? ' writing' : ''),
     h(
       'aside',
       { class: 'notes-rail' },
@@ -184,8 +239,13 @@ export async function timeline(c) {
     h(
       'section',
       { class: 'timeline' },
-      box('column-heading', icon('notes'), h('h1', {}, 'Home timeline')),
-      await Promise.all(page.items.map((n) => noteCard(c, n))),
+      box(
+        'column-heading',
+        icon('notes'),
+        h('h1', {}, 'Home timeline'),
+        c.has('notes.post') && link('/notes?compose=new', 'Write a note', 'mobile-compose button'),
+      ),
+      await Promise.all(timelineRows.map((n) => noteCard(c, n))),
       !page.items.length &&
         empty('Your timeline is quiet', 'Notes from you and the people you follow appear here.'),
       box(

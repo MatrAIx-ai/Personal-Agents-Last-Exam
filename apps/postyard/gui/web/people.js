@@ -186,7 +186,6 @@ export async function settings(c) {
                 ? {
                     revision: r.revision,
                     version: r.version,
-                    received: Date.now(),
                     submitted,
                   }
                 : null,
@@ -223,10 +222,20 @@ export async function search(c) {
   const params = new URLSearchParams(location.search),
     q = params.get('q')?.trim() || '';
   c.title = q ? 'Search for ' + q : 'Search';
-  const [people, notes] = q
-    ? await Promise.all([c.read('people.search', { query: q }), c.all('notes.search', { query: q })])
-    : [{ accounts: [] }, []];
-  const tab = params.get('tab') || (people.accounts.length || !notes.length ? 'people' : 'notes');
+  const [people, notes, community] = q
+    ? await Promise.all([
+        c.read('people.search', { query: q }),
+        c.all('notes.search', { query: q }),
+        c.community(),
+      ])
+    : [{ accounts: [] }, [], { posts: [] }];
+  const term = q.toLowerCase();
+  const posts = community.posts.filter((p) =>
+    [p.title, ...p.tags].some((value) => value.toLowerCase().includes(term)),
+  );
+  const tab =
+    params.get('tab') ||
+    (people.accounts.length ? 'people' : posts.length ? 'posts' : notes.length ? 'notes' : 'people');
   const rows =
     tab === 'people'
       ? people.accounts.map((a) =>
@@ -244,11 +253,13 @@ export async function search(c) {
             'person-row',
           ),
         )
-      : await Promise.all(notes.map((n) => noteCard(c, n)));
+      : tab === 'posts'
+        ? posts.map((p) => card(c, p, community.people.get(p.account_id), community.notes))
+        : await Promise.all(notes.map((n) => noteCard(c, n)));
   const query = input('q', 'search', q);
   query.required = true;
   return box(
-    'workspace',
+    'workspace search-results',
     nav(c),
     h(
       'section',
@@ -257,12 +268,13 @@ export async function search(c) {
       h(
         'form',
         { class: 'search-page', action: '/search' },
-        field('Search people and notes', query),
+        field('Search posts, people and notes', query),
         h('input', { type: 'hidden', name: 'tab', value: tab }),
         h('button', { class: 'button' }, 'Search'),
       ),
       tabs(
         [
+          ['Posts (' + posts.length + ')', '/search?tab=posts&q=' + enc(q), 'posts'],
           ['People (' + people.accounts.length + ')', '/search?tab=people&q=' + enc(q), 'people'],
           ['Notes (' + notes.length + ')', '/search?tab=notes&q=' + enc(q), 'notes'],
         ],
@@ -300,6 +312,10 @@ export async function notificationsPage(c) {
       ),
       await Promise.all(
         list.map(async (n) => {
+          const related = await c.read('notes.get', { id: n.object_id }).catch((e) => {
+            if (e.code !== 'not_found' && e.code !== 'not_published') throw e;
+            return null;
+          });
           const a = await c.person(n.actor_account_id),
             err = box('form-error');
           return box(
@@ -312,6 +328,8 @@ export async function notificationsPage(c) {
                 threadUrl(n.object_id),
                 n.kind === 'reply' ? 'Replied to your publication' : 'Mentioned you in a note',
               ),
+              related?.note.status === 'posted' &&
+                h('p', { class: 'notification-preview' }, related.note.text),
               time(n.at, 'full'),
               !n.read &&
                 c.has('notifications.mark_read') &&
@@ -411,7 +429,6 @@ export async function confirmations(c) {
               h('p', {}, receipt.submitted.bio),
               receipt.submitted.links.map((url) => h('p', {}, safeLink(url))),
             ),
-          receipt.received && h('p', {}, 'Submission received ', time(receipt.received, 'full')),
           h(
             'p',
             {},

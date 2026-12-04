@@ -1,3 +1,4 @@
+import { observe } from './clock.js';
 let csrf, available;
 const retries = new Map();
 export let sessionKey;
@@ -45,6 +46,7 @@ export async function call(name, args = {}) {
       'Unable to complete this action.';
     throw Object.assign(Error(message), { code: r.status });
   }
+  observe(r, sessionKey);
   return r;
 }
 export async function write(name, args, version) {

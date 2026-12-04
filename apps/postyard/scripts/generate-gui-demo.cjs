@@ -2,6 +2,28 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const stories = require('./demo-stories.cjs');
+const fieldNotes = require('./demo-field-notes.cjs');
+const dispatches = [
+  'Two labels on my desk both say 1:15. The offsets tell me which release left first. #testing',
+  null, null,
+  'Just checked the archive from the coffee shop across the street. The new pointer finds the right checksum there too. #opensource',
+  null,
+  'Caught the missing filename in a one-byte write test this morning. The last line of that build is finally readable. #devops',
+  'Typed two letters on opposite sides of an editor refresh. They landed next to each other this time. #javascript',
+  'The mouse is in a drawer for today’s settings review. One switch has already taken me somewhere surprising. #accessibility',
+  'Packed the Cedar Tarn map with the water stops saved locally. Heading up the trail before the afternoon rain. #webdev',
+  'Friday checkout queue: four jobs, one disk, and a compiler with nothing to do. Trying staggered starts today. #devops',
+  'A new teammate asked what our flaky test actually proves. We ended up with a much smaller assertion. #testing',
+  'Heard three different names for the same CSS issue at the conference coffee station. We traded screenshots between talks. #css',
+  'Brought a paper copy of the invoice plan to lunch. One join has forty times the rows we expected. #database',
+  'Keyboard testing is on hold. My tabby has claimed the laptop and is sound asleep across the keys. #hardware',
+  'Our design session ended with a whiteboard full of boxes and arrows. The two arrows into the fallback pager deserve another look. #devops',
+  'One extra comma and an accented name made a very good pair of parser fixtures. #rust',
+  'The spare test board has a home on the shared shelf. Two waiting reviews are ready to move. #opensource',
+  'Fresh terminal, cold coffee, one missing directory in the handover. Glad we tried the command together. #devops',
+  'The date appeared before the train went into the tunnel today. One fewer request on the critical path. #javascript',
+  'My rehearsal rack fits on a shelf: three mini PCs and a switch. Today the little one on the left gets to interrupt a drain. #rust',
+];
 const base = require('../fixtures/minimal.json');
 const binding = structuredClone(require('../fixtures/binding.json'));
 const accounts = [
@@ -114,7 +136,11 @@ for (const [i, [author, title, labels, paragraphs, conversation]] of stories.ent
     revision: 1,
     title,
     slug,
-    body: paragraphs.join('\n\n'),
+    body: [
+      ...paragraphs.slice(0, -1).filter((_, j) => i !== 19 || j !== 1),
+      fieldNotes[i],
+      paragraphs.at(-1),
+    ].join('\n\n'),
     tags: labels.split(' '),
     created_at: at(0),
     request_id: null,
@@ -158,8 +184,8 @@ for (const [i, [author, title, labels, paragraphs, conversation]] of stories.ent
   const texts = [
     conversation[0],
     ...conversation.slice(1),
-    paragraphs[0] + ' #' + row.tags[0],
-    conversation[2] + ' ' + url,
+    dispatches[i],
+    'From ' + actor.display_name + ': ' + title + '. ' + url,
   ];
   for (const [j, text] of texts.entries()) {
     const writer = accounts[(author - 1 + [2, 0, 5, 0, 0, 7][j]) % accounts.length];

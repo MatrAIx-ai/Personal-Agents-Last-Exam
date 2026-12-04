@@ -110,6 +110,8 @@ async function session(browser, seed, test) {
       ready,
       host,
       denied,
+      errors,
+      infra,
     });
     assert.deepEqual(errors, []);
     console.log('Passed ' + seed + ' browser workflows.');
@@ -147,6 +149,8 @@ async function publishing({
 }) {
   const headline = 'What the server rack taught me about graceful shutdown';
   await heading(headline).waitFor();
+  const minutes = await page.locator('.card-meta small').allTextContents();
+  assert.ok(minutes.includes('2 min read') && minutes.includes('9 min read'));
   await shot('home');
   const first = page.locator('.post-card').first();
   await link('#rust', first).click();
@@ -154,6 +158,10 @@ async function publishing({
   await shot('tag');
   await link(headline, page.locator('.feed')).click();
   await heading(headline).waitFor();
+  await page.locator('.prose').first().waitFor();
+  assert.ok((await page.locator('.prose h2').count()) >= 2);
+  assert.ok((await page.locator('.prose ol li').count()) >= 3);
+  assert.match(await page.locator('.prose pre code').innerText(), /writer.flush/);
   await shot('article');
   await page.reload();
   await heading(headline).waitFor();
@@ -242,12 +250,55 @@ async function publishing({
   assert.ok(!(await read('blog.posts.list')).items.some((p) => p.id === planned.id));
   await shot('dashboard');
   await visit('/notes');
+  const dispatch = (await read('notes.search', { query: 'From Ingrid Halvorsen:' })).items[0];
+  await visit('/notes/' + dispatch.id);
+  const boost = page.locator('.focused');
+  assert.match(await boost.locator('.context').innerText(), /Idris Bell reposted/);
+  assert.equal(await boost.locator('.author-name').innerText(), 'Ingrid Halvorsen');
+  const original = (await read('notes.get', { id: 'ac-0002:n6' })).note;
+  assert.equal(await boost.locator('time').getAttribute('datetime'), original.published_at);
+  assert.equal(await boost.locator('.note-photo').getAttribute('src'), '/notes/homelab.jpg');
+  const shared = await write('notes.repost', {
+    object_id: dispatch.id,
+    text: 'Another reader at the rack.',
+  });
+  await visit('/notes/' + shared.id);
+  assert.match(await boost.locator('.context').innerText(), /Tomás Reyes reposted/);
+  assert.equal(await boost.locator('.note-text').innerText(), original.text);
+  assert.equal(await boost.locator('time').getAttribute('datetime'), original.published_at);
+  assert.equal(
+    await boost.locator('.timestamp').getAttribute('href'),
+    '/notes/' + encodeURIComponent(original.id),
+  );
+  for (const [id, photo] of [
+    ['ac-0014:n4', 'whiteboard'],
+    ['ac-0003:n8', 'cat-keyboard'],
+    ['ac-0012:n4', 'conference-hallway'],
+  ]) {
+    await visit('/notes/' + id);
+    assert.equal(await boost.locator('.note-photo').getAttribute('src'), '/notes/' + photo + '.jpg');
+    assert.ok(
+      await boost
+        .locator('.note-photo')
+        .evaluate((img) => img.complete && img.naturalWidth > 0 && img.alt.length > 8),
+    );
+  }
+  await visit('/notes');
+  const mediaNote = page
+    .locator('.note-card')
+    .filter({ hasText: 'My rehearsal rack fits on a shelf' })
+    .first();
+  assert.match(await mediaNote.locator('time').innerText(), /^(now|\d+[mh])$/);
   await shot('notes');
   await link('Older notes').click();
   await link('Newest notes').waitFor();
   await link('Newest notes').click();
   await ready();
   const compose = page.locator('.notes-rail form');
+  await label('Your note', compose).fill('Checkpoint '.repeat(46));
+  await button('Post a note', compose).click();
+  await page.locator('.compose .form-error').filter({ hasText: 'at most 500' }).waitFor();
+  assert.equal((await read('notes.search', { query: 'Checkpoint Checkpoint' })).items.length, 0);
   await label('Your note', compose).fill('A note about durable batches.');
   await button('Schedule', compose).click();
   await label('Publish at (Pacific time)', compose).fill('2025-01-03T09:00');
@@ -344,6 +395,9 @@ async function publishing({
     '/settings/profile',
     '/notifications',
     '/search?q=rust',
+    '/search?q=in&tab=people',
+    '/search?q=rust&tab=notes',
+    '/notes?compose=new',
     '/confirmations',
   ]) {
     await visit(route);
@@ -408,15 +462,18 @@ async function embargo({
   assert.deepEqual(denied, []);
 }
 
-(async () => {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-  try {
-    await session(browser, 'gui-demo', publishing);
-    await session(browser, 'embargo', embargo);
-  } finally {
-    await browser.close();
-  }
-})().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+module.exports = { session };
+
+if (require.main === module)
+  (async () => {
+    const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+    try {
+      await session(browser, 'gui-demo', publishing);
+      await session(browser, 'embargo', embargo);
+    } finally {
+      await browser.close();
+    }
+  })().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });

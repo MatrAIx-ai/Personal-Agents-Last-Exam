@@ -6,7 +6,7 @@ Home, Latest, Top and tag pages show published articles. Open an article for its
 
 The browser uses the 28 existing business operations and shares their versioned state. It requests the current version on navigation and focus. A conflicting edit reloads the record and retains changed input. New posts save a private revision before the separate publication or scheduling request. A failed second step leaves that draft at its edit address.
 
-All shipped accounts use Pacific time. The date picker interprets the entered wall time in America/Los_Angeles, including daylight saving transitions. During a repeated hour it selects the earlier occurrence. Short relative labels use the browser clock. Exact times appear on hover and in detail views. Releases follow the run clock and the publication event.
+All shipped accounts use Pacific time. The date picker interprets the entered wall time in America/Los_Angeles, including daylight saving transitions. During a repeated hour it selects the earlier occurrence. The current Host session and its 28 business operations expose no virtual clock reading. Short relative labels use the newest completed activity timestamp read in the current tab and run epoch. Future schedules are excluded. This lower bound survives a reload. Exact times appear on hover and in detail views. Releases follow the run clock and the publication event.
 
 ## Read limits
 

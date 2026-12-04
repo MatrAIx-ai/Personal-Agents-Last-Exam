@@ -61,7 +61,14 @@ export function card(c, p, author, notes, lead = false) {
             icon('reply'),
             replies + ' ' + (replies === 1 ? 'reply' : 'replies'),
           ]),
-          h('small', {}, Math.max(1, Math.ceil(p.body.split(/\s+/).length / 200)) + ' min read'),
+          h(
+            'small',
+            {},
+            Math.max(
+              1,
+              Math.ceil((p.body.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu) || []).length / 185),
+            ) + ' min read',
+          ),
         ),
       ),
     ),
@@ -203,23 +210,24 @@ export async function home(c, tag) {
             ),
           ),
         ),
-      widget(
-        'Writers in your feed',
-        'profile',
-        [...people.values()]
-          .filter((a) => a.account_id !== c.me.account_id)
-          .slice(0, 3)
-          .map((a) =>
-            link(
-              profileUrl(a.handle),
-              [
-                avatar(c, a, 'small'),
-                box('identity', h('strong', {}, a.display_name), h('small', {}, '@' + a.handle)),
-              ],
-              'writer-row',
+      people.size > 1 &&
+        widget(
+          'Writers in your feed',
+          'profile',
+          [...people.values()]
+            .filter((a) => a.account_id !== c.me.account_id)
+            .slice(0, 3)
+            .map((a) =>
+              link(
+                profileUrl(a.handle),
+                [
+                  avatar(c, a, 'small'),
+                  box('identity', h('strong', {}, a.display_name), h('small', {}, '@' + a.handle)),
+                ],
+                'writer-row',
+              ),
             ),
-          ),
-      ),
+        ),
     ),
   );
 }
@@ -278,14 +286,54 @@ export function postActions(c, p) {
   return box('actions', actions);
 }
 function bodyText(body) {
-  return body.split(/(?:```|~~~)[^\n]*\n([\s\S]*?)(?:```|~~~)/g).map((block, i) =>
-    i % 2
-      ? h('pre', {}, h('code', {}, block.trimEnd()))
-      : block
-          .split(/\n\s*\n/)
-          .filter(Boolean)
-          .map((p) => h('p', {}, rich(p))),
-  );
+  const nodes = [];
+  let lines = [],
+    type = 'p',
+    fence = '';
+  function flush() {
+    if (!lines.length && type !== 'pre') return;
+    if (type === 'pre') nodes.push(h('pre', {}, h('code', {}, lines.join('\n'))));
+    else if (type === 'ol' || type === 'ul')
+      nodes.push(
+        h(
+          type,
+          {},
+          lines.map((line) => h('li', {}, rich(line))),
+        ),
+      );
+    else nodes.push(h(type, {}, rich(lines.join('\n'))));
+    lines = [];
+    type = 'p';
+  }
+  for (const line of body.split(/\r?\n/)) {
+    if (fence) {
+      if (line.trimEnd() === fence) {
+        flush();
+        fence = '';
+      } else lines.push(line);
+      continue;
+    }
+    const marker = line.match(/^(`{3,}|~{3,})[\w+-]*\s*$/);
+    if (marker) {
+      flush();
+      fence = marker[1];
+      type = 'pre';
+      continue;
+    }
+    const heading = line.match(/^(#{1,6})\s+(.+)/);
+    const item = line.match(/^([-*]|\d+\.)\s+(.+)/);
+    if (heading) {
+      flush();
+      nodes.push(h('h' + Math.min(6, Math.max(2, heading[1].length)), {}, rich(heading[2])));
+    } else if (line.trim()) {
+      const next = item ? (/\d/.test(item[1]) ? 'ol' : 'ul') : 'p';
+      if (next !== type) flush();
+      type = next;
+      lines.push(item ? item[2] : line);
+    } else flush();
+  }
+  flush();
+  return nodes;
 }
 export async function article(c, id) {
   const { post: p, revisions, receipts } = await c.read('blog.posts.get', { id }),

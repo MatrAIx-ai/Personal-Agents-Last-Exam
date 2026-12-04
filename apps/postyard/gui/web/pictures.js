@@ -48,3 +48,21 @@ export function cover(c, post) {
     file && h('img', { class: 'cover', src: '/covers/' + file + '.jpg', alt: file.replaceAll('-', ' ') })
   );
 }
+
+const notePhotos = {
+  'ac-0003:n8': ['cat-keyboard', 'A tabby asleep across a laptop keyboard'],
+  'ac-0014:n4': ['whiteboard', 'Boxes and arrows on a whiteboard after a design session'],
+  'ac-0002:n6': ['homelab', 'Three mini PCs and a network switch on a shelf'],
+  'ac-0012:n4': ['conference-hallway', 'People chatting at the conference coffee station'],
+};
+export function notePhoto(c, id) {
+  const photo = c.demo && notePhotos[id];
+  return photo
+    ? h('img', {
+        class: 'note-photo',
+        src: '/notes/' + photo[0] + '.jpg',
+        alt: photo[1],
+        loading: 'lazy',
+      })
+    : null;
+}

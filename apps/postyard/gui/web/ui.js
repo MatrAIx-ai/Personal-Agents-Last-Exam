@@ -1,3 +1,4 @@
+import { observedTime } from './clock.js';
 import { icon } from './icons.js';
 export { icon };
 export const enc = value => encodeURIComponent(value).replaceAll('.', '%2E');
@@ -38,7 +39,7 @@ export function date(value, full = false) {
   }).format(new Date(value));
 }
 export function time(value, mode = 'short') {
-  const seconds = Math.max(0, (Date.now() - Date.parse(value)) / 1000);
+  const seconds = Math.max(0, (observedTime() - Date.parse(value)) / 1000);
   const relative =
     seconds < 60
       ? 'now'
