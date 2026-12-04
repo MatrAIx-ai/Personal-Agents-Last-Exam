@@ -103,9 +103,11 @@ def build(folder, smoke=False):
     else:
         write(folder/'media.json', {'attachments_by_item':mapping,'decoded_bytes':total,'views':len(catalog['assets'])})
         write(folder/'bundle.json', {'dataset':dataset,'catalog':catalog,'blobs':blobs})
-    return {'partition':'smoke' if smoke else folder.name,'views':len(catalog['assets']),'decoded_bytes':total}
+    return {'partition':'smoke' if smoke else folder.name,'views':len(catalog['assets']),'decoded_bytes':total,'photographed_items':sum(1 for a in catalog['assets'] if a['mime_type']=='image/jpeg')}
 
 if __name__ == '__main__':
     reports = [build(ROOT, True)] + [build(p) for p in sorted((ROOT/'dataset/partitions').iterdir()) if p.is_dir()]
-    write(ROOT/'dataset/media-coverage.json', {'synthetic':True,'license':'MIT','generator':'build_media.py','pillow':__version__,'bundles':reports})
+    total_items = json.loads((ROOT/'dataset/coverage.json').read_text())['totals']['items']
+    photo_count = sum(r['photographed_items'] for r in reports if r['partition'] != 'smoke')
+    write(ROOT/'dataset/media-coverage.json', {'synthetic':True,'license':'MIT','generator':'build_media.py','pillow':__version__,'photographed_textiles':photo_count,'total_textiles':total_items,'remaining_textiles':total_items-photo_count,'bundles':reports})
     print(json.dumps(reports))
