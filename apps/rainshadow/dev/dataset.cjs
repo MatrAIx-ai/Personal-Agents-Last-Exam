@@ -211,7 +211,9 @@ function extension(event, me, step) {
   me(at('2026-12-30', '19:45', A), 'watches.create', { id: CABIN, label: 'Drive up New Year\'s Day', start: iso('2027-01-01', '09:00', A), end: iso('2027-01-01', '13:00', A), conditions: [{ variable: 'wind_gust', op: 'gte', value: 60, unit: 'km/h' }, { variable: 'alert', category: 'winter', min_severity: 'severe' }] });
   // The last day: every place's air-quality forecast, and both sources for the four places she follows.
   for (const key of Object.keys(P)) air(key, END, [aqiOn(END), aqiOn(addDays(END, 1)), aqiOn(addDays(END, 2))].map(v => key === 'cinder' ? Math.max(12, v - 20) : v));
-  for (const [key, sys] of [['cinder', newYear], ['quill', { ...newYear, wind: 2, gust: 2, pop: 70 }], ['wren', { ...newYear, wind: 3, gust: 3, pop: 65 }], ['marrow', { base: 5 }]]) {
+  // Marrowby: Pacific rain reaching the bay late on New Year's Day, after a calm, cool last day of the year.
+  const bayRain = { center: at('2027-01-02', '02:00', B), width: 7, pop: 65, wind: 7, gust: 10, cool: 2, warm: -1 };
+  for (const [key, sys] of [['cinder', newYear], ['quill', { ...newYear, wind: 2, gust: 2, pop: 70 }], ['wren', { ...newYear, wind: 3, gust: 3, pop: 65 }], ['marrow', bayRain]]) {
     issue(key, 'src-pfo', END, '03:00', sys);
     issue(key, 'src-skyline', END, '06:00', { ...sys, ...(sys.pop ? { pop: sys.pop - 10 } : {}) });
     issue(key, 'src-pfo', END, '15:00', { ...sys, ...(sys.center ? { center: sys.center - 2 * HOUR } : {}) });
