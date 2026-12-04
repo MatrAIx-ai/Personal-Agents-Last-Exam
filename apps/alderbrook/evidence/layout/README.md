@@ -53,7 +53,7 @@ What the tool measures on the claims page differs. GEICO's page has three start 
 
 ## Alderbrook side
 
-- App: Alderbrook 1.0.0, the working tree of this pull request on top of `8832a83` (local merge of `origin/main`). The pages are served from a prepared copy of the package by `examples/web.cjs` (public Web Host `runtime/web/server.cjs`, runtime 1.6.0).
+- App: Alderbrook 1.0.0, commit `dd7b3eb`, on top of `8832a83` (local merge of `origin/main`). The pages are served from a prepared copy of the package by `examples/web.cjs` (public Web Host `runtime/web/server.cjs`, runtime 1.6.0).
 - Runs: two fresh `sandbox` runs. The default evaluation account `alderbrook-abernathy` as of `2026-04-08T10:00:00-04:00` for `report-claim`, `policy` and `home`, and the same account as of `2025-03-01T10:00:00-05:00` (policies, no claim) for `claims`. Synthetic data. No write was made before measuring.
 - Browser: Google Chrome 158.0.8127.108 (headless, `--browser chrome`), Playwright 1.56.0 for Python. Device scale 1, settle time 1200 ms (the default). Each run was measured in one session opened by `--first` with its access link; the two facts files were joined into `candidate.json`.
 
