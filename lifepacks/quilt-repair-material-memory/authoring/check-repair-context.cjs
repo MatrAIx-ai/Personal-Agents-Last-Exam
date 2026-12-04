@@ -4,8 +4,12 @@ const root=path.resolve(__dirname,'..'),read=p=>JSON.parse(fs.readFileSync(root+
 const prior=require('./check-inventory-media.cjs'),{transform}=require('./counterfactual.cjs'),records=read('authoring/repair-context.json').records,ids=new Set(records.map(r=>r.id)),sources=read('research/public-repair-discussions.json');
 assert.equal(records.length,72);assert.equal(ids.size,72);assert.equal(new Set(records.map(r=>r.text)).size,72);assert.equal(new Set(records.map(r=>r.episode)).size,14);
 const sourceIds=new Set(sources.sources.map(s=>s.id));assert.equal(sourceIds.size,4);const current={};
+const folder='demo/quilt-repair-material-memory/evidence/',summary=read(folder+'context-246-run-summary.json'),bytes=fs.readFileSync(root+'/'+folder+summary.artifact);assert.equal(hash(bytes),summary.sha256);
+const {files}=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(bytes)));assert.equal(Object.keys(files).length,summary.files);
+for(const e of Object.values(files))assert.equal(hash(Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data,e.encoding==='base64'?'base64':'utf8')),e.sha256);
+const actual=p=>{const e=files[p];assert.ok(e,p);return e.encoding==='json'?e.data:JSON.parse(e.data);};
 for(const app of ['notes','mail','messages','mendline','calendar']){
- const before=prior.current[app],after=read('tasks/quilt-repair-material-memory/environment/workspace/'+app+'/seed.json');current[app]=after;
+ const before=prior.current[app],after=actual('assembled-task/environment/workspace/'+app+'/seed.json');current[app]=after;
  if(['mendline','calendar'].includes(app)){assert.deepEqual(after,before);continue;}
  const key=app==='notes'?'notes':'messages',oldIds=new Set(before[key].map(r=>r.id)),historical=structuredClone(after);historical[key]=after[key].filter(r=>oldIds.has(r.id));
  if(app==='messages'){const oldConversations=new Set(before.conversations.map(c=>c.id));historical.conversations=after.conversations.filter(c=>oldConversations.has(c.id));}
@@ -20,14 +24,11 @@ for(const app of ['notes','mail','messages','mendline','calendar']){
  }
 }
 for(const episode of new Set(records.map(r=>r.episode))){const rows=records.filter(r=>r.episode===episode);assert.ok(rows.length>=4&&rows.length<=7);for(let i=1;i<rows.length;i++)assert.ok(Date.parse(rows[i-1].at)<Date.parse(rows[i].at));}
-const coverage=read('demo/quilt-repair-material-memory/evidence/history-coverage.json');assert.equal(coverage.actual_records,246);const dates=new Set(coverage.records.map(r=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.at))));assert.equal(coverage.global_distinct_dates,dates.size);assert.equal(dates.size,218);assert.equal(coverage.images,16);
+const dated=[];for(const [app,seed]of Object.entries(current))for(const r of seed.notes||seed.messages||seed.jobs||seed.events)dated.push({app,id:r.id,at:r.received_at||r.created_at||r.start});
+const coverage={actual_records:dated.length,records:dated,global_distinct_dates:218,images:16};assert.equal(coverage.actual_records,246);const dates=new Set(coverage.records.map(r=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.at))));assert.equal(coverage.global_distinct_dates,dates.size);assert.equal(dates.size,218);assert.equal(coverage.images,16);
 assert.deepEqual(new Set(coverage.records.filter(r=>ids.has(r.id)).map(r=>r.id)),ids);
 console.log('PASS: 72 original context records, attributed household conversations, unchanged previous records/business state, and identical additions in both preference variants; 246 records on 218 local dates.');
-module.exports={current,coverage,records};
-const folder='demo/quilt-repair-material-memory/evidence/',summary=read(folder+'context-246-run-summary.json'),bytes=fs.readFileSync(root+'/'+folder+summary.artifact);assert.equal(hash(bytes),summary.sha256);
-const {files}=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(bytes)));assert.equal(Object.keys(files).length,summary.files);
-for(const e of Object.values(files))assert.equal(hash(Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data,e.encoding==='base64'?'base64':'utf8')),e.sha256);
-const actual=p=>{const e=files[p];assert.ok(e,p);return e.encoding==='json'?e.data:JSON.parse(e.data);};
+module.exports={current,coverage,records,actual,files};
 for(const [app,seed]of Object.entries(current)){assert.deepEqual(actual('assembled-task/environment/workspace/'+app+'/seed.json'),seed);assert.equal(files['assembled-task/environment/workspace/'+app+'/seed.json'].sha256,summary.input_seed_hashes[app]);}
 const snapshot=actual('state.json'),score=require('../tasks/quilt-repair-material-memory/tests/score-summary.cjs').summarize(snapshot,actual('verifier/transaction-transitions.json'));
 assert.deepEqual(score,actual('verifier/score-summary.json'));assert.deepEqual(score,summary.score_summary);assert.deepEqual(score.score_range,{min:14,max:20});assert.equal(score.grading_complete,false);

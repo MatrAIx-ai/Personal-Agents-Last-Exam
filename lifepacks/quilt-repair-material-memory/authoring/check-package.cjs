@@ -217,3 +217,5 @@ require('./check-inventory-media.cjs');
 require('./check-repair-context.cjs');
 
 require('./check-docker-context.cjs');
+
+require('./check-daily-context.cjs');
