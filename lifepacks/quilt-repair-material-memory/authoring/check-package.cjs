@@ -167,3 +167,4 @@ assert.deepEqual(entryAdapter.grade(historySnapshot),historyFiles['verifier/outc
 assert.deepEqual(semantics.material(entryAdapter.reportFromSnapshot(historySnapshot)),historyFiles['verifier/semantic-review-material.json'].data);
 assert.equal(historyRun.reward.state_score,14);assert.equal(historyRun.reward.grading_complete,0);
 console.log('PASS: expanded-history public MCP reference completes four sessions; exact semantic output retained, no full-score claim.');
+require('./check-paired-reference.cjs');

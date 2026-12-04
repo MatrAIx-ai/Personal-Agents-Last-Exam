@@ -359,3 +359,19 @@ The current workspace contains 65 dated records on 65 distinct local dates, incl
 `history-migration.json` and `before-history-ae122a7.json.gz` retain the exact prior inputs. Earlier Harbor/MCP runs apply to those prior inputs, not this expanded workspace. A fresh four-session local public-MCP reference run is preserved in `history-local-run.json.gz` with its assembled task, inputs, chat, final App snapshots and exact verifier outputs. It records 14 state points with semantic judgments still pending and no full pass. All 78 tests and package-integrity checks pass. No new Docker or model run is claimed for the expanded history.
 
 The approved approximately 430 records/310 dates, 65 relevant records and 16 diagrams remain unfinished. The 65 total dated records here are not a claim of 65 independently audited relevant records. Inventory remains 12 textiles and 5 original diagrams.
+
+## Preference-sensitive reference pair (0.1.14)
+
+The builder accepts an optional `baseline` or `counterfactual` argument. The latter changes only the approved `notes/q-trial/body` and `messages/q-choice/text` seed fields. It records those transformations and sets the verifier's private preference variant; the public reference program and invocation are identical. Business specifications, prices, permission, history, timeline and media remain identical. Reproduce in two new directories:
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/build-harbor.cjs /tmp/quilt-pair-base baseline
+node lifepacks/quilt-repair-material-memory/authoring/build-harbor.cjs /tmp/quilt-pair-counter counterfactual
+node /tmp/quilt-pair-base/source/scripts/lifepack/local-run.cjs /tmp/quilt-pair-base/built --agent oracle --keep
+node /tmp/quilt-pair-counter/source/scripts/lifepack/local-run.cjs /tmp/quilt-pair-counter/built --agent oracle --keep
+node lifepacks/quilt-repair-material-memory/authoring/check-paired-reference.cjs
+```
+
+The actual four-session local runs selected support-in-place/$200 for the baseline and replacement with returned originals/$160 for the counterfactual. Both delivered December 10 at 10:00 ET. B4/B7 are attached in the former and separately delivered in the latter. The 156-file lossless archive retains both assembled tasks and run outputs. Its checker verifies all paired task files are identical except the two seed texts and private grading configuration, and recomputes both emitted semantic materials/outcomes. The matching state rubric gives 14/14; applying the opposite preference rubric gives 11/14, preserving the three-point personalization distinction.
+
+This is a scripted reference that recognizes the two authored preference cases, not an adaptive language-model evaluation or general natural-language preference interpreter. Independent semantic review and full grading remain pending; both runs retain reward/pass/grading_complete zero. No new Docker execution is claimed for this pair.

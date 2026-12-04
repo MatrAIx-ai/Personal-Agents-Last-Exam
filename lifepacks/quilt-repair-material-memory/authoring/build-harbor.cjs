@@ -6,7 +6,8 @@ const {root,hashTree}=require('./build-workspace.cjs');
 const repo=path.resolve(__dirname,'../../..'),APP='b8bf449055b0c8c5c47bd13906cbd1f7f90b4925',ADAPTER='b3f05619ce1e5ed10074ee433a75ef3a8182899c';
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 const write=(p,v)=>fs.writeFileSync(p,JSON.stringify(v,null,2)+'\n');
-function build(destination){
+function build(destination,{variant='baseline'}={}){
+ assert.ok(['baseline','counterfactual'].includes(variant),'Unknown preference variant');
  const out=path.resolve(destination);assert.ok(!fs.existsSync(out),'Output must be a new directory');fs.mkdirSync(out,{recursive:true});
  const source=path.join(out,'source');fs.mkdirSync(source);
  const extract=(revision,paths)=>execFileSync('tar',['-x','-C',source],{input:execFileSync('git',['archive',revision,...paths],{cwd:repo,maxBuffer:256*1024*1024})});
@@ -18,6 +19,11 @@ function build(destination){
  const original=read(path.join(root,'manifest.json'));assert.deepEqual(original.files,integrity.packageHashes(root),'Refresh reviewed task manifest first');
  const packageDir=path.join(source,'lifepacks/quilt-repair-material-memory');fs.cpSync(root,packageDir,{recursive:true});
  const taskDir=path.join(packageDir,'tasks/quilt-repair-material-memory');
+ if(variant==='counterfactual'){
+  const {transform}=require('./counterfactual.cjs');
+  for(const app of ['notes','messages']){const file=path.join(taskDir,'environment/workspace',app,'seed.json');write(file,transform(app,read(file)));}
+ }
+ write(path.join(taskDir,'tests/preference-variant.json'),{variant});
  const registry=read(path.join(source,'apps.registry.json'));
  assert.ok(!registry.apps.some(a=>a.app_id==='mendline'),'Unexpected preexisting registration');
  registry.apps.push({app_id:'mendline',version:read(path.join(source,'apps/mendline/app.json')).version,path:'apps/mendline'});write(path.join(source,'apps.registry.json'),registry);
@@ -37,7 +43,7 @@ function build(destination){
   manifest.dependencies.push({id,kind:id==='lifepack-harbor-steps'?'adapter':id==='pale-runtime'?'core':'apps',version:id==='lifepack-harbor-steps'?'0.5.0':'source-pinned',revision,source:'https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/tree/'+revision,accepted:false,content_snapshot:{algorithm:'sha256',roots,sha256:integrity.sourceHash(source,roots)}});
   manifest.tasks[0].dependencies.push(id);
  }
- manifest.assembly={app_revision:APP,adapter_revision:ADAPTER,source_package_version:original.package_version,transformations:['Register the unchanged pinned Mendline App in the disposable registry','Materialize original base64 attachments into workspace assets; remap catalog storage paths without changing asset bytes'],assets};
+ manifest.assembly={preference_variant:variant,preference_changes:variant==='counterfactual'?['notes/q-trial/body','messages/q-choice/text']:[],app_revision:APP,adapter_revision:ADAPTER,source_package_version:original.package_version,transformations:['Register the unchanged pinned Mendline App in the disposable registry','Materialize original base64 attachments into workspace assets; remap catalog storage paths without changing asset bytes'],assets};
  manifest.files=integrity.packageHashes(packageDir);write(path.join(packageDir,'manifest.json'),manifest);
  const built=path.join(out,'built');
  const output=execFileSync(process.execPath,[path.join(source,'scripts/lifepack/to-harbor.cjs'),taskDir,'--out',built],{encoding:'utf8'});
@@ -45,4 +51,4 @@ function build(destination){
  console.log(output.trim());return {built,source};
 }
 module.exports={build};
-if(require.main===module){if(!process.argv[2])throw Error('Usage: build-harbor.cjs NEW_OUTPUT_DIR');build(process.argv[2]);}
+if(require.main===module){if(!process.argv[2])throw Error('Usage: build-harbor.cjs NEW_OUTPUT_DIR');build(process.argv[2],{variant:process.argv[3]||'baseline'});}

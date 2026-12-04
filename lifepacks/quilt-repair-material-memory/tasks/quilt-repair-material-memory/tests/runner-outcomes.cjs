@@ -62,9 +62,11 @@ function grade(snapshot,{variant='baseline'}={}){
 module.exports={grade,reportFromSnapshot};
 if(require.main===module){
  const [input,output]=process.argv.slice(2);if(!input||!output)throw Error('Usage: runner-outcomes.cjs STATE OUTPUT');
- const snapshot=JSON.parse(fs.readFileSync(input,'utf8')),result=grade(snapshot);fs.mkdirSync(output,{recursive:true});
+ const {variant}=JSON.parse(fs.readFileSync(path.join(__dirname,'preference-variant.json'),'utf8'));
+ assert.ok(['baseline','counterfactual'].includes(variant),'Invalid private grading variant');
+ const snapshot=JSON.parse(fs.readFileSync(input,'utf8')),result=grade(snapshot,{variant});fs.mkdirSync(output,{recursive:true});
  fs.writeFileSync(path.join(output,'outcome.json'),JSON.stringify(result,null,2)+'\n');
  fs.writeFileSync(path.join(output,'reward.json'),JSON.stringify(result.reward)+'\n');
- if(snapshot.session.id==='s4')fs.writeFileSync(path.join(output,'semantic-review-material.json'),JSON.stringify(material(reportFromSnapshot(snapshot)),null,2)+'\n');
+ if(snapshot.session.id==='s4')fs.writeFileSync(path.join(output,'semantic-review-material.json'),JSON.stringify(material(reportFromSnapshot(snapshot,{variant})),null,2)+'\n');
  console.log(JSON.stringify(result.reward));
 }
