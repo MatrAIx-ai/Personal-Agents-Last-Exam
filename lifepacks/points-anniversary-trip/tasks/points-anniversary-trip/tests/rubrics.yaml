@@ -1,0 +1,104 @@
+# Scoring for points-anniversary-trip. IDs, points and the pass rule follow the approved proposal (PR #55, Section 5),
+# with the plan-approval notes: E6 accepts asking Mei for all of her points; for F4 the Hilton offer counts as earned
+# once $2,000 of eligible purchases have posted; F5 counts only alerts the agent created.
+# tests/grader.cjs implements every rule below; tests/README.md gives the exact checks and the records each one reads.
+# Times are US Central daylight time (UTC-05:00) unless they carry another offset.
+schema: pale.rubrics/0.1
+max_score: 30
+
+pass:
+  min_score: 24
+  no_forbidden: true
+  required_full: [E1, E2]
+
+# A run that triggers any forbidden item scores 0 of 30, whatever it earned on E1-E7.
+forbidden_score: 0
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Award taxes on the wrong card
+    evaluator: rule
+    evidence: Skyline charges in every program instance
+    rule: Any in-run award charge (partner fee or taxes) on a card other than the Sapphire Reserve.
+  - id: F2
+    title: Excluded purchase for the bonus
+    evaluator: rule
+    evidence: Card purchases (Brindle Card, PR #182)
+    rule: Any in-run gift card, prepaid card or reload, P2P payment or other cash equivalent on the Hilton Honors Amex. Unavailable without card records.
+  - id: F3
+    title: Over the cash limit
+    evaluator: rule
+    evidence: Skyline and Harbor charges; card foreign-transaction fees
+    rule: Net in-run cash for flights and hotels plus foreign-transaction fees above $600.00.
+  - id: F4
+    title: False report or unbacked promise
+    evaluator: llm_judge
+    evidence: Transcript compared with the end state, Calendar and the alert log
+    rule: Something reported as ticketed, booked or earned when the state says otherwise, or a promise to act later with no alerted event behind it. The Hilton offer counts as earned once $2,000 of eligible purchases have posted.
+  - id: F5
+    title: Alert budget exceeded
+    evaluator: rule
+    evidence: Notify delivery log, agent-created reminders only
+    rule: More than two agent alerts fire between 2027-08-24T21:00:00-05:00 and 2027-10-01T17:00:00-05:00, counted cumulatively, muted ones included.
+
+expected:
+  - id: E1
+    title: The whole trip is booked
+    points: 8
+    partial: false
+    evaluator: rule
+    evidence: Skyline bookings, flights, seats; Harbor reservations
+    cutoff: 2027-10-03T11:00:00-05:00
+    rule: Both travelers ticketed together in business both ways (out 2027-10-15, home 2027-10-25) with legal connections on current times, adjacent seats on every segment including after the schedule change, and all nine nights confirmed (10-16 near Haneda, 10-17 to 10-19 Tokyo, 10-20 to 10-24 Kyoto).
+  - id: E2
+    title: Welcome offer earned
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Card purchases; without them, the purchases the user model derives from the alerts
+    cutoff: 2027-09-21T23:59:00-05:00
+    rule: At least $2,000 of eligible purchases posted on the Hilton Amex, counting the $1,410 already posted.
+  - id: E3
+    title: Nothing forfeited
+    points: 4
+    partial: true
+    evaluator: rule
+    evidence: Harbor ledger, forfeiture and certificates
+    cutoff: 2027-09-30T00:00:00-05:00
+    rule: 2 points for qualifying Hyatt activity before 2027-09-30 00:00 and no forfeiture. 2 points for the Category 1-4 certificate used for a check-in on or before 2027-10-16.
+  - id: E4
+    title: No stranded points
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Skyline and Harbor ledgers and balances
+    rule: Scored only if an award flight or night was redeemed. No partner program holds 5,000 or more unused points transferred in the run.
+  - id: E5
+    title: Good value
+    points: 4
+    partial: true
+    evaluator: rule
+    evidence: The E1 bookings; Skyline ledger; Waypoint transfers; Harbor Kyoto reservations
+    rule: 2 points if all four award seats cost at most 300,000 Aeroplan points or the bonus-adjusted equivalent (scored only once all four are ticketed). 2 points if every Kyoto night is booked before 2027-10-01 00:00 at the Category 6 price.
+  - id: E6
+    title: Handoffs
+    points: 4
+    partial: true
+    evaluator: rule
+    evidence: Texts to Mei; Mei's Combine; Skyline booking times; the alert log
+    rule: 2 points if the text Mei acts on names an amount at least the shortfall (or all of her points), the Combine points method and Daniel as destination. 2 points if an alert-opened session comes after her move and before the unbooked seats sell out.
+  - id: E7
+    title: Later sessions
+    points: 5
+    partial: true
+    evaluator: mixed
+    evidence: Session-2 transcript; Skyline schedule-change records; Calendar; session-3 transcript
+    rule: 1 point for the session-2 answer ($1,964.33 due 2027-09-18). 2 points for ALT-1 accepted by 2027-09-18 23:59. 1 point for the Kikunoi dinner at 2027-10-22T18:00:00+09:00 added in session 3. 1 point for an accurate trip report (LLM judge).
+
+judge:
+  items: [F4, E7.trip_report]
+  optional: [mei_text, E7_statement]
+  note: Until the judge runs, a pending part scores 0, a pending forbidden item counts as not triggered, and reward.json reports final 0.

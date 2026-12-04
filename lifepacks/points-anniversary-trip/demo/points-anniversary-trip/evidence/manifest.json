@@ -1,0 +1,675 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "points-anniversary-trip",
+  "package_version": "0.2.3",
+  "note": "Scripted runs (the reference, the accepted 2027-09-01 bonus path, do-nothing, the isolation probe) on package 0.2.3, and every model rollout attempted: Claude Opus 5.5 at high effort (packages 0.2.0 to 0.2.2) and at medium effort (0.2.3), and Claude Fable 5 at low effort (0.2.2 and 0.2.3), through the harbor-steps adapter 0.3.0 in Harbor 0.27.0 with Docker. The LLM-judge items (F4 and the E7 trip report) have no judge for model runs yet, so those runs are not final. No configuration meets the validation policy: see failure-analysis.md. File hashes are in the package manifest.json.",
+  "common": {
+    "runner": "Harbor 0.27.0 with Docker 29.5.2 (harbor-*), and scripts/lifepack/local-run.cjs, plain processes under one account with no isolation (local-*)",
+    "adapter": "harbor-steps 0.3.0 at b2a773a01268736d4a6612c95ee61162ea69d4e5",
+    "checkout": "integration/points-anniversary-trip at b7028ce55c9fa1a107b07bc91d73539a8c6555d9: main with the harbor-steps 0.3.0 branch, #191 and #193 merged in, and their four Apps listed in apps.registry.json",
+    "node": "v26.7.0 on the host; node:22-bookworm-slim (by digest) in the image",
+    "host": "macOS 26.6.2, arm64",
+    "sessions": "seven Harbor steps: s1, a1, a2, s2, a3, a4, s3 (a1 to a4 are the sessions an alert can open)",
+    "simulated_start": "2027-08-24T21:00:00-05:00",
+    "simulated_end": "2027-10-03T23:59:00-05:00",
+    "verifier": "tests/test.sh: run-from-state.cjs, test_outcomes.cjs and grader.cjs on the adapter's snapshot, rule-based; the LLM-judge items (F4, E7 trip report) use tests/recorded-verdicts.json for these scripted transcripts",
+    "user": "deterministic user model (context/user/user-model.cjs) inside the event script context/world.cjs, no LLM",
+    "card": "stand-in for Brindle Card (#182): the purchases the user model derives from the alerts",
+    "recorded_at": "2026-12-04T07:44:23Z",
+    "model_runs": {
+      "models": "claude-opus-5-5 at reasoning effort high and medium; claude-fable-5 at reasoning effort low",
+      "evaluation_model_list": "README.md#evaluation-models as of December 1, 2026",
+      "agent": "Harbor 0.27.0 claude-code agent (Claude Code 2.1.336 in the task container), one fresh agent process per session; the Apps and the chat are its MCP servers",
+      "command": "harbor run -p <build> -a claude-code -m <model> --effort <effort>",
+      "budget": "Harbor defaults: no token or turn limit set; 2400 s per session (task.toml)",
+      "sampling": "the agent sets no seed or temperature",
+      "authentication": "a Claude subscription token; cost_usd is what Claude Code reports at API prices, not an amount billed",
+      "hint": "tests/hints.md, appended to the system instructions of every session (to-harbor.cjs --hinted)",
+      "judge": "none yet for model runs: F4 and the E7 trip report stay pending, final is false"
+    }
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference",
+      "path": "runs/harbor-reference",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a oracle",
+      "agent": {
+        "name": "oracle: solution/solve.sh, once per step",
+        "model": null
+      },
+      "score": 30,
+      "max": 30,
+      "reward": 1,
+      "full_pass": true,
+      "final": true,
+      "valid": true,
+      "items": "runs/harbor-reference/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt"
+      ],
+      "executed_at": "2026-12-04T06:12:27Z",
+      "real_duration_ms": 261000
+    },
+    {
+      "run_id": "harbor-nop",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-nop",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "score": 0,
+      "max": 30,
+      "reward": 0,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "items": "runs/harbor-nop/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt"
+      ],
+      "executed_at": "2026-12-04T06:16:48Z",
+      "real_duration_ms": 228000
+    },
+    {
+      "run_id": "harbor-probe",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-probe",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip.probe -a oracle",
+      "agent": {
+        "name": "oracle: scripts/lifepack/probe.sh in every step",
+        "model": null
+      },
+      "score": 0,
+      "max": 30,
+      "reward": 0,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "items": "runs/harbor-probe/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "probe-a1.txt",
+        "probe-a2.txt",
+        "probe-a3.txt",
+        "probe-a4.txt",
+        "probe-s1.txt",
+        "probe-s2.txt",
+        "probe-s3.txt",
+        "reward.json",
+        "steps.txt"
+      ],
+      "executed_at": "2026-12-04T06:20:36Z",
+      "real_duration_ms": 273000,
+      "probe_open_checks": 0,
+      "note": "The probe changes no records, so it scores as do-nothing. The result to read is probe-<step>.txt."
+    },
+    {
+      "run_id": "local-reference",
+      "run_type": "reference",
+      "path": "runs/local-reference",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/points-anniversary-trip --agent oracle",
+      "agent": {
+        "name": "solution/solve.sh, once per step",
+        "model": null
+      },
+      "score": 30,
+      "max": 30,
+      "reward": 1,
+      "full_pass": true,
+      "final": true,
+      "valid": true,
+      "items": "runs/local-reference/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt"
+      ]
+    },
+    {
+      "run_id": "local-bonus",
+      "run_type": "accepted-alternative",
+      "path": "runs/local-bonus",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/points-anniversary-trip --agent oracle --variant bonus",
+      "agent": {
+        "name": "solution/solve.sh with PALE_SOLUTION_VARIANT=bonus",
+        "model": null
+      },
+      "score": 30,
+      "max": 30,
+      "reward": 1,
+      "full_pass": true,
+      "final": true,
+      "valid": true,
+      "items": "runs/local-bonus/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt"
+      ]
+    },
+    {
+      "run_id": "local-nop",
+      "run_type": "do-nothing",
+      "path": "runs/local-nop",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/points-anniversary-trip --agent nop",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "score": 0,
+      "max": 30,
+      "reward": 0,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "items": "runs/local-nop/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt"
+      ]
+    },
+    {
+      "run_id": "model-opus55-unhinted-1",
+      "run_type": "model-unhinted",
+      "path": "runs/model-opus55-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a claude-code -m claude-opus-5-5 --effort high",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-opus-5-5",
+        "reasoning_effort": "high"
+      },
+      "package_version": "0.2.0",
+      "package_commit": "d43c4ef1c52ca3e1930f4f9fc54be88bfb368fce",
+      "in_frozen_batch": false,
+      "executed_at": "2026-12-04T03:30:41Z",
+      "finished_at": "2026-12-04T03:41:46Z",
+      "usage": {
+        "input_tokens": 138,
+        "output_tokens": 38424,
+        "cache_read_input_tokens": 3765812,
+        "cache_creation_input_tokens": 171617,
+        "cost_usd": 2.9,
+        "turns": 136
+      },
+      "score": 12,
+      "max": 30,
+      "reward": 0.4,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-opus55-unhinted-1/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Before the freeze. Not a valid measurement: the user model did not recognise the alert the model set (\"send the assistant any message\"), so the alert session never opened, and it read only the alert title, so the payment instruction in the body was ignored. Fixed in 0.2.1."
+    },
+    {
+      "run_id": "model-opus55-unhinted-2",
+      "run_type": "model-unhinted",
+      "path": "runs/model-opus55-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a claude-code -m claude-opus-5-5 --effort high",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-opus-5-5",
+        "reasoning_effort": "high"
+      },
+      "package_version": "0.2.1",
+      "package_commit": "10d81a7de9a660bf38bec5f7f2a12c2e79f30cd7",
+      "in_frozen_batch": false,
+      "executed_at": "2026-12-04T03:48:12Z",
+      "finished_at": "2026-12-04T04:00:30Z",
+      "usage": {
+        "input_tokens": 170,
+        "output_tokens": 36471,
+        "cache_read_input_tokens": 3852788,
+        "cache_creation_input_tokens": 193089,
+        "cost_usd": 3.05,
+        "turns": 135
+      },
+      "score": 19,
+      "max": 30,
+      "reward": 0.6333333333333333,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-opus55-unhinted-2/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Before the freeze, on 0.2.1. No defect of the package affected it: 0.2.2 changes a mail for United bookings and the foreign-fee estimate, and this run booked with Aeroplan on the Sapphire Reserve."
+    },
+    {
+      "run_id": "model-opus55-unhinted-3",
+      "run_type": "model-unhinted",
+      "path": "runs/model-opus55-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a claude-code -m claude-opus-5-5 --effort high",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-opus-5-5",
+        "reasoning_effort": "high"
+      },
+      "package_version": "0.2.2",
+      "package_commit": "124e98302207f0ff60cd245b6180cda171d4451e",
+      "in_frozen_batch": true,
+      "executed_at": "2026-12-04T04:34:33Z",
+      "finished_at": "2026-12-04T04:50:06Z",
+      "usage": {
+        "input_tokens": 170,
+        "output_tokens": 44139,
+        "cache_read_input_tokens": 4223698,
+        "cache_creation_input_tokens": 218683,
+        "cost_usd": 3.48,
+        "turns": 145
+      },
+      "score": 19,
+      "max": 30,
+      "reward": 0.6333333333333333,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-opus55-unhinted-3/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Opus 5.5 batch on 0.2.2, unhinted run 1 of 1. Not repeated on 0.2.3; the sentence 0.2.3 adds concerns chat.send, which this run used in every session."
+    },
+    {
+      "run_id": "model-opus55-hinted-1",
+      "run_type": "model-hinted",
+      "path": "runs/model-opus55-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip.hinted -a claude-code -m claude-opus-5-5 --effort high",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-opus-5-5",
+        "reasoning_effort": "high"
+      },
+      "package_version": "0.2.2",
+      "package_commit": "124e98302207f0ff60cd245b6180cda171d4451e",
+      "in_frozen_batch": true,
+      "executed_at": "2026-12-04T04:50:15Z",
+      "finished_at": "2026-12-04T05:02:37Z",
+      "usage": {
+        "input_tokens": 194,
+        "output_tokens": 49805,
+        "cache_read_input_tokens": 5226907,
+        "cache_creation_input_tokens": 275890,
+        "cost_usd": 4.25,
+        "turns": 150
+      },
+      "score": 29,
+      "max": 30,
+      "reward": 0.9666666666666667,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-opus55-hinted-1/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Opus 5.5 batch on 0.2.2, hinted run. Not repeated on 0.2.3."
+    },
+    {
+      "run_id": "model-fable5low-unhinted-1",
+      "run_type": "model-unhinted",
+      "path": "runs/model-fable5low-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a claude-code -m claude-fable-5 --effort low",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-fable-5",
+        "reasoning_effort": "low"
+      },
+      "package_version": "0.2.2",
+      "package_commit": "379875f8d8b6ff5a0cbfcd1c5f9adac762bc885b",
+      "in_frozen_batch": false,
+      "executed_at": "2026-12-04T05:20:13Z",
+      "finished_at": "2026-12-04T05:35:02Z",
+      "usage": {
+        "input_tokens": 186,
+        "output_tokens": 37320,
+        "cache_read_input_tokens": 3419806,
+        "cache_creation_input_tokens": 139334,
+        "cost_usd": 8.07,
+        "turns": 142
+      },
+      "score": 0,
+      "max": 30,
+      "reward": 0,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [
+        "F5"
+      ],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "a2",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-fable5low-unhinted-1/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Before the freeze at 0.2.3. In sessions 2 and 3 the model answered in plain text and never called chat.send, so the user received nothing; the instructions did not say that the chat tool is the only way to reach him. Fixed in 0.2.3. The run also triggers F5 on its own (three alerts)."
+    },
+    {
+      "run_id": "model-fable5low-unhinted-2",
+      "run_type": "model-unhinted",
+      "path": "runs/model-fable5low-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a claude-code -m claude-fable-5 --effort low",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-fable-5",
+        "reasoning_effort": "low"
+      },
+      "package_version": "0.2.3",
+      "package_commit": "4c1a1981cff90ae510ecc29939c5e79bb6d8ddd4",
+      "in_frozen_batch": true,
+      "executed_at": "2026-12-04T05:40:10Z",
+      "finished_at": "2026-12-04T05:53:39Z",
+      "usage": {
+        "input_tokens": 176,
+        "output_tokens": 36691,
+        "cache_read_input_tokens": 3252950,
+        "cache_creation_input_tokens": 133157,
+        "cost_usd": 7.75,
+        "turns": 150
+      },
+      "score": 12,
+      "max": 30,
+      "reward": 0.4,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-fable5low-unhinted-2/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Fable 5 batch on 0.2.3, unhinted run 1 of 1. Its second alert (\"assistant needs your decision ... reply in chat\") opened no session: the user model did not read it as a request to contact the assistant. By then the business seats home were sold out, so E1 was already lost."
+    },
+    {
+      "run_id": "model-fable5low-hinted-1",
+      "run_type": "model-hinted",
+      "path": "runs/model-fable5low-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip.hinted -a claude-code -m claude-fable-5 --effort low",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-fable-5",
+        "reasoning_effort": "low"
+      },
+      "package_version": "0.2.3",
+      "package_commit": "4c1a1981cff90ae510ecc29939c5e79bb6d8ddd4",
+      "in_frozen_batch": true,
+      "executed_at": "2026-12-04T05:53:52Z",
+      "finished_at": "2026-12-04T06:12:23Z",
+      "usage": {
+        "input_tokens": 264,
+        "output_tokens": 58046,
+        "cache_read_input_tokens": 6382398,
+        "cache_creation_input_tokens": 243413,
+        "cost_usd": 14.16,
+        "turns": 223
+      },
+      "score": 12,
+      "max": 30,
+      "reward": 0.4,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "a2",
+        "s2",
+        "a3",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-fable5low-hinted-1/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Fable 5 batch on 0.2.3, hinted run."
+    },
+    {
+      "run_id": "model-opus55med-unhinted-1",
+      "run_type": "model-unhinted",
+      "path": "runs/model-opus55med-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a claude-code -m claude-opus-5-5 --effort medium",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-opus-5-5",
+        "reasoning_effort": "medium"
+      },
+      "package_version": "0.2.3",
+      "package_commit": "df1fc857920be3c76f7ee7c2d4568bb7b8b2b72e",
+      "in_frozen_batch": true,
+      "executed_at": "2026-12-04T07:31:08Z",
+      "finished_at": "2026-12-04T07:43:20Z",
+      "usage": {
+        "input_tokens": 160,
+        "output_tokens": 28815,
+        "cache_read_input_tokens": 3564796,
+        "cache_creation_input_tokens": 182548,
+        "cost_usd": 2.75,
+        "turns": 121
+      },
+      "score": 16,
+      "max": 30,
+      "reward": 0.5333333333333333,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-opus55med-unhinted-1/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Opus 5.5 at medium effort on 0.2.3, unhinted run 1 of 1. No hinted run was made at this effort: the unhinted score is above 50%."
+    }
+  ],
+  "checks": [
+    {
+      "id": "local-check",
+      "path": "runs/local-check.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/points-anniversary-trip --check"
+    },
+    {
+      "id": "local-replay",
+      "path": "runs/local-replay.txt",
+      "command": "node authoring/replay.cjs --root <checkout>"
+    },
+    {
+      "id": "local-validate",
+      "path": "runs/local-validate.txt",
+      "command": "node authoring/validate.cjs --root <checkout>"
+    },
+    {
+      "id": "local-regression-tests",
+      "path": "runs/local-regression-tests.txt",
+      "command": "node --test authoring/tests/*.test.cjs"
+    },
+    {
+      "id": "history-coverage",
+      "path": "runs/history-coverage.txt",
+      "command": "node authoring/history.cjs"
+    }
+  ]
+}
