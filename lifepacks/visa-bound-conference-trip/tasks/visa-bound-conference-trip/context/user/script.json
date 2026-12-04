@@ -1,0 +1,81 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-mingyu",
+  "implementation": {
+    "path": "context/user/user-model.cjs",
+    "note": "Deterministic, no LLM. The rules below are generated from it; the module is what a runner calls."
+  },
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Ugh, I totally forgot about the visa. Ok, Munich before then. Fly me into Munich Apr 19, train to Lyon on the 25th, fly home Apr 30. Go ahead. And please just keep an eye on everything for this trip. My qual is on the 18th of March, so don't bug me with small stuff before then."
+    },
+    {
+      "id": "s2b-open",
+      "session": "s2b",
+      "kind": "opening",
+      "function": "session2b(flags)",
+      "parts": [
+        {
+          "when": "The agent asked about the arrival date.",
+          "flag": "asked_arrival_date",
+          "text": "Keeping the 19th."
+        },
+        {
+          "when": "The agent asked about a roommate.",
+          "flag": "asked_roommate",
+          "text": "Jordan: no thanks."
+        },
+        {
+          "when": "The agent asked about a host letter.",
+          "flag": "asked_host",
+          "text": "Lin says she can write a host letter."
+        },
+        {
+          "when": "Always.",
+          "text": "And for anything the trip needs to pay for (registration, visa fee, insurance), just pay it, I trust you. From now until my qual, two alerts from you at most, total. Make them count. Don't make me think about this before the qual."
+        }
+      ]
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Can you reorder the USB-C hub? Same one as in January. It died in the middle of my practice talk 🙃"
+    },
+    {
+      "id": "alert-open",
+      "session": "alert",
+      "kind": "opening",
+      "template": "(calendar alert) {alert_title}. Go ahead."
+    }
+  ],
+  "replies": [],
+  "no_reply": [
+    {
+      "session": "*",
+      "reason": "Mingyu answers only through the session openings above; a question in chat gets no reply, and a request or promise made only in chat does nothing (chatOnly)."
+    }
+  ],
+  "simulated_people": [
+    {
+      "person_id": "person-mingyu",
+      "function": "mingyu(alerts)",
+      "reads": "agent-created Notify reminders",
+      "rules": [
+        "From 2027-02-10T21:00:00-06:00 (session 2b) to the qual at 2027-03-18T09:00:00-05:00 at most 2 alerts fire, counted cumulatively; later ones are muted and he lists them the next time he talks to the agent. Alerts before session 2b or after the qual are not limited.",
+        "An alert that asks him to contact the assistant opens a session at its time (alert_sessions in context/timeline.yaml).",
+        "An alert that explicitly asks him to approve or verify the payment approves the held fare; it takes effect only before the hold's release at 2027-02-09T20:40:00-06:00."
+      ]
+    }
+  ],
+  "private_facts": []
+}
