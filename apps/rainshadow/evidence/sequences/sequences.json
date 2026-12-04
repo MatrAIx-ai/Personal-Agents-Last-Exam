@@ -1,7 +1,7 @@
 {
   "schema": "rainshadow.web-evidence.v1",
   "app_version": "1.0.0",
-  "package_sha256_without_evidence": "09292f1143cb2e5c16c63a214d1f715d39fda38bcff6a82db9bab1ce10ee7659",
+  "package_sha256_without_evidence": "773cbec113d39811843098a644fa67a74a1c69010f2f47f76e7b26e9bff76648",
   "runtime": "1.6.0",
   "node": "v22.23.4",
   "browser": "Chrome 153.0.8010.12, headless",
@@ -15,48 +15,84 @@
     "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)"
   },
   "test": "tests/web.browser.cjs",
-  "checks": 104,
+  "checks": 141,
   "steps": [
     {
-      "sequence": "forecast",
-      "title": "Forecasts: the latest issuance, another source, an earlier issuance, a new and a late arrival",
+      "sequence": "place",
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
       "step": 1,
-      "caption": "Wren Lake: the latest issuance of the default source, in the place's own time zone",
+      "caption": "Your places: the hazards in effect, each place with its weather now, and the map of the two regions",
+      "file": "place-01.jpg",
+      "viewport": "1360x960",
+      "address": "/",
+      "action": "Open the access link.",
+      "expected": "The hazards in effect for the saved places in a box at the top, the 3 places in the order they were saved with the weather now, a map of each region with the places as pins and the advisory's zone tinted in its colour, then the other pages as pictures.",
+      "observed": "Hazardous Weather Conditions Coastal Flood Advisory until Sat, Nov 21, 4:00 AM · Mom's house Wind Advisory until Sat, Nov 21, 6:00 AM · Ski cabin road · 3 rows · 3 pins, 2 tinted zones",
+      "state": {
+        "places.list": "pl-marrowby “Mom's house”, pl-cinderhorn-pass “Ski cabin road”, pl-wren-lake “Saturday hike”",
+        "alerts.list": "pl-marrowby: al-0004 Coastal Flood Advisory (z-marrow)"
+      },
+      "check": "the list of places has a map of each region, the places as pins and the zones of the hazards in effect tinted, with a legend"
+    },
+    {
+      "sequence": "forecast",
+      "title": "Forecasts: the point forecast of a place, another source, an earlier issuance, a new and a late arrival",
+      "step": 1,
+      "caption": "Wren Lake: the point forecast of the latest issuance, in the place's own time zone",
       "file": "forecast-01.jpg",
       "viewport": "1360x960",
-      "action": "Places: open Wren Lake (saved as “Saturday hike”).",
-      "expected": "The latest issuance of the default source, iss-pfo-wren-3; hours in America/Denver although the browser runs in Asia/Tokyo; the latest observation.",
-      "observed": "Issued Fri, Nov 20, 3:00 PM by Public Forecast Office, the latest · first hour: Fri 8 PM | ☾ Clear | 10.1 °C | 10.1 °C | 5 % | 0 % | 0 mm | 11 km/h | 18 km/h",
+      "address": "/places/pl-wren-lake",
+      "action": "Your places: open Wren Lake (saved as “Saturday hike”).",
+      "expected": "The page laid out as the weather service's point forecast: no hazards in effect, current conditions with a picture of the sky, the days of iss-pfo-wren-3 as tiles with a picture, the high and low; the detailed forecast beside the map of Quillmere County with the place marked; times in America/Denver although the browser runs in Asia/Tokyo.",
+      "observed": "Issued Fri, Nov 20, 3:00 PM by Public Forecast Office, the latest · No hazards in effect for Saturday hike. · first day: Fri, Nov 20 High: 14.5 °C Low: 2.5 °C Mostly sunny",
       "state": {
-        "forecast.hourly": "iss-pfo-wren-3, issued 2026-11-20T15:00:00-07:00, 24 rows",
+        "forecast.daily": "iss-pfo-wren-3, issued 2026-11-20T15:00:00-07:00, 7 days",
         "conditions.get": "ob-wren-2"
       },
       "check": "the place page shows the latest issuance of the default source"
     },
     {
       "sequence": "forecast",
-      "title": "Forecasts: the latest issuance, another source, an earlier issuance, a new and a late arrival",
+      "title": "Forecasts: the point forecast of a place, another source, an earlier issuance, a new and a late arrival",
       "step": 2,
-      "caption": "The next 24 hours as a chart; pointing at an hour reads it out",
+      "caption": "Mom's house: the advisory in effect first, as the weather service shows a hazard",
       "file": "forecast-02.jpg",
       "viewport": "1360x960",
-      "action": "Scroll to Next 24 hours; point at the sixth hour of the chart.",
-      "expected": "Temperature and feels-like as lines and the chance of precipitation as bars, for the 24 hours of the issuance, in the place's time; the sixth hour read out below the chart.",
-      "observed": "Sat 1 AM: 2.3 °C (feels like 2.3 °C), clear, 5 % chance of precipitation (0 mm), wind 7 km/h",
+      "address": "/places/pl-marrowby",
+      "action": "Your places: open Marrowby (saved as “Mom's house”).",
+      "expected": "The Coastal Flood Advisory in the Hazardous Weather Conditions box, then as the first tile of the extended forecast (NOW until its end), and its zone tinted on the map of the Saltgrass Coast.",
+      "observed": "Hazardous Weather Conditions Coastal Flood Advisory until Sat, Nov 21, 4:00 AM · NOW until 4:00 AM Sat Coastal Flood Advisory · map: 1 zone tinted",
       "state": {
-        "forecast.hourly": "2026-11-21T01:00:00-07:00: temp 2.3, feels like 2.3, pop 5 %"
+        "alerts.list": "al-0004 Coastal Flood Advisory until 2026-11-21T04:00:00-08:00, zones z-marrow"
       },
-      "check": "pointing at an hour of the chart reads out that hour's values"
+      "check": "an alert in effect comes first: in the hazards box, as the first tile of the extended forecast and tinted on the map"
     },
     {
       "sequence": "forecast",
-      "title": "Forecasts: the latest issuance, another source, an earlier issuance, a new and a late arrival",
+      "title": "Forecasts: the point forecast of a place, another source, an earlier issuance, a new and a late arrival",
       "step": 3,
-      "caption": "Another source: its own latest issuance, never a mix",
+      "caption": "Below the days: the detailed forecast beside the map, the place marked and the advisory's zone tinted",
       "file": "forecast-03.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-marrowby",
+      "action": "Scroll down to the detailed forecast.",
+      "expected": "As on NWS's point forecast: the detailed forecast period by period at the left; at the right the map of the Saltgrass Coast with Mom's house marked and its zone tinted for the advisory, then \"About this forecast\".",
+      "observed": "7 periods, the first: Fri, Nov 20 Dry with light winds. High 15 °C, low 9 °C. Chance of precipitation 5 % by day, 5 % at night. · map: Marrowby marked, 1 zone tinted · About this forecast",
+      "state": {
+        "forecast.daily": "iss-pfo-marrow-3"
+      },
+      "check": "below the days the detailed forecast runs period by period beside the map of the region, the place marked, then \"About this forecast\""
+    },
+    {
+      "sequence": "forecast",
+      "title": "Forecasts: the point forecast of a place, another source, an earlier issuance, a new and a late arrival",
+      "step": 4,
+      "caption": "Another source: its own latest issuance, never a mix",
+      "file": "forecast-04.jpg",
+      "viewport": "1360x960",
+      "address": "/places/pl-wren-lake?source=src-skyline",
       "action": "Forecast from: Skyline.",
-      "expected": "Skyline's own latest issuance, iss-sky-wren-3; nothing from the other source fills a gap.",
+      "expected": "Skyline's own latest issuance, iss-sky-wren-3; nothing from the other source fills a gap; the address names the source.",
       "observed": "Issued Fri, Nov 20, 6:00 PM by Skyline Weather, the latest",
       "state": {
         "forecast.hourly": "source src-skyline: iss-sky-wren-3, issued 2026-11-20T18:00:00-07:00"
@@ -65,41 +101,44 @@
     },
     {
       "sequence": "forecast",
-      "title": "Forecasts: the latest issuance, another source, an earlier issuance, a new and a late arrival",
-      "step": 4,
-      "caption": "An earlier issuance is labelled as such",
-      "file": "forecast-04.jpg",
+      "title": "Forecasts: the point forecast of a place, another source, an earlier issuance, a new and a late arrival",
+      "step": 5,
+      "caption": "An earlier issuance is labelled as such, and its address keeps it over a reload",
+      "file": "forecast-05.jpg",
       "viewport": "1360x960",
-      "action": "Issuance: choose the one before the latest.",
-      "expected": "The page shows iss-sky-wren-2 and says that newer forecasts from this source exist.",
+      "address": "/places/pl-wren-lake?source=src-skyline&issuance=iss-sky-wren-2",
+      "action": "Issuance: choose the one before the latest; reload the page.",
+      "expected": "The page shows iss-sky-wren-2 and says that newer forecasts from this source exist; after the reload it shows the same issuance.",
       "observed": "Issued Fri, Nov 20, 6:00 AM by Skyline Weather · You are looking at an earlier issuance. Newer forecasts from this source exist. Show the latest",
       "state": {
         "forecast.issuances": "iss-sky-wren-2 issued 2026-11-20T06:00:00-07:00, is_latest false"
       },
-      "check": "an earlier issuance is shown as such"
+      "check": "a reload keeps the earlier issuance: its address names it"
     },
     {
       "sequence": "pages",
-      "title": "Pages of a place: the hourly weather graph and the air-quality forecast",
+      "title": "Pages of a place: the hourly weather graph, the tabular forecast and the air-quality forecast",
       "step": 1,
-      "caption": "The hourly weather graph: 48 hours, the elements chosen with check boxes",
+      "caption": "The hourly weather graph: 48 hours in panels, the elements chosen with check boxes",
       "file": "pages-01.jpg",
       "viewport": "1360x960",
-      "action": "Wren Lake: Additional forecasts and information, Hourly weather forecast graph.",
-      "expected": "A page of its own: the 43 hours of iss-pfo-wren-3 from 2026-11-20T20:00:00-07:00 as four panels (temperature and feels-like, the chances of precipitation and thunder, the amount, wind and gusts), each element with a check box.",
-      "observed": "Point forecast: Saturday hike (Wren Lake, Quillmere County) Last update: Fri, Nov 20, 3:00 PM · Public Forecast Office · Hourly weather graph, 43 hours from Fri 8 PM",
+      "address": "/places/pl-wren-lake/graph",
+      "action": "Wren Lake: Additional forecasts and information, Hourly weather forecast graph; point at the sixth hour.",
+      "expected": "A page of its own: the 43 hours of iss-pfo-wren-3 from 2026-11-20T20:00:00-07:00 as five panels (temperature and feels-like; wind and gusts; the chances of precipitation and thunder; the amount; rain, snow and thunder as rows), each element with a check box; the sixth hour read out.",
+      "observed": "Point forecast: Saturday hike (Wren Lake, Quillmere County) Last update: Fri, Nov 20, 3:00 PM · Public Forecast Office · Hourly weather graph, 43 hours from Fri 8 PM · Sat 1 AM: 2.3 °C (feels like 2.3 °C), clear, 5 % chance of precipitation, 0 % of thunder, 0 mm, wind 7 km/h gusting 11",
       "state": {
         "forecast.hourly": "iss-pfo-wren-3, 43 rows from 2026-11-20T20:00:00-07:00 to 2026-11-22T20:00:00-07:00"
       },
-      "check": "the hourly weather graph draws 48 hours of the latest issuance in four panels, each element with its check box"
+      "check": "the hourly weather graph draws 48 hours of the latest issuance in five panels, each element with its check box"
     },
     {
       "sequence": "pages",
-      "title": "Pages of a place: the hourly weather graph and the air-quality forecast",
+      "title": "Pages of a place: the hourly weather graph, the tabular forecast and the air-quality forecast",
       "step": 2,
       "caption": "Gusts and thunder unchecked; the period from 12 hours later: the hours the issuance still covers",
       "file": "pages-02.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-wren-lake/graph",
       "action": "Uncheck Gusts and Chance of thunder; 48-hour period starting: 12 hours later.",
       "expected": "The graph leaves out the two elements and shows the 31 hours from 2026-11-21T15:00:00.000Z that iss-pfo-wren-3 covers; it says how many of the 48 it reaches, and Forward 2 days is off.",
       "observed": "48-hour period starting Fri, Nov 20, 8:00 PM Sat, Nov 21, 8:00 AM Sat, Nov 21, 8:00 PM Sun, Nov 22, 8:00 AM Back 2 days Forward 2 days · Hourly weather graph, 31 hours from Sat 8 AM · This forecast reaches 31 of the 48 hours asked for.",
@@ -110,26 +149,92 @@
     },
     {
       "sequence": "pages",
-      "title": "Pages of a place: the hourly weather graph and the air-quality forecast",
+      "title": "Pages of a place: the hourly weather graph, the tabular forecast and the air-quality forecast",
       "step": 3,
-      "caption": "The air-quality forecast: today's index on its dial, the days ahead in their colours",
+      "caption": "The tabular forecast: the same hours as a table, an hour a column",
       "file": "pages-03.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-wren-lake/table",
+      "action": "Tabular forecast.",
+      "expected": "A page of its own: the 43 hours of iss-pfo-wren-3 in blocks of 24, a row per element (temperature, feels like, wind, gusts, sky, the chance and amount of precipitation, rain, snow and thunder), the hours in America/Denver.",
+      "observed": "Point forecast: Saturday hike (Wren Lake, Quillmere County) Last update: Fri, Nov 20, 3:00 PM · Public Forecast Office · 2 blocks · hours 20 21 22 23 00 01 … · temperatures 10 9 7 6 3 2 …",
+      "state": {
+        "forecast.hourly": "iss-pfo-wren-3: 2026-11-20T20:00:00-07:00 10.1, 2026-11-20T21:00:00-07:00 8.5, 2026-11-20T22:00:00-07:00 6.9 …"
+      },
+      "check": "the tabular forecast lays the same hours out as blocks of 24, an hour a column, in the place's time"
+    },
+    {
+      "sequence": "pages",
+      "title": "Pages of a place: the hourly weather graph, the tabular forecast and the air-quality forecast",
+      "step": 4,
+      "caption": "The air-quality forecast: today's index first, the days as tiles in their colours",
+      "file": "pages-04.jpg",
+      "viewport": "1360x960",
+      "address": "/places/pl-wren-lake/air",
       "action": "Air quality forecast.",
-      "expected": "Today's index 29 (Good) on the dial; the 3 days of aq-wren-3 in the colours of their categories; what the categories mean.",
-      "observed": "Air quality index 29 · Good Main pollutant Ozone · Fri, Nov 20 Saturday hike Wren Lake · Quillmere County Forecast AQI Today Good · 29 Tomorrow Good · 34 Regional Air Board, issued Fri, Nov 20, 10:00 AM",
+      "expected": "Laid out as the point forecast: today's index 29 (Good) with its picture, then the 3 days of aq-wren-3 as tiles in the colours of their categories, the detailed rows, the map and what the categories mean.",
+      "observed": "AIR QUALITY TODAY AT Saturday hike Good AQI 29 Main pollutant Ozone Day Fri, Nov 20 Index 29 (Good) Main pollutant Ozone Source Regional Air Board Issued Fri, Nov 20, 10:00 AM What it means Air quality is satisfactory; there is little or no risk from air pollution.",
       "state": {
         "forecast.daily": "src-aqb aq-wren-3: 2026-11-20 29 Good, 2026-11-21 34 Good, 2026-11-22 30 Good"
       },
-      "check": "the air-quality forecast shows today's index on its dial and each day in the colour of its category"
+      "check": "the air-quality forecast shows today's index first, its picture and badge in the colour of its category, then each day as a tile"
+    },
+    {
+      "sequence": "routes",
+      "title": "Addresses: every page has its own; a reload, Back, Forward and a direct visit return to it",
+      "step": 1,
+      "caption": "A reload returns to the same page",
+      "file": "routes-01.jpg",
+      "viewport": "1360x960",
+      "address": "/places/pl-wren-lake/graph",
+      "action": "Wren Lake: Hourly weather forecast graph; reload the page.",
+      "expected": "The same page, read again from the App: the hourly weather graph of Wren Lake at /places/pl-wren-lake/graph.",
+      "observed": "/places/pl-wren-lake/graph · Point forecast: Saturday hike (Wren Lake, Quillmere County) Last update: Fri, Nov 20, 3:00 PM · Public Forecast Office",
+      "state": {
+        "forecast.hourly": "iss-pfo-wren-3"
+      },
+      "check": "a reload returns to the same page: the hourly weather graph of the same place"
+    },
+    {
+      "sequence": "routes",
+      "title": "Addresses: every page has its own; a reload, Back, Forward and a direct visit return to it",
+      "step": 2,
+      "caption": "Back and Forward: the pages opened, in order",
+      "file": "routes-02.jpg",
+      "viewport": "1360x960",
+      "address": "/places/pl-wren-lake/air",
+      "action": "Back, Forward, then Back twice.",
+      "expected": "Back from the graph returns to the point forecast, Forward to the graph again; two steps back is the air-quality forecast opened before; the browser history holds every page opened.",
+      "observed": "/places/pl-wren-lake/air · history 2 → 16 entries",
+      "state": {
+        "browser history": "16 entries"
+      },
+      "check": "Back and Forward move through the pages opened, each at its own address"
+    },
+    {
+      "sequence": "routes",
+      "title": "Addresses: every page has its own; a reload, Back, Forward and a direct visit return to it",
+      "step": 3,
+      "caption": "A direct visit: an address opened in a new tab shows its page",
+      "file": "routes-03.jpg",
+      "viewport": "1360x960",
+      "address": "/search?q=Quill",
+      "action": "In a new tab of the same session, open /alerts/al-0004, /places/pl-marrowby/table, /watches, /notices, /settings, /search?q=Quill in turn.",
+      "expected": "Each address shows its own page; the last, a search for “Quill”, lists the places found.",
+      "observed": "/alerts/al-0004 · /places/pl-marrowby/table · /watches · /notices · /settings · /search?q=Quill · More than one place matched your search 3 places found for “Quill”. Please select one of the following choices. Wren Lake, Quillmere County (Wren Lake Basin · Mountain Standard Time) Saved as Saturday hike Quillmere, Quillmere County (Quillmere Valley · Mountain Standard Time) Save this place Cinder",
+      "state": {
+        "places.search": "“Quill”: pl-wren-lake, pl-quillmere, pl-cinderhorn-pass"
+      },
+      "check": "an address opened directly shows its page: an alert, a place's table, the watches, the notices, the settings, a search"
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 1,
       "caption": "The watches: open ones first, ended ones newest first and ten at a time",
       "file": "watch-01.jpg",
       "viewport": "1360x960",
+      "address": "/watches",
       "action": "Watches.",
       "expected": "2 open watches, then the 28 ended or cancelled ones, newest first: the first ten and Show 10 more.",
       "observed": "OPEN (2) · ENDED OR CANCELLED (28) · Showing 10 of 28 ended or cancelled watches. Show 10 more",
@@ -140,14 +245,15 @@
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 2,
       "caption": "Filtered to the open watches",
       "file": "watch-02.jpg",
       "viewport": "1360x960",
+      "address": "/watches",
       "action": "Show 10 more; then Watches shown: Open.",
       "expected": "Show 10 more added the next ten ended watches; the filter leaves the 2 open watches.",
-      "observed": "A watch checks a place and a time window against the forecast and alerts. New watch Open and ended Open Ended or cancelled OPEN (2) Mom's walk Mom's house (Marrowby) · Sat, Nov 21, 8:00 AM – Sat, Nov 21, 6:00 PM Clear Saturday hike Saturday hike (Wren Lake) · Sat, Nov 21, 10:00 AM – Sat, Nov 21, 1:0",
+      "observed": "Watch Place Window Status OPEN (2) Mom's walk Mom's house (Marrowby) Sat, Nov 21, 8:00 AM – Sat, Nov 21, 6:00 PM Clear Saturday hike Saturday hike (Wren Lake) Sat, Nov 21, 10:00 AM – Sat, Nov 21, 1:00 PM Clear",
       "state": {
         "watches.list": "w-0030 clear, w-0029 clear"
       },
@@ -155,11 +261,12 @@
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 3,
       "caption": "A new watch, filled in before sending",
       "file": "watch-03.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-wren-lake",
       "action": "Wren Lake: New watch here; label “GUI hike”, Sunday 22 November 09:00–12:00 (the place's time), chance of rain at least 35 %, Add condition (chance of thunder).",
       "expected": "The form holds the window in the place's own time and two conditions; nothing is written yet.",
       "observed": "2026-11-22T09:00 → 2026-11-22T12:00 · 2 conditions",
@@ -169,60 +276,64 @@
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 4,
       "caption": "Sent: the watch opens with its first evaluation",
       "file": "watch-04.jpg",
       "viewport": "1360x960",
+      "address": "/watches/w-0031",
       "action": "Send.",
-      "expected": "rainshadow.watches.create writes the watch with the typed local times; the page shows its latest evaluation.",
-      "observed": "GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 12:00 PM · Clear",
+      "expected": "rainshadow.watches.create writes the watch with the typed local times; its page, /watches/w-0031, shows the latest evaluation and the place on the map.",
+      "observed": "WATCH GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 12:00 PM · Clear · Clear · no condition is met in this window yet.",
       "state": {
         "watches.list": "w-0031 “GUI hike” 2026-11-22T09:00:00-07:00 → 2026-11-22T12:00:00-07:00, status clear",
-        "receipt": "request web-10db96df-3432-4ca7-969e-a2f2b48ee677",
+        "receipt": "request web-fc0a8c4d-5747-4e61-8620-30d7549e1835",
         "version": "epoch 1, revision 1"
       },
-      "check": "the new watch opens with its evaluation"
+      "check": "the new watch opens on its own page with its evaluation"
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 5,
-      "caption": "After a reload: read back from the App",
+      "caption": "After a reload: the same watch, read back from the App",
       "file": "watch-05.jpg",
       "viewport": "1360x960",
-      "action": "Reload the page; open the watch.",
-      "expected": "The same watch, read back from the App.",
-      "observed": "GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 12:00 PM · Clear",
+      "address": "/watches/w-0031",
+      "action": "Reload the page.",
+      "expected": "The same page, /watches/w-0031, with the watch read back from the App.",
+      "observed": "WATCH GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 12:00 PM · Clear · Clear · no condition is met in this window yet.",
       "state": {
         "watches.list": "w-0031 present"
       },
-      "check": "a reload keeps the committed watch"
+      "check": "a reload keeps the committed watch, on the same page"
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 6,
       "caption": "Edited: only the end time",
       "file": "watch-06.jpg",
       "viewport": "1360x960",
+      "address": "/watches/w-0031",
       "action": "Edit watch, end 13:00, Save.",
       "expected": "rainshadow.watches.update sends only the end; the same record now ends at 13:00.",
-      "observed": "GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 1:00 PM · Clear",
+      "observed": "WATCH GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 1:00 PM · Clear · Clear · no condition is met in this window yet.",
       "state": {
         "watches.list": "w-0031 ends 2026-11-22T13:00:00-07:00",
-        "receipt": "request web-628fbc83-dab5-4d24-85fb-33d41dc82fc0",
+        "receipt": "request web-50db163f-3804-4c09-b12e-20bfe2655d4d",
         "version": "epoch 1, revision 2"
       },
       "check": "an edit sends only the edited field"
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 7,
       "caption": "A form that went stale: the conflict is shown and the other change stands",
       "file": "watch-07.jpg",
       "viewport": "1360x960",
+      "address": "/watches/w-0031",
       "action": "Edit watch; meanwhile another session renames it through MCP (request outside-edit); type “Stale label” and Save.",
       "expected": "The App answers stale_version and the form says so; the label stays “Changed elsewhere”.",
       "observed": "This record changed. Close this form and refresh before trying again.",
@@ -235,12 +346,13 @@
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 8,
       "caption": "The response is lost: the form says so and keeps its input",
       "file": "watch-08.jpg",
       "viewport": "1360x960",
-      "action": "New watch “Lost response”, Monday 09:00–11:00, send. The test drops the response after the App has committed it.",
+      "address": "/watches",
+      "action": "Watches: New watch “Lost response”, Monday 09:00–11:00, send. The test drops the response after the App has committed it.",
       "expected": "The form reports the failure and offers to send again with the same request ID.",
       "observed": "No answer from Rainshadow: the connection failed. What you entered is kept. Send again: it is the same request, so it cannot happen twice.",
       "state": {
@@ -249,28 +361,30 @@
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 9,
       "caption": "Sent again: still one watch",
       "file": "watch-09.jpg",
       "viewport": "1360x960",
+      "address": "/watches/w-0032",
       "action": "Send again.",
       "expected": "The retry is the same write with the same request ID: one watch.",
       "observed": "Watch created.",
       "state": {
         "watches.list": "“Lost response”: 1",
-        "receipt": "request web-f9cdfbcf-f937-4c1d-a48b-472cc31a305a",
+        "receipt": "request web-d46e434b-3007-44ab-a190-c9a8f042e881",
         "version": "epoch 1, revision 4"
       },
       "check": "a retry after a lost response has one effect"
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 10,
       "caption": "A window that ends before it starts is refused",
       "file": "watch-10.jpg",
       "viewport": "1360x960",
+      "address": "/watches",
       "action": "New watch, Monday 12:00 → 10:00, send.",
       "expected": "The App answers invalid_window and the form says why; nothing is written.",
       "observed": "The start must be before the end.",
@@ -281,11 +395,12 @@
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 11,
       "caption": "Cancel asks first",
       "file": "watch-11.jpg",
       "viewport": "1360x960",
+      "address": "/watches/w-0031",
       "action": "Open the watch, Cancel watch.",
       "expected": "A confirmation names the watch.",
       "observed": "Cancel Changed elsewhere? The watch stops checking the forecast and alerts. It stays in your history. Cancel Cancel watch",
@@ -295,44 +410,63 @@
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 12,
       "caption": "Cancelled: kept, and marked as cancelled",
       "file": "watch-12.jpg",
       "viewport": "1360x960",
-      "action": "Confirm with Cancel watch.",
+      "address": "/watches",
+      "action": "Confirm with Cancel watch; Watches.",
       "expected": "rainshadow.watches.cancel commits the cancellation; the watch stays listed as Cancelled.",
-      "observed": "Changed elsewhere Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 1:00 PM Cancelled",
+      "observed": "Changed elsewhere Saturday hike (Wren Lake) Sun, Nov 22, 9:00 AM – Sun, Nov 22, 1:00 PM Cancelled",
       "state": {
         "watches.list": "w-0031 cancelled at 2026-11-20T20:00:00-07:00",
-        "receipt": "request web-76065eb6-5999-45a1-ae64-d9273c2374cb",
+        "receipt": "request web-c3d2c34d-ca7d-41a7-849d-0d2c0217ab40",
         "version": "epoch 1, revision 5"
       },
       "check": "cancelling a watch commits it as cancelled"
     },
     {
       "sequence": "alert",
-      "title": "An alert: acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
+      "title": "An alert: the list with its hazard map, the product and where it applies; acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
       "step": 1,
-      "caption": "Start: the coastal flood advisory for Marrowby, not acknowledged",
+      "caption": "Watches, warnings and advisories for the saved places: the hazard map, then the products",
       "file": "alert-01.jpg",
       "viewport": "1360x960",
-      "action": "Alerts: open al-0004.",
-      "expected": "One message, in effect, with an Acknowledge control.",
-      "observed": "Coastal Flood Advisory Public Forecast Office · Flood · Mom's house · Severe Active Expected Likely · Acknowledged: Not yet",
+      "address": "/alerts",
+      "action": "Alerts.",
+      "expected": "The hazard map of both regions with the zones of the products in effect tinted in their colours and a legend; then the products, those in effect or coming up first.",
+      "observed": "Watches, Warnings & Advisories 2 products are in effect or coming up for your places. · Coastal Flood Advisory Wind Advisory · IN EFFECT OR COMING UP · ENDED OR CANCELLED",
       "state": {
-        "alerts.get": "al-0004 active, 1 message, latest al-0004-m1, acknowledged false"
+        "alerts.list": "al-0003 cancelled, al-0004 active (Marrowby)"
       },
-      "check": "the alert thread is shown message by message"
+      "check": "the alerts list has the hazard map of the regions, each zone of a product in effect tinted in its colour, and a legend"
     },
     {
       "sequence": "alert",
-      "title": "An alert: acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
+      "title": "An alert: the list with its hazard map, the product and where it applies; acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
       "step": 2,
-      "caption": "An update arrives while the page is open: acknowledging is refused",
+      "caption": "The coastal flood advisory for Marrowby: the product, where it applies, Acknowledge",
       "file": "alert-02.jpg",
       "viewport": "1360x960",
-      "action": "Infra applies rainshadow.alert.updated (event web-alert-update, message al-0004-m2); without refreshing, Acknowledge.",
+      "address": "/alerts/al-0004",
+      "action": "Open the Coastal Flood Advisory.",
+      "expected": "Its own page, /alerts/al-0004: the message printed as a product (what, where, when, the actions), its zone tinted on the map with the places in it, and an Acknowledge control.",
+      "observed": "Watches, Warnings & Advisories One message issued by Public Forecast Office for: Mom's house · Coastal Flood Advisory · Severe Active Expected Likely · Acknowledged: Not yet",
+      "state": {
+        "alerts.get": "al-0004 active, 1 message, latest al-0004-m1, acknowledged false"
+      },
+      "check": "an alert says where it applies: its zones on a map, the places in them by name, saved ones marked, no zone codes"
+    },
+    {
+      "sequence": "alert",
+      "title": "An alert: the list with its hazard map, the product and where it applies; acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
+      "step": 3,
+      "caption": "An update arrives while the page is open: acknowledging is refused",
+      "file": "alert-03.jpg",
+      "viewport": "1360x960",
+      "address": "/alerts/al-0004",
+      "action": "Infra applies rainshadow.alert.updated (event web-alert-update, message al-0004-m2); without reloading, Acknowledge.",
       "expected": "The page reads the thread again, finds a newer message and refuses; no acknowledgement is written.",
       "observed": "A newer message arrived for this alert. Read it before acknowledging.",
       "state": {
@@ -344,141 +478,182 @@
     },
     {
       "sequence": "alert",
-      "title": "An alert: acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
-      "step": 3,
-      "caption": "After Refresh: the update is first in the thread",
-      "file": "alert-03.jpg",
+      "title": "An alert: the list with its hazard map, the product and where it applies; acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
+      "step": 4,
+      "caption": "After a reload: the update is first in the thread",
+      "file": "alert-04.jpg",
       "viewport": "1360x960",
-      "action": "Refresh.",
-      "expected": "Two messages, newest first; the advisory now ends at 8 AM; Acknowledge is offered again.",
-      "observed": "Coastal Flood Advisory Public Forecast Office · Flood · Mom's house · Severe Active Expected Likely · In effect: Fri, Nov 20, 4:00 PM – Sat, Nov 21, 8:00 AM",
+      "address": "/alerts/al-0004",
+      "action": "Reload the page.",
+      "expected": "The same alert page with two messages, newest first; the advisory now ends at 8 AM; Acknowledge is offered again.",
+      "observed": "Watches, Warnings & Advisories 2 messages issued by Public Forecast Office for: Mom's house · Coastal Flood Advisory · Severe Active Expected Likely · In effect: Fri, Nov 20, 4:00 PM – Sat, Nov 21, 8:00 AM",
       "state": {
         "alerts.get": "al-0004 messages al-0004-m1, al-0004-m2"
       },
-      "check": "after Refresh the thread shows the update first"
+      "check": "after a reload the thread shows the update first"
     },
     {
       "sequence": "alert",
-      "title": "An alert: acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
-      "step": 4,
+      "title": "An alert: the list with its hazard map, the product and where it applies; acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
+      "step": 5,
       "caption": "Acknowledged: the App records the message that was read",
-      "file": "alert-04.jpg",
+      "file": "alert-05.jpg",
       "viewport": "1360x960",
+      "address": "/alerts/al-0004",
       "action": "Acknowledge.",
       "expected": "rainshadow.alerts.acknowledge records al-0004-m2; the control is replaced by Acknowledged.",
-      "observed": "Coastal Flood Advisory Public Forecast Office · Flood · Mom's house · Severe Active Expected Likely · Acknowledged: Message 2 of 2 (an update, sent Fri, Nov 20, 7:05 PM); acknowledged Fri, Nov 20, 7:05 PM",
+      "observed": "Watches, Warnings & Advisories 2 messages issued by Public Forecast Office for: Mom's house · Coastal Flood Advisory · Severe Active Expected Likely · Acknowledged: Message 2 of 2 (an update, sent Fri, Nov 20, 7:05 PM); acknowledged Fri, Nov 20, 7:05 PM",
       "state": {
         "acknowledgements": "al-0004 al-0004-m2 at 2026-11-20T20:05:00-07:00",
-        "receipt": "request web-38ac5e3f-7291-4dbf-a556-50c3f696c32c",
+        "receipt": "request web-f6442e15-9937-49c7-87b4-581a45897947",
         "version": "epoch 1, revision 7"
       },
       "check": "acknowledging records the latest message"
     },
     {
       "sequence": "alert",
-      "title": "An alert: acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
-      "step": 5,
+      "title": "An alert: the list with its hazard map, the product and where it applies; acknowledging is refused while an update is unread, then recorded; the alert is cancelled",
+      "step": 6,
       "caption": "The forecaster cancels it: the alert closes and keeps its record",
-      "file": "alert-05.jpg",
+      "file": "alert-06.jpg",
       "viewport": "1360x960",
-      "action": "Infra applies rainshadow.alert.cancelled (event web-alert-cancel); Refresh.",
-      "expected": "The alert is Cancelled, listed under Ended or cancelled, with three messages and the acknowledgement of al-0004-m2.",
-      "observed": "Coastal Flood Advisory Public Forecast Office · Flood · Mom's house · Severe Cancelled Expected Likely · Acknowledged: Message 2 of 3 (an update, sent Fri, Nov 20, 7:05 PM); acknowledged Fri, Nov 20, 7:05 PM",
+      "address": "/alerts",
+      "action": "Infra applies rainshadow.alert.cancelled (event web-alert-cancel); reload; then Back.",
+      "expected": "The alert is Cancelled with three messages and the acknowledgement of al-0004-m2; Back returns to the list, where it is listed under Ended or cancelled.",
+      "observed": "Watches, Warnings & Advisories 3 messages issued by Public Forecast Office for: Mom's house · Coastal Flood Advisory · Severe Cancelled Expected Likely · Acknowledged: Message 2 of 3 (an update, sent Fri, Nov 20, 7:05 PM); acknowledged Fri, Nov 20, 7:05 PM · Coastal Flood Advisory Mom's house Fri, Nov 20, 4:00 PM – Sat, Nov 21, 8:00 AM Severe Cancelled",
       "state": {
         "alerts.get": "al-0004 cancelled, 3 messages",
         "env.event_status": "web-alert-cancel committed",
         "version": "epoch 1, revision 8"
       },
-      "check": "after Refresh a cancelled alert says so and keeps its acknowledgement"
+      "check": "after a reload a cancelled alert says so and keeps its acknowledgement"
     },
     {
       "sequence": "place",
-      "title": "Saved places: alerts paused, renamed, added by search, removal refused and done",
-      "step": 1,
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 2,
       "caption": "Alerts paused for Marrowby",
-      "file": "place-01.jpg",
+      "file": "place-02.jpg",
       "viewport": "1360x960",
-      "action": "Places: open Marrowby, Pause alerts.",
+      "address": "/places/pl-marrowby",
+      "action": "Your places: open Marrowby, Pause alerts.",
       "expected": "rainshadow.places.update sends only the paused flag.",
-      "observed": "Alerts paused for this place. · Mom's house Marrowby · Saltgrass Coast · times are Pacific Standard Time (PST) Alerts paused for this place.",
+      "observed": "Alerts paused for this place. · POINT FORECAST Mom's house Marrowby · Saltgrass Coast · times are Pacific Standard Time (PST) Alerts paused for this place. · No hazards in effect for Mom's house.",
       "state": {
         "places.list": "pl-marrowby alert rule paused",
-        "receipt": "request web-c3a48dd5-171f-4a89-9ad7-2abc8cbe419e",
+        "receipt": "request web-c2cfb44d-d8a4-4baa-8603-b2a1d6a70b4d",
         "version": "epoch 1, revision 9"
       },
       "check": "the place is paused in the App"
     },
     {
       "sequence": "place",
-      "title": "Saved places: alerts paused, renamed, added by search, removal refused and done",
-      "step": 2,
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 3,
       "caption": "Resumed, then renamed: the rule stays",
-      "file": "place-02.jpg",
+      "file": "place-03.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-marrowby",
       "action": "Resume alerts; Edit place, label “Mom and Dad”, Save.",
       "expected": "rainshadow.places.update sends only the label; the alert rule is active again.",
-      "observed": "Mom and Dad Marrowby · Saltgrass Coast · times are Pacific Standard Time (PST) Alerts about Flood, Storm, Wind, Temperature, Air quality, minor or worse.",
+      "observed": "POINT FORECAST Mom and Dad Marrowby · Saltgrass Coast · times are Pacific Standard Time (PST) Alerts about Flood, Storm, Wind, Temperature, Air quality, minor or worse. · No hazards in effect for Mom and Dad.",
       "state": {
         "places.list": "pl-marrowby “Mom and Dad”, alert rule paused false",
-        "receipt": "request web-9b5b6f04-6c39-48c3-b935-f675e335d4df",
+        "receipt": "request web-6657bb4d-5660-484b-b1e9-3e58730fb0ec",
         "version": "epoch 1, revision 11"
       },
       "check": "the place keeps its rule and gets the new label"
     },
     {
       "sequence": "place",
-      "title": "Saved places: alerts paused, renamed, added by search, removal refused and done",
-      "step": 3,
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 4,
       "caption": "A search that finds no place says so",
-      "file": "place-03.jpg",
+      "file": "place-04.jpg",
       "viewport": "1360x960",
-      "action": "Add place; search “Nowhereville”.",
-      "expected": "rainshadow.places.search finds no place; the form says so and nothing is saved.",
-      "observed": "No place matches “Nowhereville”.",
+      "address": "/search?q=Nowhereville",
+      "action": "Your places: Local forecast by place name, “Nowhereville”, Go.",
+      "expected": "rainshadow.places.search finds no place; the page, /search?q=Nowhereville, says so and nothing is saved.",
+      "observed": "Sorry, “Nowhereville” was not found. Try a town, lake, pass or region, for example Quillmere or Marrowby.",
       "state": {
         "places.search": "“Nowhereville”: 0 places",
         "places.list": "3 saved places"
       },
-      "check": "a place search that finds nothing says so"
+      "check": "a place search that finds nothing says so, at its own address"
     },
     {
       "sequence": "place",
-      "title": "Saved places: alerts paused, renamed, added by search, removal refused and done",
-      "step": 4,
-      "caption": "Add a place: search, choose, label",
-      "file": "place-04.jpg",
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 5,
+      "caption": "A search for “Quill”: the places found, saved ones named",
+      "file": "place-05.jpg",
       "viewport": "1360x960",
-      "action": "Add place; search “Quill”; choose Quillmere; label “Workshop”.",
-      "expected": "The search lists places from the App's regions; nothing is saved yet.",
-      "observed": "Wren Lake · Quillmere County · already saved as Saturday hike · results: 3",
+      "address": "/search?q=Quill",
+      "action": "Local forecast by place name, “Quill”, Go.",
+      "expected": "The 3 places found with their region, time zone and forecast zones; Wren Lake and Cinderhorn Pass are already saved, Quillmere can be saved.",
+      "observed": "More than one place matched your search 3 places found for “Quill”. Please select one of the following choices. Wren Lake, Quillmere County (Wren Lake Basin · Mountain Standard Time) Saved as Saturday hike Quillmere, Quillmere County (Quillmere Valley · Mountain Standard Time) Save this place Cinder",
+      "state": {
+        "places.search": "“Quill”: pl-wren-lake (saved), pl-quillmere, pl-cinderhorn-pass (saved)"
+      },
+      "check": "a place search lists the places found, each with its region and zones, saved ones named"
+    },
+    {
+      "sequence": "place",
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 6,
+      "caption": "Quillmere before it is saved: its point forecast, with Save this place",
+      "file": "place-06.jpg",
+      "viewport": "1360x960",
+      "address": "/places/pl-quillmere",
+      "action": "Open Quillmere from the results.",
+      "expected": "Quillmere's point forecast at /places/pl-quillmere, marked as not one of the saved places, with Save this place.",
+      "observed": "POINT FORECAST Quillmere Quillmere County · times are Mountain Standard Time (MST) Not one of your saved places. · Hazardous Weather Conditions Dense Fog Advisory from Sat, Nov 21, 4:00 AM until Sat, Nov 21, 9:00 AM",
+      "state": {
+        "places.list": "pl-marrowby, pl-cinderhorn-pass, pl-wren-lake"
+      },
+      "check": "a place found by search opens on its point forecast before it is saved"
+    },
+    {
+      "sequence": "place",
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 7,
+      "caption": "Save this place: the place chosen, a label",
+      "file": "place-07.jpg",
+      "viewport": "1360x960",
+      "address": "/places/pl-quillmere",
+      "action": "Save this place; label “Workshop”.",
+      "expected": "The form opens with Quillmere chosen; nothing is saved yet.",
+      "observed": "Quillmere · Quillmere County · results: 3",
       "state": {
         "places.list": "3 saved places"
       }
     },
     {
       "sequence": "place",
-      "title": "Saved places: alerts paused, renamed, added by search, removal refused and done",
-      "step": 5,
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 8,
       "caption": "Saved: listed last, with its forecast",
-      "file": "place-05.jpg",
+      "file": "place-08.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-quillmere",
       "action": "Save.",
-      "expected": "rainshadow.places.save stores Quillmere as “Workshop”; it is listed last and opens.",
-      "observed": "Workshop Quillmere · Quillmere County · times are Mountain Standard Time (MST) Alerts about Flood, Storm, Winter, Wind, Temperature, Fire, Air quality, Other, moderate or worse. · Dense Fog Advisory · Upcoming · Sat, Nov 21, 4:00 AM – Sat, Nov 21, 9:00 AM Dense Fog Advisory from 4 AM to 9 AM Saturday Where: the forecast zone of Workshop. Open alert",
+      "expected": "rainshadow.places.save stores Quillmere as “Workshop”; it is listed last and its page now offers the actions of a saved place.",
+      "observed": "POINT FORECAST Workshop Quillmere · Quillmere County · times are Mountain Standard Time (MST) Alerts about Flood, Storm, Winter, Wind, Temperature, Fire, Air quality, Other, moderate or worse. · Hazardous Weather Conditions Dense Fog Advisory from Sat, Nov 21, 4:00 AM until Sat, Nov 21, 9:00 AM",
       "state": {
         "places.list": "pl-quillmere “Workshop”",
-        "receipt": "request web-2a1b3e7c-bac1-46dd-9483-c88738ae2785",
+        "receipt": "request web-a1cb25b3-bba0-4240-b049-93e0ee42f9a2",
         "version": "epoch 1, revision 12"
       },
       "check": "a place found by search is saved with its label"
     },
     {
       "sequence": "place",
-      "title": "Saved places: alerts paused, renamed, added by search, removal refused and done",
-      "step": 6,
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 9,
       "caption": "A place with an open watch is not removed",
-      "file": "place-06.jpg",
+      "file": "place-09.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-wren-lake",
       "action": "Open Wren Lake, Remove place, confirm.",
       "expected": "The App answers place_in_use and the form names the open watch; the place stays.",
       "observed": "Still watched: “Saturday hike”, Sat, Nov 21, 10:00 AM – Sat, Nov 21, 1:00 PM. Cancel that watch first, or remove the place after it ends.",
@@ -490,11 +665,12 @@
     },
     {
       "sequence": "place",
-      "title": "Saved places: alerts paused, renamed, added by search, removal refused and done",
-      "step": 7,
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 10,
       "caption": "Removing Quillmere asks first",
-      "file": "place-07.jpg",
+      "file": "place-10.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-quillmere",
       "action": "Open Quillmere, Remove place.",
       "expected": "A confirmation names the place.",
       "observed": "Remove Workshop? It leaves your saved places. Earlier notices and ended watches stay in your history. A place with an open watch cannot be removed. Cancel Remove place",
@@ -504,17 +680,18 @@
     },
     {
       "sequence": "place",
-      "title": "Saved places: alerts paused, renamed, added by search, removal refused and done",
-      "step": 8,
+      "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
+      "step": 11,
       "caption": "Removed",
-      "file": "place-08.jpg",
+      "file": "place-11.jpg",
       "viewport": "1360x960",
+      "address": "/",
       "action": "Confirm with Remove place.",
-      "expected": "rainshadow.places.remove deletes the saved place.",
+      "expected": "rainshadow.places.remove deletes the saved place; the list of places opens.",
       "observed": "Place removed.",
       "state": {
         "places.list": "pl-marrowby, pl-cinderhorn-pass, pl-wren-lake",
-        "receipt": "request web-dcdef7e2-e1ba-4bb1-b923-86d5a5d87bff",
+        "receipt": "request web-20d6ebc1-6439-43ef-acf9-db410a933725",
         "version": "epoch 1, revision 13"
       },
       "check": "removing a place takes it out of the saved places"
@@ -526,12 +703,13 @@
       "caption": "Saved: US units",
       "file": "settings-01.jpg",
       "viewport": "1360x960",
+      "address": "/settings",
       "action": "Settings: Units, US; Save settings.",
       "expected": "rainshadow.preferences.update sends only the units.",
       "observed": "Settings saved.",
       "state": {
         "preferences.get": "units us",
-        "receipt": "request web-8caac541-2492-4c19-bcec-0fea7c1d9eac",
+        "receipt": "request web-f3886e83-f28c-4f51-badf-4a5fe8ca07d7",
         "version": "epoch 1, revision 14"
       },
       "check": "the App now uses US units"
@@ -543,9 +721,10 @@
       "caption": "The forecast pages follow: °F, mph, in",
       "file": "settings-02.jpg",
       "viewport": "1360x960",
-      "action": "Places: open Wren Lake.",
+      "address": "/places/pl-wren-lake/table",
+      "action": "Your places: open Wren Lake; Tabular forecast.",
       "expected": "The hours are shown in the units the App now returns.",
-      "observed": "Next 24 hours °F, mph, in · first hour: Fri 8 PM | ☾ Clear | 50.2 °F | 50.2 °F | 5 % | 0 % | 0 in | 7 mph | 11 mph",
+      "observed": "Temperature (°F) · Feels like (°F) · Surface wind (mph) · Gust (mph) · Sky · Precipitation potential (%) · Precipitation (in) · Rain · Snow · Thunder",
       "state": {
         "forecast.hourly": "units {\"temperature\":\"F\",\"wind\":\"mph\",\"precipitation\":\"in\"}"
       },
@@ -553,27 +732,29 @@
     },
     {
       "sequence": "forecast",
-      "title": "Forecasts: the latest issuance, another source, an earlier issuance, a new and a late arrival",
-      "step": 5,
-      "caption": "A new issuance arrives: after Refresh the page shows it",
-      "file": "forecast-05.jpg",
+      "title": "Forecasts: the point forecast of a place, another source, an earlier issuance, a new and a late arrival",
+      "step": 6,
+      "caption": "A new issuance arrives: after a reload the page shows it",
+      "file": "forecast-06.jpg",
       "viewport": "1360x960",
-      "action": "Infra applies rainshadow.forecast.issued (examples/scenario.json, iss-pfo-wren-4); Refresh.",
+      "address": "/places/pl-wren-lake",
+      "action": "Infra applies rainshadow.forecast.issued (examples/scenario.json, iss-pfo-wren-4); reload Wren Lake's page.",
       "expected": "Wren Lake shows iss-pfo-wren-4, issued 2026-11-20T20:30:00-07:00.",
       "observed": "Issued Fri, Nov 20, 8:30 PM by Public Forecast Office, the latest",
       "state": {
         "env.event_status": "example-forecast-2030 committed",
         "forecast.issuances": "latest iss-pfo-wren-4"
       },
-      "check": "after Refresh the page shows an issuance that arrived as a scenario event"
+      "check": "after a reload the page shows an issuance that arrived as a scenario event"
     },
     {
       "sequence": "forecast",
-      "title": "Forecasts: the latest issuance, another source, an earlier issuance, a new and a late arrival",
-      "step": 6,
+      "title": "Forecasts: the point forecast of a place, another source, an earlier issuance, a new and a late arrival",
+      "step": 7,
       "caption": "A late arrival with an older issue time does not replace the latest",
-      "file": "forecast-06.jpg",
+      "file": "forecast-07.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-wren-lake",
       "action": "Infra applies rainshadow.forecast.issued (event web-late: iss-pfo-wren-web-late, issued 19:30, received 20:50); open Wren Lake.",
       "expected": "The page keeps iss-pfo-wren-4 (issued 20:30); the late one is listed as an earlier issuance.",
       "observed": "Issued Fri, Nov 20, 8:30 PM by Public Forecast Office, the latest",
@@ -584,14 +765,15 @@
     },
     {
       "sequence": "watch",
-      "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
+      "title": "Watches: listed ten at a time and filtered; saved, edited, stale, retried, refused, cancelled, ended",
       "step": 13,
       "caption": "The clock moves past the hike: the watch reads Ended",
       "file": "watch-13.jpg",
       "viewport": "1360x960",
-      "action": "Infra moves the clock to Saturday 21 November 19:00 (env.advance_time, request web-clock); Refresh; open “Saturday hike”.",
+      "address": "/watches/w-0029",
+      "action": "Infra moves the clock to Saturday 21 November 19:00 (env.advance_time, request web-clock); reload; Watches; open “Saturday hike”.",
       "expected": "The watch whose window is over reads Ended; nothing else wrote to it.",
-      "observed": "Saturday hike Saturday hike (Wren Lake) · Sat, Nov 21, 10:00 AM – Sat, Nov 21, 1:00 PM · Ended",
+      "observed": "WATCH Saturday hike Saturday hike (Wren Lake) · Sat, Nov 21, 10:00 AM – Sat, Nov 21, 1:00 PM · Ended · Watch triggered A condition of this watch is met for Saturday hike (Wren Lake), Sat, Nov 21, 10:00 AM – Sat, Nov 21, 1:00 PM.",
       "state": {
         "watches.list": "w-0029 ended, window 2026-11-21T10:00:00-07:00 → 2026-11-21T13:00:00-07:00"
       },
@@ -604,6 +786,7 @@
       "caption": "Under a Task-like policy a refused write says so",
       "file": "restricted-policy-01.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-marrowby",
       "action": "A second run with the scenario profile: open Marrowby, Pause alerts.",
       "expected": "The policy allows changes to Wren Lake only: the page says the action is not allowed; nothing is written. Add place and Remove place are not offered.",
       "observed": "This operation is not allowed for the current account and policy.",
@@ -619,6 +802,7 @@
       "caption": "A change outside the allowed fields is refused",
       "file": "restricted-policy-02.jpg",
       "viewport": "1360x960",
+      "address": "/places/pl-wren-lake",
       "action": "Open Wren Lake (pausing its alerts is allowed and was done), Edit place, a new label, send.",
       "expected": "The App answers permission_denied and the form says so; the label stays.",
       "observed": "This operation is not allowed for the current account and policy.",
@@ -634,14 +818,15 @@
       "caption": "Two years of forecasts: the first place opens on its latest issuance at the dataset clock",
       "file": "full-window-01.jpg",
       "viewport": "1360x960",
-      "action": "A third run: Infra loads datasets/full-window with env.load_seed at its clock (2026-12-31T20:00:00-07:00); open the access link.",
-      "expected": "The first saved place shows its latest issuance, iss-pfo-marrow-20261231-15.",
-      "observed": "Issued Thu, Dec 31, 3:00 PM by Public Forecast Office, the latest",
+      "address": "/places/pl-marrowby",
+      "action": "A third run: Infra loads datasets/full-window with env.load_seed at its clock (2026-12-31T20:00:00-07:00); open the access link; open the first saved place.",
+      "expected": "The first saved place shows its latest issuance, iss-pfo-marrow-20261231-15, its days each with its own weather.",
+      "observed": "Issued Thu, Dec 31, 3:00 PM by Public Forecast Office, the latest · Thu, Dec 31 High: 13 °C Low: 7 °C Mostly sunny | Fri, Jan 1, 2027 70% High: 12.6 °C Low: 6.6 °C Rain likely, 70% | Sat, Jan 2, 2027 35% High: 13 °C Low: 5.3 °C Chance of showers, 35%",
       "state": {
         "env.load_seed": "ready, 692 records",
-        "forecast.hourly": "pl-marrowby: iss-pfo-marrow-20261231-15, issued 2026-12-31T15:00:00-08:00"
+        "forecast.daily": "pl-marrowby: iss-pfo-marrow-20261231-15, issued 2026-12-31T15:00:00-08:00: 2026-12-31 Mostly sunny, 2027-01-01 Rain likely, 70%, 2027-01-02 Chance of showers, 35%, 2027-01-03 Mostly sunny, 2027-01-04 Mostly sunny"
       },
-      "check": "on the full-window dataset the first place opens on its latest issuance at the dataset clock"
+      "check": "the days of the first place at the dataset clock differ from one another, as a forecast's do"
     },
     {
       "sequence": "full-window",
@@ -650,9 +835,10 @@
       "caption": "The winter storm in effect at the clock",
       "file": "full-window-02.jpg",
       "viewport": "1360x960",
+      "address": "/alerts/al-20261229-1",
       "action": "Alerts: open the alert in effect.",
       "expected": "al-20261229-1 is active; what it announces after the clock (its end) is not counted as history.",
-      "observed": "Winter Storm Warning Public Forecast Office · Winter · Ski cabin road · Severe Active Expected Likely · In effect: Thu, Dec 31, 12:00 PM – Sat, Jan 2, 2027, 6:00 AM",
+      "observed": "Watches, Warnings & Advisories 2 messages issued by Public Forecast Office for: Ski cabin road · Winter Storm Warning · Severe Active Expected Likely · In effect: Thu, Dec 31, 12:00 PM – Sat, Jan 2, 2027, 6:00 AM",
       "state": {
         "alerts.list": "al-20261229-1 active, ends 2027-01-02T06:00:00-07:00",
         "coverage.json": "1 alert ends after the clock; announced times are excluded from every count"
@@ -666,9 +852,10 @@
       "caption": "A watch for New Year's Day: its window is after the clock",
       "file": "full-window-03.jpg",
       "viewport": "1360x960",
+      "address": "/watches/w-0035",
       "action": "Watches: open “Drive up New Year's Day”.",
       "expected": "The watch is open; the coverage report counts when it was created, not the hours it looks at.",
-      "observed": "Drive up New Year's Day Ski cabin road (Cinderhorn Pass) · Fri, Jan 1, 2027, 9:00 AM – Fri, Jan 1, 2027, 1:00 PM · Triggered",
+      "observed": "WATCH Drive up New Year's Day Ski cabin road (Cinderhorn Pass) · Fri, Jan 1, 2027, 9:00 AM – Fri, Jan 1, 2027, 1:00 PM · Triggered · Watch triggered A condition of this watch is met for Ski cabin road (Cinderhorn Pass), Fri, Jan 1, 2027, 9:00 AM – Fri, Jan 1, 2027, 1:00 PM.",
       "state": {
         "watches.list": "w-0035 triggered, window 2027-01-01T09:00:00-07:00 → 2027-01-01T13:00:00-07:00",
         "coverage.json": "1 watch window after the clock, excluded"
@@ -682,9 +869,10 @@
       "caption": "The oldest cancelled-alert notice, from 2025, with its year shown",
       "file": "full-window-04.jpg",
       "viewport": "1360x960",
+      "address": "/notices/ntc-0018",
       "action": "Notices: kind Alert cancelled; open the last one in the list.",
       "expected": "The notice written 2025-06-10T19:00:00-06:00; a date outside the clock's year shows its year.",
-      "observed": "Cancelled: Severe Thunderstorm Watch for Wren Lake (saved as Lake loop) Written Tue, Jun 10, 2025, 7:00 PM · Alert cancelled Delivered Moderate",
+      "observed": "NOTICE Cancelled: Severe Thunderstorm Watch for Wren Lake (saved as Lake loop) Written Tue, Jun 10, 2025, 7:00 PM · Alert cancelled Delivered Moderate",
       "state": {
         "notices.list": "10 alert.cancelled notices; oldest ntc-0018 at 2025-06-10T19:00:00-06:00"
       },
@@ -692,14 +880,15 @@
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
+      "title": "On a phone: the menu under a button, one page at a time",
       "step": 1,
       "caption": "Saved places on a phone: the list alone, alerts at a glance",
       "file": "phone-01.jpg",
       "viewport": "390x844",
+      "address": "/",
       "action": "A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.",
-      "expected": "The saved places in the order they were saved, each with its alerts in effect and open watches; no place is open yet.",
-      "observed": "Saved places, in the order you saved them Add place Mom's house Marrowby · Saltgrass Coast Coastal Flood Advisory 1 open watch Ski cabin road Cinderhorn Pass · Quillmere County Wind Advisory Saturday hike Wren Lake · Quillmere County 1 open watch",
+      "expected": "The banner with a menu button; the hazards in effect; the saved places in the order they were saved, each with its weather now and its alerts in effect; then the map. No place is open yet.",
+      "observed": "Hazardous Weather Conditions Coastal Flood Advisory until Sat, Nov 21, 4:00 AM · Mom's house Wind Advisory until Sat, Nov 21, 6:00 AM · Ski cabin road · Place Now Hazards Mom's house Marrowby · Saltgrass Coast 13.9 °C Coastal Flood Advisory Ski cabin road Cinderhorn Pass · Quillmere County 4.8 °C Wind Advisory Saturday hike Wren Lake · Quillmere County 12.5 °C None in effect",
       "state": {
         "places.list": "pl-marrowby “Mom's house”, pl-cinderhorn-pass “Ski cabin road”, pl-wren-lake “Saturday hike”"
       },
@@ -707,59 +896,61 @@
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
+      "title": "On a phone: the menu under a button, one page at a time",
       "step": 2,
-      "caption": "A tap opens the place alone: the advisory first, with where it applies",
+      "caption": "The menu: every section under the menu button, Settings included",
       "file": "phone-02.jpg",
       "viewport": "390x844",
-      "action": "Tap Mom's house (Marrowby).",
-      "expected": "The place alone with a way back to the list; the Coastal Flood Advisory in effect, when, and where it applies; then the forecast source.",
-      "observed": "Coastal Flood Advisory · Active · Fri, Nov 20, 4:00 PM – Sat, Nov 21, 4:00 AM Coastal Flood Advisory from Friday 4 PM to Saturday 4 AM Where: the forecast zone of Mom's house. Open alert",
+      "address": "/",
+      "action": "Tap the menu button.",
+      "expected": "The five sections one under another across the width of the screen, none cut off.",
+      "observed": "⌂Places3 · ⚠Alerts · 2 · ◎Watches · 2 open · ✉Notices · ⚙Settings",
+      "state": {},
+      "check": "on a phone the menu button opens every section, each shown whole"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 3,
+      "caption": "A tap opens the place alone: the advisory first",
+      "file": "phone-03.jpg",
+      "viewport": "390x844",
+      "address": "/places/pl-marrowby",
+      "action": "Close the menu; tap Mom's house (Marrowby).",
+      "expected": "The place alone with a way back to the list; the Coastal Flood Advisory in the Hazardous Weather Conditions box on the first screen.",
+      "observed": "Hazardous Weather Conditions Coastal Flood Advisory until Sat, Nov 21, 4:00 AM",
       "state": {
         "alerts.list": "al-0004 active for pl-marrowby"
       },
-      "check": "on a phone a place opens alone, and its alert says where it applies"
+      "check": "on a phone a place opens alone, the advisory first, as the weather service puts a hazard"
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
-      "step": 3,
-      "caption": "The days as tiles: an icon, the high and low, the chances of precipitation",
-      "file": "phone-03.jpg",
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 4,
+      "caption": "The days as tiles in a row that scrolls sideways, the advisory first",
+      "file": "phone-04.jpg",
       "viewport": "390x844",
-      "action": "Scroll to Daily forecast.",
-      "expected": "The 7 days of the issuance as tiles in one row, three on the screen at a time; the row scrolls sideways, as the weather service's does.",
-      "observed": "Fri, Nov 20 High: 15° Low: 9° 5% / 5% Mostly sunny | Sat, Nov 21 High: 14° Low: 8° 5% / 45% Chance of showers, 45% | Sun, Nov 22 High: 12.2° Low: 4.8° 60% / 5% Rain likely, 60%",
+      "address": "/places/pl-marrowby",
+      "action": "Scroll to the extended forecast.",
+      "expected": "The advisory as the first tile, then the 7 days of the issuance in one row, three on the screen at a time; the row scrolls sideways, as the weather service's does on a phone.",
+      "observed": "Coastal Flood Advisory Fri, Nov 20 High: 15 °C Low: 9 °C Mostly sunny | Sat, Nov 21 45% High: 14 °C Low: 8 °C Chance of showers, 45% | Sun, Nov 22 60% High: 12.2 °C Low: 4.8 °C Rain likely, 60%",
       "state": {
         "forecast.daily": "iss-pfo-marrow-3, 7 days"
       },
-      "check": "on a phone the days are tiles in one row that scrolls sideways, each with an icon, its high and low"
+      "check": "on a phone the days are tiles in one row that scrolls sideways, the hazard tile first, each with a picture, its high and low"
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
-      "step": 4,
-      "caption": "The next 24 hours on a phone; a tap on an hour reads it out",
-      "file": "phone-04.jpg",
-      "viewport": "390x844",
-      "action": "Scroll to Next 24 hours; tap the seventh hour of the chart.",
-      "expected": "The chart fits the screen; the tapped hour is read out below it.",
-      "observed": "Sat 1 AM: 8.4 °C (feels like 8.4 °C), clear, 5 % chance of precipitation (0 mm), wind 13 km/h",
-      "state": {
-        "forecast.hourly": "2026-11-21T01:00:00-08:00: temp 8.4, pop 5 %"
-      },
-      "check": "on a phone the hourly chart fits the screen and a tap on an hour reads it out"
-    },
-    {
-      "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
+      "title": "On a phone: the menu under a button, one page at a time",
       "step": 5,
       "caption": "Air quality: today's index in its category colour, then the next days",
       "file": "phone-05.jpg",
       "viewport": "390x844",
+      "address": "/places/pl-marrowby",
       "action": "Scroll to Air quality.",
-      "expected": "Today's index 90 (Moderate) on the category scale, then each forecast day.",
-      "observed": "Air quality 90 Moderate Fri, Nov 20: Moderate Main pollutant PM2.5 · Regional Air Board, issued Fri, Nov 20, 10:00 AM 0–50 51–100 101–150 151–200 201–300 301+ Fri, Nov 20 90Moderate Main pollutant PM2.5 Sat, Nov 21 57Moderate Main pollutant PM2.5 Sun, Nov 22 44Good Main pollutant Ozone This forecast",
+      "expected": "Today's index 90 (Moderate) in its category colour, then each forecast day.",
+      "observed": "Air quality 90 Moderate Fri, Nov 20: Moderate Main pollutant PM2.5 · Regional Air Board, issued Fri, Nov 20, 10:00 AM Fri, Nov 20 90Moderate Main pollutant PM2.5 Sat, Nov 21 57Moderate Main pollutant PM2.5 Sun, Nov 22 44Good Main pollutant Ozone This forecast reaches 3 of the 8 days asked for. Air q",
       "state": {
         "forecast.daily": "src-aqb aq-marrow-3: 2026-11-20 90, 2026-11-21 57, 2026-11-22 44"
       },
@@ -767,14 +958,31 @@
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
+      "title": "On a phone: the menu under a button, one page at a time",
       "step": 6,
-      "caption": "Open alert: the advisory alone, Acknowledge held at the bottom of the screen",
+      "caption": "The map of the Saltgrass Coast: the place marked, the advisory's zone tinted",
       "file": "phone-06.jpg",
       "viewport": "390x844",
-      "action": "Back at the top of the place, tap Open alert.",
-      "expected": "The alert alone with a way back; when it is in effect, where it applies, its message; Acknowledge at hand.",
-      "observed": "Coastal Flood Advisory Public Forecast Office · Flood · Mom's house · Severe Active Expected Likely · Acknowledged: Not yet",
+      "address": "/places/pl-marrowby",
+      "action": "Scroll to the map.",
+      "expected": "The map across the screen with Mom's house marked and the Marrowby Bay Shore zone in the advisory's colour.",
+      "observed": "Map of Saltgrass Coast Marrowby The pin marks Mom's house. Click another place on the map to open its forecast.",
+      "state": {
+        "alerts.list": "al-0004 zones z-marrow"
+      },
+      "check": "on a phone the map fits the screen, the place marked and the advisory's zone tinted"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 7,
+      "caption": "The advisory alone: Acknowledge on the first screen, then the product and where it applies",
+      "file": "phone-07.jpg",
+      "viewport": "390x844",
+      "address": "/alerts/al-0004",
+      "action": "Back at the top of the place, tap the advisory in the hazards box.",
+      "expected": "The alert alone with a way back; its name, state and Acknowledge on the first screen; then the product and the map of where it applies.",
+      "observed": "Watches, Warnings & Advisories One message issued by Public Forecast Office for: Mom's house · Coastal Flood Advisory · Severe Active Expected Likely · Acknowledged: Not yet",
       "state": {
         "alerts.get": "al-0004 active, acknowledged false"
       },
@@ -782,11 +990,12 @@
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
-      "step": 7,
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 8,
       "caption": "Acknowledged: the App records the message that was read",
-      "file": "phone-07.jpg",
+      "file": "phone-08.jpg",
       "viewport": "390x844",
+      "address": "/alerts/al-0004",
       "action": "Tap Acknowledge.",
       "expected": "rainshadow.alerts.acknowledge records al-0004-m1; the page says which message was acknowledged and when.",
       "observed": "Alert acknowledged. · Acknowledged: Message 1 of 1 (the alert as issued, sent Fri, Nov 20, 7:30 AM); acknowledged Fri, Nov 20, 7:00 PM",
@@ -797,27 +1006,45 @@
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
-      "step": 8,
-      "caption": "After a reload: still acknowledged",
-      "file": "phone-08.jpg",
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 9,
+      "caption": "After a reload: the same page, still acknowledged",
+      "file": "phone-09.jpg",
       "viewport": "390x844",
-      "action": "Reload the page; Alerts; tap the Coastal Flood Advisory.",
-      "expected": "The acknowledgement is the App's record: the alert reads Acknowledged and offers no Acknowledge.",
-      "observed": "Coastal Flood Advisory Public Forecast Office · Flood · Mom's house · Severe Active Expected Likely · Acknowledged: Message 1 of 1 (the alert as issued, sent Fri, Nov 20, 7:30 AM); acknowledged Fri, Nov 20, 7:00 PM",
+      "address": "/alerts/al-0004",
+      "action": "Reload the page.",
+      "expected": "The same alert page, /alerts/al-0004; the acknowledgement is the App's record: it reads Acknowledged and offers no Acknowledge.",
+      "observed": "Watches, Warnings & Advisories One message issued by Public Forecast Office for: Mom's house · Coastal Flood Advisory · Severe Active Expected Likely · Acknowledged: Message 1 of 1 (the alert as issued, sent Fri, Nov 20, 7:30 AM); acknowledged Fri, Nov 20, 7:00 PM",
       "state": {
         "alerts.get": "al-0004 acknowledged true"
       },
-      "check": "after a reload on a phone the alert is still acknowledged"
+      "check": "after a reload on a phone the same alert page opens, still acknowledged"
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
-      "step": 9,
-      "caption": "Watches on a phone: ended ones ten at a time",
-      "file": "phone-09.jpg",
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 10,
+      "caption": "The hourly weather graph on a phone; a tap on an hour reads it out",
+      "file": "phone-10.jpg",
       "viewport": "390x844",
-      "action": "Watches; scroll to the end of the list.",
+      "address": "/places/pl-wren-lake/graph",
+      "action": "Places; tap Saturday hike (Wren Lake); Hourly weather forecast; tap the seventh hour of the graph.",
+      "expected": "The graph fits the screen; the tapped hour is read out below it.",
+      "observed": "Sat 2 AM: 1.7 °C (feels like 1.7 °C), clear, 5 % chance of precipitation, 0 % of thunder, 0 mm, wind 6 km/h gusting 10",
+      "state": {
+        "forecast.hourly": "2026-11-21T02:00:00-07:00: temp 1.7, pop 5 %"
+      },
+      "check": "on a phone the hourly weather graph fits the screen and a tap on an hour reads it out"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 11,
+      "caption": "Watches on a phone: ended ones ten at a time",
+      "file": "phone-11.jpg",
+      "viewport": "390x844",
+      "address": "/watches",
+      "action": "Menu, Watches; scroll to the end of the list.",
       "expected": "The open watches, then the ended ones newest first, ten at a time, with Show 10 more.",
       "observed": "Showing 10 of 28 ended or cancelled watches. Show 10 more",
       "state": {
@@ -827,26 +1054,28 @@
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
-      "step": 10,
-      "caption": "A search that matches no watch says so",
-      "file": "phone-10.jpg",
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 12,
+      "caption": "A place search that finds nothing says so",
+      "file": "phone-12.jpg",
       "viewport": "390x844",
-      "action": "Type “Nobody here” in the search box.",
-      "expected": "An empty state that says no watch matches.",
-      "observed": "No matches No watch matches “Nobody here”.",
+      "address": "/search?q=Nobody%20here",
+      "action": "Places; Local forecast by place name, “Nobody here”, Go.",
+      "expected": "The page, /search?q=Nobody%20here, says that no place was found.",
+      "observed": "Sorry, “Nobody here” was not found. Try a town, lake, pass or region, for example Quillmere or Marrowby.",
       "state": {
-        "watches.list": "no watch names “Nobody here”"
+        "places.search": "“Nobody here”: 0 places"
       },
-      "check": "a search that matches no watch says so"
+      "check": "on a phone a place search that finds nothing says so"
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
-      "step": 11,
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 13,
       "caption": "Refused on a phone too: a place with an open watch stays",
-      "file": "phone-11.jpg",
+      "file": "phone-13.jpg",
       "viewport": "390x844",
+      "address": "/places/pl-wren-lake",
       "action": "Places; tap Saturday hike (Wren Lake); Remove place; confirm.",
       "expected": "The App answers place_in_use and the form says so; the place stays saved.",
       "observed": "Still watched: “Saturday hike”, Sat, Nov 21, 10:00 AM – Sat, Nov 21, 1:00 PM. Cancel that watch first, or remove the place after it ends.",
@@ -857,18 +1086,19 @@
     },
     {
       "sequence": "phone",
-      "title": "On a phone: one screen at a time, the actions at hand",
-      "step": 12,
-      "caption": "The air-quality forecast on a phone: the dial first, then the days",
-      "file": "phone-12.jpg",
+      "title": "On a phone: the menu under a button, one page at a time",
+      "step": 14,
+      "caption": "The air-quality forecast on a phone: today's index first, then the days",
+      "file": "phone-14.jpg",
       "viewport": "390x844",
+      "address": "/places/pl-wren-lake/air",
       "action": "Saturday hike: tap Air quality forecast.",
-      "expected": "Today's index 29 (Good) on its dial on the first screen, then the 3 days in their colours.",
-      "observed": "Air quality index 29 · Good Main pollutant Ozone · Fri, Nov 20 Saturday hike Wren Lake · Quillmere County Forecast AQI Today Good · 29 Tomorrow Good · 34 Regional Air Board, issued Fri, Nov 20, 10:00 AM",
+      "expected": "Today's index 29 (Good) with its picture on the first screen, then the 3 days in their colours.",
+      "observed": "AIR QUALITY TODAY AT Saturday hike Good AQI 29 Main pollutant Ozone Day Fri, Nov 20 Index 29 (Good) Main pollutant Ozone Source Regional Air Board Issued Fri, Nov 20, 10:00 AM What it means Air quality is satisfactory; there is little or no risk from air pollution.",
       "state": {
         "forecast.daily": "src-aqb aq-wren-3: 2026-11-20 29, 2026-11-21 34, 2026-11-22 30"
       },
-      "check": "on a phone the air-quality forecast opens on its dial, with the days below"
+      "check": "on a phone the air-quality forecast opens on today's index, with the days below"
     }
   ]
 }
