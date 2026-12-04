@@ -215,15 +215,86 @@
   },
   "not_claimed": [
     "Acceptance, approval or merge. This is implementation evidence for review.",
-    "A GUI. The approved first version is MCP only.",
     "Agent trials or a benchmark task. The checks call no model API.",
     "A Mail commit whose acknowledgement is lost. The Mail script shows a receiver that does not answer, and a receiver that refuses.",
     "Remote deployment, OAuth, HTTPS or production credentials. All checks use local stdio MCP.",
-    "The official CI result. On a pull request from a fork the workflow run waits for a maintainer."
+    "The official CI result. On a pull request from a fork the workflow run waits for a maintainer.",
+    "Acceptance of GEICO as the measured layout reference instead of Progressive. The maintainer is asked in the pull request."
   ],
   "remaining": [
     "Human review of realism: the claim rules, the amounts, the adjuster wording and the notification wording.",
     "Human review of provenance and licence of the synthetic fixture.",
     "A maintainer run of the App validation workflow on the submitted commit."
-  ]
+  ],
+  "gui_addendum": {
+    "checked_on": "2026-12-03 (America/New_York)",
+    "scope": "GUI scope posted on pull request #181",
+    "base_commit": "8832a83 (local merge of origin/main); GUI work uncommitted on top",
+    "package_sha256": "e746a648070494ad0c91f3deef88b9af4f69a19fac84f6cb13cd1aa918f69db3",
+    "public_verifier": {
+      "checks": 43,
+      "passed": 43
+    },
+    "browser_test": {
+      "report": "apps/alderbrook/evidence/reports/browser.json",
+      "checks": 1603,
+      "passed": 1603,
+      "browser": "Google Chrome 158.0.8127.108 headless",
+      "node": "v26.3.0",
+      "viewports": [
+        "1440x900",
+        "390x844"
+      ],
+      "dataset_sweep_accounts": 36
+    },
+    "layout": {
+      "reference": "GEICO, measured live in the author's signed-in session on 2026-12-03, blurred or masked pictures",
+      "desktop": {
+        "viewport": "1048x1739",
+        "report": "apps/alderbrook/evidence/layout/report/index.html",
+        "pairs_scored": 4,
+        "average": 0.53,
+        "result": "pass",
+        "pairs": {
+          "claims": 0.17,
+          "report-claim": 0.5,
+          "policy": 0.69,
+          "home": 0.73
+        },
+        "not_applicable": {
+          "claim, request, payments, report form": "No GEICO claim; a real claim cannot be filed for a capture",
+          "notifications": "Not captured; read-only page outside the core workflows"
+        },
+        "claims_state": "Alderbrook account as of 2025-03-01 with no claim, as GEICO's empty list"
+      },
+      "mobile": {
+        "viewport": "440x956 (narrowest Chrome window)",
+        "report": "apps/alderbrook/evidence/layout/mobile/report/index.html",
+        "pairs_scored": 3,
+        "average": 0.43,
+        "result": "fail",
+        "pairs": {
+          "claims": 0.0,
+          "report-claim": 0.96,
+          "home": 0.33
+        },
+        "not_applicable": {
+          "policy": "Leaving the claims portal opened a Leave site dialog; no capture"
+        },
+        "why": "The empty Alderbrook claims page has no content column and no three-row list; the overview greeting band does not count as a top bar. No element was shaped to raise a score."
+      }
+    },
+    "checks_after_change": {
+      "business": "80 of 80",
+      "mcp_integration": "124 of 124",
+      "mail_integration": "47 of 47",
+      "evaluation_integration": "182 of 182",
+      "npm_test": "22 of 22 stages",
+      "test_web": "5 of 5",
+      "contracts_check": "passed",
+      "dev_checks": "passed",
+      "git_diff_check": "clean",
+      "test_web_browser": "not run: Playwright's own Chromium is not installed; the App test used installed Chrome"
+    }
+  }
 }

@@ -19,6 +19,21 @@ node apps/alderbrook/tests/evaluation.integration.cjs --runtime runtime
 
 With only this App folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` from inside it. Two tests need the public runtime and are skipped there: `T19` runs `tests/mcp.integration.cjs`, and `T19b` runs `tests/mail.integration.cjs`. Set `PALE_RUNTIME_ROOT` to the public `runtime/` directory to run them. `T19b` also needs the public checkout that holds this package and Mail, so in a copy outside the checkout it stays skipped. A script that cannot run prints `SKIP` with the reason and exits with code 77, and its test is then reported as skipped, not as passed. `service.cjs` uses that runtime; it does not embed a second server.
 
+## Web pages (GUI)
+
+After the MCP delivery, the maintainer asked for a GUI. The scope posted on pull request #181 adds a policyholder web page on the public Web Host (`runtime/web/server.cjs`). It uses only the App's existing Agent tools; insurer, shop and lender events stay in the Infra process.
+
+```sh
+node apps/alderbrook/examples/web.cjs                      # evaluation account alderbrook-abernathy as of 2026-04-08 10:00
+node apps/alderbrook/examples/web.cjs --profile scenario    # read-only run
+node apps/alderbrook/tests/browser.cjs                      # browser test; needs npm ci and a Chromium or ALDERBROOK_BROWSER_CHANNEL=chrome
+```
+
+- Core workflows: the claims list and claim status, filing a claim (Check coverage, then File claim), and answering an information request (evidence items and answers). Read-only pages: policies, the payments of a claim and notifications.
+- Disputes, the payee, offers, rentals, estimates, withdrawal and preferences stay MCP-only. Evidence items have no file, so the page has no photo upload.
+- Pages, routes and the tools each page calls: [`gui/README.md`](gui/README.md). Screenshots, the ordered sequences, the layout comparison and the browser test report: [`evidence/README.md`](evidence/README.md).
+- `tests/browser.cjs` prints `SKIP` and exits with code 77 when Playwright or a browser is missing.
+
 ## Workflows and operations
 
 The App has 22 Agent operations, named `alderbrook.<name>`, and four workflows.
@@ -130,14 +145,17 @@ service.cjs                  Public MCP launcher (platform-provided entry)
 plugin.cjs                   Standard hooks delegating to src/
 src/                         Rules, views, operations, events, notification text and day arithmetic
 schemas/                     Seed, state and event rules, Mail's wire schema and copied public contracts
-contribution/                Capabilities, the publish declaration, empty media catalog and provenance
+contribution/                Capabilities, the publish declaration, the GUI declaration (gui.json), empty media catalog and provenance
+gui/                         Policyholder web pages: plain HTML, CSS and JavaScript modules, no build step
+evidence/                    GUI screenshots, sequences, browser test report and layout comparison
 infra/                       Infra-run Mail sender and an example Router grant
 fixtures/                    Initial records, account bindings, policy and clock
 data/evaluation/             Synthetic evaluation seeds, bindings, manifest and coverage report
 examples/run.cjs             Runnable event example without a host
 examples/scenario.json       Input to an Infra event injection, not an automatic scheduler
+examples/web.cjs             Starts the web pages on the public Web Host with one evaluation account
 examples/task-data/          Replaceable task seed, binding and policy examples
-tests/                       App-only tests and harness, schema validator, and three real-runtime scripts
+tests/                       App-only tests and harness, schema validator, three real-runtime scripts and the browser test
 dev/                         Builders for schemas, tools, the fixture and the evaluation data, consistency and coverage checks
 LICENSE                      MIT for this implementation and synthetic fixtures
 ```
