@@ -769,7 +769,7 @@ async function request(url, method = 'GET', value) {
   // The Host answers 400 when Ridgelog does not answer in time or is busy with another change; say so plainly.
   const busyText = /timed out/i.test(out.error || '') ? 'Ridgelog did not answer in time. Try again in a moment.'
     : /locked/i.test(out.error || '') ? 'Ridgelog is busy with another change. Try again in a moment.' : null;
-  if (!r.ok) throw Object.assign(Error(busyText || out.error || 'Request failed'), {code: 'http_' + r.status});
+  if (!r.ok) throw Object.assign(Error(busyText || out.error || 'Request failed'), {code: 'http_' + r.status, transient: !!busyText});
   return out;
 }
 // Plain wording for Ridgelog's refusals; the page adds the specifics it knows (the zone's cap, the deadline).
@@ -792,10 +792,24 @@ const MESSAGES = {
   invalid_arguments: 'Some fields are missing or not valid.',
   permission_denied: 'This account can read Ridgelog but cannot make changes.'
 };
-async function call(name, args = {}) {
+async function callOnce(name, args) {
   const r = await request('/api/call', 'POST', {name, arguments: args});
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
+}
+// A read is safe to send again: when Ridgelog does not answer in time, is busy with another change, or the connection
+// drops, it is sent twice more, after 0.4 s and 1.2 s, before the page reports the failure. A write is sent once; after
+// a lost response the user's retry resends the same request ID (write()).
+const WRITES = new Set([T.createReport, T.updateReport, T.deleteReport, T.saveList, T.deleteList, T.createPlan, T.updatePlan, T.cancelPlan,
+  T.hold, T.release, T.confirm, T.modify, T.cancel, T.apply, T.withdraw, T.respond]);
+async function call(name, args = {}) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await callOnce(name, args); }
+    catch (error) {
+      if (WRITES.has(name) || attempt >= 2 || !(error.transient || error.code === 'connection_lost')) throw error;
+      await new Promise(done => setTimeout(done, [400, 1200][attempt]));
+    }
+  }
 }
 const can = name => tools.has(name);
 const writable = () => [T.saveList, T.createReport, T.hold, T.createPlan].some(can);
@@ -949,6 +963,7 @@ const field = (text, control, attrs = {}) => el('label', {class: 'field', ...att
 const select = (name, options, value) => {
   const s = el('select', {name}, ...options.map(([v, t]) => el('option', {value: v}, t)));
   s.value = value ?? options[0]?.[0] ?? '';
+  for (const o of s.options) o.defaultSelected = o.selected;
   return s;
 };
 const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
@@ -1426,7 +1441,7 @@ async function showLists() {
     const renameError = errorBox();
     const rename = el('form', {class: 'form-actions', 'data-rename': '', onsubmit: e => { e.preventDefault(); const n = rename.querySelector('input').value.trim(); if (n) save(l, l.trail_ids, 'Renamed to “' + n + '”.', n); else noName(renameError); }},
       nameBox({value: l.name, 'aria-label': 'List name'}, renameError), el('button', {type: 'submit', class: 'primary', 'data-write': ''}, 'Save name'));
-    const renameBox = el('div', {class: 'pad', hidden: ''}, rename, renameError);
+    const renameBox = el('div', {class: 'pad', hidden: '', 'data-rename-box': ''}, rename, renameError);
     return el('article', {class: 'card list-card', 'data-list-id': l.list_id},
       el('div', {class: 'list-head'}, el('h3', {}, l.name), el('small', {}, plural(l.trail_ids.length, 'trail') + ' · updated ' + when(l.updated_at)),
         can(T.saveList) ? el('div', {class: 'mini'},
@@ -1999,13 +2014,19 @@ function rendered() {
 const loadError = (error, retry = () => refresh()) => el('div', {class: 'banner error', 'data-load-error': error.code || 'error'},
   el('p', {}, el('strong', {}, 'This page could not be loaded.'), error.message),
   el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: retry}, 'Retry'));
-async function refresh({keepStatus = false} = {}) {
-  const mine = ++ticket, r = route(), moved = !root.dataset.rendered || pageOf(location.hash) !== pageOf(root.dataset.rendered);
+// background: a redraw in place after the re-read found a change (below): no loading state, the same scroll position, the
+// focused control and the open disclosures kept, and the status line left as it is.
+async function refresh({keepStatus = false, background = false} = {}) {
+  const mine = ++ticket, r = route(), moved = !background && (!root.dataset.rendered || pageOf(location.hash) !== pageOf(root.dataset.rendered));
   reads = new Map(); staged = null;
-  loading(true);
-  renderNav(r);
-  say('Loading…');
-  if (moved) {
+  if (!background) {
+    loading(true);
+    renderNav(r);
+    say('Loading…');
+  }
+  if (background) {
+    // The page stays as it is until the new one is ready.
+  } else if (moved) {
     band.replaceChildren(); page.className = 'page'; delete page.dataset.stale;
     page.replaceChildren(el('div', {class: 'page-loading', 'data-loading': ''}, el('h2', {class: 'title-l'}, TITLES[r.view] || 'Ridgelog'), el('p', {class: 'muted'}, 'Loading…')));
   } else {
@@ -2024,7 +2045,7 @@ async function refresh({keepStatus = false} = {}) {
     areas = (await call(T.areas)).areas;
     renderHeader();
     root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
-    if (r.view !== 'explore') searchBox.value = '';
+    if (r.view !== 'explore' && !background) searchBox.value = '';
     try {
       if (!VIEWS[r.view]) throw Object.assign(Error('Ridgelog has no such page.'), {code: 'not_found'});
       await VIEWS[r.view](r);
@@ -2037,20 +2058,82 @@ async function refresh({keepStatus = false} = {}) {
     // The permit pages follow Recreation.gov's wider page; the trail, conditions and Ridgelog's own pages keep
     // AllTrails' and NPS's 1120 px content column.
     const notFound = root.dataset.view === 'not-found' || staged.nodes.some(x => x.matches?.('[data-not-found]'));
+    const view = background ? keepView() : null;
     page.className = 'page' + (WIDE.has(root.dataset.view) && !notFound ? ' wide' : '');
     page.replaceChildren(...staged.nodes);
     band.replaceChildren(...(staged.band ? [staged.band] : []));
     delete page.dataset.stale;
+    if (background) {
+      view.restore();
+      root.dataset.redraws = String(++redraws);
+      if (status.dataset.code === 'recheck_failed') say('Up to date.', true);
+      return;
+    }
     if (!keepStatus) say('Up to date.', true);
     rendered();
   } catch (error) {
     if (mine !== ticket) return;
+    if (background) { recheckFailed(); return; }
     // The page keeps what it showed when it was being re-read in place; a page it was moving to shows the failure.
     fail(error);
     delete page.dataset.stale;
     if (moved) page.replaceChildren(loadError(error));
-  } finally { if (mine === ticket) loading(false); }
+  } finally { if (mine === ticket && !background) loading(false); }
 }
+// What a redraw in place keeps: the focused control, open disclosures and rename boxes (matched by record and label),
+// and the scroll position.
+function keyOf(n) {
+  const rec = n.closest('[data-list-id], [data-plan-id], [data-permit-id], [data-alert-id], [data-lottery-id], [data-application-id], [data-report-id], [data-trail-id]');
+  const id = rec ? [...rec.attributes].find(x => /^data-[a-z]+-id$/.test(x.name))?.value : '';
+  const label = n.tagName === 'DETAILS' ? n.querySelector('summary')?.textContent : n.tagName === 'DIV' ? '' : n.textContent.trim().slice(0, 40);
+  return [n.tagName, n.dataset.action || '', n.getAttribute('href') || '', n.getAttribute('aria-label') || '', id, label].join('|');
+}
+function keepView() {
+  const a = document.activeElement, focused = a && a !== document.body && (page.contains(a) || band.contains(a)) ? keyOf(a) : null;
+  const open = new Set([...page.querySelectorAll('details[open]')].map(keyOf)), boxes = new Set([...page.querySelectorAll('[data-rename-box]:not([hidden])')].map(keyOf));
+  const y = window.scrollY;
+  return {restore() {
+    for (const d of page.querySelectorAll('details')) if (open.has(keyOf(d))) d.open = true;
+    for (const b of page.querySelectorAll('[data-rename-box]')) if (boxes.has(keyOf(b))) b.hidden = false;
+    if (focused) [...root.querySelectorAll('#page a[href], #page button, #page summary, #band a[href], #band button')].find(n => keyOf(n) === focused)?.focus({preventScroll: true});
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+  }};
+}
+
+// ---------- re-read ----------
+// While the page is idle it asks Ridgelog every 3 s, and when the window regains focus, whether anything changed: one
+// small read (the newest notice), whose version is compared with the version the page was drawn from. When it moved
+// (the assistant, an agency update or time passing), the page is drawn again in place (refresh({background})). It
+// waits while a page loads or a write runs, while a dialog is open, while a form field has focus or has been changed,
+// and while a load error offers Retry. A failed check keeps the page and says so on the status line, never
+// "Up to date.", until a check succeeds; a refusal or failure the user caused stays on the line.
+const RECHECK = [T.notices, {limit: 1}], RECHECK_FAILED = 'Couldn’t check Ridgelog for changes; the page shows what it last read. Trying again in a moment.';
+let checking = false, redraws = 0;
+const edited = f => f.type === 'checkbox' || f.type === 'radio' ? f.checked !== f.defaultChecked
+  : f.tagName === 'SELECT' ? [...f.options].some(o => o.selected !== o.defaultSelected) : f.value !== f.defaultValue;
+function quiet() {
+  if (busy || !csrf || !root.dataset.rendered || root.getAttribute('aria-busy') === 'true' || document.hidden || dialog.open) return false;
+  if (page.querySelector('[data-load-error], [data-loading]')) return false;
+  if (document.activeElement?.matches('input, textarea, select, [contenteditable]')) return false;
+  return ![...root.querySelectorAll('#page input, #page textarea, #page select, #band input, #band select')].some(edited);
+}
+function recheckFailed() {
+  if (status.dataset.error === 'true' && status.dataset.code !== 'recheck_failed') return;
+  fail(Object.assign(Error(RECHECK_FAILED), {code: 'recheck_failed'}));
+}
+async function recheck() {
+  if (checking || !quiet()) return;
+  checking = true;
+  try {
+    const r = await call(...RECHECK);
+    if (JSON.stringify(r.version) !== JSON.stringify(pageVersion) && quiet()) await refresh({background: true});
+    else if (status.dataset.code === 'recheck_failed') say('Up to date.', true);
+  } catch { recheckFailed(); }
+  finally { checking = false; }
+}
+setInterval(recheck, 3000);
+window.addEventListener('focus', () => recheck());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
 
 // ---------- start ----------
 renderNav(route());

@@ -88,7 +88,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       const page = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n; (n = walk.nextNode());) if (n.parentElement && shown(n.parentElement)) page.push(n.data);
       for (const n of document.querySelectorAll('option')) page.push(n.textContent);
-      return {texts, page, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t))};
+      // Controls, headings and pictures that are shown with no text to name them.
+      const unnamed = [...document.querySelectorAll('button, a[href], label, th, summary, h1, h2, h3, h4, option, img')].filter(n => (n.tagName === 'OPTION' || shown(n))
+        && !(n.tagName === 'IMG' ? (n.getAttribute('alt') || '').trim() : (n.textContent.trim() || n.getAttribute('aria-label') || n.getAttribute('title') || '').trim()))
+        .map(n => n.tagName.toLowerCase() + (n.className ? '.' + String(n.className).split(' ')[0] : '') + (n.dataset.action ? '[' + n.dataset.action + ']' : ''));
+      return {texts, page, unnamed, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t))};
     });
     const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
     for (const t of seen.texts) {
@@ -99,6 +103,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     // A time may also open a range that ends in the zone: "11:00 AM–12:00 PM PDT".
     for (const t of seen.page) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)(?!–\d{1,2}:\d{2} (?:AM|PM) (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
+    // An empty value shown where a value belongs (lesson 11), and a control or heading with nothing to name it.
+    for (const t of seen.texts) for (const m of t.matchAll(/\b(?:null|undefined|NaN)\b|\[object Object\]/g)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
+    for (const u of seen.unnamed) hit('empty-label', u);
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
   // full: the whole page, for a step whose claim runs below the window (the trail page's drawn band comes first).
@@ -151,6 +158,17 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
   const click = (page, selector) => act(page, () => page.click(selector));
   const nav = (page, name) => click(page, '.rl-nav a:has-text("' + name + '")');
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  // The page re-reads Ridgelog every 3 s (one ridgelog.notices.list with limit 1) and redraws when the run changed. A
+  // step that shows a stale write being refused holds those re-reads back, as if the write raced the other change; the
+  // held re-read goes through when the step ends.
+  const isRecheck = b => b?.name === 'ridgelog.notices.list' && JSON.stringify(b.arguments) === '{"limit":1}';
+  async function holdRechecks(pg) {
+    const held = [], h = r => { if (isRecheck(r.request().postDataJSON())) held.push(r); else r.fallback(); };
+    await pg.route('**/api/call', h);
+    // Wait until a re-read is held, so none is already on its way to Ridgelog (none comes while a form field has focus).
+    for (let i = 0; i < 40 && !held.length; i++) await pg.waitForTimeout(100);
+    return async () => { await pg.unroute('**/api/call', h); for (const r of held) await r.continue().catch(() => {}); };
+  }
   const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
   const ids = (page, sel, attr) => page.locator(sel).evaluateAll((xs, a) => xs.map(x => x.getAttribute(a)), attr);
   // The plan builder: segments are added in walking order from one trail at a time.
@@ -277,7 +295,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W3 Lists shows the lists lists.list returns, the new one with the trail', same(shown, lists.map(l => l.list_id)) && (await card.locator('[data-trail-id]').getAttribute('data-trail-id')) === LOOP);
       return shown.length + ' lists; "Larkspur weekend": ' + (await card.locator('.list-trails').innerText()).replace(/\s+/g, ' ');
     });
-    await step(page, 'A separate Agent MCP session renames "Larkspur weekend" to "Larkspur weekend (Theo)". On the open page, click Rename on that list, type "Larkspur long weekend" and save.', 'Ridgelog refuses the stale version; the page says so and does not refresh by itself; the other rename stands.', async () => {
+    let releaseW3;
+    await step(page, 'With the page\'s 3-second re-read held back (as if the rename raced the other session), a separate Agent MCP session renames "Larkspur weekend" to "Larkspur weekend (Theo)". On the open page, click Rename on that list, type "Larkspur long weekend" and save.', 'Ridgelog refuses the stale version and the page says so; the other rename stands.', async () => {
+      releaseW3 = await holdRechecks(page);
       const l = (await a.agent.call('ridgelog.lists.list')).lists.find(x => x.name === 'Larkspur weekend');
       const r = await a.write('ridgelog.lists.save', {id: l.list_id, patch: {name: 'Larkspur weekend (Theo)', trail_ids: l.trail_ids}});
       const card = '[data-list-id="' + l.list_id + '"]';
@@ -287,6 +307,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W3 a stale list rename is refused, the page keeps its old view, and the other rename stands', r.status === 'committed' && now.name === 'Larkspur weekend (Theo)' && (await text(page, card + ' h3')) === 'Larkspur weekend');
       return 'Status "' + await text(page, '#status') + '"; MCP name "' + now.name + '"';
     });
+    await releaseW3();
 
     sequence('w3-plans', 'Plan hikes on the Larkspur Lakes Loop', REF.plans);
     const plansBefore = (await a.agent.call('ridgelog.plans.list')).plans.length;
@@ -338,7 +359,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W4 the calendar marks available exactly the days permits.search has room for five, from the newest report\'s date (' + recent + ') on', same(shown, open) && shown.includes('2026-07-17'));
       check('W4 the panel shows Copper Lakes\' cap and the chosen day', (await text(page, '[data-group]')).includes('8 max') && (await page.getAttribute('[data-selected-date]', 'data-selected-date')) === '2026-07-17');
       return 'July 2026, ' + shown.length + ' available days; ' + (await text(page, '[data-group]')) + '; selected ' + await text(page, '[data-selected-date]');
-    });
+    }, {full: true}); // the claim is below the page's band of pictures
     await step(page, 'Click the "Fees & Cancellations" tab.', 'Ridgelog\'s fees and refund rule: $6.00 reservation fee, $5.00 per person, refunds and changes until two days before entry, free changes for an affected permit.', async () => {
       await click(page, '.subtabs a:has-text("Fees & Cancellations")');
       const t = await text(page, '[data-policy]');
@@ -388,7 +409,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       return 'Status "' + await text(page, '#status') + '"';
     });
     let theirs;
-    await step(page, 'A separate Agent MCP session plans Hollis Falls for Sunday, July 19.', 'The open page does not change by itself.', async () => {
+    let releaseS1;
+    await step(page, 'With the page\'s 3-second re-read held back (as if the next click raced the other session), a separate Agent MCP session plans Hollis Falls for Sunday, July 19.', 'Committed; the open page still shows what it read.', async () => {
+      releaseS1 = await holdRechecks(page);
       const r = await a.write('ridgelog.plans.create', {trail_id: 'trail-hollis-falls', date: '2026-07-19', start_time: '08:00', turnaround_time: '11:00', segment_ids: ['seg-hollis-lower', 'seg-hollis-lower'], party_person_ids: ['person-theo']});
       theirs = r.receipt?.object_id;
       check('S1 the independent plan commits', r.status === 'committed');
@@ -400,6 +423,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       return 'Status "' + await text(page, '#status') + '"';
     });
     await step(page, 'Click Refresh, then "Cancel hike" and confirm.', 'After Refresh the independent plan is listed and the cancel commits.', async () => {
+      await releaseS1();
       await click(page, '[data-action=refresh]');
       check('S1 after Refresh the independent plan is shown', (await page.locator('[data-plan-id="' + theirs + '"]').count()) === 1);
       await page.click(southCard + ' [data-action=cancel-plan]'); await act(page, () => page.click('dialog [data-action=dialog-ok]')); await statusIs(page, 'Planned hike cancelled');
@@ -485,7 +509,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       await step(page, 'Open ' + what + ' and count the Agent calls it sends.', 'At most ' + bound + ' calls (its fixed reads plus what its records name), none sent twice' + (may ? ', and no trail read that does not carry a place the page names.' : '.'), async () => {
         await route(page, '#/notices'); page.calls.length = 0;
         const t0 = Date.now(); await route(page, hash); const ms = Date.now() - t0;
-        const sent = page.calls.slice(), keys = sent.map(c => c.name + ' ' + JSON.stringify(c.args)), byTool = {};
+        const sent = page.calls.filter(c => !isRecheck({name: c.name, arguments: c.args})), keys = sent.map(c => c.name + ' ' + JSON.stringify(c.args)), byTool = {};
         for (const c of sent) byTool[c.name] = (byTool[c.name] || 0) + 1;
         const trailsRead = sent.filter(c => c.name === 'ridgelog.trails.get').map(c => c.args.trail_id);
         report.calls_per_page.push({route: hash, page: what, calls: sent.length, bound, by_tool: byTool, ms});
@@ -627,6 +651,54 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       return got.length + ' files, ' + new Set(got.map(x => untitled(x.body))).size + ' different drawings once their titles are set aside';
     }, {shot: false});
 
+    // R1. The open page follows changes made elsewhere (checklist 1.8 and 7.1): it re-reads every 3 s and redraws in
+    // place. A failed re-read keeps the page and says so (lesson 16); a read that times out once is sent again (lesson 13).
+    sequence('r1', 'The open page follows changes made elsewhere', null);
+    await route(page, '#/lists');
+    const timedOutBody = {status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out'})};
+    await step(page, 'On Lists, scroll down a little and put the keyboard focus on the second list\'s Rename button. A separate Agent MCP session renames the first list. Then wait, without clicking.', 'Within a few seconds the page shows the new name, redrawn in place: the same scroll position, the Rename button still focused, no loading state and no new navigation.', async () => {
+      const [first, second] = (await a.agent.call('ridgelog.lists.list')).lists;
+      await page.evaluate(() => window.scrollTo(0, 240));
+      await page.focus('[data-list-id="' + second.list_id + '"] [data-action=rename]');
+      const state = () => page.evaluate(() => ({y: Math.round(window.scrollY), renders: document.querySelector('#app').dataset.renders, redraws: Number(document.querySelector('#app').dataset.redraws || 0),
+        focus: document.activeElement?.closest('[data-list-id]')?.dataset.listId || null, action: document.activeElement?.dataset.action || null, status: document.querySelector('#status').textContent}));
+      const before = await state(), name = first.name + ' (renamed by the assistant)';
+      const r = await a.write('ridgelog.lists.save', {id: first.list_id, patch: {name, trail_ids: first.trail_ids}});
+      await page.waitForFunction(([id, n]) => document.querySelector('[data-list-id="' + id + '"] h3')?.textContent === n, [first.list_id, name], {timeout: 20000});
+      const after = await state();
+      check('R1 a change made through MCP shows on the open page within seconds, redrawn in place with the scroll position and focus kept and no navigation',
+        r.status === 'committed' && Math.abs(after.y - before.y) <= 2 && after.y > 0 && after.renders === before.renders && after.redraws > before.redraws
+        && after.focus === second.list_id && after.action === 'rename' && after.status !== 'Loading…');
+      return 'Shown "' + name + '" with no click; scroll ' + before.y + ' → ' + after.y + ' px; focus on the second list\'s Rename button; ' + (after.redraws - before.redraws) + ' redraw in place, no navigation';
+    });
+    const failRechecks = r => isRecheck(r.request().postDataJSON()) ? r.fulfill(timedOutBody) : r.fallback();
+    await step(page, 'Make every re-read fail, as the Host answers a timed-out call, and wait.', 'The page keeps what it shows; the status line says the check failed and will be tried again, not "Up to date."', async () => {
+      page.expected.push(/status of 400/);
+      await page.route('**/api/call', failRechecks);
+      await page.waitForSelector('#status[data-code=recheck_failed]', {timeout: 30000});
+      const st = await page.evaluate(() => ({text: document.querySelector('#status').textContent, lists: document.querySelectorAll('#page [data-list-id]').length}));
+      check('R1 a failed re-read keeps the page and the status line says the check failed, not "Up to date." (lesson 16)', st.lists > 0 && st.text.startsWith('Couldn’t check Ridgelog for changes') && !/up to date/i.test(st.text));
+      return 'Status line: "' + st.text + '"; ' + st.lists + ' lists still shown';
+    });
+    await step(page, 'Let the re-reads through again and wait.', 'The next re-read succeeds and the status line says "Up to date." again.', async () => {
+      await page.unroute('**/api/call', failRechecks);
+      await page.waitForFunction(() => document.querySelector('#status').textContent === 'Up to date.', null, {timeout: 20000});
+      check('R1 after a good re-read the status line says "Up to date." again', (await text(page, '#status')) === 'Up to date.');
+      return 'Status line: "' + await text(page, '#status') + '"';
+    }, {shot: false});
+    await step(page, 'Make the next read of the saved lists fail once, as the Host answers a timed-out call, and click Refresh.', 'The page sends the read again and shows the lists, with no error; the status line says "Up to date."', async () => {
+      let failed = 0;
+      const once = r => { const body = r.request().postDataJSON(); if (body?.name === 'ridgelog.lists.list' && !failed) { failed++; return r.fulfill(timedOutBody); } return r.fallback(); };
+      await page.route('**/api/call', once);
+      const start = page.calls.length;
+      await click(page, '[data-action=refresh]');
+      const sent = page.calls.slice(start).filter(c => c.name === 'ridgelog.lists.list').length;
+      await page.unroute('**/api/call', once); page.expected.pop();
+      check('R1 a read that times out once is sent again and the page renders without an error (lesson 13)', failed === 1 && sent === 2
+        && (await page.locator('#page [data-list-id]').count()) > 0 && (await page.locator('#page [data-load-error]').count()) === 0 && (await text(page, '#status')) === 'Up to date.');
+      return 'ridgelog.lists.list sent ' + sent + ' times (the first answered 400, timed out); ' + (await page.locator('#page [data-list-id]').count()) + ' lists shown; status "' + await text(page, '#status') + '"';
+    }, {shot: false});
+
     // W4, a hold running out: the clock moves on (Infra), Confirm is stale, then Ridgelog says hold_expired.
     sequence('w4-expiry', 'Let a hold run out (example 2 control)', REF.permit);
     let granite;
@@ -639,7 +711,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W4 the Granite Basin hold is placed', granite?.status === 'held');
       return 'Held for ' + date + ': ' + await text(page, '[data-hold]');
     });
-    await step(page, 'Sixteen minutes pass: Infra advances the run\'s clock to 9:16 AM.', 'The open page does not change by itself.', async () => {
+    let releaseExpiry;
+    await step(page, 'With the page\'s 3-second re-read held back (as if the next click raced the clock), sixteen minutes pass: Infra advances the run\'s clock to 9:16 AM.', 'The clock moves; the open page still shows what it read.', async () => {
+      releaseExpiry = await holdRechecks(page);
       const r = await a.advance('2026-07-15T09:16:00-07:00');
       check('W4 the clock advances past the hold', r.status === 'committed' && r.advanced === true);
       return 'MCP env.advance_time: ' + r.previous_virtual_now + ' → ' + r.virtual_now;
@@ -650,6 +724,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       return 'Status "' + await text(page, '#status') + '"';
     });
     await step(page, 'Click Refresh, then "Confirm reservation".', 'The page shows the hold time ran out; Ridgelog refuses the confirmation (hold_expired) and nothing is charged.', async () => {
+      await releaseExpiry();
       await click(page, '[data-action=refresh]');
       check('W4 after Refresh the page shows the hold ran out', (await page.getAttribute('[data-hold]', 'data-hold')) === 'expired');
       await page.click('[data-action=confirm]'); await refused(page, 'hold_expired');
@@ -667,13 +742,15 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W4 the Friday permit is confirmed with no alert', (await pageB.locator('[data-affected-by]').count()) === 0 && (await b.agent.call('ridgelog.permits.get', {permit_id: HOLLIS})).permit.status === 'confirmed');
       return await text(pageB, '.meta-line');
     });
-    await step(pageB, 'Infra applies alert.publish al-hollis-fire (Hollis Falls Trail closed Friday and Saturday).', 'The open page does not change by itself.', async () => {
+    await step(pageB, 'Infra applies alert.publish al-hollis-fire (Hollis Falls Trail closed Friday and Saturday).', 'Applied through Infra.', async () => {
       const r = await b.apply(event('alert-hollis-fire-v1'));
       check('W4 the closure event commits', r.status === 'committed');
       return 'MCP env.apply_event: ' + r.status + ' ' + r.event_id;
     }, {shot: false});
-    await step(pageB, 'Click Refresh.', 'An "Affected by an alert" banner names the alert and its version and offers a free change.', async () => {
-      await click(pageB, '[data-action=refresh]');
+    await step(pageB, 'Wait, without clicking anything.', 'Within a few seconds the open page re-reads Ridgelog and redraws in place: an "Affected by an alert" banner names the alert and its version and offers a free change.', async () => {
+      const n = await renders(pageB);
+      await pageB.waitForSelector('[data-affected-by="al-hollis-fire"]', {timeout: 20000}); await settled(pageB);
+      check('W4 the open page shows the closure by itself, with no click and no new navigation', (await renders(pageB)) === n && Number(await pageB.getAttribute('#app', 'data-redraws')) > 0);
       const p = (await b.agent.call('ridgelog.permits.get', {permit_id: HOLLIS})).permit;
       check('W4 after Refresh the permit shows Affected with the alert banner', p.status === 'affected' && (await pageB.locator('[data-affected-by="al-hollis-fire"]').count()) === 1 && (await text(pageB, '.meta-line .badge')) === 'Affected');
       return await text(pageB, '[data-affected-by]');
@@ -816,14 +893,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       const rules = (await b.agent.call('ridgelog.permits.rules', {permit_type_id: 'pt-hollis-timed'})).permit_types[0];
       check('N1 the entry-hour table writes each hour with PDT', cells.length === rules.slots.length && cells[0] === '8:00 AM PDT' && cells.every(x => /^\d{1,2}:\d{2} (AM|PM) PDT$/.test(x)));
       return 'Entry hours: ' + cells.join(', ');
-    });
+    }, {full: true}); // the claim is below the page's band of pictures
     await step(pageB, 'Pick the first available day in its calendar.', 'Each entry window reads like "8:00–9:00 AM PDT".', async () => {
       const date = await pageB.getAttribute('.cal [data-state=available]', 'data-date');
       await click(pageB, '.cal [data-date="' + date + '"]');
       const windows = await pageB.locator('[data-slot] span:first-child').allInnerTexts();
       check('N1 the entry windows of a day carry the zone', windows.length > 0 && windows[0] === '8:00–9:00 AM PDT' && windows.every(x => /^\d{1,2}:\d{2}( (AM|PM))?–\d{1,2}:\d{2} (AM|PM) PDT$/.test(x)));
       return date + ': ' + windows.join(', ');
-    });
+    }, {full: true}); // the claim is below the page's band of pictures
     const march = await host('browser-ridgelog-march', {clock: '2026-03-15T10:00:00-07:00'});
     const pageM = await open(march);
     await step(pageM, 'In a run at Mar 15, 2026, open Lottery.', 'The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT.', async () => {
@@ -833,7 +910,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('N1 a day-use lottery offers its entry hour with the zone on its entry date', same(options, ['4:00 AM PDT']));
       check('N1 the lottery\'s closing time is shown in the account zone', dates.includes('applications close ' + shownTime(l.closes_at) + ')') && shownTime(l.closes_at) === 'Mar 31, 2026, 9:00 PM PDT');
       return 'Entry hour options: ' + options.join(', ') + '; ' + dates.slice(0, 200);
-    });
+    }, {full: true}); // the claim is below the page's band of pictures
 
     sequence('a1', 'Arjun\'s separate run: Maya\'s permit is read-only', REF.alternate);
     const c = await host('browser-ridgelog-arjun', {account: 'arjun'});
@@ -876,7 +953,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       const month = await pageD.getAttribute('[data-month]', 'data-month');
       check('S4 the permit page opens a calendar even before the area has a report', /^2025-(0[6-9]|10)$/.test(month) && (await pageD.locator('.cal .day').count()) > 27);
       return 'Calendar for ' + await text(pageD, '[data-month]');
-    });
+    }, {full: true}); // the claim is below the page's band of pictures
 
     // ================= Run F: the other changes, each once =================
     sequence('w-more', 'The other changes: reorder, rename, remove, delete, edit, cancel, release, withdraw, decline', null);
@@ -968,7 +1045,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       const a = (await f.agent.call('ridgelog.lottery.list', {})).lotteries.flatMap(l => l.applications).find(x => x.application_id === ASHBY_AWARD);
       check('More: declining an award commits after confirmation', a.award.status === 'declined');
       return 'Status "' + await text(pageF, '#status') + '"; MCP award ' + a.award.status;
-    });
+    }, {full: true}); // the claim is below the page's band of pictures
 
     // ================= Run E: read-only (scenario) policy =================
     sequence('s5', 'Read-only account (scenario profile)', null);
@@ -994,7 +1071,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       await route(pageE, '#/permit-type/' + OVERNIGHT);
       check('S5 the permit page shows availability but no Book Now', (await pageE.locator('.cal .day').count()) > 0 && (await pageE.locator(writeControls).count()) === 0);
       return await text(pageE, '[data-panel] .avail-body > p.muted');
-    });
+    }, {full: true}); // the claim is below the page's band of pictures
     pageE.expected.push(/status of 403 \(Forbidden\)/);
     await step(pageE, 'Send a list save directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
       const before_ = (await e.agent.call('ridgelog.lists.list')).lists.length;
@@ -1054,6 +1131,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Ridgelog ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
+    check('No page state shows "null", "undefined", "NaN" or "[object Object]" where a value belongs, or a control, heading or picture with nothing to name it', hits(['empty-value', 'empty-label']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     report.passed = true;
