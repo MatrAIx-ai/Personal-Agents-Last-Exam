@@ -34,6 +34,7 @@ const ORG = {
   conference: 'registration@waterreuse-europe.example',
   hr: 'people@tidewater-consulting.example',
   library: 'notices@callowaylibrary.example',
+  libnews: 'news@callowaylibrary.example',
   yoga: 'hello@stillwater-yoga.example',
   town: 'news@calloway-ma.example',
   insurance: 'policy@keystone-home.example',

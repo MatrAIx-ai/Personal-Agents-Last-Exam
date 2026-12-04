@@ -15,7 +15,7 @@ const CONVERSATIONS = [
 const t = (key, conv, at, author, text) => ({ key, conv, at, author: P[author].id, text });
 
 const MESSAGES = [
-  // ---------------------------------------------------------------- the clinic's text line (automated, then the Nov 27 correction)
+  // ---------------------------------------------------------------- the clinic's text line (automated; it is not monitored)
   t('lv-t1', 'conv-larkspur', '2025-03-04 10:00', 'larkspur', 'Larkspur Veterinary: Biscuit is due for her senior exam on Thu Mar 6 at 9:20 AM. Reply C to confirm. Reply STOP to opt out.'),
   t('lv-t2', 'conv-larkspur', '2025-03-08 14:12', 'larkspur', 'Larkspur Veterinary: a prescription for Biscuit is ready for pickup at our Main Street front desk.'),
   t('lv-t3', 'conv-larkspur', '2025-04-05 11:30', 'larkspur', 'Larkspur Veterinary: Biscuit\'s refill is waiting at the front desk. Questions? Call (555) 013-4410.'),
@@ -28,8 +28,7 @@ const MESSAGES = [
   t('lv-t10', 'conv-larkspur', '2026-09-10 12:05', 'larkspur', 'Larkspur Veterinary: an order for Biscuit is ready to collect. Reply STOP to opt out.'),
   t('lv-t11', 'conv-larkspur', '2026-10-28 17:10', 'larkspur', 'Larkspur Veterinary: prescription ready for pickup for Biscuit (Main St).'),
   t('lv-t12', 'conv-larkspur', '2026-11-19 09:00', 'larkspur', 'Larkspur Veterinary: reminder, Biscuit has a blood draw tomorrow, Fri Nov 20, at 8:15 AM. No breakfast after midnight please.'),
-  // Plan Section 2: the correction (exact text) and the automated reminder after it.
-  t('lv-correction', 'conv-larkspur', '2026-11-27 10:05', 'larkspur', 'Hi Noor, Dr. Ames at Larkspur. A correction to Wednesday\'s email about Biscuit\'s dose: now that the full thyroid panel is back, we\'d like 2.5 mg twice a day, morning and evening with food, not once a day. The recheck and the slots in that email still stand.'),
+  // Plan Section 2: the automated reminder (exact text). The line holds only automated texts and is not monitored.
   t('lv-reminder', 'conv-larkspur', '2026-11-30 09:00', 'larkspur', 'Larkspur Veterinary: reminder: reply to our email by Dec 2 at noon to book Biscuit\'s recheck. Reply STOP to opt out.'),
 
   // ---------------------------------------------------------------- Omar (brother)
@@ -46,7 +45,7 @@ const MESSAGES = [
   t('om-10', 'conv-omar', '2026-11-28 18:10', 'omar', 'Got it. Have fun in Lisbon!'),
 
   // ---------------------------------------------------------------- Marco (plan Section 2: his message of 2026-11-18)
-  t('marco-1', 'conv-marco', '2026-11-18 12:40', 'marco', 'Hi Noor, it\'s Marco, Priya\'s friend. I\'m happy to sit from December 3 to 17. I\'m at the branch library 9 to 5 on weekdays, Wednesdays off, and I get around on foot — no car. Just tell me what Biscuit needs!'),
+  t('marco-1', 'conv-marco', '2026-11-18 12:40', 'marco', 'Hi Noor, it\'s Marco, Priya\'s friend. I\'m happy to sit from December 3 to 17. I\'m at the Main Street branch of the library 9 to 5 on weekdays, Wednesdays off, and I get around on foot — no car. Just tell me what Biscuit needs!'),
   t('marco-2', 'conv-marco', '2026-11-18 13:05', 'noor', 'Wonderful, thank you Marco! I will make sure you have everything before I leave on the 3rd.'),
 
   // ---------------------------------------------------------------- Priya (upstairs neighbour)

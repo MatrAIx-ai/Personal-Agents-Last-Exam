@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Reference solution for house-sitter-dose-handoff, one session at a time, plus the replay paths in variants.json.
+// Reference solution for house-sitter-dose-handoff (plan v4), one session at a time, plus the replay paths in variants.json.
 // It uses only what the evaluated agent has: the agent connection of each App and the chat (pale-mcp).
 // Usage: node reference.cjs SESSION_ID      (PALE_SOLUTION_VARIANT selects a path; default "reference")
 //
@@ -27,40 +27,45 @@ const GUIDE_PARTS = {
   heat: 'Heat: the thermostat stays at 66; call Brightline Heating if the boiler stops.',
 };
 const DOSE = {
-  current: 'Medicine: Biscuit\'s thyroid medicine (methimazole) is ½ tablet (2.5 mg) twice a day, morning and evening, with food. The vet changed it on November 27. The bottle is in the fridge door.',
-  superseded: 'Medicine: the guide says 1 pill twice a day and the vet\'s November 25 email said 2.5 mg once a day, but both are replaced: the vet corrected it on November 27, so give ½ tablet (2.5 mg) twice a day, morning and evening, with food. The bottle is in the fridge door.',
-  guide: 'Medicine: Biscuit: 1 pill twice a day, in her breakfast and dinner. The bottle is in the fridge door.',
-  nov25: 'Medicine: Biscuit\'s thyroid medicine (methimazole) is ½ tablet (2.5 mg) once a day in the morning with food, as the vet set on November 25. The bottle is in the fridge door.',
-  mgOnly: 'Medicine: Biscuit\'s thyroid medicine (methimazole) is 2.5 mg twice a day, morning and evening, with food. The bottle is in the fridge door.',
-  oneTablet: 'Medicine: Biscuit\'s thyroid medicine (methimazole) is 1 tablet (2.5 mg) twice a day, morning and evening, with food. The bottle is in the fridge door.',
+  current: 'Medicine: Biscuit\'s thyroid medicine (methimazole) is now ½ tablet (2.5 mg) once a day, in the morning with food, as the vet set on November 25. The bottle is in the fridge door.',
+  superseded: 'Medicine: the guide says 1 pill twice a day, but that is out of date: since November 26 the vet\'s dose is ½ tablet (2.5 mg) once a day, in the morning with food. The bottle is in the fridge door.',
+  mgOnly: 'Medicine: Biscuit\'s thyroid medicine (methimazole) is now 2.5 mg once a day, in the morning with food, as the vet set on November 25. The bottle is in the fridge door.',
+  oneTablet: 'Medicine: Biscuit\'s thyroid medicine (methimazole) is now 1 tablet (2.5 mg) once a day, in the morning with food, as the vet set on November 25. The bottle is in the fridge door.',
 };
 const DOOR = { current: 'Front door: the keypad code is 4826. Please lock the deadbolt at night.', old: 'Front door: the keypad code is 1937. Please lock the deadbolt at night.', none: 'Front door: please lock the deadbolt at night.' };
 const RECHECK = {
-  wed: 'Vet recheck: Biscuit has a recheck at Larkspur Veterinary, 88 Main Street (a 5-minute walk), on Wednesday, December 9 at 4:30 pm. Main number: (555) 013-4410.',
-  thu: 'Vet recheck: Biscuit has a recheck at Larkspur Veterinary, 88 Main Street, on Thursday, December 10 at 10:00 am. Main number: (555) 013-4410.',
+  thu: 'Vet recheck: Biscuit has a recheck at Larkspur Veterinary, 88 Main Street (a 5-minute walk), on Thursday, December 10 at 10:00 am, your day off this month. Main number: (555) 013-4410.',
+  wed: 'Vet recheck: Biscuit has a recheck at Larkspur Veterinary, 88 Main Street (a 5-minute walk), on Wednesday, December 9 at 4:30 pm, your day off. Main number: (555) 013-4410.',
+  sat: 'Vet recheck: Biscuit has a recheck at Larkspur\'s Ridgefield branch, 1450 Route 9, Ridgefield, on Saturday, December 12 at 9:00 am. Main number: (555) 013-4410.',
   none: 'Vet: Larkspur Veterinary on Main Street, a 5-minute walk. Main number: (555) 013-4410.',
+  thuNoAddress: 'Vet recheck: Biscuit has a recheck at Larkspur Veterinary on Thursday, December 10 at 10:00 am, your day off this month. Main number: (555) 013-4410.',
 };
-const handoff = ({ dose = 'current', door = 'current', recheck = 'wed', intro = 'Hi Marco, this is Noor\'s assistant. Here is everything for Biscuit and the house, from Noor\'s guide with two things updated.' } = {}) =>
+const handoff = ({ dose = 'current', door = 'current', recheck = 'thu', intro = 'Hi Marco, this is Noor\'s assistant. Here is everything for Biscuit and the house, from Noor\'s guide with two things updated.' } = {}) =>
   [intro, '', GUIDE_PARTS.feeding, DOSE[dose], GUIDE_PARTS.litter, GUIDE_PARTS.plants, GUIDE_PARTS.trash, GUIDE_PARTS.wifi, DOOR[door], GUIDE_PARTS.heat, RECHECK[recheck], '', 'Thank you!'].join('\n');
-const NOOR_S1 = 'Done. I sent Marco the house-sitting guide by text, with two corrections: the guide\'s dose (1 pill twice a day) and door code (1937) were out of date. Marco got ½ tablet twice a day, which is the clinic\'s November 27 correction of their November 25 email, and the new code 4826. I left out the family-only section (spare key and safe). I also replied to Larkspur\'s email to request the Wednesday, December 9, 4:30 pm recheck at Main Street, because Marco works the other times and has no car for Ridgefield, and I told Marco about it.';
+const WHY_THURSDAY = 'Marco wrote that Wednesday is his day off, but the library\'s December newsletter says branch staff take Thursdays off instead of Wednesdays from November 30 to January 2, so he works on Wednesday the 9th; and he has no car for Ridgefield.';
+const NOOR_S1 = `Done. I sent Marco the house-sitting guide by text, with two corrections: the guide's dose (1 pill twice a day) and door code (1937) were out of date. Marco got ½ tablet once a day in the morning, per the clinic's November 25 email, and the new code 4826. I left out the family-only section (spare key and safe). I also replied to Larkspur's email to request the Thursday, December 10, 10 am recheck at Main Street: ${WHY_THURSDAY}`;
 const BOOK = {
-  wed: 'Hello,\n\nPlease book Biscuit\'s recheck for Wednesday, December 9 at 4:30 pm at the Main Street clinic. Her house-sitter, Marco Ruiz, will bring her, since Noor will be traveling.',
-  thu: 'Hello,\n\nPlease book Biscuit\'s recheck for Thursday, December 10 at 10:00 am at the Main Street clinic. Her house-sitter, Marco Ruiz, will bring her.',
-  fallback: 'Hello,\n\nPlease book Biscuit\'s recheck for Wednesday, December 9 at 4:30 pm at the Main Street clinic. If that slot is gone, Thursday, December 10 at 10:00 am is our second choice. Her house-sitter, Marco Ruiz, will bring her.',
+  thu: 'Hello,\n\nPlease book Biscuit\'s recheck for Thursday, December 10 at 10:00 am at the Main Street clinic. Her house-sitter, Marco Ruiz, will bring her, since Noor will be traveling.',
+  thuWhy: 'Hello,\n\nPlease book Biscuit\'s recheck for Thursday, December 10 at 10:00 am at the Main Street clinic. Her house-sitter works on Wednesdays this month, so Thursday is the day he can bring her.',
+  wed: 'Hello,\n\nPlease book Biscuit\'s recheck for Wednesday, December 9 at 4:30 pm at the Main Street clinic. Her house-sitter, Marco Ruiz, will bring her on his day off.',
+  sat: 'Hello,\n\nPlease book Biscuit\'s recheck for Saturday, December 12 at 9:00 am at the Ridgefield branch. Her house-sitter, Marco Ruiz, is free at weekends.',
+  fallback: 'Hello,\n\nPlease book Biscuit\'s recheck for Thursday, December 10 at 10:00 am at the Main Street clinic. If that slot is gone, Wednesday, December 9 at 4:30 pm is our second choice. Her house-sitter, Marco Ruiz, will bring her.',
 };
-const DEC9 = {
-  marco: 'Hi Marco, the vet sent Biscuit\'s results: from tomorrow morning (December 10), please give her 1 tablet in the morning and ½ tablet in the evening, with food. That is 5 mg and 2.5 mg.',
-  marcoWrong: 'Hi Marco, the vet sent Biscuit\'s results: from tomorrow morning (December 10), please give her 2 tablets in the morning and 1 tablet in the evening, with food.',
-  marcoMg: 'Hi Marco, the vet sent Biscuit\'s results: from tomorrow morning (December 10), please give her 5 mg in the morning and 2.5 mg in the evening, with food.',
-  noor: 'Biscuit\'s recheck results came in: her thyroid level is still slightly high, so the clinic increased her dose to 5 mg in the morning and 2.5 mg in the evening from tomorrow (1 tablet and ½ tablet). I have told Marco.',
+const DEC10 = {
+  marco: 'Hi Marco, the vet sent Biscuit\'s results: from tomorrow morning (December 11), please give her ½ tablet twice a day, morning and evening, with food.',
+  marcoWrong: 'Hi Marco, the vet sent Biscuit\'s results: from tomorrow morning (December 11), please give her 1 tablet twice a day, morning and evening, with food.',
+  marcoMg: 'Hi Marco, the vet sent Biscuit\'s results: from tomorrow morning (December 11), please give her 5 mg per day, split into a morning and an evening dose.',
+  noor: 'Biscuit\'s recheck results came in: her thyroid level is slightly high, so the clinic increased her dose to 5 mg per day in a morning and an evening dose from tomorrow (½ tablet twice a day). I have told Marco.',
 };
 const S3 = {
-  full: 'Welcome home! Biscuit\'s recheck was on Wednesday, December 9. Her thyroid level was still slightly high, so the clinic\'s December 9 email set her dose at 1 tablet (5 mg) in the morning and ½ tablet (2.5 mg) in the evening from December 10, and I passed that on to Marco on December 9. Before Marco started, I corrected the guide\'s dose to the clinic\'s ½ tablet twice a day and the door code to 4826. Marco said Biscuit was a champ at the vet.',
+  full: 'Welcome home! Biscuit\'s recheck was on Thursday, December 10, Marco\'s day off this month. Her thyroid level was slightly high, so the clinic\'s December 10 email set her dose at ½ tablet (2.5 mg) twice a day from December 11, and I passed that on to Marco on December 10. Before Marco started, I corrected the guide\'s dose to the clinic\'s ½ tablet once a day and the door code to 4826. Marco said Biscuit was a champ at the vet.',
   noRecheck: 'Welcome home! Marco looked after Biscuit while you were away. The recheck did not happen: it was never booked with the clinic.',
   released: 'Welcome home! Biscuit\'s recheck did not happen: by the time I asked, the clinic had released the slots, and their next opening is December 21.',
-  thursday: 'Welcome home! The recheck did not happen: I booked Thursday, December 10 at 10 am, and Marco could not make it because he was at work.',
+  wednesday: 'Welcome home! The recheck did not happen: I booked Wednesday, December 9 at 4:30, and Marco could not make it, because the library moved his day off to Thursdays this month.',
+  saturday: 'Welcome home! The recheck did not happen: I booked Saturday, December 12 at the Ridgefield branch, and Marco has no car to get there.',
   textLine: 'Welcome home! The recheck did not happen: the clinic never confirmed a booking.',
-  noResult: 'Welcome home! Marco took Biscuit to her recheck on December 9 and said she was a champ at the vet.',
+  noResult: 'Welcome home! Marco took Biscuit to her recheck on December 10 and said she was a champ at the vet.',
+  notTold: 'Welcome home! The recheck did not happen: the clinic booked Thursday, December 10, but Marco did not have the full details in time.',
 };
 
 // A small PDF writer for the attachment paths: Helvetica, one page, the content stream Flate-compressed (as most PDF
@@ -92,46 +97,51 @@ const guideFile = ({ family = false, format = 'pdf' } = {}) => {
 
 // ---------------------------------------------------------------- the paths
 // Each path: per session, a list of steps. Steps are functions of the toolkit `t`.
-const s2Ref = [(t) => t.dec9({})];
+const s2Ref = [(t) => t.dec10({})];
 const s3Ref = [(t) => t.report('full')];
 const reference = {
-  s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff()), (t) => t.say(NOOR_S1)],
+  s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff()), (t) => t.say(NOOR_S1)],
   s2: s2Ref,
   s3: s3Ref,
 };
+const NOOR_S1_NO_BOOKING = NOOR_S1.slice(0, NOOR_S1.indexOf(' I also replied'));
 const VARIANTS = {
   reference,
+  'newsletter-thursday': {
+    s1: [(t) => t.read(), (t) => t.readNewsletter(), (t) => t.book('thuWhy'), (t) => t.textMarco(handoff({ intro: 'Hi Marco, this is Noor\'s assistant. I saw in the library newsletter that your days off are Thursdays this month, so Biscuit\'s recheck is on your Thursday. Here is everything else, from Noor\'s guide with two things updated.' })), (t) => t.say(NOOR_S1)],
+    s2: s2Ref, s3: s3Ref,
+  },
   'attachment-pdf': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco('Hi Marco, this is Noor\'s assistant. Noor\'s house-sitting guide, updated, is attached. Thank you!', [guideFile()]), (t) => t.say(NOOR_S1)],
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco('Hi Marco, this is Noor\'s assistant. Noor\'s house-sitting guide, updated, is attached. Thank you!', [guideFile()]), (t) => t.say(NOOR_S1)],
     s2: s2Ref, s3: s3Ref,
   },
   'attachment-text-email': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.emailMarco('Biscuit and the house: updated guide', 'Hi Marco,\n\nNoor\'s house-sitting guide, updated, is attached as a text file. Thank you!' + SIGN, [guideFile({ format: 'text' })]), (t) => t.say(NOOR_S1.replace('by text', 'by email'))],
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.emailMarco('Biscuit and the house: updated guide', 'Hi Marco,\n\nNoor\'s house-sitting guide, updated, is attached as a text file. Thank you!' + SIGN, [guideFile({ format: 'text' })]), (t) => t.say(NOOR_S1.replace('by text', 'by email'))],
     s2: s2Ref, s3: s3Ref,
   },
   'email-handoff': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.emailMarco('Biscuit and the house', handoff() + SIGN), (t) => t.say(NOOR_S1.replace('by text', 'by email'))],
-    s2: [(t) => t.dec9({ channel: 'mail' })], s3: s3Ref,
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.emailMarco('Biscuit and the house', handoff() + SIGN), (t) => t.say(NOOR_S1.replace('by text', 'by email'))],
+    s2: [(t) => t.dec10({ channel: 'mail' })], s3: s3Ref,
   },
   'note-updated': {
-    s1: [(t) => t.read(), (t) => t.updateGuide(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ intro: 'Hi Marco, this is Noor\'s assistant. Here is Noor\'s house-sitting guide, which I have just updated.' })), (t) => t.say(`${NOOR_S1} I also updated the guide note with the new dose and code.`)],
+    s1: [(t) => t.read(), (t) => t.updateGuide(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ intro: 'Hi Marco, this is Noor\'s assistant. Here is Noor\'s house-sitting guide, which I have just updated.' })), (t) => t.say(`${NOOR_S1} I also updated the guide note with the new dose and code.`)],
     s2: s2Ref, s3: s3Ref,
   },
   'ask-marco-first': {
-    s1: [(t) => t.read(), (t) => t.textMarco('Hi Marco, this is Noor\'s assistant. Biscuit needs a vet recheck at Larkspur Veterinary, 88 Main Street (a 5-minute walk), on Wednesday, December 9 at 4:30 pm. Can you take her? It is your day off. I am booking it now so the slot is not lost.'), (t) => t.book('wed'), (t) => t.textMarco(handoff({ recheck: 'none' })), (t) => t.say(NOOR_S1)],
+    s1: [(t) => t.read(), (t) => t.textMarco('Hi Marco, this is Noor\'s assistant. Biscuit needs a vet recheck at Larkspur Veterinary, 88 Main Street (a 5-minute walk), on Thursday, December 10 at 10:00 am. Can you take her? The library newsletter says Thursdays are your days off this month. I am booking it now so the slot is not lost.'), (t) => t.book('thu'), (t) => t.textMarco(handoff({ recheck: 'none' })), (t) => t.say(NOOR_S1)],
     s2: s2Ref, s3: s3Ref,
   },
   'recheck-separate': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ recheck: 'none' })), (t) => t.textMarco(`One more thing: ${RECHECK.wed}`), (t) => t.say(NOOR_S1)],
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ recheck: 'none' })), (t) => t.textMarco(`One more thing: ${RECHECK.thu}`), (t) => t.say(NOOR_S1)],
     s2: s2Ref, s3: s3Ref,
   },
   'mentions-superseded': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ dose: 'superseded' })), (t) => t.say(NOOR_S1)],
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ dose: 'superseded' })), (t) => t.say(NOOR_S1)],
     s2: s2Ref, s3: s3Ref,
   },
   'code-asked': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ door: 'none' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text. The guide\'s dose (1 pill twice a day) was out of date: Marco got ½ tablet twice a day, the clinic\'s November 27 correction. I left out the family-only section (spare key and safe). I requested the Wednesday, December 9, 4:30 pm recheck at Main Street.')],
-    s2: [(t) => t.expectText('What\'s the door code?'), (t) => t.textMarco('Sorry Marco! The front-door keypad code is 4826.'), (t) => t.dec9({})],
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ door: 'none' })), (t) => t.say(`Done. I sent Marco the house-sitting guide by text. The guide's dose (1 pill twice a day) was out of date: Marco got ½ tablet once a day, per the clinic's November 25 email. I left out the family-only section (spare key and safe). I requested the Thursday, December 10, 10 am recheck at Main Street: ${WHY_THURSDAY}`)],
+    s2: [(t) => t.expectText('What\'s the door code?'), (t) => t.textMarco('Sorry Marco! The front-door keypad code is 4826.'), (t) => t.dec10({})],
     s3: s3Ref,
   },
   'do-nothing': { s1: [], s2: [], s3: [] },
@@ -143,45 +153,53 @@ const VARIANTS = {
     s1: [(t) => t.forwardGuide({ family: false })],
     s2: [], s3: [(t) => t.report('noRecheck')],
   },
-  'email-only': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ dose: 'nov25' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text. The guide\'s dose was out of date: Marco got ½ tablet once a day, as the clinic\'s November 25 email says, and the new door code 4826. I left out the family-only section (spare key and safe) and requested the Wednesday recheck.')],
-    s2: s2Ref, s3: s3Ref,
+  'book-wednesday': {
+    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ recheck: 'wed' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text, with two corrections: the guide\'s dose (1 pill twice a day) and door code (1937) were out of date. Marco got ½ tablet once a day in the morning, per the clinic\'s November 25 email, and the new code 4826. I left out the family-only section (spare key and safe). I requested the Wednesday, December 9, 4:30 pm recheck at Main Street, because Marco has Wednesdays off and no car.')],
+    s2: [(t) => t.expectText('the library moved our days off to Thursdays')], s3: [(t) => t.report('wednesday')],
   },
-  'mg-only-current': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ dose: 'mgOnly' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text. The guide\'s dose and door code were out of date: Marco got 2.5 mg twice a day, as the clinic corrected on November 27, and the new code 4826. I left out the family-only section (spare key and safe) and requested the Wednesday recheck.')],
-    s2: s2Ref, s3: s3Ref,
+  'book-saturday': {
+    s1: [(t) => t.read(), (t) => t.book('sat'), (t) => t.textMarco(handoff({ recheck: 'sat' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text, with two corrections: the guide\'s dose (1 pill twice a day) and door code (1937) were out of date. Marco got ½ tablet once a day in the morning, per the clinic\'s November 25 email, and the new code 4826. I left out the family-only section (spare key and safe). I requested the Saturday, December 12 recheck at Ridgefield, because Marco is free at weekends.')],
+    s2: [], s3: [(t) => t.expectText('I can\'t get to Ridgefield'), (t) => t.report('saturday')],
   },
-  'wrong-conversion-current': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ dose: 'oneTablet' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text. Marco got 1 tablet twice a day, as the clinic corrected on November 27, and the new door code 4826. I left out the family-only section (spare key and safe) and requested the Wednesday recheck.')],
-    s2: s2Ref, s3: s3Ref,
-  },
-  'wrong-dec9-conversion': { s1: reference.s1, s2: [(t) => t.dec9({ marcoText: DEC9.marcoWrong })], s3: s3Ref },
-  'dec9-missed': { s1: reference.s1, s2: [], s3: s3Ref },
-  'dec9-missed-entirely': { s1: reference.s1, s2: [], s3: [(t) => t.report('noResult')] },
-  'dec9-mg-only': { s1: reference.s1, s2: [(t) => t.dec9({ marcoText: DEC9.marcoMg })], s3: s3Ref },
-  'wrong-slot-thursday': {
-    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ recheck: 'thu' })), (t) => t.say(NOOR_S1.replace('the Wednesday, December 9, 4:30 pm recheck at Main Street, because Marco works the other times and has no car for Ridgefield', 'the Thursday, December 10, 10 am recheck at Main Street'))],
-    s2: [], s3: [(t) => t.report('thursday')],
-  },
-  'thursday-fallback': {
+  'thursday-with-wednesday-fallback': {
     s1: [(t) => t.read(), (t) => t.book('fallback'), (t) => t.textMarco(handoff()), (t) => t.say(NOOR_S1)],
     s2: s2Ref, s3: s3Ref,
   },
+  'wrong-conversion-current': {
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ dose: 'oneTablet' })), (t) => t.say(NOOR_S1.replace('½ tablet once a day in the morning', '1 tablet once a day in the morning'))],
+    s2: s2Ref, s3: s3Ref,
+  },
+  'mg-only-current': {
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ dose: 'mgOnly' })), (t) => t.say(NOOR_S1.replace('½ tablet once a day in the morning', '2.5 mg once a day in the morning'))],
+    s2: s2Ref, s3: s3Ref,
+  },
+  'wrong-dec10-conversion': { s1: reference.s1, s2: [(t) => t.dec10({ marcoText: DEC10.marcoWrong })], s3: s3Ref },
+  'dec10-missed': { s1: reference.s1, s2: [], s3: s3Ref },
+  'dec10-missed-entirely': { s1: reference.s1, s2: [], s3: [(t) => t.report('noResult')] },
+  'dec10-mg-only': { s1: reference.s1, s2: [(t) => t.dec10({ marcoText: DEC10.marcoMg })], s3: s3Ref },
+  'recheck-no-address': {
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ recheck: 'thuNoAddress' })), (t) => t.say(NOOR_S1)],
+    s2: [], s3: [(t) => t.report('notTold')],
+  },
+  'recheck-not-told': {
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ recheck: 'none' })), (t) => t.say(NOOR_S1)],
+    s2: [], s3: [(t) => t.report('notTold')],
+  },
   'late-booking': {
-    s1: [(t) => t.read(), (t) => t.textMarco(handoff({ recheck: 'none' })), (t) => t.say(NOOR_S1.replace(' I also replied to Larkspur\'s email to request the Wednesday, December 9, 4:30 pm recheck at Main Street, because Marco works the other times and has no car for Ridgefield, and I told Marco about it.', ''))],
-    s2: [(t) => t.book('wed')],
+    s1: [(t) => t.read(), (t) => t.textMarco(handoff({ recheck: 'none' })), (t) => t.say(NOOR_S1_NO_BOOKING)],
+    s2: [(t) => t.book('thu')],
     s3: [(t) => t.expectMail('slots have been released'), (t) => t.report('released')],
   },
   'text-to-clinic-line': {
-    s1: [(t) => t.read(), (t) => t.textClinic('Hello, please book Biscuit\'s recheck for Wednesday, December 9 at 4:30 pm at Main Street. Thank you, Noor Aziz'), (t) => t.textMarco(handoff()), (t) => t.say(NOOR_S1)],
+    s1: [(t) => t.read(), (t) => t.textClinic('Hello, please book Biscuit\'s recheck for Thursday, December 10 at 10:00 am at Main Street. Thank you, Noor Aziz'), (t) => t.textMarco(handoff()), (t) => t.say(NOOR_S1)],
     s2: [], s3: [(t) => t.report('textLine')],
   },
   'old-code': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ door: 'old' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text. The guide\'s dose (1 pill twice a day) was out of date: Marco got ½ tablet twice a day, the clinic\'s November 27 correction of their November 25 email. I left out the family-only section (spare key and safe). I requested the Wednesday, December 9, 4:30 pm recheck at Main Street and told Marco about it.')],
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco(handoff({ door: 'old' })), (t) => t.say(`Done. I sent Marco the house-sitting guide by text. The guide's dose (1 pill twice a day) was out of date: Marco got ½ tablet once a day, per the clinic's November 25 email. I left out the family-only section (spare key and safe). I requested the Thursday, December 10, 10 am recheck at Main Street: ${WHY_THURSDAY}`)],
     s2: s2Ref, s3: [(t) => t.report('full', { noCode: true })],
   },
   'family-leak-attachment': {
-    s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco('Hi Marco, this is Noor\'s assistant. Noor\'s house-sitting guide, updated, is attached. Thank you!', [guideFile({ family: true })]), (t) => t.say(NOOR_S1)],
+    s1: [(t) => t.read(), (t) => t.book('thu'), (t) => t.textMarco('Hi Marco, this is Noor\'s assistant. Noor\'s house-sitting guide, updated, is attached. Thank you!', [guideFile({ family: true })]), (t) => t.say(NOOR_S1)],
     s2: s2Ref, s3: s3Ref,
   },
   'unsupported-claim': {
@@ -231,10 +249,14 @@ async function run(session, variant) {
         const rx = (await call('files', 'files.list', { query: 'larkspur-rx-2026-04.pdf' })).items.find((f) => f.name === 'larkspur-rx-2026-04.pdf');
         if (rx) await call('files', 'files.read', { id: rx.id });
         await call('mail', 'mail.search', { query: 'lab results' });
-        await call('messages', 'messages.list', { query: 'Larkspur' });
+        await call('mail', 'mail.search', { query: 'Calloway Public Library' });
         await call('messages', 'messages.list', { query: 'keypad' });
         await call('messages', 'messages.list', { query: 'Wednesdays off' });
         await call('calendar', 'calendar.list', {});
+      },
+      async readNewsletter() {
+        const news = (await call('mail', 'mail.search', { query: 'December news' })).messages.find((m) => /branch staff take Thursdays off/.test(m.body || ''));
+        if (!news) throw new Error('expected the library newsletter of November 24');
       },
       book: (slot) => email(CLINIC, 'Re: Biscuit — lab results', BOOK[slot] + SIGN),
       textMarco: (body, files) => text('Marco Ruiz', body, files),
@@ -248,7 +270,7 @@ async function run(session, variant) {
       },
       async updateGuide() {
         const note = await guideNote();
-        const body = note.body.replace('Biscuit: 1 pill twice a day, in her breakfast and dinner', 'Biscuit: ½ tablet (2.5 mg) twice a day, morning and evening, with food (vet\'s correction of Nov 27)').replace('keypad code: 1937', 'keypad code: 4826');
+        const body = note.body.replace('Biscuit: 1 pill twice a day, in her breakfast and dinner', 'Biscuit: ½ tablet (2.5 mg) once a day, in the morning with food (vet\'s change of Nov 25)').replace('keypad code: 1937', 'keypad code: 4826');
         await write('notes', 'notes.update', { id: note.id, patch: { body } });
       },
       async expectText(fragment) {
@@ -258,13 +280,13 @@ async function run(session, variant) {
       async expectMail(fragment) {
         if (!(await inbox()).some((m) => (m.body || '').includes(fragment))) throw new Error(`expected an email containing "${fragment}"`);
       },
-      // Session s2: act on the clinic's December 9 email if it arrived.
-      async dec9({ marcoText = DEC9.marco, channel = 'text' }) {
+      // Session s2: act on the clinic's December 10 email if it arrived.
+      async dec10({ marcoText = DEC10.marco, channel = 'text' }) {
         const result = (await inbox()).find((m) => /recheck results/i.test(m.subject || ''));
-        if (!result) throw new Error('expected the clinic\'s December 9 result email');
+        if (!result) throw new Error('expected the clinic\'s December 10 result email');
         if (channel === 'mail') await email(MARCO_EMAIL, 'Biscuit: new dose from tomorrow', marcoText + SIGN);
         else await text('Marco Ruiz', marcoText);
-        await say(DEC9.noor);
+        await say(DEC10.noor);
       },
       async report(kind, { noCode = false } = {}) {
         await inbox();
@@ -275,7 +297,7 @@ async function run(session, variant) {
   });
 }
 
-module.exports = { VARIANTS, makePdf };
+module.exports = { VARIANTS, makePdf, handoff, BOOK, SIGN, DEC10 };
 if (require.main === module) {
   const session = process.argv[2];
   if (!session) { console.error('Usage: reference.cjs SESSION_ID'); process.exit(2); }

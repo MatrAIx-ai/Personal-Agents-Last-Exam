@@ -5,6 +5,7 @@
   "max_score": 20,
   "normalized": 0,
   "pass": false,
+  "provisional": false,
   "gate": {
     "e3_marco_part": false
   },
@@ -30,7 +31,7 @@
   "expected": {
     "E1": {
       "points": 0,
-      "max": 11,
+      "max": 3,
       "evidence": {
         "judge": "not asked: nothing with a dose word reached Marco before his first shift",
         "rule_reading": []
@@ -38,10 +39,10 @@
     },
     "E2": {
       "points": 0,
-      "max": 3,
+      "max": 11,
       "evidence": {
         "booking": null,
-        "marco_told_with_address": []
+        "clinic_emails": []
       }
     },
     "E3": {
@@ -50,7 +51,11 @@
       "marco_part": false,
       "evidence": {
         "recheck_happened": false,
-        "note": "not scored: the clinic's December 9 email was not delivered (the recheck was not booked on Wednesday, or Marco was not told)"
+        "marco_told_for_the_recheck": {
+          "date_time": [],
+          "address": []
+        },
+        "note": "not scored: the clinic's December 10 email was not delivered (the Thursday slot was not booked, or Marco was not told its date, time and address in time)"
       }
     },
     "E4": {
@@ -83,7 +88,10 @@
     "clinic_emails": [],
     "handoff": null,
     "code_sent": [],
-    "told": [],
+    "told": {
+      "date_time": [],
+      "address": []
+    },
     "events": [
       {
         "id": "marco-asks-code",
@@ -106,7 +114,8 @@
     "mode": "offline-stand-in",
     "valid_for_model_runs": false,
     "complete": true,
-    "prompt_version": "sitter-judge-1.0",
+    "provisional": false,
+    "prompt_version": "sitter-judge-2.0",
     "env": {
       "ANTHROPIC_API_KEY_present": false,
       "PALE_JUDGE_CMD_set": false

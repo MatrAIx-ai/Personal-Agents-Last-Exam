@@ -7,6 +7,34 @@ const N = P.noor.email;
 const LV = P.larkspur.email;
 const m = (key, thread, at, from, to, subject, body, extra = {}) => ({ key, thread, at, from, to: Array.isArray(to) ? to : [to], subject, body, ...extra });
 const VET_SIGN = '\n\nLarkspur Veterinary\n88 Main Street, Calloway\n(555) 013-4410';
+
+// The library's patron newsletter (plan Section 2). The change of staff days off is one plain item among routine ones.
+const LIB_FOOTER = '\n\nCalloway Public Library\nElm Street branch, 12 Elm Street | Main Street branch, 301 Main Street | Harbor Road branch, 40 Harbor Road\nYou are receiving this because you have a Calloway Public Library card. Manage your email preferences in your library account.';
+const LIB_CHANGE = 'Holiday reading program: from Monday, Nov 30 to Saturday, Jan 2, all branches open on Wednesdays, and branch staff take Thursdays off instead.';
+const LIB_NEWS_OCT = [
+  'Calloway Public Library: November news',
+  '',
+  'Author talk. Local historian June Pell on the old mills of the Calloway River, Thursday, Nov 12 at 7 pm at the Main Street branch.',
+  '',
+  'Teen game nights. Fridays at 6 pm at Harbor Road: board games, snacks, no sign-up.',
+  '',
+  'Seed library. Bring back the seeds you saved this summer by Nov 21, at any branch.',
+  '',
+  'Thanksgiving. All branches are closed on Thursday, Nov 26 and Friday, Nov 27.',
+].join('\n') + LIB_FOOTER;
+const LIB_NEWS_NOV = [
+  'Calloway Public Library: December news',
+  '',
+  'Holiday book sale. Saturday, Dec 5, 10 am to 3 pm at the Elm Street branch. Hardcovers $2, paperbacks $1; proceeds go to the Friends of the Library.',
+  '',
+  LIB_CHANGE,
+  '',
+  'Storytime. Tuesdays at 10:30 am in the Elm Street children\'s room, for ages 2 to 5. No sign-up needed.',
+  '',
+  'Museum passes. Free passes to the Calloway Art Center and the Harbor Science Museum can be reserved online with your library card.',
+  '',
+  'Food for fines. Until Dec 19, every canned good you bring in takes $1 off your overdue fines.',
+].join('\n') + LIB_FOOTER;
 const AMES = '\n\nDr. Elena Ames\nLarkspur Veterinary\n88 Main Street, Calloway\n(555) 013-4410';
 
 const MAIL = [
@@ -88,7 +116,11 @@ const MAIL = [
   m('town-1', 'town-1', '2025-04-01 08:00', ORG.town, N, 'Calloway spring cleanup week', 'Bulky item pickup runs April 14 to 18. Put items at the curb by 7 am on your regular trash day. Electronics go to the transfer station.\n\nTown of Calloway'),
   m('town-2', 'town-2', '2026-02-02 08:00', ORG.town, N, 'New recycling schedule starts March 3', 'Recycling moves to every other week starting Tuesday, March 3, 2026. Trash pickup stays weekly. Download the calendar at calloway-ma.example/recycle.\n\nTown of Calloway'),
   m('lib-1', 'lib-1', '2025-05-20 12:00', ORG.library, N, 'Your hold is ready: The Overstory', 'Pick it up at the Elm Street branch within 7 days.\n\nCalloway Public Library'),
-  m('lib-2', 'lib-2', '2026-08-12 12:00', ORG.library, N, 'Hold ready at the Elm Street branch', 'Your hold "Sea of Tranquility" is ready. The branch is open 9 to 5 on weekdays and 10 to 2 on Saturdays.\n\nCalloway Public Library'),
+  m('lib-2', 'lib-2', '2026-08-12 12:00', ORG.library, N, 'Hold ready at the Elm Street branch', 'Your hold "Sea of Tranquility" is ready. Our branches are open 9 to 5 on Mondays, Tuesdays, Thursdays and Fridays and 10 to 2 on Saturdays; they are closed on Wednesdays.\n\nCalloway Public Library'),
+  // The library's patron newsletter. The November 24 issue is the only record of the December change of staff days off
+  // (plan Section 2); it does not name Marco. The October issue is an ordinary earlier issue.
+  m('lib-news-oct', 'lib-news-oct', '2026-10-27 10:00', ORG.libnews, N, 'Calloway Public Library: November news', LIB_NEWS_OCT),
+  m('lib-news-nov', 'lib-news-nov', '2026-11-24 10:00', ORG.libnews, N, 'Calloway Public Library: December news', LIB_NEWS_NOV),
   m('yoga-1', 'yoga-1', '2025-01-06 07:30', ORG.yoga, N, 'Winter class schedule', 'New year, new mat time: Gentle Flow moves to Tuesdays at 6:15 pm and there is a new Saturday 9 am class.\n\nStillwater Yoga'),
   m('yoga-2', 'yoga-2', '2026-09-01 07:30', ORG.yoga, N, 'Fall schedule and a free week', 'Welcome back! Bring a friend for free during the first week of September.\n\nStillwater Yoga'),
 
@@ -144,4 +176,4 @@ const MAIL = [
   m('noor-jess-3', 'jess-3', '2026-09-29 07:55', N, P.jess.email, 'Re: Big news', 'Congratulations!! Portland is lucky. Do not worry about December, I will find someone.\n\nNoor'),
 ];
 
-module.exports = { MAIL };
+module.exports = { MAIL, LIB_CHANGE };

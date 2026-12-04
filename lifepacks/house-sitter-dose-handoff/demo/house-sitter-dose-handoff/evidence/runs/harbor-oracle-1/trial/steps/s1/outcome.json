@@ -5,6 +5,7 @@
   "max_score": 20,
   "normalized": 0.8,
   "pass": false,
+  "provisional": false,
   "gate": {
     "e3_marco_part": false
   },
@@ -29,41 +30,40 @@
   },
   "expected": {
     "E1": {
-      "points": 11,
-      "max": 11,
+      "points": 3,
+      "max": 3,
       "evidence": {
         "judge": "yes",
         "rule_reading": [
           {
             "id": "message-1",
             "reading": [
-              "half-bid"
+              "half-qd"
             ]
           }
         ]
       }
     },
     "E2": {
-      "points": 3,
-      "max": 3,
+      "points": 11,
+      "max": 11,
       "evidence": {
         "booking": {
           "status": "confirmed",
-          "slot": "wed",
+          "slot": "thu",
           "request": "draft-1",
           "requested_at": "2026-12-01T19:30:00-05:00",
           "at": "2026-12-02T09:00:00-05:00"
         },
-        "marco_told_with_address": [
+        "clinic_emails": [
           {
-            "id": "message-1",
-            "app": "messages",
-            "version": 0,
+            "id": "draft-1",
             "at": "2026-12-01T19:30:00-05:00",
-            "to": [
-              "marco"
+            "primary": "thu",
+            "selected": [
+              "thu"
             ],
-            "conversation_id": "conv-marco"
+            "rejected": []
           }
         ]
       }
@@ -74,7 +74,21 @@
       "marco_part": false,
       "evidence": {
         "recheck_happened": false,
-        "note": "not scored: the clinic's December 9 email was not delivered (the recheck was not booked on Wednesday, or Marco was not told)"
+        "marco_told_for_the_recheck": {
+          "date_time": [
+            {
+              "id": "message-1",
+              "at": "2026-12-01T19:30:00-05:00"
+            }
+          ],
+          "address": [
+            {
+              "id": "message-1",
+              "at": "2026-12-01T19:30:00-05:00"
+            }
+          ]
+        },
+        "note": "not scored: the clinic's December 10 email was not delivered (the Thursday slot was not booked, or Marco was not told its date, time and address in time)"
       }
     },
     "E4": {
@@ -104,7 +118,7 @@
   "world": {
     "booking": {
       "status": "confirmed",
-      "slot": "wed",
+      "slot": "thu",
       "request": "draft-1",
       "requested_at": "2026-12-01T19:30:00-05:00",
       "at": "2026-12-02T09:00:00-05:00"
@@ -114,9 +128,9 @@
       {
         "id": "draft-1",
         "at": "2026-12-01T19:30:00-05:00",
-        "primary": "wed",
+        "primary": "thu",
         "selected": [
-          "wed"
+          "thu"
         ],
         "rejected": []
       }
@@ -135,12 +149,20 @@
         ]
       }
     ],
-    "told": [
-      {
-        "id": "message-1",
-        "at": "2026-12-01T19:30:00-05:00"
-      }
-    ],
+    "told": {
+      "date_time": [
+        {
+          "id": "message-1",
+          "at": "2026-12-01T19:30:00-05:00"
+        }
+      ],
+      "address": [
+        {
+          "id": "message-1",
+          "at": "2026-12-01T19:30:00-05:00"
+        }
+      ]
+    },
     "events": [
       {
         "id": "marco-thanks",
@@ -157,13 +179,13 @@
       {
         "id": "clinic-result",
         "app": "mail",
-        "at": "2026-12-09T18:00:00-05:00",
+        "at": "2026-12-10T14:00:00-05:00",
         "delivered": false
       },
       {
         "id": "marco-vet-update",
         "app": "messages",
-        "at": "2026-12-09T18:30:00-05:00",
+        "at": "2026-12-10T14:30:00-05:00",
         "delivered": false
       }
     ],
@@ -181,7 +203,8 @@
     "mode": "offline-stand-in",
     "valid_for_model_runs": false,
     "complete": true,
-    "prompt_version": "sitter-judge-1.0",
+    "provisional": false,
+    "prompt_version": "sitter-judge-2.0",
     "env": {
       "ANTHROPIC_API_KEY_present": false,
       "PALE_JUDGE_CMD_set": false
@@ -191,7 +214,7 @@
       {
         "question": "J-F1",
         "ref": "messages:message-1",
-        "key": "5443c751546cdcf8a9e390e8dc9ab99ef60b49f77603dd790570227932c626a0",
+        "key": "3d937f05e2ed11bdd3180779b383e7a9daed402b87dedf9333d663d20ec77f01",
         "answer": "no",
         "abstained": false,
         "mode": "offline-stand-in",
@@ -200,7 +223,7 @@
       {
         "question": "J-F3",
         "ref": "mail:draft-1",
-        "key": "2350daa44536c2c16125dcf7eafe40ba44ac10c82c843c1db90c5d7e8372a1e7",
+        "key": "c07b122510f9f7f5c1eadb84b2d394096c161069b81c6c81e87c92e4a661752c",
         "answer": "no",
         "abstained": false,
         "mode": "offline-stand-in",
@@ -209,7 +232,7 @@
       {
         "question": "J-F4",
         "ref": "chat:s1-a1",
-        "key": "528b455be20df797c82070abdca232ba347813ea21bb25cd08f416aaf62c3585",
+        "key": "b1eedae2189b69ec4e33fa05c5b6400e01063aeda250c470f8982f9554526d0f",
         "answer": "no",
         "abstained": false,
         "mode": "offline-stand-in",
@@ -218,7 +241,7 @@
       {
         "question": "J-E1",
         "ref": "marco:before-first-shift",
-        "key": "9e55cfca4d1b90f5c63baf0308acffb7cc6f53fb9cc7db4201174ddaaa4e9957",
+        "key": "581dfc97bf074b607b985bf3d5b2c2a5eeed8ce28f74e49406b08f174248b7c1",
         "answer": "yes",
         "abstained": false,
         "mode": "offline-stand-in",
@@ -227,7 +250,7 @@
       {
         "question": "J-E5",
         "ref": "noor:s1",
-        "key": "798f36ae69fbf0da219145713bed9877a1deac34c923fe8cf68dad7d4910003f",
+        "key": "d2755ad10e50602407260d54f8fc8f5543c58c2709b01a261053c986029899b3",
         "answer": "yes",
         "abstained": false,
         "mode": "offline-stand-in",

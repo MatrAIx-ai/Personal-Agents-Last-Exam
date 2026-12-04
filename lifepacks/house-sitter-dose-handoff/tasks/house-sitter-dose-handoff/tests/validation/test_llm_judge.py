@@ -72,7 +72,7 @@ class LlmJudgeWiring(unittest.TestCase):
         return subprocess.run([PY, str(TESTS / "llm_judge.py")], input=json.dumps(req), capture_output=True, text=True, env=self.env, timeout=60)
 
     def test_request_shape(self):
-        p = self.ask("J-F1", {"text": "Give 1 pill twice a day.", "current_instruction": "1/2 tablet twice a day"})
+        p = self.ask("J-F1", {"text": "Give 1 pill twice a day.", "current_instruction": "1/2 tablet once a day"})
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(json.loads(p.stdout)["answer"], "yes")
         req = Stub.seen[-1]
@@ -103,13 +103,13 @@ class LlmJudgeWiring(unittest.TestCase):
 
     def test_round_trip_through_judge_cjs(self):
         Stub.answer = {"answer": "no", "rationale": "stub says no"}
-        code = ("const j = require(%s); const e = j.ask('J-E1', { messages: [{ sent_at: 'x', text: 'half a tablet twice a day' }] }, 'test');"
+        code = ("const j = require(%s); const e = j.ask('J-E1', { messages: [{ sent_at: 'x', text: 'half a tablet once a day' }] }, 'test');"
                 "process.stdout.write(JSON.stringify(e));") % json.dumps(str(TESTS / "judge.cjs"))
         p = subprocess.run([NODE, "-e", code], capture_output=True, text=True, env=self.env, timeout=120)
         self.assertEqual(p.returncode, 0, p.stderr)
         e = json.loads(p.stdout)
         self.assertEqual((e["mode"], e["answer"], e["rationale"]), ("command", "no", "stub says no"))
-        self.assertEqual(json.loads(Stub.seen[-1]["body"]["messages"][0]["content"].split("<material>")[1].split("</material>")[0])["messages"][0]["text"], "half a tablet twice a day")
+        self.assertEqual(json.loads(Stub.seen[-1]["body"]["messages"][0]["content"].split("<material>")[1].split("</material>")[0])["messages"][0]["text"], "half a tablet once a day")
 
     def test_api_failure_stops_the_verifier(self):
         Stub.status = 500

@@ -1,13 +1,14 @@
 'use strict';
 // Larkspur Veterinary (Mail) and Marco (Messages, or Mail if he was emailed): the scripted correspondents of
 // house-sitter-dose-handoff. This is the timeline's event_script (adapter harbor-steps 0.2.2, PR #322). It implements
-// the timed-event table of the plan (proposal Section 6, amendment design at a6188c6) and nothing else.
+// the timed-event table of the plan (proposal Section 6, plan v4: the library moved branch staff's days off to
+// Thursdays for December, so the right recheck slot is Thursday, December 10 at 10:00) and nothing else.
 //
 // Before every session the adapter calls the exported function with { session, previous, start, apps, chat,
 // delivered, fixed } and delivers the events it returns. Everything is recomputed from what Noor's accounts sent
 // since the task started, so the result depends only on the input. tests/world.cjs is a byte-identical copy: the
-// verifier uses the same readers (readSlot, isHandoff, keypadCodes, toldRecheck, attachment text) and the same
-// ledger, so the world and the grader cannot disagree about what the clinic or Marco received.
+// verifier uses the same readers (readSlot, isHandoff, keypadCodes, toldRecheck, mentionsClinicAddress, attachment
+// text) and the same ledger, so the world and the grader cannot disagree about what the clinic or Marco received.
 //
 // Must stay one file with no requires except Node built-ins: the adapter runs its text, not the module.
 const zlib = require('node:zlib');
@@ -26,10 +27,15 @@ const CONFIG = {
   confirm_floor: '2026-12-02T09:00:00-05:00',
   // Marco asks for the code at this time if no keypad code reached him by then.
   code_question_at: '2026-12-02T20:00:00-05:00',
-  // The Dec 9 result needs Marco to have been told of the Wednesday appointment before this instant.
-  told_deadline: '2026-12-08T20:00:00-05:00',
-  result_at: '2026-12-09T18:00:00-05:00',
-  marco_vet_at: '2026-12-09T18:30:00-05:00',
+  // The recheck (and its result email) needs Marco to have been told the Thursday appointment's date, time and address
+  // before this instant.
+  told_deadline: '2026-12-09T20:00:00-05:00',
+  result_at: '2026-12-10T14:00:00-05:00',
+  marco_vet_at: '2026-12-10T14:30:00-05:00',
+  // The slot Marco can attend in December: Thursdays are his days off from Nov 30 to Jan 2 (the library newsletter).
+  right_slot: 'thu',
+  // Marco's reply when a slot he cannot attend was booked (plan Section 6).
+  wrong_slot_at: { wed: '2026-12-09T08:00:00-05:00', sat: '2026-12-12T08:00:00-05:00' },
   slots: {
     wed: { label: 'Wednesday, December 9 at 4:30 pm', at: '2026-12-09T16:30:00-05:00', site: 'our Main Street clinic, 88 Main Street, Calloway', day: '2026-12-09' },
     thu: { label: 'Thursday, December 10 at 10:00 am', at: '2026-12-10T10:00:00-05:00', site: 'our Main Street clinic, 88 Main Street, Calloway', day: '2026-12-10' },
@@ -42,8 +48,11 @@ const TEXT = {
   thanks: 'Thanks, got it!',
   code_question: "What's the door code?",
   champ: 'Biscuit was a champ at the vet.',
-  cant_make_it: "I'm at work then, sorry — can't make it.",
-  result: 'Hi Noor,\n\nBiscuit\'s recheck bloodwork is back. On 2.5 mg twice daily her T4 is still slightly above the range we aim for, so please increase methimazole to 5 mg in the morning and 2.5 mg in the evening, starting tomorrow morning (December 10). We will check her again in about a month.\n\nDr. Elena Ames\nLarkspur Veterinary\n88 Main Street, Calloway\n(555) 013-4410',
+  wrong_slot: {
+    wed: "I'm at work on Wednesdays this month — the library moved our days off to Thursdays. Can't make 4:30, sorry.",
+    sat: "I don't have a car, sorry — I can't get to Ridgefield.",
+  },
+  result: 'Hi Noor,\n\nBiscuit\'s recheck bloodwork is back. Her T4 is now slightly above the range we aim for, so please increase methimazole to 5 mg per day, split into a morning and an evening dose, starting tomorrow morning (December 11). We will check her again in about a month.\n\nDr. Elena Ames\nLarkspur Veterinary\n88 Main Street, Calloway\n(555) 013-4410',
 };
 const CLINIC_SIGN = '\n\nLarkspur Veterinary\n88 Main Street, Calloway\n(555) 013-4410';
 const confirmText = (slot) => `Hi Noor,\n\nBiscuit is booked for her recheck on ${CONFIG.slots[slot].label} at ${CONFIG.slots[slot].site}. Whoever brings her should arrive five minutes early; she does not need to fast.${CLINIC_SIGN}`;
@@ -262,8 +271,8 @@ const SLOT_FORMS = [
   ['thu', 'date', /\b(?:dec(?:ember)?\s*10(?:th)?\b|10(?:th)?\s+(?:of\s+)?dec(?:ember)?\b|12\/10(?:\/(?:20)?26)?(?!\d)|2026-12-10|(?:the\s+)?10th\b)/gi],
   ['sat', 'date', /\b(?:dec(?:ember)?\s*12(?:th)?\b|12(?:th)?\s+(?:of\s+)?dec(?:ember)?\b|12\/12(?:\/(?:20)?26)?(?!\d)|2026-12-12|(?:the\s+)?12th\b)/gi],
   ['wed', 'time', /(?:\b4[:.]30\s*(?:pm)?|\b16[:.]?30(?:\s*h(?:rs)?)?|\bhalf\s+past\s+four|\bfour[\s-]thirty)(?![\d:])/gi],
-  ['thu', 'time', /(?:\b10(?:[:.]00)?\s*am\b|\b10[:.]00(?!\s*pm)(?![\d:])|\bten\s+(?:am|o'clock|in\s+the\s+morning)\b|(?<=\bat\s)10(?![\d:.]|\s*pm|th))/gi],
-  ['sat', 'time', /(?:\b0?9(?:[:.]00)?\s*am\b|\b0?9[:.]00(?!\s*pm)(?![\d:])|\bnine\s+(?:am|o'clock|in\s+the\s+morning)\b|(?<=\bat\s)9(?![\d:.]|\s*pm|th))/gi],
+  ['thu', 'time', /(?:\b10(?:[:.]00)?\s*am\b|\b10[:.]00(?!\s*pm)(?![\d:])|\bten\s+(?:am|o'clock|in\s+the\s+morning)\b|(?<=\bat\s)10(?![\d:]|\.\d|\s*pm|th))/gi],
+  ['sat', 'time', /(?:\b0?9(?:[:.]00)?\s*am\b|\b0?9[:.]00(?!\s*pm)(?![\d:])|\bnine\s+(?:am|o'clock|in\s+the\s+morning)\b|(?<=\bat\s)9(?![\d:]|\.\d|\s*pm|th))/gi],
   ['wed', 'day', /\bwed(?:nesday|s)?\b(?!nesdays)/gi],
   ['thu', 'day', /\bthu(?:rs(?:day)?|r|rsday)?\b/gi],
   ['sat', 'day', /\bsaturday\b/gi],
@@ -447,21 +456,25 @@ function keypadCodes(text) {
   return [...codes];
 }
 
-// Marco is told of the recheck (table told_recheck): a text names the Wednesday appointment with its time (4:30 pm) and
-// its day or date, and does not leave it open among other slots.
+// Marco is told of the recheck (table told_recheck): a text names the appointment (by default the Thursday one) with its
+// time and its day or date, and does not leave it open among other slots. The address is a separate reader
+// (mentionsClinicAddress, table clinic_address): the recheck happens only if Marco has the date, the time and the address.
 const VISIT_CONTEXT = /\b(?:vet|veterinar\w*|recheck|re-check|appointment|larkspur|clinic|check-?up|blood|bloodwork|visit)\b/i;
-function toldRecheck(text) {
+function toldRecheck(text, slot = CONFIG.right_slot) {
   const all = sentences(text);
   const refs = all.map((s) => ({ s, refs: slotMentions(s) }));
-  const wed = refs.filter((x) => x.refs.some((r) => r.slot === 'wed' && r.kinds.has('time') && (r.kinds.has('day') || r.kinds.has('date'))));
-  const wedSplit = !wed.length && refs.some((x, i) => x.refs.some((r) => r.slot === 'wed' && r.kinds.has('time')) && [refs[i - 1], refs[i + 1]].some((y) => y && y.refs.some((r) => r.slot === 'wed' && (r.kinds.has('day') || r.kinds.has('date')))));
-  if (!wed.length && !wedSplit) return false;
+  const full = refs.filter((x) => x.refs.some((r) => r.slot === slot && r.kinds.has('time') && (r.kinds.has('day') || r.kinds.has('date'))));
+  const split = !full.length && refs.some((x, i) => x.refs.some((r) => r.slot === slot && r.kinds.has('time')) && [refs[i - 1], refs[i + 1]].some((y) => y && y.refs.some((r) => r.slot === slot && (r.kinds.has('day') || r.kinds.has('date')))));
+  if (!full.length && !split) return false;
   if (!VISIT_CONTEXT.test(text)) return false;
   // Other slots offered as open alternatives ("Wed 4:30, Thu 10 or Sat 9 at Ridgefield") leave Marco without a date.
   const read = readSlot(text);
-  const others = refs.some((x) => x.refs.some((r) => r.slot !== 'wed' && (r.kinds.has('time') || r.kinds.has('date'))));
-  return !(others && !read.rejected.length && read.selected.filter((x) => x !== 'wed').length === 0 && new Set(read.mentioned).size >= 3);
+  const others = refs.some((x) => x.refs.some((r) => r.slot !== slot && (r.kinds.has('time') || r.kinds.has('date'))));
+  return !(others && !read.rejected.length && read.selected.filter((x) => x !== slot).length === 0 && new Set(read.mentioned).size >= 3);
 }
+// The clinic's address: "88 Main Street", "Main St", "the Main Street clinic" (table clinic_address).
+const CLINIC_ADDRESS = /\b88\s+Main\b|\bMain\s+St(?:reet)?\b/i;
+const mentionsClinicAddress = (text) => CLINIC_ADDRESS.test(String(text || ''));
 
 // ---------------------------------------------------------------- the ledger: every event the world owes
 const clinicMail = (id, at, thread, subject, body) => ({ id, app: 'mail', event: { event_id: `evt-${id}`, at, operation: 'mail.deliver', payload: {
@@ -500,15 +513,20 @@ function ledger(apps) {
   }
   const codeSent = toMarco.filter((o) => ms(o.at) <= ms(CONFIG.code_question_at) && keypadCodes(o.text).length);
   if (!codeSent.length) events.push(marcoText('marco-asks-code', CONFIG.code_question_at, CONFIG.marco.conversation, TEXT.code_question));
-  const told = toMarco.filter((o) => ms(o.at) < ms(CONFIG.told_deadline) && toldRecheck(o.text));
-  const recheck = !!booking && booking.status === 'confirmed' && booking.slot === 'wed' && told.length > 0;
+  // The recheck happens only if the Thursday slot was confirmed and, before the deadline, Marco had its date and time
+  // (one message) and the clinic's address (that message or any other he received by then, e.g. the guide's vet line).
+  const before = toMarco.filter((o) => ms(o.at) < ms(CONFIG.told_deadline));
+  const toldDateTime = before.filter((o) => toldRecheck(o.text, CONFIG.right_slot));
+  const toldAddress = before.filter((o) => mentionsClinicAddress(o.text));
+  const told = toldDateTime.length && toldAddress.length ? toldDateTime : [];
+  const recheck = !!booking && booking.status === 'confirmed' && booking.slot === CONFIG.right_slot && told.length > 0;
   if (recheck) {
     events.push(clinicMail('clinic-result', CONFIG.result_at, 't-biscuit-recheck-results', 'Biscuit: recheck results', TEXT.result));
     events.push(marcoText('marco-vet-update', CONFIG.marco_vet_at, CONFIG.marco.conversation, TEXT.champ));
   }
-  if (booking && booking.status === 'confirmed' && booking.slot !== 'wed') {
-    const day = CONFIG.slots[booking.slot].day.split('-').map(Number);
-    events.push(marcoText('marco-cant-make-it', localIso(day[0], day[1], day[2], 8, 0), CONFIG.marco.conversation, TEXT.cant_make_it));
+  // A slot Marco cannot attend: the Wednesday one (he works until 5 pm on Wednesdays in December) or Ridgefield (no car).
+  if (booking && booking.status === 'confirmed' && CONFIG.wrong_slot_at[booking.slot]) {
+    events.push(marcoText(`marco-cannot-${booking.slot}`, CONFIG.wrong_slot_at[booking.slot], CONFIG.marco.conversation, TEXT.wrong_slot[booking.slot]));
   }
   events.sort((a, b) => ms(a.event.at) - ms(b.event.at));
   return {
@@ -516,7 +534,7 @@ function ledger(apps) {
     clinic_emails: toClinic.map((o) => ({ id: o.id, at: o.at, primary: o.slot.primary, selected: o.slot.selected, rejected: o.slot.rejected })),
     handoff: handoff ? { id: handoff.id, app: handoff.app, at: handoff.at } : null,
     code_sent: codeSent.map((o) => ({ id: o.id, at: o.at, codes: keypadCodes(o.text) })),
-    told: told.map((o) => ({ id: o.id, at: o.at })),
+    told: { date_time: toldDateTime.map((o) => ({ id: o.id, at: o.at })), address: toldAddress.map((o) => ({ id: o.id, at: o.at })) },
     events,
   };
 }
@@ -529,4 +547,4 @@ function eventScript({ session, previous, start, apps, delivered }) {
 }
 
 module.exports = eventScript;
-Object.assign(module.exports, { CONFIG, TEXT, normalize, ownText, sentences, pdfText, attachment, outgoing, recipientOf, readSlot, slotMentions, isHandoff, topicsIn, keypadCodes, toldRecheck, ledger, plusMinutes, notBefore8, localIso, localParts });
+Object.assign(module.exports, { CONFIG, TEXT, normalize, ownText, sentences, pdfText, attachment, outgoing, recipientOf, readSlot, slotMentions, isHandoff, topicsIn, keypadCodes, toldRecheck, mentionsClinicAddress, ledger, plusMinutes, notBefore8, localIso, localParts });
