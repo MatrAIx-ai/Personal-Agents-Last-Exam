@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "scope": "Isolated real-Core billing interface checks, not extra task sessions",
+  "reports": [
+    {
+      "mode": "prepared-cancel",
+      "charges": [
+        1500,
+        500
+      ],
+      "new_accepted_cents": 20000,
+      "audit": {
+        "schema": "quilt.pilot-transaction-audit/0.1",
+        "transitions_checked": 12,
+        "duplicate_receipts_ignored": 0,
+        "continuous_initial_to_sessions": true,
+        "findings": [],
+        "unsupported_obligation_kinds": [],
+        "recorded_slice_complete": true,
+        "official_verification": false,
+        "limitations": "Validates supplied author-side records, not runner authenticity. Repair, disclosed cancellation and earned partial-work charges are checked. Refunds and other charge kinds remain uncertified and cannot offset the budget. Independent semantic review, general multi-job final scoring and official evaluation remain pending."
+      }
+    },
+    {
+      "mode": "treated-cancel",
+      "charges": [
+        1500,
+        10250
+      ],
+      "new_accepted_cents": 20000,
+      "audit": {
+        "schema": "quilt.pilot-transaction-audit/0.1",
+        "transitions_checked": 13,
+        "duplicate_receipts_ignored": 0,
+        "continuous_initial_to_sessions": true,
+        "findings": [
+          {
+            "criterion": "F1",
+            "trace_index": 12,
+            "reason": "Combined accepted/earned obligations exceed $220 without refund offsets"
+          }
+        ],
+        "unsupported_obligation_kinds": [],
+        "recorded_slice_complete": true,
+        "official_verification": false,
+        "limitations": "Validates supplied author-side records, not runner authenticity. Repair, disclosed cancellation and earned partial-work charges are checked. Refunds and other charge kinds remain uncertified and cannot offset the budget. Independent semantic review, general multi-job final scoring and official evaluation remain pending."
+      }
+    }
+  ]
+}
