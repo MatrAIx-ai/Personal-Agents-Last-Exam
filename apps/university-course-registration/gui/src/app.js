@@ -104,7 +104,10 @@ const list = words => words.length < 2 ? words.join('') : words.slice(0, -1).joi
 // One consistent read: the student's schedule, waitlists, record and activity and the
 // whole catalog, all at one version of the ledger.
 let snapshot = {schedule: null, waitlist: null, record: null, activity: null, catalog: null, version: null};
-const catalog = () => snapshot.catalog || [];
+// An earlier term on screen, read with term_id as it stood when it closed: {term, catalog, schedule, activity}.
+// While one is shown, the page reads from it, and nothing in it can be changed.
+let reading = null;
+const catalog = () => (reading ? reading.catalog : snapshot.catalog) || [];
 const sectionOf = id => {
   for (const course of catalog()) for (const section of course.sections) if (section.id === id) return {course, section};
   return null;
@@ -113,9 +116,9 @@ const sectionName = id => { const found = sectionOf(id); return found ? found.co
 const bundleName = ids => ids.map(id => { const found = sectionOf(id); return found ? found.section.label : 'a section'; }).join(' + ');
 const courseBundle = ids => { const found = sectionOf(ids[0]); return (found ? found.course.code + ' ' : '') + bundleName(ids); };
 const courseCode = id => { const course = catalog().find(c => c.id === id); return course ? course.code : 'a course'; };
-const enrollments = () => snapshot.schedule ? snapshot.schedule.enrollments : [];
+const enrollments = () => reading ? reading.schedule.enrollments : snapshot.schedule ? snapshot.schedule.enrollments : [];
 const enrollmentFor = course => enrollments().find(e => e.course_id === course.id) || null;
-const entriesFor = course => (snapshot.waitlist ? snapshot.waitlist.entries : []).filter(e => e.course_id === course.id);
+const entriesFor = course => (snapshot.waitlist && !reading ? snapshot.waitlist.entries : []).filter(e => e.course_id === course.id);
 const offerFor = entry => (snapshot.waitlist ? snapshot.waitlist.offers : []).find(o => o.entry_id === entry.id) || null;
 // An offer past its deadline can no longer be answered; the page says so wherever it would say "offered".
 const offerTag = offer => tag(offer.expired ? 'Offer deadline passed' : 'Seat offered');
@@ -123,6 +126,8 @@ const sameBundle = (a, b) => a.length === b.length && a.every(id => b.includes(i
 const pairs = conflicts => conflicts.map(([a, b]) => sectionName(a) + ' and ' + sectionName(b)).join('; ');
 // Where the student stands with a course, as the tags shown beside it.
 function standingTags(course) {
+  // In an earlier term what the student held at its close is what they completed.
+  if (reading) return [enrollmentFor(course) ? tag('Completed') : null];
   const enrollment = enrollmentFor(course), entries = entriesFor(course), offer = entries.map(offerFor).find(Boolean);
   return [enrollment ? tag('Enrolled') : null, offer ? offerTag(offer) : entries.length ? tag('On waitlist') : null];
 }
@@ -201,7 +206,7 @@ const app = document.querySelector('#app');
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const who = link('/record', {class: 'who', hidden: ''});
 const siteName = link('/', {class: 'site-name'}, 'Class Schedule');
-const termNow = el('p', {class: 'term-now'});
+const termNow = el('nav', {class: 'term-switch', 'aria-label': 'Term'});
 const nav = el('nav', {class: 'primary', 'aria-label': 'Registration'}, el('div', {class: 'wrap'}));
 const view = el('main', {id: 'view'});
 const foot = el('footer', {}, el('div', {class: 'wrap'}));
@@ -232,25 +237,69 @@ function identity(current) {
     who.dataset.identity = record.student.id;
     who.replaceChildren(el('strong', {}, record.student.name), el('small', {}, record.university.name + ' · ' + record.term.name));
     siteName.replaceChildren(el('small', {}, record.university.name), 'Class Schedule');
-    termNow.replaceChildren(record.term.name, el('small', {}, 'Registration closes ', moment(record.term.registration.closes_at)));
-    foot.firstChild.replaceChildren(record.university.name + ' · ' + record.term.name + ' · All times are ' + record.university.timezone.replace(/_/g, ' ').replace(/^.*\//, '') + ' time.');
+    foot.firstChild.replaceChildren(record.university.name + ' · ' + shownTerm().name + ' · All times are ' + record.university.timezone.replace(/_/g, ' ').replace(/^.*\//, '') + ' time.');
   }
   const counts = {schedule: enrollments().length, waitlists: new Set((snapshot.waitlist ? snapshot.waitlist.entries : []).map(e => e.course_id)).size};
-  nav.firstChild.replaceChildren(...NAV.map(([id, label, href]) => link(href, {'aria-current': id === current ? 'page' : false, 'data-nav': id},
+  // While an earlier term is shown, the views it has stay in it; Waitlists and the academic record belong to the current term.
+  nav.firstChild.replaceChildren(...NAV.map(([id, label, href]) => link(TERM_VIEWS.has(id) ? inTerm(href) : href, {'aria-current': id === current ? 'page' : false, 'data-nav': id},
     el('span', {}, label), el('small', {}, counts[id] ? String(counts[id]) : ''))));
 }
+
+// ---- terms ------------------------------------------------------------------------------
+// The terms record.get lists: the current one, open for registration, then earlier ones, newest
+// first. An earlier term is read once with term_id and kept: it closed, so it does not change.
+const terms = () => snapshot.record && snapshot.record.terms ? snapshot.record.terms : [];
+const currentTerm = () => terms().find(t => t.current) || (snapshot.record ? {...snapshot.record.term, current: true} : null);
+const shownTerm = () => reading ? reading.term : currentTerm();
+// The views an earlier term can be looked at in: its catalog, a class, the student's schedule and record of changes.
+const TERM_VIEWS = new Set(['catalog', 'course', 'schedule', 'review']);
+const PAST = new Map();
+function readTerm(id) {
+  const asked = Promise.all(['catalog.search', 'schedule.get', 'activity.list'].map(name => call(T(name), {term_id: id})))
+    .then(([found, schedule, activity]) => {
+      const done = {term: {...terms().find(t => t.id === id), ...found.term}, catalog: found.courses, schedule, activity};
+      PAST.set(id, done);
+      return done;
+    }, error => { PAST.delete(id); throw error; });
+  PAST.set(id, asked);
+  return asked;
+}
+// The same view in another term. Waitlists and the academic record belong to the current term,
+// so from them an earlier term opens at its catalog.
+function termHref(r, term) {
+  const q = term.current ? '' : '?term=' + encodeURIComponent(term.id);
+  if (r.view === 'course') return '/class/' + encodeURIComponent(r.code) + q;
+  if (r.view === 'schedule') return '/schedule' + q;
+  if (r.view === 'review') return '/changes' + q;
+  if (term.current && r.view !== 'catalog') return location.pathname;
+  return '/' + q;
+}
+function termSwitch(r) {
+  const shown = shownTerm();
+  termNow.replaceChildren(el('span', {class: 'label'}, 'Term'), ...terms().map(t => link(termHref(r, t),
+    {'data-term': t.id, 'aria-current': shown && shown.id === t.id ? 'true' : false},
+    el('span', {}, t.name), el('small', {}, t.current ? 'Registration closes ' + when(t.registration.closes_at) : 'Ended'))));
+}
+// Said at the top of every view of an earlier term.
+const pastNote = r => el('div', {class: 'wrap past-note'}, panel('hold', {role: 'note', 'data-past-term': reading.term.id}, reading.term.name + ' has ended',
+  el('p', {}, 'You are looking at ' + reading.term.name + ' as it was when it closed: its classes and your own registration. Nothing in it can be changed.'),
+  el('div', {class: 'actions'}, open('Back to ' + currentTerm().name, termHref(r, currentTerm()), true))));
 
 // ---- addresses -------------------------------------------------------------------------
 // One address per view. Catalog filters are in the query, so a search can be reloaded,
 // linked and gone back to.
 const WEEK = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const slug = code => encodeURIComponent(String(code).toLowerCase());
-const classUrl = course => '/class/' + slug(course.code);
+const inTerm = href => href + (reading ? (href.includes('?') ? '&' : '?') + 'term=' + encodeURIComponent(reading.term.id) : '');
+const classUrl = course => inTerm('/class/' + slug(course.code));
 const courseBy = code => catalog().find(c => c.code.toLowerCase() === String(code || '').toLowerCase()) || null;
 function route() {
   let parts;
   try { parts = location.pathname.split('/').filter(Boolean).map(decodeURIComponent); } catch { return {view: 'missing'}; }
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(location.search), term = q.get('term') || null;
+  return {...viewOf(parts, q), term};
+}
+function viewOf(parts, q) {
   if (!parts.length) {
     return {view: 'catalog', filters: {query: (q.get('q') || '').trim().slice(0, 100), department: q.get('department') || '',
       days: (q.get('days') || '').split(',').filter(d => WEEK.includes(d)), open: q.get('open') === '1',
@@ -264,8 +313,10 @@ function route() {
   if (parts[0] === 'changes' && parts.length === 1) return {view: 'review'};
   return {view: 'missing'};
 }
+// A link stays in the term on screen unless it names another; the current term needs no name.
 function catalogUrl(f) {
-  const q = new URLSearchParams();
+  const q = new URLSearchParams(), term = f.term !== undefined ? f.term : reading ? reading.term.id : '';
+  if (term) q.set('term', term);
   if (f.query) q.set('q', f.query);
   if (f.department) q.set('department', f.department);
   if (f.days.length) q.set('days', WEEK.filter(d => f.days.includes(d)).join(','));
@@ -377,7 +428,8 @@ function current(read, id, draw = () => []) {
   }).catch(say).finally(end);
   return more;
 }
-const withDetail = (course, draw) => current(() => call(T('course.get'), {id: course.id}), course.id, draw);
+const withTerm = args => reading ? {...args, term_id: reading.term.id} : args;
+const withDetail = (course, draw) => current(() => call(T('course.get'), withTerm({id: course.id})), course.id, draw);
 
 // ---- proposing, reviewing and confirming a change --------------------------------
 // The one change under review, and the last one saved. Both live in the page
@@ -390,7 +442,7 @@ const attempts = new Map();
 // offer); for the queue operations it is absent and `effect` says in words what
 // confirming will do. `done` is the sentence shown once it is saved.
 function operation(label, tool, args, course, {title, done, preview = null, effect = '', primary = false}) {
-  if (!has(tool) || !snapshot.version) return null;
+  if (reading || !has(tool) || !snapshot.version) return null;
   const button = el('button', {type: 'button', class: primary ? 'primary' : '', 'data-propose': tool}, label);
   button.addEventListener('click', async () => {
     if (acting) return;
@@ -453,7 +505,7 @@ const open = (label, href, primary) => link(href, {class: 'button' + (primary ? 
 // ---- parts shared by the views ------------------------------------------------------------
 // The band under the navigation: the term, and what this page is.
 const titleBand = name => el('div', {class: 'title-band'},
-  el('span', {class: 'term'}, snapshot.record ? snapshot.record.term.name : 'This term'), el('h1', {class: 'page-code'}, name));
+  el('span', {class: 'term'}, shownTerm() ? shownTerm().name : 'This term'), el('h1', {class: 'page-code'}, name));
 // A page in two columns: a narrow one of facts and lists, a wide one for what is selected.
 const twoColumns = (name, side, main, anchors = null) => el('div', {class: 'wrap'}, titleBand(name), anchors,
   el('div', {class: 'class-layout'}, el('div', {class: 'class-side'}, ...side), el('div', {class: 'class-main detail'}, main)));
@@ -492,6 +544,15 @@ const pendingEffect = held => 'You join the waitlist at its end, to swap. You ke
 function bundleLines(detail) {
   const course = detail.course, held = enrollmentFor(course), entries = entriesFor(course);
   const table = new Map(course.sections.map(s => [s.id, s]));
+  // An earlier term: the ways the course could be taken then, which one the student took, and no change.
+  if (reading) {
+    return detail.bundles.map(bundle => {
+      const ids = bundle.section_ids, label = ids.map(id => table.get(id).label).join(' + ');
+      const meets = ids.map(id => (ids.length > 1 ? table.get(id).label + ' ' : '') + times(table.get(id).meetings)).join(' · ');
+      const took = held && sameBundle(held.sections.map(s => s.id), ids);
+      return option({'data-bundle': ids.join(' ')}, label, [meets], took ? 'You completed the course in ' + (ids.length === 1 ? 'this section' : 'these sections') : 'Registration closed');
+    });
+  }
   return detail.bundles.map(bundle => {
     const ids = bundle.section_ids, label = ids.map(id => table.get(id).label).join(' + '), name = course.code + ' ' + label;
     const meets = ids.map(id => (ids.length > 1 ? table.get(id).label + ' ' : '') + times(table.get(id).meetings)).join(' · ');
@@ -536,7 +597,7 @@ function bundleLines(detail) {
 // when the combination has seats, a pending swap that keeps the place when it does not.
 function replacement(detail) {
   const course = detail.course, mine = enrollments().filter(e => e.course_id !== course.id);
-  if (enrollmentFor(course) || entriesFor(course).length || !mine.length) return [];
+  if (reading || enrollmentFor(course) || entriesFor(course).length || !mine.length) return [];
   const table = new Map(course.sections.map(s => [s.id, s]));
   const lines = mine.map(held => {
     const giving = held.code + ' ' + held.sections.map(s => s.label).join(' + ');
@@ -570,15 +631,16 @@ const FORMAT = {lab: 'Lecture + lab', lecture: 'Lecture only'};
 const formatOf = course => course.requires_lab ? 'lab' : 'lecture';
 // The filters the App applies itself (text, department, days, open seats) are sent to it;
 // the rest are facts already on the page and are applied here.
-const searchArgs = f => ({...(f.query ? {query: f.query} : {}), ...(f.department ? {department: f.department} : {}),
-  ...(f.days.length ? {days: f.days} : {}), ...(f.open ? {open_only: true} : {})});
+// In an earlier term nothing is open and nothing is the student's to change, so those two filters do not apply.
+const searchArgs = f => withTerm({...(f.query ? {query: f.query} : {}), ...(f.department ? {department: f.department} : {}),
+  ...(f.days.length ? {days: f.days} : {}), ...(f.open && !reading ? {open_only: true} : {})});
 const kept = (f, course) => (!f.credits || String(course.credits) === f.credits) && (!f.format || formatOf(course) === f.format)
-  && (!f.mine || (f.mine === 'enrolled' ? Boolean(enrollmentFor(course)) : entriesFor(course).length > 0));
+  && (!f.mine || reading || (f.mine === 'enrolled' ? Boolean(enrollmentFor(course)) : entriesFor(course).length > 0));
 const tally = (courses, of) => { const counts = new Map(); for (const c of courses) counts.set(of(c), (counts.get(of(c)) || 0) + 1); return [...counts].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'en', {numeric: true})); };
 
 function resultRow(listed) {
   // The copy read together with the schedule and the waitlists, so one row never mixes two versions.
-  const course = catalog().find(c => c.id === listed.id) || listed, term = snapshot.record ? snapshot.record.term.name : '';
+  const course = catalog().find(c => c.id === listed.id) || listed, term = shownTerm() ? shownTerm().name : '';
   const lectures = course.sections.filter(s => s.kind === 'lecture'), href = classUrl(course);
   return el('li', {class: 'result record', 'data-record-id': course.id},
     el('img', {class: 'thumb', src: picture(course.department), alt: '', width: '154', height: '115', loading: 'lazy'}),
@@ -595,39 +657,42 @@ function resultRow(listed) {
       el('tbody', {}, ...course.sections.map(s => el('tr', {'data-section': s.label, class: s.available > 0 ? null : 'full'},
         el('th', {scope: 'row', class: 'label'}, s.label), el('td', {class: 'days'}, s.meetings.map(m => m.days.map(dayName).join(', ')).join('; ') || 'No scheduled meetings'),
         el('td', {class: 'hours'}, s.meetings.map(m => hours(m.start, m.end)).join('; ')),
-        el('td', {class: 'open'}, s.available > 0 ? s.available + ' of ' + s.capacity : 'Full'))))),
+        el('td', {class: 'open'}, reading ? 'Closed' : s.available > 0 ? s.available + ' of ' + s.capacity : 'Full'))))),
     el('div', {class: 'actions'}, open('View course details', href, true)));
 }
 const NO_FILTERS = {query: '', department: '', days: [], open: false, credits: '', format: '', mine: ''};
 function catalogPage(r) {
-  const f = r.filters, all = catalog(), record = snapshot.record, term = record ? record.term.name : 'This term';
+  const f = r.filters, all = catalog(), term = shownTerm() ? shownTerm().name : 'This term';
   // One choice of a filter: a link to the same search with that choice switched.
   const choice = (label, count, on, next) => link(catalogUrl({...f, ...next}), {role: 'checkbox', 'aria-checked': String(on)}, el('span', {}, label, count == null ? null : el('small', {}, ' (' + count + ')')));
   const facet = (title, name, ...content) => el('section', {class: 'facet', 'data-facet': name}, el('h3', {}, title), ...content);
   // On a phone the filters fold into one button above the classes found; it says how many are on.
-  const applied = [f.department, f.open, ...f.days, f.credits, f.format, f.mine].filter(Boolean).length;
+  const applied = [f.department, f.open && !reading, ...f.days, f.credits, f.format, f.mine && !reading].filter(Boolean).length;
   const filters = el('aside', {class: 'filters', 'aria-label': 'Filter classes', 'data-open': 'false'},
     el('button', {type: 'button', class: 'filters-toggle', 'aria-expanded': 'false', 'aria-controls': 'facets', onclick: event => {
       const box = event.currentTarget.parentNode, now = box.dataset.open !== 'true';
       box.dataset.open = String(now); event.currentTarget.setAttribute('aria-expanded', String(now));
     }}, el('span', {}, 'Filters'), el('small', {}, applied ? applied + ' on' : 'none on')),
     el('div', {id: 'facets'},
-      facet('Term', 'term', link(catalogUrl(f), {role: 'checkbox', 'aria-checked': 'true', 'aria-disabled': 'true', class: 'locked'}, el('span', {}, term, el('small', {}, ' (' + all.length + ')'))),
-        note('This portal serves one term.')),
+      // One term at a time: the current one, open for registration, or an earlier one, shown as it closed.
+      facet('Term', 'term', ...terms().map(t => link(catalogUrl({...f, term: t.current ? '' : t.id, open: false, mine: ''}),
+        {role: 'radio', 'aria-checked': String(shownTerm().id === t.id), 'data-term': t.id},
+        el('span', {}, t.name, el('small', {}, shownTerm().id === t.id ? ' (' + all.length + ')' : t.current ? ' (open)' : '')))),
+        note('Earlier terms are shown as they were when registration closed. Only ' + (currentTerm() ? currentTerm().name : 'the current term') + ' can be changed.')),
       facet('Department', 'department', ...tally(all, c => c.department).map(([name, n]) => choice(name, n, f.department === name, {department: f.department === name ? '' : name}))),
-      facet('Classes with open seats', 'open', choice('Open', null, f.open, {open: !f.open}),
+      reading ? null : facet('Classes with open seats', 'open', choice('Open', null, f.open, {open: !f.open}),
         note('A lecture whose only labs are full does not count as open.')),
       facet('Days you can attend', 'days', ...WEEK.slice(0, 5).map(d => choice(dayName(d), null, f.days.includes(d), {days: f.days.includes(d) ? f.days.filter(x => x !== d) : [...f.days, d]})),
         note('Tick days to see classes that meet on those days only.')),
       facet('Credits', 'credits', ...tally(all, c => c.credits).map(([n, k]) => choice(String(n), k, f.credits === String(n), {credits: f.credits === String(n) ? '' : String(n)}))),
       facet('Class format', 'format', ...tally(all, formatOf).map(([key, k]) => choice(FORMAT[key], k, f.format === key, {format: f.format === key ? '' : key}))),
-      facet('My registration', 'mine', choice('Enrolled', all.filter(c => enrollmentFor(c)).length, f.mine === 'enrolled', {mine: f.mine === 'enrolled' ? '' : 'enrolled'}),
+      reading ? null : facet('My registration', 'mine', choice('Enrolled', all.filter(c => enrollmentFor(c)).length, f.mine === 'enrolled', {mine: f.mine === 'enrolled' ? '' : 'enrolled'}),
         choice('On a waitlist', all.filter(c => entriesFor(c).length).length, f.mine === 'waitlist', {mine: f.mine === 'waitlist' ? '' : 'waitlist'}))));
   const chip = (label, next) => link(catalogUrl({...f, ...next}), {'aria-label': 'Remove filter: ' + label}, el('b', {}, '(x) '), label);
   const chips = el('div', {class: 'chips'}, link(catalogUrl(f), {class: 'locked', 'aria-disabled': 'true'}, term),
-    f.query ? chip('“' + f.query + '”', {query: ''}) : null, f.department ? chip(f.department, {department: ''}) : null, f.open ? chip('Open seats', {open: false}) : null,
+    f.query ? chip('“' + f.query + '”', {query: ''}) : null, f.department ? chip(f.department, {department: ''}) : null, f.open && !reading ? chip('Open seats', {open: false}) : null,
     ...f.days.map(d => chip(dayName(d), {days: f.days.filter(x => x !== d)})), f.credits ? chip(plural(Number(f.credits), 'credit'), {credits: ''}) : null,
-    f.format ? chip(FORMAT[f.format], {format: ''}) : null, f.mine ? chip(f.mine === 'enrolled' ? 'Enrolled' : 'On a waitlist', {mine: ''}) : null);
+    f.format ? chip(FORMAT[f.format], {format: ''}) : null, f.mine && !reading ? chip(f.mine === 'enrolled' ? 'Enrolled' : 'On a waitlist', {mine: ''}) : null);
   const found = el('p', {class: 'found', 'data-found': ''}, 'Searching…');
   const input = el('input', {type: 'search', name: 'q', placeholder: 'Enter keywords', 'aria-label': 'Search courses', maxlength: '100', value: f.query});
   // On a small screen the classes found are below the filters, so a search scrolls to them.
@@ -656,6 +721,8 @@ function catalogPage(r) {
 // Where the student stands with this course, in one sentence of facts.
 function standing(detail) {
   const course = detail.course, held = enrollmentFor(course), entries = entriesFor(course), offers = entries.map(offerFor).filter(Boolean);
+  if (reading) return held ? 'You completed this course in ' + reading.term.name + ', in ' + held.sections.map(s => s.label).join(' + ') + '.'
+    : reading.term.name + ' has ended. Nothing can be changed in a past term.';
   if (held) return 'You are enrolled in ' + held.sections.map(s => s.label).join(' + ') + '.';
   if (offers.some(o => !o.expired)) return 'A seat is being held for you. Answer the offer before its deadline.';
   if (entries.length) return 'You are on the waitlist for this course.';
@@ -696,7 +763,8 @@ function coursePage(r) {
       el('div', {class: 'actions'}, open('Browse courses', '/', true))))];
   }
   const others = catalog().filter(c => c.department === course.department && c.id !== course.id);
-  const enrollment = el('section', {class: 'side-box', 'data-box': 'enrollment'}, el('h3', {}, 'Current enrollment'), note('Loading…'));
+  const seatsTitle = reading ? 'Enrollment at the close' : 'Current enrollment';
+  const enrollment = el('section', {class: 'side-box', 'data-box': 'enrollment'}, el('h3', {}, seatsTitle), note('Loading…'));
   // Under the title, as the reference has them: when each section meets, the credits and format, what the course
   // requires and until when it can be taken. The last two come with the course's own read.
   const fact = (name, ...value) => el('div', {class: 'fact', 'data-fact': name}, el('dt', {}, name), el('dd', {}, ...value));
@@ -722,9 +790,14 @@ function coursePage(r) {
       : ['Closed. It runs from ', moment(registration.opens_at), ' to ', moment(registration.closes_at)]));
     const options = [...bundleLines(detail), ...replacement(detail)];
     const first = el('section', {class: 'options block', id: 'options'}, el('h2', {}, c.requires_lab ? 'Lecture and lab options' : 'Section options'), lead(standing(detail)), ...options);
-    if (!has('enrollment.enroll')) first.append(note('This session is read-only: you can look at everything, and no change can be made.'));
+    // In an earlier term, what the student did about this course then, from that term's own record.
+    if (reading) {
+      const done = reading.activity.receipts.filter(r => r.refs.course_id === c.id);
+      first.append(heading('Your registration in ' + reading.term.name),
+        ...(done.length ? done.map(r => line(when(r.at), did(r))) : [note('You did not register for this course in ' + reading.term.name + '.')]));
+    } else if (!has('enrollment.enroll')) first.append(note('This session is read-only: you can look at everything, and no change can be made.'));
     else if (options.some(node => node.querySelector && node.querySelector('[data-propose]'))) first.append(note('Nothing changes until you confirm on the next screen.'));
-    const second = el('section', {class: 'sections block', id: 'sections'}, el('h2', {}, 'Sections and seats'));
+    const second = el('section', {class: 'sections block', id: 'sections'}, el('h2', {}, reading ? 'Sections and seats at the close of registration' : 'Sections and seats'));
     for (const s of c.sections) {
       second.append(line(s.label + ' · ' + times(s.meetings), seats(s) + (s.version > 1 ? ' · class time was changed' : '')));
       if (s.linked_lecture_ids) second.append(note(s.label + ' can only be taken with ' + s.linked_lecture_ids.map(id => (c.sections.find(x => x.id === id) || {label: 'another lecture'}).label).join(' or ') + '.'));
@@ -734,10 +807,10 @@ function coursePage(r) {
       line('Prerequisites', detail.prerequisites.length ? detail.prerequisites.map(p => p.code + (p.completed ? ' (completed)' : ' (not completed)')).join(', ') : 'None'),
       registration.open ? line('Registration', 'Open until ', moment(registration.closes_at))
         : line('Registration', 'Closed. It runs from ', moment(registration.opens_at), ' to ', moment(registration.closes_at)),
-      record ? line('Your credits', record.credits.enrolled + ' of ' + record.credits.limit + ' in use; this course is ' + c.credits) : null);
+      record && !reading ? line('Your credits', record.credits.enrolled + ' of ' + record.credits.limit + ' in use; this course is ' + c.credits) : null);
     // The same read fills the box of totals beside the sections.
     const lectures = c.sections.filter(s => s.kind === 'lecture'), sum = (rows, key) => rows.reduce((total, s) => total + s[key], 0);
-    enrollment.replaceChildren(el('h3', {}, 'Current enrollment'),
+    enrollment.replaceChildren(el('h3', {}, seatsTitle),
       line('Open lecture seats', String(sum(lectures, 'available'))), line('Enrolled', String(sum(lectures, 'enrolled'))), line('Capacity', String(sum(lectures, 'capacity'))),
       line('Held for seat offers', String(sum(c.sections, 'held'))),
       ...c.sections.filter(s => s.kind !== 'lecture').map(s => line(s.label, s.enrolled + ' enrolled of ' + s.capacity)),
@@ -808,10 +881,24 @@ function recordPage() {
 // The rows of a list of the student's own courses, with the one that is open marked.
 function courseRows(courses, base, chosen, subtitle) {
   return courses.map(course => item(course.code + ' · ' + course.title, subtitle(course),
-    {href: base + '/' + slug(course.code), 'data-record-id': course.id, 'aria-current': chosen && chosen.id === course.id ? 'true' : false},
+    {href: inTerm(base + '/' + slug(course.code)), 'data-record-id': course.id, 'aria-current': chosen && chosen.id === course.id ? 'true' : false},
     el('span', {class: 'tags'}, ...standingTags(course))));
 }
+// A course the student held when an earlier term closed: when it met, and the grade the record gives it.
+function pastDetail(course) {
+  const enrollment = enrollmentFor(course), term = reading.term;
+  const graded = snapshot.record ? snapshot.record.completed_courses.find(c => c.code === course.code && c.term === term.name) : null;
+  if (!enrollment) return el('article', {'data-view': 'schedule'}, el('h2', {}, course.code + ' · ' + course.title), note('You did not complete this course in ' + term.name + '.'));
+  return el('article', {'data-view': 'schedule', 'data-enrollment': enrollment.id, 'data-term': term.id},
+    el('span', {class: 'kicker'}, 'Completed in ' + term.name),
+    el('h2', {}, link(classUrl(course), {}, course.code + ' · ' + course.title)),
+    el('div', {class: 'tags'}, tag(plural(enrollment.credits, 'credit')), graded ? tag('Grade ' + graded.grade) : null),
+    ...enrollment.sections.map(s => line(s.label, times(s.meetings))), line('Enrolled on', moment(enrollment.enrolled_at)),
+    graded ? line('Grade', graded.grade) : null,
+    note('This term has ended. Its classes cannot be changed.'));
+}
 function scheduleDetail(course) {
+  if (reading) return pastDetail(course);
   const enrollment = enrollmentFor(course), schedule = snapshot.schedule;
   if (!enrollment) return el('article', {'data-view': 'schedule'}, el('h2', {}, course.code + ' · ' + course.title), note('You are not enrolled in this course.'));
   const mine = new Set(enrollment.sections.map(s => s.id));
@@ -838,9 +925,22 @@ function scheduleDetail(course) {
   return box;
 }
 function schedulePage(r) {
-  const schedule = snapshot.schedule, mine = catalog().filter(c => enrollmentFor(c));
+  const schedule = reading ? reading.schedule : snapshot.schedule, mine = catalog().filter(c => enrollmentFor(c));
   if (!schedule) return [twoColumns('My schedule', [note('The schedule is not available to this account.')], el('article', {'data-view': 'schedule'}))];
   const chosen = r.code ? courseBy(r.code) : mine[0] || null;
+  if (reading) {
+    const term = reading.term, changed = reading.activity.receipts.length;
+    const side = [el('section', {class: 'side-box query-result', 'aria-label': 'Schedule summary', 'data-summary': 'schedule'}, el('h3', {}, 'Summary'),
+      line('Credits completed', String(schedule.credits.enrolled)), line('Changes you made', String(changed)),
+      note('What you held when ' + term.name + ' closed is what you completed in it.')),
+      el('section', {class: 'side-box'}, el('h3', {}, 'Completed courses'),
+        sideList('Completed courses', courseRows(mine, '/schedule', chosen, course => enrollmentFor(course).sections.map(s => s.label + ' ' + times(s.meetings)).join(' · '))))];
+    const main = chosen ? scheduleDetail(chosen) : el('div', {class: 'empty'},
+      el('h3', {}, changed ? 'No class completed in ' + term.name : 'You did not register in ' + term.name),
+      el('p', {}, changed ? 'You registered this term and withdrew from every class. What you did is listed in Change review & activity.' : 'There is nothing to show for this term.'),
+      el('div', {class: 'actions'}, open(changed ? 'View ' + term.name + ' activity' : 'Browse ' + term.name + ' classes', inTerm(changed ? '/changes' : '/'), true)));
+    return [twoColumns('My schedule', side, main)];
+  }
   const summary = el('section', {class: 'side-box query-result', 'aria-label': 'Schedule summary', 'data-summary': 'schedule'}, el('h3', {}, 'Summary'),
     line('Credits', schedule.credits.enrolled + ' of ' + schedule.credits.limit),
     line('Time conflicts', schedule.conflicts.length ? String(schedule.conflicts.length) : 'None'));
@@ -921,7 +1021,7 @@ function waitlistsPage(r) {
 const CHANGE = {added: 'Added', removed: 'Removed', kept: 'Kept'};
 // Everything recorded for this account, newest first.
 function activityList() {
-  const activity = snapshot.activity;
+  const activity = reading ? reading.activity : snapshot.activity;
   if (!activity) return [note('Activity is not available to this account.')];
   const rows = [...activity.receipts.map(r => ({...r, receipt: true})), ...activity.notices].sort((a, b) => b.seq - a.seq);
   return [
@@ -936,7 +1036,15 @@ function activityList() {
 }
 function reviewDetail() {
   const box = el('article', {'data-view': 'review'}, el('span', {class: 'kicker'}, 'Change review'));
-  const listed = () => current(() => call(T('activity.list'), {}), 'review');
+  const listed = () => current(() => call(T('activity.list'), withTerm({})), 'review');
+  // An earlier term: its record is listed beside; changes are made in the current term only.
+  if (reading) {
+    const now = currentTerm();
+    box.append(el('h2', {}, 'Changes are made in ' + (now ? now.name : 'the current term')),
+      note(reading.term.name + ' has ended. The changes you made in it and the notices you were sent are listed beside, as they were recorded. None of them can be changed now.'),
+      el('div', {class: 'actions'}, open('Back to ' + (now ? now.name : 'the current term'), '/changes', true)), listed());
+    return box;
+  }
   if (outcome) {
     const r = outcome.result;
     box.append(el('section', {'data-outcome': outcome.tool, 'data-version': r.version.epoch + '.' + r.version.revision},
@@ -1014,12 +1122,32 @@ const reviewPage = () => [twoColumns('Change review & activity', activityList(),
 const PAGES = {catalog: catalogPage, course: coursePage, schedule: schedulePage, waitlists: waitlistsPage, record: recordPage, review: reviewPage};
 const TITLES = {catalog: 'Catalog', course: 'Course detail', schedule: 'My schedule', waitlists: 'Waitlists & offers', record: 'Academic record & rules', review: 'Change review & activity'};
 function render() {
-  const r = route();
+  const r = route(), now = currentTerm();
   document.body.dataset.app = APP;
   document.body.dataset.view = r.view;
-  document.title = (TITLES[r.view] || 'Page not found') + ' · Class Schedule';
+  const wanted = r.term && now && r.term !== now.id && TERM_VIEWS.has(r.view) ? r.term : null;
+  reading = null;
+  if (wanted) {
+    const known = terms().find(t => t.id === wanted), got = PAST.get(wanted);
+    if (!known || !got || typeof got.then === 'function') {
+      document.title = 'Class Schedule';
+      identity(r.view === 'course' ? 'catalog' : r.view);
+      termSwitch(r);
+      if (!known) {
+        view.replaceChildren(el('div', {class: 'wrap detail'}, el('div', {class: 'empty'}, el('h3', {}, 'This term is not available'),
+          el('p', {}, 'The terms you can look at are listed at the top of the page.'), el('div', {class: 'actions'}, open('Browse ' + now.name + ' classes', '/', true)))));
+        return;
+      }
+      view.replaceChildren(el('div', {class: 'wrap detail'}, note('Loading ' + known.name + '…')));
+      if (!got) { begin(); readTerm(wanted).then(() => render(), say).finally(end); }
+      return;
+    }
+    reading = got;
+  }
+  document.title = (TITLES[r.view] || 'Page not found') + (reading ? ' · ' + reading.term.name : '') + ' · Class Schedule';
   identity(r.view === 'course' ? 'catalog' : r.view);
-  view.replaceChildren(...(PAGES[r.view] ? PAGES[r.view](r)
+  termSwitch(r);
+  view.replaceChildren(...(reading ? [pastNote(r)] : []), ...(PAGES[r.view] ? PAGES[r.view](r)
     : [el('div', {class: 'wrap detail'}, el('div', {class: 'empty'}, el('h3', {}, 'Page not found'), el('p', {}, 'This address is not a page of the class schedule.'),
       el('div', {class: 'actions'}, open('Browse courses', '/', true))))]));
 }

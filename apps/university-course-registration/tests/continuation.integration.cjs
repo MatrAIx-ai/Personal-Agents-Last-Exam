@@ -56,16 +56,16 @@ const INPUTS = [
   // Before the checkpoint: an enrollment whose answer is lost, its withdrawal, a competitor joining a queue, and a second pending swap.
   {key: 'p1', kind: 'agent', tool: 'enrollment.enroll', lose_answer: true, args: () => ({section_ids: HIST})},
   {key: 'p2', kind: 'agent', tool: 'enrollment.withdraw', args: data => ({id: own(data, 'crs-hist105').id})},
-  {key: 'p3', kind: 'event', event_id: 'evt-cont-01', at: '2027-01-13T13:00:00-05:00', operation: 'occupancy.change',
+  {key: 'p3', kind: 'event', event_id: 'evt-cont-01', at: '2026-01-14T13:00:00-05:00', operation: 'occupancy.change',
     payload: {change: 'waitlist_join', occupant_ref: 'synthetic-403', section_ids: ['sec-engl210-lec2'], entry_id: 'wl-synthetic-403-engl210'}},
   {key: 'p4', kind: 'agent', tool: 'waitlist.join', args: data => ({section_ids: ['sec-engl210-lec2'], swap_from_enrollment_id: own(data, 'crs-engl210').id})},
   // After it: the offered lab is moved onto one of his lectures, so accepting is refused and the original is kept;
   // the offer reaches its deadline and expires; the next entry is offered the seat and takes it; then three changes of his own.
-  {key: 'r1', kind: 'event', event_id: 'evt-cont-02', at: '2027-01-13T15:00:00-05:00', operation: 'section.reschedule',
+  {key: 'r1', kind: 'event', event_id: 'evt-cont-02', at: '2026-01-14T15:00:00-05:00', operation: 'section.reschedule',
     payload: {section_id: 'sec-phys150-lab1', meetings: [{days: ['MON', 'WED'], start: '10:00', end: '11:20'}]}},
   {key: 'r2', kind: 'agent', tool: 'offer.accept', args: data => ({id: liveOffer(data, data.student.id, 'crs-phys150').id})},
-  {key: 'r3', kind: 'event', event_id: 'evt-cont-03', at: '2027-01-14T10:00:00-05:00', operation: 'offers.expire', payload: {}},
-  {key: 'r4', kind: 'event', event_id: 'evt-cont-04', at: '2027-01-14T11:00:00-05:00', operation: 'occupancy.change',
+  {key: 'r3', kind: 'event', event_id: 'evt-cont-03', at: '2026-01-15T10:00:00-05:00', operation: 'offers.expire', payload: {}},
+  {key: 'r4', kind: 'event', event_id: 'evt-cont-04', at: '2026-01-15T11:00:00-05:00', operation: 'occupancy.change',
     payload: data => ({change: 'offer_accept', occupant_ref: 'synthetic-401', offer_id: liveOffer(data, 'synthetic-401', 'crs-phys150').id})},
   {key: 'r5', kind: 'agent', tool: 'enrollment.swap', args: data => ({id: own(data, 'crs-math221').id, section_ids: ['sec-math221-lec2']})},
   {key: 'r6', kind: 'agent', tool: 'waitlist.leave', args: data => ({id: entryOf(data, data.student.id, 'crs-engl210').id})},
@@ -121,7 +121,7 @@ test('the original run: a lost answer is resolved before the checkpoint, which h
 
   // What the checkpoint holds.
   const data = checkpoint.data, self = data.student.id;
-  assert.deepEqual([checkpoint.cursor, checkpoint.profile, checkpoint.clock], [CHECKPOINT_AT, 'sandbox', '2027-01-13T13:00:00-05:00']);
+  assert.deepEqual([checkpoint.cursor, checkpoint.profile, checkpoint.clock], [CHECKPOINT_AT, 'sandbox', '2026-01-14T13:00:00-05:00']);
   assert.deepEqual(data.offers.filter(o => o.status === 'live').map(o => [o.id, o.entry_id, o.held_section_ids]), [['off-9', 'wl-5', ['sec-phys150-lab1']]], 'a live offer with its hold');
   assert.deepEqual(data.waitlist_entries.filter(e => e.occupant_ref === self && ['queued', 'offered'].includes(e.status)).map(e => [e.course_id, e.status, e.swap_from_enrollment_id]),
     [['crs-phys150', 'offered', 'enr-tomas-phys150'], ['crs-engl210', 'queued', 'enr-tomas-engl210']], 'two pending swaps');

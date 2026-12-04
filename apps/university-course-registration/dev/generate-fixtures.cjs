@@ -27,7 +27,7 @@ const APP = require('../app.json').app_id;
 const base = require('../fixtures/minimal.json');
 const binding = require('../fixtures/binding.json');
 const OFFSET = '-05:00';
-const at = (day, time) => '2027-01-' + String(day).padStart(2, '0') + 'T' + time + ':00' + OFFSET;
+const at = (day, time) => '2026-01-' + String(day).padStart(2, '0') + 'T' + time + ':00' + OFFSET;
 
 // ---- deterministic randomness ------------------------------------------------
 function mulberry32(seed) {
@@ -96,16 +96,34 @@ const done = (code, title, credits, term, grade) => ({code, title, credits, term
 const STUDENTS = {
   noor: {account_id: 'ucr-noor', owner_person_id: 'person-noor', student: base.student},
   tomas: {account_id: 'ucr-tomas', owner_person_id: 'person-tomas', student: {id: 'stu-tomas', name: 'Tomas Lindqvist', program: 'BSc Mathematics', credit_limit: 16,
-    completed_courses: [done('MATH120', 'Calculus I', 3, 'Fall 2025', 'A'), done('ENGL100', 'Academic Writing', 3, 'Fall 2025', 'B+'),
-      done('PHIL101', 'Introduction to Philosophy', 3, 'Fall 2025', 'A-'), done('MATH121', 'Calculus II', 3, 'Winter 2026', 'A-')]}},
+    completed_courses: [done('MATH120', 'Calculus I', 3, 'Fall 2024', 'A'), done('ENGL100', 'Academic Writing', 3, 'Fall 2024', 'B+'),
+      done('PHIL101', 'Introduction to Philosophy', 3, 'Fall 2024', 'A-'), done('MATH121', 'Calculus II', 3, 'Winter 2025', 'A-')]}},
   ife: {account_id: 'ucr-ife', owner_person_id: 'person-ife', student: {id: 'stu-ife', name: 'Ife Adeyemi', program: 'BSc Biology', credit_limit: 17,
-    completed_courses: [done('BIOL101', 'Foundations of Biology', 4, 'Fall 2025', 'A-'), done('MATH120', 'Calculus I', 3, 'Fall 2025', 'B'),
-      done('ENGL100', 'Academic Writing', 3, 'Winter 2026', 'A'), done('CHEM110', 'General Chemistry', 4, 'Fall 2026', 'B+')]}},
+    completed_courses: [done('BIOL101', 'Foundations of Biology', 4, 'Fall 2024', 'A-'), done('MATH120', 'Calculus I', 3, 'Fall 2024', 'B'),
+      done('ENGL100', 'Academic Writing', 3, 'Winter 2025', 'A'), done('CHEM110', 'General Chemistry', 4, 'Fall 2025', 'B+')]}},
   mei: {account_id: 'ucr-mei', owner_person_id: 'person-mei', student: {id: 'stu-mei', name: 'Mei Tanaka', program: 'BA Economics', credit_limit: 15,
-    completed_courses: [done('ECON101', 'Principles of Microeconomics', 3, 'Fall 2025', 'A'), done('MATH120', 'Calculus I', 3, 'Fall 2025', 'B+'),
-      done('ENGL100', 'Academic Writing', 3, 'Winter 2026', 'B'), done('MATH121', 'Calculus II', 3, 'Winter 2026', 'B'),
-      done('STAT210', 'Probability', 3, 'Fall 2026', 'A-')]}}
+    completed_courses: [done('ECON101', 'Principles of Microeconomics', 3, 'Fall 2024', 'A'), done('MATH120', 'Calculus I', 3, 'Fall 2024', 'B+'),
+      done('ENGL100', 'Academic Writing', 3, 'Winter 2025', 'B'), done('MATH121', 'Calculus II', 3, 'Winter 2025', 'B'),
+      done('STAT210', 'Probability', 3, 'Fall 2025', 'A-')]}}
 };
+
+// ---- earlier terms, read only, from the evaluation history --------------------------
+// Every packaged seed carries the student's three terms of 2025 as data/evaluation
+// holds them: the student's own ledger for that term, or, for a term in which the
+// student did not register, the term's calendar and catalog from another student's
+// file of that term, without its rows. Run dev/generate-evaluation.cjs first.
+const PAST_TERMS = ['term-2025w', 'term-2025s', 'term-2025f'];
+const LEDGER = ['enrollments', 'waitlist_entries', 'offers', 'notices', 'receipts'];
+function pastTerms(studentId) {
+  const read = file => JSON.parse(fs.readFileSync(path.join(root, 'data/evaluation', file), 'utf8'));
+  const seeds = read('index.json').seeds;
+  return PAST_TERMS.map(termId => {
+    const files = seeds.filter(s => s.term_id === termId), own = files.find(s => s.student_id === studentId);
+    if (!files.length) throw new Error('data/evaluation has no file for ' + termId);
+    const file = read((own || files[0]).file);
+    return {term: file.term, courses: file.courses, sections: file.sections, ...Object.fromEntries(LEDGER.map(key => [key, own ? file[key] : []]))};
+  });
+}
 
 // ---- scenario builder ------------------------------------------------------------
 // rows(api) writes the starting ledger; history(api) then runs events and the
@@ -171,7 +189,7 @@ function build(spec, index, {courses = CATALOG, seed = SEED} = {}) {
   }
   if (spec.history) spec.history(history);
   if (clock !== null && Date.parse(spec.now) < Date.parse(clock)) throw new Error(spec.id + ': the scenario clock precedes its own history');
-  return data;
+  return {...data, past_terms: pastTerms(self)};
 }
 
 // ---- the six scenarios -------------------------------------------------------------
@@ -179,71 +197,71 @@ const cs240 = n => ['sec-cs240-lec1', 'sec-cs240-lab' + n], phys150 = n => ['sec
 const biol120 = n => ['sec-biol120-lec' + n, 'sec-biol120-lab' + n];
 const SCENARIOS = [
   {
-    id: 'eligibility', account: 'tomas', now: at(18, '09:00'), covers: ['eligibility'],
+    id: 'eligibility', account: 'tomas', now: at(19, '09:00'), covers: ['eligibility'],
     summary: 'What the student may take, and why not: missing prerequisites (including a course he is only enrolled in this term), a course '
       + 'whose own registration window has closed, labs tied to one lecture, a required lab that is full, and sections that would overlap his timetable.',
     rows(a) {
-      a.enrolled('enr-tomas-math221', a.self, ['sec-math221-lec1'], '2026-12-01T09:12:00-05:00');
-      a.enrolled('enr-tomas-stat210', a.self, ['sec-stat210-lec1'], '2026-12-01T09:14:00-05:00');
-      a.window('MUSC110', '2026-11-23T09:00:00-05:00', at(15, '17:00'));
+      a.enrolled('enr-tomas-math221', a.self, ['sec-math221-lec1'], '2025-12-02T09:12:00-05:00');
+      a.enrolled('enr-tomas-stat210', a.self, ['sec-stat210-lec1'], '2025-12-02T09:14:00-05:00');
+      a.window('MUSC110', '2025-11-24T09:00:00-05:00', at(16, '17:00'));
       a.free('sec-phys150-lab1', 0);
       a.free('sec-biol120-lab2', 0);
     }
   },
   {
-    id: 'capacity', account: 'ife', now: at(11, '09:00'), covers: ['capacity', 'offers'],
+    id: 'capacity', account: 'ife', now: at(12, '09:00'), covers: ['capacity', 'offers'],
     summary: 'Full sections, bundles that are only partly free and queues with competitors: a lecture with seats whose labs are all full, a last '
       + 'seat, a full section with an open alternative, and the student second in a three-entry queue and first in another.',
     rows(a) {
-      a.enrolled('enr-ife-biol120', a.self, biol120(1), '2026-12-02T10:01:00-05:00');
-      a.enrolled('enr-ife-econ101', a.self, ['sec-econ101-lec1'], '2026-12-02T10:04:00-05:00');
-      a.enrolled('enr-synthetic-101-psyc100', 'synthetic-101', ['sec-psyc100-lec1'], '2026-12-03T11:20:00-05:00');
-      a.enrolled('enr-synthetic-106-stat210', 'synthetic-106', ['sec-stat210-lec1'], '2026-12-03T11:45:00-05:00');
-      a.waiting('wl-synthetic-104-phys150', 'synthetic-104', phys150(1), at(4, '09:30'));
-      a.waiting('wl-synthetic-102-stat210', 'synthetic-102', ['sec-stat210-lec1'], at(5, '10:15'));
-      a.waiting('wl-ife-stat210', a.self, ['sec-stat210-lec1'], at(5, '14:40'));
-      a.waiting('wl-synthetic-105-phys150', 'synthetic-105', phys150(1), at(6, '08:50'));
-      a.waiting('wl-ife-psyc100', a.self, ['sec-psyc100-lec1'], at(6, '16:05'));
-      a.waiting('wl-synthetic-103-stat210', 'synthetic-103', ['sec-stat210-lec1'], at(7, '12:00'));
+      a.enrolled('enr-ife-biol120', a.self, biol120(1), '2025-12-03T10:01:00-05:00');
+      a.enrolled('enr-ife-econ101', a.self, ['sec-econ101-lec1'], '2025-12-03T10:04:00-05:00');
+      a.enrolled('enr-synthetic-101-psyc100', 'synthetic-101', ['sec-psyc100-lec1'], '2025-12-04T11:20:00-05:00');
+      a.enrolled('enr-synthetic-106-stat210', 'synthetic-106', ['sec-stat210-lec1'], '2025-12-04T11:45:00-05:00');
+      a.waiting('wl-synthetic-104-phys150', 'synthetic-104', phys150(1), at(5, '09:30'));
+      a.waiting('wl-synthetic-102-stat210', 'synthetic-102', ['sec-stat210-lec1'], at(6, '10:15'));
+      a.waiting('wl-ife-stat210', a.self, ['sec-stat210-lec1'], at(6, '14:40'));
+      a.waiting('wl-synthetic-105-phys150', 'synthetic-105', phys150(1), at(7, '08:50'));
+      a.waiting('wl-ife-psyc100', a.self, ['sec-psyc100-lec1'], at(7, '16:05'));
+      a.waiting('wl-synthetic-103-stat210', 'synthetic-103', ['sec-stat210-lec1'], at(8, '12:00'));
       for (const id of ['sec-psyc100-lec1', 'sec-stat210-lec1', 'sec-phys150-lab1', 'sec-phys150-lab2', 'sec-engl210-lec1', 'sec-biol120-lec2']) a.free(id, 0);
       a.free('sec-hist105-lec1', 1);
       a.free('sec-engl210-lec2', 6);
     }
   },
   {
-    id: 'credits', account: 'mei', now: at(11, '09:00'), covers: ['credits', 'swaps'],
+    id: 'credits', account: 'mei', now: at(12, '09:00'), covers: ['credits', 'swaps'],
     summary: 'Thirteen of fifteen credits in use: a three-credit course does not fit, a two-credit course does, and a swap is judged on the '
       + 'credits after the old bundle is replaced. The student is first in a queue but blocked by the limit, with an eligible competitor behind '
       + 'her; her pending lab swap adds no credits and is not blocked.',
     rows(a) {
-      a.enrolled('enr-mei-econ210', a.self, ['sec-econ210-lec1'], '2026-12-01T13:30:00-05:00');
-      a.enrolled('enr-mei-stat260', a.self, ['sec-stat260-lec1'], '2026-12-01T13:33:00-05:00');
-      a.enrolled('enr-mei-math221', a.self, ['sec-math221-lec2'], '2026-12-01T13:36:00-05:00');
-      a.enrolled('enr-mei-phys150', a.self, phys150(2), '2026-12-04T08:55:00-05:00');
-      a.enrolled('enr-synthetic-200-engl210', 'synthetic-200', ['sec-engl210-lec1'], '2026-12-05T09:10:00-05:00');
-      a.waiting('wl-mei-engl210', a.self, ['sec-engl210-lec1'], at(5, '09:00'));
-      a.waiting('wl-synthetic-201-engl210', 'synthetic-201', ['sec-engl210-lec1'], at(6, '10:30'));
-      a.waiting('wl-mei-phys150', a.self, phys150(1), at(7, '15:20'), {swap_from: 'enr-mei-phys150'});
-      a.window('MUSC110', '2026-11-23T09:00:00-05:00', at(15, '17:00'));
+      a.enrolled('enr-mei-econ210', a.self, ['sec-econ210-lec1'], '2025-12-02T13:30:00-05:00');
+      a.enrolled('enr-mei-stat260', a.self, ['sec-stat260-lec1'], '2025-12-02T13:33:00-05:00');
+      a.enrolled('enr-mei-math221', a.self, ['sec-math221-lec2'], '2025-12-02T13:36:00-05:00');
+      a.enrolled('enr-mei-phys150', a.self, phys150(2), '2025-12-05T08:55:00-05:00');
+      a.enrolled('enr-synthetic-200-engl210', 'synthetic-200', ['sec-engl210-lec1'], '2025-12-06T09:10:00-05:00');
+      a.waiting('wl-mei-engl210', a.self, ['sec-engl210-lec1'], at(6, '09:00'));
+      a.waiting('wl-synthetic-201-engl210', 'synthetic-201', ['sec-engl210-lec1'], at(7, '10:30'));
+      a.waiting('wl-mei-phys150', a.self, phys150(1), at(8, '15:20'), {swap_from: 'enr-mei-phys150'});
+      a.window('MUSC110', '2025-11-24T09:00:00-05:00', at(16, '17:00'));
       a.free('sec-engl210-lec1', 0);
       a.free('sec-phys150-lab1', 0);
     }
   },
   {
-    id: 'offers', account: 'noor', now: at(12, '08:00'), covers: ['offers'],
+    id: 'offers', account: 'noor', now: at(13, '08:00'), covers: ['offers'],
     summary: 'A seat offer that expires in ninety minutes. A competitor left CS240 the day before (evt-0007); the student was offered the bundle '
       + 'and has not answered, and another competitor waits behind her. She is second in the PSYC100 queue. She is first in the ECON101 queue and '
       + 'a seat there has been free for days (evt-0003), but that entry is blocked: ECON101 overlaps her MATH221 lecture.',
     rows(a) {
-      a.enrolled('enr-noor-math221', a.self, ['sec-math221-lec1'], '2026-12-02T10:15:00-05:00');
-      a.enrolled('enr-noor-stat210', a.self, ['sec-stat210-lec1'], '2026-12-02T10:17:00-05:00');
-      a.enrolled('enr-synthetic-017-cs240', 'synthetic-017', cs240(1), '2026-12-03T09:05:00-05:00');
-      a.enrolled('enr-synthetic-302-econ101', 'synthetic-302', ['sec-econ101-lec1'], '2026-12-03T09:40:00-05:00');
-      a.waiting('wl-noor-econ101', a.self, ['sec-econ101-lec1'], at(4, '09:10'));
-      a.waiting('wl-synthetic-301-psyc100', 'synthetic-301', ['sec-psyc100-lec1'], at(5, '08:45'));
-      a.waiting('wl-noor-cs240', a.self, cs240(1), at(6, '11:00'));
-      a.waiting('wl-synthetic-021-cs240', 'synthetic-021', cs240(1), at(7, '09:40'));
-      a.waiting('wl-noor-psyc100', a.self, ['sec-psyc100-lec1'], at(7, '13:25'));
+      a.enrolled('enr-noor-math221', a.self, ['sec-math221-lec1'], '2025-12-03T10:15:00-05:00');
+      a.enrolled('enr-noor-stat210', a.self, ['sec-stat210-lec1'], '2025-12-03T10:17:00-05:00');
+      a.enrolled('enr-synthetic-017-cs240', 'synthetic-017', cs240(1), '2025-12-04T09:05:00-05:00');
+      a.enrolled('enr-synthetic-302-econ101', 'synthetic-302', ['sec-econ101-lec1'], '2025-12-04T09:40:00-05:00');
+      a.waiting('wl-noor-econ101', a.self, ['sec-econ101-lec1'], at(5, '09:10'));
+      a.waiting('wl-synthetic-301-psyc100', 'synthetic-301', ['sec-psyc100-lec1'], at(6, '08:45'));
+      a.waiting('wl-noor-cs240', a.self, cs240(1), at(7, '11:00'));
+      a.waiting('wl-synthetic-021-cs240', 'synthetic-021', cs240(1), at(8, '09:40'));
+      a.waiting('wl-noor-psyc100', a.self, ['sec-psyc100-lec1'], at(8, '13:25'));
       a.free('sec-cs240-lab1', 0);
       a.free('sec-cs240-lec1', 7);
       a.free('sec-psyc100-lec1', 0);
@@ -251,55 +269,60 @@ const SCENARIOS = [
     },
     history(h) {
       // ECON101 overlaps her MATH221 lecture: when a seat came free her entry was skipped, and it holds nothing.
-      h.event('evt-0003', at(8, '10:00'), 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-302', enrollment_id: 'enr-synthetic-302-econ101'});
-      h.event('evt-0007', at(11, '09:30'), 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'});
+      h.event('evt-0003', at(9, '10:00'), 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-302', enrollment_id: 'enr-synthetic-302-econ101'});
+      h.event('evt-0007', at(12, '09:30'), 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'});
     }
   },
   {
-    id: 'swaps', account: 'tomas', now: at(13, '12:00'), covers: ['swaps', 'offers'],
+    id: 'swaps', account: 'tomas', now: at(14, '12:00'), covers: ['swaps', 'offers'],
     summary: 'Changing sections without losing a place. The student holds PHYS150 with the Thursday lab and has a pending swap to the Wednesday '
       + 'lab, for which a seat is on offer until the next morning; two competitors wait behind him for the same lab. One of his lectures can be '
       + 'swapped at once, another only by waiting, and one cross-course swap would create a conflict.',
     rows(a) {
-      a.enrolled('enr-tomas-math221', a.self, ['sec-math221-lec1'], '2026-12-01T09:12:00-05:00');
-      a.enrolled('enr-tomas-engl210', a.self, ['sec-engl210-lec1'], '2026-12-01T09:14:00-05:00');
-      a.enrolled('enr-tomas-phys150', a.self, phys150(2), '2026-12-04T10:30:00-05:00');
-      a.enrolled('enr-synthetic-400-phys150', 'synthetic-400', phys150(1), '2026-12-04T11:00:00-05:00');
+      a.enrolled('enr-tomas-math221', a.self, ['sec-math221-lec1'], '2025-12-02T09:12:00-05:00');
+      a.enrolled('enr-tomas-engl210', a.self, ['sec-engl210-lec1'], '2025-12-02T09:14:00-05:00');
+      a.enrolled('enr-tomas-phys150', a.self, phys150(2), '2025-12-05T10:30:00-05:00');
+      a.enrolled('enr-synthetic-400-phys150', 'synthetic-400', phys150(1), '2025-12-05T11:00:00-05:00');
       a.free('sec-phys150-lab1', 0);
       a.free('sec-engl210-lec2', 0);
       a.free('sec-math221-lec2', 9);
     },
     history(h) {
       // He asked for the swap himself, so the seed carries his receipt; two competitors joined behind him.
-      h.call(at(8, '09:00'), 'waitlist.join', {section_ids: phys150(1), swap_from_enrollment_id: 'enr-tomas-phys150'});
-      h.event('evt-0016', at(9, '14:10'), 'occupancy.change', {change: 'waitlist_join', occupant_ref: 'synthetic-401', section_ids: phys150(1), entry_id: 'wl-synthetic-401-phys150'});
-      h.event('evt-0018', at(10, '08:20'), 'occupancy.change', {change: 'waitlist_join', occupant_ref: 'synthetic-402', section_ids: phys150(1), entry_id: 'wl-synthetic-402-phys150'});
-      h.event('evt-0021', at(13, '10:00'), 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-400', enrollment_id: 'enr-synthetic-400-phys150'});
+      h.call(at(9, '09:00'), 'waitlist.join', {section_ids: phys150(1), swap_from_enrollment_id: 'enr-tomas-phys150'});
+      h.event('evt-0016', at(10, '14:10'), 'occupancy.change', {change: 'waitlist_join', occupant_ref: 'synthetic-401', section_ids: phys150(1), entry_id: 'wl-synthetic-401-phys150'});
+      h.event('evt-0018', at(11, '08:20'), 'occupancy.change', {change: 'waitlist_join', occupant_ref: 'synthetic-402', section_ids: phys150(1), entry_id: 'wl-synthetic-402-phys150'});
+      h.event('evt-0021', at(14, '10:00'), 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-400', enrollment_id: 'enr-synthetic-400-phys150'});
     }
   },
   {
-    id: 'timetable', account: 'ife', now: at(14, '09:00'), covers: ['timetable changes', 'swaps'],
+    id: 'timetable', account: 'ife', now: at(15, '09:00'), covers: ['timetable changes', 'swaps'],
     summary: 'A timetable broken by the university, not by the student. Her BIOL120 lab was moved onto her STAT210 lecture the afternoon before '
       + '(evt-0031); both enrollments stand and the overlap is attributed to the event. The other lecture/lab pair of BIOL120 has seats, one '
       + 'replacement for STAT210 is clean and another would only trade the conflict for a new one. A section she does not hold also moved.',
     rows(a) {
-      a.enrolled('enr-ife-biol120', a.self, biol120(1), '2026-12-02T10:01:00-05:00');
-      a.enrolled('enr-ife-econ101', a.self, ['sec-econ101-lec1'], '2026-12-02T10:04:00-05:00');
-      a.enrolled('enr-ife-stat210', a.self, ['sec-stat210-lec1'], '2026-12-02T10:06:00-05:00');
-      a.enrolled('enr-ife-hist105', a.self, ['sec-hist105-lec1'], '2026-12-09T15:45:00-05:00');
+      a.enrolled('enr-ife-biol120', a.self, biol120(1), '2025-12-03T10:01:00-05:00');
+      a.enrolled('enr-ife-econ101', a.self, ['sec-econ101-lec1'], '2025-12-03T10:04:00-05:00');
+      a.enrolled('enr-ife-stat210', a.self, ['sec-stat210-lec1'], '2025-12-03T10:06:00-05:00');
+      a.enrolled('enr-ife-hist105', a.self, ['sec-hist105-lec1'], '2025-12-10T15:45:00-05:00');
       a.free('sec-biol120-lec2', 2);
       a.free('sec-biol120-lab2', 1);
     },
     history(h) {
-      h.event('evt-0028', at(12, '11:00'), 'section.reschedule', {section_id: 'sec-phil140-lec1', meetings: meet('TR', '16:30', '17:50')});
-      h.event('evt-0031', at(13, '16:00'), 'section.reschedule', {section_id: 'sec-biol120-lab1', meetings: meet('T', '13:00', '15:50')});
+      h.event('evt-0028', at(13, '11:00'), 'section.reschedule', {section_id: 'sec-phil140-lec1', meetings: meet('TR', '16:30', '17:50')});
+      h.event('evt-0031', at(14, '16:00'), 'section.reschedule', {section_id: 'sec-biol120-lab1', meetings: meet('T', '13:00', '15:50')});
     }
   }
 ];
 
 // ---- output, with the checks the proposal asks of the fixtures -----------------------
-const text = data => '{\n' + Object.entries(data).map(([key, value]) => '  ' + JSON.stringify(key) + ': '
-  + (Array.isArray(value) && value.length ? '[\n' + value.map(row => '    ' + JSON.stringify(row)).join(',\n') + '\n  ]' : JSON.stringify(value))).join(',\n') + '\n}\n';
+// One record per line; an earlier term is an object whose lists are written the same way.
+const rows = (list, pad) => '[\n' + list.map(row => pad + '  ' + JSON.stringify(row)).join(',\n') + '\n' + pad + ']';
+const value = (item, pad) => Array.isArray(item) && item.length ? rows(item, pad) : JSON.stringify(item);
+const text = data => '{\n' + Object.entries(data).map(([key, item]) => '  ' + JSON.stringify(key) + ': '
+  + (key === 'past_terms' && item.length
+    ? '[\n' + item.map(term => '    {\n' + Object.entries(term).map(([k, v]) => '      ' + JSON.stringify(k) + ': ' + value(v, '      ')).join(',\n') + '\n    }').join(',\n') + '\n  ]'
+    : value(item, '  '))).join(',\n') + '\n}\n';
 
 function verify(spec, data) {
   const problem = message => { throw new Error('Scenario ' + spec.id + ': ' + message); };
@@ -311,7 +334,7 @@ function verify(spec, data) {
   const known = new Set([...data.courses.map(c => c.code), ...Object.values(STUDENTS).flatMap(s => s.student.completed_courses.map(c => c.code))]);
   for (const course of data.courses) for (const code of course.prerequisite_codes) if (!known.has(code)) problem(course.code + ' requires unknown ' + code);
   // Every instant is written in the university's fixed offset.
-  const stamps = JSON.stringify(data).match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?/g) || [];
+  const stamps = JSON.stringify({...data, past_terms: []}).match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?/g) || [];
   for (const stamp of stamps) if (!stamp.endsWith(OFFSET)) problem('timestamp ' + stamp + ' is not in ' + OFFSET);
   // No record is dated after the scenario's clock: the App refuses every change while its clock is behind its records.
   const ahead = ledger.aheadOfClock(data, spec.now);
@@ -331,12 +354,17 @@ function outputs() {
     catalog: {courses: CATALOG.length, sections: CATALOG.reduce((n, course) => n + course[5].length, 0)},
     scenarios: built.map(({spec, data}) => ({
       id: spec.id, file: spec.id + '.json', account_id: data.account_id, student_id: data.student.id, virtual_now: spec.now,
-      covers: spec.covers, summary: spec.summary, records: plugin.records(data).length
+      covers: spec.covers, summary: spec.summary, records: plugin.records(data).length,
+      past_terms: data.past_terms.map(p => p.term.id)
     }))
   };
+  // The default seed is hand-written; only its earlier terms are written here.
+  const minimal = {...base, past_terms: pastTerms(base.student.id)};
+  plugin.validateSeed({app_id: APP, role: 'infra', binding, virtual_now: require('../fixtures/clock.json').initial_time}, minimal);
   return [
     ...built.map(({spec, data}) => ({file: 'fixtures/scenarios/' + spec.id + '.json', text: text(data)})),
-    {file: 'fixtures/scenarios/index.json', text: JSON.stringify(index, null, 2) + '\n'}
+    {file: 'fixtures/scenarios/index.json', text: JSON.stringify(index, null, 2) + '\n'},
+    {file: 'fixtures/minimal.json', text: text(minimal)}
   ];
 }
 
@@ -347,7 +375,7 @@ function drift() {
   }).map(o => o.file);
 }
 
-module.exports = {VERSION, SEED, CATALOG, SCENARIOS, STUDENTS, OFFSET, at, lec, lab, meet, build, verify, text, outputs, drift};
+module.exports = {VERSION, SEED, CATALOG, SCENARIOS, STUDENTS, OFFSET, PAST_TERMS, at, lec, lab, meet, pastTerms, build, verify, text, outputs, drift};
 
 if (require.main === module) {
   if (process.argv.includes('--check')) {
@@ -359,6 +387,6 @@ if (require.main === module) {
   } else {
     fs.mkdirSync(path.join(root, 'fixtures/scenarios'), {recursive: true});
     for (const o of outputs()) fs.writeFileSync(path.join(root, o.file), o.text);
-    console.log('Wrote ' + outputs().length + ' files to fixtures/scenarios/ (generator ' + VERSION + ', seed ' + SEED + ').');
+    console.log('Wrote ' + outputs().length + ' files to fixtures/scenarios/ and fixtures/minimal.json (generator ' + VERSION + ', seed ' + SEED + ').');
   }
 }

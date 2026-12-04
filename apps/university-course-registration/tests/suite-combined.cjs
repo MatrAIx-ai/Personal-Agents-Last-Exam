@@ -25,7 +25,7 @@ test('combined: an offered swap is refused while a timetable change makes its ta
   assert.deepEqual([offerOf(f, 'off-9').status, entryOf(f, 'wl-5').swap_from_enrollment_id, seatsOf(f, 'sec-phys150-lab1').held], ['live', 'enr-tomas-phys150', 1]);
 
   // The university moves the offered lab onto his MATH221 lecture.
-  f.event(event('evt-c1-move', '2027-01-13T13:00:00-05:00', 'section.reschedule', {section_id: 'sec-phys150-lab1', meetings: meet(['MON', 'WED'], '10:00', '11:20')}));
+  f.event(event('evt-c1-move', '2026-01-14T13:00:00-05:00', 'section.reschedule', {section_id: 'sec-phys150-lab1', meetings: meet(['MON', 'WED'], '10:00', '11:20')}));
   assert.deepEqual([offerOf(f, 'off-9').status, seatsOf(f, 'sec-phys150-lab1').held], ['live', 1], 'the offer and its hold stay; nothing is decided for him');
   const told = f.data.notices.at(-1);
   assert.deepEqual([told.kind, told.refs.offer_id, told.refs.event_id], ['section_rescheduled', 'off-9', 'evt-c1-move']);
@@ -51,7 +51,7 @@ test('combined: an offered swap is refused while a timetable change makes its ta
   assert.deepEqual(f.data.offers.filter(o => o.status === 'live'), []);
   // The deadline of the accepted offer passes: the expiry event finds nothing to close.
   const settled = f.data;
-  f.event(event('evt-c1-expire', '2027-01-14T10:00:00-05:00', 'offers.expire', {}));
+  f.event(event('evt-c1-expire', '2026-01-15T10:00:00-05:00', 'offers.expire', {}));
   assert.deepEqual(f.data, settled, 'an expiry with nothing due changes no record');
   // Everything he did has a receipt, in order; the catalog rows he did not touch are as they were.
   assert.deepEqual(f.data.receipts.map(r => r.action), [...before.receipts.map(r => r.action), 'enrollment.swap', 'offer.accept']);
@@ -66,7 +66,7 @@ test('combined: a conflict made by a timetable change is repaired through a wait
   assert.equal(seatsOf(f, 'sec-biol120-lab2').available, 1);
 
   // Before she acts, a competitor takes that last seat.
-  f.event(event('evt-c2-taken', '2027-01-14T09:30:00-05:00', 'occupancy.change', {change: 'enroll', occupant_ref: 'synthetic-710', section_ids: ['sec-biol120-lec2', 'sec-biol120-lab2'], enrollment_id: 'enr-synthetic-710-biol120'}));
+  f.event(event('evt-c2-taken', '2026-01-15T09:30:00-05:00', 'occupancy.change', {change: 'enroll', occupant_ref: 'synthetic-710', section_ids: ['sec-biol120-lec2', 'sec-biol120-lab2'], enrollment_id: 'enr-synthetic-710-biol120'}));
   const full = preview(f, 'swap', {id: 'enr-ife-biol120', section_ids: ['sec-biol120-lec2', 'sec-biol120-lab2']});
   assert.deepEqual([full.allowed, codes(full)], [false, ['section_full']]);
   rejected(f, () => f.call('enrollment.swap', {id: 'enr-ife-biol120', section_ids: ['sec-biol120-lec2', 'sec-biol120-lab2']}), 'section_full');
@@ -77,7 +77,7 @@ test('combined: a conflict made by a timetable change is repaired through a wait
   assert.deepEqual(f.call('waitlist.list').entries.find(e => e.id === joined.id).blocked_by, [], 'a swap that removes the overlap is not blocked by it');
 
   // The competitor leaves again: the seats are held for her, both of them, and she is told.
-  f.event(event('evt-c2-left', '2027-01-15T11:00:00-05:00', 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-710', enrollment_id: 'enr-synthetic-710-biol120'}));
+  f.event(event('evt-c2-left', '2026-01-16T11:00:00-05:00', 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-710', enrollment_id: 'enr-synthetic-710-biol120'}));
   const offer = f.call('waitlist.list').offers[0];
   assert.deepEqual([offer.entry_id, offer.held_section_ids, offer.expired], [joined.id, ['sec-biol120-lec2', 'sec-biol120-lab2'], false]);
   assert.deepEqual([seatsOf(f, 'sec-biol120-lec2').held, seatsOf(f, 'sec-biol120-lab2').held, seatsOf(f, 'sec-biol120-lab2').available], [1, 1, 0]);
@@ -121,7 +121,7 @@ test('combined: withdrawing the original of an offered swap hands the seat down 
   const second = f.data.offers.find(o => o.status === 'live');
   assert.deepEqual([offerOf(f, next.id).status, second.entry_id, seatsOf(f, 'sec-phys150-lab1').held], ['expired', 'wl-synthetic-402-phys150', 1]);
   assert.deepEqual(f.call('waitlist.list').offers, [], 'no offer for him yet');
-  const declinedAt = '2027-01-14T15:00:00-05:00';
+  const declinedAt = '2026-01-15T15:00:00-05:00';
   f.event(event('evt-c3-decline', declinedAt, 'occupancy.change', {change: 'offer_decline', occupant_ref: 'synthetic-402', offer_id: second.id}));
   const his = f.call('waitlist.list').offers[0];
   assert.deepEqual([his.entry_id, his.issued_at, his.held_section_ids], [again.id, declinedAt, ['sec-phys150-lec1', 'sec-phys150-lab1']]);
@@ -141,7 +141,7 @@ test('combined: an entry blocked by the credit limit keeps its place while the s
   assert.deepEqual([first.rank, first.blocked_by.map(b => b.code), f.call('schedule.get').credits], [1, ['credit_limit_exceeded'], {enrolled: 13, limit: 15}]);
 
   // A seat comes free. It goes past her to the competitor; she keeps her place and holds nothing.
-  f.event(event('evt-c4-free', '2027-01-11T10:00:00-05:00', 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-200', enrollment_id: 'enr-synthetic-200-engl210'}));
+  f.event(event('evt-c4-free', '2026-01-12T10:00:00-05:00', 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-200', enrollment_id: 'enr-synthetic-200-engl210'}));
   const theirs = f.data.offers.find(o => o.status === 'live');
   assert.equal(theirs.entry_id, 'wl-synthetic-201-engl210');
   assert.deepEqual([f.call('waitlist.list').offers, f.call('waitlist.list').entries.find(e => e.code === 'ENGL210').rank], [[], 1]);

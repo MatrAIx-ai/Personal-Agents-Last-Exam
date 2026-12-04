@@ -1,12 +1,14 @@
 # Evaluation history, 2025 and 2026
 
-The packaged fixtures (`fixtures/`) hold one term, Winter 2027, and are small on purpose. This directory is the history behind that term: what six synthetic students did in the university's registration system from January 2025 to December 2026.
+The packaged fixtures (`fixtures/`) hold one term open for registration, Winter 2026, and are small on purpose. This directory is the history around that term: what six synthetic students did in the university's registration system from January 2025 to December 2026.
+
+The three terms of 2025 come before the packaged term. Every packaged seed carries its student's files for those three terms as read-only earlier terms (`past_terms`), so the page and the Agent can look back at them. The terms of 2026 after Winter 2026, and registration for Winter 2027, complete the dataset's window; they are not shown as history in the packaged seeds.
 
 | | |
 | :--- | :--- |
-| Terms | Winter, Summer and Fall of 2025 and of 2026, and registration for Winter 2027 up to 2026-12-31 |
-| Students | Six. Four are the accounts of the packaged fixtures, whose history starts with their first term, Fall 2025. Two are a year ahead, so the history reaches back to January 2025. |
-| Files | 28 seeds in `seeds/`, one per student and term, listed with record counts and SHA-256 in [index.json](index.json) |
+| Terms | Winter, Summer and Fall of 2025 and of 2026, and registration for Winter 2027 up to 2026-12-31. Winter 2026 is the packaged term: the same calendar, policy and courses as the packaged seeds. |
+| Students | Six. Four are the accounts of the packaged fixtures. All six had completed their first courses by the end of 2024, so every history starts with Winter 2025. |
+| Files | 32 seeds in `seeds/`, one per student and term in which the student registered, listed with record counts and SHA-256 in [index.json](index.json) |
 | Time zone | America/Toronto. Every timestamp carries the offset of its own day: -05:00 in winter, -04:00 in summer. |
 | Provenance | Synthetic, all of it. No record comes from a real institution or a real person, and none is presented as an observed fact. |
 | Coverage | [coverage.md](coverage.md), counted from the files by `dev/coverage-report.cjs`; [coverage-facts.csv](coverage-facts.csv) lists every dated record that was counted or excluded, with its seed file and record ID |
@@ -48,13 +50,13 @@ Then read it through the Agent connection:
 | Entries still waiting (Winter 2027 only) | `waitlist.list` |
 | The term's courses, sections and seats | `catalog.search`, `course.get` |
 
-`node examples/evaluation-history.cjs` does this for all 28 files on the public runtime and compares everything it reads with the files; its last result is in [../../evidence/dataset/readback.json](../../evidence/dataset/readback.json). `tests/runtime.integration.cjs` runs the same check.
+`node examples/evaluation-history.cjs` does this for all 32 files on the public runtime and compares everything it reads with the files; its last result is in [../../evidence/dataset/readback.json](../../evidence/dataset/readback.json). `tests/runtime.integration.cjs` runs the same check.
 
 ## How it was made
 
 `dev/generate-evaluation.cjs` (version and seed in `index.json`) writes every file. `node dev/generate-evaluation.cjs --check` fails if a file differs from what it writes.
 
-- Hand-authored: the term calendars, the catalog, and for each student the courses they complete in each term and the ones they register for and then leave. For the four packaged accounts these end at exactly the academic record their packaged Winter 2027 seeds state.
+- Hand-authored: the term calendars, the catalog, and for each student the courses they complete in each term and the ones they register for and then leave. For the four packaged accounts, the record each reaches when Winter 2026 begins is exactly the academic record their packaged seeds state, grades included.
 - Generated with a fixed seed: when a student registers, which section they pick, what else they add and later drop, which full section they wait for, how they answer a seat offer, and what the competitors around them do. Each student has a fixed style, listed in `index.json` (`students[].style`): the day and time of their registration appointment, the meeting times they avoid, how likely they are to over-enroll, and whether they answer offers quickly, slowly or let them lapse.
 - Produced by the App: every ledger row. A term is replayed in time order; the student's actions are tool calls and everything else (a competitor enrolling or leaving, a section moved, an offer expiring) is an Infra event. No row is written by hand, so each file is a state the App itself reaches, with the receipts and notices it would have issued.
 
@@ -69,7 +71,7 @@ The generator refuses to write a file that fails the seed schema or the ledger's
 ## Limits
 
 - This is a corpus to select from, not one student's pre-session history. A Task that uses it picks a student and a cut-off, and counts the dates of what it selects. Records dated after a Task's first session are not history for that Task; they can be staged as events or left out.
-- Inside one run the Agent reads one term. To give an Agent an earlier term's history during a Winter 2027 session, a Task supplies it as user context or loads that term in its own run. Reading several terms in one run would need a change to the seed schema and the read tools, which this dataset does not make.
+- A file here is loaded as the current term of its run and carries no earlier terms. A packaged seed carries the three terms of 2025 from these files as `past_terms`, which catalog.search, course.get, schedule.get and activity.list read with `term_id`; a Task that wants other earlier terms beside its current one puts those files' term, catalog and ledger in its seed's `past_terms` the same way (`dev/generate-fixtures.cjs`, `pastTerms`).
 - Completed courses carry a term name and a grade, as in the packaged seeds, and no date of their own. The dated history is the registration activity.
 - Winter 2025 registration opened in November 2024. Those records are in the files and are outside the coverage window; the report lists them as excluded.
 - Activity follows the registration calendar. Between a withdrawal deadline and the opening of the next registration nothing can change, and the files have nothing there. No date was added to raise a count.

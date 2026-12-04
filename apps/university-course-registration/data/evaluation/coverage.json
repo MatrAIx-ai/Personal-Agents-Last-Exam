@@ -1,6 +1,6 @@
 {
   "schema": "ucr.evaluation-coverage.v1",
-  "scope": "Evaluation history delivered in data/evaluation/seeds/ (28 seed files). The packaged fixtures are listed at the end and are not included in any total.",
+  "scope": "Evaluation history delivered in data/evaluation/seeds/ (32 seed files). The packaged fixtures are listed at the end and are not included in any total.",
   "counting": {
     "time_zone": "America/Toronto",
     "window": {
@@ -36,7 +36,7 @@
   },
   "provenance": {
     "real_records": 0,
-    "synthetic_records": 2690,
+    "synthetic_records": 2954,
     "method": "Every record is synthetic. Ledger rows are produced by replaying each term through the App's own handlers; see dev/generate-evaluation.cjs.",
     "generator": {
       "script": "dev/generate-evaluation.cjs",
@@ -46,84 +46,84 @@
     "real_data_anchor": "None. The university is fictional, so there is no real source to collect from; no record is presented as an observed fact."
   },
   "totals": {
-    "seed_files": 28,
-    "records": 2690,
-    "dated_facts": 1194,
-    "dated_facts_in_window": 1151,
-    "excluded_before_window": 43,
+    "seed_files": 32,
+    "records": 2954,
+    "dated_facts": 1252,
+    "dated_facts_in_window": 1108,
+    "excluded_before_window": 144,
     "excluded_after_window": 0,
-    "distinct_dates_in_window": 396,
-    "earliest": "2025-01-04",
-    "latest": "2026-12-29",
-    "distinct_dates_student_history": 113,
+    "distinct_dates_in_window": 401,
+    "earliest": "2025-01-02",
+    "latest": "2026-12-30",
+    "distinct_dates_student_history": 97,
     "months_with_activity": 24,
     "months_in_window": 24,
-    "scheduled_dates_not_counted": 41
+    "scheduled_dates_not_counted": 42
   },
   "by_source": {
     "receipts[].at": {
       "what": "a change the student committed",
       "read_through": "activity.list",
-      "dated_facts": 194,
-      "distinct_dates": 98,
-      "by_student": 194,
+      "dated_facts": 186,
+      "distinct_dates": 88,
+      "by_student": 186,
       "by_other_students": 0
     },
     "notices[].at": {
       "what": "a notice to the student (seat offered, offer expired, section moved, swap cancelled)",
       "read_through": "activity.list",
-      "dated_facts": 26,
-      "distinct_dates": 22,
-      "by_student": 26,
+      "dated_facts": 20,
+      "distinct_dates": 16,
+      "by_student": 20,
       "by_other_students": 0
     },
     "enrollments[].enrolled_at": {
       "what": "an enrollment began",
       "read_through": "schedule.get for a current enrollment",
-      "dated_facts": 508,
-      "distinct_dates": 263,
-      "by_student": 105,
-      "by_other_students": 403
+      "dated_facts": 492,
+      "distinct_dates": 267,
+      "by_student": 102,
+      "by_other_students": 390
     },
     "enrollments[].ended_at": {
       "what": "an enrollment ended (withdrawn or replaced by a swap)",
       "read_through": null,
-      "dated_facts": 257,
-      "distinct_dates": 197,
-      "by_student": 61,
-      "by_other_students": 196
+      "dated_facts": 264,
+      "distinct_dates": 206,
+      "by_student": 56,
+      "by_other_students": 208
     },
     "waitlist_entries[].joined_at": {
       "what": "a place in a queue was taken",
       "read_through": "waitlist.list while waiting",
-      "dated_facts": 46,
-      "distinct_dates": 36,
-      "by_student": 27,
-      "by_other_students": 19
+      "dated_facts": 35,
+      "distinct_dates": 30,
+      "by_student": 23,
+      "by_other_students": 12
     },
     "waitlist_entries[].ended_at": {
       "what": "a queue entry ended (fulfilled, left, declined, expired or cancelled)",
       "read_through": null,
-      "dated_facts": 42,
-      "distinct_dates": 25,
-      "by_student": 26,
-      "by_other_students": 16
+      "dated_facts": 35,
+      "distinct_dates": 24,
+      "by_student": 23,
+      "by_other_students": 12
     },
     "offers[].issued_at": {
       "what": "a seat was offered",
       "read_through": "waitlist.list while open",
-      "dated_facts": 20,
-      "distinct_dates": 19,
+      "dated_facts": 19,
+      "distinct_dates": 18,
       "by_student": 12,
-      "by_other_students": 8
+      "by_other_students": 7
     },
     "offers[].resolved_at": {
       "what": "an offer was accepted, declined, expired or cancelled",
       "read_through": null,
-      "dated_facts": 20,
-      "distinct_dates": 19,
+      "dated_facts": 19,
+      "distinct_dates": 18,
       "by_student": 12,
-      "by_other_students": 8
+      "by_other_students": 7
     },
     "sections[].history[].replaced_at": {
       "what": "a section's meeting times were changed",
@@ -137,23 +137,23 @@
   "by_month": [
     {
       "month": "2025-01",
-      "dated_facts": 20,
-      "distinct_dates": 12,
-      "distinct_dates_student_history": 3,
-      "facts_student": 5,
-      "facts_other_students": 13,
-      "facts_timetable": 2,
+      "dated_facts": 66,
+      "distinct_dates": 23,
+      "distinct_dates_student_history": 7,
+      "facts_student": 19,
+      "facts_other_students": 41,
+      "facts_timetable": 6,
       "terms": [
         "Winter 2025"
       ]
     },
     {
       "month": "2025-02",
-      "dated_facts": 5,
-      "distinct_dates": 4,
-      "distinct_dates_student_history": 1,
-      "facts_student": 2,
-      "facts_other_students": 3,
+      "dated_facts": 18,
+      "distinct_dates": 12,
+      "distinct_dates_student_history": 2,
+      "facts_student": 6,
+      "facts_other_students": 12,
       "facts_timetable": 0,
       "terms": [
         "Winter 2025"
@@ -161,11 +161,11 @@
     },
     {
       "month": "2025-03",
-      "dated_facts": 22,
-      "distinct_dates": 9,
-      "distinct_dates_student_history": 2,
-      "facts_student": 10,
-      "facts_other_students": 12,
+      "dated_facts": 36,
+      "distinct_dates": 11,
+      "distinct_dates_student_history": 4,
+      "facts_student": 18,
+      "facts_other_students": 18,
       "facts_timetable": 0,
       "terms": [
         "Summer 2025"
@@ -173,23 +173,23 @@
     },
     {
       "month": "2025-04",
-      "dated_facts": 26,
-      "distinct_dates": 14,
-      "distinct_dates_student_history": 2,
-      "facts_student": 4,
-      "facts_other_students": 20,
-      "facts_timetable": 2,
+      "dated_facts": 47,
+      "distinct_dates": 18,
+      "distinct_dates_student_history": 5,
+      "facts_student": 11,
+      "facts_other_students": 32,
+      "facts_timetable": 4,
       "terms": [
         "Summer 2025"
       ]
     },
     {
       "month": "2025-05",
-      "dated_facts": 17,
-      "distinct_dates": 10,
-      "distinct_dates_student_history": 2,
-      "facts_student": 6,
-      "facts_other_students": 11,
+      "dated_facts": 32,
+      "distinct_dates": 17,
+      "distinct_dates_student_history": 4,
+      "facts_student": 10,
+      "facts_other_students": 22,
       "facts_timetable": 0,
       "terms": [
         "Summer 2025"
@@ -197,11 +197,11 @@
     },
     {
       "month": "2025-06",
-      "dated_facts": 86,
-      "distinct_dates": 17,
-      "distinct_dates_student_history": 5,
-      "facts_student": 54,
-      "facts_other_students": 32,
+      "dated_facts": 82,
+      "distinct_dates": 18,
+      "distinct_dates_student_history": 6,
+      "facts_student": 52,
+      "facts_other_students": 30,
       "facts_timetable": 0,
       "terms": [
         "Summer 2025",
@@ -210,11 +210,11 @@
     },
     {
       "month": "2025-07",
-      "dated_facts": 55,
+      "dated_facts": 46,
       "distinct_dates": 18,
-      "distinct_dates_student_history": 5,
-      "facts_student": 15,
-      "facts_other_students": 40,
+      "distinct_dates_student_history": 4,
+      "facts_student": 14,
+      "facts_other_students": 32,
       "facts_timetable": 0,
       "terms": [
         "Fall 2025"
@@ -222,11 +222,11 @@
     },
     {
       "month": "2025-08",
-      "dated_facts": 60,
-      "distinct_dates": 24,
-      "distinct_dates_student_history": 4,
-      "facts_student": 14,
-      "facts_other_students": 40,
+      "dated_facts": 55,
+      "distinct_dates": 23,
+      "distinct_dates_student_history": 2,
+      "facts_student": 8,
+      "facts_other_students": 41,
       "facts_timetable": 6,
       "terms": [
         "Fall 2025"
@@ -234,11 +234,11 @@
     },
     {
       "month": "2025-09",
-      "dated_facts": 55,
+      "dated_facts": 78,
       "distinct_dates": 20,
-      "distinct_dates_student_history": 5,
-      "facts_student": 17,
-      "facts_other_students": 32,
+      "distinct_dates_student_history": 7,
+      "facts_student": 34,
+      "facts_other_students": 38,
       "facts_timetable": 6,
       "terms": [
         "Fall 2025"
@@ -246,11 +246,11 @@
     },
     {
       "month": "2025-10",
-      "dated_facts": 24,
-      "distinct_dates": 15,
-      "distinct_dates_student_history": 5,
-      "facts_student": 10,
-      "facts_other_students": 14,
+      "dated_facts": 15,
+      "distinct_dates": 9,
+      "distinct_dates_student_history": 3,
+      "facts_student": 6,
+      "facts_other_students": 9,
       "facts_timetable": 0,
       "terms": [
         "Fall 2025"
@@ -258,11 +258,11 @@
     },
     {
       "month": "2025-11",
-      "dated_facts": 81,
-      "distinct_dates": 13,
-      "distinct_dates_student_history": 4,
-      "facts_student": 52,
-      "facts_other_students": 29,
+      "dated_facts": 35,
+      "distinct_dates": 6,
+      "distinct_dates_student_history": 2,
+      "facts_student": 16,
+      "facts_other_students": 19,
       "facts_timetable": 0,
       "terms": [
         "Winter 2026"
@@ -270,23 +270,23 @@
     },
     {
       "month": "2025-12",
-      "dated_facts": 84,
-      "distinct_dates": 29,
-      "distinct_dates_student_history": 8,
-      "facts_student": 21,
-      "facts_other_students": 57,
-      "facts_timetable": 6,
+      "dated_facts": 110,
+      "distinct_dates": 28,
+      "distinct_dates_student_history": 5,
+      "facts_student": 46,
+      "facts_other_students": 64,
+      "facts_timetable": 0,
       "terms": [
         "Winter 2026"
       ]
     },
     {
       "month": "2026-01",
-      "dated_facts": 78,
-      "distinct_dates": 23,
-      "distinct_dates_student_history": 10,
-      "facts_student": 29,
-      "facts_other_students": 49,
+      "dated_facts": 55,
+      "distinct_dates": 20,
+      "distinct_dates_student_history": 6,
+      "facts_student": 25,
+      "facts_other_students": 30,
       "facts_timetable": 0,
       "terms": [
         "Winter 2026"
@@ -294,10 +294,10 @@
     },
     {
       "month": "2026-02",
-      "dated_facts": 28,
+      "dated_facts": 18,
       "distinct_dates": 13,
-      "distinct_dates_student_history": 9,
-      "facts_student": 18,
+      "distinct_dates_student_history": 4,
+      "facts_student": 8,
       "facts_other_students": 10,
       "facts_timetable": 0,
       "terms": [
@@ -306,11 +306,11 @@
     },
     {
       "month": "2026-03",
-      "dated_facts": 49,
-      "distinct_dates": 12,
-      "distinct_dates_student_history": 4,
-      "facts_student": 24,
-      "facts_other_students": 25,
+      "dated_facts": 33,
+      "distinct_dates": 10,
+      "distinct_dates_student_history": 3,
+      "facts_student": 20,
+      "facts_other_students": 13,
       "facts_timetable": 0,
       "terms": [
         "Summer 2026"
@@ -318,23 +318,23 @@
     },
     {
       "month": "2026-04",
-      "dated_facts": 42,
-      "distinct_dates": 21,
-      "distinct_dates_student_history": 3,
-      "facts_student": 5,
-      "facts_other_students": 33,
-      "facts_timetable": 4,
+      "dated_facts": 16,
+      "distinct_dates": 14,
+      "distinct_dates_student_history": 0,
+      "facts_student": 0,
+      "facts_other_students": 14,
+      "facts_timetable": 2,
       "terms": [
         "Summer 2026"
       ]
     },
     {
       "month": "2026-05",
-      "dated_facts": 50,
-      "distinct_dates": 19,
+      "dated_facts": 32,
+      "distinct_dates": 16,
       "distinct_dates_student_history": 6,
-      "facts_student": 16,
-      "facts_other_students": 34,
+      "facts_student": 14,
+      "facts_other_students": 18,
       "facts_timetable": 0,
       "terms": [
         "Summer 2026"
@@ -342,11 +342,11 @@
     },
     {
       "month": "2026-06",
-      "dated_facts": 94,
-      "distinct_dates": 22,
-      "distinct_dates_student_history": 12,
-      "facts_student": 66,
-      "facts_other_students": 28,
+      "dated_facts": 77,
+      "distinct_dates": 14,
+      "distinct_dates_student_history": 5,
+      "facts_student": 52,
+      "facts_other_students": 25,
       "facts_timetable": 0,
       "terms": [
         "Summer 2026",
@@ -355,10 +355,10 @@
     },
     {
       "month": "2026-07",
-      "dated_facts": 55,
+      "dated_facts": 50,
       "distinct_dates": 23,
-      "distinct_dates_student_history": 5,
-      "facts_student": 19,
+      "distinct_dates_student_history": 3,
+      "facts_student": 14,
       "facts_other_students": 36,
       "facts_timetable": 0,
       "terms": [
@@ -370,8 +370,8 @@
       "dated_facts": 54,
       "distinct_dates": 24,
       "distinct_dates_student_history": 4,
-      "facts_student": 9,
-      "facts_other_students": 39,
+      "facts_student": 11,
+      "facts_other_students": 37,
       "facts_timetable": 6,
       "terms": [
         "Fall 2026"
@@ -379,11 +379,11 @@
     },
     {
       "month": "2026-09",
-      "dated_facts": 76,
-      "distinct_dates": 21,
-      "distinct_dates_student_history": 9,
-      "facts_student": 38,
-      "facts_other_students": 32,
+      "dated_facts": 54,
+      "distinct_dates": 22,
+      "distinct_dates_student_history": 8,
+      "facts_student": 20,
+      "facts_other_students": 28,
       "facts_timetable": 6,
       "terms": [
         "Fall 2026"
@@ -391,11 +391,11 @@
     },
     {
       "month": "2026-10",
-      "dated_facts": 12,
-      "distinct_dates": 8,
-      "distinct_dates_student_history": 2,
-      "facts_student": 4,
-      "facts_other_students": 8,
+      "dated_facts": 24,
+      "distinct_dates": 13,
+      "distinct_dates_student_history": 3,
+      "facts_student": 6,
+      "facts_other_students": 18,
       "facts_timetable": 0,
       "terms": [
         "Fall 2026"
@@ -403,11 +403,11 @@
     },
     {
       "month": "2026-11",
-      "dated_facts": 27,
-      "distinct_dates": 5,
+      "dated_facts": 30,
+      "distinct_dates": 7,
       "distinct_dates_student_history": 2,
       "facts_student": 18,
-      "facts_other_students": 9,
+      "facts_other_students": 12,
       "facts_timetable": 0,
       "terms": [
         "Winter 2027"
@@ -415,12 +415,12 @@
     },
     {
       "month": "2026-12",
-      "dated_facts": 51,
-      "distinct_dates": 20,
-      "distinct_dates_student_history": 1,
-      "facts_student": 7,
-      "facts_other_students": 44,
-      "facts_timetable": 0,
+      "dated_facts": 45,
+      "distinct_dates": 22,
+      "distinct_dates_student_history": 2,
+      "facts_student": 6,
+      "facts_other_students": 37,
+      "facts_timetable": 2,
       "terms": [
         "Winter 2027"
       ]
@@ -429,145 +429,176 @@
   "by_term": [
     {
       "term": "Winter 2025",
-      "seeds": 2,
-      "dated_facts": 25,
-      "distinct_dates": 16
+      "seeds": 6,
+      "dated_facts": 84,
+      "distinct_dates": 35
     },
     {
       "term": "Summer 2025",
-      "seeds": 2,
-      "dated_facts": 70,
-      "distinct_dates": 37
+      "seeds": 4,
+      "dated_facts": 125,
+      "distinct_dates": 50
     },
     {
       "term": "Fall 2025",
       "seeds": 6,
-      "dated_facts": 275,
-      "distinct_dates": 90
+      "dated_facts": 266,
+      "distinct_dates": 84
     },
     {
       "term": "Winter 2026",
       "seeds": 6,
-      "dated_facts": 271,
-      "distinct_dates": 78
+      "dated_facts": 218,
+      "distinct_dates": 67
     },
     {
       "term": "Summer 2026",
-      "seeds": 4,
-      "dated_facts": 161,
-      "distinct_dates": 63
+      "seeds": 2,
+      "dated_facts": 84,
+      "distinct_dates": 42
     },
     {
       "term": "Fall 2026",
       "seeds": 6,
-      "dated_facts": 271,
-      "distinct_dates": 89
+      "dated_facts": 256,
+      "distinct_dates": 95
     },
     {
       "term": "Winter 2027",
       "seeds": 2,
-      "dated_facts": 78,
-      "distinct_dates": 25
+      "dated_facts": 75,
+      "distinct_dates": 29
     }
   ],
   "by_student": [
     {
       "student_id": "stu-noor",
       "account_id": "ucr-noor",
-      "seeds": 3,
-      "history_facts": 28,
-      "distinct_dates": 18,
+      "seeds": 4,
+      "history_facts": 26,
+      "distinct_dates": 15,
       "first": "2025-06-25",
-      "last": "2026-09-05"
+      "last": "2026-09-19"
     },
     {
       "student_id": "stu-tomas",
       "account_id": "ucr-tomas",
-      "seeds": 3,
-      "history_facts": 29,
-      "distinct_dates": 18,
-      "first": "2025-06-24",
-      "last": "2026-09-07"
+      "seeds": 4,
+      "history_facts": 31,
+      "distinct_dates": 17,
+      "first": "2025-01-08",
+      "last": "2026-09-17"
     },
     {
       "student_id": "stu-ife",
       "account_id": "ucr-ife",
-      "seeds": 4,
-      "history_facts": 31,
-      "distinct_dates": 20,
-      "first": "2025-06-25",
+      "seeds": 5,
+      "history_facts": 24,
+      "distinct_dates": 15,
+      "first": "2025-01-08",
       "last": "2026-09-18"
     },
     {
       "student_id": "stu-mei",
       "account_id": "ucr-mei",
-      "seeds": 4,
+      "seeds": 5,
       "history_facts": 28,
-      "distinct_dates": 20,
-      "first": "2025-06-24",
-      "last": "2026-09-25"
+      "distinct_dates": 18,
+      "first": "2025-01-27",
+      "last": "2026-10-11"
     },
     {
       "student_id": "stu-anika",
       "account_id": "ucr-anika",
       "seeds": 7,
-      "history_facts": 50,
-      "distinct_dates": 25,
+      "history_facts": 44,
+      "distinct_dates": 23,
       "first": "2025-01-08",
-      "last": "2026-12-24"
+      "last": "2026-11-25"
     },
     {
       "student_id": "stu-rafael",
       "account_id": "ucr-rafael",
       "seeds": 7,
-      "history_facts": 54,
-      "distinct_dates": 35,
+      "history_facts": 53,
+      "distinct_dates": 33,
       "first": "2025-01-15",
-      "last": "2026-11-26"
+      "last": "2026-12-08"
     }
   ],
   "dates_in_window": [
+    "2025-01-02",
+    "2025-01-03",
     "2025-01-04",
     "2025-01-05",
+    "2025-01-06",
     "2025-01-08",
     "2025-01-09",
     "2025-01-10",
     "2025-01-11",
     "2025-01-12",
     "2025-01-13",
+    "2025-01-14",
     "2025-01-15",
     "2025-01-16",
     "2025-01-17",
+    "2025-01-18",
+    "2025-01-20",
+    "2025-01-21",
     "2025-01-22",
+    "2025-01-24",
+    "2025-01-27",
+    "2025-01-29",
+    "2025-01-31",
+    "2025-02-01",
     "2025-02-03",
+    "2025-02-05",
+    "2025-02-08",
     "2025-02-11",
     "2025-02-12",
+    "2025-02-13",
+    "2025-02-14",
+    "2025-02-16",
     "2025-02-17",
+    "2025-02-19",
+    "2025-02-20",
     "2025-03-17",
     "2025-03-18",
     "2025-03-19",
     "2025-03-20",
     "2025-03-21",
+    "2025-03-22",
     "2025-03-25",
     "2025-03-26",
     "2025-03-28",
     "2025-03-29",
+    "2025-03-31",
     "2025-04-03",
     "2025-04-04",
     "2025-04-05",
     "2025-04-06",
     "2025-04-07",
     "2025-04-13",
+    "2025-04-14",
     "2025-04-16",
     "2025-04-17",
+    "2025-04-18",
     "2025-04-19",
     "2025-04-20",
     "2025-04-21",
     "2025-04-26",
+    "2025-04-27",
     "2025-04-28",
     "2025-04-29",
+    "2025-04-30",
     "2025-05-03",
+    "2025-05-04",
+    "2025-05-05",
+    "2025-05-06",
+    "2025-05-07",
+    "2025-05-08",
     "2025-05-09",
+    "2025-05-10",
     "2025-05-12",
     "2025-05-15",
     "2025-05-16",
@@ -576,6 +607,7 @@
     "2025-05-25",
     "2025-05-26",
     "2025-05-27",
+    "2025-05-31",
     "2025-06-03",
     "2025-06-07",
     "2025-06-10",
@@ -584,6 +616,7 @@
     "2025-06-17",
     "2025-06-18",
     "2025-06-19",
+    "2025-06-20",
     "2025-06-21",
     "2025-06-22",
     "2025-06-23",
@@ -597,9 +630,9 @@
     "2025-07-03",
     "2025-07-05",
     "2025-07-06",
-    "2025-07-07",
     "2025-07-09",
     "2025-07-10",
+    "2025-07-15",
     "2025-07-16",
     "2025-07-17",
     "2025-07-18",
@@ -607,7 +640,7 @@
     "2025-07-20",
     "2025-07-21",
     "2025-07-22",
-    "2025-07-24",
+    "2025-07-23",
     "2025-07-25",
     "2025-07-27",
     "2025-07-28",
@@ -629,10 +662,9 @@
     "2025-08-22",
     "2025-08-23",
     "2025-08-24",
-    "2025-08-25",
     "2025-08-26",
     "2025-08-27",
-    "2025-08-28",
+    "2025-08-29",
     "2025-08-30",
     "2025-08-31",
     "2025-09-01",
@@ -645,55 +677,42 @@
     "2025-09-09",
     "2025-09-11",
     "2025-09-12",
-    "2025-09-13",
     "2025-09-15",
     "2025-09-16",
     "2025-09-18",
     "2025-09-19",
-    "2025-09-21",
+    "2025-09-22",
     "2025-09-23",
-    "2025-09-24",
+    "2025-09-25",
     "2025-09-27",
+    "2025-09-29",
     "2025-09-30",
-    "2025-10-04",
     "2025-10-05",
-    "2025-10-06",
     "2025-10-07",
-    "2025-10-09",
     "2025-10-10",
     "2025-10-11",
     "2025-10-13",
-    "2025-10-14",
     "2025-10-15",
-    "2025-10-17",
     "2025-10-18",
-    "2025-10-21",
-    "2025-10-23",
-    "2025-10-24",
-    "2025-11-17",
-    "2025-11-18",
-    "2025-11-19",
-    "2025-11-20",
-    "2025-11-21",
-    "2025-11-22",
-    "2025-11-23",
-    "2025-11-24",
+    "2025-10-19",
+    "2025-10-22",
     "2025-11-25",
     "2025-11-26",
     "2025-11-27",
+    "2025-11-28",
     "2025-11-29",
     "2025-11-30",
     "2025-12-01",
     "2025-12-02",
     "2025-12-03",
-    "2025-12-04",
     "2025-12-05",
+    "2025-12-06",
+    "2025-12-07",
     "2025-12-08",
     "2025-12-09",
     "2025-12-10",
     "2025-12-11",
     "2025-12-12",
-    "2025-12-13",
     "2025-12-14",
     "2025-12-15",
     "2025-12-16",
@@ -706,47 +725,43 @@
     "2025-12-23",
     "2025-12-24",
     "2025-12-25",
-    "2025-12-26",
     "2025-12-27",
     "2025-12-28",
     "2025-12-29",
     "2025-12-30",
     "2025-12-31",
-    "2026-01-01",
     "2026-01-02",
     "2026-01-03",
     "2026-01-04",
     "2026-01-05",
-    "2026-01-06",
-    "2026-01-07",
     "2026-01-08",
-    "2026-01-09",
-    "2026-01-10",
-    "2026-01-12",
+    "2026-01-11",
     "2026-01-13",
     "2026-01-14",
     "2026-01-15",
     "2026-01-16",
     "2026-01-17",
     "2026-01-18",
-    "2026-01-20",
+    "2026-01-21",
     "2026-01-22",
-    "2026-01-24",
+    "2026-01-23",
     "2026-01-25",
     "2026-01-28",
+    "2026-01-29",
     "2026-01-30",
+    "2026-01-31",
+    "2026-02-01",
+    "2026-02-02",
     "2026-02-03",
+    "2026-02-04",
     "2026-02-05",
-    "2026-02-07",
-    "2026-02-08",
-    "2026-02-09",
-    "2026-02-10",
+    "2026-02-06",
     "2026-02-11",
     "2026-02-13",
     "2026-02-14",
+    "2026-02-15",
     "2026-02-16",
     "2026-02-17",
-    "2026-02-18",
     "2026-02-19",
     "2026-03-16",
     "2026-03-17",
@@ -754,36 +769,26 @@
     "2026-03-19",
     "2026-03-21",
     "2026-03-23",
-    "2026-03-24",
     "2026-03-26",
     "2026-03-27",
     "2026-03-28",
     "2026-03-29",
-    "2026-03-30",
-    "2026-04-01",
     "2026-04-02",
     "2026-04-05",
-    "2026-04-08",
-    "2026-04-10",
     "2026-04-11",
     "2026-04-12",
-    "2026-04-13",
     "2026-04-14",
     "2026-04-17",
-    "2026-04-18",
     "2026-04-19",
     "2026-04-20",
     "2026-04-21",
     "2026-04-22",
-    "2026-04-23",
     "2026-04-26",
-    "2026-04-27",
     "2026-04-28",
     "2026-04-29",
     "2026-04-30",
     "2026-05-01",
     "2026-05-02",
-    "2026-05-05",
     "2026-05-06",
     "2026-05-08",
     "2026-05-09",
@@ -793,22 +798,12 @@
     "2026-05-13",
     "2026-05-14",
     "2026-05-15",
-    "2026-05-16",
     "2026-05-20",
-    "2026-05-22",
-    "2026-05-23",
+    "2026-05-21",
     "2026-05-25",
-    "2026-05-27",
-    "2026-05-29",
-    "2026-06-02",
-    "2026-06-04",
-    "2026-06-05",
+    "2026-05-26",
+    "2026-05-28",
     "2026-06-06",
-    "2026-06-07",
-    "2026-06-08",
-    "2026-06-10",
-    "2026-06-11",
-    "2026-06-12",
     "2026-06-15",
     "2026-06-16",
     "2026-06-17",
@@ -856,6 +851,7 @@
     "2026-08-10",
     "2026-08-12",
     "2026-08-13",
+    "2026-08-15",
     "2026-08-16",
     "2026-08-17",
     "2026-08-18",
@@ -868,61 +864,70 @@
     "2026-08-28",
     "2026-08-29",
     "2026-08-30",
-    "2026-08-31",
     "2026-09-01",
     "2026-09-03",
     "2026-09-04",
     "2026-09-05",
     "2026-09-06",
     "2026-09-07",
+    "2026-09-08",
     "2026-09-09",
     "2026-09-10",
     "2026-09-11",
-    "2026-09-12",
     "2026-09-13",
     "2026-09-14",
     "2026-09-15",
     "2026-09-16",
+    "2026-09-17",
     "2026-09-18",
-    "2026-09-21",
+    "2026-09-19",
     "2026-09-22",
-    "2026-09-23",
-    "2026-09-25",
+    "2026-09-24",
     "2026-09-27",
-    "2026-09-30",
+    "2026-09-28",
+    "2026-09-29",
+    "2026-10-02",
     "2026-10-05",
-    "2026-10-07",
     "2026-10-08",
     "2026-10-09",
+    "2026-10-10",
+    "2026-10-11",
     "2026-10-12",
-    "2026-10-20",
+    "2026-10-15",
+    "2026-10-16",
+    "2026-10-17",
+    "2026-10-18",
     "2026-10-21",
     "2026-10-22",
     "2026-11-23",
     "2026-11-24",
     "2026-11-25",
     "2026-11-26",
+    "2026-11-27",
     "2026-11-29",
+    "2026-11-30",
     "2026-12-01",
-    "2026-12-03",
-    "2026-12-04",
-    "2026-12-06",
+    "2026-12-02",
     "2026-12-07",
-    "2026-12-11",
+    "2026-12-08",
+    "2026-12-09",
     "2026-12-12",
     "2026-12-13",
+    "2026-12-14",
     "2026-12-15",
     "2026-12-16",
     "2026-12-17",
     "2026-12-18",
     "2026-12-19",
     "2026-12-20",
+    "2026-12-22",
     "2026-12-23",
-    "2026-12-24",
     "2026-12-25",
     "2026-12-26",
+    "2026-12-27",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
   ],
   "periods_closed_to_changes": [
     {
@@ -932,8 +937,8 @@
     },
     {
       "from": "2025-10-25",
-      "to": "2025-11-16",
-      "days": 23
+      "to": "2025-11-23",
+      "days": 30
     },
     {
       "from": "2026-02-21",
@@ -948,28 +953,16 @@
   ],
   "gaps_of_a_week_or_more": [
     {
-      "from": "2025-01-23",
-      "to": "2025-02-02",
-      "days": 11,
-      "days_in_a_closed_period": 0
-    },
-    {
-      "from": "2025-02-04",
-      "to": "2025-02-10",
-      "days": 7,
-      "days_in_a_closed_period": 0
-    },
-    {
-      "from": "2025-02-18",
+      "from": "2025-02-21",
       "to": "2025-03-16",
-      "days": 27,
+      "days": 24,
       "days_in_a_closed_period": 23
     },
     {
-      "from": "2025-10-25",
-      "to": "2025-11-16",
-      "days": 23,
-      "days_in_a_closed_period": 23
+      "from": "2025-10-23",
+      "to": "2025-11-24",
+      "days": 33,
+      "days_in_a_closed_period": 30
     },
     {
       "from": "2026-02-20",
@@ -978,9 +971,15 @@
       "days_in_a_closed_period": 23
     },
     {
-      "from": "2026-10-13",
-      "to": "2026-10-19",
-      "days": 7,
+      "from": "2026-05-29",
+      "to": "2026-06-05",
+      "days": 8,
+      "days_in_a_closed_period": 0
+    },
+    {
+      "from": "2026-06-07",
+      "to": "2026-06-14",
+      "days": 8,
       "days_in_a_closed_period": 0
     },
     {
@@ -999,6 +998,27 @@
       "records": 99
     },
     {
+      "file": "seeds/2025w-ife.json",
+      "term": "Winter 2025",
+      "account_id": "ucr-ife",
+      "sha256": "c7ad390c597fd0b90a29c332032646e10a2bd610444abadba87226eb8da6992f",
+      "records": 109
+    },
+    {
+      "file": "seeds/2025w-mei.json",
+      "term": "Winter 2025",
+      "account_id": "ucr-mei",
+      "sha256": "42b39a39f63ea430783751f0b89a9f76c07ac6e9ec2840991610c90eb8a6c5bd",
+      "records": 115
+    },
+    {
+      "file": "seeds/2025w-noor.json",
+      "term": "Winter 2025",
+      "account_id": "ucr-noor",
+      "sha256": "113675cfbcbed3ae1a1f5608b69477166aa34d8805849a06f31c92e7b89db13a",
+      "records": 98
+    },
+    {
       "file": "seeds/2025w-rafael.json",
       "term": "Winter 2025",
       "account_id": "ucr-rafael",
@@ -1006,11 +1026,32 @@
       "records": 109
     },
     {
+      "file": "seeds/2025w-tomas.json",
+      "term": "Winter 2025",
+      "account_id": "ucr-tomas",
+      "sha256": "cf6f7886057bab04f449897306cd1d48a5d8a5030f90f985b1743979336ca4d2",
+      "records": 105
+    },
+    {
       "file": "seeds/2025s-anika.json",
       "term": "Summer 2025",
       "account_id": "ucr-anika",
       "sha256": "de75a6a3197f6623b9244a5cbf8f8998bdec17735e58772c8dfee9276a25ad0a",
       "records": 49
+    },
+    {
+      "file": "seeds/2025s-ife.json",
+      "term": "Summer 2025",
+      "account_id": "ucr-ife",
+      "sha256": "08ccd010641e7585c243103ccfaafe1b28d6d83a4720cd3e7e4b3a820266654e",
+      "records": 40
+    },
+    {
+      "file": "seeds/2025s-mei.json",
+      "term": "Summer 2025",
+      "account_id": "ucr-mei",
+      "sha256": "268703858a13a68fbcfef39cbfa414199e57a209d5cbcc706b8fdc6a1ec09334",
+      "records": 56
     },
     {
       "file": "seeds/2025s-rafael.json",
@@ -1030,22 +1071,22 @@
       "file": "seeds/2025f-ife.json",
       "term": "Fall 2025",
       "account_id": "ucr-ife",
-      "sha256": "998cfa7eb0c8f2dc673bd22d004beb10a3f322a56cbd2a22a73cfe9746b17825",
-      "records": 105
+      "sha256": "25c6cd1c6c0de7b2a4fe4164ebbbf9b7084e85d25bf92df39d34a43d5c7469ac",
+      "records": 107
     },
     {
       "file": "seeds/2025f-mei.json",
       "term": "Fall 2025",
       "account_id": "ucr-mei",
-      "sha256": "64e9fa31538b7746c3784fa1853db1916a73a8f810f554b288f66a4c6ec9e8a1",
-      "records": 103
+      "sha256": "b8afc9f3b38e890f73103c630f40b29e5905fc09b35c4870ac7db9cd33211d34",
+      "records": 95
     },
     {
       "file": "seeds/2025f-noor.json",
       "term": "Fall 2025",
       "account_id": "ucr-noor",
-      "sha256": "d3fc325f10e1238e1472e3ed10cf03d04f3e4e7108c760a006c31dcfadb3eaec",
-      "records": 116
+      "sha256": "2e8bedca3bc050da0bcfa79673557137ac4ea7e094af69ba405b9a2a058fde2a",
+      "records": 111
     },
     {
       "file": "seeds/2025f-rafael.json",
@@ -1058,134 +1099,120 @@
       "file": "seeds/2025f-tomas.json",
       "term": "Fall 2025",
       "account_id": "ucr-tomas",
-      "sha256": "7a2065809f29042f512bd5d26ab44a0d8ef6f7c5d0ce437b6573f1fc560beaef",
-      "records": 115
+      "sha256": "fca2e0746b0215af2e07ac3dc7b46548f9a283e4541346806848b8716448593f",
+      "records": 113
     },
     {
       "file": "seeds/2026w-anika.json",
       "term": "Winter 2026",
       "account_id": "ucr-anika",
-      "sha256": "20cfc7f5e4190ab3c34e20c1df11752757392dfa0fbd611faddf67aed177c455",
-      "records": 115
+      "sha256": "204a10b4b42c3c08df4a84801a03446d0182cd0ce39abe09b4220358cf9fec7a",
+      "records": 81
     },
     {
       "file": "seeds/2026w-ife.json",
       "term": "Winter 2026",
       "account_id": "ucr-ife",
-      "sha256": "b40019c6aa1b0aff0d55c1e587e41c6611bfeee7cf57346cef1d17200ee2a243",
-      "records": 114
+      "sha256": "980c4e4891826bd4198893c80d3d7df1c2e5e73839522bb7d0b09d9015d6e1fd",
+      "records": 76
     },
     {
       "file": "seeds/2026w-mei.json",
       "term": "Winter 2026",
       "account_id": "ucr-mei",
-      "sha256": "fa8ce5cc2c529e4ae0521ff23b136a86a4e44df8f272681129f8826324567b27",
-      "records": 107
+      "sha256": "d8ba9b015c5485d27ee08e5abdac8a526e21743bc6e017789323ae533f736192",
+      "records": 83
     },
     {
       "file": "seeds/2026w-noor.json",
       "term": "Winter 2026",
       "account_id": "ucr-noor",
-      "sha256": "2657aeb61db27d6b745f68b590dc11086b9f5a9558981cb368414f7c14e1189d",
-      "records": 114
+      "sha256": "32d4b043b97c043a6558b792af0ec0ebb63d711831691dcb50cfead7bdec370e",
+      "records": 87
     },
     {
       "file": "seeds/2026w-rafael.json",
       "term": "Winter 2026",
       "account_id": "ucr-rafael",
-      "sha256": "0f1b9502768b0475b6fe26a635c521526816c19a7c448dd5d73cb078f45c2039",
-      "records": 112
+      "sha256": "5394b5a266d3c1a40a92f9af605c8f50be0bfcea8edee8d10a8d6c9052387fdf",
+      "records": 84
     },
     {
       "file": "seeds/2026w-tomas.json",
       "term": "Winter 2026",
       "account_id": "ucr-tomas",
-      "sha256": "d910d4f98818fa17178c248688aadd9d7ed750a6cc4d6cd17a0029c536ac6120",
-      "records": 102
+      "sha256": "708000bd3b8a9f72731d49f580e2461b3035449e0f1dab0eed707ed9b9fa7c5c",
+      "records": 81
     },
     {
       "file": "seeds/2026s-anika.json",
       "term": "Summer 2026",
       "account_id": "ucr-anika",
-      "sha256": "b604df5828ffa0c6618c9dc632400c1e6012859fceac77726431874fe79a3a18",
-      "records": 60
-    },
-    {
-      "file": "seeds/2026s-ife.json",
-      "term": "Summer 2026",
-      "account_id": "ucr-ife",
-      "sha256": "bb8e3373e9f44410597b05ba7bb654889c9491e907f1511652e670de25dc6371",
-      "records": 44
-    },
-    {
-      "file": "seeds/2026s-mei.json",
-      "term": "Summer 2026",
-      "account_id": "ucr-mei",
-      "sha256": "fd5660cb8de113081eb56ac8942fa1546a3ea4e8c6045795faeae64d510b3a86",
-      "records": 58
+      "sha256": "9e6b8e5721cdd2614ca59127f602e30fe04910d432aaed3b35bfba54d93f19d1",
+      "records": 57
     },
     {
       "file": "seeds/2026s-rafael.json",
       "term": "Summer 2026",
       "account_id": "ucr-rafael",
-      "sha256": "cf1f7cc84c04cdc9060c0b9501eda229805a8642b9a173829752baa5225c8ae5",
-      "records": 62
+      "sha256": "b0f71014527647f39a60df676f8be0cecd74fb495a4373c8a11757743ac64f8b",
+      "records": 60
     },
     {
       "file": "seeds/2026f-anika.json",
       "term": "Fall 2026",
       "account_id": "ucr-anika",
-      "sha256": "b3bd85b8d230f3f04b8643d50a43b549b98ea8611aea20df69c45ec0a13b0bf7",
-      "records": 117
+      "sha256": "f7cbaf714a8a03d794c0b0085a32ec3f8bbe9bf4f81f7cd25d2d8cca287200c4",
+      "records": 116
     },
     {
       "file": "seeds/2026f-ife.json",
       "term": "Fall 2026",
       "account_id": "ucr-ife",
-      "sha256": "ffa89a79f65d06a35b0a1c05dd1b27aa87f87823a40d9e7570493c9e68f48ce4",
-      "records": 112
+      "sha256": "9968ca082aa9204aed7770481fa756a348e7fe60a5743dd1d331e64c67f09a48",
+      "records": 108
     },
     {
       "file": "seeds/2026f-mei.json",
       "term": "Fall 2026",
       "account_id": "ucr-mei",
-      "sha256": "d758a1459b005f815d4cd30462ed54820c0bb30a37fc72033447fffe11cb2811",
-      "records": 112
+      "sha256": "58ee1ebad84b3c1eb1d276d34f12c3efa77c4fd71aa483ad805ace3ac8fa765c",
+      "records": 106
     },
     {
       "file": "seeds/2026f-noor.json",
       "term": "Fall 2026",
       "account_id": "ucr-noor",
-      "sha256": "9fabe3e8aa6ed8662f8f4bd5a77ffb675dc4945e1237c0c0d41b6b49c5b9c1af",
-      "records": 103
+      "sha256": "d0363fc75e2df725131adcd3c5062c797ab470f857041ebc4672395ced8e2a3d",
+      "records": 100
     },
     {
       "file": "seeds/2026f-rafael.json",
       "term": "Fall 2026",
       "account_id": "ucr-rafael",
-      "sha256": "60eb70f63e3e5c0df4285957336c9db4cc5933ddfd2f00a5f184153b61ab3b22",
-      "records": 110
+      "sha256": "31f5f4c54601961824aa3c96be2ce875a4973b308e02bb02056409d3194a44db",
+      "records": 113
     },
     {
       "file": "seeds/2026f-tomas.json",
       "term": "Fall 2026",
       "account_id": "ucr-tomas",
-      "sha256": "4f92cbba6e44b32c8a55509051a6e96f5481684dd993a35b238a00461612d32a",
-      "records": 102
+      "sha256": "9d70a1847bdc7be105c15fee8bee52187b33d29d0c1ecfaeb9b3d3776eea3735",
+      "records": 100
     },
     {
       "file": "seeds/2027w-anika.json",
       "term": "Winter 2027",
       "account_id": "ucr-anika",
-      "sha256": "bcbfa618b340acf35a105f7404ebc7b7b76da98f0a714bc9e31d47b2887a64d2",
-      "records": 84
+      "sha256": "a1fa1ee59e72cfab4b9de75d1df820fb6ec0fbadd15aefce3fb23919196d9707",
+      "records": 103
     },
     {
       "file": "seeds/2027w-rafael.json",
       "term": "Winter 2027",
       "account_id": "ucr-rafael",
-      "sha256": "18e73192a0ad3b81629eb6780d41f5dcae8778f39fc2a0074cd29e8aac28c7fc",
-      "records": 84
+      "sha256": "a294b028139c0e94a84cf915bd5d9190c24804d2ceb79007e62c94d449a6c631",
+      "records": 111
     }
   ],
   "packaged_fixtures": {
@@ -1198,14 +1225,24 @@
       "fixtures/scenarios/swaps.json",
       "fixtures/scenarios/timetable.json"
     ],
-    "distinct_dates_in_window": 6,
+    "distinct_dates_in_window": 16,
     "dates_in_window": [
-      "2026-12-01",
-      "2026-12-02",
-      "2026-12-03",
-      "2026-12-04",
-      "2026-12-05",
-      "2026-12-09"
+      "2025-12-02",
+      "2025-12-03",
+      "2025-12-04",
+      "2025-12-05",
+      "2025-12-06",
+      "2025-12-10",
+      "2026-01-05",
+      "2026-01-06",
+      "2026-01-07",
+      "2026-01-08",
+      "2026-01-09",
+      "2026-01-10",
+      "2026-01-11",
+      "2026-01-12",
+      "2026-01-13",
+      "2026-01-14"
     ],
     "note": "Small seeds for one term (Winter 2027) and their scenario clocks in January 2027. Not counted above."
   }

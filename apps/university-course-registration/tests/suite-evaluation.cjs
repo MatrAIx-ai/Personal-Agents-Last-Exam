@@ -96,9 +96,9 @@ test('the seeds of one term share its calendar, catalog and section-time changes
       assert.deepEqual([...new Set(data.sections.flatMap(s => s.history.map(h => h.event_id)))].sort(), term.timetable_events.slice().sort());
     }
   }
-  // The Winter 2027 seeds are the packaged term: same calendar, policy and catalog as the default fixtures' scenario seeds.
+  // The Winter 2026 seeds are the packaged term: same calendar, policy and catalog as the scenario seeds.
   const packaged = read('fixtures/scenarios/offers.json');
-  for (const {data} of open) {
+  for (const {data} of seeds.filter(s => s.entry.term_id === packaged.term.id)) {
     assert.deepEqual([data.term, data.enrollment_policy, data.courses], [packaged.term, packaged.enrollment_policy, packaged.courses]);
     assert.deepEqual(data.sections.map(s => [s.id, s.capacity, s.meetings]), packaged.sections.map(s => [s.id, s.capacity, s.history.length ? s.history[0].meetings : s.meetings]));
   }
@@ -126,7 +126,7 @@ test('a closed term holds exactly what the student completed in it and refuses e
   }
 });
 
-test('each student\'s academic record carries forward term by term and ends at the packaged Winter 2027 record', () => {
+test('each student\'s academic record carries forward term by term and reaches the packaged Winter 2026 record', () => {
   const termName = id => index.terms.find(t => t.id === id).name;
   for (const student of index.students) {
     const mine = seeds.filter(s => s.entry.account_id === student.account_id);
@@ -157,12 +157,11 @@ test('each student\'s academic record carries forward term by term and ends at t
     // Grades are part of the record; compare everything but the grade above, and the whole record where a packaged seed states it.
     const packaged = ['fixtures/minimal.json', ...read('fixtures/scenarios/index.json').scenarios.map(s => 'fixtures/scenarios/' + s.file)].map(read).filter(d => d.account_id === student.account_id);
     assert.equal(packaged.length > 0, student.in_packaged_fixtures);
-    const last = mine.at(-1), final = last.entry.state === 'term closed to changes'
-      ? [...last.data.student.completed_courses.map(c => c.code), ...last.entry.completed_in_term] : last.data.student.completed_courses.map(c => c.code);
+    // The packaged term is Winter 2026: the record a packaged seed states is the one this history reaches when that term begins.
+    const start = mine.find(s => s.entry.term_id === read('fixtures/minimal.json').term.id);
+    if (student.in_packaged_fixtures) assert.ok(start, student.account_id + ' has a file for the packaged term');
     for (const seed of packaged) {
-      assert.deepEqual(seed.student.completed_courses.map(c => c.code), final, student.account_id + ' arrives at the courses the packaged seed lists');
-      const known = Object.fromEntries(mine.flatMap(s => s.data.student.completed_courses).map(c => [c.code, c]));
-      for (const course of seed.student.completed_courses.filter(c => known[c.code])) assert.deepEqual(known[course.code], course, student.account_id + ' ' + course.code + ' matches the packaged record');
+      assert.deepEqual(seed.student.completed_courses, start.data.student.completed_courses, student.account_id + ' arrives at the record the packaged seed lists, grades included');
       assert.deepEqual([seed.student.name, seed.student.program, seed.student.credit_limit], [mine[0].data.student.name, mine[0].data.student.program, mine[0].data.student.credit_limit]);
     }
   }

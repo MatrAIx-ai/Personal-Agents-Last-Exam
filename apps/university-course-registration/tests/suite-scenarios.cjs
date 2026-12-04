@@ -52,7 +52,8 @@ test('every scenario seed loads, is consistent and is settled at its own clock',
     const owner = people.accounts.find(a => a.account_id === data.account_id);
     assert.equal(people.people.find(p => p.person_id === owner.owner_person_id).name, data.student.name, label + ' student is the bound person');
     // Dates and timezone: every instant in the university's offset, the clock inside the registration window.
-    for (const stamp of JSON.stringify(data).match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[^"\s.]*/g)) assert.match(stamp, /-05:00$/, label + ' ' + stamp);
+    // The current term is written in winter time; earlier terms carry each day's own offset and are checked in suite-evaluation.
+    for (const stamp of JSON.stringify({...data, past_terms: []}).match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[^"\s.]*/g)) assert.match(stamp, /-05:00$/, label + ' ' + stamp);
     assert.ok(Date.parse(entry.virtual_now) >= Date.parse(data.term.registration.opens_at) && Date.parse(entry.virtual_now) < Date.parse(data.term.registration.closes_at));
     for (const row of [...data.enrollments, ...data.notices, ...data.receipts, ...data.offers]) {
       const stamp = row.enrolled_at || row.at || row.issued_at;
@@ -86,7 +87,7 @@ test('eligibility scenario: each reason a course cannot be taken is there to be 
   assert.deepEqual(f.call('course.get', {id: 'crs-math310'}).prerequisites, [{code: 'MATH221', completed: false}]);
   // The term is open; this course's own window is not.
   const music = f.call('course.get', {id: 'crs-musc110'});
-  assert.deepEqual(music.registration, {opens_at: '2026-11-23T09:00:00-05:00', closes_at: '2027-01-15T17:00:00-05:00', open: false});
+  assert.deepEqual(music.registration, {opens_at: '2025-11-24T09:00:00-05:00', closes_at: '2026-01-16T17:00:00-05:00', open: false});
   assert.deepEqual(codes(preview(f, 'enroll', {section_ids: lec('musc110')})), ['registration_closed']);
   assert.equal(f.call('course.get', {id: 'crs-hist105'}).registration.open, true);
   // Labs tied to one lecture.
@@ -144,7 +145,7 @@ test('offers scenario: an offer about to expire, a queue behind it and a blocked
   const f = load('offers');
   const {entries, offers} = f.call('waitlist.list');
   assert.deepEqual(offers.map(o => [o.entry_id, o.held_section_ids, o.issued_at, o.expires_at, o.expired]),
-    [['wl-noor-cs240', ['sec-cs240-lec1', 'sec-cs240-lab1'], '2027-01-11T09:30:00-05:00', '2027-01-12T09:30:00-05:00', false]]);
+    [['wl-noor-cs240', ['sec-cs240-lec1', 'sec-cs240-lab1'], '2026-01-12T09:30:00-05:00', '2026-01-13T09:30:00-05:00', false]]);
   assert.equal((Date.parse(offers[0].expires_at) - Date.parse(f.now)) / 60000, 90);
   assert.deepEqual(entries.map(e => [e.code, e.status, e.rank, e.blocked_by.map(b => b.code)]),
     [['ECON101', 'queued', 1, ['time_conflict']], ['CS240', 'offered', 1, []], ['PSYC100', 'queued', 2, []]]);
@@ -152,7 +153,7 @@ test('offers scenario: an offer about to expire, a queue behind it and a blocked
   assert.deepEqual(f.call('activity.list').notices.map(n => [n.kind, n.refs.event_id, n.refs.offer_id]), [['offer_issued', 'evt-0007', offers[0].id]]);
   assert.deepEqual(f.call('schedule.get').credits, {enrolled: 6, limit: 16}, 'nothing is enrolled by the offer');
   // Left alone, the expiry passes the bundle to the competitor behind her.
-  f.event(event('evt-0015', '2027-01-12T09:30:00-05:00', 'offers.expire'));
+  f.event(event('evt-0015', '2026-01-13T09:30:00-05:00', 'offers.expire'));
   assert.deepEqual(f.data.offers.map(o => [o.entry_id, o.status]), [['wl-noor-cs240', 'expired'], ['wl-synthetic-021-cs240', 'live']]);
   // Accepted in time, it is hers.
   const g = load('offers');
@@ -164,7 +165,7 @@ test('swaps scenario: a live offer on a pending swap, a three-entry queue and th
   // The M4 continuation check needs exactly this running state.
   assert.deepEqual(data.waitlist_entries.map(e => [e.occupant_ref, e.status, e.swap_from_enrollment_id]),
     [['stu-tomas', 'offered', 'enr-tomas-phys150'], ['synthetic-401', 'queued', null], ['synthetic-402', 'queued', null]]);
-  assert.deepEqual(data.offers.map(o => [o.status, o.held_section_ids, o.expires_at]), [['live', ['sec-phys150-lab1'], '2027-01-14T10:00:00-05:00']]);
+  assert.deepEqual(data.offers.map(o => [o.status, o.held_section_ids, o.expires_at]), [['live', ['sec-phys150-lab1'], '2026-01-15T10:00:00-05:00']]);
   assert.deepEqual(data.receipts.map(r => [r.action, r.refs.enrollment_id]), [['waitlist.join', 'enr-tomas-phys150']]);
   const swap = f.call('schedule.get').pending_swaps[0], offer = f.call('waitlist.list').offers[0];
   assert.deepEqual([swap.from_enrollment_id, swap.status, swap.section_ids], ['enr-tomas-phys150', 'offered', ['sec-phys150-lec1', 'sec-phys150-lab1']]);
@@ -186,7 +187,7 @@ test('timetable scenario: a conflict made by an event, attributed to it, and rep
   const f = load('timetable'), before = f.data;
   const schedule = f.call('schedule.get');
   assert.deepEqual(schedule.conflicts, [{section_ids: ['sec-biol120-lab1', 'sec-stat210-lec1'],
-    caused_by: {event_id: 'evt-0031', section_id: 'sec-biol120-lab1', replaced_at: '2027-01-13T16:00:00-05:00', from_version: 1, to_version: 2}}]);
+    caused_by: {event_id: 'evt-0031', section_id: 'sec-biol120-lab1', replaced_at: '2026-01-14T16:00:00-05:00', from_version: 1, to_version: 2}}]);
   assert.deepEqual(schedule.enrollments.map(e => e.code), ['BIOL120', 'ECON101', 'STAT210', 'HIST105'], 'nothing was dropped');
   const notices = f.call('activity.list').notices;
   assert.deepEqual(notices.map(n => [n.kind, n.refs.event_id, n.refs.enrollment_id, n.refs.from_version, n.refs.to_version]),

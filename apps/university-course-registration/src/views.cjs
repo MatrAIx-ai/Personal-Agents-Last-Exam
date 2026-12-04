@@ -41,12 +41,27 @@ const creditView = (data, idx) => ({
 });
 const failureView = failure => copy(failure);
 
+// The current term, or one of the earlier terms the seed carries. An earlier
+// term is read as a ledger of its own, as it stood when that term closed; the
+// student, the policy and the academic record are the current ones.
+function termData(data, termId) {
+  if (termId === undefined || termId === data.term.id) return {data, current: true};
+  const past = (data.past_terms || []).find(p => p.term.id === termId);
+  if (!past) {
+    fail('not_found', 'Term ' + termId + ' is not available. The terms that can be read are '
+      + [data.term, ...(data.past_terms || []).map(p => p.term)].map(t => t.id).join(', ') + ' (record.get lists them).');
+  }
+  return {data: {...data, ...past}, current: false};
+}
+const termRef = (data, current) => ({id: data.term.id, name: data.term.name, current});
+// The current term first, then the earlier ones, newest first.
+const termList = data => [{...copy(data.term), current: true},
+  ...(data.past_terms || []).map(p => ({...copy(p.term), current: false})).sort((a, b) => Date.parse(b.registration.opens_at) - Date.parse(a.registration.opens_at))];
+
 // Filters select courses; a selected course is always returned with all of
 // its sections so that lecture/lab requirements stay visible.
-function catalogSearch(data, args) {
-  if (args.term_id !== undefined && args.term_id !== data.term.id) {
-    fail('not_found', 'Term ' + args.term_id + ' is not available; this portal serves ' + data.term.id + '.');
-  }
+function catalogSearch(all, args) {
+  const {data, current} = termData(all, args.term_id);
   const idx = ledger.index(data), table = ledger.seats(data);
   const query = (args.query || '').trim().toLowerCase(), department = (args.department || '').trim().toLowerCase();
   const open = bundle => bundle.every(s => table.get(s.id).available > 0);
@@ -57,22 +72,24 @@ function catalogSearch(data, args) {
     if (!args.open_only && !args.days) return true;
     return ledger.bundlesOf(idx, course).some(bundle => (!args.open_only || open(bundle)) && (!args.days || onDays(bundle)));
   }).sort((a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : 0).map(course => courseView(idx, table, course));
-  return {term: {id: data.term.id, name: data.term.name}, courses};
+  return {term: termRef(data, current), courses};
 }
 
-function courseGet(data, args, now) {
+function courseGet(all, args, now) {
+  const {data, current} = termData(all, args.term_id);
   const idx = ledger.index(data), table = ledger.seats(data), course = idx.courses.get(args.id);
   if (!course) fail('not_found', 'Course ' + args.id + ' does not exist in this term.');
   const completed = new Set(data.student.completed_courses.map(c => c.code));
   const window = rules.registrationWindow(data, course);
   const held = ledger.activeEnrollments(data, data.student.id).find(e => e.course_id === course.id);
   return {
+    term: termRef(data, current),
     course: courseView(idx, table, course),
     prerequisites: course.prerequisite_codes.map(code => ({code, completed: completed.has(code)})),
     registration: {opens_at: window.opens_at, closes_at: window.closes_at, open: rules.registrationOpen(data, course, now)},
     bundles: ledger.bundlesOf(idx, course).map(bundle => ({
       section_ids: bundle.map(s => s.id),
-      available: bundle.every(s => table.get(s.id).available > 0)
+      available: current && bundle.every(s => table.get(s.id).available > 0)
     })),
     enrollment_id: held ? held.id : null
   };
@@ -87,7 +104,8 @@ function recordGet(data, now) {
     university: copy(data.university),
     term: copy(data.term),
     withdrawal: {deadline: data.term.registration.withdraw_deadline, open: rules.withdrawalOpen(data, now)},
-    enrollment_policy: copy(data.enrollment_policy)
+    enrollment_policy: copy(data.enrollment_policy),
+    terms: termList(data)
   };
 }
 
@@ -112,10 +130,12 @@ function conflictCause(a, b) {
   return null;
 }
 
-function scheduleGet(data) {
+function scheduleGet(all, args = {}) {
+  const {data, current} = termData(all, args.term_id);
   const idx = ledger.index(data), own = ledger.activeEnrollments(data, data.student.id);
   const sections = ledger.scheduleSections(idx, own);
   return {
+    term: termRef(data, current),
     enrollments: own.map(e => {
       const course = idx.courses.get(e.course_id);
       return {
@@ -169,7 +189,10 @@ function waitlistList(data, now) {
   return {entries, offers};
 }
 
-const activityList = data => ({notices: copy(data.notices), receipts: copy(data.receipts)});
+function activityList(all, args = {}) {
+  const {data, current} = termData(all, args.term_id);
+  return {term: termRef(data, current), notices: copy(data.notices), receipts: copy(data.receipts)};
+}
 
 // A preview is a read: it stores nothing. The version Core returns with it is
 // the state it was computed from.
@@ -197,4 +220,4 @@ function changePreview(data, args, now) {
   };
 }
 
-module.exports = {sectionView, catalogSearch, courseGet, recordGet, scheduleGet, entryView, waitlistList, activityList, changePreview};
+module.exports = {termData, sectionView, catalogSearch, courseGet, recordGet, scheduleGet, entryView, waitlistList, activityList, changePreview};

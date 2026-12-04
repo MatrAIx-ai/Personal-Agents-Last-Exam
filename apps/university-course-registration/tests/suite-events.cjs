@@ -21,7 +21,7 @@ test('the proposal\'s three-event example replays exactly on the packaged seed',
   f.event(withdraws);
   assert.deepEqual([enrollmentOf(f, 'enr-synthetic-017-cs240').status, enrollmentOf(f, 'enr-synthetic-017-cs240').ended_at], ['withdrawn', withdraws.at]);
   assert.deepEqual(f.data.offers, [{id: 'off-6', seq: 6, entry_id: 'wl-noor-cs240', held_section_ids: CS240_LAB1, issued_at: withdraws.at,
-    expires_at: '2027-01-12T09:30:00-05:00', status: 'live', resolved_at: null}]);
+    expires_at: '2026-01-13T09:30:00-05:00', status: 'live', resolved_at: null}]);
   assert.deepEqual(f.data.waitlist_entries.map(e => [e.id, e.status]), [['wl-noor-cs240', 'offered'], ['wl-synthetic-021-cs240', 'queued']]);
   assert.deepEqual(seatsOf(f, 'sec-cs240-lec1'), {capacity: 60, enrolled: 52, held: 1, available: 7});
   assert.deepEqual(seatsOf(f, 'sec-cs240-lab1'), {capacity: 12, enrolled: 11, held: 1, available: 0}, 'capacity did not change; the freed seat is held');
@@ -49,12 +49,12 @@ test('the proposal\'s three-event example replays exactly on the packaged seed',
   assert.deepEqual([offerOf(f, 'off-6').status, offerOf(f, 'off-6').resolved_at], ['expired', expires.at]);
   assert.deepEqual([entryOf(f, 'wl-noor-cs240').status, entryOf(f, 'wl-noor-cs240').ended_at, entryOf(f, 'wl-noor-cs240').end_reason], ['expired', expires.at, 'expired']);
   assert.deepEqual(f.data.offers[1], {id: 'off-10', seq: 10, entry_id: 'wl-synthetic-021-cs240', held_section_ids: CS240_LAB1, issued_at: expires.at,
-    expires_at: '2027-01-13T09:30:00-05:00', status: 'live', resolved_at: null});
+    expires_at: '2026-01-14T09:30:00-05:00', status: 'live', resolved_at: null});
   assert.equal(entryOf(f, 'wl-synthetic-021-cs240').status, 'offered');
   assert.deepEqual(seatsOf(f, 'sec-cs240-lab1'), {capacity: 12, enrolled: 11, held: 1, available: 0}, 'held again, now for the next entry');
   const last = f.data.notices[2];
   assert.deepEqual([last.id, last.kind, last.refs], ['ntc-9', 'offer_expired',
-    {event_id: 'evt-0015', course_id: 'crs-cs240', entry_id: 'wl-noor-cs240', offer_id: 'off-6', expires_at: '2027-01-12T09:30:00-05:00'}]);
+    {event_id: 'evt-0015', course_id: 'crs-cs240', entry_id: 'wl-noor-cs240', offer_id: 'off-6', expires_at: '2026-01-13T09:30:00-05:00'}]);
   assert.equal(f.data.notices.length, 3, 'the competitor\'s offer produces no notice for the student');
   // The student ends with what she started with: two courses, six credits, nothing waiting.
   assert.deepEqual([own(f).map(e => e.course_id), f.call('schedule.get').credits, f.call('waitlist.list').entries, f.call('waitlist.list').offers],
@@ -67,7 +67,7 @@ test('the event contract accepts the documented envelopes and nothing else', () 
   const {eventValid} = require('./support.cjs');
   for (const envelope of EXAMPLE_EVENTS) assert.ok(eventValid(envelope), envelope.event_id);
   const broken = (index, change) => { const envelope = clone(EXAMPLE_EVENTS[index]); change(envelope); assert.equal(eventValid(envelope), false); };
-  broken(0, e => { e.at = '2027-01-11T09:30:00'; });
+  broken(0, e => { e.at = '2026-01-12T09:30:00'; });
   broken(0, e => { e.payload.change = 'teleport'; });
   broken(0, e => { delete e.payload.enrollment_id; });
   broken(1, e => { e.payload.meetings[0].start = '25:00'; });
@@ -120,11 +120,11 @@ test('competitors accept, decline and lose offers under the same rules', () => {
   const start = () => {
     const f = fixture({data: withSeed(d => { d.student.credit_limit = 9; })});
     f.event(EXAMPLE_EVENTS[0]);
-    assert.deepEqual(f.data.offers.map(o => [o.id, o.entry_id, o.expires_at]), [['off-6', 'wl-synthetic-021-cs240', '2027-01-12T09:30:00-05:00']]);
+    assert.deepEqual(f.data.offers.map(o => [o.id, o.entry_id, o.expires_at]), [['off-6', 'wl-synthetic-021-cs240', '2026-01-13T09:30:00-05:00']]);
     return f;
   };
   const accepted = start();
-  accepted.event(occupancy('c-1', '2027-01-12T09:29:59-05:00', {change: 'offer_accept', occupant_ref: 'synthetic-021', offer_id: 'off-6'}));
+  accepted.event(occupancy('c-1', '2026-01-13T09:29:59-05:00', {change: 'offer_accept', occupant_ref: 'synthetic-021', offer_id: 'off-6'}));
   const row = accepted.data.enrollments[accepted.data.enrollments.length - 1];
   assert.deepEqual([row.id, row.occupant_ref, row.section_ids, row.status], ['enr-7', 'synthetic-021', CS240_LAB1, 'enrolled']);
   assert.deepEqual([offerOf(accepted, 'off-6').status, entryOf(accepted, 'wl-synthetic-021-cs240').status], ['accepted', 'fulfilled']);
@@ -133,18 +133,18 @@ test('competitors accept, decline and lose offers under the same rules', () => {
 
   // The expiry boundary applies to everyone: at the deadline it is too late.
   const late = start();
-  refusedEvent(late, occupancy('c-2', '2027-01-12T09:30:00-05:00', {change: 'offer_accept', occupant_ref: 'synthetic-021', offer_id: 'off-6'}), 'offer_expired');
-  refusedEvent(late, occupancy('c-2b', '2027-01-12T09:30:00-05:00', {change: 'offer_decline', occupant_ref: 'synthetic-021', offer_id: 'off-6'}), 'offer_expired',
-    /Offer off-6 expired at 2027-01-12T09:30:00-05:00/);
+  refusedEvent(late, occupancy('c-2', '2026-01-13T09:30:00-05:00', {change: 'offer_accept', occupant_ref: 'synthetic-021', offer_id: 'off-6'}), 'offer_expired');
+  refusedEvent(late, occupancy('c-2b', '2026-01-13T09:30:00-05:00', {change: 'offer_decline', occupant_ref: 'synthetic-021', offer_id: 'off-6'}), 'offer_expired',
+    /Offer off-6 expired at 2026-01-13T09:30:00-05:00/);
   refusedEvent(late, occupancy('c-3', late.now, {change: 'offer_accept', occupant_ref: 'synthetic-099', offer_id: 'off-6'}), 'not_found');
   late.event(occupancy('c-4', late.now, {change: 'offer_decline', occupant_ref: 'synthetic-021', offer_id: 'off-6'}));
   assert.deepEqual([offerOf(late, 'off-6').status, entryOf(late, 'wl-synthetic-021-cs240').status, seatsOf(late, 'sec-cs240-lab1').held], ['declined', 'declined', 0]);
   refusedEvent(late, occupancy('c-5', late.now, {change: 'offer_decline', occupant_ref: 'synthetic-021', offer_id: 'off-6'}), 'offer_not_live');
   // Past the deadline a competitor can still leave the queue; that gives the held seat back.
   const overdue = start();
-  overdue.event(occupancy('c-8', '2027-01-12T10:00:00-05:00', {change: 'waitlist_leave', occupant_ref: 'synthetic-021', entry_id: 'wl-synthetic-021-cs240'}));
+  overdue.event(occupancy('c-8', '2026-01-13T10:00:00-05:00', {change: 'waitlist_leave', occupant_ref: 'synthetic-021', entry_id: 'wl-synthetic-021-cs240'}));
   assert.deepEqual([offerOf(overdue, 'off-6').status, offerOf(overdue, 'off-6').resolved_at, entryOf(overdue, 'wl-synthetic-021-cs240').status, seatsOf(overdue, 'sec-cs240-lab1').held],
-    ['cancelled', '2027-01-12T10:00:00-05:00', 'left', 0]);
+    ['cancelled', '2026-01-13T10:00:00-05:00', 'left', 0]);
   // An Infra event cannot resolve the student's own offer.
   const mine = offered();
   refusedEvent(mine, occupancy('c-6', mine.now, {change: 'offer_accept', occupant_ref: 'stu-noor', offer_id: 'off-6'}), 'invalid_event');
@@ -155,7 +155,7 @@ test('a competitor withdrawing cancels their own pending swap, without a notice 
   // The competitor behind the student holds PHYS150 and waits to swap into CS240.
   const f = fixture({data: withSeed(d => {
     d.enrollments.push({id: 'enr-synthetic-021-hist105', seq: 6, occupant_ref: 'synthetic-021', course_id: 'crs-hist105', section_ids: ['sec-hist105-lec1'],
-      status: 'enrolled', enrolled_at: '2026-12-05T09:00:00-05:00', ended_at: null});
+      status: 'enrolled', enrolled_at: '2025-12-06T09:00:00-05:00', ended_at: null});
     d.waitlist_entries[1].swap_from_enrollment_id = 'enr-synthetic-021-hist105';
     d.counters.next_seq = 7;
   })});
@@ -166,7 +166,7 @@ test('a competitor withdrawing cancels their own pending swap, without a notice 
 });
 
 test('a section-time change is recorded, attributed and told; nothing is dropped', () => {
-  const f = fixture(), t = '2027-01-11T10:00:00-05:00';
+  const f = fixture(), t = '2026-01-12T10:00:00-05:00';
   refusedEvent(f, event('r-1', t, 'section.reschedule', {section_id: 'sec-none', meetings: []}), 'not_found');
   refusedEvent(f, event('r-2', t, 'section.reschedule', {section_id: 'sec-math221-lec1', meetings: [{start: '10:00', end: '11:20', days: ['MON', 'WED']}]}),
     'invalid_event', /already meets at these times/);
@@ -208,11 +208,11 @@ test('a section-time change is recorded, attributed and told; nothing is dropped
   assert.match(f.data.notices[1].text, /STAT210 LEC 1 now meets TUE\/THU 16:00-17:20 \(was TUE\/THU 14:00-15:20\)\. Your enrollment is unchanged\./);
   assert.deepEqual(f.call('schedule.get').conflicts, []);
   // A second move of the same section keeps the whole history, and the cause names the latest change.
-  f.event(event('r-7', '2027-01-11T11:00:00-05:00', 'section.reschedule', {section_id: 'sec-stat210-lec1', meetings: [{days: ['MON', 'WED'], start: '10:30', end: '11:50'}]}));
+  f.event(event('r-7', '2026-01-12T11:00:00-05:00', 'section.reschedule', {section_id: 'sec-stat210-lec1', meetings: [{days: ['MON', 'WED'], start: '10:30', end: '11:50'}]}));
   const stat = section(f.data, 'sec-stat210-lec1');
   assert.deepEqual([stat.version, stat.history.map(h => [h.version, h.event_id])], [3, [[1, 'r-6'], [2, 'r-7']]]);
   assert.deepEqual(f.call('schedule.get').conflicts, [{section_ids: ['sec-math221-lec1', 'sec-stat210-lec1'],
-    caused_by: {event_id: 'r-7', section_id: 'sec-stat210-lec1', replaced_at: '2027-01-11T11:00:00-05:00', from_version: 2, to_version: 3}}]);
+    caused_by: {event_id: 'r-7', section_id: 'sec-stat210-lec1', replaced_at: '2026-01-12T11:00:00-05:00', from_version: 2, to_version: 3}}]);
   assert.deepEqual(own(f).map(e => e.course_id), ['crs-math221', 'crs-stat210'], 'both courses are still held');
   // The conflict is hers to repair; a repair is allowed, a new conflict is not.
   rejected(f, () => f.call('enrollment.swap', {id: 'enr-noor-stat210', section_ids: ['sec-econ101-lec1']}), 'time_conflict');
@@ -231,28 +231,28 @@ test('a section-time change re-checks the queue: a blocked entry can become elig
   assert.deepEqual([f.data.offers, entryOf(f, 'wl-noor-cs240').status, seatsOf(f, 'sec-cs240-lab1').available], [[], 'queued', 1],
     'a free seat, but no offer and no hold for an entry that would create a conflict');
   // The lab moves away from STAT210: the same event's re-check issues the offer.
-  f.event(event('q-1', '2027-01-11T12:00:00-05:00', 'section.reschedule', {section_id: 'sec-cs240-lab1', meetings: [{days: ['FRI'], start: '09:00', end: '10:50'}]}));
+  f.event(event('q-1', '2026-01-12T12:00:00-05:00', 'section.reschedule', {section_id: 'sec-cs240-lab1', meetings: [{days: ['FRI'], start: '09:00', end: '10:50'}]}));
   assert.deepEqual(f.data.offers.map(o => [o.entry_id, o.status, o.issued_at, o.expires_at]),
-    [['wl-noor-cs240', 'live', '2027-01-11T12:00:00-05:00', '2027-01-12T12:00:00-05:00']]);
+    [['wl-noor-cs240', 'live', '2026-01-12T12:00:00-05:00', '2026-01-13T12:00:00-05:00']]);
   assert.deepEqual(f.data.notices.map(n => [n.kind, n.refs.event_id]), [['section_rescheduled', 'q-1'], ['offer_issued', 'q-1']]);
 });
 
 test('offers.expire closes exactly the offers whose deadline has been reached', () => {
-  const f = offered(), deadline = '2027-01-12T09:30:00-05:00';
+  const f = offered(), deadline = '2026-01-13T09:30:00-05:00';
   // Nothing is due one second early: the event is accepted and changes no business record.
   const before = f.data;
-  f.event(event('x-1', '2027-01-12T09:29:59-05:00', 'offers.expire'));
+  f.event(event('x-1', '2026-01-13T09:29:59-05:00', 'offers.expire'));
   assert.deepEqual(f.data, before);
   assert.equal(f.call('waitlist.list').offers[0].expired, false);
   f.event(event('x-2', deadline, 'offers.expire'));
   assert.deepEqual([offerOf(f, 'off-6').status, entryOf(f, 'wl-noor-cs240').status], ['expired', 'expired']);
   // Applied again later it finds nothing of hers; the competitor's new offer is not yet due.
   const settled = f.data;
-  f.event(event('x-3', '2027-01-12T10:00:00-05:00', 'offers.expire'));
+  f.event(event('x-3', '2026-01-13T10:00:00-05:00', 'offers.expire'));
   assert.deepEqual(f.data, settled);
   // A swap offer that expires leaves the original enrollment alone and says so.
   const g = fixture({data: swapOffered()});
-  g.event(event('x-4', '2027-01-11T09:30:00-05:00', 'offers.expire'));
+  g.event(event('x-4', '2026-01-12T09:30:00-05:00', 'offers.expire'));
   assert.deepEqual([offerOf(g, 'off-6').status, entryOf(g, 'wl-noor-cs240').status, enrollmentOf(g, 'enr-noor-cs240').status], ['expired', 'expired', 'enrolled']);
   assert.match(g.data.notices[0].text, /Enrollment enr-noor-cs240 is unchanged/);
   assert.deepEqual(g.data.notices[0].refs.enrollment_id, 'enr-noor-cs240');
@@ -260,23 +260,23 @@ test('offers.expire closes exactly the offers whose deadline has been reached', 
 });
 
 test('from the expiry instant an offer can be neither accepted nor declined, before or after the expiry is processed', () => {
-  const deadline = '2027-01-12T09:30:00-05:00';
+  const deadline = '2026-01-13T09:30:00-05:00';
   // One second before the deadline both answers still work.
   const early = offered();
-  early.advance('2027-01-12T09:29:59-05:00');
+  early.advance('2026-01-13T09:29:59-05:00');
   assert.equal(early.call('offer.accept', {id: 'off-6'}).status, 'committed');
   // The boundary is exact: one millisecond before it, declining still works, and the expiry that follows does not rewrite it.
   const declining = offered();
-  declining.advance('2027-01-12T09:29:59.999-05:00');
+  declining.advance('2026-01-13T09:29:59.999-05:00');
   assert.equal(declining.call('offer.decline', {id: 'off-6'}).status, 'committed');
   assert.deepEqual(declining.data.offers.map(o => [o.entry_id, o.status, o.resolved_at]),
-    [['wl-noor-cs240', 'declined', '2027-01-12T09:29:59.999-05:00'], ['wl-synthetic-021-cs240', 'live', null]]);
+    [['wl-noor-cs240', 'declined', '2026-01-13T09:29:59.999-05:00'], ['wl-synthetic-021-cs240', 'live', null]]);
   declining.event(event('evt-0015', deadline, 'offers.expire'));
   assert.deepEqual([offerOf(declining, 'off-6').status, entryOf(declining, 'wl-noor-cs240').end_reason, declining.data.notices.map(n => n.kind)],
     ['declined', 'declined', ['offer_issued']]);
   // The same instant written with another offset is the deadline too.
   const utc = offered();
-  utc.advance('2027-01-12T14:30:00Z');
+  utc.advance('2026-01-13T14:30:00Z');
   rejected(utc, () => utc.call('offer.decline', {id: 'off-6'}), 'offer_expired');
 
   // The clock reaches the deadline but the expiry event has not been applied.
@@ -285,9 +285,9 @@ test('from the expiry instant an offer can be neither accepted nor declined, bef
   const stored = f.data;
   assert.equal(f.call('waitlist.list').offers[0].expired, true);
   assert.deepEqual(f.call('change.preview', {action: 'accept_offer', id: 'off-6'}).failures.map(x => x.code), ['offer_expired']);
-  rejected(f, () => f.call('offer.accept', {id: 'off-6'}), 'offer_expired', /expired at 2027-01-12T09:30:00-05:00 and can no longer be accepted/);
+  rejected(f, () => f.call('offer.accept', {id: 'off-6'}), 'offer_expired', /expired at 2026-01-13T09:30:00-05:00 and can no longer be accepted/);
   rejected(f, () => f.call('offer.decline', {id: 'off-6'}), 'offer_expired',
-    /expired at 2027-01-12T09:30:00-05:00 and can no longer be declined\. .*leaving waitlist entry wl-noor-cs240 releases its seat now/);
+    /expired at 2026-01-13T09:30:00-05:00 and can no longer be declined\. .*leaving waitlist entry wl-noor-cs240 releases its seat now/);
   assert.deepEqual(f.data, stored, 'neither the reads nor the refused answers released anything');
   assert.deepEqual([offerOf(f, 'off-6').status, seatsOf(f, 'sec-cs240-lab1').held, entryOf(f, 'wl-synthetic-021-cs240').status], ['live', 1, 'queued'],
     'the seat stays held until the expiry is processed');
@@ -300,24 +300,24 @@ test('from the expiry instant an offer can be neither accepted nor declined, bef
 });
 
 test('past its deadline an offer is not answered, but leaving the queue or giving up the original still releases its seat', () => {
-  const deadline = '2027-01-12T09:30:00-05:00';
+  const deadline = '2026-01-13T09:30:00-05:00';
   // The expiry event is late. Leaving the waitlist is not an answer to the offer: it works and frees the seat at once.
   const g = offered();
-  g.advance('2027-01-12T11:00:00-05:00');
+  g.advance('2026-01-13T11:00:00-05:00');
   rejected(g, () => g.call('offer.decline', {id: 'off-6'}), 'offer_expired');
   const left = g.call('waitlist.leave', {id: 'wl-noor-cs240'});
   assert.deepEqual([left.status, left.cancelled_offer_id], ['committed', 'off-6']);
   assert.deepEqual(g.data.offers.map(o => [o.entry_id, o.status, o.resolved_at, o.expires_at]),
-    [['wl-noor-cs240', 'cancelled', '2027-01-12T11:00:00-05:00', deadline], ['wl-synthetic-021-cs240', 'live', null, '2027-01-13T11:00:00-05:00']]);
+    [['wl-noor-cs240', 'cancelled', '2026-01-13T11:00:00-05:00', deadline], ['wl-synthetic-021-cs240', 'live', null, '2026-01-14T11:00:00-05:00']]);
   assert.deepEqual([entryOf(g, 'wl-noor-cs240').status, entryOf(g, 'wl-noor-cs240').end_reason], ['left', 'left']);
   // The expiry event, when it comes, finds nothing of hers left to close and tells her nothing new.
   const told = g.data.notices;
-  g.event(event('late-expiry', '2027-01-12T12:00:00-05:00', 'offers.expire'));
+  g.event(event('late-expiry', '2026-01-13T12:00:00-05:00', 'offers.expire'));
   assert.deepEqual([g.data.notices, offerOf(g, 'off-6').status], [told, 'cancelled']);
 
   // A pending swap whose offer is overdue: the original can still be withdrawn, which cancels the swap and frees the held seat.
   const h = fixture({data: swapOffered()});
-  h.advance('2027-01-11T10:00:00-05:00');
+  h.advance('2026-01-12T10:00:00-05:00');
   assert.equal(h.call('waitlist.list').offers[0].expired, true);
   rejected(h, () => h.call('offer.accept', {id: 'off-6'}), 'offer_expired');
   rejected(h, () => h.call('offer.decline', {id: 'off-6'}), 'offer_expired');
@@ -325,12 +325,12 @@ test('past its deadline an offer is not answered, but leaving the queue or givin
   const out = h.call('enrollment.withdraw', {id: 'enr-noor-cs240'});
   assert.deepEqual(out.cancelled_entry_ids, ['wl-noor-cs240']);
   assert.deepEqual([offerOf(h, 'off-6').status, offerOf(h, 'off-6').resolved_at, entryOf(h, 'wl-noor-cs240').status, enrollmentOf(h, 'enr-noor-cs240').status],
-    ['cancelled', '2027-01-11T10:00:00-05:00', 'cancelled', 'withdrawn']);
-  assert.deepEqual(h.data.offers.slice(1).map(o => [o.entry_id, o.status, o.issued_at]), [['wl-synthetic-021-cs240', 'live', '2027-01-11T10:00:00-05:00']]);
+    ['cancelled', '2026-01-12T10:00:00-05:00', 'cancelled', 'withdrawn']);
+  assert.deepEqual(h.data.offers.slice(1).map(o => [o.entry_id, o.status, o.issued_at]), [['wl-synthetic-021-cs240', 'live', '2026-01-12T10:00:00-05:00']]);
 
   // When the withdrawal deadline has passed as well, neither answer nor withdrawal is possible; leaving the entry is, and keeps the original.
-  const closed = fixture({data: swapOffered(d => Object.assign(d.term.registration, {closes_at: '2027-01-11T09:40:00-05:00', withdraw_deadline: '2027-01-11T09:45:00-05:00'}))});
-  closed.advance('2027-01-11T10:00:00-05:00');
+  const closed = fixture({data: swapOffered(d => Object.assign(d.term.registration, {closes_at: '2026-01-12T09:40:00-05:00', withdraw_deadline: '2026-01-12T09:45:00-05:00'}))});
+  closed.advance('2026-01-12T10:00:00-05:00');
   rejected(closed, () => closed.call('offer.decline', {id: 'off-6'}), 'offer_expired');
   rejected(closed, () => closed.call('enrollment.withdraw', {id: 'enr-noor-cs240'}), 'withdrawal_closed');
   assert.deepEqual(closed.call('change.preview', {action: 'accept_offer', id: 'off-6'}).failures.map(x => x.code), ['offer_expired', 'withdrawal_closed', 'registration_closed']);
@@ -341,7 +341,7 @@ test('past its deadline an offer is not answered, but leaving the queue or givin
   const theirs = fixture({data: withSeed(d => { d.student.credit_limit = 9; })});
   theirs.event(EXAMPLE_EVENTS[0]);
   assert.deepEqual(theirs.data.offers.map(o => [o.id, o.entry_id]), [['off-6', 'wl-synthetic-021-cs240']]);
-  theirs.advance('2027-01-12T10:00:00-05:00');
+  theirs.advance('2026-01-13T10:00:00-05:00');
   const answer = id => { try { theirs.call('offer.decline', {id}); } catch (error) { return [error.code, error.message.split(id).join('<id>')]; } return ['committed']; };
   assert.equal(answer('off-6')[0], 'not_found');
   assert.deepEqual(answer('off-6'), answer('no-such-row'));
@@ -362,8 +362,8 @@ test('an event ID is Core\'s: it is stored as given, and its form never decides 
     assert.equal(g.call('schedule.get').conflicts[0].caused_by.event_id, id);
     // One that has nothing to do applies just the same.
     const h = fixture();
-    h.event(event(id, '2027-01-11T09:30:00-05:00', 'offers.expire'));
-    assert.deepEqual([h.now, h.version.revision], ['2027-01-11T09:30:00-05:00', 1]);
+    h.event(event(id, '2026-01-12T09:30:00-05:00', 'offers.expire'));
+    assert.deepEqual([h.now, h.version.revision], ['2026-01-12T09:30:00-05:00', 1]);
     // The records that quote the ID are valid seed data: the ledger reloads as it is.
     for (const live of [f, g]) assert.deepEqual(fixture({data: live.data, now: live.now}).data, live.data);
   }
@@ -379,7 +379,7 @@ test('a write that frees a seat offers it within the same commit', () => {
   // The student gives up her CS240 lab seat; the competitor waiting for that lab is offered it.
   const f = fixture({data: holdingCs240(d => {
     d.waitlist_entries[0].status = 'left';
-    Object.assign(d.waitlist_entries[0], {ended_at: '2027-01-08T09:00:00-05:00', end_reason: 'left'});
+    Object.assign(d.waitlist_entries[0], {ended_at: '2026-01-09T09:00:00-05:00', end_reason: 'left'});
     d.waitlist_entries[1].section_ids = CS240_LAB2;
     section(d, 'sec-cs240-lab2').capacity = 10;
   })});
@@ -395,7 +395,7 @@ test('a write that frees a seat offers it within the same commit', () => {
   // The same after an immediate swap out of the lab.
   const g = fixture({data: holdingCs240(d => {
     d.waitlist_entries[0].status = 'left';
-    Object.assign(d.waitlist_entries[0], {ended_at: '2027-01-08T09:00:00-05:00', end_reason: 'left'});
+    Object.assign(d.waitlist_entries[0], {ended_at: '2026-01-09T09:00:00-05:00', end_reason: 'left'});
     d.waitlist_entries[1].section_ids = CS240_LAB2;
     section(d, 'sec-cs240-lab2').capacity = 10;
     section(d, 'sec-cs240-lab1').capacity = 13;
@@ -409,10 +409,10 @@ test('one expiry event closes every due offer and passes each seat on', () => {
   const f = fixture({data: withSeed(d => {
     section(d, 'sec-psyc100-lec1').base_enrolled = 99;
     d.enrollments.push({id: 'enr-synthetic-090-psyc100', seq: 6, occupant_ref: 'synthetic-090', course_id: 'crs-psyc100', section_ids: ['sec-psyc100-lec1'],
-      status: 'enrolled', enrolled_at: '2026-12-07T09:00:00-05:00', ended_at: null});
+      status: 'enrolled', enrolled_at: '2025-12-08T09:00:00-05:00', ended_at: null});
     for (const [seq, who] of [[7, '091'], [8, '092']]) {
       d.waitlist_entries.push({id: 'wl-synthetic-' + who + '-psyc100', seq, occupant_ref: 'synthetic-' + who, course_id: 'crs-psyc100',
-        section_ids: ['sec-psyc100-lec1'], swap_from_enrollment_id: null, status: 'queued', joined_at: '2027-01-08T0' + seq + ':00:00-05:00',
+        section_ids: ['sec-psyc100-lec1'], swap_from_enrollment_id: null, status: 'queued', joined_at: '2026-01-09T0' + seq + ':00:00-05:00',
         ended_at: null, end_reason: null, blocked_reason: null});
     }
     d.counters.next_seq = 9;
@@ -420,7 +420,7 @@ test('one expiry event closes every due offer and passes each seat on', () => {
   f.event(EXAMPLE_EVENTS[0]);
   f.event(occupancy('p-1', EXAMPLE_EVENTS[0].at, {change: 'withdraw', occupant_ref: 'synthetic-090', enrollment_id: 'enr-synthetic-090-psyc100'}));
   assert.deepEqual(f.data.offers.map(o => [o.entry_id, o.status, o.expires_at]),
-    [['wl-noor-cs240', 'live', '2027-01-12T09:30:00-05:00'], ['wl-synthetic-091-psyc100', 'live', '2027-01-12T09:30:00-05:00']]);
+    [['wl-noor-cs240', 'live', '2026-01-13T09:30:00-05:00'], ['wl-synthetic-091-psyc100', 'live', '2026-01-13T09:30:00-05:00']]);
   f.event(EXAMPLE_EVENTS[2]);
   assert.deepEqual(f.data.offers.map(o => [o.entry_id, o.status]), [['wl-noor-cs240', 'expired'], ['wl-synthetic-091-psyc100', 'expired'],
     ['wl-synthetic-021-cs240', 'live'], ['wl-synthetic-092-psyc100', 'live']], 'both expired, and the one re-check served both queues');
@@ -431,7 +431,7 @@ test('one expiry event closes every due offer and passes each seat on', () => {
 test('running data with a live offer, a pending swap and a three-entry queue reloads as a seed and continues identically', () => {
   const f = fixture({data: holdingCs240(d => {
     d.waitlist_entries.push({id: 'wl-synthetic-033-cs240', seq: 6, occupant_ref: 'synthetic-033', course_id: 'crs-cs240', section_ids: CS240_LAB1,
-      swap_from_enrollment_id: null, status: 'queued', joined_at: '2027-01-08T09:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
+      swap_from_enrollment_id: null, status: 'queued', joined_at: '2026-01-09T09:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
     d.counters.next_seq = 7;
   })});
   f.event(EXAMPLE_EVENTS[0]);
@@ -446,9 +446,9 @@ test('running data with a live offer, a pending swap and a three-entry queue rel
   const steps = [
     h => h.call('enrollment.enroll', {section_ids: ['sec-hist105-lec1'], request_id: 'after-1'}),
     h => h.call('offer.accept', {id: 'off-7', request_id: 'after-2'}),
-    h => h.event(event('after-3', '2027-01-11T12:00:00-05:00', 'occupancy.change', {change: 'waitlist_leave', occupant_ref: 'synthetic-021', entry_id: 'wl-synthetic-021-cs240'})),
+    h => h.event(event('after-3', '2026-01-12T12:00:00-05:00', 'occupancy.change', {change: 'waitlist_leave', occupant_ref: 'synthetic-021', entry_id: 'wl-synthetic-021-cs240'})),
     h => h.call('enrollment.withdraw', {id: h.data.enrollments[h.data.enrollments.length - 1].id, request_id: 'after-4'}),
-    h => h.event(event('after-5', '2027-01-13T12:00:00-05:00', 'offers.expire'))
+    h => h.event(event('after-5', '2026-01-14T12:00:00-05:00', 'offers.expire'))
   ];
   for (const step of steps) {
     step(f);

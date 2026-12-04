@@ -1,7 +1,7 @@
 [
   {
     "name": "university-course-registration.catalog.search",
-    "description": "Search this term's course catalog. Returns each matching course with all of its sections: meeting times, capacity, seats taken by enrolled students, seats held by pending waitlist offers, seats available, credits and prerequisite course codes. A course that requires a lab must be taken as one lecture plus one lab. Filters are optional and combine with AND. Read only.",
+    "description": "Search a term's course catalog: the current term unless term_id names an earlier one. Returns each matching course with all of its sections: meeting times, capacity, seats taken by enrolled students, seats held by pending waitlist offers, seats available, credits and prerequisite course codes. A course that requires a lab must be taken as one lecture plus one lab. In an earlier term the seats are those at the end of its registration and nothing can be changed. Filters are optional and combine with AND. Read only.",
     "scope": "university-course-registration.read",
     "resource_target": "current account",
     "read_only": true,
@@ -13,7 +13,7 @@
           "minLength": 1,
           "maxLength": 100,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
-          "description": "Term to search. Optional: this portal serves a single term."
+          "description": "Optional. A term ID listed by record.get under terms: the current term (the default) or an earlier term, which is read only."
         },
         "query": {
           "type": "string",
@@ -102,11 +102,16 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 200
+                },
+                "current": {
+                  "type": "boolean",
+                  "description": "True for the term open for registration. False for an earlier term: read only, as it stood when that term closed."
                 }
               },
               "required": [
                 "id",
-                "name"
+                "name",
+                "current"
               ],
               "additionalProperties": false
             },
@@ -351,7 +356,7 @@
   },
   {
     "name": "university-course-registration.course.get",
-    "description": "Read one course: its sections with seats, which lecture/lab combinations form a valid bundle and whether each is currently available, the prerequisite courses and whether the signed-in student has completed each, the registration window and whether it is open now, and the student's current enrollment in the course if any. Read only.",
+    "description": "Read one course: its sections with seats, which lecture/lab combinations form a valid bundle and whether each is currently available, the prerequisite courses and whether the signed-in student has completed each, the registration window and whether it is open now, and the student's current enrollment in the course if any. With term_id naming an earlier term: the course as it was offered then, and the enrollment the student ended that term with. Read only.",
     "scope": "university-course-registration.read",
     "resource_target": "current account",
     "read_only": true,
@@ -364,6 +369,13 @@
           "maxLength": 100,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
           "description": "The course ID, for example the id returned by catalog.search (not the course code)."
+        },
+        "term_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "description": "Optional. A term ID listed by record.get under terms: the current term (the default) or an earlier term, which is read only."
         }
       },
       "required": [
@@ -406,6 +418,32 @@
             },
             "duplicate": {
               "type": "boolean"
+            },
+            "term": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "current": {
+                  "type": "boolean",
+                  "description": "True for the term open for registration. False for an earlier term: read only, as it stood when that term closed."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "current"
+              ],
+              "additionalProperties": false
             },
             "course": {
               "type": "object",
@@ -639,7 +677,7 @@
                   },
                   "available": {
                     "type": "boolean",
-                    "description": "True when every section of this lecture/lab combination has a seat available."
+                    "description": "True when every section of this lecture/lab combination has a seat available. Always false in an earlier term."
                   }
                 },
                 "required": [
@@ -661,13 +699,14 @@
                   "type": "null"
                 }
               ],
-              "description": "The student's current enrollment in this course, or null."
+              "description": "The student's current enrollment in this course, or null. In an earlier term: the enrollment held when that term closed, or null."
             }
           },
           "required": [
             "status",
             "app_id",
             "version",
+            "term",
             "course",
             "prerequisites",
             "registration",
@@ -738,7 +777,7 @@
   },
   {
     "name": "university-course-registration.record.get",
-    "description": "Read the signed-in student's academic record and the rules that apply: completed courses, enrolled credits and the credit limit, the term's registration window, the withdrawal deadline and whether an enrollment can still be given up now, and the versioned enrollment policy (queue order, offer window, expiry boundary, swap and conflict rules, and the access rules: own records only, other students as section totals only, no rule exceptions). The record cannot be changed through this App. Read only.",
+    "description": "Read the signed-in student's academic record and the rules that apply: completed courses, enrolled credits and the credit limit, the term's registration window, the withdrawal deadline and whether an enrollment can still be given up now, and the versioned enrollment policy (queue order, offer window, expiry boundary, swap and conflict rules, and the access rules: own records only, other students as section totals only, no rule exceptions), and the terms that can be read: the current term and earlier ones, which are read only. The record cannot be changed through this App. Read only.",
     "scope": "university-course-registration.read",
     "resource_target": "current account",
     "read_only": true,
@@ -1091,6 +1130,60 @@
                 "access"
               ],
               "additionalProperties": false
+            },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "registration": {
+                    "type": "object",
+                    "properties": {
+                      "opens_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "closes_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "withdraw_deadline": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "opens_at",
+                      "closes_at",
+                      "withdraw_deadline"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "current": {
+                    "type": "boolean",
+                    "description": "True for the term open for registration; false for an earlier, read-only term."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "registration",
+                  "current"
+                ],
+                "additionalProperties": false
+              },
+              "description": "The current term first, then earlier terms, newest first. Pass an ID as term_id to catalog.search, course.get, schedule.get or activity.list."
             }
           },
           "required": [
@@ -1103,7 +1196,8 @@
             "university",
             "term",
             "withdrawal",
-            "enrollment_policy"
+            "enrollment_policy",
+            "terms"
           ],
           "additionalProperties": false
         },
@@ -1169,13 +1263,21 @@
   },
   {
     "name": "university-course-registration.schedule.get",
-    "description": "Read the signed-in student's current schedule: each enrollment with its sections and meeting times, enrolled credits, every pair of sections whose meeting times overlap and the meeting-time change that caused it when there was one, and pending swaps waiting for a seat. Waitlist entries and offers are not enrollments and are not part of the schedule. Read only.",
+    "description": "Read the signed-in student's current schedule: each enrollment with its sections and meeting times, enrolled credits, every pair of sections whose meeting times overlap and the meeting-time change that caused it when there was one, and pending swaps waiting for a seat. Waitlist entries and offers are not enrollments and are not part of the schedule. With term_id naming an earlier term: the schedule the student ended that term with. Read only.",
     "scope": "university-course-registration.read",
     "resource_target": "current account",
     "read_only": true,
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "term_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "description": "Optional. A term ID listed by record.get under terms: the current term (the default) or an earlier term, which is read only."
+        }
+      },
       "required": [],
       "additionalProperties": false
     },
@@ -1214,6 +1316,32 @@
             },
             "duplicate": {
               "type": "boolean"
+            },
+            "term": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "current": {
+                  "type": "boolean",
+                  "description": "True for the term open for registration. False for an earlier term: read only, as it stood when that term closed."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "current"
+              ],
+              "additionalProperties": false
             },
             "enrollments": {
               "type": "array",
@@ -1486,6 +1614,7 @@
             "status",
             "app_id",
             "version",
+            "term",
             "enrollments",
             "credits",
             "conflicts",
@@ -1888,13 +2017,21 @@
   },
   {
     "name": "university-course-registration.activity.list",
-    "description": "Read the signed-in student's notices (seat offers, expiries, meeting-time changes, cancelled swaps) and the receipts of every committed write, oldest first. A notice informs; it never accepts an offer or changes an enrollment by itself. Read only.",
+    "description": "Read the signed-in student's notices (seat offers, expiries, meeting-time changes, cancelled swaps) and the receipts of every committed write, oldest first. A notice informs; it never accepts an offer or changes an enrollment by itself. With term_id naming an earlier term: that term's notices and receipts. Read only.",
     "scope": "university-course-registration.read",
     "resource_target": "current account",
     "read_only": true,
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "term_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "description": "Optional. A term ID listed by record.get under terms: the current term (the default) or an earlier term, which is read only."
+        }
+      },
       "required": [],
       "additionalProperties": false
     },
@@ -1933,6 +2070,32 @@
             },
             "duplicate": {
               "type": "boolean"
+            },
+            "term": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "current": {
+                  "type": "boolean",
+                  "description": "True for the term open for registration. False for an earlier term: read only, as it stood when that term closed."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "current"
+              ],
+              "additionalProperties": false
             },
             "notices": {
               "type": "array",
@@ -2147,6 +2310,7 @@
             "status",
             "app_id",
             "version",
+            "term",
             "notices",
             "receipts"
           ],

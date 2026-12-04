@@ -52,8 +52,8 @@ const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 
 // ---- the proposal's example events, and two more used here ---------------------------
 const event = (event_id, at, operation, payload = {}) => ({event_id, at, operation: T(operation), payload});
-const EVT_0007 = event('evt-0007', '2027-01-11T09:30:00-05:00', 'occupancy.change', {enrollment_id: 'enr-synthetic-017-cs240', occupant_ref: 'synthetic-017', change: 'withdraw'});
-const DEADLINE = '2027-01-12T09:30:00-05:00';
+const EVT_0007 = event('evt-0007', '2026-01-12T09:30:00-05:00', 'occupancy.change', {enrollment_id: 'enr-synthetic-017-cs240', occupant_ref: 'synthetic-017', change: 'withdraw'});
+const DEADLINE = '2026-01-13T09:30:00-05:00';
 const EVT_0015 = event('evt-0015', DEADLINE, 'offers.expire');
 
 // ---- one run: a Web Host, the page, and two MCP connections the page does not use -------
@@ -105,7 +105,7 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
         sections: [...r.querySelectorAll('.result-times tbody tr')].map(tr => tr.dataset.section + ': ' + text(tr.querySelector('.open'))),
         facts: text(r.querySelector('.result-facts')), picture: r.querySelector('img.thumb')?.getAttribute('src') || null,
         links: [...r.querySelectorAll('a.button')].map(text)}])),
-      filters: [...document.querySelectorAll('.filters [aria-checked=true]:not(.locked)')].map(text),
+      filters: [...document.querySelectorAll('.filters [aria-checked=true]:not(.locked):not([data-term])')].map(text),
       // On a phone the filters fold into one button; whether they are open, and the headings they show.
       filterButton: text(document.querySelector('.filters-toggle')),
       facetsShown: document.querySelector('#facets') ? getComputedStyle(document.querySelector('#facets')).display !== 'none' : null,
@@ -121,6 +121,11 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
       standing: [...document.querySelectorAll('.side-head .tag')].map(text),
       // Whose registration the page says it is.
       identity: text(document.querySelector('[data-identity]')),
+      // The term switch at the top: each term, whether it is the one shown, and what it says; and the note an earlier term carries.
+      terms: [...document.querySelectorAll('.term-switch a')].map(a => [a.dataset.term, a.getAttribute('aria-current') === 'true', text(a)]),
+      pastTerm: document.querySelector('[data-past-term]') ? document.querySelector('[data-past-term]').dataset.pastTerm : null,
+      pastNote: text(document.querySelector('[data-past-term]')),
+      band: text(document.querySelector('.title-band .term')),
       lead: text(detail.querySelector('.lead')),
       tags: [...detail.querySelectorAll('.tag')].map(text),
       lines: Object.fromEntries(lines.map(pair)),
@@ -176,6 +181,10 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
       await page.settled();
     },
     refresh: async () => { await page.clickButton('Refresh', '.utility'); await page.settled(); },
+    // One term in the switch at the top of the page, by its ID.
+    term: async id => { await page.click('.term-switch a[data-term="' + id + '"]', 'term ' + id + ' in the term switch'); await page.settled(); },
+    // The link of the note an earlier term carries, back to the current term.
+    back: async () => { await page.click('[data-past-term] a.button', 'the link back to the current term'); await page.settled(); },
     // On a phone: the one button the filters fold into, and the Reset link beside the search box.
     openFilters: async () => { await page.click('.filters-toggle', 'the Filters button'); await page.settled(); },
     reset: async () => { await page.click('.keyword .reset', 'Reset'); await page.settled(); },
@@ -314,7 +323,7 @@ async function enroll(browser) {
   // Under the title: when it meets, credits and format, prerequisites and the registration deadline.
   assert.deepEqual(f.keyFacts, {Meets: 'LEC 1 Fri 1:00–3:50 PM', Credits: '3 credits · Lecture only', Prerequisites: 'None', Registration: 'Open until ' + when(detail.registration.closes_at)});
   // The registration deadline is written out; the stored value behind it is the App's.
-  assert.deepEqual([f.lines.Registration, f.stamps.Registration, detail.registration.closes_at], ['Open until ' + when(detail.registration.closes_at), '2027-01-22T17:00:00-05:00', '2027-01-22T17:00:00-05:00']);
+  assert.deepEqual([f.lines.Registration, f.stamps.Registration, detail.registration.closes_at], ['Open until ' + when(detail.registration.closes_at), '2026-01-23T17:00:00-05:00', '2026-01-23T17:00:00-05:00']);
   assert.deepEqual(Object.entries(f.options).filter(([k]) => k.startsWith('Give up')).map(([k, v]) => k + ': ' + v.buttons.join(', ')), ['Give up MATH221 LEC 1: Swap for LEC 1', 'Give up STAT210 LEC 1: Swap for LEC 1']);
   await s.frame({action: 'Click "View course details" in the HIST105 row.',
     expected: 'The course has a page of its own, laid out like the reference\'s class page. In the narrow column, under the title: when each section meets, the credits and format, the prerequisites and the registration deadline, then the enrollment totals. In the wide column, first and boxed, where the student stands and the ways the course can be taken, each with its seats and the one thing to do about it; then sections and seats and the requirements. The primary action is the first button on the page.',
@@ -771,7 +780,7 @@ async function swap(browser) {
 
   await ui.nav('Waitlists & offers'); await ui.select('crs-phys150');
   f = await ui.facts();
-  assert.deepEqual([f.tags, f.offerUntil, f.buttons], [['Seat offered', 'Swap'], '2027-01-14T10:00:00-05:00', ['Accept seat', 'Decline', 'Leave waitlist']]);
+  assert.deepEqual([f.tags, f.offerUntil, f.buttons], [['Seat offered', 'Swap'], '2026-01-15T10:00:00-05:00', ['Accept seat', 'Decline', 'Leave waitlist']]);
   assert.match(f.notes.join(' '), /Accepting a seat replaces your current PHYS150 \(LEC 1 \+ LAB 2\)\. Until then you keep it/);
   const swapOffer = after.data.offers.find(o => o.id === 'off-9'), swapEntry = after.data.waitlist_entries.find(e => e.id === 'wl-5');
   assert.deepEqual([swapOffer.status, swapOffer.held_section_ids, swapOffer.entry_id, swapEntry.swap_from_enrollment_id, after.data.enrollments.find(e => e.id === 'enr-tomas-phys150').status],
@@ -831,7 +840,7 @@ async function swap(browser) {
       'Receipt: ' + receipt(after.data.receipts.at(-1))]});
 
   // An Infra event moves MATH221 LEC 1 onto the time of PHYS150 LEC 1, which the student holds.
-  const moved = event('evt-browser-reschedule', '2027-01-13T12:30:00-05:00', 'section.reschedule', {section_id: 'sec-math221-lec1', meetings: [{days: ['TUE', 'THU'], start: '10:00', end: '11:20'}]});
+  const moved = event('evt-browser-reschedule', '2026-01-14T12:30:00-05:00', 'section.reschedule', {section_id: 'sec-math221-lec1', meetings: [{days: ['TUE', 'THU'], start: '10:00', end: '11:20'}]});
   assert.equal((await apply(moved)).status, 'committed');
   await ui.nav('My schedule'); await ui.select('crs-math221');
   f = await ui.facts(); const held = await snapshot();
@@ -881,7 +890,7 @@ async function recordAndRepair(browser) {
   f = await ui.facts();
   const schedule = await agent.call(T('schedule.get'), {}), conflict = schedule.conflicts[0];
   assert.deepEqual([f.summary['Time conflicts'], f.tags.includes('Time conflict'), schedule.conflicts.length, conflict.caused_by.event_id, f.conflictEvents, conflict.section_ids, conflict.caused_by.replaced_at],
-    ['1', true, 1, 'evt-0031', ['evt-0031'], ['sec-biol120-lab1', 'sec-stat210-lec1'], '2027-01-13T16:00:00-05:00']);
+    ['1', true, 1, 'evt-0031', ['evt-0031'], ['sec-biol120-lab1', 'sec-stat210-lec1'], '2026-01-14T16:00:00-05:00']);
   const CONFLICT = 'BIOL120 LAB 1 and STAT210 LEC 1 meet at the same time. This began when the university moved BIOL120 LAB 1 on ' + when(conflict.caused_by.replaced_at) + '. You are still enrolled in both.';
   assert.ok(f.notes.includes(CONFLICT), f.notes.join(' | '));
   await s.frame({action: 'Open My schedule and click BIOL120.',
@@ -1063,17 +1072,20 @@ async function controls(browser) {
   await click('.filters a', 'On a waitlist (1)'); await leads('Filter My registration "On a waitlist"', '/?credits=4&format=lab&mine=waitlist', ['crs-cs240']);
   await click('.keyword a', 'Reset'); await leads('Reset', '/', ids(() => true));
   await click('.filters a', 'Enrolled (2)'); await leads('Filter My registration "Enrolled"', '/?mine=enrolled', ['crs-math221', 'crs-stat210']);
-  await click('.filters a', 'Winter 2027 (8)'); await leads('Filter Term (this portal serves one term; it stays ticked)', '/?mine=enrolled', ['crs-math221', 'crs-stat210']);
   await click('.filters a', 'Tue');
   const tuesday = (await agent.call(T('catalog.search'), {days: ['TUE']})).courses.map(c => c.id);
   await leads('Filter Days "Tue"', '/?days=TUE&mine=enrolled', tuesday.filter(id => ['crs-math221', 'crs-stat210'].includes(id)));
   await click('.chips a', '(x) Tue'); await click('.chips a', '(x) Enrolled'); await leads('Chips "(x) Tue" and "(x) Enrolled"', '/', ids(() => true));
+  const fall = (await agent.call(T('catalog.search'), {term_id: 'term-2025f'})).courses.map(c => c.id);
+  await click('.filters a', 'Fall 2025'); await leads('Filter Term "Fall 2025", an earlier term, read only', '/?term=term-2025f', fall);
+  await click('.filters a', 'Winter 2026 (open)'); await leads('Filter Term "Winter 2026", the current term', '/', ids(() => true));
   let f = await ui.facts();
   assert.deepEqual([f.found, f.filters, Object.values(f.results).map(r => r.picture).every(src => /^\/art\/[a-z0-9-]+\.png$/.test(src))], [8, [], true]);
-  await s.frame({action: 'Open the access link. In the Catalog click, in turn: "History" in the department bar; the chip "(x) History"; the filters "4" (credits), "Lecture + lab" and "On a waitlist"; "Reset"; the filters "Enrolled", the term, and "Tue"; then the chips "(x) Tue" and "(x) Enrolled".',
-    expected: 'Every one responds. Each choice shows in the address and as a chip that removes it; the term cannot be unticked, because the portal serves one term; Reset and the last chip bring the whole catalog back.',
+  await s.frame({action: 'Open the access link. In the Catalog click, in turn: "History" in the department bar; the chip "(x) History"; the filters "4" (credits), "Lecture + lab" and "On a waitlist"; "Reset"; the filters "Enrolled" and "Tue"; the chips "(x) Tue" and "(x) Enrolled"; then, in the Term box, "Fall 2025" and "Winter 2026".',
+    expected: 'Every one responds. Each choice shows in the address and as a chip that removes it; Reset and the last chip bring the whole catalog back. An earlier term in the Term box shows that term\'s catalog, and the current term brings this one back.',
     page: trail.splice(0),
-    mcp: ['Agent catalog.search: the eight courses; credits, format and registration choose among them, and "Tue" is the App\'s own days filter', 'Infra snapshot: nothing changed']});
+    mcp: ['Agent catalog.search: the eight courses; credits, format and registration choose among them, and "Tue" is the App\'s own days filter',
+      'Agent catalog.search with term_id term-2025f: the ' + fall.length + ' courses of Fall 2025', 'Infra snapshot: nothing changed']});
   assert.deepEqual([(await snapshot()).version, (await snapshot()).data], [before.version, before.data]);
 
   // Links: from a row, on a course page, in the lists beside a view, and in the page's frame.
@@ -1403,6 +1415,86 @@ async function dense(browser) {
   return env;
 }
 
+// ---- 11. Earlier terms: look at one, then come back to the current term ----------------------
+async function terms(browser) {
+  const env = await open(browser, 'gui-terms'), {ui, agent, snapshot} = env;
+  const s = sequence('terms', 'Earlier terms: the Fall 2025 catalog and a class read only, the Winter 2025 schedule, and back to Winter 2026 with the schedule unchanged',
+    'Term switch, Catalog, Course detail and My schedule views on the default seed. The current term is Winter 2026; the seed carries the student\'s three terms of 2025 from the evaluation history (data/evaluation/). An earlier term is read with term_id through the same Agent tools and shown as it closed: no change is offered in it.', env);
+  const start = await snapshot(), record = await agent.call(T('record.get'), {}), schedule0 = await agent.call(T('schedule.get'), {});
+  const switchText = record.terms.map(t => [t.id, t.name, t.current]);
+  assert.deepEqual(switchText, [['term-2026w', 'Winter 2026', true], ['term-2025f', 'Fall 2025', false], ['term-2025s', 'Summer 2025', false], ['term-2025w', 'Winter 2025', false]]);
+
+  await ui.open(); await ui.nav('My schedule');
+  let f = await ui.facts();
+  assert.deepEqual([f.view, f.band, f.terms.map(t => [t[0], t[1]]), f.pastTerm], ['My schedule', 'Winter 2026', record.terms.map(t => [t.id, t.id === 'term-2026w']), null]);
+  assert.deepEqual([Object.keys(f.rows), f.summary.Credits], [schedule0.enrollments.map(e => e.course_id), schedule0.credits.enrolled + ' of ' + schedule0.credits.limit]);
+  assert.ok(f.proposing > 0, 'the current term offers changes');
+  await s.frame({action: 'Open the access link and click "My schedule".',
+    expected: 'The term switch at the top lists Winter 2026, open for registration and shown, and the three earlier terms. The schedule is the current one, with its change buttons.',
+    page: ['Term switch: ' + f.terms.map(t => t[2]).join('; '), 'My schedule, Winter 2026: ' + Object.keys(f.rows).map(id => id.slice(4).toUpperCase()).join(', ') + '; credits ' + f.summary.Credits],
+    mcp: ['Agent record.get terms: ' + record.terms.map(t => t.name + (t.current ? ' (current)' : '')).join(', '),
+      'Agent schedule.get: ' + schedule0.enrollments.map(e => e.code).join(', ') + '; ' + versionText(schedule0.version)]});
+
+  await ui.nav('Catalog'); await ui.filter('Fall 2025');
+  f = await ui.facts();
+  const fall = await agent.call(T('catalog.search'), {term_id: 'term-2025f'});
+  assert.deepEqual([f.address, f.band, f.pastTerm, f.found, Object.keys(f.rows)], ['/?term=term-2025f', null, 'term-2025f', fall.courses.length, fall.courses.map(c => c.id)]);
+  assert.deepEqual([fall.term, f.proposing, f.facetNames.includes('Classes with open seats')], [{id: 'term-2025f', name: 'Fall 2025', current: false}, 0, false]);
+  assert.ok(Object.values(f.results).every(r => r.sections.every(x => /: Closed$/.test(x))), 'every section of a closed term says Closed');
+  await s.frame({action: 'Open the Catalog and, in the Term box of the filter column, tick "Fall 2025".',
+    expected: 'The Catalog shows the Fall 2025 classes, with a note that the term has ended and a link back to Winter 2026. Every section says Closed, and no change is offered.',
+    page: ['Address ' + f.address + '; Search found ' + f.found + ' items', 'Note: ' + f.pastNote, 'Sections: Closed on every row; no Enroll or Join button'],
+    mcp: ['Agent catalog.search with term_id term-2025f: the same ' + fall.courses.length + ' courses in the same order; term Fall 2025, current false']});
+
+  await ui.filter('Computer Science');
+  await env.page.click('#records [data-record-id="crs-cs240"] a.button', 'the row of CS240'); await env.page.settled();
+  f = await ui.facts();
+  const cs240 = await agent.call(T('course.get'), {id: 'crs-cs240', term_id: 'term-2025f'});
+  const fallActivity = await agent.call(T('activity.list'), {term_id: 'term-2025f'}), took = fallActivity.receipts.filter(r => r.refs.course_id === 'crs-cs240');
+  assert.deepEqual([f.view, f.address, f.lead, f.proposing], ['Course detail', '/class/cs240?term=term-2025f', 'Fall 2025 has ended. Nothing can be changed in a past term.', 0]);
+  assert.deepEqual([cs240.registration.open, cs240.bundles.map(b => b.available), cs240.enrollment_id], [false, cs240.bundles.map(() => false), null]);
+  assert.deepEqual(Object.values(f.options).map(o => [o.state, o.buttons]), cs240.bundles.map(() => ['Registration closed', []]));
+  assert.deepEqual(took.map(r => r.action), ['enrollment.enroll', 'enrollment.withdraw']);
+  assert.deepEqual([f.lines[when(took[0].at)], f.lines[when(took[1].at)]], ['Enrolled in CS240 LEC 1 + LAB 1', 'Withdrew from CS240 LEC 1 + LAB 1']);
+  await s.frame({action: 'Tick "Computer Science", then click "View course details" in the CS240 row.',
+    expected: 'The Fall 2025 page of CS240: when it met, its options marked Registration closed and without buttons, and what the student did about it that term: she enrolled and withdrew in the first week.',
+    page: ['Course detail, CS240, Fall 2025: ' + f.lead, 'Options: ' + Object.entries(f.options).map(([k, o]) => k + ' ' + o.state).join('; '),
+      'Your registration in Fall 2025: ' + took.map(r => when(r.at) + ' ' + f.lines[when(r.at)]).join('; ')],
+    mcp: ['Agent course.get with term_id term-2025f: registration open false, no combination available, enrollment at the close none',
+      'Agent activity.list with term_id term-2025f: receipts for CS240 ' + took.map(r => r.action + ' ' + r.id).join(', ')]});
+
+  await ui.nav('My schedule');
+  f = await ui.facts();
+  assert.deepEqual([f.address, f.pastTerm, f.empty], ['/schedule?term=term-2025f', 'term-2025f', 'No class completed in Fall 2025']);
+  await ui.term('term-2025w');
+  f = await ui.facts();
+  const winter = await agent.call(T('schedule.get'), {term_id: 'term-2025w'});
+  const graded = record.completed_courses.filter(c => c.term === 'Winter 2025');
+  assert.deepEqual([f.address, f.band, f.pastTerm, Object.keys(f.rows), f.summary['Credits completed']], ['/schedule?term=term-2025w', 'Winter 2025', 'term-2025w',
+    winter.enrollments.map(e => e.course_id), String(winter.credits.enrolled)]);
+  assert.deepEqual([winter.enrollments.map(e => e.code).sort(), graded.map(c => c.code).sort()], [['CS140', 'MATH121'], ['CS140', 'MATH121']]);
+  assert.deepEqual([f.tags, f.proposing], [['4 credits', 'Grade ' + graded.find(c => c.code === 'CS140').grade], 0]);
+  await s.frame({action: 'Click "My schedule" (it stays in Fall 2025, where she completed nothing), then click "Winter 2025" in the term switch.',
+    expected: 'My schedule for Winter 2025 lists the two courses the student completed that term, with their grades from the academic record, and offers no change.',
+    page: ['Fall 2025: No class completed in Fall 2025', 'Winter 2025: ' + Object.keys(f.rows).map(id => id.slice(4).toUpperCase()).join(', ') + '; credits completed ' + f.summary['Credits completed'],
+      'CS140: ' + f.tags.join(', ')],
+    mcp: ['Agent schedule.get with term_id term-2025w: ' + winter.enrollments.map(e => e.code).join(', '),
+      'Agent record.get: completed in Winter 2025 ' + graded.map(c => c.code + ' ' + c.grade).join(', ')]});
+
+  await ui.back();
+  f = await ui.facts();
+  const schedule1 = await agent.call(T('schedule.get'), {}), after = await snapshot();
+  assert.deepEqual([f.address, f.band, f.pastTerm, Object.keys(f.rows), f.summary.Credits], ['/schedule', 'Winter 2026', null, schedule0.enrollments.map(e => e.course_id), schedule0.credits.enrolled + ' of ' + schedule0.credits.limit]);
+  assert.ok(f.proposing > 0 && f.buttons.some(b => /^Withdraw from /.test(b)), 'the current term offers changes again');
+  assert.deepEqual(schedule1, schedule0, 'the schedule reads exactly as before');
+  assert.deepEqual([after.version, after.data], [start.version, start.data], 'looking at earlier terms stores nothing');
+  await s.frame({action: 'Click "Back to Winter 2026" in the note at the top.',
+    expected: 'The current term is back, with the schedule exactly as it was and its change buttons. Looking at earlier terms read only: the Agent tools read the same schedule and the ledger is at the same version.',
+    page: ['My schedule, Winter 2026: ' + Object.keys(f.rows).map(id => id.slice(4).toUpperCase()).join(', ') + '; credits ' + f.summary.Credits, 'Buttons: ' + f.buttons.join(', ')],
+    mcp: ['Agent schedule.get: the same enrollments, credits and version as in the first frame (' + versionText(schedule1.version) + ')', 'Infra snapshot: version and every record unchanged']});
+  return env;
+}
+
 // ---- the written record ------------------------------------------------------------------
 function readme(record) {
   const cell = list => list.map(x => String(x).replace(/\|/g, '\\|')).join('<br>');
@@ -1434,7 +1526,7 @@ function readme(record) {
   const browser = await launch(), small = await launch({width: 390, height: 844});
   let failed = null;
   try {
-    for (const run of [enroll, waitlist, offer, expiry, swap, recordAndRepair, access, controls, dense]) await run(browser);
+    for (const run of [enroll, waitlist, offer, expiry, swap, recordAndRepair, access, controls, dense, terms]) await run(browser);
     await phone(small);
     for (const s of sequences) delete s.frame;
     const errors = pages.flatMap(p => p.errors);

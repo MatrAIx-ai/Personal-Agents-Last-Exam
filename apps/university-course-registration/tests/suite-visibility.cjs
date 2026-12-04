@@ -58,10 +58,10 @@ const REFUSED = {
   not_found: {tool: 'enrollment.enroll', args: {section_ids: ['sec-geog200-lec1']}},
   invalid_state: {tool: 'enrollment.withdraw', args: STAT210, setup: f => f.call('enrollment.withdraw', STAT210)},
   offer_not_live: {tool: 'offer.accept', args: OFFER, build: () => offered(), setup: f => f.call('offer.decline', OFFER)},
-  offer_expired: {tool: 'offer.accept', args: OFFER, build: () => offered(), setup: f => f.advance('2027-01-12T09:30:00-05:00')},
+  offer_expired: {tool: 'offer.accept', args: OFFER, build: () => offered(), setup: f => f.advance('2026-01-13T09:30:00-05:00')},
   invalid_bundle: {tool: 'enrollment.enroll', args: {section_ids: ['sec-cs240-lec1']}},
-  withdrawal_closed: {tool: 'enrollment.withdraw', args: STAT210, now: '2027-02-19T17:00:00-05:00'},
-  registration_closed: {tool: 'enrollment.enroll', args: HIST105, now: '2027-01-25T09:00:00-05:00'},
+  withdrawal_closed: {tool: 'enrollment.withdraw', args: STAT210, now: '2026-02-20T17:00:00-05:00'},
+  registration_closed: {tool: 'enrollment.enroll', args: HIST105, now: '2026-01-26T09:00:00-05:00'},
   swap_required: {tool: 'waitlist.join', args: {section_ids: ['sec-cs240-lec1', 'sec-cs240-lab1']}, data: holdingCs240(d => { d.waitlist_entries.shift(); })},
   pending_swap_exists: {tool: 'waitlist.join', args: {...PSYC100, swap_from_enrollment_id: 'enr-noor-cs240'}, data: holdingCs240()},
   duplicate_enrollment: {tool: 'enrollment.enroll', args: {section_ids: ['sec-math221-lec2']}},
@@ -120,9 +120,9 @@ test('no result names a competitor or shows a ledger row that is not the student
     section(d, 'sec-phys150-lab1').capacity += 1;
     d.waitlist_entries.push({id: 'wl-synthetic-040-phys150', seq: 6, occupant_ref: 'synthetic-040', course_id: 'crs-phys150',
       section_ids: ['sec-phys150-lec1', 'sec-phys150-lab1'], swap_from_enrollment_id: null, status: 'offered',
-      joined_at: '2027-01-08T09:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
+      joined_at: '2026-01-09T09:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
     d.offers.push({id: 'off-7', seq: 7, entry_id: 'wl-synthetic-040-phys150', held_section_ids: ['sec-phys150-lec1', 'sec-phys150-lab1'],
-      issued_at: '2027-01-10T12:00:00-05:00', expires_at: '2027-01-11T12:00:00-05:00', status: 'live', resolved_at: null});
+      issued_at: '2026-01-11T12:00:00-05:00', expires_at: '2026-01-12T12:00:00-05:00', status: 'live', resolved_at: null});
     d.counters.next_seq = 8;
   });
   const f = fixture({data}), self = data.student.id;

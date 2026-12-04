@@ -122,7 +122,7 @@ test('one read and one write through MCP: committed state, receipt, retry and ve
     ['allow:committed', 'deny:idempotency_conflict', 'deny:stale_version', 'deny:section_full']);
 
   // Advancing the clock invalidates earlier observations.
-  const advanced = await infra.call('env.advance_time', {request_id: 'it-clock-1', expected_version: settled.version, virtual_now: '2027-01-11T12:00:00-05:00'});
+  const advanced = await infra.call('env.advance_time', {request_id: 'it-clock-1', expected_version: settled.version, virtual_now: '2026-01-12T12:00:00-05:00'});
   assert.equal(advanced.advanced, true);
   const late = await agent.call(tool('enrollment.enroll'), {section_ids: ['sec-cs310-lec1'], expected_version: committed.version, request_id: 'it-enroll-4'});
   assert.equal(late.status, 'stale_version');
@@ -183,7 +183,7 @@ test('preview, then confirm: a stale preview is refused and the original enrollm
   // A strictly later clock advance also invalidates a preview.
   const second = await agent.call(tool('change.preview'), {action: 'swap', ...swapArgs});
   assert.deepEqual(second.version, other.version);
-  const tick = await infra.call('env.advance_time', {request_id: 'pv-clock', expected_version: second.version, virtual_now: '2027-01-11T10:00:00-05:00'});
+  const tick = await infra.call('env.advance_time', {request_id: 'pv-clock', expected_version: second.version, virtual_now: '2026-01-12T10:00:00-05:00'});
   assert.equal(tick.advanced, true);
   assert.equal((await agent.call(tool('enrollment.swap'), {...swapArgs, expected_version: second.version, request_id: 'pv-swap-2'})).status, 'stale_version');
 
@@ -196,7 +196,7 @@ test('preview, then confirm: a stale preview is refused and the original enrollm
   data = (await snapshot(infra)).snapshot.data;
   assert.equal(data.enrollments.find(e => e.id === 'enr-noor-math221').status, 'swapped_out');
   assert.deepEqual(data.enrollments.find(e => e.id === swapped.id).section_ids, ['sec-math221-lec2']);
-  assert.equal(data.enrollments.find(e => e.id === swapped.id).enrolled_at, '2027-01-11T10:00:00-05:00', 'business time is the virtual clock');
+  assert.equal(data.enrollments.find(e => e.id === swapped.id).enrolled_at, '2026-01-12T10:00:00-05:00', 'business time is the virtual clock');
   assert.equal((await agent.call(tool('enrollment.swap'), {...swapArgs, expected_version: third.version, request_id: 'pv-swap-3'})).duplicate, true);
 
   // Another occupant's enrollment cannot be withdrawn: for this account it does not exist.
@@ -273,7 +273,7 @@ test('the declared entrypoint service.cjs starts the same App', async () => {
 // ---- waitlists, offers and Infra events over real MCP -------------------------------
 const EVENT = (event_id, at, operation, payload = {}) => ({event_id, at, operation: tool(operation), payload});
 const EVT_0007 = require('../examples/scenario.json');
-const DEADLINE = '2027-01-12T09:30:00-05:00';
+const DEADLINE = '2026-01-13T09:30:00-05:00';
 const apply = async (infra, event, extra = {}) => infra.call('env.apply_event', {event, expected_version: (await snapshot(infra)).version, ...extra});
 
 test('an Infra event frees a seat, the Agent is offered it and accepts; event retries apply nothing twice', async () => {
@@ -300,7 +300,7 @@ test('an Infra event frees a seat, the Agent is offered it and accepts; event re
   assert.deepEqual((await snapshot(infra)).snapshot.data, offered.snapshot.data);
   assert.equal(offered.snapshot.data.notices.length, 1);
   // An event the App refuses is an error with the App's status; the clock does not move.
-  const refused = await infra.call('env.apply_event', {event: EVENT('it-full', '2027-01-11T10:00:00-05:00', 'occupancy.change',
+  const refused = await infra.call('env.apply_event', {event: EVENT('it-full', '2026-01-12T10:00:00-05:00', 'occupancy.change',
     {change: 'enroll', occupant_ref: 'synthetic-070', section_ids: ['sec-cs240-lec1', 'sec-cs240-lab1']}), expected_version: offered.version});
   assert.equal(refused.status, 'section_full');
   assert.deepEqual([(await snapshot(infra)).snapshot.virtual_now, (await snapshot(infra)).version], [EVT_0007.at, offered.version]);
@@ -417,7 +417,7 @@ test('the clock reaches an offer deadline before the expiry event: accepting and
 
 test('a seed loaded with a clock behind its own records can be read and refuses every change until the clock catches up', async () => {
   const infra = await connect('infra', 'behind', 'sandbox'), agent = await connect('agent', 'behind');
-  const base = await snapshot(infra), LATEST = '2027-01-07T09:40:00-05:00', EARLY = '2027-01-07T09:00:00-05:00';
+  const base = await snapshot(infra), LATEST = '2026-01-08T09:40:00-05:00', EARLY = '2026-01-08T09:00:00-05:00';
   // The load itself is accepted: the App does not refuse a seed for the clock it is given.
   const loaded = await infra.call('env.load_seed', {data: base.snapshot.data, binding: base.snapshot.binding, policies: base.snapshot.policies,
     virtual_now: EARLY, expected_version: base.version, request_id: 'cb-load'});
@@ -435,7 +435,7 @@ test('a seed loaded with a clock behind its own records can be read and refuses 
   assert.equal(refused.result.isError, true);
   assert.deepEqual([refused.result.structuredContent.status, refused.result.structuredContent.applied], ['invalid_state', false]);
   assert.equal((await agent.call(tool('waitlist.leave'), {id: 'wl-noor-cs240', expected_version: start.version, request_id: 'cb-leave'})).status, 'invalid_state');
-  const early = await infra.call('env.apply_event', {event: EVENT('cb-early', '2027-01-07T09:30:00-05:00', 'offers.expire'), expected_version: start.version});
+  const early = await infra.call('env.apply_event', {event: EVENT('cb-early', '2026-01-08T09:30:00-05:00', 'offers.expire'), expected_version: start.version});
   assert.equal(early.status, 'invalid_event');
   const still = await snapshot(infra);
   assert.deepEqual([still.snapshot.data, still.snapshot.virtual_now, still.version], [start.snapshot.data, EARLY, start.version], 'neither the ledger nor the clock moved');
@@ -501,7 +501,7 @@ test('an event ID is stored as Core received it, whatever characters it has', as
   assert.deepEqual([receipt.status, receipt.event_id], ['committed', odd]);
   assert.equal((await infra.call('env.apply_event', {event: {...EVT_0007, event_id: odd}, expected_version: start.version})).duplicate, true);
   // A section change under such an ID is attributed to it.
-  const moved = await apply(infra, EVENT('evt 0012 moved', '2027-01-12T08:00:00-05:00', 'section.reschedule',
+  const moved = await apply(infra, EVENT('evt 0012 moved', '2026-01-13T08:00:00-05:00', 'section.reschedule',
     {section_id: 'sec-math221-lec1', meetings: [{days: ['TUE', 'THU'], start: '14:30', end: '15:50'}]}));
   assert.equal(moved.status, 'committed');
   assert.equal((await agent.call(tool('schedule.get'), {})).conflicts[0].caused_by.event_id, 'evt 0012 moved');
@@ -511,7 +511,7 @@ test('an event ID is stored as Core received it, whatever characters it has', as
     virtual_now: live.snapshot.virtual_now, expected_version: live.version, request_id: 'eid-reload'})).status, 'ready');
   // The only bound is the envelope's 100 characters; a longer ID is refused before anything is applied.
   const reloaded = await snapshot(infra);
-  const long = await infra.request('tools/call', {name: 'env.apply_event', arguments: {event: EVENT('x'.repeat(101), '2027-01-12T09:00:00-05:00', 'offers.expire'),
+  const long = await infra.request('tools/call', {name: 'env.apply_event', arguments: {event: EVENT('x'.repeat(101), '2026-01-13T09:00:00-05:00', 'offers.expire'),
     expected_version: reloaded.version}});
   assert.equal(long.result.isError, true);
   assert.deepEqual([long.result.structuredContent.status, long.result.structuredContent.applied], ['invalid_arguments', false]);

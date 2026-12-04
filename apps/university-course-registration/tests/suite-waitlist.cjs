@@ -10,7 +10,7 @@ const {APP, fixture, withSeed, seatsOf, section, rejected, recordChecks, holding
 
 const CS240_LAB1 = ['sec-cs240-lec1', 'sec-cs240-lab1'], CS240_LAB2 = ['sec-cs240-lec1', 'sec-cs240-lab2'];
 const PSYC100 = ['sec-psyc100-lec1'];
-const AFTER_CLOSE = '2027-01-25T09:00:00-05:00';
+const AFTER_CLOSE = '2026-01-26T09:00:00-05:00';
 const own = f => f.data.enrollments.filter(e => e.occupant_ref === 'stu-noor' && e.status === 'enrolled');
 const listed = f => f.call('waitlist.list');
 const competitor = (f, change, payload) => f.event(event('evt-' + change + '-' + f.version.revision, f.now, 'occupancy.change', {change, ...payload}));
@@ -117,7 +117,7 @@ test('an entry that fails a rule keeps its place and holds nothing; a later elig
   // With a 9-credit limit the student cannot add 4-credit CS240 to her 6 credits.
   const f = fixture({data: withSeed(d => { d.student.credit_limit = 9; })});
   assert.deepEqual(listed(f).entries[0].blocked_by.map(b => b.code), ['credit_limit_exceeded']);
-  f.event(event('evt-0007', '2027-01-11T09:30:00-05:00', 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'}));
+  f.event(event('evt-0007', '2026-01-12T09:30:00-05:00', 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'}));
   // First in the queue, but skipped: the seat goes to the entry behind her.
   assert.deepEqual(f.data.offers.map(o => [o.id, o.entry_id, o.status]), [['off-6', 'wl-synthetic-021-cs240', 'live']]);
   assert.deepEqual(f.data.notices, [], 'the student was offered nothing');
@@ -138,11 +138,11 @@ test('an entry that fails a rule keeps its place and holds nothing; a later elig
 });
 
 test('competitors are passed over under the rules that need no academic record', () => {
-  const leaves = f => f.event(event('evt-0007', '2027-01-11T09:30:00-05:00', 'occupancy.change',
+  const leaves = f => f.event(event('evt-0007', '2026-01-12T09:30:00-05:00', 'occupancy.change',
     {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'}));
   // The competitor ahead of the student is blocked by the scenario: the seat comes to her.
   const blocked = fixture({data: withSeed(d => {
-    Object.assign(d.waitlist_entries[1], {seq: 4, joined_at: '2027-01-05T09:00:00-05:00', blocked_reason: 'registration_hold'});
+    Object.assign(d.waitlist_entries[1], {seq: 4, joined_at: '2026-01-06T09:00:00-05:00', blocked_reason: 'registration_hold'});
     Object.assign(d.waitlist_entries[0], {seq: 5});
   })});
   assert.equal(listed(blocked).entries[0].rank, 2, 'second in the queue');
@@ -154,7 +154,7 @@ test('competitors are passed over under the rules that need no academic record',
   const enrolled = fixture({data: withSeed(d => {
     d.waitlist_entries.shift();
     d.enrollments.push({id: 'enr-synthetic-021-cs240', seq: 6, occupant_ref: 'synthetic-021', course_id: 'crs-cs240', section_ids: CS240_LAB2,
-      status: 'enrolled', enrolled_at: '2026-12-06T09:00:00-05:00', ended_at: null});
+      status: 'enrolled', enrolled_at: '2025-12-07T09:00:00-05:00', ended_at: null});
     d.counters.next_seq = 7;
   })});
   leaves(enrolled);
@@ -172,7 +172,7 @@ test('entries that share a section are served in one join order, and a bundle is
   const world = change => withSeed(d => {
     section(d, 'sec-cs240-lec1').capacity = 54;
     d.enrollments.push({id: 'enr-synthetic-030-cs240', seq: 6, occupant_ref: 'synthetic-030', course_id: 'crs-cs240', section_ids: CS240_LAB2,
-      status: 'enrolled', enrolled_at: '2026-12-04T09:00:00-05:00', ended_at: null});
+      status: 'enrolled', enrolled_at: '2025-12-05T09:00:00-05:00', ended_at: null});
     d.waitlist_entries[1].section_ids = CS240_LAB2;
     d.counters.next_seq = 7;
     change(d);
@@ -190,7 +190,7 @@ test('entries that share a section are served in one join order, and a bundle is
 
   // The other way round: the competitor joined first, so the one lecture seat is theirs although the student's lab is free.
   const g = fixture({data: world(d => {
-    Object.assign(d.waitlist_entries[1], {seq: 4, joined_at: '2027-01-05T09:00:00-05:00'});
+    Object.assign(d.waitlist_entries[1], {seq: 4, joined_at: '2026-01-06T09:00:00-05:00'});
     Object.assign(d.waitlist_entries[0], {seq: 5});
     section(d, 'sec-cs240-lab1').capacity = 13;
   })});
@@ -206,13 +206,13 @@ test('entries that share a section are served in one join order, and a bundle is
 test('an offer holds a seat but is not an enrollment, and a notice accepts nothing', () => {
   const f = offered(), before = f.data;
   assert.deepEqual(offerOf(f, 'off-6'), {id: 'off-6', seq: 6, entry_id: 'wl-noor-cs240', held_section_ids: CS240_LAB1,
-    issued_at: '2027-01-11T09:30:00-05:00', expires_at: '2027-01-12T09:30:00-05:00', status: 'live', resolved_at: null});
+    issued_at: '2026-01-12T09:30:00-05:00', expires_at: '2026-01-13T09:30:00-05:00', status: 'live', resolved_at: null});
   assert.deepEqual(f.data.notices, [{id: 'ntc-7', seq: 7, at: f.now, kind: 'offer_issued', text: f.data.notices[0].text,
-    refs: {course_id: 'crs-cs240', entry_id: 'wl-noor-cs240', offer_id: 'off-6', expires_at: '2027-01-12T09:30:00-05:00', event_id: 'evt-0007'}}]);
-  assert.match(f.data.notices[0].text, /CS240 LEC 1 \+ LAB 1 until 2027-01-12T09:30:00-05:00.*not an enrollment/);
+    refs: {course_id: 'crs-cs240', entry_id: 'wl-noor-cs240', offer_id: 'off-6', expires_at: '2026-01-13T09:30:00-05:00', event_id: 'evt-0007'}}]);
+  assert.match(f.data.notices[0].text, /CS240 LEC 1 \+ LAB 1 until 2026-01-13T09:30:00-05:00.*not an enrollment/);
   const view = listed(f);
   assert.deepEqual(view.offers, [{id: 'off-6', entry_id: 'wl-noor-cs240', course_id: 'crs-cs240', held_section_ids: CS240_LAB1,
-    issued_at: '2027-01-11T09:30:00-05:00', expires_at: '2027-01-12T09:30:00-05:00', expired: false}]);
+    issued_at: '2026-01-12T09:30:00-05:00', expires_at: '2026-01-13T09:30:00-05:00', expired: false}]);
   assert.deepEqual([view.entries[0].status, view.entries[0].waiting_for_section_ids, view.entries[0].blocked_by], ['offered', [], []]);
   // Reading the notice, the offer and the schedule changes nothing: still two courses and six credits.
   f.call('activity.list');
@@ -311,7 +311,7 @@ test('a seat held for the student\'s own offer is used by accepting it, not by a
   rejected(plain, () => plain.call('enrollment.enroll', {section_ids: CS240_LAB1}), 'section_full', /accept that offer/);
   // A seat held for someone else carries no such hint.
   const other = fixture({data: withSeed(d => { d.student.credit_limit = 9; })});
-  other.event(event('evt-0007', '2027-01-11T09:30:00-05:00', 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'}));
+  other.event(event('evt-0007', '2026-01-12T09:30:00-05:00', 'occupancy.change', {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'}));
   const full = other.call('change.preview', {action: 'enroll', section_ids: CS240_LAB1}).failures.find(x => x.code === 'section_full');
   assert.deepEqual([full.full_section_ids, full.offer_id, /offer/.test(full.message)], [['sec-cs240-lab1'], undefined, false]);
 });
@@ -326,7 +326,7 @@ test('declining closes the offer, releases the seat and passes it to the next en
   assert.deepEqual(f.data.receipts[0].refs, {course_id: 'crs-cs240', entry_id: 'wl-noor-cs240', offer_id: 'off-6', section_ids: CS240_LAB1});
   // The same commit re-checked the queue.
   assert.deepEqual(f.data.offers.slice(1).map(o => [o.id, o.entry_id, o.status, o.expires_at]),
-    [['off-9', 'wl-synthetic-021-cs240', 'live', '2027-01-12T09:30:00-05:00']]);
+    [['off-9', 'wl-synthetic-021-cs240', 'live', '2026-01-13T09:30:00-05:00']]);
   assert.deepEqual(listed(f).entries, []);
   assert.deepEqual(own(f).map(e => e.course_id), ['crs-math221', 'crs-stat210']);
   rejected(f, () => f.call('offer.accept', {id: 'off-6'}), 'offer_not_live', /declined/);
@@ -385,7 +385,7 @@ test('what a preview of an acceptance says is what accepting then does', () => {
     () => offered(),
     () => fixture({data: swapOffered()}),
     // At the expiry instant itself.
-    () => fixture({data: swapOffered(), now: '2027-01-11T09:30:00-05:00'}),
+    () => fixture({data: swapOffered(), now: '2026-01-12T09:30:00-05:00'}),
     () => { const f = fixture({data: swapOffered()}); f.call('enrollment.swap', {id: 'enr-noor-math221', section_ids: ['sec-math221-lec2']}); return f; },
     // The offer was issued while CS240 fitted under the limit; a later enrollment used the room up.
     () => { const f = offered({data: withSeed(d => { d.student.credit_limit = 12; })}); f.call('enrollment.enroll', {section_ids: ['sec-hist105-lec1']}); return f; }

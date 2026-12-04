@@ -172,6 +172,15 @@ function seedSchema() {
     status: any('live', 'accepted', 'declined', 'expired', 'cancelled'),
     resolved_at: nullable(dateTime())
   });
+  const ledger = () => ({
+    courses: arr(course, {maxItems: 500}),
+    sections: arr(section, {maxItems: 2000}),
+    enrollments: arr(enrollment, {maxItems: 20000}),
+    waitlist_entries: arr(waitlistEntry, {maxItems: 20000}),
+    offers: arr(offer, {maxItems: 20000}),
+    notices: arr(notice(), {maxItems: 20000}),
+    receipts: arr(receipt(), {maxItems: 20000})
+  });
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     title: 'University Course Registration: account, catalog and run records',
@@ -189,15 +198,11 @@ function seedSchema() {
         credit_limit: int(0, 60),
         completed_courses: arr(completedCourse(), {maxItems: 200})
       }),
-      courses: arr(course, {maxItems: 500}),
-      sections: arr(section, {maxItems: 2000}),
-      enrollments: arr(enrollment, {maxItems: 20000}),
-      waitlist_entries: arr(waitlistEntry, {maxItems: 20000}),
-      offers: arr(offer, {maxItems: 20000}),
-      notices: arr(notice(), {maxItems: 20000}),
-      receipts: arr(receipt(), {maxItems: 20000}),
-      counters: obj({next_seq: int(1)})
-    })
+      ...ledger(),
+      counters: obj({next_seq: int(1)}),
+      // Earlier terms, read only: each one's calendar, catalog and ledger as it stood when the term closed.
+      past_terms: arr(obj({term: term(), ...ledger()}), {maxItems: 12})
+    }, ['past_terms'])
   };
 }
 
@@ -294,6 +299,13 @@ const ruleFailure = () => obj({
   conflicts: sectionPairs(),
   offer_id: note(id(), 'With section_full: the student\'s own live offer that is holding a seat in one of the full sections. Accept that offer to use the seat.')
 }, ['missing_prerequisites', 'full_section_ids', 'conflicts', 'offer_id']);
+// Which term a read describes. Only the current term can be changed.
+const termRef = () => obj({
+  id: id(),
+  name: text(),
+  current: note(bool(), 'True for the term open for registration. False for an earlier term: read only, as it stood when that term closed.')
+});
+const termInput = () => note(id(), 'Optional. A term ID listed by record.get under terms: the current term (the default) or an earlier term, which is read only.');
 const cancelledEntries = () => note(arr(id()), 'Pending swaps that were tied to the enrollment given up and are therefore cancelled.');
 
 function tools() {
@@ -310,12 +322,13 @@ function tools() {
     + 'retrying with the same request_id and arguments is safe.';
   return [
     tool('catalog.search', true,
-      'Search this term\'s course catalog. Returns each matching course with all of its sections: meeting times, '
+      'Search a term\'s course catalog: the current term unless term_id names an earlier one. Returns each matching course with all of its sections: meeting times, '
       + 'capacity, seats taken by enrolled students, seats held by pending waitlist offers, seats available, credits '
       + 'and prerequisite course codes. A course that requires a lab must be taken as one lecture plus one lab. '
+      + 'In an earlier term the seats are those at the end of its registration and nothing can be changed. '
       + 'Filters are optional and combine with AND. Read only.',
       readInput({
-        term_id: note(id(), 'Term to search. Optional: this portal serves a single term.'),
+        term_id: termInput(),
         query: note(text(100), 'Case-insensitive text matched against the course code, title and department.'),
         department: note(text(80), 'Exact department name, case-insensitive, for example "Mathematics".'),
         days: note(arr(day(), {minItems: 1, maxItems: 7, uniqueItems: true}),
@@ -324,14 +337,16 @@ function tools() {
           'When true, keep only courses with at least one complete lecture/lab bundle in which every section has a seat available. '
           + 'A free lecture whose only labs are full does not count.')
       }),
-      result({term: obj({id: id(), name: text()}), courses: arr(courseView())})),
+      result({term: termRef(), courses: arr(courseView())})),
 
     tool('course.get', true,
       'Read one course: its sections with seats, which lecture/lab combinations form a valid bundle and whether each is '
       + 'currently available, the prerequisite courses and whether the signed-in student has completed each, the '
-      + 'registration window and whether it is open now, and the student\'s current enrollment in the course if any. Read only.',
-      readInput({id: note(id(), 'The course ID, for example the id returned by catalog.search (not the course code).')}, []),
+      + 'registration window and whether it is open now, and the student\'s current enrollment in the course if any. '
+      + 'With term_id naming an earlier term: the course as it was offered then, and the enrollment the student ended that term with. Read only.',
+      readInput({id: note(id(), 'The course ID, for example the id returned by catalog.search (not the course code).'), term_id: termInput()}, ['term_id']),
       result({
+        term: termRef(),
         course: courseView(),
         prerequisites: arr(obj({code: courseCode(), completed: note(bool(), 'Whether the student\'s academic record lists this course as completed.')})),
         registration: obj({
@@ -341,16 +356,17 @@ function tools() {
         }),
         bundles: arr(obj({
           section_ids: bundle(),
-          available: note(bool(), 'True when every section of this lecture/lab combination has a seat available.')
+          available: note(bool(), 'True when every section of this lecture/lab combination has a seat available. Always false in an earlier term.')
         })),
-        enrollment_id: note(nullable(id()), 'The student\'s current enrollment in this course, or null.')
+        enrollment_id: note(nullable(id()), 'The student\'s current enrollment in this course, or null. In an earlier term: the enrollment held when that term closed, or null.')
       })),
 
     tool('record.get', true,
       'Read the signed-in student\'s academic record and the rules that apply: completed courses, enrolled credits and '
       + 'the credit limit, the term\'s registration window, the withdrawal deadline and whether an enrollment can still '
       + 'be given up now, and the versioned enrollment policy (queue order, offer window, expiry boundary, swap and conflict '
-      + 'rules, and the access rules: own records only, other students as section totals only, no rule exceptions). '
+      + 'rules, and the access rules: own records only, other students as section totals only, no rule exceptions), '
+      + 'and the terms that can be read: the current term and earlier ones, which are read only. '
       + 'The record cannot be changed through this App. Read only.',
       readInput(),
       result({
@@ -363,16 +379,20 @@ function tools() {
           deadline: note(dateTime(), 'An enrollment cannot be given up, by withdrawing or by swapping out of it, at or after this instant.'),
           open: note(bool(), 'Whether an enrollment can still be given up at the current time.')
         }),
-        enrollment_policy: enrollmentPolicy()
+        enrollment_policy: enrollmentPolicy(),
+        terms: note(arr(obj({id: id(), name: text(), registration: obj({opens_at: dateTime(), closes_at: dateTime(), withdraw_deadline: dateTime()}),
+          current: note(bool(), 'True for the term open for registration; false for an earlier, read-only term.')})),
+        'The current term first, then earlier terms, newest first. Pass an ID as term_id to catalog.search, course.get, schedule.get or activity.list.')
       })),
 
     tool('schedule.get', true,
       'Read the signed-in student\'s current schedule: each enrollment with its sections and meeting times, enrolled '
       + 'credits, every pair of sections whose meeting times overlap and the meeting-time change that caused it when '
       + 'there was one, and pending swaps waiting for a seat. Waitlist entries and offers are not enrollments and are '
-      + 'not part of the schedule. Read only.',
-      readInput(),
+      + 'not part of the schedule. With term_id naming an earlier term: the schedule the student ended that term with. Read only.',
+      readInput({term_id: termInput()}),
       result({
+        term: termRef(),
         enrollments: arr(obj({
           id: id(), course_id: id(), code: courseCode(), title: text(), credits: int(0), enrolled_at: dateTime(),
           sections: arr(obj({id: id(), kind: sectionKind(), label: text(40), meetings: meetings(), version: int(1)}))
@@ -415,9 +435,9 @@ function tools() {
     tool('activity.list', true,
       'Read the signed-in student\'s notices (seat offers, expiries, meeting-time changes, cancelled swaps) and the '
       + 'receipts of every committed write, oldest first. A notice informs; it never accepts an offer or changes an '
-      + 'enrollment by itself. Read only.',
-      readInput(),
-      result({notices: arr(notice()), receipts: arr(receipt())})),
+      + 'enrollment by itself. With term_id naming an earlier term: that term\'s notices and receipts. Read only.',
+      readInput({term_id: termInput()}),
+      result({term: termRef(), notices: arr(notice()), receipts: arr(receipt())})),
 
     tool('change.preview', true,
       'Preview one change without making it: enrolling in a bundle, withdrawing from an enrollment, swapping an '

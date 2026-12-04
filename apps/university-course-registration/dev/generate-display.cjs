@@ -93,20 +93,20 @@ const FULL_TERM = [...CATALOG.map(([code, ...rest]) => [code, ...rest.slice(0, 4
 // Noor Haddad, BSc Computer Science, credit limit 16, holds four courses (13 credits), waits
 // for a full lecture, and has room for one more three-credit course.
 const SPEC = {
-  id: 'full-term', account: 'noor', now: at(11, '09:00'), covers: ['catalog', 'course detail', 'a full schedule'],
+  id: 'full-term', account: 'noor', now: at(12, '09:00'), covers: ['catalog', 'course detail', 'a full schedule'],
   summary: 'A whole term to look at the pages on: 52 courses in 12 departments, 102 sections, most first- and second-year courses offered in '
     + 'several lectures or with several labs. The student holds four courses (13 of 16 credits), waits for a full lecture behind another '
     + 'student, and can still add one three-credit course or move to another section.',
   rows(a) {
-    a.enrolled('enr-noor-cs240', a.self, ['sec-cs240-lec1', 'sec-cs240-lab1'], '2026-11-23T09:04:00-05:00');
-    a.enrolled('enr-noor-math221', a.self, ['sec-math221-lec1'], '2026-11-23T09:07:00-05:00');
-    a.enrolled('enr-noor-stat210', a.self, ['sec-stat210-lec1'], '2026-11-24T19:42:00-05:00');
-    a.enrolled('enr-noor-engl210', a.self, ['sec-engl210-lec1'], '2026-12-01T08:15:00-05:00');
-    a.waiting('wl-synthetic-512-psyc100', 'synthetic-512', ['sec-psyc100-lec1'], at(5, '13:25'));
-    a.waiting('wl-noor-psyc100', a.self, ['sec-psyc100-lec1'], at(6, '21:10'));
-    a.waiting('wl-synthetic-517-psyc100', 'synthetic-517', ['sec-psyc100-lec1'], at(7, '08:05'));
-    a.waiting('wl-synthetic-530-cs370', 'synthetic-530', ['sec-cs370-lec1'], at(8, '10:40'));
-    a.waiting('wl-synthetic-534-cs370', 'synthetic-534', ['sec-cs370-lec1'], at(9, '16:20'));
+    a.enrolled('enr-noor-cs240', a.self, ['sec-cs240-lec1', 'sec-cs240-lab1'], '2025-11-24T09:04:00-05:00');
+    a.enrolled('enr-noor-math221', a.self, ['sec-math221-lec1'], '2025-11-24T09:07:00-05:00');
+    a.enrolled('enr-noor-stat210', a.self, ['sec-stat210-lec1'], '2025-11-25T19:42:00-05:00');
+    a.enrolled('enr-noor-engl210', a.self, ['sec-engl210-lec1'], '2025-12-02T08:15:00-05:00');
+    a.waiting('wl-synthetic-512-psyc100', 'synthetic-512', ['sec-psyc100-lec1'], at(6, '13:25'));
+    a.waiting('wl-noor-psyc100', a.self, ['sec-psyc100-lec1'], at(7, '21:10'));
+    a.waiting('wl-synthetic-517-psyc100', 'synthetic-517', ['sec-psyc100-lec1'], at(8, '08:05'));
+    a.waiting('wl-synthetic-530-cs370', 'synthetic-530', ['sec-cs370-lec1'], at(9, '10:40'));
+    a.waiting('wl-synthetic-534-cs370', 'synthetic-534', ['sec-cs370-lec1'], at(10, '16:20'));
     // Full sections; CS410, PSYC210 and MUSC150 have no other section, so those three courses are full.
     for (const id of ['sec-psyc100-lec1', 'sec-cs370-lec1', 'sec-cs140-lab2', 'sec-engl100-lec3', 'sec-chem220-lab1', 'sec-phys150-lab1',
       'sec-cs410-lec1', 'sec-psyc210-lec1', 'sec-musc150-lec1']) a.free(id, 0);

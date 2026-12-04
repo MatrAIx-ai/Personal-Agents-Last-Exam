@@ -90,7 +90,7 @@ test('the day filter keeps a course only when a whole bundle meets within the da
 
 test('a conflict is attributed to the change that created it, however many changes follow', () => {
   const MATH = 'sec-math221-lec1', STAT = 'sec-stat210-lec1', pair = [MATH, STAT];
-  const at = hour => '2027-01-11T' + hour + ':00:00-05:00';
+  const at = hour => '2026-01-12T' + hour + ':00:00-05:00';
   const f = fixture();
   // e1 moves MATH221 into STAT210's time (TUE/THU 14:00-15:20): the conflict begins here.
   f.event(reschedule('e1', at(10), MATH, [meets(['TUE', 'THU'], '14:30', '15:50')]));
@@ -132,25 +132,25 @@ test('a conflict is attributed to the change that created it, however many chang
 
 test('nothing is changed while the clock is behind the ledger\'s own records', () => {
   // The packaged seed's latest record is the competitor's waitlist entry.
-  const LATEST = '2027-01-07T09:40:00-05:00';
+  const LATEST = '2026-01-08T09:40:00-05:00';
   assert.equal(ledger.lastRecorded(seed()), LATEST);
   // Every kind of recorded instant counts; deadlines and term dates do not.
   const stamped = change => ledger.lastRecorded(withSeed(change));
-  const LATER = '2027-01-09T12:00:00-05:00';
+  const LATER = '2026-01-10T12:00:00-05:00';
   assert.equal(stamped(d => { d.enrollments[0].enrolled_at = LATER; }), LATER);
   assert.equal(stamped(d => { Object.assign(d.enrollments[2], {status: 'withdrawn', ended_at: LATER}); }), LATER);
   assert.equal(stamped(d => { Object.assign(d.waitlist_entries[1], {status: 'left', ended_at: LATER, end_reason: 'left'}); }), LATER);
-  assert.equal(stamped(d => { d.offers.push({issued_at: LATER, resolved_at: null, expires_at: '2027-03-01T00:00:00-05:00'}); }), LATER);
-  assert.equal(stamped(d => { d.offers.push({issued_at: '2027-01-08T12:00:00-05:00', resolved_at: LATER}); }), LATER);
+  assert.equal(stamped(d => { d.offers.push({issued_at: LATER, resolved_at: null, expires_at: '2026-03-02T00:00:00-05:00'}); }), LATER);
+  assert.equal(stamped(d => { d.offers.push({issued_at: '2026-01-09T12:00:00-05:00', resolved_at: LATER}); }), LATER);
   assert.equal(stamped(d => { d.notices.push({at: LATER}); }), LATER);
   assert.equal(stamped(d => { d.receipts.push({at: LATER}); }), LATER);
   assert.equal(stamped(d => { d.sections[3].history.push({replaced_at: LATER}); }), LATER);
   assert.equal(stamped(d => { d.enrollments = []; d.waitlist_entries = []; }), null, 'an empty ledger records nothing');
-  assert.deepEqual([ledger.aheadOfClock(seed(), '2027-01-07T09:39:59-05:00'), ledger.aheadOfClock(seed(), LATEST), ledger.aheadOfClock(seed(), '2027-01-07T14:40:00Z')],
+  assert.deepEqual([ledger.aheadOfClock(seed(), '2026-01-08T09:39:59-05:00'), ledger.aheadOfClock(seed(), LATEST), ledger.aheadOfClock(seed(), '2026-01-08T14:40:00Z')],
     [LATEST, null, null], 'instants are compared, not their spelling');
 
   // One second short of that record: reads answer, a preview says why nothing can be done, every write is refused.
-  const behind = () => fixture({now: '2027-01-07T09:39:59-05:00'});
+  const behind = () => fixture({now: '2026-01-08T09:39:59-05:00'});
   const f = behind(), before = f.data;
   for (const name of ['catalog.search', 'record.get', 'schedule.get', 'waitlist.list', 'activity.list']) assert.equal(f.call(name).status, 'ok');
   assert.equal(f.call('course.get', {id: 'crs-hist105'}).registration.open, true);
@@ -158,7 +158,7 @@ test('nothing is changed while the clock is behind the ledger\'s own records', (
     {action: 'swap', id: 'enr-noor-math221', section_ids: ['sec-math221-lec2']}, {action: 'accept_offer', id: 'off-unknown'}]) {
     const preview = f.call('change.preview', args);
     assert.deepEqual([preview.allowed, preview.failures.map(x => x.code)], [false, ['invalid_state']], args.action + ' reports this and nothing else');
-    assert.match(preview.failures[0].message, /records dated up to 2027-01-07T09:40:00-05:00.*later than the current time/);
+    assert.match(preview.failures[0].message, /records dated up to 2026-01-08T09:40:00-05:00.*later than the current time/);
   }
   const writes = [['enrollment.enroll', HIST105], ['enrollment.withdraw', {id: 'enr-noor-stat210'}], ['enrollment.swap', {id: 'enr-noor-math221', section_ids: ['sec-math221-lec2']}],
     ['waitlist.join', {section_ids: ['sec-psyc100-lec1']}], ['waitlist.leave', {id: 'wl-noor-cs240'}], ['offer.accept', {id: 'off-unknown'}], ['offer.decline', {id: 'off-unknown'}]];
@@ -167,7 +167,7 @@ test('nothing is changed while the clock is behind the ledger\'s own records', (
   assert.deepEqual(f.data, before);
   // An event dated before the record is refused as well; one dated at it is applied.
   refusedEvent(f, event('early-1', f.now, 'offers.expire'), 'invalid_event', /cannot be applied at an earlier time/);
-  refusedEvent(f, occupancy('early-2', f.now, {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'}), 'invalid_event', /2027-01-07T09:40:00-05:00/);
+  refusedEvent(f, occupancy('early-2', f.now, {change: 'withdraw', occupant_ref: 'synthetic-017', enrollment_id: 'enr-synthetic-017-cs240'}), 'invalid_event', /2026-01-08T09:40:00-05:00/);
   f.event(occupancy('on-time', LATEST, {change: 'waitlist_leave', occupant_ref: 'synthetic-021', entry_id: 'wl-synthetic-021-cs240'}));
   assert.equal(entryOf(f, 'wl-synthetic-021-cs240').ended_at, LATEST);
   // Once the clock has reached the record, the same writes go through.
@@ -180,12 +180,12 @@ test('nothing is changed while the clock is behind the ledger\'s own records', (
 
   // The cases this replaces: a seed started at a clock before its history used
   // to load and then fail a later write on a ledger invariant.
-  const registryClock = fixture({now: '2026-11-18T09:00:00-08:00'});
+  const registryClock = fixture({now: '2025-11-18T09:00:00-08:00'});
   rejected(registryClock, () => registryClock.call('enrollment.withdraw', {id: 'enr-noor-stat210'}), 'invalid_state', /later than the current time/);
   rejected(registryClock, () => registryClock.call('waitlist.join', {section_ids: ['sec-psyc100-lec1']}), 'invalid_state');
   rejected(registryClock, () => registryClock.call('enrollment.enroll', HIST105), 'invalid_state');
   // A ledger with no records has nothing for the clock to be behind.
-  const empty = fixture({now: '2026-11-18T09:00:00-08:00', data: withSeed(d => { d.enrollments = []; d.waitlist_entries = []; })});
+  const empty = fixture({now: '2025-11-18T09:00:00-08:00', data: withSeed(d => { d.enrollments = []; d.waitlist_entries = []; })});
   rejected(empty, () => empty.call('enrollment.enroll', HIST105), 'registration_closed');
 });
 
@@ -253,7 +253,7 @@ test('competitors meet the same edges: a name that is not theirs, a second bundl
   // A competitor's pending swap replaces their own enrollment in that course when accepted.
   const swapping = start(d => {
     d.enrollments.push({id: 'enr-synthetic-021-cs240', seq: 6, occupant_ref: 'synthetic-021', course_id: 'crs-cs240', section_ids: CS240_LAB2,
-      status: 'enrolled', enrolled_at: '2026-12-06T09:00:00-05:00', ended_at: null});
+      status: 'enrolled', enrolled_at: '2025-12-07T09:00:00-05:00', ended_at: null});
     d.waitlist_entries[1].swap_from_enrollment_id = 'enr-synthetic-021-cs240';
     d.counters.next_seq = 7;
   });
@@ -271,9 +271,9 @@ test('offers that fall due together expire in the order they were made', () => {
   const f = fixture({data: withSeed(d => {
     section(d, 'sec-psyc100-lec1').base_enrolled = 99;
     d.enrollments.push({id: 'enr-synthetic-090-psyc100', seq: 6, occupant_ref: 'synthetic-090', course_id: 'crs-psyc100', section_ids: ['sec-psyc100-lec1'],
-      status: 'enrolled', enrolled_at: '2026-12-07T09:00:00-05:00', ended_at: null});
+      status: 'enrolled', enrolled_at: '2025-12-08T09:00:00-05:00', ended_at: null});
     d.waitlist_entries.push({id: 'wl-noor-psyc100', seq: 7, occupant_ref: 'stu-noor', course_id: 'crs-psyc100', section_ids: ['sec-psyc100-lec1'],
-      swap_from_enrollment_id: null, status: 'queued', joined_at: '2027-01-08T10:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
+      swap_from_enrollment_id: null, status: 'queued', joined_at: '2026-01-09T10:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
     d.counters.next_seq = 8;
   })});
   const at = EXAMPLE_EVENTS[0].at;
@@ -281,7 +281,7 @@ test('offers that fall due together expire in the order they were made', () => {
   f.event(EXAMPLE_EVENTS[0]);
   const [first, second] = f.data.offers, live = f.data;
   assert.deepEqual([[first.entry_id, first.expires_at], [second.entry_id, second.expires_at]],
-    [['wl-noor-psyc100', '2027-01-12T09:30:00-05:00'], ['wl-noor-cs240', '2027-01-12T09:30:00-05:00']]);
+    [['wl-noor-psyc100', '2026-01-13T09:30:00-05:00'], ['wl-noor-cs240', '2026-01-13T09:30:00-05:00']]);
   const expiredIn = g => {
     g.event(EXAMPLE_EVENTS[2]);
     assert.deepEqual([offerOf(g, first.id).status, offerOf(g, second.id).status], ['expired', 'expired']);
@@ -297,34 +297,34 @@ test('offers that fall due together expire in the order they were made', () => {
 });
 
 test('an offer deadline keeps the clock\'s own offset, and a long notice is cut to the stored limit', () => {
-  assert.equal(ledger.plusMinutes('2027-01-11T09:30:00-05:00', 1440), '2027-01-12T09:30:00-05:00');
-  assert.equal(ledger.plusMinutes('2027-01-11T14:30:00Z', 1440), '2027-01-12T14:30:00Z');
-  assert.equal(ledger.plusMinutes('2027-03-13T23:30:00+05:30', 60), '2027-03-14T00:30:00+05:30');
-  assert.equal(ledger.plusMinutes('2027-01-11T09:30:00.250-05:00', 90), '2027-01-11T11:00:00.250-05:00');
+  assert.equal(ledger.plusMinutes('2026-01-12T09:30:00-05:00', 1440), '2026-01-13T09:30:00-05:00');
+  assert.equal(ledger.plusMinutes('2026-01-12T14:30:00Z', 1440), '2026-01-13T14:30:00Z');
+  assert.equal(ledger.plusMinutes('2026-03-14T23:30:00+05:30', 60), '2026-03-15T00:30:00+05:30');
+  assert.equal(ledger.plusMinutes('2026-01-12T09:30:00.250-05:00', 90), '2026-01-12T11:00:00.250-05:00');
   // Offsets of ten hours and more, either side of UTC.
-  assert.equal(ledger.plusMinutes('2027-01-11T22:30:00+10:30', 120), '2027-01-12T00:30:00+10:30');
-  assert.equal(ledger.plusMinutes('2027-01-11T23:30:00-11:00', 60), '2027-01-12T00:30:00-11:00');
-  assert.equal(ledger.plusMinutes('2027-01-11T09:00:00+12:45', 1440), '2027-01-12T09:00:00+12:45');
-  for (const stamp of ['2027-01-11T22:30:00+10:30', '2027-01-11T23:30:00-11:00', '2027-01-11T09:00:00+12:45']) {
+  assert.equal(ledger.plusMinutes('2026-01-12T22:30:00+10:30', 120), '2026-01-13T00:30:00+10:30');
+  assert.equal(ledger.plusMinutes('2026-01-12T23:30:00-11:00', 60), '2026-01-13T00:30:00-11:00');
+  assert.equal(ledger.plusMinutes('2026-01-12T09:00:00+12:45', 1440), '2026-01-13T09:00:00+12:45');
+  for (const stamp of ['2026-01-12T22:30:00+10:30', '2026-01-12T23:30:00-11:00', '2026-01-12T09:00:00+12:45']) {
     assert.equal(Date.parse(ledger.plusMinutes(stamp, 1440)) - Date.parse(stamp), 86400000, stamp + ' plus a day is a day later');
   }
   // Through the App: a run whose clock is written in UTC issues a deadline in UTC, the same instant as ever.
-  const utc = fixture({now: '2027-01-11T14:00:00Z'});
-  utc.event({...EXAMPLE_EVENTS[0], at: '2027-01-11T14:30:00Z'});
-  assert.deepEqual([utc.data.offers[0].issued_at, utc.data.offers[0].expires_at], ['2027-01-11T14:30:00Z', '2027-01-12T14:30:00Z']);
-  utc.advance('2027-01-12T09:29:59-05:00');
+  const utc = fixture({now: '2026-01-12T14:00:00Z'});
+  utc.event({...EXAMPLE_EVENTS[0], at: '2026-01-12T14:30:00Z'});
+  assert.deepEqual([utc.data.offers[0].issued_at, utc.data.offers[0].expires_at], ['2026-01-12T14:30:00Z', '2026-01-13T14:30:00Z']);
+  utc.advance('2026-01-13T09:29:59-05:00');
   assert.equal(utc.call('waitlist.list').offers[0].expired, false);
-  utc.advance('2027-01-12T09:30:00-05:00');
+  utc.advance('2026-01-13T09:30:00-05:00');
   assert.equal(utc.call('waitlist.list').offers[0].expired, true);
 
   // A notice is stored whole up to 500 characters and cut to exactly 500 beyond that.
-  const store = text => { const data = seed(); ledger.addNotice(data, '2027-01-11T09:00:00-05:00', 'offer_issued', text, {}); return data.notices[0].text; };
+  const store = text => { const data = seed(); ledger.addNotice(data, '2026-01-12T09:00:00-05:00', 'offer_issued', text, {}); return data.notices[0].text; };
   const exact = 'A' + 'b'.repeat(499), over = exact + 'c';
   assert.equal(store(exact), exact);
   assert.equal(store(over), 'A' + 'b'.repeat(496) + '...');
   // Through the App: ten meetings on every day of the week make a long sentence.
   const f = fixture(), many = Array.from({length: 10}, (_, i) => meets(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], String(8 + i).padStart(2, '0') + ':00', String(8 + i).padStart(2, '0') + ':30'));
-  f.event(reschedule('long-1', '2027-01-11T10:00:00-05:00', 'sec-math221-lec1', many));
+  f.event(reschedule('long-1', '2026-01-12T10:00:00-05:00', 'sec-math221-lec1', many));
   const notice = f.data.notices[0];
   assert.equal(notice.text.length, 500);
   assert.match(notice.text, /^MATH221 LEC 1 now meets MON\/TUE\/WED\/THU\/FRI\/SAT\/SUN 08:00-08:30, .*\.\.\.$/);
@@ -349,7 +349,7 @@ test('waitlist.join takes an explicit null to mean an entry that is not a swap',
 test('a competitor who has gone cannot go again, and one who leaves with an offer in hand passes the seat on', () => {
   const f = fixture();
   f.event(EXAMPLE_EVENTS[0]);   // synthetic-017 withdraws from CS240
-  refusedEvent(f, {...EXAMPLE_EVENTS[0], event_id: 'gone-1', at: '2027-01-11T10:00:00-05:00'}, 'invalid_state', /enr-synthetic-017-cs240 is no longer held \(withdrawn\)/);
+  refusedEvent(f, {...EXAMPLE_EVENTS[0], event_id: 'gone-1', at: '2026-01-12T10:00:00-05:00'}, 'invalid_state', /enr-synthetic-017-cs240 is no longer held \(withdrawn\)/);
   assert.deepEqual([enrollmentOf(f, 'enr-synthetic-017-cs240').status, enrollmentOf(f, 'enr-synthetic-017-cs240').ended_at], ['withdrawn', EXAMPLE_EVENTS[0].at],
     'the first withdrawal stands as it was recorded');
 
@@ -362,7 +362,7 @@ test('a competitor who has gone cannot go again, and one who leaves with an offe
   // The student is blocked (credits) and two competitors wait behind her; the first of them is offered the freed seat.
   const h = fixture({data: withSeed(d => {
     d.student.credit_limit = 9;
-    d.waitlist_entries.push({...clone(d.waitlist_entries[1]), id: 'wl-synthetic-033-cs240', seq: 6, occupant_ref: 'synthetic-033', joined_at: '2027-01-08T09:00:00-05:00'});
+    d.waitlist_entries.push({...clone(d.waitlist_entries[1]), id: 'wl-synthetic-033-cs240', seq: 6, occupant_ref: 'synthetic-033', joined_at: '2026-01-09T09:00:00-05:00'});
     d.counters.next_seq = 7;
   })});
   h.event(EXAMPLE_EVENTS[0]);
@@ -411,7 +411,7 @@ test('several conflicts are listed in one order, whatever order the rows are sto
   const crowded = change => fixture({data: withSeed(d => {
     section(d, STAT).meetings = [meets(['MON'], '10:30', '11:00')];
     d.enrollments.push({id: 'enr-noor-econ101', seq: 6, occupant_ref: 'stu-noor', course_id: 'crs-econ101', section_ids: [ECON], status: 'enrolled',
-      enrolled_at: '2026-12-02T10:20:00-05:00', ended_at: null});
+      enrolled_at: '2025-12-03T10:20:00-05:00', ended_at: null});
     d.counters.next_seq = 7;
     change(d);
   })});
@@ -430,7 +430,7 @@ test('several conflicts are listed in one order, whatever order the rows are sto
 });
 
 test('an offer that outlives the close of registration cannot be accepted; its seat stays held until it is declined or expires', () => {
-  const ISSUED = '2027-01-22T10:00:00-05:00', CLOSE = '2027-01-22T17:00:00-05:00', DEADLINE = '2027-01-23T10:00:00-05:00';
+  const ISSUED = '2026-01-23T10:00:00-05:00', CLOSE = '2026-01-23T17:00:00-05:00', DEADLINE = '2026-01-24T10:00:00-05:00';
   const start = () => {
     const f = fixture({now: ISSUED});
     f.event({...EXAMPLE_EVENTS[0], at: ISSUED});
@@ -439,7 +439,7 @@ test('an offer that outlives the close of registration cannot be accepted; its s
   };
   const held = {capacity: 12, enrolled: 11, held: 1, available: 0};
   const f = start(), id = f.data.offers[0].id;
-  f.advance('2027-01-22T16:59:59-05:00');
+  f.advance('2026-01-23T16:59:59-05:00');
   assert.equal(f.call('change.preview', {action: 'accept_offer', id}).allowed, true, 'until the close it can be accepted');
   f.advance(CLOSE);
   // From the close on, the reads say so before anything is tried.

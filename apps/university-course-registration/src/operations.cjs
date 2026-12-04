@@ -140,9 +140,9 @@ const READS = {
   'catalog.search': (ctx, data, args) => views.catalogSearch(data, args),
   'course.get': (ctx, data, args) => views.courseGet(data, args, ctx.virtual_now),
   'record.get': (ctx, data) => views.recordGet(data, ctx.virtual_now),
-  'schedule.get': (ctx, data) => views.scheduleGet(data),
+  'schedule.get': (ctx, data, args) => views.scheduleGet(data, args),
   'waitlist.list': (ctx, data) => views.waitlistList(data, ctx.virtual_now),
-  'activity.list': (ctx, data) => views.activityList(data),
+  'activity.list': (ctx, data, args) => views.activityList(data, args),
   'change.preview': (ctx, data, args) => views.changePreview(data, args, ctx.virtual_now)
 };
 const WRITES = {

@@ -42,12 +42,12 @@ test('a lecture/lab bundle is withdrawn as a whole', () => {
 
 test('withdrawal follows its own deadline, later than the close of registration', () => {
   const deadline = seed().term.registration.withdraw_deadline;
-  const justBefore = fixture({now: '2027-02-19T16:59:59-05:00'});
+  const justBefore = fixture({now: '2026-02-20T16:59:59-05:00'});
   assert.equal(justBefore.call('course.get', {id: 'crs-stat210'}).registration.open, false, 'registration is already closed');
   assert.equal(justBefore.call('enrollment.withdraw', {id: 'enr-noor-stat210'}).status, 'committed');
-  for (const now of [deadline, '2027-03-01T09:00:00-05:00']) {
+  for (const now of [deadline, '2026-03-02T09:00:00-05:00']) {
     const f = fixture({now});
-    rejected(f, () => f.call('enrollment.withdraw', {id: 'enr-noor-stat210'}), 'withdrawal_closed', /2027-02-19T17:00:00-05:00/);
+    rejected(f, () => f.call('enrollment.withdraw', {id: 'enr-noor-stat210'}), 'withdrawal_closed', /2026-02-20T17:00:00-05:00/);
     assert.deepEqual(f.call('change.preview', {action: 'withdraw', id: 'enr-noor-stat210'}).failures.map(x => x.code), ['withdrawal_closed']);
   }
 });
@@ -79,7 +79,7 @@ test('withdrawing the original also cancels a live offer and releases its hold',
   assert.deepEqual(own(f, 'crs-cs240'), []);
   // The released seat went straight to the next entry in the queue, not back to the student.
   assert.deepEqual(f.data.offers[1], {id: 'off-9', seq: 9, entry_id: 'wl-synthetic-021-cs240', held_section_ids: ['sec-cs240-lec1', 'sec-cs240-lab1'],
-    issued_at: f.now, expires_at: '2027-01-12T09:00:00-05:00', status: 'live', resolved_at: null});
+    issued_at: f.now, expires_at: '2026-01-13T09:00:00-05:00', status: 'live', resolved_at: null});
   assert.deepEqual(seatsOf(f, 'sec-cs240-lab1'), {capacity: 13, enrolled: 12, held: 1, available: 0});
   assert.deepEqual(f.call('waitlist.list'), {entries: [], offers: [], status: 'ok', app_id: APP, version: {epoch: 1, revision: 1}});
 });
@@ -199,15 +199,15 @@ test('a failed swap preserves the original enrollment and changes nothing', () =
   assert.equal(f.version.revision, 0);
   assert.deepEqual(own(f).map(e => e.id), ['enr-noor-math221', 'enr-noor-stat210']);
 
-  const closed = fixture({now: '2027-01-25T09:00:00-05:00'});
+  const closed = fixture({now: '2026-01-26T09:00:00-05:00'});
   rejected(closed, () => closed.call('enrollment.swap', {id: 'enr-noor-stat210', section_ids: ['sec-hist105-lec1']}), 'registration_closed', /HIST105/);
-  const tooLate = fixture({now: '2027-03-01T09:00:00-05:00'});
+  const tooLate = fixture({now: '2026-03-02T09:00:00-05:00'});
   rejected(tooLate, () => tooLate.call('enrollment.swap', {id: 'enr-noor-stat210', section_ids: ['sec-hist105-lec1']}),
     'withdrawal_closed', /\[registration_closed\]/);
 });
 
 test('a timetable conflict can be repaired by a swap, but not by trading it for a new one', () => {
-  const f = fixture({data: rescheduled(), now: '2027-01-12T09:00:00-05:00'});
+  const f = fixture({data: rescheduled(), now: '2026-01-13T09:00:00-05:00'});
   assert.deepEqual(f.call('schedule.get').conflicts.map(c => c.section_ids), [['sec-math221-lec1', 'sec-stat210-lec1']]);
   // LAB 2 (Tue) overlaps the moved MATH221 lecture: resolves one conflict, introduces another.
   rejected(f, () => f.call('enrollment.swap', {id: 'enr-noor-stat210', section_ids: ['sec-cs240-lec1', 'sec-cs240-lab2']}),

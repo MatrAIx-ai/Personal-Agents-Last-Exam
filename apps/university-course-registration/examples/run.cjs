@@ -28,12 +28,12 @@ assert.equal(enrolled.credits.enrolled, preview.credits.resulting);
 assert.equal(f.data.receipts.at(-1).id, enrolled.receipt_id);
 
 // 3. Waitlist and offer. A competitor leaves CS240 (evt-0007): the student, first in the queue, is offered the bundle.
-f.event(event('evt-0007', '2027-01-11T09:30:00-05:00', 'occupancy.change', {enrollment_id: 'enr-synthetic-017-cs240', occupant_ref: 'synthetic-017', change: 'withdraw'}));
+f.event(event('evt-0007', '2026-01-12T09:30:00-05:00', 'occupancy.change', {enrollment_id: 'enr-synthetic-017-cs240', occupant_ref: 'synthetic-017', change: 'withdraw'}));
 const offer = f.call('waitlist.list').offers[0];
-assert.equal(offer.expires_at, '2027-01-12T09:30:00-05:00');
+assert.equal(offer.expires_at, '2026-01-13T09:30:00-05:00');
 assert.equal(active(f.data).length, 3, 'an offer is not an enrollment');
 // A section she holds is moved onto another of her courses (evt-0012): the conflict is visible and attributed.
-f.event(event('evt-0012', '2027-01-12T08:00:00-05:00', 'section.reschedule', {section_id: 'sec-math221-lec1', meetings: [{days: ['TUE', 'THU'], start: '14:30', end: '15:50'}]}));
+f.event(event('evt-0012', '2026-01-13T08:00:00-05:00', 'section.reschedule', {section_id: 'sec-math221-lec1', meetings: [{days: ['TUE', 'THU'], start: '14:30', end: '15:50'}]}));
 const conflict = f.call('schedule.get').conflicts[0];
 assert.deepEqual([conflict.section_ids, conflict.caused_by.event_id], [['sec-math221-lec1', 'sec-stat210-lec1'], 'evt-0012']);
 // She accepts in time; the existing conflict does not stop an unrelated acceptance.
@@ -42,7 +42,7 @@ assert.equal(accepting.allowed, true);
 const accepted = f.call('offer.accept', {id: offer.id, expected_version: accepting.version, request_id: 'example-accept'});
 assert.deepEqual([f.data.offers[0].status, f.data.waitlist_entries[0].status], ['accepted', 'fulfilled']);
 // The expiry event at the old deadline now finds nothing of hers to expire.
-f.event(event('evt-0015', '2027-01-12T09:30:00-05:00', 'offers.expire'));
+f.event(event('evt-0015', '2026-01-13T09:30:00-05:00', 'offers.expire'));
 assert.equal(f.data.offers[0].status, 'accepted');
 
 // 4. Swap: repair the conflict without losing a place. A swap that fails a rule changes nothing.

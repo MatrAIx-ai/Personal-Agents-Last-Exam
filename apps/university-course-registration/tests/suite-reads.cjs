@@ -7,7 +7,7 @@ const rules = require('../src/rules.cjs');
 const {fixture, seed, read, withSeed, seatsOf, section, holdingCs240, swapOffered, rescheduled, RESCHEDULED_AT} = require('./support.cjs');
 
 const READS = ['catalog.search', 'course.get', 'record.get', 'schedule.get', 'waitlist.list', 'activity.list'];
-const AFTER_CLOSE = '2027-01-25T09:00:00-05:00';
+const AFTER_CLOSE = '2026-01-26T09:00:00-05:00';
 const noLeak = (value, label) => {
   const text = JSON.stringify(value);
   for (const hidden of ['synthetic', 'occupant_ref', 'base_enrolled', 'blocked_reason']) assert.ok(!text.includes(hidden), label + ' must not expose ' + hidden);
@@ -19,7 +19,7 @@ test('course detail shows bundles, prerequisites, the registration window and th
   assert.deepEqual([cs240.course.code, cs240.course.credits, cs240.course.requires_lab], ['CS240', 4, true]);
   assert.deepEqual(cs240.course.sections.map(s => [s.id, s.available]), [['sec-cs240-lec1', 7], ['sec-cs240-lab1', 0], ['sec-cs240-lab2', 3]]);
   assert.deepEqual(cs240.prerequisites, [{code: 'CS140', completed: true}]);
-  assert.deepEqual(cs240.registration, {opens_at: '2026-11-23T09:00:00-05:00', closes_at: '2027-01-22T17:00:00-05:00', open: true});
+  assert.deepEqual(cs240.registration, {opens_at: '2025-11-24T09:00:00-05:00', closes_at: '2026-01-23T17:00:00-05:00', open: true});
   assert.deepEqual(cs240.bundles, [
     {section_ids: ['sec-cs240-lec1', 'sec-cs240-lab1'], available: false},
     {section_ids: ['sec-cs240-lec1', 'sec-cs240-lab2'], available: true}]);
@@ -34,10 +34,10 @@ test('course detail shows bundles, prerequisites, the registration window and th
   // "open" follows the supplied time and a course's own narrower window.
   assert.equal(fixture({now: AFTER_CLOSE}).call('course.get', {id: 'crs-cs240'}).registration.open, false);
   const narrowed = fixture({data: withSeed(d => {
-    d.courses.find(c => c.code === 'HIST105').registration_window = {opens_at: '2026-11-23T09:00:00-05:00', closes_at: '2027-01-08T17:00:00-05:00'};
+    d.courses.find(c => c.code === 'HIST105').registration_window = {opens_at: '2025-11-24T09:00:00-05:00', closes_at: '2026-01-09T17:00:00-05:00'};
   })});
   assert.deepEqual(narrowed.call('course.get', {id: 'crs-hist105'}).registration,
-    {opens_at: '2026-11-23T09:00:00-05:00', closes_at: '2027-01-08T17:00:00-05:00', open: false});
+    {opens_at: '2025-11-24T09:00:00-05:00', closes_at: '2026-01-09T17:00:00-05:00', open: false});
 
   assert.throws(() => f.call('course.get', {id: 'crs-unknown'}), {code: 'not_found'});
   assert.throws(() => f.call('course.get', {}), /Input schema/);
@@ -54,14 +54,14 @@ test('the academic record and the applicable rules are readable and cannot be ed
   assert.deepEqual(record.credits, {enrolled: 6, limit: 16});
   assert.deepEqual(record.term, data.term);
   // The Agent cannot read the clock, so whether the deadline has passed is stated.
-  assert.deepEqual(record.withdrawal, {deadline: '2027-02-19T17:00:00-05:00', open: true});
-  assert.equal(fixture({now: '2027-02-19T16:59:59-05:00'}).call('record.get').withdrawal.open, true);
-  assert.equal(fixture({now: '2027-02-19T17:00:00-05:00'}).call('record.get').withdrawal.open, false, 'closed at the deadline itself');
+  assert.deepEqual(record.withdrawal, {deadline: '2026-02-20T17:00:00-05:00', open: true});
+  assert.equal(fixture({now: '2026-02-20T16:59:59-05:00'}).call('record.get').withdrawal.open, true);
+  assert.equal(fixture({now: '2026-02-20T17:00:00-05:00'}).call('record.get').withdrawal.open, false, 'closed at the deadline itself');
   assert.deepEqual(record.university, data.university);
   // Queue order, offer window and boundary rules are stated as data.
   assert.deepEqual(record.enrollment_policy, data.enrollment_policy);
   assert.deepEqual([record.enrollment_policy.version, record.enrollment_policy.offer_window_minutes, record.enrollment_policy.queue.order,
-    record.enrollment_policy.expiry.boundary], ['2027W-1', 1440, 'join_sequence', 'invalid_at_or_after_expires_at']);
+    record.enrollment_policy.expiry.boundary], ['2026W-1', 1440, 'join_sequence', 'invalid_at_or_after_expires_at']);
   // So is the permissions model.
   assert.deepEqual(record.enrollment_policy.access, {records: 'own_account_only', other_students: 'section_totals_only', academic_record: 'read_only',
     rule_exceptions: 'none', management: 'infra_only'});
@@ -76,15 +76,15 @@ test('the schedule lists enrollments, credits, conflicts with their cause, and p
   const f = fixture(), before = f.data;
   const schedule = f.call('schedule.get');
   assert.deepEqual(schedule.enrollments, [
-    {id: 'enr-noor-math221', course_id: 'crs-math221', code: 'MATH221', title: 'Linear Algebra', credits: 3, enrolled_at: '2026-12-02T10:15:00-05:00',
+    {id: 'enr-noor-math221', course_id: 'crs-math221', code: 'MATH221', title: 'Linear Algebra', credits: 3, enrolled_at: '2025-12-03T10:15:00-05:00',
       sections: [{id: 'sec-math221-lec1', kind: 'lecture', label: 'LEC 1', meetings: [{days: ['MON', 'WED'], start: '10:00', end: '11:20'}], version: 1}]},
-    {id: 'enr-noor-stat210', course_id: 'crs-stat210', code: 'STAT210', title: 'Probability', credits: 3, enrolled_at: '2026-12-02T10:17:00-05:00',
+    {id: 'enr-noor-stat210', course_id: 'crs-stat210', code: 'STAT210', title: 'Probability', credits: 3, enrolled_at: '2025-12-03T10:17:00-05:00',
       sections: [{id: 'sec-stat210-lec1', kind: 'lecture', label: 'LEC 1', meetings: [{days: ['TUE', 'THU'], start: '14:00', end: '15:20'}], version: 1}]}]);
   assert.deepEqual([schedule.credits, schedule.conflicts, schedule.pending_swaps], [{enrolled: 6, limit: 16}, [], []]);
   assert.deepEqual(f.data, before);
 
   // A section-time change produced the overlap: it stays visible and is attributed to the event.
-  const moved = fixture({data: rescheduled(), now: '2027-01-12T09:00:00-05:00'}).call('schedule.get');
+  const moved = fixture({data: rescheduled(), now: '2026-01-13T09:00:00-05:00'}).call('schedule.get');
   assert.deepEqual(moved.conflicts, [{section_ids: ['sec-math221-lec1', 'sec-stat210-lec1'],
     caused_by: {event_id: 'evt-0012', section_id: 'sec-math221-lec1', replaced_at: RESCHEDULED_AT, from_version: 1, to_version: 2}}]);
   assert.equal(moved.enrollments.length, 2, 'no course was dropped');
@@ -107,7 +107,7 @@ test('the waitlist view shows only the student\'s entries, with rank, what they 
   const f = fixture(), before = f.data;
   const list = f.call('waitlist.list');
   assert.deepEqual(list.entries, [{id: 'wl-noor-cs240', course_id: 'crs-cs240', code: 'CS240', section_ids: ['sec-cs240-lec1', 'sec-cs240-lab1'],
-    swap_from_enrollment_id: null, status: 'queued', joined_at: '2027-01-06T11:00:00-05:00', rank: 1,
+    swap_from_enrollment_id: null, status: 'queued', joined_at: '2026-01-07T11:00:00-05:00', rank: 1,
     waiting_for_section_ids: ['sec-cs240-lab1'], blocked_by: []}]);
   assert.deepEqual(list.offers, []);
   noLeak(list, 'waitlist.list');
@@ -115,15 +115,15 @@ test('the waitlist view shows only the student\'s entries, with rank, what they 
 
   // Rank counts earlier entries waiting for the same seats, whoever they belong to.
   const behind = fixture({data: withSeed(d => {
-    Object.assign(d.waitlist_entries[1], {seq: 4, joined_at: '2027-01-05T09:00:00-05:00'});
+    Object.assign(d.waitlist_entries[1], {seq: 4, joined_at: '2026-01-06T09:00:00-05:00'});
     Object.assign(d.waitlist_entries[0], {seq: 5});
   })});
   assert.equal(behind.call('waitlist.list').entries[0].rank, 2);
   const unrelated = fixture({data: withSeed(d => {
     d.waitlist_entries.push({id: 'wl-synthetic-040-phys150', seq: 6, occupant_ref: 'synthetic-040', course_id: 'crs-phys150',
       section_ids: ['sec-phys150-lec1', 'sec-phys150-lab1'], swap_from_enrollment_id: null, status: 'queued',
-      joined_at: '2027-01-08T09:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
-    Object.assign(d.waitlist_entries[0], {seq: 7, joined_at: '2027-01-09T09:00:00-05:00'});
+      joined_at: '2026-01-09T09:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
+    Object.assign(d.waitlist_entries[0], {seq: 7, joined_at: '2026-01-10T09:00:00-05:00'});
     d.counters.next_seq = 8;
   })});
   assert.equal(unrelated.call('waitlist.list').entries[0].rank, 2, 'an earlier entry for other seats does not count');
@@ -157,12 +157,12 @@ test('an offer is listed with its expiry; reading it at or after expiry changes 
   const before = fixture({data: offered});
   const list = before.call('waitlist.list');
   assert.deepEqual(list.offers, [{id: 'off-6', entry_id: 'wl-noor-cs240', course_id: 'crs-cs240', held_section_ids: ['sec-cs240-lab1'],
-    issued_at: '2027-01-10T09:30:00-05:00', expires_at: expiresAt, expired: false}]);
+    issued_at: '2026-01-11T09:30:00-05:00', expires_at: expiresAt, expired: false}]);
   assert.deepEqual([list.entries[0].status, list.entries[0].waiting_for_section_ids, list.entries[0].blocked_by], ['offered', [], []],
     'the seat held for the offer counts as available to its own entry');
   assert.deepEqual(seatsOf(before, 'sec-cs240-lab1'), {capacity: 13, enrolled: 12, held: 1, available: 0});
-  assert.equal(fixture({data: offered, now: '2027-01-11T09:29:59-05:00'}).call('waitlist.list').offers[0].expired, false);
-  for (const now of [expiresAt, '2027-01-13T09:00:00-05:00']) {
+  assert.equal(fixture({data: offered, now: '2026-01-12T09:29:59-05:00'}).call('waitlist.list').offers[0].expired, false);
+  for (const now of [expiresAt, '2026-01-14T09:00:00-05:00']) {
     const after = fixture({data: offered, now}), stored = after.data;
     assert.equal(after.call('waitlist.list').offers[0].expired, true, 'expired at ' + now);
     assert.deepEqual(after.data, stored, 'no read releases the hold');
@@ -241,7 +241,7 @@ test('a preview names the pending swap a withdrawal would cancel and the conflic
   const holding = fixture({data: holdingCs240()});
   assert.deepEqual(holding.call('change.preview', {action: 'withdraw', id: 'enr-noor-cs240'}).cancelled_entry_ids, ['wl-noor-cs240']);
   assert.deepEqual(holding.call('change.preview', {action: 'withdraw', id: 'enr-noor-math221'}).cancelled_entry_ids, []);
-  const moved = fixture({data: rescheduled(), now: '2027-01-12T09:00:00-05:00'});
+  const moved = fixture({data: rescheduled(), now: '2026-01-13T09:00:00-05:00'});
   const repair = moved.call('change.preview', {action: 'swap', id: 'enr-noor-math221', section_ids: ['sec-math221-lec2']});
   assert.deepEqual([repair.allowed, repair.conflicts], [true, {current: [['sec-math221-lec1', 'sec-stat210-lec1']], resulting: [],
     introduced: [], resolved: [['sec-math221-lec1', 'sec-stat210-lec1']]}]);

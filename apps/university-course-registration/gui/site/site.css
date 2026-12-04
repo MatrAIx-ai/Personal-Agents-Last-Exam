@@ -30,8 +30,14 @@ button,input{font:inherit;color:inherit}
 .site-name{display:block;font-family:var(--serif);font-size:44px;line-height:1.05;color:var(--deep)}
 .site-name:hover{text-decoration:none}
 .site-name small{display:block;margin-bottom:6px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--bar)}
-.masthead .term-now{font-family:var(--serif);font-size:22px;color:var(--accent);text-align:right}
-.masthead .term-now small{display:block;font:13px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--soft)}
+.term-switch{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:6px 20px;font-family:var(--serif)}
+.term-switch .label{align-self:center;font:700 12px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.term-switch a{display:block;padding-bottom:3px;border-bottom:3px solid transparent;font-size:17px;line-height:1.2;color:var(--ink)}
+.term-switch a:hover{text-decoration:none;border-bottom-color:var(--line)}
+.term-switch a[aria-current=true]{font-size:22px;font-weight:700;color:var(--accent);border-bottom-color:#f0b429}
+.term-switch small{display:block;font:12px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--soft)}
+.past-note .panel{margin-top:18px}
+.past-note .actions{margin-top:10px}
 nav.primary{background:var(--bar)}
 nav.primary .wrap{display:flex;flex-wrap:wrap}
 nav.primary a{display:flex;align-items:center;gap:8px;min-height:51px;padding:0 24px 0 10px;color:#fff;font-weight:700;font-size:15px}
@@ -214,8 +220,11 @@ article section+section,article [data-detail]{margin-top:18px}
   .masthead .wrap{min-height:76px}
   .site-name{font-size:28px}
   .site-name small{font-size:11px}
-  .masthead .term-now{font-size:16px}
-  .masthead .term-now small{display:none}
+  .masthead .wrap{flex-wrap:wrap;gap:6px 12px;padding-top:8px;padding-bottom:8px}
+  .term-switch{flex:1 0 100%;justify-content:flex-start;gap:4px 16px}
+  .term-switch a{flex:0 0 auto;font-size:15px}
+  .term-switch a[aria-current=true]{font-size:17px}
+  .term-switch small{display:none}
   nav.primary .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
   nav.primary a{min-height:44px;padding:4px 10px;font-size:13px;line-height:1.2;border-bottom:1px solid #24505a}
   .subjects{display:none}

@@ -162,6 +162,27 @@ function validateSeed(ctx, data) {
   validateCatalog(data, idx);
   validateLedger(data, idx);
   validateRefs(data, idx);
+  validatePastTerms(data);
+}
+
+// Earlier terms are read only. Each is checked as a ledger of its own, and each
+// closed to changes before the current term's registration opened. The credit
+// limit is the current term's, so it is not applied to a term that has closed.
+function validatePastTerms(data) {
+  const past = data.past_terms || [];
+  if (!unique([data.term.id, ...past.map(p => p.term.id)])) bad('Each earlier term needs its own ID, different from the current term\'s.');
+  for (const p of past) {
+    const term = {...data, ...p, student: {...data.student, credit_limit: Infinity}}, window = p.term.registration;
+    if (!(at(window.opens_at) < at(window.closes_at) && at(window.closes_at) <= at(window.withdraw_deadline))) {
+      bad('Earlier term ' + p.term.id + ': registration must open before it closes, and the withdrawal deadline cannot precede the close.');
+    }
+    if (!(at(window.withdraw_deadline) <= at(data.term.registration.opens_at))) bad('Earlier term ' + p.term.id + ' must end before registration for ' + data.term.id + ' opens.');
+    if (!unique(objects(term))) bad('Record IDs must be unique within earlier term ' + p.term.id + '.');
+    const idx = ledger.index(term);
+    validateCatalog(term, idx);
+    validateLedger(term, idx);
+    validateRefs(term, idx);
+  }
 }
 
 module.exports = {validateSeed, records, objects, references: () => []};

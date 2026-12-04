@@ -6,7 +6,7 @@ The skill measures one screen size per run, so there are two runs, each in its o
 
 | Pair | Reference page | This App's page | Desktop, 1280 by 900 | Phone, 390 by 844 |
 | :--- | :--- | :--- | :--- | :--- |
-| `catalog` | Class search, Spring 2027, subject Computer Science: [classes.berkeley.edu/search/class](https://classes.berkeley.edu/search/class?f%5B0%5D=term%3A8589&f%5B1%5D=subject_area%3A5582) | Catalog, Winter 2027, department Computer Science: `/?department=Computer+Science` | **0.98** | **0.82** |
+| `catalog` | Class search, Spring 2027, subject Computer Science: [classes.berkeley.edu/search/class](https://classes.berkeley.edu/search/class?f%5B0%5D=term%3A8589&f%5B1%5D=subject_area%3A5582) | Catalog, Winter 2027, department Computer Science: `/?department=Computer+Science` | **0.97** | **0.83** |
 | `course` | Class page, COMPSCI 61B Data Structures, lecture 001: [classes.berkeley.edu/content/2027-spring-compsci-61b-001-lec-001](https://classes.berkeley.edu/content/2027-spring-compsci-61b-001-lec-001) | Course detail, CS240 Data Structures: `/class/cs240` | **0.83** | **0.79** |
 | | | Average, both pairs scored | **0.90**, pass (pass mark 0.50) | **0.81**, pass (pass mark 0.50) |
 
@@ -24,13 +24,13 @@ Both runs measure this App on the full-term seed, `fixtures/display/full-term.js
 
 ## How it was measured
 
-Measured on 2026-12-04, from the working tree that became the commit containing these files.
+Measured on 2026-12-04, from the working tree that became the commit containing these files. The reference pages were measured once that day; this App's pages were measured again the same day after the follow-up of 2026-12-04 made Winter 2026 the current term and added the term switch, against the same `reference.json` files.
 
 | | |
 | :--- | :--- |
 | App | `university-course-registration` 1.0.0 on public runtime 1.6.0, Core API 1.2.0 |
 | Host | the public Web Host, `runtime/web/server.cjs`, on loopback, started by `dev/serve.cjs` |
-| Run measured | run `serve-full-term`, profile `sandbox`, seed `fixtures/display/full-term.json` (synthetic account `ucr-noor`, clock 2027-01-11T09:00:00-05:00), freshly loaded and only read |
+| Run measured | run `layout-term`, profile `sandbox`, seed `fixtures/display/full-term.json` (synthetic account `ucr-noor`, clock 2026-01-12T09:00:00-05:00), freshly loaded and only read |
 | Browser | Google Chrome 158.0.8127.108, headless, driven by Playwright 1.56.0 for Python (Python 3.14.3) |
 | Screens | 1280 by 900 and 390 by 844, each the same on both sides, device scale factor 1 |
 | Settle time | reference: 6,000 ms after load, then until the search page's own "Loading results." notice is gone; this App: 2,500 ms |
@@ -42,7 +42,7 @@ The commands, for one run, from its folder (`desktop/` shown; for `phone/` use `
 # Step 2, the reference side. The skill's own measurement; see below for the one thing this wrapper adds.
 python3 ../../../dev/layout-reference.py reference.json --shots shots-ref --width 1280 --height 900
 
-# Step 2, this App. In another terminal: node ../../../dev/serve.cjs --scenario full-term --port 4392
+# Step 2, this App. In another terminal: node ../../../dev/serve.cjs --scenario full-term --run layout-term --port 4392
 python3 $K/layout_facts.py candidate.json --width 1280 --height 900 --settle-ms 2500 --shots shots-app \
   --first "<the access link serve.cjs printed>" \
   "catalog=http://127.0.0.1:4392/?department=Computer+Science" "course=http://127.0.0.1:4392/class/cs240"
@@ -64,7 +64,9 @@ The approved proposal says public university pages are cited as interaction refe
 
 ### Desktop, 1280 by 900
 
-`catalog`, 0.98. The frame, the two columns, the filter blocks and the width of the rows agree almost exactly. Two differences remain:
+`catalog`, 0.97. The frame, the two columns and the width of the rows agree almost exactly. Three differences remain:
+
+- **Filter block height, 189 px against 162 px.** The Term box at the top of the filter column now lists four terms (Winter 2026 and the three terms of 2025), as the reference's lists its terms; before it was added the pair scored 0.98.
 
 - **List row height, 277 px against 407 px.** A reference row carries a paragraph of catalog description and a room; this App's data model has neither, and the review of 2026-12-03 asks not to add fields to match the reference. A row here is as tall as its content: the line of facts and one table line per section. The earlier revision gave every row a minimum height of 340 px; that minimum is gone.
 - **Cells per row, 8 against 7.** A row here lists every section of the course in a table with four columns (section, days, time, open seats), where the reference has one row per section.

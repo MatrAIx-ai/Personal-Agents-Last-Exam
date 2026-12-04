@@ -31,7 +31,7 @@ function rejected(f, fn, code, pattern) {
 function holdingCs240(change = () => {}) {
   return withSeed(d => {
     d.enrollments[1] = {id: 'enr-noor-cs240', seq: 2, occupant_ref: 'stu-noor', course_id: 'crs-cs240',
-      section_ids: ['sec-cs240-lec1', 'sec-cs240-lab2'], status: 'enrolled', enrolled_at: '2026-12-02T10:17:00-05:00', ended_at: null};
+      section_ids: ['sec-cs240-lec1', 'sec-cs240-lab2'], status: 'enrolled', enrolled_at: '2025-12-03T10:17:00-05:00', ended_at: null};
     d.waitlist_entries[0].swap_from_enrollment_id = 'enr-noor-cs240';
     change(d);
   });
@@ -42,13 +42,13 @@ function swapOffered(change = () => {}) {
     section(d, 'sec-cs240-lab1').capacity = 13;
     d.waitlist_entries[0].status = 'offered';
     d.offers.push({id: 'off-6', seq: 6, entry_id: 'wl-noor-cs240', held_section_ids: ['sec-cs240-lab1'],
-      issued_at: '2027-01-10T09:30:00-05:00', expires_at: '2027-01-11T09:30:00-05:00', status: 'live', resolved_at: null});
+      issued_at: '2026-01-11T09:30:00-05:00', expires_at: '2026-01-12T09:30:00-05:00', status: 'live', resolved_at: null});
     d.counters.next_seq = 7;
     change(d);
   });
 }
 // MATH221 LEC 1 was moved onto STAT210's time by a platform event.
-const RESCHEDULED_AT = '2027-01-12T08:00:00-05:00';
+const RESCHEDULED_AT = '2026-01-13T08:00:00-05:00';
 function rescheduled(change = () => {}) {
   return withSeed(d => {
     const lecture = section(d, 'sec-math221-lec1');
@@ -63,12 +63,12 @@ function rescheduled(change = () => {}) {
 const event = (event_id, at, operation, payload = {}) => ({event_id, at, operation: harness.APP + '.' + operation, payload});
 // The three envelopes of the approved proposal's worked example, verbatim.
 const EXAMPLE_EVENTS = [
-  event('evt-0007', '2027-01-11T09:30:00-05:00', 'occupancy.change', {enrollment_id: 'enr-synthetic-017-cs240', occupant_ref: 'synthetic-017', change: 'withdraw'}),
-  event('evt-0012', '2027-01-12T08:00:00-05:00', 'section.reschedule', {section_id: 'sec-math221-lec1', meetings: [{days: ['TUE', 'THU'], start: '14:30', end: '15:50'}]}),
-  event('evt-0015', '2027-01-12T09:30:00-05:00', 'offers.expire', {})
+  event('evt-0007', '2026-01-12T09:30:00-05:00', 'occupancy.change', {enrollment_id: 'enr-synthetic-017-cs240', occupant_ref: 'synthetic-017', change: 'withdraw'}),
+  event('evt-0012', '2026-01-13T08:00:00-05:00', 'section.reschedule', {section_id: 'sec-math221-lec1', meetings: [{days: ['TUE', 'THU'], start: '14:30', end: '15:50'}]}),
+  event('evt-0015', '2026-01-13T09:30:00-05:00', 'offers.expire', {})
 ];
 // The packaged seed after evt-0007: a competitor left CS240 and the student's
-// entry holds offer off-6 for LEC 1 + LAB 1 until 2027-01-12T09:30-05:00.
+// entry holds offer off-6 for LEC 1 + LAB 1 until 2026-01-13T09:30-05:00.
 function offered(options = {}) {
   const f = harness.fixture(options);
   f.event(EXAMPLE_EVENTS[0]);

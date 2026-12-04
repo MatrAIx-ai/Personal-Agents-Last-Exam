@@ -81,7 +81,7 @@ test('catalog search is a side-effect-free view of courses, sections and seats',
   const f = fixture(), before = f.data;
   const all = f.call('catalog.search');
   assert.equal(all.status, 'ok');
-  assert.deepEqual(all.term, {id: 'term-2027w', name: 'Winter 2027'});
+  assert.deepEqual(all.term, {id: 'term-2026w', name: 'Winter 2026', current: true});
   assert.deepEqual(all.courses.map(c => c.code), ['CS240', 'CS310', 'ECON101', 'HIST105', 'MATH221', 'PHYS150', 'PSYC100', 'STAT210']);
   const cs240 = all.courses[0];
   assert.deepEqual([cs240.credits, cs240.requires_lab, cs240.prerequisite_codes], [4, true, ['CS140']]);
@@ -100,7 +100,7 @@ test('catalog search is a side-effect-free view of courses, sections and seats',
   assert.deepEqual(codes({days: ['MON', 'WED', 'FRI']}), ['CS240', 'CS310', 'ECON101', 'HIST105', 'MATH221']);
   // CS240's only Monday/Wednesday/Friday bundle uses the full lab.
   assert.deepEqual(codes({days: ['MON', 'WED', 'FRI'], open_only: true}), ['CS310', 'ECON101', 'HIST105', 'MATH221']);
-  assert.deepEqual(codes({term_id: 'term-2027w', department: 'History'}), ['HIST105']);
+  assert.deepEqual(codes({term_id: 'term-2026w', department: 'History'}), ['HIST105']);
 
   assert.throws(() => f.call('catalog.search', {term_id: 'term-2026f'}), {code: 'not_found'});
   assert.throws(() => f.call('catalog.search', {role: 'infra'}), /Input schema/);
@@ -197,16 +197,16 @@ test('registration windows are enforced on the supplied virtual time', () => {
   const at = (now, data) => fixture({now, data});
   // A term that is only now opening has no enrollments or queues yet.
   const unopened = () => withSeed(d => { d.enrollments = []; d.waitlist_entries = []; });
-  const early = at('2026-11-23T08:59:59-05:00', unopened());
+  const early = at('2025-11-24T08:59:59-05:00', unopened());
   rejected(early, () => early.call('enrollment.enroll', target), 'registration_closed');
   assert.equal(at(window.opens_at, unopened()).call('enrollment.enroll', target).status, 'committed', 'open at the opening instant');
   const closing = at(window.closes_at);
   rejected(closing, () => closing.call('enrollment.enroll', target), 'registration_closed', /open from/);
-  const late = at('2027-02-01T09:00:00-05:00');
+  const late = at('2026-02-02T09:00:00-05:00');
   rejected(late, () => late.call('enrollment.enroll', target), 'registration_closed');
   // A course can narrow the term window.
   const narrowed = fixture({data: withSeed(d => {
-    d.courses.find(c => c.code === 'HIST105').registration_window = {opens_at: '2026-11-23T09:00:00-05:00', closes_at: '2027-01-08T17:00:00-05:00'};
+    d.courses.find(c => c.code === 'HIST105').registration_window = {opens_at: '2025-11-24T09:00:00-05:00', closes_at: '2026-01-09T17:00:00-05:00'};
   })});
   rejected(narrowed, () => narrowed.call('enrollment.enroll', target), 'registration_closed', /HIST105/);
   const courses = narrowed.data.courses, open = code => rules.registrationOpen(narrowed.data, courses.find(c => c.code === code), narrowed.now);
@@ -244,7 +244,7 @@ test('the ledger invariants reject inconsistent data on load and after every com
     d.sections.find(s => s.id === 'sec-cs240-lab1').capacity = 13;
     d.waitlist_entries[0].status = 'offered';
     d.offers.push({id: 'off-6', seq: 6, entry_id: 'wl-noor-cs240', held_section_ids: ['sec-cs240-lec1', 'sec-cs240-lab1'],
-      issued_at: '2027-01-10T09:30:00-05:00', expires_at: '2027-01-11T09:30:00-05:00', status: 'live', resolved_at: null});
+      issued_at: '2026-01-11T09:30:00-05:00', expires_at: '2026-01-12T09:30:00-05:00', status: 'live', resolved_at: null});
     d.counters.next_seq = 7;
   };
   invalid(d => { d.account_id = 'ucr-nobody'; }, /binding/);
@@ -254,9 +254,9 @@ test('the ledger invariants reject inconsistent data on load and after every com
     error => error.code === 'invalid_seed' && /binding/.test(error.message));
   plugin.validateSeed({...ctx, binding: {people: [people.people[0]], accounts: [people.accounts[0]], objects: {}}}, seed());
   invalid(d => { d.term.registration.closes_at = d.term.registration.opens_at; }, /open before it closes/);
-  invalid(d => { d.term.registration.withdraw_deadline = '2027-01-22T16:59:59-05:00'; }, /cannot precede the close/);
+  invalid(d => { d.term.registration.withdraw_deadline = '2026-01-23T16:59:59-05:00'; }, /cannot precede the close/);
   fixture({data: withSeed(d => { d.term.registration.withdraw_deadline = d.term.registration.closes_at; })});   // the same instant is allowed
-  invalid(d => { d.courses[0].registration_window = {opens_at: '2026-12-01T09:00:00-05:00', closes_at: '2026-12-01T09:00:00-05:00'}; }, /Registration window of CS240/);
+  invalid(d => { d.courses[0].registration_window = {opens_at: '2025-12-02T09:00:00-05:00', closes_at: '2025-12-02T09:00:00-05:00'}; }, /Registration window of CS240/);
   invalid(d => { d.enrollments[1].id = d.enrollments[0].id; }, /IDs must be unique/);
   invalid(d => { d.enrollments[1].seq = d.enrollments[0].seq; }, /Sequence numbers must be unique/);
   invalid(d => { d.counters.next_seq = 5; }, /next sequence number/);
@@ -282,7 +282,7 @@ test('the ledger invariants reject inconsistent data on load and after every com
   // One bad meeting among good ones is enough, and a meeting of no length is bad.
   invalid(d => { d.sections[0].meetings.push({days: ['FRI'], start: '13:00', end: '13:00'}); }, /start before it ends/);
   // A section's history lists earlier versions, oldest first, each of them a valid timetable.
-  const past = (version, end = '09:00') => ({version, meetings: [{days: ['MON'], start: '08:00', end}], replaced_at: '2027-01-05T08:00:00-05:00', event_id: 'evt-past-' + version});
+  const past = (version, end = '09:00') => ({version, meetings: [{days: ['MON'], start: '08:00', end}], replaced_at: '2026-01-06T08:00:00-05:00', event_id: 'evt-past-' + version});
   const history = (version, ...entries) => d => { Object.assign(d.sections[3], {version, history: entries}); };
   invalid(history(2, past(1, '08:00')), /start before it ends/);
   invalid(history(3, past(1), past(1)), /earlier versions in order/);
@@ -295,15 +295,15 @@ test('the ledger invariants reject inconsistent data on load and after every com
   invalid(d => { d.enrollments[0].section_ids = ['sec-unknown']; }, /unknown section/);
   invalid(d => { d.enrollments[2].section_ids = ['sec-cs240-lec1']; }, /not a valid bundle/);
   invalid(d => { d.enrollments[0].course_id = 'crs-stat210'; }, /does not match its sections/);
-  invalid(d => { d.enrollments[0].ended_at = '2027-01-05T09:00:00-05:00'; }, /end time exactly/);
-  invalid(d => { Object.assign(d.enrollments[2], {status: 'withdrawn', ended_at: '2026-12-03T09:04:59-05:00'}); }, /ends before it starts/);
+  invalid(d => { d.enrollments[0].ended_at = '2026-01-06T09:00:00-05:00'; }, /end time exactly/);
+  invalid(d => { Object.assign(d.enrollments[2], {status: 'withdrawn', ended_at: '2025-12-04T09:04:59-05:00'}); }, /ends before it starts/);
   fixture({data: withSeed(d => { Object.assign(d.enrollments[2], {status: 'withdrawn', ended_at: d.enrollments[2].enrolled_at}); })});   // ended the instant it began
   invalid(d => { d.enrollments.push({...clone(d.enrollments[0]), id: 'enr-dup', seq: 6, section_ids: ['sec-math221-lec2']}); d.counters.next_seq = 7; }, /one enrollment per course/);
   invalid(d => { d.sections.find(s => s.id === 'sec-cs240-lab1').capacity = 11; }, /over capacity/);
   invalid(d => { d.student.credit_limit = 5; }, /limit is 5/);
   invalid(d => { d.waitlist_entries[0].blocked_reason = 'time_conflict'; }, /derived, not stored/);
   invalid(d => { d.waitlist_entries[0].status = 'offered'; }, /without a live offer/);
-  invalid(d => { d.waitlist_entries[0].ended_at = '2027-01-08T09:00:00-05:00'; }, /left the queue/);
+  invalid(d => { d.waitlist_entries[0].ended_at = '2026-01-09T09:00:00-05:00'; }, /left the queue/);
   invalid(d => { d.waitlist_entries.push({...clone(d.waitlist_entries[0]), id: 'wl-again', seq: 6}); d.counters.next_seq = 7; }, /only once for the same bundle/);
   invalid(d => { d.waitlist_entries[0].swap_from_enrollment_id = 'enr-synthetic-017-cs240'; }, /same occupant/);
   // A waitlist entry names a bundle under the same rules as an enrollment, in whatever order it lists it.
@@ -315,17 +315,17 @@ test('the ledger invariants reject inconsistent data on load and after every com
   invalid(d => { d.waitlist_entries[1].end_reason = 'left'; }, /still waiting and cannot carry an end reason/);
   // A swap still pending cannot rest on an enrollment that has ended; one that has itself ended can.
   const afterWithdrawal = entry => d => {
-    Object.assign(d.enrollments[2], {status: 'withdrawn', ended_at: '2027-01-05T09:00:00-05:00'});
+    Object.assign(d.enrollments[2], {status: 'withdrawn', ended_at: '2026-01-06T09:00:00-05:00'});
     Object.assign(d.waitlist_entries[1], {occupant_ref: 'synthetic-017', section_ids: ['sec-cs240-lec1', 'sec-cs240-lab2'],
       swap_from_enrollment_id: 'enr-synthetic-017-cs240', ...entry});
   };
   invalid(afterWithdrawal({}), /Pending swap wl-synthetic-021-cs240 refers to an enrollment that is no longer held/);
-  fixture({data: withSeed(afterWithdrawal({status: 'cancelled', ended_at: '2027-01-07T10:00:00-05:00', end_reason: 'source_withdrawn'}))});
+  fixture({data: withSeed(afterWithdrawal({status: 'cancelled', ended_at: '2026-01-08T10:00:00-05:00', end_reason: 'source_withdrawn'}))});
   // The queue is served by sequence, so a later joiner cannot carry an earlier sequence.
-  invalid(d => { d.waitlist_entries[0].joined_at = '2027-01-09T11:00:00-05:00'; }, /order they joined/);
+  invalid(d => { d.waitlist_entries[0].joined_at = '2026-01-10T11:00:00-05:00'; }, /order they joined/);
   // Notices and receipts must point at rows that exist.
-  const notice = refs => ({id: 'ntc-6', seq: 6, at: '2027-01-10T09:30:00-05:00', kind: 'offer_issued', text: 'A seat is held for you in CS240.', refs});
-  const receipt = refs => ({id: 'rcp-6', seq: 6, at: '2027-01-10T09:30:00-05:00', action: 'enrollment.enroll', request_id: 'seeded-request', refs});
+  const notice = refs => ({id: 'ntc-6', seq: 6, at: '2026-01-11T09:30:00-05:00', kind: 'offer_issued', text: 'A seat is held for you in CS240.', refs});
+  const receipt = refs => ({id: 'rcp-6', seq: 6, at: '2026-01-11T09:30:00-05:00', action: 'enrollment.enroll', request_id: 'seeded-request', refs});
   const withRow = (list, row) => d => { d[list].push(row); d.counters.next_seq = 7; };
   invalid(withRow('notices', notice({course_id: 'crs-cs240', entry_id: 'wl-noor-cs240', offer_id: 'off-missing'})), /Notice ntc-6 refers to unknown offer off-missing/);
   invalid(withRow('notices', notice({section_id: 'sec-missing'})), /unknown section sec-missing/);
@@ -335,8 +335,8 @@ test('the ledger invariants reject inconsistent data on load and after every com
   invalid(withRow('receipts', receipt({enrollment_id: 'enr-noor-math221', section_ids: ['sec-math221-lec1', 'sec-missing']})), /unknown section sec-missing/);
   invalid(withRow('receipts', receipt({cancelled_entry_ids: ['wl-noor-cs240', 'wl-missing']})), /unknown waitlist entry wl-missing/);
   invalid(withRow('receipts', receipt({replaced_enrollment_id: 'enr-missing'})), /Receipt rcp-6 refers to unknown enrollment enr-missing\./);
-  invalid(withRow('offers', {id: 'off-6', seq: 6, entry_id: 'wl-nobody', held_section_ids: ['sec-hist105-lec1'], issued_at: '2027-01-08T09:30:00-05:00',
-    expires_at: '2027-01-09T09:30:00-05:00', status: 'expired', resolved_at: '2027-01-09T09:30:00-05:00'}), /Offer off-6 refers to an unknown waitlist entry/);
+  invalid(withRow('offers', {id: 'off-6', seq: 6, entry_id: 'wl-nobody', held_section_ids: ['sec-hist105-lec1'], issued_at: '2026-01-09T09:30:00-05:00',
+    expires_at: '2026-01-10T09:30:00-05:00', status: 'expired', resolved_at: '2026-01-10T09:30:00-05:00'}), /Offer off-6 refers to an unknown waitlist entry/);
   // The same rows with valid pointers load; an event ID is Core's and is not resolved.
   fixture({data: withSeed(withRow('notices', notice({event_id: 'evt-from-a-task', course_id: 'crs-cs240', entry_id: 'wl-noor-cs240'})))});
   fixture({data: withSeed(withRow('receipts', receipt({course_id: 'crs-math221', enrollment_id: 'enr-noor-math221', section_ids: ['sec-math221-lec1']})))});
@@ -350,7 +350,7 @@ test('the ledger invariants reject inconsistent data on load and after every com
     d.counters.next_seq = 8;
   }, /exactly one waitlist entry in the offered state: off-7/);
   invalid(d => { liveOffer(d); d.offers[0].expires_at = d.offers[0].issued_at; }, /expire after/);
-  invalid(d => { liveOffer(d); d.offers[0].resolved_at = '2027-01-10T10:00:00-05:00'; }, /resolution time/);
+  invalid(d => { liveOffer(d); d.offers[0].resolved_at = '2026-01-11T10:00:00-05:00'; }, /resolution time/);
   invalid(d => { liveOffer(d); d.sections.find(s => s.id === 'sec-cs240-lab1').capacity = 12; }, /over capacity/);
 
   // In-flight state is loadable: a live offer holding seats, and a pending
@@ -358,10 +358,10 @@ test('the ledger invariants reject inconsistent data on load and after every com
   const inFlight = withSeed(d => {
     liveOffer(d);
     d.enrollments.push({id: 'enr-synthetic-030-cs240', seq: 7, occupant_ref: 'synthetic-030', course_id: 'crs-cs240',
-      section_ids: ['sec-cs240-lec1', 'sec-cs240-lab2'], status: 'enrolled', enrolled_at: '2026-12-04T09:00:00-05:00', ended_at: null});
+      section_ids: ['sec-cs240-lec1', 'sec-cs240-lab2'], status: 'enrolled', enrolled_at: '2025-12-05T09:00:00-05:00', ended_at: null});
     d.waitlist_entries.push({id: 'wl-synthetic-030-swap', seq: 8, occupant_ref: 'synthetic-030', course_id: 'crs-cs240',
       section_ids: ['sec-cs240-lec1', 'sec-cs240-lab1'], swap_from_enrollment_id: 'enr-synthetic-030-cs240', status: 'queued',
-      joined_at: '2027-01-08T09:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
+      joined_at: '2026-01-09T09:00:00-05:00', ended_at: null, end_reason: null, blocked_reason: null});
     d.counters.next_seq = 9;
   });
   const f = fixture({data: inFlight});
@@ -391,7 +391,7 @@ test('data that the seed schema itself forbids is refused before any rule runs',
   broken(d => { d.sections[0].meetings[0].days = ['FUNDAY']; });
   broken(d => { d.sections[0].meetings[0].start = '9:00'; });
   broken(d => { d.enrollments[0].status = 'maybe'; });
-  broken(d => { d.enrollments[0].enrolled_at = '2026-12-02 10:15'; });
+  broken(d => { d.enrollments[0].enrolled_at = '2025-12-03 10:15'; });
   broken(d => { d.enrollment_policy.queue.order = 'lottery'; });
   broken(d => { d.enrollment_policy.access.records = 'any_account'; });
   broken(d => { delete d.enrollment_policy.access; });
@@ -424,6 +424,7 @@ test('business IDs stay collision-free and running data is itself a loadable see
 // The remaining workflows are specified in their own modules.
 require('./suite-boundaries.cjs');
 require('./suite-reads.cjs');
+require('./suite-terms.cjs');
 require('./suite-changes.cjs');
 require('./suite-waitlist.cjs');
 require('./suite-events.cjs');

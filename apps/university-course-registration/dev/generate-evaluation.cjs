@@ -5,8 +5,8 @@
 //   node dev/generate-evaluation.cjs          write the seeds, binding.json and index.json
 //   node dev/generate-evaluation.cjs --check  compare only; exit 1 on drift
 //
-// The packaged fixtures hold one term, Winter 2027. This dataset is the history
-// behind it: the six terms from Winter 2025 to Fall 2026, and registration for
+// The packaged fixtures hold one term, Winter 2026. This dataset is the history
+// around it: the six terms from Winter 2025 to Fall 2026, and registration for
 // Winter 2027 up to the end of 2026, for six synthetic students. Each file is
 // one complete seed in the App's ordinary seed format: one student's ledger for
 // one term, loadable with env.load_seed and readable through the Agent's tools.
@@ -28,7 +28,7 @@ const plugin = require('../plugin.cjs');
 const ledger = require('../src/ledger.cjs');
 const queue = require('../src/queue.cjs');
 const {compile} = require('../tests/schema-validator.cjs');
-const {CATALOG: PACKAGED} = require('./generate-fixtures.cjs');
+const {CATALOG: PACKAGED, STUDENTS: PACKAGED_STUDENTS} = require('./generate-fixtures.cjs');
 
 const VERSION = '1.0.0';
 const SEED = 20250101;
@@ -86,14 +86,16 @@ const hash = text => { let h = 2166136261; for (const c of text) h = Math.imul(h
 
 // ---- terms -------------------------------------------------------------------------
 // Registration opens on a Monday at 09:00; adding closes and the withdrawal deadline
-// falls on a Friday at 17:00. Winter 2027 is the packaged term, unchanged; its
-// history here stops at the end of 2026, while registration is still open.
+// falls on a Friday at 17:00. Winter 2026 is the packaged term, with the packaged
+// seeds' calendar, policy and courses. Winter 2027 stops at the end of 2026, while
+// its registration is still open.
+const PACKAGED_TERM = '2026w';
 const term = (key, name, season, opens, classes, closes, withdraw) => ({key, id: 'term-' + key, name, season, opens, classes, closes, withdraw});
 const TERMS = [
   term('2025w', 'Winter 2025', 'W', '2024-11-18', '2025-01-06', '2025-01-17', '2025-02-21'),
   term('2025s', 'Summer 2025', 'S', '2025-03-17', '2025-05-05', '2025-05-16', '2025-06-20'),
   term('2025f', 'Fall 2025', 'F', '2025-06-16', '2025-09-03', '2025-09-19', '2025-10-24'),
-  term('2026w', 'Winter 2026', 'W', '2025-11-17', '2026-01-05', '2026-01-16', '2026-02-20'),
+  term('2026w', 'Winter 2026', 'W', '2025-11-24', '2026-01-12', '2026-01-23', '2026-02-20'),
   term('2026s', 'Summer 2026', 'S', '2026-03-16', '2026-05-04', '2026-05-15', '2026-06-19'),
   term('2026f', 'Fall 2026', 'F', '2026-06-15', '2026-09-02', '2026-09-18', '2026-10-23'),
   {...term('2027w', 'Winter 2027', 'W', '2026-11-23', '2027-01-11', '2027-01-22', '2027-02-19'), as_of: ['2026-12-31', '17:00']}
@@ -102,10 +104,10 @@ for (const t of TERMS) {
   if (weekday(t.opens) !== 'MON' || weekday(t.closes) !== 'FRI' || weekday(t.withdraw) !== 'FRI') throw new Error('Calendar of ' + t.name + ' is off its weekdays.');
 }
 function termRecord(t) {
-  if (t.key === '2027w') return base.term;
+  if (t.key === PACKAGED_TERM) return base.term;
   return {id: t.id, name: t.name, registration: {opens_at: iso(instant(t.opens, '09:00')), closes_at: iso(instant(t.closes, '17:00')), withdraw_deadline: iso(instant(t.withdraw, '17:00'))}};
 }
-const policyFor = t => t.key === '2027w' ? base.enrollment_policy : {...base.enrollment_policy, id: 'pol-larkhaven-' + t.key, version: t.key.toUpperCase() + '-1'};
+const policyFor = t => t.key === PACKAGED_TERM ? base.enrollment_policy : {...base.enrollment_policy, id: 'pol-larkhaven-' + t.key, version: t.key.toUpperCase() + '-1'};
 
 // ---- catalog ------------------------------------------------------------------------
 // The packaged 21 courses, and the seven first-year courses the students' records name.
@@ -126,7 +128,7 @@ const EVERY = [...FIRST_YEAR, ...PACKAGED];
 // A summer term offers fewer courses, one lecture (and one lab) each, in smaller rooms.
 const SUMMER = new Set(['CS101', 'CS140', 'MATH120', 'MATH121', 'ENGL100', 'PHIL101', 'STAT210', 'ECON101', 'PSYC100', 'HIST105', 'PHIL140', 'MUSC110', 'CHEM110']);
 function offered(t) {
-  if (t.key === '2027w') return PACKAGED;
+  if (t.key === PACKAGED_TERM) return PACKAGED;
   if (t.season !== 'S') return EVERY;
   return EVERY.filter(c => SUMMER.has(c[0])).map(c => [...c.slice(0, 5), c[5].filter(s => s.n === 1).map(s => ({...s, capacity: Math.ceil(s.capacity * 0.6)}))]);
 }
@@ -153,52 +155,61 @@ const RESCHEDULES = {
   '2025w': [['2025-01-08', '11:00', 'sec-stat210-lec1', meet('TR', '16:00', '17:20')]],
   '2025s': [['2025-04-29', '15:00', 'sec-hist105-lec1', meet('F', '09:00', '11:50')]],
   '2025f': [['2025-08-21', '10:30', 'sec-engl100-lec2', meet('MW', '16:00', '17:20')], ['2025-09-05', '14:00', 'sec-math230-lec1', meet('TR', '16:00', '17:20')]],
-  '2026w': [['2025-12-10', '11:15', 'sec-cs140-lab2', meet('R', '13:00', '14:50')]],
+  // The packaged term's section-time changes are the scenarios' own events.
+  '2026w': [],
   '2026s': [['2026-04-22', '09:45', 'sec-econ101-lec1', meet('TR', '10:30', '11:50')]],
   '2026f': [['2026-08-19', '13:20', 'sec-stat210-lec1', meet('MW', '16:30', '17:50')], ['2026-09-04', '10:00', 'sec-chem110-lab1', meet('T', '09:00', '11:50')]],
-  '2027w': []
+  '2027w': [['2026-12-09', '11:15', 'sec-cs140-lab2', meet('R', '13:00', '14:50')]]
 };
 
 // ---- the six students ------------------------------------------------------------------
 // keep: what the student completes that term, with the grade; drop: courses the
-// student registers for on purpose and then leaves. The four packaged accounts
-// end exactly at the academic record their packaged Winter 2027 seeds carry.
+// student registers for on purpose and then leaves; before: what the student had
+// completed by the end of 2024. The four packaged accounts (packaged: true) start
+// Winter 2026 with exactly the academic record their packaged seeds carry.
 // style: day and time of the registration appointment after registration opens,
 // the meeting times the student avoids, how likely they are to add a course they
 // later drop, how they answer a seat offer, and how likely they are to change section.
 const g = (code, grade) => [code, grade];
 const STUDENTS = [
-  {key: 'noor', account_id: 'ucr-noor', owner_person_id: 'person-noor', id: 'stu-noor', name: 'Noor Haddad', program: 'BSc Computer Science', credit_limit: 16, before: [],
+  {key: 'noor', account_id: 'ucr-noor', owner_person_id: 'person-noor', id: 'stu-noor', name: 'Noor Haddad', program: 'BSc Computer Science', credit_limit: 16, packaged: true,
+    before: [g('CS101', 'A-'), g('MATH120', 'B+'), g('ENGL100', 'B')],
     style: {day: 9, time: '10:15', avoid: 'friday', extra: 0.6, answer: 'slow', change: 0.4},
     terms: {
-      '2025f': {keep: [g('CS101', 'A-'), g('MATH120', 'B+'), g('ENGL100', 'B')]},
-      '2026w': {keep: [g('CS140', 'B+'), g('MATH121', 'A-')]},
-      '2026f': {keep: [], drop: ['CS240', 'MATH221', 'STAT210'], leave: 'first week'}
+      '2025w': {keep: [g('CS140', 'B+'), g('MATH121', 'A-')]},
+      '2025f': {keep: [], drop: ['CS240', 'MATH221', 'STAT210'], leave: 'first week'},
+      '2026w': {keep: [g('CS240', 'B'), g('MATH221', 'B+'), g('STAT210', 'A-')]},
+      '2026f': {keep: [g('CS250', 'B+'), g('MATH230', 'B')]}
     }},
-  {key: 'tomas', account_id: 'ucr-tomas', owner_person_id: 'person-tomas', id: 'stu-tomas', name: 'Tomas Lindqvist', program: 'BSc Mathematics', credit_limit: 16, before: [],
+  {key: 'tomas', account_id: 'ucr-tomas', owner_person_id: 'person-tomas', id: 'stu-tomas', name: 'Tomas Lindqvist', program: 'BSc Mathematics', credit_limit: 16, packaged: true,
+    before: [g('MATH120', 'A'), g('ENGL100', 'B+'), g('PHIL101', 'A-')],
     style: {day: 8, time: '09:12', avoid: 'early', extra: 0.8, answer: 'fast', change: 0.3},
     terms: {
-      '2025f': {keep: [g('MATH120', 'A'), g('ENGL100', 'B+'), g('PHIL101', 'A-')]},
-      '2026w': {keep: [g('MATH121', 'A-')], drop: ['STAT210', 'PHYS150']},
-      '2026f': {keep: [], drop: ['MATH221', 'PHYS150'], leave: 'first week'}
+      '2025w': {keep: [g('MATH121', 'A-')], drop: ['STAT210', 'PHYS150']},
+      '2025f': {keep: [], drop: ['MATH221', 'PHYS150'], leave: 'first week'},
+      '2026w': {keep: [g('MATH221', 'A'), g('PHYS150', 'B+'), g('ENGL210', 'B')]},
+      '2026f': {keep: [g('MATH310', 'A-'), g('MATH230', 'A')]}
     }},
-  {key: 'ife', account_id: 'ucr-ife', owner_person_id: 'person-ife', id: 'stu-ife', name: 'Ife Adeyemi', program: 'BSc Biology', credit_limit: 17, before: [],
+  {key: 'ife', account_id: 'ucr-ife', owner_person_id: 'person-ife', id: 'stu-ife', name: 'Ife Adeyemi', program: 'BSc Biology', credit_limit: 17, packaged: true,
+    before: [g('BIOL101', 'A-'), g('MATH120', 'B')],
     style: {day: 9, time: '10:01', avoid: 'late', extra: 0.4, answer: 'fast', change: 0.3},
     terms: {
-      '2025f': {keep: [g('BIOL101', 'A-'), g('MATH120', 'B')]},
-      '2026w': {keep: [g('ENGL100', 'A')], drop: ['PSYC100']},
-      '2026s': {keep: []},
-      '2026f': {keep: [g('CHEM110', 'B+')]}
+      '2025w': {keep: [g('ENGL100', 'A')], drop: ['PSYC100']},
+      '2025s': {keep: []},
+      '2025f': {keep: [g('CHEM110', 'B+')]},
+      '2026w': {keep: [g('BIOL120', 'B+'), g('ECON101', 'A-'), g('STAT210', 'B')]},
+      '2026f': {keep: [g('ENGL210', 'A-'), g('PSYC100', 'A')]}
     }},
-  {key: 'mei', account_id: 'ucr-mei', owner_person_id: 'person-mei', id: 'stu-mei', name: 'Mei Tanaka', program: 'BA Economics', credit_limit: 15, before: [],
+  {key: 'mei', account_id: 'ucr-mei', owner_person_id: 'person-mei', id: 'stu-mei', name: 'Mei Tanaka', program: 'BA Economics', credit_limit: 15, packaged: true,
+    before: [g('ECON101', 'A'), g('MATH120', 'B+')],
     style: {day: 8, time: '13:30', avoid: 'friday', extra: 0.3, answer: 'lapses', change: 0.2},
     terms: {
-      '2025f': {keep: [g('ECON101', 'A'), g('MATH120', 'B+')]},
-      '2026w': {keep: [g('ENGL100', 'B'), g('MATH121', 'B')]},
-      '2026s': {keep: [], drop: ['PSYC100']},
-      '2026f': {keep: [g('STAT210', 'A-')]}
+      '2025w': {keep: [g('ENGL100', 'B'), g('MATH121', 'B')], drop: ['HIST105']},
+      '2025s': {keep: [], drop: ['PSYC100']},
+      '2025f': {keep: [g('STAT210', 'A-')], drop: ['PHIL140']},
+      '2026w': {keep: [g('ECON210', 'A-'), g('STAT260', 'B+'), g('MATH221', 'B'), g('PHYS150', 'B-')]},
+      '2026f': {keep: [g('ENGL210', 'B+'), g('MATH230', 'B')]}
     }},
-  // Two students a year ahead, so the history reaches back to the start of 2025.
   {key: 'anika', account_id: 'ucr-anika', owner_person_id: 'person-anika', id: 'stu-anika', name: 'Anika Sorensen', program: 'BSc Statistics', credit_limit: 16,
     before: [g('MATH120', 'A-'), g('ENGL100', 'B+'), g('ECON101', 'B'), g('PSYC100', 'A')],
     style: {day: 2, time: '09:05', avoid: 'late', extra: 0.3, answer: 'fast', change: 0.3},
@@ -206,9 +217,9 @@ const STUDENTS = [
       '2025w': {keep: [g('MATH121', 'A-'), g('STAT210', 'B+'), g('PHIL140', 'A')]},
       '2025s': {keep: [g('HIST105', 'B+')]},
       '2025f': {keep: [g('MATH221', 'B+'), g('STAT260', 'A-'), g('MATH230', 'B'), g('ENGL210', 'A-')]},
-      '2026w': {keep: [g('ECON210', 'B+'), g('CS101', 'A'), g('PHYS150', 'B')]},
-      '2026s': {keep: [], drop: ['MUSC110']},
-      '2026f': {keep: [g('MATH310', 'B+'), g('CS140', 'A-'), g('CHEM110', 'B')]},
+      '2026w': {keep: [g('ECON210', 'B+'), g('PHYS150', 'B'), g('MATH310', 'B+')]},
+      '2026s': {keep: [g('CS101', 'A')], drop: ['MUSC110']},
+      '2026f': {keep: [g('CHEM110', 'B'), g('CS140', 'A-'), g('PHIL101', 'A')]},
       '2027w': {keep: [g('CS240', null), g('CS250', null), g('MUSC110', null)]}
     }},
   {key: 'rafael', account_id: 'ucr-rafael', owner_person_id: 'person-rafael', id: 'stu-rafael', name: 'Rafael Moreno', program: 'BSc Physics', credit_limit: 17,
@@ -218,10 +229,10 @@ const STUDENTS = [
       '2025w': {keep: [g('MATH121', 'B'), g('PHYS150', 'A-'), g('CS101', 'B+')]},
       '2025s': {keep: [g('STAT210', 'B')]},
       '2025f': {keep: [g('PHYS250', 'B+'), g('MATH221', 'B-'), g('PHIL101', 'A-')]},
-      '2026w': {keep: [g('MATH230', 'B'), g('CS140', 'B+'), g('HIST105', 'A-')]},
-      '2026s': {keep: [g('ECON101', 'B+')]},
+      '2026w': {keep: [g('MATH230', 'B'), g('HIST105', 'A-'), g('STAT260', 'B+')]},
+      '2026s': {keep: [g('CS140', 'B'), g('PSYC100', 'B+')]},
       '2026f': {keep: [g('CS240', 'B'), g('MATH310', 'C+'), g('ENGL210', 'B')]},
-      '2027w': {keep: [g('CS310', null), g('STAT260', null), g('CS250', null)]}
+      '2027w': {keep: [g('CS310', null), g('CS250', null), g('CS330', null)]}
     }}
 ];
 const AVOID = {
@@ -557,6 +568,12 @@ function outputs() {
   for (const who of STUDENTS) {
     let completed = who.before.map(([code, grade]) => ({...titled(code), term: 'Fall 2024', grade}));
     for (const t of TERMS) {
+      // The four packaged accounts start the packaged term with exactly the record their packaged seeds state.
+      if (t.key === PACKAGED_TERM && who.packaged) {
+        const packaged = PACKAGED_STUDENTS[who.key].student;
+        if (JSON.stringify(packaged.completed_courses) !== JSON.stringify(completed)) throw new Error(who.key + ': the history does not reach the packaged academic record');
+        if (packaged.name !== who.name || packaged.program !== who.program || packaged.credit_limit !== who.credit_limit) throw new Error(who.key + ': the student differs from the packaged seeds');
+      }
       if (!who.terms[t.key]) continue;
       const built = simulate(t, who, completed);
       verify(t, who, built);
@@ -570,13 +587,6 @@ function outputs() {
       });
       if (!built.live) completed = [...completed, ...who.terms[t.key].keep.map(([code, grade]) => ({...titled(code), term: t.name, grade}))];
     }
-    // The four packaged accounts arrive at exactly the record their packaged seeds state.
-    const packaged = ['fixtures/minimal.json', ...fs.readdirSync(path.join(root, 'fixtures/scenarios')).filter(f => f !== 'index.json').map(f => 'fixtures/scenarios/' + f)]
-      .map(f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'))).filter(d => d.account_id === who.account_id);
-    for (const d of packaged) {
-      if (JSON.stringify(d.student.completed_courses) !== JSON.stringify(completed)) throw new Error(who.key + ': the history does not end at the packaged academic record');
-      if (d.student.name !== who.name || d.student.program !== who.program || d.student.credit_limit !== who.credit_limit) throw new Error(who.key + ': the student differs from the packaged seeds');
-    }
   }
   const order = TERMS.map(t => t.id);
   seeds.sort((a, b) => order.indexOf(a.term_id) - order.indexOf(b.term_id) || a.account_id.localeCompare(b.account_id));
@@ -588,7 +598,7 @@ function outputs() {
     timezone: ZONE,
     terms: TERMS.map(t => ({id: t.id, name: t.name, ...termRecord(t).registration, classes_start: t.classes, courses: offered(t).length, sections: offered(t).reduce((n, c) => n + c[5].length, 0),
       timetable_events: RESCHEDULES[t.key].map((r, n) => 'evt-' + t.key + '-timetable-' + (n + 1))})),
-    students: STUDENTS.map(s => ({account_id: s.account_id, student_id: s.id, name: s.name, program: s.program, in_packaged_fixtures: s.before.length === 0,
+    students: STUDENTS.map(s => ({account_id: s.account_id, student_id: s.id, name: s.name, program: s.program, in_packaged_fixtures: Boolean(s.packaged),
       completed_before_2025: s.before.map(([code]) => code), style: s.style})),
     seeds
   };
