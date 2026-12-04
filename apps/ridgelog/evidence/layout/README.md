@@ -81,13 +81,13 @@ Every pair's score is within 0.01 between the two.
 
 The blurring was applied to the measured reference pictures before the report was built (`capture/blur.py layout shots-ref`); it does not change the facts. The GUI evidence's own reference screenshots get the same treatment (`capture/blur.py evidence docs/validation/ridgelog/evidence`).
 
-## N/A: no measurable reference page
+## N/A: rows not measured
 
-These rows of the GUI evidence index have no original page to measure. They are left out of both measurement lists, as the skill asks.
+These rows of the GUI evidence index are not measured this round. Five have no reference page that can be measured: Ridgelog's own pages, or Recreation.gov pages that need a real booking or application. The sixth, Saved lists, waits for the reviewer's answer. They are left out of both measurement lists, as the skill asks.
 
 | Evidence row | Why N/A |
 | --- | --- |
-| W3 save a trail to a list (reference-w3-01, -02; w3-lists-01 to -03) | AllTrails' Saved lists screen exists only behind sign-in. The skill makes such a step N/A rather than measuring a substitute; the evidence's reference for it is a Help article, which the skill does not take as the step's page. |
+| W3 save a trail to a list (reference-w3-01, -02; w3-lists-01 to -03) | N/A this round. The contributor has a free AllTrails account, so the Saved lists screen can be captured. The reviewer's suggestion to measure it as a tenth pair is part of the open point-1 question ([comment 7395167556](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7395167556)), and the pair follows that answer. The evidence's reference for this step is a Help article, kept as qualitative context only: the skill does not take it as the step's page. |
 | W3 planned hikes (w3-plans-01, -03) | No matching reference page: Ridgelog's own planner. |
 | W4 reservation (w4-book-03) | Recreation.gov's reservation and checkout page needs a signed-in account and a real booking. |
 | W4 change and cancellation (w4-change-04, w-more-09) | Recreation.gov's modify and cancel pages need a signed-in account and an existing reservation. The policy text these rows cite (reference-w4-04) is measured under `fees`. |

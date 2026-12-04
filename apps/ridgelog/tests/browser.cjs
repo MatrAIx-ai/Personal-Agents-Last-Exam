@@ -92,7 +92,15 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       const unnamed = [...document.querySelectorAll('button, a[href], label, th, summary, h1, h2, h3, h4, option, img')].filter(n => (n.tagName === 'OPTION' || shown(n))
         && !(n.tagName === 'IMG' ? (n.getAttribute('alt') || '').trim() : (n.textContent.trim() || n.getAttribute('aria-label') || n.getAttribute('title') || '').trim()))
         .map(n => n.tagName.toLowerCase() + (n.className ? '.' + String(n.className).split(' ')[0] : '') + (n.dataset.action ? '[' + n.dataset.action + ']' : ''));
-      return {texts, page, unnamed, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t))};
+      // Lines built with separators, each read whole from the element that holds it (one with its own text, or with
+      // separator elements): a flex row such as .meta-line puts each item on its own line in innerText.
+      const lines = [];
+      for (const n of document.querySelectorAll('#app *:not(script):not(style):not(.dot)')) {
+        if (!shown(n) || !([...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()) || n.querySelector(':scope > .dot'))) continue;
+        const line = n.textContent.replace(/\s+/g, ' ').trim();
+        if (line && line !== '·') lines.push(line);
+      }
+      return {texts, page, unnamed, lines: [...new Set(lines)], times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t))};
     });
     const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
     for (const t of seen.texts) {
@@ -106,6 +114,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     // An empty value shown where a value belongs (lesson 11), and a control or heading with nothing to name it.
     for (const t of seen.texts) for (const m of t.matchAll(/\b(?:null|undefined|NaN)\b|\[object Object\]/g)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
     for (const u of seen.unnamed) hit('empty-label', u);
+    // An empty slot in a line built with separators: "· ·", a line that starts or ends with "·", ": ,", ", ," or "()";
+    // in the page's lines and in labels, placeholders, tooltips, alt texts, options and inputs.
+    for (const line of [...seen.lines, ...seen.texts.slice(1).map(x => x.trim())]) for (const m of line.matchAll(/·\s*·|^·|·$|:\s*,|,\s*,|\(\s*\)/g)) hit('empty-slot', m[0] + ' in "' + line.slice(0, 120) + '"');
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
   // full: the whole page, for a step whose claim runs below the window (the trail page's drawn band comes first).
@@ -430,6 +441,34 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
         && !ID_PATTERN.test(msg) && (await a.agent.call('ridgelog.permits.list')).permits.length === permitsBefore + 1);
       return 'Inline: "' + msg + '"';
     });
+    // A second overnight permit on a later night with room for two, in Larkspur Lakes (W4-EXPIRY books Granite Basin).
+    let other = null, second = null;
+    for (const zone of ['zone-larkspur-lakes']) {
+      if (other) break;
+      const day = (await a.agent.call('ridgelog.permits.search', {permit_type_id: OVERNIGHT, zone_id: zone, from_date: '2026-07-18', to_date: '2026-07-31'})).availability
+        .find(x => !x.closed_by.length && !x.lottery_id && x.remaining >= 2);
+      if (day) other = {zone, date: day.date};
+    }
+    if (!other) throw Error('no night after July 17 has room for two in Larkspur Lakes');
+    const otherZone = 'Larkspur Lakes';
+    const otherDay = new Date(other.date + 'T12:00:00Z').toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC'});
+    await step(page, 'A separate Agent MCP session books ' + otherZone + ' for two for ' + otherDay + '. On the page, open that permit, click Modify, set the entry date to Friday, July 17 and click "Preview change".', 'The preview refuses the change (duplicate_party) and names the permit that holds the night, the household\'s Copper Lakes permit for Friday, July 17, in words; "Confirm change" is off. Ridgelog\'s own refusal of the change names the same permit.', async () => {
+      const held = await a.write('ridgelog.permits.hold', {permit_type_id: OVERNIGHT, entry_date: other.date, nights: 1, zone_id: other.zone, group_size: 2});
+      if (!held.receipt) throw Error('the hold of ' + otherZone + ' was refused: ' + JSON.stringify(held).slice(0, 300));
+      const granite = second = held.receipt.object_id, confirmed = await a.write('ridgelog.permits.confirm', {id: granite});
+      await route(page, '#/permit/' + granite); await click(page, '[data-action=modify]');
+      await page.fill('input[name=entry_date]', '2026-07-17'); await click(page, '[data-action=preview-change]');
+      const msg = await text(page, '[data-problems]'), refusal = await a.write('ridgelog.permits.modify', {id: granite, patch: {entry_date: '2026-07-17'}});
+      check('W4 a change onto a night another permit holds previews as duplicate_party, naming that permit in words as Ridgelog\'s refusal does, with Confirm off and nothing changed',
+        confirmed.status === 'committed' && (await page.getAttribute('[data-problems]', 'data-problems')).split(' ').includes('duplicate_party')
+        && msg.includes('already has a permit for that night: Copper Lakes, Fri, Jul 17, 2026, 1 night (Larkspur Wilderness overnight permit, confirmed).') && !ID_PATTERN.test(msg)
+        && refusal.status === 'duplicate_party' && JSON.stringify(refusal).includes(copper.permit_id) && (await page.locator('[data-action=confirm-change][disabled]').count()) === 1
+        && (await a.agent.call('ridgelog.permits.get', {permit_id: granite})).permit.entry_date === other.date);
+      return 'Inline: "' + msg + '"; Ridgelog\'s refusal of permits.modify: ' + refusal.status;
+    }, {clip: '[data-modify]'});
+    // The second permit is cancelled again, so the run's later sequences (W4-EXPIRY books the next free night) start as before.
+    const undone = await a.write('ridgelog.permits.cancel', {id: second});
+    if (undone.status !== 'committed') throw Error('the second permit could not be cancelled: ' + JSON.stringify(undone).slice(0, 300));
 
     // S1. A stale page after an independent Agent write; Cancel in the confirmation keeps the plan.
     sequence('s1', 'Stale page after an independent update, then Refresh', null);
@@ -498,6 +537,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
         return await text(page, '[data-not-found]');
       });
     }
+    await step(page, 'Open an address that names no trail (#/trail/).', 'Not found, as for an unknown trail, with a way back to Explore; not a load error with Retry.', async () => {
+      await route(page, '#/trail/');
+      check('S3 an address with an empty record ID shows Not found, not a load error', (await page.locator('[data-not-found]').count()) === 1 && (await page.locator('[data-load-error]').count()) === 0);
+      return await text(page, '[data-not-found]');
+    });
 
     // C1. What a page costs (review 7395035835, point 2): a page reads only the places it names. The bound for each
     // page is its fixed reads plus what its records name, counted here from a separate Agent MCP session: for the
@@ -641,11 +685,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     await step(page, 'Make every Agent call fail again and click Refresh on Planned hikes.', 'The page keeps the planned hikes it shows; the status line shows the failure, not "Up to date."', async () => {
       await page.route('**/api/call', timedOut);
       await page.click('[data-action=refresh]'); await page.waitForSelector('#status[data-error=true]'); await settled(page);
+      const during = await text(page, '#status');
       check('L1 a failed re-read keeps the page as it was and the status line shows the failure instead of "Up to date."',
-        (await page.locator('#page [data-plan-id]').count()) > 0 && (await page.locator('#page [data-load-error], #page[data-stale]').count()) === 0 && !/up to date/i.test(await text(page, '#status')));
+        (await page.locator('#page [data-plan-id]').count()) > 0 && (await page.locator('#page [data-load-error], #page[data-stale]').count()) === 0 && !/up to date/i.test(during));
       await page.unroute('**/api/call', timedOut);
       await click(page, '[data-action=refresh]'); page.expected.pop();
-      return 'Status line "' + (await page.evaluate(() => document.querySelector('#status').textContent)) + '" after Refresh with Ridgelog answering again';
+      return 'Status line during the failure: "' + during + '"; after Refresh with Ridgelog answering again: "' + (await page.evaluate(() => document.querySelector('#status').textContent)) + '"';
     }, {shot: false});
 
     // I1. Pictures (checklist 1.3 to 1.5): where the reference pages show photos, Ridgelog shows picture files drawn
@@ -903,6 +948,18 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W4 accepting after the deadline is refused with award_lapsed', ashby.award.status === 'lapsed' && ashby.award.permit_id === null && /Jul 17, 2026, 11:59 PM PDT/.test(await text(pageB, '#status')));
       return 'Status "' + await text(pageB, '#status') + '"';
     });
+    let calderCard = null;
+    await step(pageB, 'Open "Past lotteries" and the Calder Peak lottery for Saturday, July 19, 2025.', 'The household\'s day-use application names its entry hour, with no empty slot; its accepted award says when it was accepted, with no "Accept by".', async () => {
+      const lot = (await b.agent.call('ridgelog.lottery.list', {})).lotteries.find(l => l.lottery_id === 'lot-calder-2025-07-19'), app = lot.applications[0];
+      await pageB.click('#page details > summary:has-text("Past lotteries")');
+      await click(pageB, '#page details a[href$="/lot-calder-2025-07-19"]');
+      calderCard = '[data-application-id="' + app.application_id + '"]';
+      const line = await text(pageB, calderCard);
+      check('W4 a day-use application names its entry hour with no empty slot, and an accepted award says when it was accepted instead of "Accept by"',
+        lot.applications.length === 1 && !!app.slot_id && app.award?.status === 'accepted' && /Submitted [^·]+ · entry hour \d{1,2}:\d{2} (AM|PM) P[DS]T · group of \d+ · leader /.test(line)
+        && !/·\s*·/.test(line) && line.includes('Accepted on ' + shownTime(app.award.responded_at)) && !line.includes('Accept by'));
+      return line;
+    }, {clip: () => calderCard});
 
     // ================= Run C: Arjun's own account (approval decision A1) =================
     // N1. Notices: Ridgelog's notice texts name records by ID and write stored dates and times; the page words them
@@ -937,13 +994,15 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     }, {clip: '[data-panel] [data-month], [data-panel] [data-slot]'}); // the claim is below the page's band of pictures
     const march = await host('browser-ridgelog-march', {clock: '2026-03-15T10:00:00-07:00'});
     const pageM = await open(march);
-    await step(pageM, 'In a run at Mar 15, 2026, open Lottery.', 'The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT.', async () => {
+    await step(pageM, 'In a run at Mar 15, 2026, open Lottery.', 'The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT. The household\'s application names its entry hour, 4:00 AM PDT.', async () => {
       await nav(pageM, 'Lottery');
       const card = '[data-lottery-id="lot-calder-2026-07-25"]', l = (await march.agent.call('ridgelog.lottery.list', {})).lotteries.find(x => x.lottery_id === 'lot-calder-2026-07-25');
       const options = await pageM.locator(card + ' select[name=slot_id] option').allInnerTexts(), dates = await text(pageM, card + ' [data-dates]');
       check('N1 a day-use lottery offers its entry hour with the zone on its entry date', same(options, ['4:00 AM PDT']));
       check('N1 the lottery\'s closing time is shown in the account zone', dates.includes('applications close ' + shownTime(l.closes_at) + ')') && shownTime(l.closes_at) === 'Mar 31, 2026, 9:00 PM PDT');
-      return 'Entry hour options: ' + options.join(', ') + '; ' + dates.slice(0, 200);
+      const applied = await text(pageM, card + ' [data-application-id]');
+      check('N1 a day-use application names its entry hour, with no empty slot in its line', l.applications.length === 1 && applied.includes(' · entry hour 4:00 AM PDT · group of ' + l.applications[0].group_size + ' · ') && !/·\s*·/.test(applied));
+      return 'Entry hour options: ' + options.join(', ') + '; ' + dates.slice(0, 200) + '; application: ' + applied;
     }, {clip: '[data-lottery-id="lot-calder-2026-07-25"]'}); // the claim is below the page's band of pictures
 
     sequence('a1', 'Arjun\'s separate run: Maya\'s permit is read-only', REF.alternate);
@@ -1170,7 +1229,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Ridgelog ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
-    check('No page state shows "null", "undefined", "NaN" or "[object Object]" where a value belongs, or a control, heading or picture with nothing to name it', hits(['empty-value', 'empty-label']).length === 0);
+    check('No page state shows "null", "undefined", "NaN" or "[object Object]" where a value belongs, an empty slot between separators ("· ·", ": ,", "()"), or a control, heading or picture with nothing to name it', hits(['empty-value', 'empty-label', 'empty-slot']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     report.passed = true;

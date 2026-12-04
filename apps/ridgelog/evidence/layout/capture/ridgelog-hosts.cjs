@@ -6,7 +6,8 @@
 // Hosts up until SIGINT or SIGTERM. The runs' state is in temporary directories.
 'use strict';
 const fs = require('fs'), path = require('path');
-const [W, OUT] = process.argv.slice(2);
+// The repository root may be given relative to the current directory ("." in the layout README's command).
+const W = path.resolve(process.argv[2]), OUT = process.argv[3];
 const {startRidgelog} = require(path.join(W, 'apps/ridgelog/examples/web.cjs'));
 const {Client} = require(path.join(W, 'runtime/client.cjs'));
 (async () => {

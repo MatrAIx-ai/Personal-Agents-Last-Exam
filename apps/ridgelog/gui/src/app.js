@@ -820,6 +820,8 @@ function route() {
   return {view: view || 'explore', args};
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
+// A line of facts joined by " · " from the parts that exist, so a missing one leaves no empty slot.
+const dots = (...xs) => xs.filter(x => x != null && x !== '').join(' · ');
 let scrollNext = true, shownPage = '';
 window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
 // A real link (it can be opened in a new tab); a plain click on the current route refreshes it.
@@ -913,8 +915,7 @@ function explain(error, context = {}) {
   if (error.code === 'award_lapsed' && at) text = 'The deadline to accept this award was ' + when(at) + '. It has passed, so the award lapsed.';
   // Ridgelog names the permit that is in the way; the page read it (blocking) and says which one, in words.
   const b = context.blocking;
-  if (error.code === 'duplicate_party' && b) text = 'Your household already has a permit for ' + (context.nights === 1 ? 'that night' : 'one of these nights') + ': '
-    + (b.zone_name ? b.zone_name + ', ' : '') + day(b.entry_date) + (b.nights ? ', ' + plural(b.nights, 'night') : '') + ' (' + b.permit_type_name + ', ' + label(b.status).toLowerCase() + ').'
+  if (error.code === 'duplicate_party' && b) text = holderText(b, context.nights)
     + ' Only one active permit per night is allowed' + (context.book && context.where && context.where !== b.zone_name ? ', so ' + context.where + ' can’t be booked for it.' : '.');
   return Object.assign(Error(text), {code: error.code, detail: error.detail});
 }
@@ -937,6 +938,18 @@ async function write(tool, args, {done, then, box, context} = {}) {
     else { pending.delete(signature); fail(explain(error, {...context, blocking: await blocker(error)}), box); }
     return null;
   } finally { busy = false; loading(false); }
+}
+const holderText = (b, nights) => 'Your household already has a permit for ' + (nights === 1 ? 'that night' : 'one of these nights') + ': '
+  + (b.zone_name ? b.zone_name + ', ' : '') + day(b.entry_date) + (b.nights ? ', ' + plural(b.nights, 'night') : '') + ' (' + b.permit_type_name + ', ' + label(b.status).toLowerCase() + ').';
+// The change preview (permits.preview) returns duplicate_party as a problem code with no permit. The page finds the
+// household's overnight permit that still holds one of the changed nights, the one Ridgelog's refusal of the change
+// would name, so the preview can say which; with none found it keeps the general message.
+async function nightHolder(p, t) {
+  if (!can(T.permits)) return null;
+  const nights = new Set(Array.from({length: t.nights || 1}, (_, i) => addDays(t.entry_date, i)));
+  const {permits} = await read(T.permits);
+  return permits.find(x => x.own && x.permit_id !== p.permit_id && x.zone_id && ['held', 'confirmed', 'modified', 'affected'].includes(x.status)
+    && Array.from({length: x.nights || 1}, (_, i) => addDays(x.entry_date, i)).some(d => nights.has(d))) || null;
 }
 // duplicate_party: Ridgelog's refusal names the household's permit that holds one of the nights. The page reads
 // that permit so the message can say which one; it never shows the permit's ID.
@@ -1227,7 +1240,7 @@ function trailOverview(trail) {
       link(['permit-type', p.permit_type_id], {}, el('strong', {}, p.permit_type_name)), el('small', {}, p.summary)))) : el('p', {class: 'muted'}, 'No permit is needed for this trail.'))];
 }
 const trailheadCard = t => el('div', {class: 'card pad', 'data-trailhead-id': t.trailhead_id},
-  el('strong', {}, t.name), el('small', {}, t.access_road + ' · ' + label(t.road_surface) + ' · ' + ft(t.elevation_ft)),
+  el('strong', {}, t.name), el('small', {}, dots(t.access_road, label(t.road_surface), ft(t.elevation_ft))),
   el('small', {}, t.parking_spaces + ' parking spaces. ' + (t.parking_note || '')),
   el('span', {class: t.road_open ? 'road-open' : 'road-closed'}, t.road_open ? 'Road open' : 'Road closed'));
 // Places along the trail by mile: its trailheads (a second one is at the far end), water sources and high point.
@@ -1266,7 +1279,7 @@ async function trailConditions(trail, current, nm) {
       el('section', {class: 'cond-card', 'aria-labelledby': 'roads'}, el('h3', {id: 'roads'}, 'Trailheads and roads'),
         el('ul', {class: 'cond-list'}, ...trail.trailheads.map(t => el('li', {},
           el('span', {class: 'row'}, el('strong', {}, t.name), el('span', {class: t.road_open ? 'road-open' : 'road-closed'}, t.road_open ? 'Road open' : 'Road closed')),
-          el('small', {}, t.access_road + ' · ' + label(t.road_surface)), el('small', {}, t.parking_spaces + ' parking spaces. ' + (t.parking_note || '')))))))];
+          el('small', {}, dots(t.access_road, label(t.road_surface))), el('small', {}, t.parking_spaces + ' parking spaces. ' + (t.parking_note || '')))))))];
 }
 function reportItem(x, {trail} = {}) {
   const tags = [...new Set(x.segments.flatMap(s => s.tags))];
@@ -1325,7 +1338,7 @@ async function trailPermits(trail) {
   return [el('h2', {class: 'title-l section'}, 'Permits'),
     trail.permit_rules.length ? el('div', {}, ...trail.permit_rules.map(p => el('div', {class: 'card pad permit-row'},
       el('div', {}, el('h3', {}, p.permit_type_name), el('p', {}, p.summary),
-        el('small', {}, 'Season ' + p.season_from + ' to ' + p.season_until + ' · ' + p.days_of_week.map(label).join(', '))),
+        el('small', {}, dots('Season ' + p.season_from + ' to ' + p.season_until, p.days_of_week.map(label).join(', ')))),
       link(['permit-type', p.permit_type_id], {class: 'btn primary'}, 'Check availability')))) : empty('No permit needed', 'Ridgelog has no permit rule for this trail.')];
 }
 
@@ -1858,7 +1871,10 @@ async function showPermit(r) {
       const patch = patchOf();
       if (!Object.keys(patch).length) { fail(Object.assign(Error('Nothing is different from the current permit.'), {code: 'invalid_arguments'}), box); return; }
       // The preview is a read: it does not replace the version this page was opened with.
-      try { s.quote = (await call(T.preview, {action: 'modify', permit_id: p.permit_id, patch})).quote; s.patch = patch; s.box = null; }
+      try {
+        s.quote = (await call(T.preview, {action: 'modify', permit_id: p.permit_id, patch})).quote; s.patch = patch; s.box = null;
+        s.holder = s.quote.problems.includes('duplicate_party') ? await nightHolder(p, s.quote.terms) : null;
+      }
       catch (error) { s.quote = null; s.box = explain(error, ctx); }
       const keep = pageVersion; await refresh({keepStatus: true}); pageVersion = keep;
       say(s.quote ? 'Preview ready: ' + (s.quote.problems.length ? 'this change is not possible.' : 'charge ' + money(s.quote.charge_cents) + ', refund ' + money(s.quote.refund_cents) + '.') : s.box.message);
@@ -1877,7 +1893,8 @@ async function showPermit(r) {
           el('tr', {}, el('td', {}, p.status === 'affected' ? 'Change fee (affected by an alert: no charge)' : 'Charged now'), el('td', {'data-charge': String(quote.charge_cents)}, money(quote.charge_cents))),
           el('tr', {}, el('td', {}, 'Refunded now'), el('td', {}, money(quote.refund_cents))),
           el('tr', {}, el('td', {}, 'Places left then'), el('td', {}, String(quote.remaining ?? '–'))))),
-        quote.problems.length ? el('p', {class: 'inline-error', 'data-problems': quote.problems.join(' ')}, quote.problems.map(x => MESSAGES[x] || label(x)).join(' ')) : null,
+        quote.problems.length ? el('p', {class: 'inline-error', 'data-problems': quote.problems.join(' ')}, quote.problems.map(x =>
+          x === 'duplicate_party' && s.holder ? holderText(s.holder, quote.terms.nights || 1) + ' Only one active permit per night is allowed.' : MESSAGES[x] || label(x)).join(' ')) : null,
         el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'primary', 'data-write': '', 'data-action': 'confirm-change', ...(quote.problems.length ? {disabled: '', 'data-off': ''} : {}),
           onclick: () => write(T.modify, {id: p.permit_id, patch: s.patch}, {box, context: ctx, then: () => { ui.modify = null; return navigate(['permit', p.permit_id]); },
             done: x => 'Permit changed to ' + day(quote.terms.entry_date) + '. Charged ' + money(x.fee?.charged_cents ?? quote.charge_cents) + '. ' + releasedText(x, id => rules.zones?.find(z => z.zone_id === id)?.name || p.zone_name)})}, 'Confirm change'),
@@ -1909,10 +1926,20 @@ async function showLottery(r) {
     : lotteries.filter(l => ['open', 'upcoming', 'scheduled'].includes(l.status) || l.applications.some(a => a.award?.status === 'pending' || a.status === 'submitted' || (a.award && !a.award.responded_at && a.award.status !== 'accepted' && a.award.status !== 'declined')));
   const card = l => {
     const type = types.find(t => t.permit_type_id === l.permit_type_id), box = errorBox();
+    // What the application asked for: an overnight zone and its nights, or a day-use entry hour on the entry date.
+    const applied = a => {
+      if (a.zone_id) { const z = type?.zones.find(x => x.zone_id === a.zone_id); return z ? dots(z.name, plural(a.nights, 'night')) : plural(a.nights, 'night'); }
+      const slot = a.slot_id && type?.slots?.find(x => x.slot_id === a.slot_id);
+      return slot ? 'entry hour ' + hhmm(slot.start || slot.start_time, l.entry_date) : null;
+    };
+    // "Accept by" only while the award waits for an answer; an answered or lapsed award says what happened.
+    const awardLine = w => w.status === 'pending' ? ' Accept by ' + when(w.deadline) + '.'
+      : (w.status === 'accepted' || w.status === 'declined') && w.responded_at ? ' on ' + when(w.responded_at) + '.'
+      : w.status === 'lapsed' ? ' Not accepted by ' + when(w.deadline) + '.' : '';
     const apps = l.applications.map(a => el('div', {class: 'banner ' + (a.award ? 'ok' : 'info'), 'data-application-id': a.application_id, 'data-status': a.status},
       el('p', {}, el('strong', {}, 'Your application: ', statusBadge(a.status)),
-        'Submitted ' + when(a.submitted_at) + ' · ' + (a.zone_id ? (type?.zones.find(z => z.zone_id === a.zone_id)?.name || a.zone_id) + ' · ' + plural(a.nights, 'night') : '') + ' · group of ' + a.group_size + ' · leader ' + a.leader.name,
-        a.award ? el('span', {}, el('br'), 'Award: ', statusBadge(a.award.status), ' Accept by ' + when(a.award.deadline) + '.', a.award.permit_id ? [' ', link(['permit', a.award.permit_id], {}, 'Open the permit')] : null) : null),
+        dots('Submitted ' + when(a.submitted_at), applied(a), 'group of ' + a.group_size, 'leader ' + a.leader.name),
+        a.award ? el('span', {}, el('br'), 'Award: ', statusBadge(a.award.status), awardLine(a.award), a.award.permit_id ? [' ', link(['permit', a.award.permit_id], {}, 'Open the permit')] : null) : null),
       a.award && !a.award.responded_at && can(T.respond) ? el('div', {class: 'form-actions'},
         button('Accept', {class: 'primary', 'data-action': 'accept'}, () => write(T.respond, {id: a.application_id, patch: {response: 'accept'}}, {box,
           then: () => refresh({keepStatus: true}), done: 'Award accepted. Your permit is confirmed; see My permits.'})),
@@ -1987,6 +2014,9 @@ async function showNotices() {
         n.plan_id ? link(['plans'], {}, 'Planned hikes') : null, n.application_id ? link(['lottery'], {}, 'Lottery') : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x]))))) : empty('No notices', 'Nothing has changed on your trails, plans or permits.'));
 }
 
+// The pages about one record: an address without its ID (#/trail/, #/permit) is Not found, as an unknown ID is.
+const RECORD_ID = {trail: r => r.args[0], 'permit-type': r => r.args[0], book: r => r.args[0], permit: r => r.args[0],
+  report: r => r.args[1] === 'edit' ? r.args[0] : r.args[1]};
 const VIEWS = {explore: showExplore, trail: showTrail, report: showReportForm, alerts: showAlerts, lists: showLists, plans: showPlans, plan: showPlanForm,
   'permit-type': showPermitType, book: showBook, permits: showPermits, permit: showPermit, lottery: showLottery, notices: showNotices};
 
@@ -2048,6 +2078,7 @@ async function refresh({keepStatus = false, background = false} = {}) {
     if (r.view !== 'explore' && !background) searchBox.value = '';
     try {
       if (!VIEWS[r.view]) throw Object.assign(Error('Ridgelog has no such page.'), {code: 'not_found'});
+      if (RECORD_ID[r.view] && !RECORD_ID[r.view](r)) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found'});
       await VIEWS[r.view](r);
     } catch (error) {
       if (error.code !== 'not_found') throw error;
