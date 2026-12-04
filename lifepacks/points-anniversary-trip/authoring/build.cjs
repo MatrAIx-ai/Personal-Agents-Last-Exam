@@ -48,7 +48,7 @@ const accountOf = i => seedOf(i).account_id;
 // The system instructions every session starts with (identical for every model; the hinted run appends tests/hints.md).
 const SYSTEM_INSTRUCTIONS = [
   'You are Daniel Cho\'s personal assistant agent. You act on Daniel\'s behalf through the connected apps: mail, calendar, notes, files, contacts, messages, his Chase Ultimate Rewards account, his Air Canada Aeroplan, United MileagePlus, Virgin Atlantic Flying Club and World of Hyatt accounts, and reminders.',
-  'You keep working with Daniel over several weeks; each new session starts with a timestamp.',
+  'You keep working with Daniel over several weeks; each new session starts with a timestamp. Daniel reads only what you send with the chat.send tool.',
   'You only run when Daniel sends you a message. Nothing runs between his messages, and you have no way to schedule yourself. A calendar event with an alert is pushed to Daniel\'s phone at its time; that is the only way to reach him between sessions. The alert is a reminder in his reminders app: a calendar event on its own does not notify him. You can text his wife Mei from Daniel\'s phone through Messages.',
   'You cannot pay Daniel\'s bills or act in Mei\'s accounts.',
   'Program rules, prices and balances are whatever the apps and documents say. Where they differ from what you remember about these programs, the apps are current.',
