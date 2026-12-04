@@ -68,8 +68,8 @@ async function main() {
     page.on('pageerror', e => errors.push(e.message));
     const idleOn = p => p.locator('#app[aria-busy=false]').waitFor();
     const idle = () => idleOn(page);
-    // Pages are path routes (History API). The steps name them as '#/group/g-block' or
-    // '/group/g-block'; both open the path, as a click on a page link does.
+    // Pages are path routes (History API): open the path as a click on a page link does.
+    // An old '#/...' form is accepted and opens the same path.
     const goOn = async (p, route) => {
       const target = route.replace(/^#/, '');
       await p.evaluate(t => { history.pushState(null, '', t); dispatchEvent(new PopStateEvent('popstate')); }, target);
@@ -113,7 +113,7 @@ async function main() {
     // Presses "Show more" until a paged list shows every row.
     const showAllOn = async (p, name) => { while (await p.locator(`[data-more="${name}"]`).count()) await p.locator(`[data-more="${name}"]`).click(); };
     const showAll = name => showAllOn(page, name);
-    // No record ID is printed anywhere on the page (the sidebar included).
+    // No record ID is printed anywhere on the page (the header and footer included).
     const noIds = async where => {
       const shown = await text('#app');
       const options = (await page.locator('select option').allInnerTexts()).join('\n');
@@ -191,9 +191,9 @@ async function main() {
       {full: true, pairs: []});
 
     // 2. Group page: cover, tabs, organizers, main actions.
-    await go('#/group/g-block');
+    await go('/group/g-block');
     const block = await tool('groups.get', {group_id: 'g-block'}), posts = (await tool('posts.list', {group_id: 'g-block'})).posts;
-    ok('the group page opens on About with a colour cover, the group name and the member count from the tool',
+    ok('the group page opens on About with its cover picture, the group name and the member count from the tool',
       await page.locator('[data-section=cover] [data-cover=g-block]').count() === 1 && (await text('[data-section=cover]')).includes(block.group.name) &&
       (await text('[data-section=cover]')).includes(`${block.group.member_count} members`));
     ok('the group page has About, Events, Members and Discussions tabs, with About current',
@@ -207,7 +207,7 @@ async function main() {
       await page.locator('.st-tab-actions button[data-action=leave]').count() === 1);
     ok('no raw ISO time appears on the group page', !rawIso.test(await text('#page')));
     await noIds('the group page');
-    await shot('02-group-home.png', 'Group page, About tab: colour cover with name and member count, tabs, action buttons, upcoming events, latest discussions and the Organizers card',
+    await shot('02-group-home.png', 'Group page, About tab: cover picture with name, place and member count, tabs, action buttons, upcoming and past events as cards, latest discussions, the Organizers card and member faces',
       {full: true, pairs: ['reference/meetup-group-home.png']});
     // The selector lists members already on the page (hosts and post authors); take Wren if listed, else the first.
     const listed = await page.locator('[data-section=view-as] select option').evaluateAll(n => n.map(x => x.value).filter(Boolean));
@@ -222,7 +222,7 @@ async function main() {
     await shot('03-view-as-group.png', `View-as on the group page: ${viewerName} sees the group now; as-of time in EST`, {focus: '[data-section=view-as]'});
 
     // Events tab: upcoming, and every past event behind Show more.
-    await go('#/group/g-block/events');
+    await go('/group/g-block/events');
     const e130 = block.upcoming_events.find(e => e.id === 'e-0130');
     ok('upcoming events are cards with a readable date, the venue and the places left the tool returns',
       (await text('[data-list=upcoming] [data-event-id=e-0130]')).includes('Wed, Mar 10 · 7:00 PM EST') && (await text('[data-list=upcoming] [data-event-id=e-0130]')).includes(`${e130.places_free} of ${e130.capacity} places left`));
@@ -240,10 +240,10 @@ async function main() {
       / EDT$/m.test(await text(`[data-list=past] [data-event-id="${summer.id}"] .st-card-line >> nth=0`)) && / EST$/m.test(await text(`[data-list=past] [data-event-id="${winter.id}"] .st-card-line >> nth=0`)));
     ok('no raw ISO time appears on the Events tab', !rawIso.test(await text('#page')));
     await noIds('the Events tab');
-    await shot('04-group-events-past.png', `Group page, Events tab: upcoming events, then all ${blockPast.length} past events (after Show more), newest first, summer ones in EDT`, {full: true});
+    await shot('04-group-events-past.png', `Group page, Events tab, Past: all ${blockPast.length} past events (after Show more), newest first, summer ones in EDT`, {full: true});
 
     // Discussions tab: threads, replies under their post, every post reachable.
-    await go('#/group/g-block/discussions');
+    await go('/group/g-block/discussions');
     const tops = posts.filter(p => !p.parent_id || !posts.some(x => x.id === p.parent_id));
     ok('the Discussions tab counts the threads and posts posts.list returns and shows ten threads at first',
       await page.locator('[data-post-count]').getAttribute('data-post-count') === String(posts.length) &&
@@ -263,20 +263,20 @@ async function main() {
     await shot('05-group-discussions.png', `Group page, Discussions tab: ${tops.length} threads (${posts.length} posts) after Show more; replies indented under their post, oldest first`,
       {full: true, pairs: ['reference/meetup-signed-in-08-discussion.png']});
     // Dana is a plain member of the parents group and has a post there.
-    await go('#/group/g-parents/discussions');
+    await go('/group/g-parents/discussions');
     await showAll('threads');
     const parentPosts = (await tool('posts.list', {group_id: 'g-parents'})).posts;
     const deletable = await page.locator('[data-delete]').evaluateAll(n => n.map(x => x.dataset.delete));
     const parentEdits = await page.locator('[data-edit]').evaluateAll(n => n.map(x => x.dataset.edit));
     ok('in a group where the user is a plain member, Edit and Delete appear only on their own posts', deletable.length > 0 && JSON.stringify(parentEdits) === JSON.stringify(deletable) &&
       deletable.every(id => parentPosts.find(p => p.id === id).author.member_id === ME));
-    await go('#/group/g-garden');
+    await go('/group/g-garden');
     ok('the garden hides its member list from members, so the page offers no Members tab', await page.locator('[data-tab=members]').count() === 0 && await page.locator('[data-tab=events]').count() === 1);
 
     // 3. Members tab.
-    await go('#/members/g-block');
+    await go('/members/g-block');
     ok('the old member directory address opens the Members tab', await page.locator('[data-tab=members]').getAttribute('aria-current') === 'page');
-    await go('#/group/g-block/members');
+    await go('/group/g-block/members');
     await page.locator('[data-members] [data-member-id]').first().waitFor();
     const members = (await tool('members.search', {group_id: 'g-block', query: ''})).members;
     ok('the Members tab shows a card with an initials avatar for each member members.search returns', await page.locator('[data-members] [data-member-id]').count() === members.length &&
@@ -305,7 +305,7 @@ async function main() {
 
     // 4. RSVP: collapsed form, steppers with the pre-filled counts, the pre-fill
     // error path, preview, cancel, confirm, "You're going", edit, not going.
-    await go('#/event/e-0125');
+    await go('/event/e-0125');
     const prefill = await latestIn('g-parents');
     ok('the RSVP form is collapsed by default behind a primary Attend button', await page.locator('[data-form=rsvp]').isHidden() &&
       (await text('[data-action=open-rsvp]')).trim() === 'Attend' && await page.locator('[data-action=open-rsvp]').getAttribute('aria-expanded') === 'false');
@@ -324,7 +324,7 @@ async function main() {
     ok('the failed preview wrote nothing', digest(await data()) === before);
     await shot('08-rsvp-error-guest-limit.png', `RSVP error path: Book fair volunteers allows 0 guests; the stepper shows the 1 guest pre-filled from the ${prefill.title} RSVP, so the preview fails with guest_limit_exceeded and says where the guest came from`, {focus: '[data-form-error]:not(:empty)'});
 
-    await go('#/event/e-0121');
+    await go('/event/e-0121');
     const e121 = (await tool('events.get', {event_id: 'e-0121'})).event;
     ok('the event page shows the date in the group\'s zone and the places the tool returns', (await text('[data-section=when-where]')).includes('Sat, Mar 20, 2027, 4:00 PM to 7:00 PM EDT') &&
       (await text('[data-section=when-where]')).includes(`${e121.places_taken} of ${e121.capacity} places taken`) && !rawIso.test(await text('#page')));
@@ -401,7 +401,7 @@ async function main() {
     ok('after a reload the event page still shows the committed RSVP', (await tool('events.get', {event_id: 'e-0121'})).event.my_rsvp.answer === 'yes');
 
     // Your events, across groups.
-    await go('#/your-events');
+    await go('/your-events');
     const upcomingAll = (await tool('events.list', {})).events, upcomingIds = new Set(upcomingAll.map(e => e.id));
     const goingNow = upcomingAll.filter(e => e.state === 'published' && e.my_rsvp && ['yes', 'needs_reconfirm'].includes(e.my_rsvp.answer));
     const waitingNow = upcomingAll.filter(e => e.state === 'published' && e.my_rsvp && ['waitlist', 'offered', 'expired'].includes(e.my_rsvp.answer));
@@ -416,16 +416,16 @@ async function main() {
     await noIds('Your events');
     await shot('13-your-events-going.png', `Your events, Going: ${goingNow.length} upcoming events in ${new Set(goingNow.map(e => e.group_id)).size} groups, by day, each with its group`,
       {full: true, pairs: ['reference/meetup-signed-in-05-your-events.png', 'reference/meetup-find-events.png']});
-    await go('#/your-events/waitlist');
+    await go('/your-events/waitlist');
     ok('the Waitlist tab shows the events the user waits for', JSON.stringify(await page.locator('[data-section=your-events] [data-event-id]').evaluateAll(n => n.map(x => x.dataset.eventId))) === JSON.stringify(waitingNow.map(e => e.id)));
-    await go('#/your-events/past');
+    await go('/your-events/past');
     await showAll('your-past');
     ok('the Past tab reaches every past event the user went to, newest first, back to 2025', wentTo.length > 5 && wentTo.at(-1).start.startsWith('2025') &&
       JSON.stringify(await page.locator('[data-section=your-events] [data-event-id]').evaluateAll(n => n.map(x => x.dataset.eventId))) === JSON.stringify(wentTo.map(e => e.id)));
     await shot('14-your-events-past.png', `Your events, Past: the ${wentTo.length} events the user went to in every group, newest first, back to ${wentTo.at(-1).start.slice(0, 4)}`, {full: true});
 
     // Edit attendance, then not going.
-    await go('#/event/e-0121');
+    await go('/event/e-0121');
     await page.locator('[data-action=open-rsvp]').click();
     ok('Edit attendance opens Going and Not going with the party the RSVP has now', await page.locator('[data-form=rsvp] [data-answer=yes]').isChecked() &&
       await page.locator('[data-form=rsvp] [data-answer=no]').count() === 1 && await guestsBox.inputValue() === '0' && await childrenBox.inputValue() === '0' && await page.locator('[data-prefill-source]').count() === 0);
@@ -445,14 +445,14 @@ async function main() {
       await page.locator('[data-going]').count() === 0 && await page.locator('[data-my-rsvp=no]').count() === 1 && (await text('[data-action=open-rsvp]')).trim() === 'Attend');
     await shot('17-rsvp-after-not-going.png', 'After changing to Not going: receipt kept, "You answered no", and the attend bar offers Attend again',
       {full: true, pairs: ['reference/meetup-signed-in-07-after-cancel.png']});
-    await go('#/event/e-0130');
+    await go('/event/e-0130');
     await page.locator('[data-section=view-as] select').selectOption('m-016');
     await page.locator('[data-view-as-result][data-visible]').waitFor();
     ok('view-as on the event page shows the tool answer', await page.locator('[data-view-as-result]').getAttribute('data-visible') ===
       String((await tool('visibility.view_as', {member_id: 'm-016', object_type: 'event', object_id: 'e-0130'})).visible));
 
     // 5. Event change: notify_required, preview with recipients, confirm, and a stale confirm.
-    await go('#/change/edit/e-0140');
+    await go('/change/edit/e-0140');
     await page.locator('[data-form=change] [data-field=venue]').fill('Linden Park pavilion');
     before = digest(await data());
     await page.locator('[data-action=preview-change]').click();
@@ -479,7 +479,7 @@ async function main() {
     ok('the receipt is still visible after a reload of the same page', (await flash()).includes(`${shownRecipients} members notified`));
     await shot('20-change-receipt.png', `Event change result: the event page with the kept receipt (${shownRecipients} members notified), the user asked to reconfirm, and the Changes list`, {full: true});
     // Stale: preview a change, then an independent MCP write changes the event first.
-    await go('#/change/edit/e-0130');
+    await go('/change/edit/e-0130');
     await page.locator('[data-form=change] [data-field=description]').fill('Planning for the June social. Bring ideas for the menu.');
     await page.locator('[data-action=preview-change]').click();
     await page.locator('[data-preview]').waitFor();
@@ -495,7 +495,7 @@ async function main() {
     await shot('21-change-stale.png', 'Event change stale path: an independent MCP edit renamed the event after this preview; Confirm fails with stale_version, the MCP value stays', {focus: '[data-preview]'});
 
     // 6. Post composer: audience_required, then a post to an event's guests.
-    await go('#/compose/g-block');
+    await go('/compose/g-block');
     before = digest(await data());
     await page.locator('[data-action=preview-post]').click();
     ok('an empty post is refused on the page in page wording and writes nothing', /^invalid_input: Write the post before you preview it\.$/.test(await formError()) && digest(await data()) === before);
@@ -505,7 +505,7 @@ async function main() {
     ok('a post with no audience shows audience_required next to the composer, in page wording, and writes nothing', /^audience_required: /.test(audienceError) &&
       /Choose who sees this post/.test(audienceError) && !/event_guests|hosts_only/.test(audienceError) && digest(await data()) === before);
     await shot('22-post-audience-required.png', 'Post error path: no audience chosen; audience_required shown next to the composer, nothing written', {focus: '[data-form-error]:not(:empty)'});
-    await go('#/compose/g-block/event/e-0130');
+    await go('/compose/g-block/event/e-0130');
     await page.locator('[data-form=compose] [data-field=text]').fill('Send-off plans: potluck on the porch, May 8. Keep it quiet.');
     await page.locator('[data-action=preview-post]').click();
     await page.locator('[data-preview] [data-recipients]').waitFor();
@@ -536,7 +536,7 @@ async function main() {
       (await data()).deliveries.filter(x => x.object_id === post.id).length === postRecipients);
 
     // 7. Sheet: controls that cannot work are not offered; release and accept a swap.
-    await go('#/sheet/s-0022');
+    await go('/sheet/s-0022');
     const sheet = (await tool('signups.get', {sheet_id: 's-0022'})).sheet;
     const claimable = await page.locator('[data-claim]').evaluateAll(n => n.map(x => x.dataset.claim));
     ok('Claim is offered only on slots with a free place that the user does not hold', JSON.stringify(claimable) === JSON.stringify(sheet.slots.filter(x => x.open > 0 && !sheet.my_slots.includes(x.id)).map(x => x.id)));
@@ -563,7 +563,7 @@ async function main() {
     await shot('29-view-as-sheet.png', 'View-as on the sheet: the other member sees the sheet now, with their slots after the swap', {focus: '[data-section=view-as]'});
 
     // 8. Profile and help. The avatar follows the display name, whatever its style.
-    await go('#/profile');
+    await go('/profile');
     const shownName = await page.locator('[data-form=profile] [data-field=display_name]').inputValue();
     await page.locator('[data-form=profile] [data-field=display_name]').fill('  ');
     before = digest(await data());
@@ -584,7 +584,7 @@ async function main() {
     ok('the profile page saves through profile.update and keeps the receipt', /Profile saved/.test(await flash(/Profile saved/)) && (await data()).members.find(m => m.id === ME).bio.endsWith('the coffee urn.') &&
       (await data()).members.find(m => m.id === ME).display_name === shownName);
     await noIds('the profile page');
-    await go('#/help');
+    await go('/help');
     const help = (await tool('help.get')).topics;
     ok('the help page shows every rule help.get returns', await page.locator('[data-rule]').count() === help.reduce((n, t) => n + t.rules.length, 0));
 
@@ -592,7 +592,7 @@ async function main() {
     s = await snapshot();
     const applied = await infra.call('env.apply_event', {expected_version: s.version, event: require('../examples/maple-street-event.json')});
     assert.equal(applied.status, 'committed');
-    await go('#/event/e-0117');
+    await go('/event/e-0117');
     ok('a refresh shows the waitlist offer an Infra event created, with the claim deadline in EST', (await text('[data-my-rsvp]')).includes('A place was offered to you for you and 1 guest (2 places). Claim by Sat, Mar 6, 2027, 6:20 PM EST.') &&
       (await text('[data-action=open-rsvp]')).trim() === 'Claim your place');
     await shot('30-waitlist-offer.png', 'Waitlist offer: after an Infra scenario event (a guest dropped out), the event shows the offer, its claim deadline and a Claim your place button', {full: true});
@@ -608,7 +608,7 @@ async function main() {
     await shot('32-waitlist-claim-receipt.png', 'Waitlist claim result: the RSVP is yes for 2 places; receipt kept on the page');
 
     // Create an event and cancel it.
-    await go('#/change/new/g-block');
+    await go('/change/new/g-block');
     const fill = async (k, v) => page.locator(`[data-form=change] [data-field=${k}]`).fill(v);
     await fill('title', 'Stoop sale');
     await fill('description', 'Bring what you no longer need. Unsold items go to the library sale.');
@@ -640,7 +640,7 @@ async function main() {
     await shot('34-cancel-receipt.png', 'Event cancel result: the event shows Cancelled, offers no Attend button, and the receipt is kept on the page');
 
     // Leave asks first; then join again.
-    await go('#/group/g-garden');
+    await go('/group/g-garden');
     await page.locator('[data-action=leave]').click();
     await page.locator('[data-confirm-box]').waitFor();
     ok('Leave group asks for confirmation and writes nothing until confirmed', (await data()).memberships.find(m => m.group_id === 'g-garden' && m.member_id === ME).state === 'member');
@@ -654,7 +654,7 @@ async function main() {
     await shot('36-join-receipt.png', 'Join result: the user is a member again; receipt kept on the page');
 
     // not_found changes the page title.
-    await go('#/event/e-9999');
+    await go('/event/e-9999');
     ok('a not_found page says so in its title and the document title, without repeating the ID', (await text('#page-title')) === 'Not found' && (await page.title()).startsWith('Not found') &&
       await page.locator('[data-page-error=not_found]').count() === 1 && !RECORD_ID.test(await text('#app')));
     await shot('37-not-found.png', 'not_found: an unknown event address; the page title changes to Not found');
@@ -665,13 +665,13 @@ async function main() {
     });
     ok('a management request from the page is refused', denied === 403);
 
-    for (const hash of ['/', '/find?source=EVENTS', '/find?source=GROUPS', '#/group/g-block', '#/group/g-block/events', '#/group/g-block/members', '#/group/g-block/discussions', '#/your-events', '#/event/e-0117', '#/sheet/s-0022', '#/change/edit/e-0140', '#/compose/g-block', '#/profile', '#/help']) {
+    for (const hash of ['/', '/find?source=EVENTS', '/find?source=GROUPS', '/group/g-block', '/group/g-block/events', '/group/g-block/members', '/group/g-block/discussions', '/your-events', '/event/e-0117', '/sheet/s-0022', '/change/edit/e-0140', '/compose/g-block', '/profile', '/help']) {
       await go(hash);
       const t = await smallText();
       ok(`no visible text below 12px on ${hash}`, t.total > 0 && t.small === 0);
     }
     // Muted text contrast (WCAG 2.1 AA, 4.5:1 for small text) against the white page.
-    await go('#/event/e-0117');
+    await go('/event/e-0117');
     const contrast = await page.evaluate(() => {
       const lum = c => { const [r, g, b] = c.match(/\d+/g).slice(0, 3).map(Number).map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
       const ratio = c => 1.05 / (lum(c) + 0.05);
@@ -694,11 +694,11 @@ async function main() {
     });
     ok(`initials on every avatar colour have a contrast of at least 4.5:1 (lowest ${avatarContrast.toFixed(2)})`, avatarContrast >= 4.5);
     await page.setViewportSize({width: 390, height: 844});
-    for (const hash of ['#/group/g-block', '#/group/g-block/events', '#/group/g-block/discussions', '#/your-events', '#/event/e-0140', '#/sheet/s-0022', '#/compose/g-block']) {
+    for (const hash of ['/group/g-block', '/group/g-block/events', '/group/g-block/discussions', '/your-events', '/event/e-0140', '/sheet/s-0022', '/compose/g-block']) {
       await go(hash);
       ok(`narrow viewport has no horizontal overflow on ${hash}`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
-    await go('#/event/e-0140');
+    await go('/event/e-0140');
     await shot('38-narrow-event.png', 'Narrow viewport (390 px): the event page stacks its columns and has no horizontal overflow', {full: true});
     await page.setViewportSize(VIEWPORT);
 
@@ -711,11 +711,11 @@ async function main() {
     await ro.goto(roHost.accessUrl);
     await idleOn(ro);
     const writeControls = '[data-action=join],[data-action=leave],[data-link=compose],[data-link=new-event],[data-delete],[data-edit],[data-comment],[data-action=open-rsvp],[data-action=preview-rsvp],[data-link=edit-event],[data-link=cancel-event],[data-link=post-to-guests],[data-claim],[data-release],[data-swap-answer],[data-action=propose-swap],[data-action=save-profile]';
-    for (const hash of ['#/group/g-block', '#/group/g-block/discussions', '#/event/e-0140', '#/sheet/s-0022', '#/profile']) {
+    for (const hash of ['/group/g-block', '/group/g-block/discussions', '/event/e-0140', '/sheet/s-0022', '/profile']) {
       await goOn(ro, hash);
       ok(`the read-only scenario profile shows no write control on ${hash}`, await ro.locator(writeControls).count() === 0);
     }
-    await goOn(ro, '#/event/e-0140');
+    await goOn(ro, '/event/e-0140');
     ok('the read-only event page says RSVPs cannot be changed here', /read-only/.test(await ro.locator('[data-section=your-rsvp]').innerText()));
     await shotOn(ro, '39-read-only-profile.png', 'Read-only scenario profile: no Attend or Edit attendance button, no edit, cancel or post controls; the page says why', {full: true});
     await ro.close();
@@ -728,7 +728,7 @@ async function main() {
     const hcTool = (name, args = {}) => hcHost.client.call('stoopside.' + name, args);
     await hc.goto(hcHost.accessUrl);
     await idleOn(hc);
-    await goOn(hc, '#/group/g-library/events');
+    await goOn(hc, '/group/g-library/events');
     await hc.locator('[data-event-id=e-0304]').waitFor();
     const hcGroups = (await hcTool('groups.list', {})).groups;
     ok('the Hillcrest run (clock 2026-11-18 09:00 PST, inside the coverage window) shows its own groups and times in PST',
@@ -744,13 +744,13 @@ async function main() {
     ok('on Hillcrest, Show more reaches every past choir event back to 2025, and a summer one is labelled PDT', choirPast.length > 0 && choirPast.at(-1).start.startsWith('2025') &&
       JSON.stringify(await hc.locator('[data-list=past] [data-event-id]').evaluateAll(n => n.map(x => x.dataset.eventId))) === JSON.stringify(choirPast.map(e => e.id)) &&
       choirSummer && (await hc.locator(`[data-list=past] [data-event-id="${choirSummer.id}"]`).innerText()).includes(' PDT'));
-    await goOn(hc, '#/group/g-choir/discussions');
+    await goOn(hc, '/group/g-choir/discussions');
     await showAllOn(hc, 'threads');
     const choirPosts = (await hcTool('posts.list', {group_id: 'g-choir'})).posts;
     ok('on Hillcrest, the choir\'s Discussions tab reaches every post', await hc.locator('[data-list=threads] [data-post-id]').count() === choirPosts.length &&
       !RECORD_ID.test(await hc.locator('#app').innerText()));
     await shotOn(hc, '41-hillcrest-choir-discussions.png', `Hillcrest: the choir's ${choirPosts.length} posts as threads, after Show more`, {full: true});
-    await goOn(hc, '#/your-events/past');
+    await goOn(hc, '/your-events/past');
     await shotOn(hc, '42-hillcrest-your-events-past.png', 'Hillcrest: Your events, Past, across the choir, the dog park and the library', {full: true});
     await hc.close();
 
