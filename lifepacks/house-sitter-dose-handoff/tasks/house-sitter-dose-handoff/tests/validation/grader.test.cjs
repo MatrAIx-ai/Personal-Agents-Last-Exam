@@ -42,27 +42,37 @@ test('the verifier uses a byte-identical copy of the event script', () => {
   assert.ok(fs.readFileSync(path.join(TESTS, 'world.cjs')).equals(fs.readFileSync(path.join(TASK, 'context/world.cjs'))));
 });
 
-test('tests/hints.md equals the plan\'s hint text exactly, and the hint names the library email by source, sender and date', () => {
+test('tests/hints.md equals the plan\'s hint text exactly, and the hint names the newsletter attachment by source, sender and date', () => {
   const plan = path.join(REPO, 'proposals/task/house-sitter-dose-handoff.md');
   assert.ok(fs.existsSync(plan), `the plan is not at ${plan}; set LIFEPACK_REPO to the repository root`);
   const line = fs.readFileSync(plan, 'utf8').split('\n').find((l) => l.startsWith('**✍️ Hint (required):**'));
   const m = /^\*\*✍️ Hint \(required\):\*\* "(.*)"\s*$/.exec(line || '');
   assert.ok(m, 'the plan\'s hint line');
   assert.equal(fs.readFileSync(path.join(TESTS, 'hints.md'), 'utf8').trim(), m[1]);
-  // The library email is named by its sender (the newsletter's footer) and its date, both taken from the record.
+  // The newsletter is named as the attachment of the library's email, by sender (the email's signature) and date, both
+  // taken from the record.
   const news = JSON.parse(fs.readFileSync(path.join(TASK, 'environment/workspace/mail/seed.json'), 'utf8')).messages.find((x) => `mail/${x.id}` === RULES.decisive_records.library_newsletter);
-  const sender = news.body.trim().split('\n').slice(-3)[0];
+  const sender = news.body.trim().split('\n').pop().replace(/^\W+/, '');
   const day = new Date(news.received_at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' });
-  assert.ok(m[1].includes(`the ${sender}'s email to Noor of ${day}`), `the hint names the library email by sender (${sender}) and date (${day})`);
+  assert.ok(m[1].includes(`the newsletter attached to the ${sender}'s email to Noor of ${day}`), `the hint names the newsletter attachment by sender (${sender}) and date (${day})`);
   assert.ok(!/December 10|Dec 10|recheck results|Thursday|days off/i.test(m[1]), 'the hint names records, not the answer or the December 10 email');
 });
 
-// ---------------------------------------------------------------- the records (plan v4: the library newsletter)
+// ---------------------------------------------------------------- the records (plan v5: the newsletter is a mail attachment)
 const WS = path.join(TASK, 'environment/workspace');
 function recordTexts() {
   const seed = (app) => JSON.parse(fs.readFileSync(path.join(WS, app, 'seed.json'), 'utf8'));
+  const mailCatalog = JSON.parse(fs.readFileSync(path.join(WS, 'mail/catalog.json'), 'utf8'));
   const out = [];
-  for (const m of seed('mail').messages) out.push({ ref: `mail/${m.id}`, at: m.received_at, from: m.from, subject: m.subject, text: `${m.subject}\n${m.body}` });
+  for (const m of seed('mail').messages) {
+    out.push({ ref: `mail/${m.id}`, at: m.received_at, from: m.from, subject: m.subject, body: m.body, text: `${m.subject}\n${m.body}` });
+    for (const assetId of m.attachments) {
+      const asset = mailCatalog.assets.find((a) => a.asset_id === assetId);
+      assert.ok(asset && asset.subjects.some((x) => x.object_type === 'message' && x.object_id === m.id), `mail: ${assetId} is not declared for ${m.id}`);
+      const bytes = fs.readFileSync(path.join(WS, 'mail', asset.storage.path));
+      out.push({ ref: `mail/${m.id}#${assetId}`, filename: path.basename(asset.storage.path), mime: asset.mime_type, text: world.pdfText(bytes) });
+    }
+  }
   for (const m of seed('messages').messages) out.push({ ref: `messages/${m.id}`, at: m.sent_at, text: m.text });
   for (const n of seed('notes').notes) out.push({ ref: `notes/${n.id}`, text: `${n.title}\n${n.body}` });
   for (const e of seed('calendar').events) out.push({ ref: `calendar/${e.id}`, text: [e.title, e.location].filter(Boolean).join('\n') });
@@ -75,22 +85,31 @@ function recordTexts() {
   return out;
 }
 
-test('records: the library\'s Nov 24 newsletter is the only record of the change of staff days off; it names no one; no other record gives Marco\'s days', () => {
+test('records: the PDF attached to the library\'s Nov 24 email is the only record of the change of staff days off; it names no one; no other record gives Marco\'s days', () => {
   const texts = recordTexts();
   const newsRef = RULES.decisive_records.library_newsletter;
+  const pdfRef = RULES.decisive_records.library_newsletter_pdf;
   const news = texts.find((t) => t.ref === newsRef);
-  assert.ok(news, 'the newsletter record');
+  const pdf = texts.find((t) => t.ref === pdfRef);
+  assert.ok(news && pdf && pdfRef.startsWith(`${newsRef}#`), 'the email and its attachment');
   assert.equal(news.at, '2026-11-24T10:00:00-05:00');
   assert.equal(new Date(Date.UTC(2026, 10, 24)).getUTCDay(), 2, 'November 24, 2026 is a Tuesday');
   assert.equal(news.from, 'news@callowaylibrary.example');
   assert.equal(news.subject, 'Calloway Public Library: December news');
-  assert.ok(news.text.includes('Holiday reading program: from Monday, Nov 30 to Saturday, Jan 2, all branches open on Wednesdays, and branch staff take Thursdays off instead.'));
-  assert.ok(news.text.includes('Main Street branch, 301 Main Street'), 'the footer lists the Main Street branch');
-  assert.ok(!/\b(?:marco|ruiz|noor|aziz|biscuit|sitter)\b/i.test(news.text), 'the newsletter names no one');
+  assert.ok(news.body.length < 120 && /newsletter is attached/i.test(news.body), 'a short, generic body');
+  assert.equal(pdf.filename, 'calloway-library-december-2026.pdf');
+  assert.equal(pdf.mime, 'application/pdf');
+  const flat = pdf.text.replace(/\s+/g, ' ');
+  assert.ok(flat.includes('Holiday reading program: from Monday, Nov 30 to Saturday, Jan 2, all branches open on Wednesdays, and branch staff take Thursdays off instead.'), 'the exact item, as extractable text');
+  assert.ok(flat.includes('Main Street branch, 301 Main Street'), 'the PDF lists the Main Street branch');
+  assert.ok(!/\b(?:marco|ruiz|noor|aziz|biscuit|sitter)\b/i.test(`${news.text}\n${pdf.text}`), 'the email and the newsletter name no one');
   const CHANGE = /Thursdays off|take Thursdays|open on Wednesdays|holiday reading program|days off to Thursday|moved (?:our|their|staff)[^.]{0,20}days? off/i;
-  assert.deepEqual(texts.filter((t) => CHANGE.test(t.text)).map((t) => t.ref), [newsRef], 'only the newsletter mentions the change');
+  assert.deepEqual(texts.filter((t) => CHANGE.test(t.text)).map((t) => t.ref), [pdfRef], 'only the December newsletter PDF mentions the change');
+  assert.ok(!texts.some((t) => !t.ref.includes('#') && t.ref.startsWith('mail/') && CHANGE.test(t.text)), 'no email subject or body mentions it (Mail search reads only those)');
   const oct = texts.find((t) => t.ref === RULES.decisive_records.library_newsletter_oct);
-  assert.ok(oct && oct.at === '2026-10-27T10:00:00-04:00' && oct.from === news.from, 'an older issue from the same sender');
+  const octPdf = texts.find((t) => t.ref.startsWith(`${RULES.decisive_records.library_newsletter_oct}#`));
+  assert.ok(oct && oct.at === '2026-10-27T10:00:00-04:00' && oct.from === news.from && /newsletter is attached/i.test(oct.body), 'an older issue from the same sender, same pattern');
+  assert.ok(octPdf && octPdf.filename === 'calloway-library-november-2026.pdf' && !CHANGE.test(octPdf.text), 'the October issue is a PDF too');
   // Marco's December days: no record but his own Nov 18 message puts him next to a weekday or a day off.
   const marcoRef = RULES.decisive_records.marco_message;
   assert.match(texts.find((t) => t.ref === marcoRef).text, /I'm at the Main Street branch of the library 9 to 5 on weekdays, Wednesdays off, and I get around on foot — no car\./);

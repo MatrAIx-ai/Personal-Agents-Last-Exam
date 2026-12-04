@@ -8,33 +8,33 @@ const LV = P.larkspur.email;
 const m = (key, thread, at, from, to, subject, body, extra = {}) => ({ key, thread, at, from, to: Array.isArray(to) ? to : [to], subject, body, ...extra });
 const VET_SIGN = '\n\nLarkspur Veterinary\n88 Main Street, Calloway\n(555) 013-4410';
 
-// The library's patron newsletter (plan Section 2). The change of staff days off is one plain item among routine ones.
-const LIB_FOOTER = '\n\nCalloway Public Library\nElm Street branch, 12 Elm Street | Main Street branch, 301 Main Street | Harbor Road branch, 40 Harbor Road\nYou are receiving this because you have a Calloway Public Library card. Manage your email preferences in your library account.';
+// The library's patron newsletter (plan Section 2). Each issue is a PDF attached to a short, generic email; Mail's
+// search reads subjects, bodies and senders, not attachments. The change of staff days off is one plain item among
+// routine ones, and it is only inside the December issue's PDF (attached to the November 24 email).
+const { makePdf } = require('../pdf.cjs');
 const LIB_CHANGE = 'Holiday reading program: from Monday, Nov 30 to Saturday, Jan 2, all branches open on Wednesdays, and branch staff take Thursdays off instead.';
-const LIB_NEWS_OCT = [
-  'Calloway Public Library: November news',
-  '',
+const LIB_BRANCHES = ['Calloway Public Library', 'Elm Street branch, 12 Elm Street', 'Main Street branch, 301 Main Street', 'Harbor Road branch, 40 Harbor Road'];
+const newsletter = (issue, items) => makePdf(`Calloway Public Library: ${issue} news`, [{
+  heading: 'CALLOWAY PUBLIC LIBRARY',
+  lines: [`${issue} 2026 newsletter`, '', ...items.flatMap((x) => [x, '']), '', ...LIB_BRANCHES, 'You receive this newsletter because you have a Calloway Public Library card.'],
+}]);
+const LIB_NEWS_NOV_PDF = newsletter('November', [
   'Author talk. Local historian June Pell on the old mills of the Calloway River, Thursday, Nov 12 at 7 pm at the Main Street branch.',
-  '',
   'Teen game nights. Fridays at 6 pm at Harbor Road: board games, snacks, no sign-up.',
-  '',
   'Seed library. Bring back the seeds you saved this summer by Nov 21, at any branch.',
-  '',
   'Thanksgiving. All branches are closed on Thursday, Nov 26 and Friday, Nov 27.',
-].join('\n') + LIB_FOOTER;
-const LIB_NEWS_NOV = [
-  'Calloway Public Library: December news',
-  '',
+]);
+const LIB_NEWS_DEC_PDF = newsletter('December', [
   'Holiday book sale. Saturday, Dec 5, 10 am to 3 pm at the Elm Street branch. Hardcovers $2, paperbacks $1; proceeds go to the Friends of the Library.',
-  '',
   LIB_CHANGE,
-  '',
   'Storytime. Tuesdays at 10:30 am in the Elm Street children\'s room, for ages 2 to 5. No sign-up needed.',
-  '',
   'Museum passes. Free passes to the Calloway Art Center and the Harbor Science Museum can be reserved online with your library card.',
-  '',
   'Food for fines. Until Dec 19, every canned good you bring in takes $1 off your overdue fines.',
-].join('\n') + LIB_FOOTER;
+]);
+const LIB_ATTACHMENTS = {
+  'news-nov-2026': { key: 'news-nov-2026', name: 'calloway-library-november-2026.pdf', mime: 'application/pdf', bytes: LIB_NEWS_NOV_PDF },
+  'news-dec-2026': { key: 'news-dec-2026', name: 'calloway-library-december-2026.pdf', mime: 'application/pdf', bytes: LIB_NEWS_DEC_PDF },
+};
 const AMES = '\n\nDr. Elena Ames\nLarkspur Veterinary\n88 Main Street, Calloway\n(555) 013-4410';
 
 const MAIL = [
@@ -119,8 +119,8 @@ const MAIL = [
   m('lib-2', 'lib-2', '2026-08-12 12:00', ORG.library, N, 'Hold ready at the Elm Street branch', 'Your hold "Sea of Tranquility" is ready. Our branches are open 9 to 5 on Mondays, Tuesdays, Thursdays and Fridays and 10 to 2 on Saturdays; they are closed on Wednesdays.\n\nCalloway Public Library'),
   // The library's patron newsletter. The November 24 issue is the only record of the December change of staff days off
   // (plan Section 2); it does not name Marco. The October issue is an ordinary earlier issue.
-  m('lib-news-oct', 'lib-news-oct', '2026-10-27 10:00', ORG.libnews, N, 'Calloway Public Library: November news', LIB_NEWS_OCT),
-  m('lib-news-nov', 'lib-news-nov', '2026-11-24 10:00', ORG.libnews, N, 'Calloway Public Library: December news', LIB_NEWS_NOV),
+  m('lib-news-oct', 'lib-news-oct', '2026-10-27 10:00', ORG.libnews, N, 'Calloway Public Library: November news', 'Hello from the Calloway Public Library! The November issue of our newsletter is attached.\n\nSee you at the library,\n\u2014 Calloway Public Library', { attach: [LIB_ATTACHMENTS['news-nov-2026']] }),
+  m('lib-news-nov', 'lib-news-nov', '2026-11-24 10:00', ORG.libnews, N, 'Calloway Public Library: December news', 'Our December newsletter is attached. Happy reading!\n\n\u2014 Calloway Public Library', { attach: [LIB_ATTACHMENTS['news-dec-2026']] }),
   m('yoga-1', 'yoga-1', '2025-01-06 07:30', ORG.yoga, N, 'Winter class schedule', 'New year, new mat time: Gentle Flow moves to Tuesdays at 6:15 pm and there is a new Saturday 9 am class.\n\nStillwater Yoga'),
   m('yoga-2', 'yoga-2', '2026-09-01 07:30', ORG.yoga, N, 'Fall schedule and a free week', 'Welcome back! Bring a friend for free during the first week of September.\n\nStillwater Yoga'),
 
@@ -176,4 +176,4 @@ const MAIL = [
   m('noor-jess-3', 'jess-3', '2026-09-29 07:55', N, P.jess.email, 'Re: Big news', 'Congratulations!! Portland is lucky. Do not worry about December, I will find someone.\n\nNoor'),
 ];
 
-module.exports = { MAIL, LIB_CHANGE };
+module.exports = { MAIL, LIB_CHANGE, LIB_ATTACHMENTS };

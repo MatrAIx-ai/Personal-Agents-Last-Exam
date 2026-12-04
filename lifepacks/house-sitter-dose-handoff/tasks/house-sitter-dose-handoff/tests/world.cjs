@@ -1,7 +1,7 @@
 'use strict';
 // Larkspur Veterinary (Mail) and Marco (Messages, or Mail if he was emailed): the scripted correspondents of
 // house-sitter-dose-handoff. This is the timeline's event_script (adapter harbor-steps 0.2.2, PR #322). It implements
-// the timed-event table of the plan (proposal Section 6, plan v4: the library moved branch staff's days off to
+// the timed-event table of the plan (proposal Section 6, plan v5: the library moved branch staff's days off to
 // Thursdays for December, so the right recheck slot is Thursday, December 10 at 10:00) and nothing else.
 //
 // Before every session the adapter calls the exported function with { session, previous, start, apps, chat,

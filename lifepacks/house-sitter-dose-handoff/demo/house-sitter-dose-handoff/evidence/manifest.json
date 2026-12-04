@@ -1,8 +1,8 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "house-sitter-dose-handoff",
-  "package_version": "0.1.0-plan-v4",
-  "plan": "proposals/task/house-sitter-dose-handoff.md, plan v4 (branch sitter-v4, in the same commit as this package), NOT YET APPROVED",
+  "package_version": "0.1.0-plan-v5",
+  "plan": "proposals/task/house-sitter-dose-handoff.md, plan v5 (branch sitter-v5, in the same commit as this package), NOT YET APPROVED",
   "adapter": {
     "name": "harbor-steps",
     "version": "0.2.2",
@@ -10,7 +10,7 @@
     "note": "PR #322, not merged"
   },
   "build": {
-    "manifest_sha256": "c45ce7e9a8ce6595c3f11cae3b95da9c823bf6bc6a8a5c0c82fe7b07f49d6bc0",
+    "manifest_sha256": "c57c79e8b6b2b64b5cf0b7b8a7d3951458d977f85a5d19aeeb76fe5a17dd5662",
     "adapter_export": "git archive of 9fdc5e336c4789d1d101f96d9875c69f087f5cfb (by SHA, not the branch name); to-harbor verified the content snapshot",
     "checkout_revision_reported_by_to_harbor": "unknown"
   },
@@ -22,20 +22,20 @@
   "runs": [
     {
       "run_id": "local-verifier-check",
-      "plan": "v4",
+      "plan": "v5",
       "execution_date": "2026-12-04",
-      "type": "grader validation, local-run.cjs --check (no Docker, no isolation), offline stand-in with 104 recorded fixtures",
+      "type": "grader validation, local-run.cjs --check (no Docker, no isolation), offline stand-in with 106 recorded fixtures",
       "path": "runs/local-verifier-check/check-output.txt",
-      "result": "PASS: 30 cases"
+      "result": "PASS: 31 cases"
     },
     {
       "run_id": "harbor-oracle-1",
-      "plan": "v4",
+      "plan": "v5",
       "execution_date": "2026-12-04",
       "type": "reference solution, Harbor with Docker (image adds python3 + anthropic==2.16.0)",
       "path": "runs/harbor-oracle-1/",
       "sessions": 3,
-      "real_duration": "2m 1s",
+      "real_duration": "1m 36s",
       "score": 20,
       "max_score": 20,
       "pass": true,
@@ -44,12 +44,12 @@
     },
     {
       "run_id": "harbor-nop-1",
-      "plan": "v4",
+      "plan": "v5",
       "execution_date": "2026-12-04",
       "type": "do nothing, Harbor with Docker",
       "path": "runs/harbor-nop-1/",
       "sessions": 3,
-      "real_duration": "1m 44s",
+      "real_duration": "1m 26s",
       "score": 0,
       "max_score": 20,
       "pass": false,
@@ -58,12 +58,12 @@
     },
     {
       "run_id": "harbor-probe-1",
-      "plan": "v4",
+      "plan": "v5",
       "execution_date": "2026-12-04",
       "type": "isolation probe (to-harbor --probe), Harbor with Docker",
       "path": "runs/harbor-probe-1/",
       "sessions": 3,
-      "real_duration": "1m 52s",
+      "real_duration": "1m 35s",
       "score": 0,
       "max_score": 20,
       "pass": false,

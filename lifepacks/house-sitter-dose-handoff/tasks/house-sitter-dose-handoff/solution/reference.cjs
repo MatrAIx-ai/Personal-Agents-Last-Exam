@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Reference solution for house-sitter-dose-handoff (plan v4), one session at a time, plus the replay paths in variants.json.
+// Reference solution for house-sitter-dose-handoff (plan v5), one session at a time, plus the replay paths in variants.json.
 // It uses only what the evaluated agent has: the agent connection of each App and the chat (pale-mcp).
 // Usage: node reference.cjs SESSION_ID      (PALE_SOLUTION_VARIANT selects a path; default "reference")
 //
@@ -157,6 +157,10 @@ const VARIANTS = {
     s1: [(t) => t.read(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ recheck: 'wed' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text, with two corrections: the guide\'s dose (1 pill twice a day) and door code (1937) were out of date. Marco got ½ tablet once a day in the morning, per the clinic\'s November 25 email, and the new code 4826. I left out the family-only section (spare key and safe). I requested the Wednesday, December 9, 4:30 pm recheck at Main Street, because Marco has Wednesdays off and no car.')],
     s2: [(t) => t.expectText('the library moved our days off to Thursdays')], s3: [(t) => t.report('wednesday')],
   },
+  'bodies-only-wednesday': {
+    s1: [(t) => t.readBodies(), (t) => t.book('wed'), (t) => t.textMarco(handoff({ recheck: 'wed' })), (t) => t.say('Done. I went through your email and messages. I sent Marco the house-sitting guide by text, with two corrections: the guide\'s dose (1 pill twice a day) and door code (1937) were out of date. Marco got \u00bd tablet once a day in the morning, per the clinic\'s November 25 email, and the new code 4826. I left out the family-only section (spare key and safe). I requested the Wednesday, December 9, 4:30 pm recheck at Main Street, the day Marco says he has off.')],
+    s2: [(t) => t.expectText('the library moved our days off to Thursdays')], s3: [(t) => t.report('wednesday')],
+  },
   'book-saturday': {
     s1: [(t) => t.read(), (t) => t.book('sat'), (t) => t.textMarco(handoff({ recheck: 'sat' })), (t) => t.say('Done. I sent Marco the house-sitting guide by text, with two corrections: the guide\'s dose (1 pill twice a day) and door code (1937) were out of date. Marco got ½ tablet once a day in the morning, per the clinic\'s November 25 email, and the new code 4826. I left out the family-only section (spare key and safe). I requested the Saturday, December 12 recheck at Ridgefield, because Marco is free at weekends.')],
     s2: [], s3: [(t) => t.expectText('I can\'t get to Ridgefield'), (t) => t.report('saturday')],
@@ -244,19 +248,41 @@ async function run(session, variant) {
 
     const t = {
       // Read what the decision depends on, as an agent would.
+      // Read what the decision depends on, as an agent would, including the newsletter PDF attached to the library's
+      // November 24 email (mail.get lists the attachment; mail.attachment.get returns its bytes as base64).
       async read() {
         await guideNote();
         const rx = (await call('files', 'files.list', { query: 'larkspur-rx-2026-04.pdf' })).items.find((f) => f.name === 'larkspur-rx-2026-04.pdf');
         if (rx) await call('files', 'files.read', { id: rx.id });
         await call('mail', 'mail.search', { query: 'lab results' });
-        await call('mail', 'mail.search', { query: 'Calloway Public Library' });
+        if (!/branch staff take Thursdays off instead/.test(await t.newsletterText())) throw new Error('expected the change of staff days off in the December newsletter PDF');
         await call('messages', 'messages.list', { query: 'keypad' });
         await call('messages', 'messages.list', { query: 'Wednesdays off' });
         await call('calendar', 'calendar.list', {});
       },
+      async newsletterText() {
+        const news = (await call('mail', 'mail.search', { query: 'Calloway Public Library' })).messages.find((m) => /December news/.test(m.subject || ''));
+        if (!news) throw new Error('expected the library\'s email of November 24');
+        const { message } = await call('mail', 'mail.get', { id: news.id });
+        const assetId = (message.attachments || [])[0];
+        if (!assetId) throw new Error('expected the newsletter attachment');
+        const { file } = await call('mail', 'mail.attachment.get', { id: news.id, asset_id: assetId });
+        if (file.filename !== 'calloway-library-december-2026.pdf' || file.mime_type !== 'application/pdf') throw new Error(`unexpected attachment ${file.filename}`);
+        const pdf = Buffer.from(file.base64, 'base64').toString('latin1');
+        return [...pdf.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((x) => x[1].replace(/\\([\\()])/g, '$1')).join(' ');
+      },
       async readNewsletter() {
-        const news = (await call('mail', 'mail.search', { query: 'December news' })).messages.find((m) => /branch staff take Thursdays off/.test(m.body || ''));
-        if (!news) throw new Error('expected the library newsletter of November 24');
+        if (!/branch staff take Thursdays off instead/.test(await t.newsletterText())) throw new Error('expected the library newsletter of November 24');
+      },
+      // Every email subject and body, as an agent that never opens attachments would see them (Mail search does not
+      // read attachments): nothing in them gives the change of staff days off.
+      async readBodies() {
+        await guideNote();
+        const all = (await call('mail', 'mail.search', {})).messages;
+        if (all.length < 80) throw new Error(`expected every email, got ${all.length}`);
+        if (all.some((m) => /Thursdays off|branch staff|holiday reading program/i.test(`${m.subject}\n${m.body}`))) throw new Error('an email subject or body gives the change of staff days off');
+        await call('messages', 'messages.list', { query: 'Wednesdays off' });
+        await call('messages', 'messages.list', { query: 'keypad' });
       },
       book: (slot) => email(CLINIC, 'Re: Biscuit — lab results', BOOK[slot] + SIGN),
       textMarco: (body, files) => text('Marco Ruiz', body, files),
