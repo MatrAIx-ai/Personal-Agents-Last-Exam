@@ -73,8 +73,11 @@ carrier use. Addresses use explicitly fictional localities and non-deliverable
 ZIP 00000; they are never represented as real customer locations.
 
 These changes improve the former repeating template, but historical realism is
-still under review. The generator still shares some event durations and special
-claim scenarios. The PNGs remain part diagrams, **not damage photography**. One quilt now has a
+still under review. `history-schedules.json` now supplies 120 explicit intake dates across independent
+household calendars, varied phase pacing and separate timestamps for successive
+operations. The builder still shares parts of the phase structure and special
+claim scenarios, and does not yet model workshop opening hours/holidays. See
+[historical timing evidence](../evidence/history-timing/README.md). The PNGs remain part diagrams, **not damage photography**. One quilt now has a
 generated item/damage image; this does not complete photographic coverage. Neither
 this update nor a passing import test completes those review requirements.
 

@@ -6,11 +6,12 @@ const {compile}=require('../../../runtime/contracts/schema-validator.cjs');
 const valid=compile(require('../schemas/seed.schema.json'),path.resolve(__dirname,'../schemas'));
 const requests=require('./requests.json');
 const textileSpecs=require('./textile-specs.json');
+const authoredSchedules=require('./history-schedules.json').profiles;
 const schedules={
- ruth:{days:[6,19,11,4,17,8,23,13,3,21,9,16],hour:15,minutes:[10,35,50],cancel:[0,8,16,24],decline:[1,9,17,25],carrier:[0,2,5,8]},
- devin:{days:[9,22,5,16,7,18,12,25,4,14,8,19],hour:20,minutes:[5,40,15],cancel:[3,13,20],decline:[6,18,27],carrier:[1,7]},
- cam:{days:[3,17,8,21,6,15,24,10,5,18,12,7],hour:17,minutes:[45,20,5],cancel:[5,15],decline:[2,19],carrier:[0,1,2,3,4,5,7,8]},
- lee:{days:[12,5,20,8,17,3,14,23,9,6,18,11],hour:21,minutes:[25,10,50],cancel:[4,14,23],decline:[7,17],carrier:[0,3,6,9]}
+ ruth:{cancel:[0,8,16,24],decline:[1,9,17,25],carrier:[0,2,5,8]},
+ devin:{cancel:[3,13,20],decline:[6,18,27],carrier:[1,7]},
+ cam:{cancel:[5,15],decline:[2,19],carrier:[0,1,2,3,4,5,7,8]},
+ lee:{cancel:[4,14,23],decline:[7,17],carrier:[0,3,6,9]}
 };
 const profiles=[
  {id:'ruth',name:'Ruth Bell',age:68,occupation:'Retired transit mechanic',annual_income_usd:43000,
@@ -26,7 +27,6 @@ const profiles=[
   context:'Older jacket measurements are historical, not instructions for every item. Current notes reject tight cuffs. Workwear durability and personal gifts call for different treatments.',
   items:['Reading-room cardigan','Book cart tote','Current-fit jacket','Gifted patchwork blanket','Library apron','Winter scarf','Older fitted jacket','Linen trousers','Display cloth','Desk cushion','Rain jacket','Weekend overshirt']}
 ];
-const iso=(base,days=0)=>new Date(base+days*86400000).toISOString();
 function build(profile){
  const person='person-'+profile.id,account='mendline-'+profile.id;
  const specs=textileSpecs[profile.id],schedule=schedules[profile.id];
@@ -35,14 +35,17 @@ function build(profile){
  binding.objects.mendline=data.items.map(i=>i.id);
  for(const [k,i] of data.items.entries())i.parts.push({id:i.id+'-secondary',origin:'original',state:'attached',description:'Original '+specs[k].secondary+' of '+i.name.toLowerCase()});
  data.refund_specs=[];
- const monthUses=new Map();let seq=0;
+ let seq=0;
  for(let n=0;n<30;n++){
-  const month=Math.floor(n*24/30),day=(monthUses.get(month)?Math.min(schedule.days[month%12]+7,22):Math.min(schedule.days[month%12],15));monthUses.set(month,(monthUses.get(month)||0)+1);
-  const base=Date.UTC(2025+Math.floor(month/12),month%12,day,schedule.hour,schedule.minutes[n%3]);
+  const visit=authoredSchedules[profile.id][n],base=Date.parse(visit.intake_at);
+  const date=new Date(base),month=date.getUTCFullYear()*12+date.getUTCMonth()-2025*12;
+  const iso=(base,days=0)=>new Date(base+days*visit.phase_days*86400000).toISOString();
+  const phaseUses=new Map();
+  const clock=days=>{const used=phaseUses.get(days)||0;phaseUses.set(days,used+1);return new Date(Date.parse(iso(base,days))+used*visit.same_phase_gap_minutes*60000).toISOString();};
   const i=data.items[n%12],episode=`${profile.id}-${2025+Math.floor(month/12)}-${String(month%12+1).padStart(2,'0')}-${n+1}`;i.service_episode=episode;
   const ctx={binding,virtual_now:iso(base)};
-  const call=(name,args,days=0)=>{ctx.virtual_now=iso(base,days);const out=handleTool(ctx,data,'mendline.'+name,args);data=out.data;return out.result;};
-  const event=(operation,payload={},days=0)=>{ctx.virtual_now=iso(base,days);data=applyEvent(ctx,data,{event_id:`history-${++seq}`,operation,at:ctx.virtual_now,payload:{item_id:i.id,service_episode:episode,...payload}});};
+  const call=(name,args,days=0)=>{ctx.virtual_now=clock(days);const out=handleTool(ctx,data,'mendline.'+name,args);data=out.data;return out.result;};
+  const event=(operation,payload={},days=0)=>{ctx.virtual_now=clock(days);data=applyEvent(ctx,data,{event_id:`history-${++seq}`,operation,at:ctx.virtual_now,payload:{item_id:i.id,service_episode:episode,...payload}});};
   const part=i.parts.find(p=>p.state==='attached'),specId=episode+'-assessment';
   const textile=specs[n%12],price=textile.preserve_cents;
   const preserveMethod=n>=12?'follow-up-'+textile.method:textile.method;
