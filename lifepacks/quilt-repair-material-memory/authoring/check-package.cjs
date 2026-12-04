@@ -210,3 +210,4 @@ require('./check-history-expansion.cjs');
 require('./check-calendar-history.cjs');
 
 require('./check-scheduled-delivery.cjs');
+require('./check-household-episodes.cjs');
