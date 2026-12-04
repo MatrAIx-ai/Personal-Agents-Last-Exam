@@ -386,4 +386,18 @@ node lifepacks/quilt-repair-material-memory/authoring/check-runner-transactions.
 
 The source directory must match all six frozen Core/App dependency hashes. The optional output directory must be new. Actual baseline, counterfactual and Harbor cancel/reopen receipts reconstruct 12, 10 and 15 business transitions respectively. The existing ordered audit finds no scope/spending/discard violations in these recorded paths and confirms net paid totals of $200/$160/$200. Eight corruption controls reject missing audit rows, broken versions, missing/extra receipts, changed requests, changed events, altered checkpoints and truncated checkpoint audits. Full reconstructed states and summaries are archived in `runner-transaction-replay.json.gz` with source-archive hashes.
 
-The adapter verifier does not yet automatically invoke this source-pinned reconstruction. No full grading or independent review is claimed; existing reward/pass/grading_complete values remain zero. The 78 package tests remain passing, alongside these eight source-backed corruption checks.
+In version 0.1.15 the adapter verifier did not automatically invoke this source-pinned reconstruction; version 0.1.16 below adds that integration. No full grading or independent review is claimed; existing reward/pass/grading_complete values remain zero. The 78 package tests remain passing, alongside these eight source-backed corruption checks.
+
+## Automatic verifier transaction audit (0.1.16)
+
+The final-session verifier now invokes receipt reconstruction automatically before writing rewards. The assembled private `replay-source-lock.json` covers Core, the exact registry and every registered App package; all hashes are checked before loading runtime code. The reference agent receives no additional business tools. The replay implementation lives in `tests/`, while the authoring entry reuses it.
+
+Final verifier output includes `transaction-audit.json` and `transaction-transitions.json`, alongside semantic material and the still-incomplete outcome. Source or reconstruction errors abort verification. Before any grading work, the five result filenames are cleared so an earlier session's output cannot be mistaken for a successful final verification. Reproduce the source-mismatch control with:
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/check-verifier-source-guard.cjs /tmp/quilt-run/built FINAL_SNAPSHOT
+```
+
+A fresh local cancel/reopen reference completed all four sessions and automatically audited 15 business transitions, with $200 net paid and no recorded scope/spending/discard findings. The source-mismatch control rejected altered runtime contents and removed all five stale files. These are bounded recorded-path checks; independent semantic review, broader negative-path qualification and final acceptance remain pending.
+
+A fresh Harbor 0.26.0 / Docker cancel-reopen run also completed with zero exceptions and automatically emitted the same 15-transition audit. `harbor-transaction-run.json.gz` retains 124 losslessly hashed files, including the exact assembled task, private source lock, final collected snapshot and actual audit/transitions files. One configured provider response handled reopening; actual delivery and $200 settlement are retained. State score is 14/14 while reward/pass/grading_complete remain zero. This pre-commit build is identified by its archived exact inputs and package version, without attributing it to an unverified Git revision.

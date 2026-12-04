@@ -27,6 +27,7 @@ function build(destination,{variant='baseline'}={}){
  const registry=read(path.join(source,'apps.registry.json'));
  assert.ok(!registry.apps.some(a=>a.app_id==='mendline'),'Unexpected preexisting registration');
  registry.apps.push({app_id:'mendline',version:read(path.join(source,'apps/mendline/app.json')).version,path:'apps/mendline'});write(path.join(source,'apps.registry.json'),registry);
+ write(path.join(taskDir,'tests/replay-source-lock.json'),{runtime:lock.dependencies.find(d=>d.id==='runtime'),registry_sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(source,'apps.registry.json'))).digest('hex'),packages:registry.apps.map(a=>({path:a.path,sha256:hashTree(source,a.path)}))});
  const assets=[];
  for(const app of read(path.join(taskDir,'environment/workspace/meta.json')).apps){
   const folder=path.join(taskDir,'environment/workspace',app.dir),bundle=read(path.join(folder,'bundle.json'));

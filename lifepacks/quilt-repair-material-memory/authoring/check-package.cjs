@@ -176,3 +176,19 @@ const transactionReplay=require('./evidence-archive.cjs').decode(JSON.parse(requ
 for(const result of transactionReplay.results){assert.deepEqual(require('../tasks/quilt-repair-material-memory/tests/transaction-audit.cjs').audit(result.report,result.initial),result.audit);assert.deepEqual(result.audit,transactionSummary.results.find(r=>r.name===result.name).audit);}
 assert.equal(transactionSummary.live_transition_capture,false);assert.equal(transactionSummary.official_verification,false);
 console.log('PASS: three receipt-derived ordered transaction audits remain bound to their original runner archives; live capture not claimed.');
+const automaticAudit=read('demo/quilt-repair-material-memory/evidence/harbor-transaction-run-summary.json');
+const automaticPath='demo/quilt-repair-material-memory/evidence/'+automaticAudit.artifact;
+assert.equal(hash(automaticPath),automaticAudit.sha256);
+const automaticFiles=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,automaticPath))))).files;
+assert.equal(Object.keys(automaticFiles).length,automaticAudit.files);
+for(const e of Object.values(automaticFiles)){const bytes=e.encoding==='base64'?Buffer.from(e.data,'base64'):Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),e.sha256);}
+const automaticRead=file=>{const e=automaticFiles[file];assert.ok(e,'Missing automatic audit evidence '+file);return e.encoding==='json'?e.data:JSON.parse(e.data);};
+const automaticPrefix='harbor/cancel-reopen/'+automaticAudit.cases[0].trial;
+const actualTransitions=automaticRead(automaticPrefix+'/steps/s4/verifier/transaction-transitions.json');
+const actualAudit=automaticRead(automaticPrefix+'/steps/s4/verifier/transaction-audit.json');
+const {provenance,...auditResult}=actualAudit;assert.match(provenance,/Derived/);
+assert.deepEqual(require('../tasks/quilt-repair-material-memory/tests/transaction-audit.cjs').audit(actualTransitions.report,actualTransitions.initial),auditResult);
+assert.equal(auditResult.transitions_checked,15);assert.deepEqual(auditResult.findings,[]);
+assert.equal(automaticRead(automaticPrefix+'/result.json').exception_info,null);
+assert.equal(automaticRead(automaticPrefix+'/steps/s4/verifier/reward.json').grading_complete,0);
+console.log('PASS: fresh Harbor cancel/reopen automatically emits a 15-transition audit; full grading remains incomplete.');
