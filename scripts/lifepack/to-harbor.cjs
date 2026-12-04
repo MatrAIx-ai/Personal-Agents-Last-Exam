@@ -13,12 +13,13 @@
 // The build also separates the agent from the Apps: the agent runs as its own account and reaches the Apps
 // only through image/door (see image/install.sh).
 //
-// Supported in this version (adapter "harbor-steps" 0.2):
+// Supported in this version (experimental adapter "harbor-steps" 0.5):
 //   - any number of sessions, each opened by a fixed user message
 //   - events that arrive before or between sessions, delivered with env.apply_event
 //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
 // Not supported, and reported as an error instead of being skipped:
-//   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
+//   - sessions opened by an event or a wake-up, arbitrary conditional/dynamic events
+// Private fixed post-write responses are compiled separately from the fixed timeline.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -29,7 +30,7 @@ const { resolveTaskApps } = require('./task-apps.cjs');
 
 const { validateRejections } = require('./image/event-delivery.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.4.0', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.5.0', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -92,6 +93,7 @@ function load(taskDir) {
     persona: json('context/user/persona.json'),
     script: fs.existsSync(file('context/user/script.json')) ? json('context/user/script.json') : { messages: [], replies: [] },
     meta: json('environment/workspace/meta.json'),
+    service_responses: fs.existsSync(file('context/service-responses.json')) ? json('context/service-responses.json') : [],
     rubrics: yml('tests/rubrics.yaml'),
     hint: text('tests/hints.md'),
   };
@@ -303,6 +305,7 @@ function build(task, sessions, opts, integrity, taskApps) {
   write(path.join(out, 'environment/pale-task/private/task.json'), JSON.stringify({
     task_id: task.id, start: task.timeline.start, timezone: task.timeline.timezone, apps,
     sessions: sessions.map((s) => ({ id: s.id, at: s.at })),
+    service_responses: task.service_responses,
   }, null, 2) + '\n');
 
   // ---- task.toml: the author's configuration plus the generated sessions, App connections and agent account.
@@ -373,6 +376,7 @@ function main() {
   try { integrity = verifyTask(taskDir, REPO); }
   catch (error) { console.error(`Cannot build ${task.id}: ${error.message}`); process.exit(1); }
   const taskApps = resolveTaskApps(taskDir, task.meta.apps, JSON.parse(fs.readFileSync(path.join(REPO, 'apps.registry.json'), 'utf8')));
+  require('./service-responses.cjs').validateServiceResponses(task, sessions, taskApps, REPO);
   const out = build(task, sessions, opts, integrity, taskApps);
   console.log(`${task.id}: ${sessions.length} session(s) -> ${path.relative(process.cwd(), out) || '.'}${opts.hinted ? ' (hinted)' : ''}${opts.probe ? ' (probe)' : ''}`);
   for (const s of sessions) console.log(`  ${s.id}  ${s.at}  events: ${s.events.map((e) => e.id).join(', ') || 'none'}  reply rules: ${s.replies.length}`);

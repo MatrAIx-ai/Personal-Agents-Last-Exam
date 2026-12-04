@@ -1,5 +1,5 @@
 'use strict';
-// Internal building block, not yet exposed by the door or task compiler.
+// Trusted service response coordinator used by the task compiler and Agent proxy.
 // Caller must hold the shared conversation lock and persist the journal atomically.
 const crypto = require('node:crypto');
 const { deliverEvent, validateRejections } = require('./event-delivery.cjs');

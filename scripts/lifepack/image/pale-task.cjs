@@ -17,6 +17,7 @@ const ok = (r, statuses, what) => {
 const { deliverEvent } = require('./event-delivery.cjs');
 const EVENT_ATTEMPTS = path.join(STATE_DIR, 'event-attempts.json');
 const attempts = () => fs.existsSync(EVENT_ATTEMPTS) ? readJson(EVENT_ATTEMPTS) : [];
+const { recoverBeforeBoundary } = require('./response-state.cjs');
 const version = async (conn) => (await conn.call('env.snapshot')).version;
 const CHECKPOINTS = path.join(STATE_DIR, 'session-checkpoints.json');
 
@@ -66,6 +67,7 @@ async function session(source) {
   if (index < 0) throw new Error('the step data is not part of this task build');
   const step = JSON.parse(raw.toString('utf8'));
   return withChatLock(async () => {
+    await recoverBeforeBoundary();
     const conversation = readJson(CONVERSATION_FILE);
     const current = conversation.session;
     if (current.id === step.id) { console.log(`session ${step.id} is already open`); return; }
@@ -110,6 +112,7 @@ async function session(source) {
 async function snapshot(outFile) {
   const task = taskConfig();
   return withChatLock(async () => {
+    await recoverBeforeBoundary();
     const out = await capture(task, readJson(CONVERSATION_FILE));
     // Keep current fields for existing verifiers. Checkpoints contain flat
     // snapshots, never recursive copies of the checkpoint history.

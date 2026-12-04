@@ -252,3 +252,56 @@ test('builder rejects attempts to allow infrastructure failures', (t) => {
     assert.match(result.stderr, /allow_rejections/);
   }
 });
+
+test('private service response executes through the Agent proxy and appears in verifier evidence', async (t) => {
+  const {root,task,out}=fixture(t);
+  const payload=read(path.join(task,'context/events/elena-2026-11-18.json')).payload;
+  payload.id='response-message';payload.received_at='2026-11-16T09:00:00-08:00';
+  const rules=[{id:'provider-response',app:'mail',session:'s1',tool:'mail.draft.create',event:{operation:'mail.deliver',payload}}];
+  write(path.join(task,'context/service-responses.json'),rules);refresh(root);
+  const built=build(task,out);assert.equal(built.status,0,built.stderr);
+  const env={...process.env,PALE_ROOT:path.join(out,'environment/pale'),PALE_TASK_DIR:path.join(out,'environment/pale-task'),PALE_STATE_DIR:path.join(root,'../state')};
+  const runner=path.join(env.PALE_TASK_DIR,'pale-task.cjs');
+  const run=args=>{const r=spawnSync(process.execPath,[runner,...args],{env,encoding:'utf8'});assert.equal(r.status,0,r.stderr);};
+  run(['init']);run(['session',path.join(out,'steps/s1/workdir/.pale-step.json')]);
+  assert.deepEqual(read(path.join(env.PALE_TASK_DIR,'private/task.json')).service_responses,rules);
+  const {Conn}=require('../../scripts/lifepack/image/lib.cjs');
+  const conn=new Conn('mail',process.execPath,[path.join(env.PALE_TASK_DIR,'agent-server.cjs'),'mail'],'response-proxy-test',{env});
+  try{
+    await conn.initialize();
+    assert.equal((await conn.call('env.reset')).status,'permission_denied');
+    const before=await conn.call('mail.search');
+    const args={expected_version:before.version,request_id:'proxy-write',to:['desk@example.com'],subject:'Repair inquiry',body:'Please assess'};
+    const created=await conn.call('mail.draft.create',args);assert.equal(created.status,'committed');
+    assert.equal((await conn.call('mail.draft.create',args)).duplicate,true);
+    const snap=path.join(root,'../response-snapshot.json');run(['snapshot',snap]);
+    const evidence=read(snap),attempts=evidence.event_attempts.filter(a=>a.source==='service-response');
+    assert.equal(attempts.length,2);assert.equal(attempts[1].result.duplicate,true);
+    assert.equal(evidence.apps.mail.data.messages.filter(m=>m.id==='response-message').length,1);
+    assert.equal(read(path.join(env.PALE_STATE_DIR,'service-response.json')),null);
+    assert.equal(evidence.apps.mail.virtual_now,'2026-11-16T09:00:00-08:00');
+    // Simulate losing the persisted business result after Core already committed it.
+    // Opening the next session must recover this old-session response first.
+    write(path.join(env.PALE_STATE_DIR,'service-response.json'),{app:'mail',tool:'mail.draft.create',args,
+      at:'2026-11-16T09:00:00-08:00',events:[{id:attempts[0].id,app:'mail',event:attempts[0].event,allow_rejections:[]}],next:0,result:null});
+    run(['session',path.join(out,'steps/s2/workdir/.pale-step.json')]);
+    assert.equal(read(path.join(env.PALE_STATE_DIR,'service-response.json')),null);
+    run(['snapshot',snap]);
+    const recovered=read(snap);
+    const responseAttempts=recovered.event_attempts.filter(a=>a.source==='service-response');
+    assert.equal(responseAttempts.length,3);assert.equal(responseAttempts[2].session,'s1');
+    assert.equal(responseAttempts[2].result.duplicate,true);
+    assert.equal(recovered.apps.mail.virtual_now,'2026-11-19T09:00:00-08:00');
+    assert.equal(recovered.apps.mail.data.messages.filter(m=>m.id==='response-message').length,1);
+
+  }finally{await conn.close();}
+});
+test('compiler rejects response rules for read/Infra tools, unknown sessions and invalid payloads',t=>{
+ const {root,task,out}=fixture(t);
+ const payload=read(path.join(task,'context/events/elena-2026-11-18.json')).payload;
+ const rule={id:'response',app:'mail',session:'s1',tool:'mail.draft.create',event:{operation:'mail.deliver',payload}};
+ for(const patch of [{tool:'env.reset'},{tool:'mail.search'},{session:'unknown'},{app:'unknown'},{event:{operation:'mail.deliver',payload:{}}},{event:{...rule.event,at:'2026-01-01'}}]){
+  write(path.join(task,'context/service-responses.json'),[{...rule,...patch}]);refresh(root);
+  const r=build(task,out);assert.notEqual(r.status,0);assert.match(r.stderr,/response|Response/);
+ }
+});
