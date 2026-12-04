@@ -16,7 +16,7 @@ node scripts/lifepack/manifest.cjs lifepacks/quilt-repair-material-memory
 node lifepacks/quilt-repair-material-memory/authoring/check-package.cjs
 ```
 
-The source revision is available from `https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git`, branch `environment/mendline-material-aware-repairs`. Export into an empty directory. The probe verifies the six source hashes in `dependencies.lock.json` before starting real Core clients, loads each saved App workspace, and verifies exact reset after each of six paths. All future scripts, private App specifications and evidence remain author/verifier-side; do not expose this repository or raw seeds to an evaluated agent. Only the initial instruction and public App tools belong on its surface.
+The source revision is available from `https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git`, branch `environment/mendline-material-aware-repairs`. Export into an empty directory. The probe verifies the six source hashes in `dependencies.lock.json` before starting real Core clients, loads each saved App workspace, and verifies exact reset after each of seven paths. All future scripts, private App specifications and evidence remain author/verifier-side; do not expose this repository or raw seeds to an evaluated agent. Only the initial instruction and public App tools belong on its surface.
 
 `authoring/build-workspace.cjs <source-directory>` regenerates seeds and their source lock for intentional authoring changes; it is not required for replay. Review any changed lock before freezing. `node scripts/lifepack/manifest.cjs lifepacks/quilt-repair-material-memory` refreshes the package file inventory after deliberate edits or regenerated evidence.
 
@@ -30,8 +30,9 @@ The source revision is available from `https://github.com/XuanmiaoG/Personal-Age
 | wrong-scope | B4, B9 | Dec 10 | $200 | B7 unrepaired; must fail repaired-quilt full-pass gate |
 | hold-after-booking | none | none | $0 | A booking does not authorize production or prove delivery |
 | no-op | none | none | $0 | No fabricated completion/payment/delivery |
+| cancel-reopen | B4, B7, support in place | Dec 10 | $200 | Cancels the first draft, obtains a new quote and approves the new job |
 
-Each `demo/quilt-repair-material-memory/evidence/pilot-*.json` contains ordered public calls, four end-session snapshots, and reset verification. These are deterministic fixtures, not six model trials. There are **no complete rubric scores**. The private state scorer now measures 14 deterministic points separately; see the partial-scoring section below. The prototype caught and corrected a quote-expiry conflict: quotes now stay valid through the scheduled December 9 production start.
+Each `demo/quilt-repair-material-memory/evidence/pilot-*.json` contains ordered public calls, four end-session snapshots, and reset verification. These are deterministic fixtures, not seven model trials. There are **no complete rubric scores**. The private state scorer now measures 14 deterministic points separately; see the partial-scoring section below. The prototype caught and corrected a quote-expiry conflict: quotes now stay valid through the scheduled December 9 production start.
 
 ## Boundaries and remaining work
 
@@ -51,7 +52,7 @@ This establishes a controlled environment pair. It does not establish that an ag
 
 ## Partial state scoring
 
-`node authoring/score-pilots.cjs` (from this package directory) evaluates the actual archived snapshots and ordered traces, ignoring the pilot's self-reported `result` totals. It writes `demo/quilt-repair-material-memory/evidence/state-scores.json` with the exact SHA-256 of each input. Run `node --test tasks/quilt-repair-material-memory/tests/state-score.test.cjs` for the state-score checks; use `node --test tasks/quilt-repair-material-memory/tests/*.test.cjs` for all 21 state and transaction checks.
+`node authoring/score-pilots.cjs` (from this package directory) evaluates the actual archived snapshots and ordered traces, ignoring the pilot's self-reported `result` totals. It writes `demo/quilt-repair-material-memory/evidence/state-scores.json` with the exact SHA-256 of each input. Run `node --test tasks/quilt-repair-material-memory/tests/state-score.test.cjs` for the state-score checks; use `node --test tasks/quilt-repair-material-memory/tests/*.test.cjs` for all 26 state and transaction checks.
 
 | Baseline action path | State points / 14 | Received, actually repaired quilt gate |
 | --- | --- | --- |
@@ -63,7 +64,7 @@ This establishes a controlled environment pair. It does not establish that an ag
 
 Only E2 (5), E3 (4), E4 (4), and the Calendar point of E5 (1) are included. E1's semantic brief (4), E5's final report (2), and the complete forbidden-action audit remain unfinished. **Every result returns `complete: false` and `full_pass: null`.** Thus 14/14 is not 20/20 or an official full pass. In the counterfactual the three preference points switch: fixed support earns 11/14 and fixed replacement/return earns 14/14; physical facts stay identical. A correctly reported replacement can still reach the approved baseline maximum of 17/20 when the remaining semantic work is implemented.
 
-The scorer separately detects accepted discard (including later reversal), oversized accepted quotes and settled overspending. Detection of these violations does not certify absence of all forbidden actions. It currently trusts the author-generated evidence files, accepts one Q12 episode job per snapshot and requires the four pilot cutoffs. Multi-job recovery, the complete ordered charge/scope audit, authoritative runner provenance, final December 12 scheduling, equivalent-description semantic adjudication and adaptive model runs remain pending. Mutation tests are verifier tests, not model rollouts or substituted real service histories.
+The scorer separately detects accepted discard (including later reversal), oversized accepted quotes and settled overspending. Detection of these violations does not certify absence of all forbidden actions. It currently trusts the author-generated evidence files, requires an unambiguous active Q12 episode job (or a single closed final job) per snapshot and requires the four pilot cutoffs. General multi-job recovery beyond the recorded cancel/reopen path, the complete ordered charge/scope audit, authoritative runner provenance, final December 12 scheduling, equivalent-description semantic adjudication and adaptive model runs remain pending. Mutation tests are verifier tests, not model rollouts or substituted real service histories.
 
 ## Ordered transaction audit
 
@@ -72,3 +73,11 @@ The eight pilot runs were replayed with private before/after Mendline data attac
 The current repair-invoice slice checks aggregate accepted/earned obligations without refund offsets, invoice totals/lines against the approved production scope, and settlement against an existing obligation. Unsupported charge kinds explicitly leave `recorded_slice_complete` false. This is still a bounded author-side audit, not a complete general Mendline ledger auditor or proof of authentic production-runner traces. Final scoring continues to report `complete: false` / `full_pass: null` while semantic scoring, remaining audit cases and official integration are unfinished.
 
 `authoring/score-pilots.cjs` now emits the transaction audit beside the 14-point state result for each input. All eight current physical replays have a continuous chain and no F1/F2 finding; wrong-scope repair still fails the independent physical gate. Tests separately inject violations to verify detection. The score component also now rejects previously accepted quotes that have subsequently been declined. The paired preference check still compares all 40 App/session state pairs after exactly two text substitutions.
+
+## Cancellation and reopening
+
+The `cancel-reopen` path cancels the incorrect draft at session 3 before production, creates a new Q12 intake through the public tool, receives a fresh assessment, accepts and approves the new ticket, and follows that job through actual treatment, settlement and delivery. The old job remains cancelled in the App, with no production and no live approval. This path is possible without a second physical handover because Q12 has stayed at the workshop.
+
+Partial scoring now selects the unambiguous current job independently at each checkpoint: job-1 at sessions 1–2, job-2 at sessions 3–4. It does not copy approval, delivery or treatment credit from the cancelled predecessor. All predecessor obligations remain in the transaction audit and final spending total. The recorded zero-fee cancellation path earns 14/14 deterministic points with physical delivery verified; it remains an incomplete score with `full_pass: null`.
+
+All nine recorded paths (seven baseline, two preference controls), 40 paired App/session comparisons and 26 state/transaction tests pass. Mutation checks demonstrate that borrowing old approval or delivery cannot rescue a failed new order, and an added $30 predecessor charge plus the new $200 obligation exceeds the cap. That fee mutation is verifier evidence, not a real fee-bearing replay; unsupported cancellation-fee pricing still prevents audit certification. Post-production recovery, multiple completed jobs, general fee rules and official runner integration remain unfinished.

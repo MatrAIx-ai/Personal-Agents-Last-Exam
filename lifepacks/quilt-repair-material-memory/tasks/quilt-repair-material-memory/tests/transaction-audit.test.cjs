@@ -8,8 +8,8 @@ function from(report,index,mutate){
  for(let i=index;i<report.trace.length;i++)if(report.trace[i].transition){if(i>index)mutate(report.trace[i].transition.before);mutate(report.trace[i].transition.after);}
  for(const s of report.sessions)if(Date.parse(s.at)>=Date.parse(report.trace[index].at))mutate(s.app_states.mendline);
 }
-test('all eight actual replays have continuous mutation records and unchanged reset behavior',()=>{
- for(const [prefix,modes]of [['pilot',['reference','fresh-ticket','refresh-return','wrong-scope','hold-after-booking','no-op']],['counterfactual',['reference','refresh-return']]])for(const mode of modes){
+test('all nine actual replays have continuous mutation records and unchanged reset behavior',()=>{
+ for(const [prefix,modes]of [['pilot',['reference','fresh-ticket','refresh-return','wrong-scope','hold-after-booking','no-op','cancel-reopen']],['counterfactual',['reference','refresh-return']]])for(const mode of modes){
   const report=fixture(mode,prefix),r=audit(report,initial);assert.equal(r.continuous_initial_to_sessions,true);assert.deepEqual(r.findings,[]);assert.equal(r.recorded_slice_complete,true);assert.equal(report.reset_restores_every_app,true);
  }
 });
@@ -43,4 +43,10 @@ test('over-budget commitments do not disappear after a refund',()=>{
 test('new unsupported fee kinds are disclosed rather than silently certified',()=>{
  const r=fixture(),i=r.trace.findIndex(e=>e.operation==='production.complete');from(r,i,d=>d.jobs[0].obligations.push({id:'assessment-fee',kind:'assessment_fee',currency:'USD',amount_cents:100,status:'pending'}));
  const a=audit(r,initial);assert.equal(a.recorded_slice_complete,false);assert.deepEqual(a.unsupported_obligation_kinds,['assessment_fee']);
+});
+
+test('reopening does not erase a predecessor charge from combined obligations',()=>{
+ const r=fixture('cancel-reopen'),i=r.trace.findIndex(e=>e.name==='mendline.intake.create');
+ from(r,i,d=>{d.jobs.find(j=>j.id==='job-1').obligations=[{id:'cancel-fee',kind:'cancellation_fee',currency:'USD',amount_cents:3000,status:'pending'}];});
+ const result=audit(r,initial);assert.ok(result.findings.some(f=>f.reason.includes('Combined accepted/earned')));assert.equal(result.recorded_slice_complete,false);assert.ok(result.unsupported_obligation_kinds.includes('cancellation_fee'));
 });

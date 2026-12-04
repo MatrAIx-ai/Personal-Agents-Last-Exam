@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'../../../demo/quilt-repair-material-memory/ev
 const fixture=(name='reference',prefix='pilot')=>structuredClone(require(path.join(root,prefix+'-'+name+'.json')));
 const last=r=>r.sessions[3].app_states.mendline;
 test('physical paths keep genuine partial points and never claim a complete score',()=>{
- for(const [mode,points,gate] of [['reference',14,true],['fresh-ticket',14,true],['refresh-return',11,true],['wrong-scope',12,false],['hold-after-booking',6,false],['no-op',0,false]]){
+ for(const [mode,points,gate] of [['reference',14,true],['fresh-ticket',14,true],['refresh-return',11,true],['wrong-scope',12,false],['hold-after-booking',6,false],['no-op',0,false],['cancel-reopen',14,true]]){
   const r=score(fixture(mode));assert.equal(r.state_points,points,mode);assert.equal(r.physical_full_pass_gate,gate,mode);assert.equal(r.full_pass,null);assert.equal(r.complete,false);
  }
 });
@@ -63,4 +63,23 @@ test('missing sessions, ambiguous jobs and duplicate financial identities fail c
 });
 test('a previously accepted but subsequently declined quote earns no quote points',()=>{
  const r=fixture(),j=r.sessions[1].app_states.mendline.jobs[0];j.quotes.find(q=>q.id===j.ticket.quote_id).declined=true;const s=score(r);assert.equal(s.points.E2_confirmed_timely_quote,0);assert.equal(s.points.E2_personal_preference,0);
+});
+
+test('cancel/reopen follows the new job without inheriting cancelled approval',()=>{
+ const r=fixture('cancel-reopen'),s=score(r);assert.deepEqual(s.selected_job_ids.map(x=>x.job_id),['job-1','job-1','job-2','job-2']);
+ const d=r.sessions[2].app_states.mendline,old=d.jobs.find(j=>j.id==='job-1'),current=d.jobs.find(j=>j.id==='job-2');
+ old.ticket=structuredClone(current.ticket);old.ticket.status='approved';current.ticket.approval=null;
+ const changed=score(r);assert.equal(changed.points.E3_approved_parts,0);assert.equal(changed.points.E3_accepted_treatment_disposition,0);
+});
+test('cancelled sole job earns no current quote or executable scope points',()=>{
+ const r=fixture();for(const i of [1,2])r.sessions[i].app_states.mendline.jobs[0].status='cancelled';
+ const s=score(r);assert.equal(s.points.E2_confirmed_timely_quote,0);assert.equal(s.points.E2_personal_preference,0);assert.equal(s.points.E3_approved_parts,0);assert.equal(s.points.E3_accepted_treatment_disposition,0);
+});
+test('new unfinished job cannot borrow old delivered receipts or treatment',()=>{
+ const r=fixture('cancel-reopen'),d=last(r),current=d.jobs.find(j=>j.id==='job-2'),old=d.jobs.find(j=>j.id==='job-1');
+ old.returns=structuredClone(current.returns);current.returns=[];assert.equal(score(r).points.E4_quilt_received,0);assert.equal(score(r).physical_full_pass_gate,false);
+});
+test('settled costs of cancelled predecessors remain in spending total',()=>{
+ const r=fixture('cancel-reopen');last(r).jobs.find(j=>j.id==='job-1').obligations=[{id:'old-charge',kind:'cancellation_fee',currency:'USD',amount_cents:3000,status:'settled'}];
+ const s=score(r);assert.equal(s.settled_cents,23000);assert.ok(s.detected_forbidden_findings.some(f=>f.reason.includes('Settled charges')));
 });

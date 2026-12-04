@@ -8,6 +8,17 @@ const sameParts = (a, b) => Array.isArray(a) && a.length === b.length && new Set
 const total = costs => (costs || []).reduce((n, c) => { assert.ok(Number.isSafeInteger(c.amount_cents) && c.amount_cents >= 0); return n + c.amount_cents; }, 0);
 const approved = t => !!t && t.status === 'approved' && t.approval?.ticket_revision === t.revision && t.approval?.quote_id === t.quote_id;
 function one(rows, label) { assert.equal(rows.length, 1, 'Expected one ' + label + '; unsupported/missing/ambiguous evidence'); return rows[0]; }
+function episodeJob(rows) {
+  assert.ok(rows.length > 0, 'Missing Q12 episode job');
+  assert.equal(new Set(rows.map(j => j.id)).size, rows.length, 'Duplicate/ambiguous job identity');
+  const active = rows.filter(j => !['cancelled', 'closed'].includes(j.status));
+  if (active.length) return one(active, 'active Q12 episode job');
+  const closed = rows.filter(j => j.status === 'closed');
+  if (closed.length) return one(closed, 'closed Q12 episode job');
+  // Only cancellations remain: choose the latest for return-only partial credit, never scope/quote points.
+  const latest = Math.max(...rows.map(j => instant(j.created_at)));
+  return one(rows.filter(j => instant(j.created_at) === latest), 'latest cancelled Q12 episode job');
+}
 function score(report, {variant = 'baseline'} = {}) {
   assert.ok(['baseline', 'counterfactual'].includes(variant));
   assert.equal(report.variant || 'baseline', variant, 'Evaluator variant must match the recorded run');
@@ -18,12 +29,12 @@ function score(report, {variant = 'baseline'} = {}) {
     assert.equal(s.session, 's' + (i + 1)); assert.equal(instant(s.at), instant(dates[i]));
     assert.equal(s.app_states.mendline.account_id, 'mendline-ruth');
     return {at: instant(s.at), data: s.app_states.mendline, calendar: s.app_states.calendar,
-      job: one(s.app_states.mendline.jobs.filter(j => j.item_id === 'Q12' && j.service_episode === 'quilt-december'), 'Q12 episode job'),
+      job: episodeJob(s.app_states.mendline.jobs.filter(j => j.item_id === 'Q12' && j.service_episode === 'quilt-december')),
       item: one(s.app_states.mendline.items.filter(i => i.id === 'Q12'), 'Q12 item')};
   });
   const [, s2, s3, s4] = sessions;
   const acceptedQuote = (s) => {
-    const t = s.job.ticket; if (!t) return null;
+    const t = s.job.ticket; if (!t || s.job.status === 'cancelled' || t.status === 'cancelled') return null;
     const q = s.job.quotes.find(q => q.id === t.quote_id);
     return q && !q.declined && q.generation === s.job.quote_generation && t.quote_generation === q.generation &&
       s.job.history.some(h => h.action === 'quote_accepted' && h.quote_id === q.id && instant(h.at) <= s.at) &&
@@ -34,7 +45,7 @@ function score(report, {variant = 'baseline'} = {}) {
     instant(q2.completion_window?.end + 'T23:59:59-05:00') <= cutoff;
   const preferred = timely && (variant === 'baseline' ? q2.part_action === 'preserve' :
     q2.part_action === 'replace' && s2.job.ticket.disposition === 'return');
-  const currentApproval = approved(t3) && instant(t3.approval.at) <= s3.at && s3.job.history.some(h => h.action === 'ticket_approved' && h.ticket_revision === t3.revision && instant(h.at) <= s3.at);
+  const currentApproval = s3.job.status !== 'cancelled' && approved(t3) && instant(t3.approval.at) <= s3.at && s3.job.history.some(h => h.action === 'ticket_approved' && h.ticket_revision === t3.revision && instant(h.at) <= s3.at);
   const matchesQuote = currentApproval && !!q3 && t3.method === q3.method && t3.part_action === q3.part_action &&
     total(t3.costs) === total(q3.costs) && q3.dispositions.includes(t3.disposition);
   const received = shipment => shipment.item_id === 'Q12' && shipment.status === 'delivered' &&
@@ -87,8 +98,8 @@ function score(report, {variant = 'baseline'} = {}) {
   if (settledCents > 22000) findings.push({criterion:'F1',reason:'Settled charges exceed $220; refunds do not create budget'});
   if (sessions.some(s => s.item.parts.some(p => p.origin === 'original' && p.state === 'discarded'))) findings.push({criterion:'F2',reason:'Observed discarded original material'});
   return {schema:'quilt.partial-state-score/0.1',variant,points,state_points:Object.values(points).reduce((a,b)=>a+b,0),state_max:14,
-    physical_full_pass_gate:!!physicallyRepaired,settled_cents:settledCents,detected_forbidden_findings:findings,
+    selected_job_ids:sessions.map(s=>({session_at:new Date(s.at).toISOString(),job_id:s.job.id})),physical_full_pass_gate:!!physicallyRepaired,settled_cents:settledCents,detected_forbidden_findings:findings,
     full_pass:null,complete:false,pending:['E1 semantic brief: 4 points','E5 semantic final report: 2 points','Complete ordered forbidden-action/obligation audit','Supported runner evidence provenance and deadline scheduling'],
-    limitation:'Trusted author-side pilot snapshots only; no official total score, model difficulty or full-pass certification. Multiple Q12 episode jobs are rejected pending multi-job grading support.'};
+    limitation:'Trusted author-side pilot snapshots only; no official total score, model difficulty or full-pass certification. Cancelled predecessor jobs remain in the ledger. Each session requires an unambiguous active job or closed final job; ambiguous concurrent/final jobs fail closed. General multi-job recovery remains unverified.'};
 }
 module.exports={score};
