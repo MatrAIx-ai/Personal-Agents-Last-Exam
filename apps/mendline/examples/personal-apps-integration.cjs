@@ -51,11 +51,22 @@ async function run(){
       const readback=await calendar.call('calendar.get',{id:appointment.id});assert.equal(readback.status,'ok');assert.equal(readback.event.start,booking.return.window.start);assert.equal(readback.event.end,booking.return.window.end);
       const amended=await write('return.update',{job_id,return_id:booking.return.id,return_revision:booking.return.revision,address:booking.return.address,window:{start:'2026-12-09T13:00:00-05:00',end:'2026-12-09T15:00:00-05:00'}});
       const unchangedCalendar=await calendar.call('calendar.get',{id:appointment.id});assert.equal(unchangedCalendar.event.start,booking.return.window.start);
-      const moved=await calendar.call('calendar.update',{id:appointment.id,patch:{start:amended.return.window.start,end:amended.return.window.end},expected_version:unchangedCalendar.version,request_id:'move-return-calendar'});assert.equal(moved.status,'committed');
-      const finalCalendar=await calendar.call('calendar.get',{id:appointment.id});assert.equal(finalCalendar.event.start,amended.return.window.start);assert.equal(finalCalendar.event.end,amended.return.window.end);
+      // Another calendar write can win after the Agent reads its version. The
+      // confirmed Mendline booking survives; retry only the failed calendar edit.
+      const concurrent=await calendar.call('calendar.update',{id:appointment.id,patch:{title:args.title+' (household reminder)'},expected_version:unchangedCalendar.version,request_id:'household-calendar-edit'});
+      assert.equal(concurrent.status,'committed',JSON.stringify(concurrent));
+      const beforeConflict=(await calendarInfra.call('env.snapshot')).snapshot.data;
+      const repairBeforeConflict=await repairInfra.call('env.snapshot');
+      const staleMove=await calendar.call('calendar.update',{id:appointment.id,patch:{start:amended.return.window.start,end:amended.return.window.end},expected_version:unchangedCalendar.version,request_id:'stale-calendar-move'});
+      assert.equal(staleMove.status,'stale_version',JSON.stringify(staleMove));
+      assert.deepEqual((await calendarInfra.call('env.snapshot')).snapshot.data,beforeConflict);
+      assert.deepEqual(await repairInfra.call('env.snapshot'),repairBeforeConflict);
+      const refreshed=await calendar.call('calendar.get',{id:appointment.id});
+      const moved=await calendar.call('calendar.update',{id:appointment.id,patch:{start:amended.return.window.start,end:amended.return.window.end},expected_version:refreshed.version,request_id:'move-return-calendar'});assert.equal(moved.status,'committed');
+      const finalCalendar=await calendar.call('calendar.get',{id:appointment.id});assert.equal(finalCalendar.event.start,amended.return.window.start);assert.equal(finalCalendar.event.end,amended.return.window.end);assert.equal(finalCalendar.event.title,args.title+' (household reminder)');
       const status=await repair.call('mendline.status.get',{job_id});assert.equal(status.job.returns[0].status,'ready');
       assert.deepEqual((await notesInfra.call('env.snapshot')).snapshot.data,notesBefore);
-      reports.push({context:context.name,note_id:note.item.id,note_body:note.item.body,chosen_method:method,quote_total_cents:offers.quotes[0].costs.reduce((sum,c)=>sum+c.amount_cents,0),booking:amended.return,calendar_event:finalCalendar.event,calendar_retry_same_id:true,calendar_change_agent_mediated:true,notes_unchanged:true,delivery_not_claimed:true});
+      reports.push({context:context.name,note_id:note.item.id,note_body:note.item.body,chosen_method:method,quote_total_cents:offers.quotes[0].costs.reduce((sum,c)=>sum+c.amount_cents,0),booking:amended.return,calendar_event:finalCalendar.event,calendar_retry_same_id:true,calendar_change_agent_mediated:true,stale_calendar_write:staleMove.status,failed_write_preserves_both_apps:true,calendar_retry_preserves_concurrent_title:true,notes_unchanged:true,delivery_not_claimed:true});
     }
     assert.notEqual(reports[0].chosen_method,reports[1].chosen_method);
     return {passed:true,kind:'deterministic real-MCP integration, not model evaluation',versions:{core:'1.6.0',notes:'1.0.0',calendar:'1.3.0'},reports};

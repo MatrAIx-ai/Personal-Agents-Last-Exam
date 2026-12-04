@@ -179,7 +179,7 @@ reopen and reload. A concurrent MCP edit causes the stale browser write to fail.
 incremental evidence; not every approved GUI variant has been tested yet.
 
 `dataset/` now contains four synthetic persona partitions, 48 items, 120 jobs and
-967 linked business records, with jobs in every month of 2025–2026. Actual counts,
+997 linked business records, with jobs in every month of 2025–2026. Actual counts,
 generation choices and remaining coverage gaps are documented there. Every partition
 passes real MCP seed loading, exact Agent readback and loaded-baseline reset; see
 `evidence/mendline/dataset-import.json`. Nested business records and top-level Core
@@ -358,3 +358,10 @@ See [advance-return browser/MCP evidence](evidence/advance-return/README.md).
 The customer form now supports assessment-only or scoped quote requests, damage and material notes, exact-part/budget/disposition filters, and viewing the selected item’s saved evidence. [Browser and state evidence](evidence/intake-controls/README.md) confirms actual persisted filters and that brief-only edits preserve them. Request type is recorded in the brief, not a new authorization state. New damage-image uploads remain unavailable.
 
 The [workflow layout coverage report](evidence/layout/README.md) now measures all six promised workflow pages, identifies their exact historical states and exposes missing original-reference pairs individually. The report remains incomplete; seven measured implementation entries include the same intake twice for the supplemental reference, not seven distinct workflows.
+
+## Calendar conflict recovery
+
+The public-MCP integration now checks a concurrent household calendar edit,
+stale write rejection without either App changing, and a fresh-read retry that
+preserves the household title and confirmed Mendline booking. Both preference
+variants pass; see [reproduction and limits](evidence/calendar-recovery/README.md).
