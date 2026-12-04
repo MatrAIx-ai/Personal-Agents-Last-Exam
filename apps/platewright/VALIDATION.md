@@ -8,7 +8,7 @@ Every command below was run on Node.js 22.23.1 and 18.20.8 on the final package,
 
 | Command (repository root unless noted) | Node 22 | Node 18 |
 | --- | --- | --- |
-| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 46 of 46 tests pass; 11.3 to 12.1 s for the whole `npm test` on an idle 20-thread desktop | 46 of 46; 12.8 s |
+| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 46 of 46 tests pass; 12.6 s for the whole `npm test` on a 20-thread desktop under light load | 46 of 46; 14.1 s |
 | `npm run test:deep` in `apps/platewright` (`tests/deep.test.cjs`, not run by the verifier) | 4 of 4 tests pass (full input tables, every reference record written back, fixtures rebuilt from their builder), about 30 s idle | 4 of 4, about 34 s |
 | `npm run test:all` in `apps/platewright` | both entries pass, 49 tests | 49 |
 | `npm run example` in `apps/platewright` | passes; prints the walkthrough state | passes |
@@ -20,9 +20,9 @@ Every command below was run on Node.js 22.23.1 and 18.20.8 on the final package,
 | `npm run patterns:check` in `apps/platewright` | no generated regularity over the limits (21 problems on the reference seed before times and notes were varied) | same |
 | `npm run controller:check` in `apps/platewright` | `gui/src/app.js` matches `gui/src/controller.js` and the picture files in `gui/public/pictures/` | matches |
 | `node apps/platewright/scripts/dataset-query.cjs` | every counted record family read back over MCP; identical to `evidence/dataset-query.json` | identical |
-| `node apps/platewright/scripts/capture-gui-evidence.cjs` | 60 full-page frames in 8 sequences, every step confirmed | 60 frames |
+| `node apps/platewright/scripts/capture-gui-evidence.cjs` | 62 full-page frames in 8 sequences, every step confirmed; `sequences.md` identical to the committed one apart from the Node version | 62 frames; identical apart from the Node version |
 | `npm run test:web` in `apps/platewright` (`tests/web-smoke.cjs`, shared Web Host) | passes | passes |
-| `npm run test:web:browser` in `apps/platewright` (`tests/web-browser.cjs`, Chromium 141.0.7390.37 headless) | 102 of 102 checks pass | 102 of 102 |
+| `npm run test:web:browser` in `apps/platewright` (`tests/web-browser.cjs`, Chromium 141.0.7390.37 headless) | 113 of 113 checks pass (including 16 addresses at 1280 and 390 px and the broken-word check) | 113 of 113 |
 | `npm run app:verify -- --app apps/platewright` | passed, 45 checks (declarations, including `contribution/gui.json`, load) | passed, 45 checks |
 | `node runtime/ci/select-apps.cjs . a53babc` | `{"full":false,"ids":["platewright"]}` | same |
 | `node runtime/ci/verify-submissions.cjs . <out> a53babc` | `platewright: PASS` | `platewright: PASS` |
