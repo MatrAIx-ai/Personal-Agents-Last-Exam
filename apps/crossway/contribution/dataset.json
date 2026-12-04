@@ -1,0 +1,284 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "crossway-minimal",
+  "version": "0.4.0",
+  "description": "Synthetic toll account histories for four people at the Crossway Toll Authority (a fictional state authority), generated for reproducible checks; not a benchmark task. All records are synthetic: none was collected from a real website, account or person, and no real anchor data is used (the reviewer confirmed synthetic data is acceptable). Together the four seeds cover 2025-01-06 through 2026-12-30 in America/New_York; evidence/coverage.md reports the month-by-month counts, and three of the four accounts (marisol, theo, priya) run to the last weeks of December 2026. The manifest seed is dani (fixtures/minimal.json); marisol, theo and priya are loaded with env.load_seed and listed in fixtures/seeds/index.json. Plazas, rates, plates, people, cards and notices are fictional. No real E-ZPass or Tolls by Mail data, rates or assets are used.",
+  "record_source_ids": [
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Seed dani (the manifest seed, fixtures/minimal.json). scripts/generate-seed.cjs opens Dani Reyes's account on 2025-01-06 and replays about 22 months of tolls, top-ups, auto-replenishments, notices, payments, disputes and statements through Crossway's own handlers, ending at the fixture clock (2026-11-02). Dani drove a contractor's van to job sites that changed every few weeks until 2026-07-31, and has commuted downtown in a Kia since 2026-08-03 with the van's tag in it (still charging class 2). Jordan Albright's Subaru, with no tag, drew ten notices before the open ones; two went to collections. Workflow rules follow the public E-ZPass NY and Tolls by Mail sites; amounts and deadlines are Crossway's own.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/crossway/scripts/generate-seed.cjs",
+        "tool_version": "0.4.0",
+        "seed": 20250106,
+        "parameters": {
+          "seed_id": "dani",
+          "file": "apps/crossway/fixtures/minimal.json",
+          "sha256": "919bcc6c2ee7937f10396417b6c28922b5923a7a2d71dd38b73d332d2f9793a7",
+          "binding": "apps/crossway/fixtures/binding.json",
+          "clock": "2026-11-02T09:00:00-05:00",
+          "schedule": "apps/crossway/examples/schedules/dani.json",
+          "opened_on": "2025-01-06",
+          "tune": 179,
+          "tune_from": "2026-09-01",
+          "rates_changed_on": "2026-02-01",
+          "model": {
+            "everyday_driving": "job-site blocks of 4 to 22 working days (downtown, docks, Millrace, Northgate, Kettle Creek, Cedar Road, or local with no toll) until 2026-07-31; Monday to Friday downtown commute from 2026-08-03",
+            "attendance": "major holidays and four leave periods off; 3.5 to 4 percent of working days missed; one Saturday in ten worked in the van years",
+            "other_trips": "Honda Fit on tag 2 at weekends and some evenings until 2026-09-26, scaled by season",
+            "story": "11 written-out plate reads before the 7 open notices, each with its own payment, dispute or neglect"
+          },
+          "counts": {
+            "vehicles": 5,
+            "cards": 3,
+            "tolls": 722,
+            "plazas_with_tolls": 12,
+            "ledger_rows": 810,
+            "statements": 22,
+            "notices": 18,
+            "notice_states": [
+              "collections",
+              "dismissed",
+              "escalated",
+              "issued",
+              "paid"
+            ],
+            "disputes": 2,
+            "receipts": 116,
+            "records": 740,
+            "balance_cents": 1875,
+            "account_status": "active"
+          },
+          "provenance": {
+            "kind": "synthetic",
+            "real_records": 0,
+            "real_anchor": null,
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams), replayed through Crossway's own handlers; no model is called at generation time",
+            "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
+            "human_read_through": "pending"
+          }
+        }
+      }
+    },
+    {
+      "source_id": "generated-marisol",
+      "kind": "synthetic",
+      "description": "Seed marisol (fixtures/seeds/marisol/seed.json), loaded with env.load_seed. Marisol Ortega's account opened 2025-02-06, replayed through Crossway's handlers to the clock 2026-12-28 09:00 Eastern. She is a caterer: a van for events (more in wedding season and December, mostly Friday to Sunday, back late) and a minivan for the wholesale market on Tuesday and Friday mornings. Her auto-replenish Discover expired in 11/2026; she answered the first failed attempt on 2026-12-03 with a manual top-up, and the next two failed during a lunch delivery on 2026-12-14, which suspended the account. Her son's Malibu (BRT6618) was sold on 2026-11-10 and is still listed; a Harborline loaner (LNR4410) is on the account as a temporary plate; her sister Ana's Mastercard and her son Leo's Visa are on file. Notices: issued, escalated, disputed (submitted), collections and paid.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/crossway/scripts/generate-seed.cjs",
+        "tool_version": "0.4.0",
+        "seed": 20250206,
+        "parameters": {
+          "seed_id": "marisol",
+          "file": "apps/crossway/fixtures/seeds/marisol/seed.json",
+          "sha256": "f9c9cdf7312f35b35ecf83e6cb799db27c58fa01d3ec2576df2a85fa08fd9426",
+          "binding": "apps/crossway/fixtures/seeds/marisol/binding.json",
+          "clock": "2026-12-28T09:00:00-05:00",
+          "schedule": "apps/crossway/examples/schedules/marisol.json",
+          "opened_on": "2025-02-06",
+          "tune": 5,
+          "tune_from": "2026-11-16",
+          "rates_changed_on": "2026-02-01",
+          "model": {
+            "everyday_driving": "minivan to the wholesale market over Harbor Bridge on Tuesdays (84 percent) and Fridays (78 percent) at about 06:10, some returns by Millrace; afternoon and midday errands on weekdays",
+            "catering": "events per week by month from 0.5 (January) to 1.95 (December), weighted to Saturday, Friday and Sunday; lunches out mid-morning and back in 2.4 to 4.8 hours, parties out early afternoon and back in 5.3 to 9.6 hours",
+            "quiet_periods": "2025-12-26 to 2026-01-02, 2026-01-05 to 2026-01-16, 2026-08-17 to 2026-08-23",
+            "story": "replenish rule raised from $30.00 under $10.00 to $60.00 under $20.00 on 2025-06-24; manual top-ups before busy stretches; December 2026 from the 14th is written out"
+          },
+          "counts": {
+            "vehicles": 4,
+            "cards": 4,
+            "tolls": 665,
+            "plazas_with_tolls": 12,
+            "ledger_rows": 734,
+            "statements": 22,
+            "notices": 10,
+            "notice_states": [
+              "collections",
+              "disputed",
+              "escalated",
+              "issued",
+              "paid"
+            ],
+            "disputes": 2,
+            "receipts": 86,
+            "records": 675,
+            "balance_cents": 675,
+            "account_status": "suspended"
+          },
+          "provenance": {
+            "kind": "synthetic",
+            "real_records": 0,
+            "real_anchor": null,
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams), replayed through Crossway's own handlers; no model is called at generation time",
+            "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
+            "human_read_through": "pending"
+          }
+        }
+      }
+    },
+    {
+      "source_id": "generated-theo",
+      "kind": "synthetic",
+      "description": "Seed theo (fixtures/seeds/theo/seed.json), loaded with env.load_seed. Theo Lindqvist's account opened 2025-05-08, replayed to the clock 2026-12-21 09:00 Eastern. He runs a landscaping business: a pickup to the job site and back, a box truck for materials, snow jobs before dawn in winter, and far less work from December to February. His Mazda (TLQ1185) was traded in on 2026-11-05 and is still listed, with its transponder still inside, so the next owner's commute debits his balance; auto-replenish runs on his business partner Sam's card since his own Visa expired in 09/2026; a business Mastercard was closed in 2025; the rental plate HRB2261 appears in two non-overlapping possession intervals. Notices: issued, escalated (one after a withdrawn dispute), collections, paid and dismissed.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/crossway/scripts/generate-seed.cjs",
+        "tool_version": "0.4.0",
+        "seed": 20250508,
+        "parameters": {
+          "seed_id": "theo",
+          "file": "apps/crossway/fixtures/seeds/theo/seed.json",
+          "sha256": "d898ace0d4c99f2d402220e85a00932e8ba835f6b781ab62acc325a462a70420",
+          "binding": "apps/crossway/fixtures/seeds/theo/binding.json",
+          "clock": "2026-12-21T09:00:00-05:00",
+          "schedule": "apps/crossway/examples/schedules/theo.json",
+          "opened_on": "2025-05-08",
+          "tune": 0,
+          "tune_from": null,
+          "rates_changed_on": "2026-02-01",
+          "model": {
+            "everyday_driving": "job-site blocks of 3 to 13 working days over twelve routes or local with no toll; out about 06:30 and back 8 to 12 hours later; share of working days with a job by month from 0.14 (January) to 1.0 (May, June, September, October)",
+            "truck": "a materials run on 17 percent of tolled job days",
+            "winter": "snow jobs out between 03:48 and 06:35 on 10 to 15 percent of winter days",
+            "mazda": "Sundays and some evenings until the trade-in; from 2026-11-09 the next owner commutes over Harbor Bridge on 88 percent of working days",
+            "leave": "2025-12-20 to 2026-01-04, 2026-08-10 to 2026-08-14"
+          },
+          "counts": {
+            "vehicles": 5,
+            "cards": 4,
+            "tolls": 710,
+            "plazas_with_tolls": 12,
+            "ledger_rows": 759,
+            "statements": 19,
+            "notices": 8,
+            "notice_states": [
+              "collections",
+              "dismissed",
+              "escalated",
+              "issued",
+              "paid"
+            ],
+            "disputes": 2,
+            "receipts": 61,
+            "records": 718,
+            "balance_cents": 2950,
+            "account_status": "active"
+          },
+          "provenance": {
+            "kind": "synthetic",
+            "real_records": 0,
+            "real_anchor": null,
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams), replayed through Crossway's own handlers; no model is called at generation time",
+            "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
+            "human_read_through": "pending"
+          }
+        }
+      }
+    },
+    {
+      "source_id": "generated-priya",
+      "kind": "synthetic",
+      "description": "Seed priya (fixtures/seeds/priya/seed.json), loaded with env.load_seed. Priya Raman's account opened 2025-01-11, replayed to the clock 2026-12-31 09:00 Eastern, so the delivered data reaches the end of the 2025-01-01 to 2026-12-31 coverage window. She works downtown three days a week in 2025 and four from January 2026, with about one day in four at a client's office in Ashford. Her Corolla (RMN5512) was sold on 2026-11-14 with its tag removed but is still listed with tp-0002, so the buyer's drives become plate-only notices; her new CR-V is on a dealer temporary plate (TMP6120) with no tag; auto-replenish still runs on her Mastercard, which expired in 11/2026, and the attempt after the airport run of 2026-12-18 failed; her brother Arjun's Discover, itself expired, is on file. Notices: issued, escalated, disputed (submitted), paid and dismissed.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/crossway/scripts/generate-seed.cjs",
+        "tool_version": "0.4.0",
+        "seed": 20250111,
+        "parameters": {
+          "seed_id": "priya",
+          "file": "apps/crossway/fixtures/seeds/priya/seed.json",
+          "sha256": "c69cd9bba4f188211f431dcbb6d73c7d9f9467abb76fd6051062a975fa056b8d",
+          "binding": "apps/crossway/fixtures/seeds/priya/binding.json",
+          "clock": "2026-12-31T09:00:00-05:00",
+          "schedule": "apps/crossway/examples/schedules/priya.json",
+          "opened_on": "2025-01-11",
+          "tune": 0,
+          "tune_from": "2026-11-02",
+          "rates_changed_on": "2026-02-01",
+          "model": {
+            "everyday_driving": "office days Tuesday to Thursday in 2025 (86 to 90 percent each, Monday 16 percent), Monday to Thursday from 2026-01-05 (80 to 90 percent); Harbor Bridge in the morning, or Ashford out and back on 24 percent of office days; a late return by Ferry Street after 19 percent of downtown days",
+            "other_trips": "Sunday lunch past Fallow Hill one Sunday in five; weekend outings scaled by season, in the Corolla 60 percent of the time until 2026-10-31",
+            "leave": "six periods, the last 2026-11-23 to 2026-11-27, and office holidays",
+            "story": "December 2026 is written out: six office days, then the airport run on the 18th"
+          },
+          "counts": {
+            "vehicles": 4,
+            "cards": 3,
+            "tolls": 574,
+            "plazas_with_tolls": 12,
+            "ledger_rows": 617,
+            "statements": 23,
+            "notices": 12,
+            "notice_states": [
+              "dismissed",
+              "disputed",
+              "escalated",
+              "issued",
+              "paid"
+            ],
+            "disputes": 3,
+            "receipts": 63,
+            "records": 586,
+            "balance_cents": 925,
+            "account_status": "low_balance"
+          },
+          "provenance": {
+            "kind": "synthetic",
+            "real_records": 0,
+            "real_anchor": null,
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams), replayed through Crossway's own handlers; no model is called at generation time",
+            "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
+            "human_read_through": "pending"
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Authority time is US Eastern (America/New_York rules computed in src/clock.cjs); amounts in cents; IDs stable across resets.",
+    "Outgoing Mail notices and spent previews from the generated history are cleared: history counts as delivered.",
+    "Each source's parameters.sha256 is the SHA-256 of that seed file as committed; tests/seeds.test.cjs checks it. expected_counts covers the manifest seed (dani) only: records() counts tolls and notices.",
+    "Rates: the authority raised its rates on 2026-02-01. A toll keeps the amount charged when it was read; authority.rate_history holds the 2025 table and authority.plazas the current one.",
+    "Direction: Harbor Bridge and Lantern Point Bridge collect in one direction only, so a round trip over either is one read; every other plaza collects in both directions (authority.plazas[].collects).",
+    "Provenance: every record in every seed is synthetic (kind synthetic, 0 real records). The script that generates them and the story text were written with AI coding assistance and are deterministic; rerunning scripts/generate-seed.cjs reproduces each file byte for byte (--check).",
+    "Coverage: scripts/coverage-report.cjs counts the represented dates of the loaded seeds (tolls.at, ledger.at, statements.issued_at, notices.issued_at, disputes.submitted_at and decided_at or withdrawn_at, receipts.created_at) in America/New_York over 2025-01-01..2026-12-31 and writes evidence/coverage.md and evidence/coverage.json.",
+    "Realism: tests/realism.test.cjs pins the spread of toll hours and weekdays, seconds on timestamps, the absence of repeated clock times in what the holders did, the differences between the four accounts, and the monthly volume of July to December 2026."
+  ],
+  "expected_counts": {
+    "records": 740,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Pending. All four seeds were regenerated on 2026-11-30 in answer to the implementation re-review of commit b87bbbe (data realism), so every record is new. Before that, Rohan Pandey read the four previous seeds on the business pages and approved them on 2026-11-29, as committed at b87bbbe (SHA-256 dani c686ad6a..., marisol c61810ca..., theo 700500a2..., priya e3c57be8...); that approval covers those files only and does not carry over. The regenerated data awaits a read on the pages by a person other than the author of the generator. Automated checks pass (validateSeed, ledger and statement reconciliation, notice-to-toll mapping, generator reproduction, the coverage report and tests/realism.test.cjs) and do not replace the read. The clean-checkout reproduction by a second person (check (g)) is separate and still open. README.md (Data) describes what each seed holds."
+  }
+}

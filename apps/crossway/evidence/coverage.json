@@ -1,0 +1,1194 @@
+{
+  "report": "Crossway environment dataset coverage",
+  "scope": "Environment coverage window, all delivered seeds (fixtures/seeds/index.json)",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31",
+    "inclusive": true
+  },
+  "time_zone": "America/New_York",
+  "method": "node apps/crossway/scripts/coverage-report.cjs: each seed file as committed (the records env.load_seed loads), one record per row of the listed collections, dated by the listed field and normalized to its America/New_York calendar date; distinct dates are deduplicated per seed and across all seeds.",
+  "date_fields": [
+    {
+      "collection": "tolls",
+      "field": "tolls.at",
+      "meaning": "plaza read time"
+    },
+    {
+      "collection": "ledger",
+      "field": "ledger.at",
+      "meaning": "balance movement time (toll debit, top-up, auto-replenish)"
+    },
+    {
+      "collection": "statements",
+      "field": "statements.issued_at",
+      "meaning": "statement issue time (12:00 AM on the 1st)"
+    },
+    {
+      "collection": "notices",
+      "field": "notices.issued_at",
+      "meaning": "violation notice issue time"
+    },
+    {
+      "collection": "disputes",
+      "field": "disputes.submitted_at",
+      "meaning": "dispute submission time"
+    },
+    {
+      "collection": "dispute_decisions",
+      "field": "dispute_decisions.at",
+      "meaning": "dispute decision time"
+    },
+    {
+      "collection": "dispute_withdrawals",
+      "field": "disputes.withdrawn_at",
+      "meaning": "dispute withdrawal time"
+    },
+    {
+      "collection": "receipts",
+      "field": "receipts.created_at",
+      "meaning": "receipt time (top-up, replenish, payment, dispute)"
+    },
+    {
+      "collection": "vehicles",
+      "field": "vehicles.added_at",
+      "meaning": "vehicle added to the account"
+    }
+  ],
+  "excluded_fields": [
+    "notices.due_date",
+    "notices.dispute window (issue date + 45 days)",
+    "cards.exp_month/exp_year",
+    "vehicles.possession_end",
+    "run.previews.expires_at",
+    "notices.escalated_at and notices.collections_at (deadline effects of a notice already counted at issue)"
+  ],
+  "provenance": {
+    "kind": "synthetic",
+    "real_records": 0,
+    "real_anchor": null,
+    "generator": "apps/crossway/scripts/generate-seed.cjs (deterministic; --check reproduces every seed file byte for byte)",
+    "note": "No record is real or collected: plazas, rates, plates, people, cards and notices are fictional. The generator and story text were written with AI coding assistance; the records are its deterministic output. Human read-through of these files: pending (contribution/dataset.json review)."
+  },
+  "totals": {
+    "records": 6085,
+    "distinct_dates_global": 637,
+    "earliest": "2025-01-06",
+    "latest": "2026-12-30",
+    "months_in_window": 24,
+    "months_with_records": 24,
+    "excluded": 0
+  },
+  "global_gaps": [],
+  "seeds": [
+    {
+      "seed_id": "dani",
+      "person": "Dani Reyes",
+      "account_id": "cw-dani",
+      "file": "apps/crossway/fixtures/minimal.json",
+      "sha256": "919bcc6c2ee7937f10396417b6c28922b5923a7a2d71dd38b73d332d2f9793a7",
+      "provenance": "synthetic",
+      "real_records": 0,
+      "opened_on": "2025-01-06",
+      "clock": "2026-11-02T09:00:00-05:00",
+      "records": 1697,
+      "distinct_dates": 381,
+      "earliest": "2025-01-06",
+      "latest": "2026-11-01",
+      "collections": [
+        {
+          "collection": "tolls",
+          "field": "tolls.at",
+          "meaning": "plaza read time",
+          "records": 722,
+          "distinct_dates": 360
+        },
+        {
+          "collection": "ledger",
+          "field": "ledger.at",
+          "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
+          "records": 810,
+          "distinct_dates": 351
+        },
+        {
+          "collection": "statements",
+          "field": "statements.issued_at",
+          "meaning": "statement issue time (12:00 AM on the 1st)",
+          "records": 22,
+          "distinct_dates": 22
+        },
+        {
+          "collection": "notices",
+          "field": "notices.issued_at",
+          "meaning": "violation notice issue time",
+          "records": 18,
+          "distinct_dates": 18
+        },
+        {
+          "collection": "disputes",
+          "field": "disputes.submitted_at",
+          "meaning": "dispute submission time",
+          "records": 2,
+          "distinct_dates": 2
+        },
+        {
+          "collection": "dispute_decisions",
+          "field": "dispute_decisions.at",
+          "meaning": "dispute decision time",
+          "records": 2,
+          "distinct_dates": 2
+        },
+        {
+          "collection": "dispute_withdrawals",
+          "field": "disputes.withdrawn_at",
+          "meaning": "dispute withdrawal time",
+          "records": 0,
+          "distinct_dates": 0
+        },
+        {
+          "collection": "receipts",
+          "field": "receipts.created_at",
+          "meaning": "receipt time (top-up, replenish, payment, dispute)",
+          "records": 116,
+          "distinct_dates": 113
+        },
+        {
+          "collection": "vehicles",
+          "field": "vehicles.added_at",
+          "meaning": "vehicle added to the account",
+          "records": 5,
+          "distinct_dates": 4
+        }
+      ],
+      "monthly": [
+        {
+          "month": "2025-01",
+          "records": 80,
+          "distinct_dates": 15
+        },
+        {
+          "month": "2025-02",
+          "records": 134,
+          "distinct_dates": 22
+        },
+        {
+          "month": "2025-03",
+          "records": 101,
+          "distinct_dates": 22
+        },
+        {
+          "month": "2025-04",
+          "records": 93,
+          "distinct_dates": 20
+        },
+        {
+          "month": "2025-05",
+          "records": 90,
+          "distinct_dates": 17
+        },
+        {
+          "month": "2025-06",
+          "records": 55,
+          "distinct_dates": 14
+        },
+        {
+          "month": "2025-07",
+          "records": 71,
+          "distinct_dates": 21
+        },
+        {
+          "month": "2025-08",
+          "records": 47,
+          "distinct_dates": 10
+        },
+        {
+          "month": "2025-09",
+          "records": 99,
+          "distinct_dates": 20
+        },
+        {
+          "month": "2025-10",
+          "records": 41,
+          "distinct_dates": 10
+        },
+        {
+          "month": "2025-11",
+          "records": 36,
+          "distinct_dates": 10
+        },
+        {
+          "month": "2025-12",
+          "records": 72,
+          "distinct_dates": 17
+        },
+        {
+          "month": "2026-01",
+          "records": 83,
+          "distinct_dates": 23
+        },
+        {
+          "month": "2026-02",
+          "records": 47,
+          "distinct_dates": 12
+        },
+        {
+          "month": "2026-03",
+          "records": 81,
+          "distinct_dates": 19
+        },
+        {
+          "month": "2026-04",
+          "records": 94,
+          "distinct_dates": 18
+        },
+        {
+          "month": "2026-05",
+          "records": 80,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2026-06",
+          "records": 64,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2026-07",
+          "records": 19,
+          "distinct_dates": 5
+        },
+        {
+          "month": "2026-08",
+          "records": 110,
+          "distinct_dates": 26
+        },
+        {
+          "month": "2026-09",
+          "records": 97,
+          "distinct_dates": 25
+        },
+        {
+          "month": "2026-10",
+          "records": 102,
+          "distinct_dates": 25
+        },
+        {
+          "month": "2026-11",
+          "records": 1,
+          "distinct_dates": 1
+        },
+        {
+          "month": "2026-12",
+          "records": 0,
+          "distinct_dates": 0
+        }
+      ],
+      "gaps": [
+        {
+          "month": "2026-12",
+          "reason": "after the seed clock (2026-11-02); later activity is staged by the example schedule, not loaded history"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "seed_id": "marisol",
+      "person": "Marisol Ortega",
+      "account_id": "cw-marisol",
+      "file": "apps/crossway/fixtures/seeds/marisol/seed.json",
+      "sha256": "f9c9cdf7312f35b35ecf83e6cb799db27c58fa01d3ec2576df2a85fa08fd9426",
+      "provenance": "synthetic",
+      "real_records": 0,
+      "opened_on": "2025-02-06",
+      "clock": "2026-12-28T09:00:00-05:00",
+      "records": 1524,
+      "distinct_dates": 322,
+      "earliest": "2025-02-06",
+      "latest": "2026-12-22",
+      "collections": [
+        {
+          "collection": "tolls",
+          "field": "tolls.at",
+          "meaning": "plaza read time",
+          "records": 665,
+          "distinct_dates": 300
+        },
+        {
+          "collection": "ledger",
+          "field": "ledger.at",
+          "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
+          "records": 734,
+          "distinct_dates": 297
+        },
+        {
+          "collection": "statements",
+          "field": "statements.issued_at",
+          "meaning": "statement issue time (12:00 AM on the 1st)",
+          "records": 22,
+          "distinct_dates": 22
+        },
+        {
+          "collection": "notices",
+          "field": "notices.issued_at",
+          "meaning": "violation notice issue time",
+          "records": 10,
+          "distinct_dates": 10
+        },
+        {
+          "collection": "disputes",
+          "field": "disputes.submitted_at",
+          "meaning": "dispute submission time",
+          "records": 2,
+          "distinct_dates": 2
+        },
+        {
+          "collection": "dispute_decisions",
+          "field": "dispute_decisions.at",
+          "meaning": "dispute decision time",
+          "records": 1,
+          "distinct_dates": 1
+        },
+        {
+          "collection": "dispute_withdrawals",
+          "field": "disputes.withdrawn_at",
+          "meaning": "dispute withdrawal time",
+          "records": 0,
+          "distinct_dates": 0
+        },
+        {
+          "collection": "receipts",
+          "field": "receipts.created_at",
+          "meaning": "receipt time (top-up, replenish, payment, dispute)",
+          "records": 86,
+          "distinct_dates": 82
+        },
+        {
+          "collection": "vehicles",
+          "field": "vehicles.added_at",
+          "meaning": "vehicle added to the account",
+          "records": 4,
+          "distinct_dates": 3
+        }
+      ],
+      "monthly": [
+        {
+          "month": "2025-01",
+          "records": 0,
+          "distinct_dates": 0
+        },
+        {
+          "month": "2025-02",
+          "records": 33,
+          "distinct_dates": 8
+        },
+        {
+          "month": "2025-03",
+          "records": 89,
+          "distinct_dates": 14
+        },
+        {
+          "month": "2025-04",
+          "records": 75,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2025-05",
+          "records": 101,
+          "distinct_dates": 18
+        },
+        {
+          "month": "2025-06",
+          "records": 69,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2025-07",
+          "records": 55,
+          "distinct_dates": 15
+        },
+        {
+          "month": "2025-08",
+          "records": 115,
+          "distinct_dates": 20
+        },
+        {
+          "month": "2025-09",
+          "records": 77,
+          "distinct_dates": 17
+        },
+        {
+          "month": "2025-10",
+          "records": 89,
+          "distinct_dates": 17
+        },
+        {
+          "month": "2025-11",
+          "records": 43,
+          "distinct_dates": 10
+        },
+        {
+          "month": "2025-12",
+          "records": 71,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2026-01",
+          "records": 15,
+          "distinct_dates": 6
+        },
+        {
+          "month": "2026-02",
+          "records": 33,
+          "distinct_dates": 11
+        },
+        {
+          "month": "2026-03",
+          "records": 86,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2026-04",
+          "records": 47,
+          "distinct_dates": 11
+        },
+        {
+          "month": "2026-05",
+          "records": 97,
+          "distinct_dates": 19
+        },
+        {
+          "month": "2026-06",
+          "records": 73,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2026-07",
+          "records": 67,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2026-08",
+          "records": 35,
+          "distinct_dates": 11
+        },
+        {
+          "month": "2026-09",
+          "records": 89,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2026-10",
+          "records": 67,
+          "distinct_dates": 14
+        },
+        {
+          "month": "2026-11",
+          "records": 53,
+          "distinct_dates": 14
+        },
+        {
+          "month": "2026-12",
+          "records": 45,
+          "distinct_dates": 11
+        }
+      ],
+      "gaps": [
+        {
+          "month": "2025-01",
+          "reason": "before the account opened (2025-02-06)"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "seed_id": "theo",
+      "person": "Theo Lindqvist",
+      "account_id": "cw-theo",
+      "file": "apps/crossway/fixtures/seeds/theo/seed.json",
+      "sha256": "d898ace0d4c99f2d402220e85a00932e8ba835f6b781ab62acc325a462a70420",
+      "provenance": "synthetic",
+      "real_records": 0,
+      "opened_on": "2025-05-08",
+      "clock": "2026-12-21T09:00:00-05:00",
+      "records": 1566,
+      "distinct_dates": 259,
+      "earliest": "2025-05-08",
+      "latest": "2026-12-18",
+      "collections": [
+        {
+          "collection": "tolls",
+          "field": "tolls.at",
+          "meaning": "plaza read time",
+          "records": 710,
+          "distinct_dates": 246
+        },
+        {
+          "collection": "ledger",
+          "field": "ledger.at",
+          "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
+          "records": 759,
+          "distinct_dates": 244
+        },
+        {
+          "collection": "statements",
+          "field": "statements.issued_at",
+          "meaning": "statement issue time (12:00 AM on the 1st)",
+          "records": 19,
+          "distinct_dates": 19
+        },
+        {
+          "collection": "notices",
+          "field": "notices.issued_at",
+          "meaning": "violation notice issue time",
+          "records": 8,
+          "distinct_dates": 8
+        },
+        {
+          "collection": "disputes",
+          "field": "disputes.submitted_at",
+          "meaning": "dispute submission time",
+          "records": 2,
+          "distinct_dates": 2
+        },
+        {
+          "collection": "dispute_decisions",
+          "field": "dispute_decisions.at",
+          "meaning": "dispute decision time",
+          "records": 1,
+          "distinct_dates": 1
+        },
+        {
+          "collection": "dispute_withdrawals",
+          "field": "disputes.withdrawn_at",
+          "meaning": "dispute withdrawal time",
+          "records": 1,
+          "distinct_dates": 1
+        },
+        {
+          "collection": "receipts",
+          "field": "receipts.created_at",
+          "meaning": "receipt time (top-up, replenish, payment, dispute)",
+          "records": 61,
+          "distinct_dates": 60
+        },
+        {
+          "collection": "vehicles",
+          "field": "vehicles.added_at",
+          "meaning": "vehicle added to the account",
+          "records": 5,
+          "distinct_dates": 3
+        }
+      ],
+      "monthly": [
+        {
+          "month": "2025-01",
+          "records": 0,
+          "distinct_dates": 0
+        },
+        {
+          "month": "2025-02",
+          "records": 0,
+          "distinct_dates": 0
+        },
+        {
+          "month": "2025-03",
+          "records": 0,
+          "distinct_dates": 0
+        },
+        {
+          "month": "2025-04",
+          "records": 0,
+          "distinct_dates": 0
+        },
+        {
+          "month": "2025-05",
+          "records": 43,
+          "distinct_dates": 8
+        },
+        {
+          "month": "2025-06",
+          "records": 65,
+          "distinct_dates": 11
+        },
+        {
+          "month": "2025-07",
+          "records": 82,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2025-08",
+          "records": 132,
+          "distinct_dates": 23
+        },
+        {
+          "month": "2025-09",
+          "records": 124,
+          "distinct_dates": 21
+        },
+        {
+          "month": "2025-10",
+          "records": 73,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2025-11",
+          "records": 35,
+          "distinct_dates": 9
+        },
+        {
+          "month": "2025-12",
+          "records": 13,
+          "distinct_dates": 3
+        },
+        {
+          "month": "2026-01",
+          "records": 11,
+          "distinct_dates": 4
+        },
+        {
+          "month": "2026-02",
+          "records": 31,
+          "distinct_dates": 5
+        },
+        {
+          "month": "2026-03",
+          "records": 33,
+          "distinct_dates": 7
+        },
+        {
+          "month": "2026-04",
+          "records": 72,
+          "distinct_dates": 15
+        },
+        {
+          "month": "2026-05",
+          "records": 113,
+          "distinct_dates": 17
+        },
+        {
+          "month": "2026-06",
+          "records": 103,
+          "distinct_dates": 18
+        },
+        {
+          "month": "2026-07",
+          "records": 77,
+          "distinct_dates": 12
+        },
+        {
+          "month": "2026-08",
+          "records": 99,
+          "distinct_dates": 14
+        },
+        {
+          "month": "2026-09",
+          "records": 57,
+          "distinct_dates": 11
+        },
+        {
+          "month": "2026-10",
+          "records": 197,
+          "distinct_dates": 22
+        },
+        {
+          "month": "2026-11",
+          "records": 138,
+          "distinct_dates": 18
+        },
+        {
+          "month": "2026-12",
+          "records": 68,
+          "distinct_dates": 15
+        }
+      ],
+      "gaps": [
+        {
+          "month": "2025-01",
+          "reason": "before the account opened (2025-05-08)"
+        },
+        {
+          "month": "2025-02",
+          "reason": "before the account opened (2025-05-08)"
+        },
+        {
+          "month": "2025-03",
+          "reason": "before the account opened (2025-05-08)"
+        },
+        {
+          "month": "2025-04",
+          "reason": "before the account opened (2025-05-08)"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "seed_id": "priya",
+      "person": "Priya Raman",
+      "account_id": "cw-priya",
+      "file": "apps/crossway/fixtures/seeds/priya/seed.json",
+      "sha256": "c69cd9bba4f188211f431dcbb6d73c7d9f9467abb76fd6051062a975fa056b8d",
+      "provenance": "synthetic",
+      "real_records": 0,
+      "opened_on": "2025-01-11",
+      "clock": "2026-12-31T09:00:00-05:00",
+      "records": 1298,
+      "distinct_dates": 373,
+      "earliest": "2025-01-11",
+      "latest": "2026-12-30",
+      "collections": [
+        {
+          "collection": "tolls",
+          "field": "tolls.at",
+          "meaning": "plaza read time",
+          "records": 574,
+          "distinct_dates": 355
+        },
+        {
+          "collection": "ledger",
+          "field": "ledger.at",
+          "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
+          "records": 617,
+          "distinct_dates": 347
+        },
+        {
+          "collection": "statements",
+          "field": "statements.issued_at",
+          "meaning": "statement issue time (12:00 AM on the 1st)",
+          "records": 23,
+          "distinct_dates": 23
+        },
+        {
+          "collection": "notices",
+          "field": "notices.issued_at",
+          "meaning": "violation notice issue time",
+          "records": 12,
+          "distinct_dates": 12
+        },
+        {
+          "collection": "disputes",
+          "field": "disputes.submitted_at",
+          "meaning": "dispute submission time",
+          "records": 3,
+          "distinct_dates": 3
+        },
+        {
+          "collection": "dispute_decisions",
+          "field": "dispute_decisions.at",
+          "meaning": "dispute decision time",
+          "records": 2,
+          "distinct_dates": 2
+        },
+        {
+          "collection": "dispute_withdrawals",
+          "field": "disputes.withdrawn_at",
+          "meaning": "dispute withdrawal time",
+          "records": 0,
+          "distinct_dates": 0
+        },
+        {
+          "collection": "receipts",
+          "field": "receipts.created_at",
+          "meaning": "receipt time (top-up, replenish, payment, dispute)",
+          "records": 63,
+          "distinct_dates": 63
+        },
+        {
+          "collection": "vehicles",
+          "field": "vehicles.added_at",
+          "meaning": "vehicle added to the account",
+          "records": 4,
+          "distinct_dates": 3
+        }
+      ],
+      "monthly": [
+        {
+          "month": "2025-01",
+          "records": 18,
+          "distinct_dates": 6
+        },
+        {
+          "month": "2025-02",
+          "records": 37,
+          "distinct_dates": 12
+        },
+        {
+          "month": "2025-03",
+          "records": 34,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2025-04",
+          "records": 53,
+          "distinct_dates": 15
+        },
+        {
+          "month": "2025-05",
+          "records": 63,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2025-06",
+          "records": 33,
+          "distinct_dates": 10
+        },
+        {
+          "month": "2025-07",
+          "records": 92,
+          "distinct_dates": 22
+        },
+        {
+          "month": "2025-08",
+          "records": 44,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2025-09",
+          "records": 79,
+          "distinct_dates": 19
+        },
+        {
+          "month": "2025-10",
+          "records": 73,
+          "distinct_dates": 20
+        },
+        {
+          "month": "2025-11",
+          "records": 38,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2025-12",
+          "records": 53,
+          "distinct_dates": 13
+        },
+        {
+          "month": "2026-01",
+          "records": 47,
+          "distinct_dates": 17
+        },
+        {
+          "month": "2026-02",
+          "records": 43,
+          "distinct_dates": 12
+        },
+        {
+          "month": "2026-03",
+          "records": 47,
+          "distinct_dates": 14
+        },
+        {
+          "month": "2026-04",
+          "records": 76,
+          "distinct_dates": 21
+        },
+        {
+          "month": "2026-05",
+          "records": 73,
+          "distinct_dates": 18
+        },
+        {
+          "month": "2026-06",
+          "records": 59,
+          "distinct_dates": 19
+        },
+        {
+          "month": "2026-07",
+          "records": 67,
+          "distinct_dates": 17
+        },
+        {
+          "month": "2026-08",
+          "records": 57,
+          "distinct_dates": 18
+        },
+        {
+          "month": "2026-09",
+          "records": 77,
+          "distinct_dates": 20
+        },
+        {
+          "month": "2026-10",
+          "records": 61,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2026-11",
+          "records": 45,
+          "distinct_dates": 16
+        },
+        {
+          "month": "2026-12",
+          "records": 29,
+          "distinct_dates": 13
+        }
+      ],
+      "gaps": [],
+      "excluded": []
+    }
+  ],
+  "monthly": [
+    {
+      "month": "2025-01",
+      "records": 98,
+      "distinct_dates": 17,
+      "by_seed": {
+        "dani": 80,
+        "marisol": 0,
+        "theo": 0,
+        "priya": 18
+      }
+    },
+    {
+      "month": "2025-02",
+      "records": 204,
+      "distinct_dates": 23,
+      "by_seed": {
+        "dani": 134,
+        "marisol": 33,
+        "theo": 0,
+        "priya": 37
+      }
+    },
+    {
+      "month": "2025-03",
+      "records": 224,
+      "distinct_dates": 25,
+      "by_seed": {
+        "dani": 101,
+        "marisol": 89,
+        "theo": 0,
+        "priya": 34
+      }
+    },
+    {
+      "month": "2025-04",
+      "records": 221,
+      "distinct_dates": 28,
+      "by_seed": {
+        "dani": 93,
+        "marisol": 75,
+        "theo": 0,
+        "priya": 53
+      }
+    },
+    {
+      "month": "2025-05",
+      "records": 297,
+      "distinct_dates": 28,
+      "by_seed": {
+        "dani": 90,
+        "marisol": 101,
+        "theo": 43,
+        "priya": 63
+      }
+    },
+    {
+      "month": "2025-06",
+      "records": 222,
+      "distinct_dates": 24,
+      "by_seed": {
+        "dani": 55,
+        "marisol": 69,
+        "theo": 65,
+        "priya": 33
+      }
+    },
+    {
+      "month": "2025-07",
+      "records": 300,
+      "distinct_dates": 31,
+      "by_seed": {
+        "dani": 71,
+        "marisol": 55,
+        "theo": 82,
+        "priya": 92
+      }
+    },
+    {
+      "month": "2025-08",
+      "records": 338,
+      "distinct_dates": 31,
+      "by_seed": {
+        "dani": 47,
+        "marisol": 115,
+        "theo": 132,
+        "priya": 44
+      }
+    },
+    {
+      "month": "2025-09",
+      "records": 379,
+      "distinct_dates": 28,
+      "by_seed": {
+        "dani": 99,
+        "marisol": 77,
+        "theo": 124,
+        "priya": 79
+      }
+    },
+    {
+      "month": "2025-10",
+      "records": 276,
+      "distinct_dates": 30,
+      "by_seed": {
+        "dani": 41,
+        "marisol": 89,
+        "theo": 73,
+        "priya": 73
+      }
+    },
+    {
+      "month": "2025-11",
+      "records": 152,
+      "distinct_dates": 24,
+      "by_seed": {
+        "dani": 36,
+        "marisol": 43,
+        "theo": 35,
+        "priya": 38
+      }
+    },
+    {
+      "month": "2025-12",
+      "records": 209,
+      "distinct_dates": 25,
+      "by_seed": {
+        "dani": 72,
+        "marisol": 71,
+        "theo": 13,
+        "priya": 53
+      }
+    },
+    {
+      "month": "2026-01",
+      "records": 156,
+      "distinct_dates": 25,
+      "by_seed": {
+        "dani": 83,
+        "marisol": 15,
+        "theo": 11,
+        "priya": 47
+      }
+    },
+    {
+      "month": "2026-02",
+      "records": 154,
+      "distinct_dates": 19,
+      "by_seed": {
+        "dani": 47,
+        "marisol": 33,
+        "theo": 31,
+        "priya": 43
+      }
+    },
+    {
+      "month": "2026-03",
+      "records": 247,
+      "distinct_dates": 29,
+      "by_seed": {
+        "dani": 81,
+        "marisol": 86,
+        "theo": 33,
+        "priya": 47
+      }
+    },
+    {
+      "month": "2026-04",
+      "records": 289,
+      "distinct_dates": 27,
+      "by_seed": {
+        "dani": 94,
+        "marisol": 47,
+        "theo": 72,
+        "priya": 76
+      }
+    },
+    {
+      "month": "2026-05",
+      "records": 363,
+      "distinct_dates": 30,
+      "by_seed": {
+        "dani": 80,
+        "marisol": 97,
+        "theo": 113,
+        "priya": 73
+      }
+    },
+    {
+      "month": "2026-06",
+      "records": 299,
+      "distinct_dates": 30,
+      "by_seed": {
+        "dani": 64,
+        "marisol": 73,
+        "theo": 103,
+        "priya": 59
+      }
+    },
+    {
+      "month": "2026-07",
+      "records": 230,
+      "distinct_dates": 29,
+      "by_seed": {
+        "dani": 19,
+        "marisol": 67,
+        "theo": 77,
+        "priya": 67
+      }
+    },
+    {
+      "month": "2026-08",
+      "records": 301,
+      "distinct_dates": 29,
+      "by_seed": {
+        "dani": 110,
+        "marisol": 35,
+        "theo": 99,
+        "priya": 57
+      }
+    },
+    {
+      "month": "2026-09",
+      "records": 320,
+      "distinct_dates": 29,
+      "by_seed": {
+        "dani": 97,
+        "marisol": 89,
+        "theo": 57,
+        "priya": 77
+      }
+    },
+    {
+      "month": "2026-10",
+      "records": 427,
+      "distinct_dates": 29,
+      "by_seed": {
+        "dani": 102,
+        "marisol": 67,
+        "theo": 197,
+        "priya": 61
+      }
+    },
+    {
+      "month": "2026-11",
+      "records": 237,
+      "distinct_dates": 27,
+      "by_seed": {
+        "dani": 1,
+        "marisol": 53,
+        "theo": 138,
+        "priya": 45
+      }
+    },
+    {
+      "month": "2026-12",
+      "records": 142,
+      "distinct_dates": 20,
+      "by_seed": {
+        "dani": 0,
+        "marisol": 45,
+        "theo": 68,
+        "priya": 29
+      }
+    }
+  ]
+}
