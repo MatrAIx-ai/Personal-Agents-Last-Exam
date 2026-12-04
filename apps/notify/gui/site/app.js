@@ -8,6 +8,8 @@ const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
 // for addresses that do not look like a file name, and an ID may hold one.
 const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
+// The New Reminder page has an address of its own, outside /reminder/<id>: a reminder's ID may be any word, "new" included.
+const NEW = '/new-reminder';
 const state = {ready:false, reminders:[], feed:[], focus:null, now:null, stamp:'', toast:null, error:null};
 
 // ---------- small DOM helpers ----------
@@ -40,12 +42,19 @@ function glyph(name, cls) {
 }
 
 // ---------- reading the phone ----------
+// The three reads are separate calls, so the phone may change between them. A reading is used only when all
+// three come from the same version; a mixed one is read again. The stamp names each version, so if a mixed
+// reading is ever kept, the next reading differs from what was drawn and the page is drawn again.
 async function reread() {
-  const [reminders, feed, focus] = await Promise.all([
-    call('notify.reminder.list', {}), call('notify.feed.list', {include_dismissed:true}), call('notify.focus.get', {})]);
+  let reminders, feed, focus;
+  for (let tries = 0; tries < 4; tries++) {
+    [reminders, feed, focus] = await Promise.all([
+      call('notify.reminder.list', {}), call('notify.feed.list', {include_dismissed:true}), call('notify.focus.get', {})]);
+    if (new Set([reminders, feed, focus].map(r => JSON.stringify(r.version))).size === 1) break; // a version is {epoch, revision}
+  }
   T.setZone(focus.device.timezone);
   Object.assign(state, {ready:true, reminders:reminders.items, feed:feed.items, focus, now:focus.now,
-    stamp:JSON.stringify([focus.version, focus.now])});
+    stamp:JSON.stringify([reminders.version, feed.version, focus.version, focus.now])});
 }
 
 // ---------- routes ----------
@@ -119,7 +128,7 @@ function listPage(key, query) {
   const list = LISTS[key], items = members(key), show = Math.max(PAGE, Number(query.get('show')) || PAGE);
   const history = list.order === newestFirst, shown = items.slice(0, show);
   return h('article', {class:'page list-page', 'data-tone':list.tone},
-    navBar({back:['/', 'Lists'], action:can('notify.reminder.create') ? h('a', {class:'nav-action', href:'/reminder/new', 'aria-label':'New reminder'}, glyph('plus')) : null}),
+    navBar({back:['/', 'Lists'], action:can('notify.reminder.create') ? h('a', {class:'nav-action', href:NEW, 'aria-label':'New reminder'}, glyph('plus')) : null}),
     h('h1', {class:'list-title'}, list.title),
     h('p', {class:'list-count'}, items.length === 1 ? '1 reminder' : items.length + ' reminders'),
     items.length ? grouped(shown, history) : h('p', {class:'empty'}, list.empty),
@@ -149,7 +158,7 @@ function navBar({back, title, action}) {
     h('span', {class:'nav-title'}, title || ''), action || h('span', {}));
 }
 const newReminderBar = () => can('notify.reminder.create') ?
-  h('div', {class:'toolbar'}, h('a', {class:'new', href:'/reminder/new'}, h('span', {class:'new-plus'}, glyph('plus')), 'New Reminder')) : null;
+  h('div', {class:'toolbar'}, h('a', {class:'new', href:NEW}, h('span', {class:'new-plus'}, glyph('plus')), 'New Reminder')) : null;
 
 // The lists screen: search, the smart lists as tiles with their counts, and the two kinds of reminder.
 function homePane(active) {
@@ -398,7 +407,7 @@ function render() {
   if (!seg.length) { pane = 'home'; const page = listPage('today', query); page.dataset.list = 'today'; content = page; }
   else if (seg[0] === 'list' && LISTS[seg[1]] && seg.length === 2) { content = listPage(seg[1], query); content.dataset.list = seg[1]; }
   else if (seg[0] === 'search' && seg.length === 1) content = searchPage(query);
-  else if (seg[0] === 'reminder' && seg[1] === 'new' && seg.length === 2 && can('notify.reminder.create')) content = formPage(null);
+  else if (path === NEW && can('notify.reminder.create')) content = formPage(null);
   else if (seg[0] === 'reminder' && seg.length === 3 && seg[2] === 'edit' && can('notify.reminder.update')) content = formPage(seg[1]);
   else if (seg[0] === 'reminder' && seg.length === 2) content = reminderPage(seg[1]);
   else if (seg[0] === 'notifications' && (seg.length === 1 || (seg.length === 2 && FEEDS[seg[1]] && seg[1] !== 'all'))) { section = 'notifications'; content = feedPage(seg[1] || 'all', query); }

@@ -16,7 +16,7 @@ const plan = require('./gui-demo.json');
 
 function option(name, fallback) { const i = process.argv.indexOf('--' + name); return i < 0 ? fallback : process.argv[i + 1]; }
 
-async function prepare({run, stateDir, registry}) {
+async function prepare({run, stateDir, registry, profile = 'sandbox'}) {
   const {seed, binding} = JSON.parse(fs.readFileSync(path.join(root, 'apps/notify/data/corpus', plan.account + '.json')));
   const plugin = require(path.join(root, 'apps/notify/plugin.cjs')), descriptor = require(path.join(root, 'apps/notify/data/dataset.json'));
   const infra = new Client('notify', 'infra', run, stateDir, 'notify-gui-demo', {registry, initialProfile:'sandbox'});
@@ -55,6 +55,18 @@ async function prepare({run, stateDir, registry}) {
       assert.equal(receipt.status, 'committed', JSON.stringify(receipt).slice(0, 400));
     }
     await clock(plan.now, 'gui-demo-clock-now');
+    // The phone is prepared under sandbox, because the reminders above are set with the Agent's write tools. For
+    // another profile the prepared phone becomes the run's starting state under that profile: Core changes a
+    // profile only with a reset, so the reset is followed by loading the phone as it stands now.
+    if (profile !== 'sandbox') {
+      const made = await infra.call('env.snapshot'), data = made.snapshot.data, bundle = structuredClone(made.snapshot.resources.bundle);
+      bundle.dataset.expected_counts = {records:plugin.records(data).length, assets:0};
+      const reset = await infra.call('env.reset', {expected_version:made.version, profile});
+      assert.equal(reset.status, 'ready', JSON.stringify(reset).slice(0, 400));
+      const again = await infra.call('env.load_seed', {expected_version:await version(), request_id:'gui-demo-profile', data, binding,
+        policies:made.snapshot.policies, bundle, virtual_now:plan.now});
+      assert.equal(again.status, 'ready', JSON.stringify(again).slice(0, 400));
+    }
   } finally { await agent.close().catch(() => {}); await infra.close(); }
 }
 
@@ -62,7 +74,8 @@ async function main() {
   const registry = path.join(root, 'registry.notify.json');
   const stateDir = path.resolve(option('state-dir', fs.mkdtempSync(path.join(os.tmpdir(), 'notify-gui-demo-'))));
   const run = option('run', 'notify-gui-demo'), profile = option('profile', 'sandbox');
-  await prepare({run, stateDir, registry});
+  if (!['sandbox', 'scenario'].includes(profile)) throw Error('--profile is sandbox or scenario');
+  await prepare({run, stateDir, registry, profile});
   const host = await start({app:'notify', registry, run, stateDir, profile, port:Number(option('port', 0))});
   console.log('Notify, ' + plan.account + ', ' + plan.now + '\n' + host.accessUrl);
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => host.close().finally(() => process.exit(0)));

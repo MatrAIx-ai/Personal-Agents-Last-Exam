@@ -32,7 +32,7 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     const errors = [], failed = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    page.on('requestfailed', r => failed.push(r.url()));
+    page.on('requestfailed', r => failed.push(r.url() + ' ' + (r.failure()?.errorText || '')));
     page.on('response', r => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
     const mcp = (name, args = {}) => host.client.call(name, args);
     const reminders = async () => (await mcp('notify.reminder.list')).items;
@@ -201,14 +201,41 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     check('A reminder that fires while the phone is silenced until 10:30 arrives silently, at the new clock time',
       (await page.locator('.notice', {hasText:'Lab meeting'}).first().textContent()).includes('Arrived silently') && (await page.locator('.lock-clock').textContent()) === '9:45');
     // The page last read an older version; its next write re-reads once and still commits.
-    await page.goto(host.url + '/reminder/new');
+    await page.goto(host.url + '/new-reminder');
     await page.getByLabel('Title').fill('Order the birthday cake'); await page.getByLabel('Date').fill('2027-01-08'); await page.getByLabel('Time').fill('10:00');
     await infra.call('env.apply_event', {expected_version:await version(), event:{event_id:'browser-unsilence', at:lab2.fire_at, operation:'notify.device.silence', payload:{until:null}}});
     await page.getByRole('button', {name:'Add'}).click(); await heading('Scheduled').waitFor();
     check('A write made after the phone changed is sent once more with the new version and commits', Boolean(await byTitle('Order the birthday cake')));
 
+    // A push arrives between the page's three reads: the list of notifications is from before it, the Focus reading
+    // from after it. The page must not keep that mixed reading as drawn; it reads again and shows the push.
+    await page.goto(host.url + '/notifications'); await heading('Notification Centre').waitFor();
+    let armed = true;
+    const pushed = {event_id:'browser-mixed-read', at:lab2.fire_at, operation:'notify.receive', payload:{recipient_account_id:plan.account, message:{
+      specversion:'1.0', id:'msg-browser-mixed-read', source:'urn:pale:app:order-notifier:account:order-priya', type:'org.pale.notify.push.v1', time:lab2.fire_at,
+      datacontenttype:'application/json', dataschema:'urn:pale:push-payload:1',
+      data:{channel:'channel.push', recipient:{kind:'app_account_ref', app_id:'notify', id:plan.account},
+        source_object:{app_id:'order-notifier', account_id:'order-priya', object_type:'order', object_id:'order-mixed-read'},
+        content:{title:'Parcel at the front desk', body:'Pick it up before 6 PM.', actionable:false, deep_link:null}, extensions:[]}}}};
+    const named = (request, name) => request.url().endsWith('/api/call') && request.postDataJSON()?.name === name;
+    await page.route('**/api/call', async route => {
+      if (!armed || !named(route.request(), 'notify.focus.get')) return route.continue();
+      armed = false;
+      // Hold this read until the other two have answered, then let the push arrive before it is sent on.
+      await Promise.all(['notify.reminder.list', 'notify.feed.list'].map(name => page.waitForResponse(r => named(r.request(), name))));
+      assert.equal((await infra.call('env.apply_event', {expected_version:await version(), event:pushed})).status, 'committed');
+      return route.continue();
+    });
+    await page.locator('.notice', {hasText:'Parcel at the front desk'}).first().waitFor({timeout:20000});
+    await page.unroute('**/api/call');
+    check('A change that lands between the page\'s reads is read again and shown, not kept as drawn', !armed);
+    // A reminder's ID may be the word "new": /reminder/new is that reminder's page, and New Reminder has its own address.
+    await page.goto(host.url + '/reminder/new'); await page.getByText('This reminder is not on the phone.').first().waitFor();
+    await page.goto(host.url + '/new-reminder'); await page.getByText('New Reminder', {exact:true}).filter({visible:true}).first().waitFor();
+    check('New Reminder has an address no reminder ID can take', await page.getByLabel('Title').count() === 1);
+
     // 9. Direct addresses, an unknown address, and the desktop layout.
-    for (const [route, text] of [['/', 'My Lists'], ['/list/today', 'Today'], ['/search?q=rent', 'Search'], ['/reminder/new', 'New Reminder'], ['/notifications', 'Notification Centre'],
+    for (const [route, text] of [['/', 'My Lists'], ['/list/today', 'Today'], ['/search?q=rent', 'Search'], ['/new-reminder', 'New Reminder'], ['/notifications', 'Notification Centre'],
       ['/notifications/unread', 'Notification Centre'], ['/notifications/cleared', 'Notification Centre'], ['/focus', 'Focus'], ['/nowhere', 'There is no page at this address.']]) {
       await page.goto(host.url + route); await page.getByText(text, {exact:true}).filter({visible:true}).first().waitFor();
     }
@@ -224,15 +251,22 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 
-    // 10. The read-only profile on a fresh run: the same pages without the controls that change anything.
+    // 10. The read-only profile: gui-demo.cjs --profile scenario serves the same prepared phone without the controls
+    // that change anything.
     const roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'notify-browser-ro-'));
+    await prepare({run:'browser-test-ro', stateDir:roDir, registry, profile:'scenario'});
     readOnly = await start({app:'notify', registry, run:'browser-test-ro', stateDir:roDir, profile:'scenario'});
+    const roList = (await readOnly.client.call('notify.reminder.list')).items, roFocus = await readOnly.client.call('notify.focus.get');
+    let refused; try { refused = (await readOnly.client.call('notify.reminder.create', {title:'x', fire_at:'2027-02-01T10:00:00-08:00', expected_version:roFocus.version, request_id:'ro-create'})).status; } catch (e) { refused = e.code || e.message; }
+    check('gui-demo.cjs --profile scenario keeps the prepared phone and takes the write tools away',
+      roList.length === all.length && roFocus.now === plan.now && /permission_denied|not permitted|unknown tool/i.test(String(refused)));
     const ro = await (await browser.newContext({viewport:{width:375, height:812}})).newPage();
     await ro.goto(readOnly.accessUrl); await ro.locator('.tiles').waitFor();
     await ro.goto(readOnly.url + '/notifications'); await ro.getByRole('heading', {name:'Notification Centre'}).waitFor();
     const noMark = await ro.getByRole('button', {name:'Mark as Read'}).count() === 0;
     await ro.goto(readOnly.url + '/list/scheduled'); await ro.getByRole('heading', {name:'Scheduled', level:1}).waitFor();
-    check('The scenario profile shows no New Reminder, Edit, Cancel or Mark as Read', noMark && await ro.getByRole('link', {name:'New Reminder'}).count() === 0);
+    check('The scenario profile shows no New Reminder, Edit, Cancel or Mark as Read', noMark && await ro.getByRole('link', {name:'New Reminder'}).count() === 0
+      && await ro.locator('.row').count() > 0);
     report.passed = true;
   } catch (e) { report.error = String(e && e.stack || e); process.exitCode = 1; }
   finally {
