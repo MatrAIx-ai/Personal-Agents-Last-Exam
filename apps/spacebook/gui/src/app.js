@@ -1,0 +1,1000 @@
+import { el, metadata, textBlock } from "/shared/client.js";
+// App-local styles use the public Host's existing controller route and CSP.
+const styles = new CSSStyleSheet();
+styles.replaceSync(`
+:root { --accent:#176b62; --soft:#eaf5f2; --muted:#596779; }
+.sidebar { background:#f2f7f5; }
+.sidebar nav button[aria-current=page] { background:#deeee8; }
+.collection-head form, dialog form { display:grid; gap:14px; width:100%; }
+label { display:grid; gap:6px; font-weight:600; }
+label:has(input[type=checkbox]) { display:flex; align-items:center; font-weight:400; gap:10px; }
+input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); }
+button { min-height:42px; }
+.record strong { display:block; font-size:15px; }
+.record small { margin-top:5px; }
+.detail article { display:grid; gap:16px; }
+.detail article .tags { margin:0; }
+.detail article .metadata-line { padding:8px 0; }
+.detail article > button { justify-self:start; }
+.state-summary { padding:16px; border:1px solid #c5dfd4; border-radius:10px; background:#edf7f1; }
+.state-summary strong { display:block; font-size:16px; margin-bottom:5px; }
+.state-summary[data-state=disrupted], .state-summary[data-state=unavailable] { background:#fff4e5; border-color:#edcf9d; }
+.state-summary[data-state=cancelled], .state-summary[data-state=superseded], .state-summary[data-state=expired], .state-summary[data-state=released] { background:#f1f3f6; border-color:#dce1e9; }
+.empty { text-align:left; padding:24px; }
+dialog h2 { margin-bottom:4px; }
+dialog .actions { justify-content:flex-end; padding:12px 0 0; background:white; border-top:1px solid var(--line); }
+dialog [role=alert]:not(:empty) { padding:12px; color:#8b2922; background:#fff0ed; border-radius:8px; }
+dialog.booking-editor { width:100vw; max-width:none; height:100dvh; max-height:none; margin:0; border:0; border-radius:0; padding:32px max(24px, calc((100vw - 1120px)/2)); box-sizing:border-box; }
+body:has(dialog.booking-editor[open]) .app-shell { display:none; }
+dialog.booking-editor form { max-width:1120px; margin:auto; }
+.booking-summary { background:var(--soft); border:1px solid #c5dfd4; border-radius:8px; padding:18px; display:grid; gap:8px; }
+.booking-summary p { margin:0; }
+.booking-fields { margin:0; border:1px solid var(--line); border-radius:8px; padding:20px; display:grid; gap:16px; min-width:0; }
+.booking-fields legend { display:block; font-weight:700; padding:0 8px; }
+.booking-times { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+dialog .actions button { min-width:140px; }
+dialog .danger { background:#a33227; color:white; border-color:#a33227; }
+.back-to-list { display:none; }
+@media(min-width:761px) {
+  .app-shell { display:block; }
+  .sidebar { padding:18px 28px 12px; border-right:0; border-bottom:1px solid var(--line); gap:16px; display:grid; grid-template-columns:1fr auto; }
+  .brand { padding:0; }
+  .sidebar nav { flex-direction:row; grid-column:1/-1; grid-row:2; }
+  .sidebar-foot { margin:0; align-self:center; }
+  .toolbar { height:56px; padding:8px 28px; }
+  #status { padding-left:28px; }
+  .workspace { display:block; min-height:0; }
+  .collection { border:0; padding:0 12px 24px; }
+  .collection-head { padding:16px; }
+  .section-title { font-size:30px; }
+  .collection-head form { grid-template-columns:1fr 1fr; padding:20px; background:white; border:1px solid var(--line); border-radius:8px; }
+  .collection-head form > small, .collection-head form > button { grid-column:1/-1; }
+  #records { margin:0 16px; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .record { padding:10px 16px; min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+  .record strong { font-size:16px; }
+  .record small { margin:0; }
+  body:not([data-detail=true]) .detail { display:none; }
+  body[data-detail=true] .collection { display:none; }
+  body[data-detail=true] .back-to-list { display:block; margin:12px 28px; }
+  .detail article { padding:20px 28px; max-width:none; margin:0; }
+  .reservation-facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; }
+  .reservation-facts .metadata-line { display:flex; flex-direction:column; gap:8px; }
+  dialog.booking-editor { padding:28px; }
+  dialog.booking-editor form { max-width:none; grid-template-columns:1fr auto; align-items:start; }
+  dialog.booking-editor form > * { grid-column:1/-1; }
+  dialog.booking-editor form > h2 { grid-column:1; grid-row:1; font-size:28px; padding:8px 0; }
+  dialog.booking-editor form > .actions { grid-column:2; grid-row:1; padding:0; border:0; }
+  .booking-summary { display:flex; flex-wrap:wrap; align-items:center; gap:12px 28px; border-radius:4px; }
+  .booking-fields { padding:20px 0; border:0; border-bottom:1px solid var(--line); border-radius:0; }
+  .booking-fields legend { padding:0; font-size:16px; }
+  .booking-fields:has(input[type=checkbox]) { display:flex; flex-wrap:wrap; gap:16px 32px; }
+  .booking-fields:has(input[type=checkbox]) label { padding:10px 16px; background:var(--soft); border-radius:4px; }
+}
+@media(max-width:760px) {
+  body[data-detail=true] .collection { display:none; }
+  body[data-detail=true] .back-to-list { display:block; margin:14px 18px 0; }
+  body:not([data-detail=true]) .detail { display:none; }
+  .sidebar nav { flex-wrap:wrap; overflow:visible; }
+  .sidebar nav button { min-height:40px; }
+  .detail article { padding:20px; }
+  .detail article > button { width:100%; }
+  dialog { max-height:92dvh; padding:20px; }
+  dialog.booking-editor { padding:20px 16px; }
+  .booking-times { grid-template-columns:1fr; gap:16px; }
+  .booking-fields { padding:16px; }
+  dialog .actions { flex-wrap:wrap; }
+  dialog .actions button { flex:1; min-width:120px; }
+  input,select { font-size:16px; min-width:0; max-width:100%; box-sizing:border-box; }
+  #status { height:auto; min-height:30px; }
+}
+`);
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
+const tools = {
+  context: "spacebook.context",
+  search: "spacebook.resources.search",
+  resource: "spacebook.resources.get",
+  list: "spacebook.bookings.list",
+  get: "spacebook.bookings.get",
+  hold: "spacebook.holds.create",
+  release: "spacebook.holds.release",
+  confirm: "spacebook.holds.confirm",
+  replace: "spacebook.bookings.replace",
+  cancel: "spacebook.bookings.cancel",
+  notices: "spacebook.notifications.list",
+  read: "spacebook.notifications.read",
+};
+let csrf,
+  version,
+  context,
+  resources = [],
+  bookings = [],
+  notices = [],
+  allowed = new Set(),
+  section = "search",
+  selected = null,
+  searchArgs = null,
+  busy = false;
+const status = el("p", { role: "status", id: "status" }),
+  list = el("div", { id: "records" }),
+  detail = el("article", { "aria-label": "Details" }),
+  nav = el("nav", { "aria-label": "SpaceBook navigation" }),
+  dialog = el("dialog"),
+  clock = el("small", {}),
+  filterArea = el("div", { class: "collection-head" });
+const heading = el("h2", { class: "section-title" }, "Find a room");
+const button = (label, fn, attrs = {}) =>
+  el(
+    "button",
+    {
+      type: "button",
+      onclick: () => Promise.resolve().then(fn).catch(error),
+      ...attrs,
+    },
+    label,
+  );
+const error = (e) => {
+  status.textContent = e.message;
+  status.dataset.error = "true";
+};
+const fmt = (value) =>
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: context.office.timezone,
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+const resourceName = (id) => resources.find((r) => r.id === id)?.name || id;
+const readable = (s) => s.replaceAll("_", " ");
+const primaryLabels = new Set([
+  "Hold this room",
+  "Confirm booking",
+  "Change booking",
+  "Mark read",
+]);
+const stateText = {
+  active: [
+    "Awaiting confirmation",
+    "Your room and equipment are held briefly. Confirm before the hold expires.",
+  ],
+  confirmed: ["Booking confirmed", "Your room and equipment are reserved."],
+  disrupted: [
+    "Booking unavailable",
+    "A resource is no longer available. The room and all equipment have been released. Choose a replacement to reserve again.",
+  ],
+  superseded: [
+    "Booking replaced",
+    "This reservation is no longer active. Open the replacement below for your current booking.",
+  ],
+  cancelled: [
+    "Booking cancelled",
+    "The room and equipment have been released.",
+  ],
+  expired: [
+    "Hold expired",
+    "This hold was not confirmed in time. Find an available room to try again.",
+  ],
+  released: [
+    "Hold released",
+    "The room and equipment are available to book again.",
+  ],
+};
+function stateSummary(state, fallback) {
+  const [title, message] = stateText[state] || fallback;
+  return el(
+    "section",
+    {
+      class: "state-summary",
+      "data-state": state,
+      "aria-label": "Reservation status",
+    },
+    el("strong", {}, title),
+    el("p", {}, message),
+  );
+}
+const sections = new Set(["search", "holds", "bookings", "notices"]);
+let restoringRoute = false;
+function routeState() {
+  const raw = location.hash.slice(1) || "/search";
+  const route = new URL(raw, "https://spacebook.invalid");
+  const pieces = route.pathname.split("/").filter(Boolean);
+  if (!sections.has(pieces[0]) || pieces.length > 2)
+    throw Error(
+      "This page is unavailable. Use the navigation to choose a page.",
+    );
+  const start = route.searchParams.get("start"),
+    end = route.searchParams.get("end");
+  if (
+    (start || end) &&
+    (!start ||
+      !end ||
+      !Number.isFinite(Date.parse(start)) ||
+      !Number.isFinite(Date.parse(end)))
+  )
+    throw Error(
+      "This search link has invalid dates. Use Find a room to start again.",
+    );
+  return {
+    section: pieces[0],
+    id: pieces[1] ? decodeURIComponent(pieces[1]) : null,
+    interval: start ? { start_at: start, end_at: end } : null,
+  };
+}
+function writeRoute(id = null, replace = false) {
+  if (restoringRoute) return;
+  const query = searchArgs
+    ? "?" +
+      new URLSearchParams({
+        start: searchArgs.start_at,
+        end: searchArgs.end_at,
+      })
+    : "";
+  const hash =
+    "#/" + section + (id ? "/" + encodeURIComponent(id) : "") + query;
+  if (location.hash !== hash)
+    history[replace ? "replaceState" : "pushState"](null, "", hash);
+}
+async function restoreRoute(route) {
+  restoringRoute = true;
+  try {
+    section = route.section;
+    selected = null;
+    render();
+    if (!route.id) return;
+    if (section === "search") await showResource(route.id);
+    else if (section === "bookings") await showBooking(route.id);
+    else if (section === "holds") {
+      if (!context.holds.some((h) => h.id === route.id))
+        throw Error(
+          "This hold is unavailable. Choose another hold from the list.",
+        );
+      showHold(route.id);
+    } else {
+      if (!notices.some((n) => n.id === route.id))
+        throw Error(
+          "This notice is unavailable. Choose another notice from the list.",
+        );
+      showNotice(route.id);
+    }
+  } finally {
+    restoringRoute = false;
+  }
+}
+function selectRecord(id) {
+  selected = id;
+  writeRoute(id);
+  document.body.dataset.detail = "true";
+  for (const row of list.querySelectorAll("[data-record-id]"))
+    row.setAttribute("aria-pressed", String(row.dataset.recordId === id));
+  if (matchMedia("(max-width:760px)").matches) window.scrollTo(0, 0);
+}
+const root = document.querySelector("#app");
+root.replaceChildren(
+  el(
+    "div",
+    { class: "app-shell" },
+    el(
+      "aside",
+      { class: "sidebar" },
+      el(
+        "div",
+        { class: "brand" },
+        el("span", { class: "brand-mark" }, "S"),
+        el("h1", {}, "SpaceBook"),
+      ),
+      nav,
+      el("div", { class: "sidebar-foot" }, clock),
+    ),
+    el(
+      "main",
+      { class: "app-main" },
+      el(
+        "header",
+        { class: "toolbar" },
+        el("strong", {}, "Rooms & equipment"),
+        button("Refresh", () => refresh()),
+      ),
+      status,
+      el(
+        "div",
+        { class: "workspace" },
+        el(
+          "section",
+          { class: "collection" },
+          el("div", { class: "collection-head" }, heading),
+          filterArea,
+          list,
+        ),
+        el(
+          "section",
+          { class: "detail" },
+          button("Back to list", () => navigate(section), {
+            class: "back-to-list",
+          }),
+          detail,
+        ),
+      ),
+    ),
+  ),
+  dialog,
+);
+async function request(url, method = "GET", body) {
+  const r = await fetch(url, {
+    method,
+    headers:
+      method === "POST"
+        ? { "Content-Type": "application/json", "X-Pale-CSRF": csrf }
+        : {},
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const result = await r.json();
+  if (!r.ok) throw Error(result.error || "Request failed");
+  return result;
+}
+async function call(name, args = {}) {
+  const r = await request("/api/call", "POST", { name, arguments: args });
+  if (!["ok", "committed"].includes(r.status))
+    throw Object.assign(
+      Error(
+        r.status === "stale_version"
+          ? "Availability changed. Close this form and refresh before trying again."
+          : r.message || r.status,
+      ),
+      { code: r.status },
+    );
+  return r;
+}
+function parts(value) {
+  return Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: context.office.timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date(value))
+      .map((p) => [p.type, p.value]),
+  );
+}
+function localInput(value) {
+  const p = parts(value);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+function toInstant(value) {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value))
+    throw Error("Enter a valid date and time.");
+  const target = Date.parse(value + "Z");
+  let candidate = target;
+  for (let i = 0; i < 4; i++) {
+    const shown = Date.parse(localInput(candidate) + "Z");
+    candidate += target - shown;
+  }
+  if (localInput(candidate) !== value)
+    throw Error("This local time does not exist in the office time zone.");
+  return new Date(candidate).toISOString();
+}
+function defaultInterval() {
+  const p = parts(context.virtual_now);
+  let day = new Date(`${p.year}-${p.month}-${p.day}T12:00:00Z`);
+  for (let i = 0; i < 370; i++) {
+    const date = day.toISOString().slice(0, 10),
+      start = toInstant(date + "T14:00");
+    if (
+      context.office.weekdays.includes(day.getUTCDay()) &&
+      Date.parse(start) > Date.parse(context.virtual_now)
+    )
+      return { start_at: start, end_at: toInstant(date + "T15:00") };
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  throw Error("No open date found.");
+}
+function setBusy(value) {
+  busy = value;
+  root.setAttribute("aria-busy", String(value));
+  for (const b of document.querySelectorAll("#app button"))
+    b.disabled = value || Boolean(b.dataset.denied);
+}
+async function refresh() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    allowed = new Set((await request("/api/tools")).tools.map((t) => t.name));
+    const c = await call(tools.context);
+    context = c;
+    version = c.version;
+    let route;
+    try {
+      route = routeState();
+    } catch (e) {
+      section = "search";
+      searchArgs ||= defaultInterval();
+      render();
+      throw e;
+    }
+    searchArgs = route.interval || searchArgs || defaultInterval();
+    const r = await call(tools.search, searchArgs);
+    resources = r.items;
+    version = r.version;
+    const b = await call(tools.list);
+    bookings = b.items;
+    version = b.version;
+    const n = await call(tools.notices);
+    notices = n.items;
+    version = n.version;
+    clock.textContent = `${context.office.name} · ${context.office.timezone} · ${fmt(context.virtual_now)}`;
+    await restoreRoute(route);
+    writeRoute(selected, true);
+    status.textContent = "Availability refreshed";
+    delete status.dataset.error;
+  } finally {
+    setBusy(false);
+  }
+}
+function can(label, name, fn) {
+  return button(label, fn, {
+    class: primaryLabels.has(label) ? "primary" : "",
+    ...(allowed.has(name) ? {} : { disabled: true, "data-denied": "true" }),
+  });
+}
+function navigate(id) {
+  section = id;
+  selected = null;
+  writeRoute();
+  render();
+  status.textContent = "";
+  delete status.dataset.error;
+}
+function render() {
+  document.body.dataset.detail = "false";
+  nav.replaceChildren(
+    ...[
+      ["search", "Find a room"],
+      ["holds", "My holds"],
+      ["bookings", "My bookings"],
+      ["notices", "Activity & notices"],
+    ].map(([id, label]) =>
+      button(label, () => navigate(id), {
+        "aria-current": section === id ? "page" : null,
+      }),
+    ),
+  );
+  heading.textContent = {
+    search: "Find a room",
+    holds: "My holds",
+    bookings: "My bookings",
+    notices: "Activity & notices",
+  }[section];
+  filterArea.replaceChildren();
+  list.replaceChildren();
+  detail.replaceChildren(
+    el(
+      "div",
+      { class: "empty" },
+      el(
+        "h2",
+        {},
+        section === "search"
+          ? "A space for your next meeting"
+          : "Your reservation details",
+      ),
+      el(
+        "p",
+        {},
+        section === "search"
+          ? "Choose a room to check availability, add equipment and reserve your time."
+          : "Select an item to see its current status and available actions.",
+      ),
+    ),
+  );
+  if (section === "search") {
+    const start = el("input", {
+        type: "datetime-local",
+        value: localInput(searchArgs.start_at),
+        required: true,
+        "aria-label": "Search start",
+      }),
+      end = el("input", {
+        type: "datetime-local",
+        value: localInput(searchArgs.end_at),
+        required: true,
+        "aria-label": "Search end",
+      });
+    const form = el(
+      "form",
+      {},
+      el("label", {}, "From", start),
+      el("label", {}, "Until", end),
+      el("small", {}, context.office.timezone),
+      el("button", { type: "submit", class: "primary" }, "Search availability"),
+    );
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        searchArgs = {
+          start_at: toInstant(start.value),
+          end_at: toInstant(end.value),
+        };
+        writeRoute();
+        await refresh();
+      } catch (e) {
+        error(e);
+      }
+    };
+    filterArea.append(form);
+    for (const r of resources.filter((r) => r.kind === "room"))
+      list.append(
+        row(
+          r.id,
+          r.name,
+          `${r.capacity} people · ${r.available ? "Available" : "Unavailable"}`,
+          () => showResource(r.id),
+        ),
+      );
+  } else if (section === "holds") {
+    for (const h of context.holds)
+      list.append(
+        row(
+          h.id,
+          h.title,
+          `${readable(h.status)} · ${resourceName(h.room_id)}`,
+          () => showHold(h.id),
+        ),
+      );
+  } else if (section === "bookings") {
+    for (const b of bookings.slice().reverse())
+      list.append(
+        row(
+          b.id,
+          b.title,
+          `${readable(b.status)}${b.past ? " · Past" : ""} · ${resourceName(b.room_id)}`,
+          () => showBooking(b.id),
+        ),
+      );
+  } else
+    for (const n of notices.slice().reverse())
+      list.append(
+        row(
+          n.id,
+          readable(n.type),
+          `${n.read ? "Read" : "Unread"} · ${fmt(n.at)}`,
+          () => showNotice(n.id),
+        ),
+      );
+  if (!list.children.length) {
+    const emptyText = {
+      holds: ["No holds yet", "Choose a room to start a temporary hold."],
+      bookings: [
+        "No bookings yet",
+        "Find a room, then confirm your hold to reserve it.",
+      ],
+      notices: ["You’re all caught up", "Booking updates will appear here."],
+    }[section] || ["No matching rooms", "Try another time to find a room."];
+    list.append(
+      el(
+        "div",
+        { class: "empty" },
+        el("h3", {}, emptyText[0]),
+        el("p", {}, emptyText[1]),
+      ),
+    );
+  }
+}
+function row(id, title, subtitle, fn) {
+  return button("", fn, { class: "record", "data-record-id": id }).appendChild(
+    el("span", {}, el("strong", {}, title), el("small", {}, subtitle)),
+  ).parentNode;
+}
+function recordDetails(r) {
+  return [
+    el("h2", {}, r.title),
+    stateSummary(r.status, [
+      readable(r.status),
+      "View the reservation details below.",
+    ]),
+    el(
+      "section",
+      { class: "reservation-facts", "aria-label": "Reservation details" },
+      metadata("Room", resourceName(r.room_id)),
+      metadata(
+        "Equipment",
+        r.equipment_ids.map(resourceName).join(", ") || "None",
+      ),
+      metadata("Starts", fmt(r.start_at)),
+      metadata("Ends", fmt(r.end_at)),
+    ),
+  ];
+}
+async function showResource(id) {
+  section = "search";
+  selectRecord(id);
+  setBusy(true);
+  try {
+    const r = await call(tools.resource, { id, ...searchArgs });
+    version = r.version;
+    const x = r.item;
+    detail.replaceChildren(
+      el("h2", {}, x.name),
+      metadata("Capacity", x.capacity + " people"),
+      metadata(
+        "Step-free access",
+        x.step_free === null ? "Unknown" : x.step_free ? "Yes" : "No",
+      ),
+      metadata(
+        "Built-in video",
+        x.video === null ? "Unknown" : x.video ? "Yes" : "No",
+      ),
+      stateSummary(x.available ? "available" : "unavailable", [
+        x.available
+          ? "Available for your meeting"
+          : "Unavailable for this time",
+        x.available
+          ? "Create a five-minute hold, then confirm your reservation."
+          : "Choose another room or search a different time.",
+      ]),
+      metadata("From", fmt(searchArgs.start_at)),
+      metadata("Until", fmt(searchArgs.end_at)),
+      el("h3", {}, "Room schedule"),
+      ...(x.busy.length
+        ? []
+        : [el("p", {}, "No conflicts during your selected time.")]),
+      ...x.busy.map((b) =>
+        el(
+          "p",
+          {},
+          `${readable(b.kind)} · ${fmt(b.start_at)} – ${fmt(b.end_at)}`,
+        ),
+      ),
+      ...(x.available
+        ? [can("Hold this room", tools.hold, () => bundleForm(null, x.id))]
+        : [
+            button("Choose another room", () => navigate("search"), {
+              class: "primary",
+            }),
+          ]),
+    );
+  } finally {
+    setBusy(false);
+  }
+}
+function showHold(id) {
+  const h = context.holds.find((x) => x.id === id);
+  selectRecord(id);
+  detail.replaceChildren(
+    ...recordDetails(h),
+    metadata("Hold expires", fmt(h.expires_at)),
+    el("p", {}, "A hold is temporary. Confirm it to make a reservation."),
+  );
+  if (h.status === "active")
+    detail.append(
+      can("Confirm booking", tools.confirm, () =>
+        simpleForm(
+          "Confirm booking",
+          tools.confirm,
+          { id },
+          "Confirm this room and equipment?",
+          () => {
+            section = "bookings";
+          },
+        ),
+      ),
+      can("Release hold", tools.release, () =>
+        simpleForm(
+          "Release hold",
+          tools.release,
+          { id },
+          "Release this room and all held equipment?",
+        ),
+      ),
+    );
+}
+async function showBooking(id) {
+  if (section !== "bookings") {
+    section = "bookings";
+    render();
+  }
+  selectRecord(id);
+  setBusy(true);
+  try {
+    const response = await call(tools.get, { id });
+    version = response.version;
+    const b = response.item;
+    detail.replaceChildren(
+      ...recordDetails(b),
+      ...(b.previous_id
+        ? [button("View previous booking", () => showBooking(b.previous_id))]
+        : []),
+      ...(b.replacement_id
+        ? [
+            button(
+              "View replacement booking",
+              () => showBooking(b.replacement_id),
+              { class: "primary" },
+            ),
+          ]
+        : []),
+      el("h3", {}, "Activity"),
+      ...b.history.map((h) =>
+        el(
+          "p",
+          {},
+          `${fmt(h.at)} · ${readable(h.action)}${h.reason ? " · " + h.reason : ""}`,
+        ),
+      ),
+    );
+    if (
+      ["confirmed", "disrupted"].includes(b.status) &&
+      Date.parse(b.start_at) > Date.parse(context.virtual_now)
+    )
+      detail.append(
+        can("Change booking", tools.replace, () => bundleForm(b)),
+        can("Cancel booking", tools.cancel, () =>
+          formShell("Cancel booking", tools.cancel, () => ({ id }), [
+            bookingSummary(b),
+            el(
+              "p",
+              {},
+              "Cancel this booking and release its room and equipment? The cancelled booking and its activity history remain available.",
+            ),
+          ]),
+        ),
+      );
+  } finally {
+    setBusy(false);
+  }
+}
+function showNotice(id) {
+  selectRecord(id);
+  const n = notices.find((x) => x.id === id);
+  detail.replaceChildren(
+    el("h2", {}, readable(n.type)),
+    textBlock(n.reason),
+    metadata("When", fmt(n.at)),
+    metadata("Status", n.read ? "Read" : "Unread"),
+  );
+  if (!n.read)
+    detail.append(
+      can("Mark read", tools.read, () =>
+        simpleForm(
+          "Mark read",
+          tools.read,
+          { id },
+          "Mark this notice as read?",
+        ),
+      ),
+    );
+  if (bookings.some((b) => b.id === n.object_id))
+    detail.append(button("View booking", () => showBooking(n.object_id)));
+}
+function bookingSummary(b) {
+  return el(
+    "section",
+    { class: "booking-summary", "aria-label": "Reservation summary" },
+    el("strong", {}, resourceName(b.room_id)),
+    el("p", {}, `${fmt(b.start_at)} – ${fmt(b.end_at)}`),
+    el("small", {}, context.office.timezone),
+    el(
+      "p",
+      {},
+      `Equipment: ${b.equipment_ids.map(resourceName).join(", ") || "None"}`,
+    ),
+  );
+}
+function formShell(title, name, argsBuilder, contents, onSuccess = () => {}) {
+  const editor = [tools.hold, tools.replace].includes(name);
+  dialog.className = editor ? "booking-editor" : "";
+  dialog.setAttribute("aria-labelledby", "booking-form-title");
+  const captured = structuredClone(version);
+  let pending = null;
+  const msg = el("p", { role: "alert" }),
+    submit = el(
+      "button",
+      { type: "submit", class: name === tools.cancel ? "danger" : "primary" },
+      title,
+    ),
+    close = button(
+      name === tools.cancel
+        ? "Keep booking"
+        : editor
+          ? "Cancel changes"
+          : "Close",
+      () => dialog.close(),
+      { "data-close": "true" },
+    ),
+    form = el(
+      "form",
+      {},
+      el(
+        "h2",
+        { id: "booking-form-title" },
+        editor
+          ? name === tools.replace
+            ? "Edit booking"
+            : "Booking details"
+          : title,
+      ),
+      ...contents,
+      msg,
+      el("div", { class: "actions" }, close, submit),
+    );
+  dialog.replaceChildren(form);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    close.disabled = true;
+    try {
+      const args = { ...argsBuilder(), expected_version: captured },
+        signature = JSON.stringify(args);
+      if (!pending || pending.signature !== signature)
+        pending = { signature, id: "web-" + crypto.randomUUID() };
+      const result = await call(name, { ...args, request_id: pending.id });
+      onSuccess(result);
+      dialog.close();
+      if ([tools.confirm, tools.replace, tools.cancel].includes(name))
+        section = "bookings";
+      else if ([tools.hold, tools.release].includes(name)) section = "holds";
+      else if (name === tools.read) section = "notices";
+      writeRoute(result.item?.id);
+      await refresh();
+      status.textContent =
+        {
+          [tools.hold]: "Hold created — confirm it to reserve your room.",
+          [tools.confirm]: "Booking confirmed.",
+          [tools.replace]: "Replacement confirmed.",
+          [tools.cancel]: "Booking cancelled.",
+          [tools.release]: "Hold released.",
+          [tools.read]: "Notice marked as read.",
+        }[name] || "Changes saved";
+      if (result.item?.id) {
+        if ([tools.confirm, tools.replace, tools.cancel].includes(name))
+          await showBooking(result.item.id);
+        else if ([tools.hold, tools.release].includes(name))
+          showHold(result.item.id);
+        else if (name === tools.read) showNotice(result.item.id);
+      }
+    } catch (e) {
+      msg.textContent =
+        e.code === "resource_unavailable"
+          ? "This room or equipment is unavailable for the selected time. Your booking has not changed. Choose another room, equipment or time."
+          : e.message;
+      msg.dataset.code = e.code || "request_failed";
+      msg.scrollIntoView({ block: "center" });
+    } finally {
+      submit.disabled = false;
+      close.disabled = false;
+    }
+  };
+  dialog.showModal();
+}
+function simpleForm(title, name, args, explanation, onSuccess) {
+  formShell(title, name, () => args, [el("p", {}, explanation)], onSuccess);
+}
+function bundleForm(booking, roomId) {
+  const initial = booking || {
+    ...searchArgs,
+    room_id: roomId,
+    equipment_ids: [],
+    title: "",
+  };
+  const title = el("input", {
+      name: "title",
+      value: initial.title,
+      required: true,
+      maxlength: 200,
+      "aria-label": "Meeting title",
+    }),
+    room = el(
+      "select",
+      { "aria-label": "Room" },
+      ...resources
+        .filter((r) => r.kind === "room")
+        .map((r) =>
+          el(
+            "option",
+            { value: r.id, selected: r.id === initial.room_id },
+            `${r.name} · ${r.capacity} people`,
+          ),
+        ),
+    );
+  const equipment = resources
+    .filter((r) => r.kind === "equipment")
+    .map((r) => ({
+      r,
+      input: el("input", {
+        type: "checkbox",
+        value: r.id,
+        checked: initial.equipment_ids.includes(r.id),
+        "aria-label": r.name,
+      }),
+    }));
+  const start = el("input", {
+      type: "datetime-local",
+      value: localInput(initial.start_at),
+      required: true,
+      "aria-label": "Booking start",
+    }),
+    end = el("input", {
+      type: "datetime-local",
+      value: localInput(initial.end_at),
+      required: true,
+      "aria-label": "Booking end",
+    });
+  const summary = bookingSummary(initial);
+  const updateSummary = () => {
+    if (!start.value || !end.value) return;
+    const next = bookingSummary({
+      room_id: room.value,
+      start_at: toInstant(start.value),
+      end_at: toInstant(end.value),
+      equipment_ids: equipment
+        .filter((x) => x.input.checked)
+        .map((x) => x.r.id),
+    });
+    summary.replaceChildren(...next.childNodes);
+  };
+  [room, start, end, ...equipment.map((x) => x.input)].forEach((input) =>
+    input.addEventListener("change", updateSummary),
+  );
+  const controls = [
+    summary,
+    el(
+      "fieldset",
+      { class: "booking-fields" },
+      el("legend", {}, "Reservation details"),
+      el("label", {}, "Meeting title", title),
+      el("label", {}, "Room", room),
+      el(
+        "div",
+        { class: "booking-times" },
+        el("label", {}, "Starts", start),
+        el("label", {}, "Ends", end),
+      ),
+      el("small", {}, `All times in ${context.office.timezone}`),
+    ),
+    el(
+      "fieldset",
+      { class: "booking-fields" },
+      el("legend", {}, "Equipment (up to two)"),
+      ...equipment.map(({ r, input }) => el("label", {}, input, r.name)),
+    ),
+    el(
+      "p",
+      {},
+      booking
+        ? "The existing booking changes only if all replacement resources are available."
+        : "This creates a temporary hold. Confirm separately to reserve the room.",
+    ),
+  ];
+  formShell(
+    booking ? "Save replacement" : "Create hold",
+    booking ? tools.replace : tools.hold,
+    () => ({
+      ...(booking ? { id: booking.id } : {}),
+      title: title.value,
+      room_id: room.value,
+      equipment_ids: equipment
+        .filter((x) => x.input.checked)
+        .map((x) => x.r.id),
+      start_at: toInstant(start.value),
+      end_at: toInstant(end.value),
+    }),
+    controls,
+    () => {
+      section = booking ? "bookings" : "holds";
+    },
+  );
+}
+window.addEventListener("popstate", () => {
+  dialog.close();
+  refresh().catch(error);
+});
+try {
+  const token = new URLSearchParams(location.hash.slice(1)).get("access");
+  if (token) {
+    history.replaceState(null, "", location.pathname + "#/search");
+    ({ csrf } = await request("/session", "POST", { token }));
+  } else ({ csrf } = await request("/session"));
+  await refresh();
+} catch (e) {
+  error(e);
+}
