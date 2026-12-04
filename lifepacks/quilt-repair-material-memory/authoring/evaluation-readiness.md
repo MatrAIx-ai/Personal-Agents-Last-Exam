@@ -16,7 +16,7 @@ The Quilt proposal approved at `609bf7073731c66457d699e30ee4ac2c80955462` retain
 
 | Area | Verified author evidence | Still required before qualification claims |
 | --- | --- | --- |
-| Context | 430 records, 330 local dates, 12 textiles, 16 original diagrams; exact input archives and public-tool retrieval checks | Planned scale reached; independent coherence, relevance and media review, including the proposed 65 relevant records |
+| Context | 430 records, 330 local dates, 12 textiles, 16 original diagrams; exact inputs/public retrieval; 63 author-selected relevance candidates and a 430-record review index | Planned scale reached; independent coherence, relevance and media review, including the proposed 65 relevant records |
 | Execution | Four-session public-MCP local and Docker references on 430 records; current review packet and exact versioned inputs retained | Freeze final inputs and demonstrate them in the intended supported evaluation runner; resolve actual dependency gaps |
 | Recovery | Version-bound cancel/reopen, fresh-ticket, wrong-scope, late-window and disposal-reversal evidence | Broader deadline/recovery coverage against the final frozen artifact |
 | Grading | 14 deterministic reference points; total range 14–20 | Independent E1/E5 semantic adjudication and complete scored reference/alternative; current reward/pass/grading_complete are zero |
