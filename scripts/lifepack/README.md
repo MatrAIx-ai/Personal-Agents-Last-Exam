@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.2.2.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -102,6 +102,8 @@ end: 2026-11-20T17:00:00-08:00
 
 An event is delivered before the first session whose time is at or after the event's time. Events with the same time keep the order of the file. Every time needs a UTC offset.
 
+An event may add `if_rejected: skip`. Use it when the event acts on something the agent may or may not have created, for example a reservation the agent was expected to open. If the App refuses the event with `invalid_event`, the session still opens and the event is recorded as skipped. Any other failure, such as `stale_version`, still stops the session. Without the field, every refusal stops the session, as before. The state snapshot lists each event's outcome under `events` (`delivered` or `skipped`, with the session), so the verifier can tell which world the agent was in.
+
 ### `context/user/script.json` (`pale.user-script/0.1`)
 
 ```json
@@ -160,7 +162,7 @@ One run, step by step:
 
 The private `conversation.json` stores session metadata, reply-use counters and messages in one atomic replacement. All chat processes, session changes and snapshot reads share a filesystem lock. Multiple connections cannot acknowledge a message and then silently overwrite it with another connection's state. Normal errors and connection closure release the lock. A waiting operation errors after five seconds; if a process dies while holding the lock, reset the rollout instead of deleting the lock during a live run. This serializes conversation state, not all App operations across services.
 
-Version 0.2.1 changes the private on-disk conversation format. Rebuild and start a fresh trial; old internal `session.json`/`chat.json` state is not migrated. Exported verifier snapshots still contain the same `session` and `chat` fields.
+Version 0.2.2 adds the optional `if_rejected: skip` event field and an `events` list in the snapshot; existing tasks build and run unchanged. Version 0.2.1 changes the private on-disk conversation format. Rebuild and start a fresh trial; old internal `session.json`/`chat.json` state is not migrated. Exported verifier snapshots still contain the same `session` and `chat` fields.
 
 ### The probe
 
@@ -193,7 +195,7 @@ One build problem is worth knowing. Docker's build cache compares a file's size 
 - **The image must fit `install.sh`.** It needs Node.js, `sudo`, `useradd` and `runuser`, and a base image whose default user is root. It has been tried on `node:22-bookworm-slim` only.
 - **A process the agent leaves running keeps the agent's access.** It can still use the agent connections between sessions. It cannot read the state, the snapshot or the tests.
 - **The agent can reach the internet** unless the task turns it off in `task.toml`.
-- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and events that depend on agent actions are reported as errors.
+- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and conditional events (`when`/`condition`) are reported as errors. The one exception is `if_rejected: skip`, which lets an App refuse an event that the agent's actions made inapplicable.
 - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
 - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
 - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.

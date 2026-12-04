@@ -50,12 +50,22 @@ async function session(source) {
     if (current.id === step.id) { console.log(`session ${step.id} is already open`); return; }
     if (current.opened.includes(step.id)) throw new Error(`session ${step.id} was already used`);
     if (index !== current.opened.length) throw new Error(`session ${step.id} is not the next session`);
+    const delivered = [];
     await withConns('infra', 'pale-task-session', async (open) => {
       // 1. Deliver due events in order. Each event carries its own time.
       for (const event of step.events) {
         const conn = await open(event.app);
-        const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }), ['committed'], `event ${event.id}`);
+        const raw = await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event });
+        // Opt-in only: an event marked if_rejected: skip may be refused by the App's own rules (invalid_event).
+        // Any other failure, such as a version conflict, still stops the session.
+        if (event.if_rejected === 'skip' && raw && raw.status === 'invalid_event') {
+          delivered.push({ id: event.id, status: 'skipped', reason: raw.message || 'invalid_event' });
+          console.log(`event ${event.id} skipped: ${raw.message || 'invalid_event'}`);
+          continue;
+        }
+        const r = ok(raw, ['committed'], `event ${event.id}`);
         if (r.duplicate) console.log(`event ${event.id} was already applied`);
+        delivered.push({ id: event.id, status: 'delivered' });
       }
       // 2. Move every App to the session time, including Apps that received nothing.
       for (const app of task.apps) {
@@ -73,16 +83,17 @@ async function session(source) {
     const chat = conversation.chat;
     chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: 'user', text: step.opening });
     conversation.session = { id: step.id, at: step.at, replies: step.replies || [], used: {}, opened: [...current.opened, step.id] };
+    conversation.events = [...(conversation.events || []), ...delivered.map((e) => ({ ...e, session: step.id }))];
     writeJson(CONVERSATION_FILE, conversation);
-    console.log(`session ${step.id} open at ${step.at}; events applied: ${step.events.map((e) => e.id).join(', ') || 'none'}`);
+    console.log(`session ${step.id} open at ${step.at}; events: ${delivered.map((e) => `${e.id} ${e.status}`).join(', ') || 'none'}`);
   });
 }
 
 async function snapshot(outFile) {
   const task = taskConfig();
   return withChatLock(async () => {
-    const { session, chat } = readJson(CONVERSATION_FILE);
-    const out = { task_id: task.task_id, session, chat, apps: {} };
+    const { session, chat, events } = readJson(CONVERSATION_FILE);
+    const out = { task_id: task.task_id, session, chat, events: events || [], apps: {} };
     await withConns('infra', 'pale-task-snapshot', async (open) => {
       for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
     });

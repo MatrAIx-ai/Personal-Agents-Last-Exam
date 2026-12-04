@@ -16,9 +16,11 @@
 // Supported in this version (adapter "harbor-steps" 0.2):
 //   - any number of sessions, each opened by a fixed user message
 //   - events that arrive before or between sessions, delivered with env.apply_event
+//   - "if_rejected: skip" on an event: when the App rejects it as invalid_event (for example because the
+//     agent's earlier actions left nothing for it to act on), the session still opens and the skip is recorded
 //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
 // Not supported, and reported as an error instead of being skipped:
-//   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
+//   - sessions opened by an event or a wake-up, events during a session, conditional events (when/condition)
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -26,7 +28,7 @@ const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.2.2', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -148,6 +150,7 @@ function plan(task) {
     if (!need(e && isId(e.id) && isTime(e.at), `${where}: id and at are required`)) continue;
     need(!('when' in e) && !('condition' in e), `${where}: conditional events are not supported by this adapter`);
     need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
+    need(!('if_rejected' in e) || e.if_rejected === 'skip', `${where}: if_rejected must be "skip" when given`);
     const payloadFile = confined(path.join(task.dir, 'context'), e.payload || '');
     if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
     const event = JSON.parse(fs.readFileSync(payloadFile, 'utf8'));
@@ -157,7 +160,7 @@ function plan(task) {
     const before = out[out.indexOf(target) - 1];
     need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
-    target.events.push({ id: e.id, app: e.app, order: i, event });
+    target.events.push({ id: e.id, app: e.app, order: i, event, ...(e.if_rejected ? { if_rejected: e.if_rejected } : {}) });
   }
   for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
 
@@ -246,7 +249,7 @@ function build(task, sessions, opts, integrity) {
     // accepts exactly this file, once, in order. The random value keeps the file from being guessed.
     // The SHA-256 is stored as a file name ("<position>-<sha256>"), not inside a file: Docker's build cache compares
     // a file's size and time, and two builds made in the same second would otherwise share one stale file.
-    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
+    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event, if_rejected }) => ({ id, app, event, ...(if_rejected ? { if_rejected } : {}) })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
     s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
     write(path.join(step, 'workdir/.pale-step.json'), stepData);
     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');
