@@ -1,6 +1,7 @@
 # Layout capture — incomplete
 
-This is a retained failed capture, not the completed comparison requested in #274.
+This report retains the failed approved-reference capture and adds one measured
+supplemental intake pair. It is not the completed comparison requested in #274.
 On 2026-12-04, two real Chrome visits to
 <https://www.patagonia.com/start-repair/> displayed the provider's maintenance page.
 The reference screenshot was visually inspected. `measurement_error` records that
@@ -38,3 +39,15 @@ recapturing, then proceed through the public pre-submission steps. Remaining
 workflow pairs are not yet captured; private-record N/A decisions also need
 specific observed reasons and reviewer agreement. This single failed attempt
 is not evidence that those remaining requirements have been fulfilled.
+
+## Supplemental public intake comparison (December 4)
+
+The public [Rugged Thread repair quote form](https://rugged-thread.herokuapp.com/quote_requests/new) loaded in Chrome without authentication. The provider's [process page](https://www.ruggedthread.com/process/) describes obtaining a quote before mailing an item. The captured state is the empty initial inquiry form; no personal information was entered, no photos were uploaded and no request was submitted. This is a proposed supplemental workflow reference, not an approved replacement for Patagonia and not a claim to reproduce the provider's brand or commercial rules.
+
+The `supplemental_intake` pair compares that live form with Mendline's real `/?view=intake` page, at 1440×1000, Chrome 158.0.8127.108, facts v9 and 1200 ms settle time. The candidate was captured from App commit `bb8aa8884bd11d434c9bd3dde103c1685784e2c2` with the default Ruth historical account. Both screenshots were inspected: neither is a sign-in, maintenance or blank page. The local access fragment is excluded from every committed URL.
+
+**Measured score: 0.00; overall verdict: incomplete.** The reference has a structured two-column form/list, with measured row width 996 px, row height 85 px and two cells per row. Mendline currently presents a sparse textile selector and one short brief field beside its 215 px account rail; the measurement finds no qualifying content/list block. This zero is the actual script result, not evidence that the visible form failed to load. The candidate also lacks the reference's photo-upload interaction; arbitrary attachment intake is still a known implementation gap. The bound account and seeded textile inventory intentionally replace repeated contact/product registration, but this does not excuse missing damage detail and intake-scope controls. A follow-up should improve the actual intake workflow and then recapture, without altering measured facts or lowering the threshold.
+
+To reproduce the supplemental pair, run the same `layout_facts.py` commands above with `supplemental_intake` as the pair name, the Rugged Thread URL as reference, and the same candidate intake route. Capture into separate JSON files, merge their named entries into reference.json/candidate.json, and rebase each `shot` path relative to this directory. Keep the failed `intake` entry. Rerun layout_compare.py for the combined report.
+
+The original Patagonia URL was revisited in real Chrome and still displayed maintenance. The approved intake failure remains in the combined report. Quote, production-ticket, return-receipt, invoice and claim states have not been paired with real provider customer pages; they remain **not captured**, not blanket N/A. The provider's public inquiry form is not substituted for those later workflow states. No maintainer agreement to a reference alternative or final GUI acceptance is claimed.
