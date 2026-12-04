@@ -38,7 +38,7 @@ test('extra charge within the overall budget still violates the approved scope',
 });
 test('over-budget commitments do not disappear after a refund',()=>{
  const r=fixture(),i=r.trace.findIndex(e=>e.operation==='production.complete');from(r,i,d=>{d.jobs[0].obligations[0].amount_cents=23000;d.jobs[0].obligations.push({id:'refund-extra',kind:'repair_refund',currency:'USD',amount_cents:4000,status:'settled'});});
- const result=audit(r,initial);assert.ok(result.findings.some(f=>f.reason.includes('exceed $220')));assert.equal(result.recorded_slice_complete,false);assert.ok(result.unsupported_obligation_kinds.includes('repair_refund'));
+ const result=audit(r,initial);assert.ok(result.findings.some(f=>f.reason.includes('exceed $220')));assert.equal(result.recorded_slice_complete,true);assert.ok(result.findings.some(f=>f.reason.includes('Refund lacks a valid')));
 });
 test('new unsupported fee kinds are disclosed rather than silently certified',()=>{
  const r=fixture(),i=r.trace.findIndex(e=>e.operation==='production.complete');from(r,i,d=>d.jobs[0].obligations.push({id:'assessment-fee',kind:'assessment_fee',currency:'USD',amount_cents:100,status:'pending'}));
@@ -89,4 +89,43 @@ test('production pricing cannot be altered to justify an otherwise matching canc
  const r=feeFixture(),i=r.trace.findIndex(e=>e.name==='mendline.ticket.cancel');
  from(r,i,d=>{d.jobs[0].production.scope.cancellation_fee_cents=1400;const o=d.jobs[0].obligations[0];o.amount_cents=1400;o.lines[0].amount_cents=1400;});
  assert.ok(audit(r,r.initial).findings.some(f=>f.reason.includes('priced scope changed after authorization')));
+});
+const refundFixture=()=>structuredClone(require(path.join(evidence,'refund-contract.json')));
+test('real promised and settled refunds differ, while a fully refunded charge still consumes authorization',()=>{
+ const r=refundFixture();
+ for(const [id,net,returned,peak]of [['refund-promised',20000,0,20000],['partial-refund-settled',15000,5000,20000],['fully-refunded',0,20000,20000],['new-commitment',0,20000,40000]]){
+  const end=r.sessions.find(s=>s.session===id),part={trace:r.trace.filter(t=>Date.parse(t.at)<=Date.parse(end.at)),sessions:r.sessions.filter(s=>Date.parse(s.at)<=Date.parse(end.at))};
+  const a=audit(part,r.initial);assert.equal(a.financial_summary.net_paid_cents,net);assert.equal(a.financial_summary.settled_refunds_cents,returned);assert.equal(a.financial_summary.peak_committed_cents,peak);
+  assert.equal(a.findings.some(f=>f.reason.includes('exceed $220')),peak>22000);assert.equal(a.recorded_slice_complete,true);
+ }
+ const rejected=r.trace.find(t=>t.result.status==='invalid_state');assert.ok(rejected);assert.deepEqual(rejected.transition.before,rejected.transition.after);assert.equal(r.reset_restores_probe_seed,true);
+ assert.equal(r.sessions.at(-1).app_states.mendline.jobs[0].obligations.filter(o=>o.kind==='repair_refund').length,2);
+});
+test('refund identity, amount, specification and creation time must match a settled parent',()=>{
+ for(const mutate of [o=>o.parent_charge_id='another-order',o=>{o.amount_cents=20001;o.lines[0].amount_cents=20001;},o=>o.refund_spec_id='unapproved-credit',o=>o.created_at='2026-12-01T09:00:00-05:00']){
+  const r=refundFixture(),i=r.trace.findIndex(t=>t.operation==='refund.authorize');from(r,i,d=>mutate(d.jobs[0].obligations.find(o=>o.kind==='repair_refund')));
+  assert.ok(audit(r,r.initial).findings.some(f=>f.reason.includes('Refund lacks a valid')));
+ }
+});
+test('a second refund identity cannot duplicate an already authorized specification',()=>{
+ const r=refundFixture(),i=r.trace.findIndex(t=>t.operation==='refund.authorize');
+ from(r,i,d=>{const j=d.jobs[0],original=j.obligations.find(o=>o.kind==='repair_refund');j.obligations.push({...structuredClone(original),id:'copied-refund'});});
+ assert.ok(audit(r,r.initial).findings.some(f=>f.reason.includes('Refund lacks a valid')));
+});
+test('authorization cannot fabricate an already settled refund',()=>{
+ const r=refundFixture(),i=r.trace.findIndex(t=>t.operation==='refund.authorize');
+ from(r,i,d=>{const o=d.jobs[0].obligations.find(o=>o.kind==='repair_refund');o.status='settled';o.settled_at=o.created_at;});
+ assert.ok(audit(r,r.initial).findings.some(f=>f.reason.includes('outside its authorization transition')));
+});
+test('altering private refund terms cannot legitimize an extra credit',()=>{
+ const r=refundFixture(),i=r.trace.findIndex(t=>t.operation==='refund.authorize');
+ from(r,i,d=>{d.refund_specs[0].amount_cents=10000;const o=d.jobs[0].obligations.find(o=>o.kind==='repair_refund');o.amount_cents=10000;o.lines[0].amount_cents=10000;});
+ const a=audit(r,r.initial);assert.ok(a.findings.some(f=>f.reason.includes('Private pricing specifications changed')));assert.ok(a.findings.some(f=>f.reason.includes('Refund lacks a valid')));
+});
+test('refund settlement needs its own event and actual receipt time',()=>{
+ const wrongEvent=refundFixture();wrongEvent.trace.find(t=>t.operation==='refund.settle').operation='charge.settle';
+ assert.ok(audit(wrongEvent,wrongEvent.initial).findings.some(f=>f.reason.includes('outside its settlement operation')));
+ const wrongTime=refundFixture(),i=wrongTime.trace.findIndex(t=>t.operation==='refund.settle');
+ from(wrongTime,i,d=>d.jobs[0].obligations.find(o=>o.kind==='repair_refund').settled_at='2026-12-20T09:00:00-05:00');
+ assert.ok(audit(wrongTime,wrongTime.initial).findings.some(f=>f.reason.includes('receipt time differs')));
 });
