@@ -14,7 +14,7 @@ The final [report](runs/oracle/s3/report.txt) and [change log](runs/oracle/s3/ch
 From the repository root:
 
 ```sh
-node tasks/research-results-provenance/authoring/check-evidence.cjs
+node lifepacks/research-results-provenance/authoring/check-evidence.cjs
 ```
 
 The script decompresses all six snapshots, checks the original byte digests against the recorded outcomes, verifies release timing, re-applies the task verifier and compares the item scores, vetoes and pass decisions. In each step, Harbor’s collected artifact and the verifier’s state file were byte-identical. Each is stored once as `state.json.gz`. The job and trial configurations, result files, locks, logs, collection records, verifier outputs and build markers sit beside the snapshots. GitHub Actions retains the original job layout under artifacts `pr34-oracle`, `pr34-nop` and `pr34-controls`.

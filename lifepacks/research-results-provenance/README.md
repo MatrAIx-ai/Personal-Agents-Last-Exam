@@ -9,7 +9,7 @@ The unhinted Harbor reference scored 100/100 and the do-nothing baseline scored 
 From the repository root on Linux, use Node.js 22, Docker with Compose, and Harbor 0.27.0. Use a Git checkout that preserves file bytes and executable modes. Choose fresh output directories for each build.
 
 ```sh
-p=tasks/research-results-provenance
+p=lifepacks/research-results-provenance
 node scripts/lifepack/manifest.cjs "$p" --check
 node "$p/authoring/history.cjs"
 node --test "$p/dev/check-verifier.test.cjs" "$p/dev/legacy/runner.test.cjs" "$p/dev/legacy/grader.test.cjs"
