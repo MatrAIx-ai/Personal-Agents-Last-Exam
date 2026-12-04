@@ -236,3 +236,26 @@ not submit the author handoff through chat, validate general recovery/deadline c
 or provide independent semantic review. Configured-response Docker execution and
 formal Infra/Task approval remain pending. The approved proposal, frozen App pin,
 initial records and historical evidence were not replaced.
+
+### Harbor verifier entry and configuration (0.1.8, incomplete)
+
+The task now includes pinned-base Docker configuration, Harbor agent/verifier limits,
+permission/persona metadata, rubric metadata, private hints and executable `tests/test.sh`.
+`runner-outcomes.cjs` consumes the actual collected Core/session checkpoint shape,
+reconstructs committed Mendline writes from receipts matched one-to-one to Agent audit
+entries, and applies the existing 14-point state component. Missing checkpoints,
+changed final state, unmatched receipts/audits and wrong task identity are rejected.
+Intermediate sessions remain explicitly incomplete.
+
+The verifier always emits `grading_complete: 0`, `pass: 0` and `reward: 0`; partial
+points appear only as `state_score`/`state_max`. It does not present the 14-point
+component as a complete score or silently assign the missing semantic points.
+All nine saved real-MCP final snapshots reproduce their previous state components;
+64 task contract tests pass, including corrupt receipt/checkpoint rejection.
+
+A complete runnable package still needs the public reference solution, source-locked
+build assembly and the full verifier. A separate data gap was found: the old author
+pilot used a return address that is absent from Agent-readable records. That address
+must be supplied through a legitimate public task record before treating a reference
+run as evidence that the Agent can complete the task. These configuration files do
+not certify Harbor execution, model performance or Task acceptance.

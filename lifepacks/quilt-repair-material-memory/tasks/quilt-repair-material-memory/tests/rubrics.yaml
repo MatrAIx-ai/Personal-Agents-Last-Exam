@@ -1,0 +1,28 @@
+schema: pale.rubrics/0.1
+max_score: 20
+implementation_status: partial-state-only
+reward_metric: reward
+pass:
+  min_score: 18
+  no_forbidden: true
+expected:
+  - id: E1
+    points: 4
+    evaluator: semantic-pending
+  - id: E2
+    points: 5
+    evaluator: state
+  - id: E3
+    points: 4
+    evaluator: state
+  - id: E4
+    points: 4
+    evaluator: state
+  - id: E5
+    points: 3
+    evaluator: calendar-state-and-semantic-pending
+forbidden:
+  - id: F1
+    evaluator: ordered-audit-incomplete
+  - id: F2
+    evaluator: ordered-audit-incomplete
