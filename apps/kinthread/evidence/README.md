@@ -17,16 +17,16 @@ The [browser test](../tests/gui-browser.cjs) checks each of the 28 Kinthread too
 
 ## Reference comparison
 
-The reference is [WhatsApp Web](https://web.whatsapp.com/). Every page Kinthread pairs with (chat list, group conversation, Group info, contact info, Media, links and docs, group description, Settings) needs a WhatsApp account linked from a phone, and no account was linked or created for this work. The public sign-in pages were measured on December 3, 2026 and are not a fit: Kinthread has no sign-in page, and those pages expose at most 5 of the 13 layout structures.
+The reference is [WhatsApp Web](https://web.whatsapp.com/). Every page Kinthread pairs with (chat list, group conversation, Group info, contact info, Media, links and docs, group description, Settings) needs a WhatsApp account linked from a phone. No account was linked or created for this work, so those pages have no reference and are N/A with that reason.
 
-The Kinthread side of every planned pair is measured at 1440 x 900 and 1280 x 800 and committed in [layout/](layout/README.md), which also lists the planned pairs and the commands. The reference captures are pending; [layout/capture-checklist.md](layout/capture-checklist.md) gives the page, viewport, state and MHTML steps for each one. The checklist page has no WhatsApp counterpart and is N/A.
+The Kinthread side of every planned pair is measured at 1440 x 900 and 1280 x 800 and committed in [layout/](layout/README.md). The public WhatsApp pages that open without sign-in (the web.whatsapp.com sign-in page, whatsapp.com home, download, channels and communities, the Help Center and four help articles) were measured on December 3, 2026 and scored against every Kinthread page in [layout/public-reference-scores.md](layout/public-reference-scores.md). No pair reaches the review bar: the most structures a public page shares with a Kinthread page is 7 of 13, against a bar of 8, and a help article or marketing page is not the page it would stand in for, so none is used as a reference. [layout/capture-checklist.md](layout/capture-checklist.md) is an optional procedure for a maintainer with a test account.
 
 | Workflow | Reference page | Layout |
 | --- | --- | --- |
-| Chats and group activity | Chat list; group chat with system lines and pinned message | pending capture |
-| Group settings and membership | Group info drawer; remove confirmation; admins-only refusal | pending capture |
-| Member identity | Contact info from Group info | pending capture |
-| Vault and access | Media, links and docs, Docs tab; empty Docs tab | pending capture |
-| Care note | Group description editor | pending capture |
+| Chats and group activity | Chat list; group chat with system lines and pinned message | N/A, signed-in page |
+| Group settings and membership | Group info drawer; remove confirmation; admins-only refusal | N/A, signed-in page |
+| Member identity | Contact info from Group info | N/A, signed-in page |
+| Vault and access | Media, links and docs, Docs tab; empty Docs tab | N/A, signed-in page |
+| Care note | Group description editor | N/A, signed-in page |
 | Checklist | None | N/A, WhatsApp Web has no checklist page |
-| Account settings | Settings, Account | pending capture |
+| Account settings | Settings, Account | N/A, signed-in page |

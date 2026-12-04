@@ -1,6 +1,6 @@
-# WhatsApp Web capture checklist
+# WhatsApp Web capture checklist (optional)
 
-These are the reference captures the planned pairs in [README.md](README.md) need. They have to come from a live, signed-in WhatsApp Web session, so whoever has a linked account takes them. Nothing here should be committed except the facts files and report the scripts produce from the captures.
+This submission does not use these captures. No test WhatsApp account is available, so the signed-in pages are N/A and the public pages were measured instead (see [README.md](README.md) and [public-reference-scores.md](public-reference-scores.md)). The procedure below is for a maintainer who has a test WhatsApp account and wants to add signed-in references. They have to come from a live, signed-in WhatsApp Web session. Nothing here should be committed except the facts files and report the scripts produce from the captures.
 
 ## Before you start
 

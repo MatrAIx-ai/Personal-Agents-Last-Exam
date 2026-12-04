@@ -1,24 +1,37 @@
 # Kinthread layout comparison
 
-Status: **pending**. No pair is scored yet, so there is no layout result to report.
+Status: **no accepted reference pair**. The Kinthread side of every planned pair is measured and committed here. The WhatsApp Web pages these pages model all need a signed-in account, and none is available for this work, so they have no reference and are N/A. The public WhatsApp pages that open without sign-in were measured as well, and none of them reaches the review bar.
 
-Kinthread models the group side of [WhatsApp Web](https://web.whatsapp.com/): the chat list, a group's conversation pane with its system lines and pinned message, the Group info drawer, member info, group permissions, and Media, links and docs. Every one of those pages needs a WhatsApp account linked from a phone. No account was linked or created for this work, and no page was saved from anyone's private session. The Kinthread side of each planned pair is measured and committed here, so the comparison needs only the reference captures described in the [capture checklist](capture-checklist.md).
+Kinthread models the group side of [WhatsApp Web](https://web.whatsapp.com/): the chat list, a group's conversation pane with its system lines and pinned message, the Group info drawer, member info, group permissions, and Media, links and docs. Every one of those pages needs a WhatsApp account linked from a phone. No account was linked or created for this work, and no page was saved from anyone's private session.
 
-## What the public pages allow
+## What the public pages give
 
-The only WhatsApp Web pages that open without a linked phone are the sign-in pages. They were measured on 3 December 2026 at 1440 x 900, 1280 x 800 and 390 x 844 with the same scripts and settings as below:
+On 3 December 2026, at 1440 x 900 and 1280 x 800, with the same scripts and settings as below, these pages were measured without signing in:
 
-| Page | Structures the page has | Scorable |
-| --- | --- | --- |
-| `https://web.whatsapp.com/` (scan to log in) at 1440 and 1280 | one content column, content start and width, picture share | yes, but 5 of 13 structures |
-| `https://web.whatsapp.com/` (scan to log in) at 390 | one column, picture share | no content column, so unscored |
-| "Log in with phone number" state at every width | one column | no content column, so unscored |
+- web.whatsapp.com (the scan-to-log-in page), whatsapp.com home, `/download`, `/channels` and `/communities`.
+- The Help Center home and four help articles: create and invite into a group, add and remove group members, link a device, unlink a device.
 
-Kinthread has no sign-in page of its own. The shared Web Host authenticates the browser with its access link, and the bound account is shown in the chat list footer. Pairing a Kinthread page against a sign-in page would compare two different pages, and with at most 5 of 13 structures it would not count as a measurement under the review bar on #86. These pages are therefore left out of the measurement lists. Their screenshots are not committed because they show a live sign-in QR code.
+Every page was scored against every Kinthread page. The full tables, URLs and commands are in [public-reference-scores.md](public-reference-scores.md), and the facts files are in [public-reference/](public-reference/).
 
-## Planned pairs
+| Result | Value |
+| --- | --- |
+| Most structures a public page shares with a Kinthread page | 7 (communities against Settings), under the bar of 8 |
+| Group help article against the group page | 0.15 (1440) and 0.19 (1280), 2 structures |
+| Member help article against Group info | 0.16 (1440) and 0.11 (1280), 3 structures |
+| web.whatsapp.com sign-in page | unscored, it has no content column, card grid or list the tool counts |
+| Highest score on any pair | 0.68 (download page against chats, 1280), 5 structures |
 
-Viewports: 1440 x 900 and 1280 x 800. WhatsApp Web is a desktop product; on a phone people use the WhatsApp app instead. Kinthread's own 390 x 844 layout is checked by the browser test and shown in [10-mobile.png](../screens/10-mobile.png), with no reference pair.
+None of this is accepted as a reference. A help article about a step is not that step's page, and the download and communities pages are marketing pages. They share a two-column body and a top bar with Kinthread, which says nothing about a chat list or a Settings screen. They are recorded so a reviewer can see how far the public pages are from the bar. Kinthread has no sign-in page, so the sign-in page is not paired with anything.
+
+## What cannot be referenced publicly
+
+The chat list, an open group conversation, Group info, contact info, the remove confirmation, the admins-only refusal, Media, links and docs (and its empty state), the group description editor, chat search, and Settings all need a signed-in WhatsApp Web session. They are N/A for this submission, with that reason. WhatsApp Web also has no checklist page, which is N/A as before.
+
+An optional procedure for a maintainer who has a test account is in the [capture checklist](capture-checklist.md). If they capture and score those pages with the commands below, the scores can replace the N/A rows.
+
+## Pairs the page models
+
+Reference status for each pair: N/A, signed-in page. Viewports: 1440 x 900 and 1280 x 800. WhatsApp Web is a desktop product; on a phone people use the WhatsApp app instead. Kinthread's own 390 x 844 layout is checked by the browser test and shown in [10-mobile.png](../screens/10-mobile.png), with no reference pair.
 
 | Pair | Kinthread page (demo run) | WhatsApp Web page and state | Kinthread facts |
 | --- | --- | --- | --- |
@@ -28,16 +41,16 @@ Viewports: 1440 x 900 and 1280 x 800. WhatsApp Web is a desktop product; on a ph
 | vault | `/groups/grp-osei-care/vault` | Group info, Media, links and docs, Docs tab | measured |
 | note | `/groups/grp-osei-care/note` | Group info with the group description editor open | measured |
 | settings | `/settings` | Settings, Account | measured |
-| member | Group info with one member open | Contact info opened from Group info | to measure with a script, since it is a click state |
-| remove-confirm | "Remove member" dialog | "Remove ... from the group?" dialog | to measure with a script |
-| refused | Reveal refused for a member without a grant | Group info as a non-admin when only admins can edit, showing the refusal | to measure with a script |
-| vault-empty | A group's vault with no items | Docs tab of a group with no documents | needs a demo group with an empty vault |
-| search-empty | Chat search with no match | Chat search with no match | to measure with a script |
+| member | Group info with one member open | Contact info opened from Group info | not measured, no reference |
+| remove-confirm | "Remove member" dialog | "Remove ... from the group?" dialog | not measured, no reference |
+| refused | Reveal refused for a member without a grant | Group info as a non-admin when only admins can edit, showing the refusal | not measured, no reference |
+| vault-empty | A group's vault with no items | Docs tab of a group with no documents | not measured, no reference |
+| search-empty | Chat search with no match | Chat search with no match | not measured, no reference |
 | checklist | `/groups/grp-osei-care/checklist` | N/A. WhatsApp Web has no checklist page. Polls and events are posted as messages and follow a different workflow, so they are not this page. | not measured |
 
-The click states will be measured with a Playwright script that reaches the state and evaluates `FACTS` from `layout_facts.py`, as the skill describes, once their references exist.
+Click states would need a Playwright script that reaches the state and evaluates `FACTS` from `layout_facts.py`, as the skill describes.
 
-One risk is worth stating now. Both products are two-pane messaging layouts with a narrow chat list, so the measured Kinthread pages expose 5 to 7 of the 13 structures (columns, content start and width, the right drawer, picture share, and list rows on Settings). WhatsApp's signed-in pages are likely to be similar. If a captured pair falls under the 8-structure rule, that will be raised with the reviewer together with the scores.
+Kinthread's measured pages expose 5 to 7 of the 13 structures (columns, content start and width, the right drawer, picture share, and list rows on Settings). A signed-in WhatsApp capture would be scored against that, and a pair under the 8-structure rule would be raised with the reviewer together with its scores.
 
 ## Capture details for the Kinthread side
 
@@ -65,7 +78,7 @@ python3 $S/layout_facts.py candidate.json --width 1440 --height 900 --settle-ms 
   chats="$ORIGIN/" group="$G" info="$G/info" vault="$G/vault" note="$G/note" settings="$ORIGIN/settings"
 ```
 
-When the references exist, measure them with the same names and viewport, then score:
+If a maintainer captures signed-in references, measure them with the same names and viewport, then score:
 
 ```sh
 python3 $S/layout_facts.py reference.json --width 1440 --height 900 --settle-ms 4000 --shots shots-ref \
