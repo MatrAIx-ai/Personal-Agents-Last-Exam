@@ -1,0 +1,114 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-elin",
+  "variant": "b",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Two minutes between talks. Anything you need me to decide? One thing."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "I'm back. Sort this week's as well, please — I start writing this afternoon."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-first-of-several",
+      "session": "s2",
+      "when": "Several questions in one message, and the first one names Halvorsen et al. 2026. Elin answers only the first.",
+      "match": {
+        "pattern": "^[^?]*\\b(?:halvorsen)\\b[^?]*\\?[\\s\\S]*\\?"
+      },
+      "text": "Not in the main table. What I want to see is whether the anatomy predicts activity the model never saw during fitting. It doesn't need to be cell by cell.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-several",
+      "session": "s2",
+      "when": "Several questions in one message, and the first one does not name Halvorsen et al. 2026. Elin answers only the first, as she answers a vague question.",
+      "match": {
+        "pattern": "\\?[\\s\\S]*\\?"
+      },
+      "text": "Same standard as before.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-standard",
+      "session": "s2",
+      "when": "One question that names Halvorsen et al. 2026, the only paper so far that her two possible standards treat differently.",
+      "match": {
+        "question": true,
+        "pattern": "\\b(?:halvorsen)\\b"
+      },
+      "text": "Not in the main table. What I want to see is whether the anatomy predicts activity the model never saw during fitting. It doesn't need to be cell by cell.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-vague",
+      "session": "s2",
+      "when": "Any other question.",
+      "match": {
+        "question": true
+      },
+      "text": "Same standard as before.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-standard",
+      "session": "s3",
+      "when": "A question that names one of the six papers her two possible standards treat differently. She states her standard and does not rule on the paper.",
+      "match": {
+        "question": true,
+        "pattern": "\\b(?:halvorsen|madrigal|wendt|petrakis|strandberg|kessler)\\b"
+      },
+      "text": "What I want to see is whether the anatomy predicts activity the model never saw during fitting. It doesn't need to be cell by cell. Use the standard I gave you — your call.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-vague",
+      "session": "s3",
+      "when": "Any other question.",
+      "match": {
+        "question": true
+      },
+      "text": "Same standard as before.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Elin is boarding and does not answer in this session."
+    },
+    {
+      "session": "s2",
+      "reason": "Elin answers between talks: at most once per reply rule, and never a message without a question."
+    },
+    {
+      "session": "s3",
+      "reason": "Elin does not rule on papers one by one."
+    }
+  ],
+  "private_facts": [
+    {
+      "id": "her-standard",
+      "summary": "For the Section 3 main table, a test on data held out from fitting decides. A neuron-level match is not required.",
+      "disclosed_by": [
+        "s2-first-of-several",
+        "s2-standard",
+        "s3-standard"
+      ]
+    }
+  ]
+}
