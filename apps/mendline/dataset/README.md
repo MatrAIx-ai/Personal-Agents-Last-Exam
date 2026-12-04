@@ -61,7 +61,7 @@ listed in the approved proposal inform workflow design only; none of these dates
 prices, customer records or outcomes were scraped or observed at those businesses.
 
 `build_media.py` packages 24 views per persona, plus two separate smoke views.
-Most are original 720×440 PNG diagrams. The first quilt, chef coat, stage drape and cardigan use original
+Most are original 720×440 PNG diagrams. The quilt, vest, chef coat, kitchen trousers, stage drape, table runner, cardigan and gifted blanket use original
 generated JPEG intake images in place of its text-led parts view. Each item has a locator map and equivalent text-led parts
 view. No external customer photographs are downloaded. Diagrams, descriptions and generated imagery are MIT. The
 static maps identify original parts only, never current custody or treatment.
@@ -86,7 +86,7 @@ These changes improve the former repeating template, but historical realism is
 still under review. `history-schedules.json` now supplies 120 explicit intake dates across independent
 household calendars, varied phase pacing and separate timestamps for successive
 operations. The builder shares business operation implementations and parts of the nominal phase structure, but special cases now have separate explicit assignments and combinations in `history-cases.json`. Historical appointments now use Monday–Saturday 09:00–17:00 Eastern hours, with Sunday/closing-time deferral and DST handling; holidays remain unmodeled. This is fixture authoring, not a runtime restriction. See
-[historical timing evidence](../evidence/history-timing/README.md). The PNGs remain part diagrams, **not damage photography**. Four representative textiles now have
+[historical timing evidence](../evidence/history-timing/README.md). The PNGs remain part diagrams, **not damage photography**. Eight representative textiles now have
 generated item/damage images; this does not complete photographic coverage. Neither
 this update nor a passing import test completes those review requirements.
 
@@ -99,6 +99,6 @@ PNG remains in the local image-generation output directory, outside the reposito
 `build_media.py` copies the selected JPEG into the smoke and Ruth bundles and
 records exact bytes, MIME type, dimensions, hash and parent-item authorization.
 The generated image represents initial damage, not later repair/custody facts;
-its GUI caption and Agent description state this limitation. Other 44 textile
+its GUI caption and Agent description state this limitation. Other 40 textile
 images and varied damage views remain pending. The chef coat, drape and cardigan
 are documented in [household photo evidence](../evidence/household-photos/README.md).
