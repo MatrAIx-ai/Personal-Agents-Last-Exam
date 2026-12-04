@@ -207,3 +207,4 @@ assert.equal(scoreRun.score_summary.grading_complete,false);assert.equal(scoreRu
 console.log('PASS: actual final verifier emits a recomputable 14–20 score range with pending semantic review, not a fabricated full score.');
 
 require('./check-history-expansion.cjs');
+require('./check-calendar-history.cjs');

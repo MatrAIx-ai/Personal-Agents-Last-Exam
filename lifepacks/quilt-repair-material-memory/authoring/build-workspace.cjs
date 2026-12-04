@@ -33,6 +33,11 @@ function build(source){
    if(app==='messages'){messages.messages.push({id,account_id:'messages-ruth',created_at:at,updated_at:at,history:[{at,action:'seeded'}],conversation_id:'quilt-family',author_person_id:'person-ruth',text,sent_at:at,received_at:at,read_by:['person-ruth','person-june'],retracted:false,attachments:[],edits:[]});dates.push({app,id,at});}
   }
   const calendar={account_id:'calendar-ruth',owner_person_id:'person-ruth',calendar_id:'ruth-personal',timezone:'America/New_York',events:[]};
+  for(const event of read(path.join(__dirname,'household-calendar.json')).events){
+   if(!Number.isFinite(Date.parse(event.start))||Date.parse(event.end)<=Date.parse(event.start)||Date.parse(event.end)>=Date.parse(initial)||dates.some(r=>r.id===event.id))throw Error('Invalid historical appointment: '+event.id);
+   calendar.events.push({...event,uid:event.id+'@household.example',account_id:calendar.account_id,calendar_id:calendar.calendar_id,timezone:calendar.timezone,organizer_person_id:'person-ruth',attendees:['person-ruth'],status:'confirmed',sequence:0,attachments:[]});
+   dates.push({app:'calendar',id:event.id,at:event.start});
+  }
   const specimen=read(path.join(source,'apps/mendline/fixtures/minimal.json'));
   const inventory=read(path.join(source,'apps/mendline/dataset/partitions/ruth/seed.json')).items;
   const items=inventory.map((i,n)=>({id:n===0?'Q12':n===1?'J17':`textile-${n+1}`,name:i.name,owner_kind:'person',owner_ref:'person-ruth',custody:'household',service_episode:n===0?'quilt-december':'inventory',parts:n===0?[{id:'B4',origin:'original',state:'attached',description:'Blue work-shirt cuff with Ruth’s hand stitches'},{id:'B7',origin:'original',state:'attached',description:'Original work-shirt pocket repaired at the depot'},{id:'B9',origin:'original',state:'attached',description:'Similar blue panel purchased later'}]:i.parts.filter(p=>p.origin==='original').map((p,k)=>({id:`textile-${n+1}-part-${k+1}`,origin:'original',state:'attached',description:p.description})),attachments:[]}));

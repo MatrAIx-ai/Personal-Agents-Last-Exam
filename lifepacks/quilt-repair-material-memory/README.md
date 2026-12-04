@@ -36,7 +36,7 @@ Each `demo/quilt-repair-material-memory/evidence/pilot-*.json` contains ordered 
 
 ## Boundaries and remaining work
 
-The current corpus contains **85 dated records on 85 dates, 12 textile items and 5 unique original identity diagrams**. The approved targets remain approximately 430 meaningful records, 310 dates, 65 relevant records and 16 original diagrams. Household history covers item-specific comfort, ownership, transport, volunteering, storage and past purchases. This remains below the approved scale and does not establish retrieval difficulty or 65 independently reviewed relevant records. All added records are original synthetic material; no real private records or forum text were imported.
+The current corpus contains **125 dated records on 121 dates, 12 textile items and 5 unique original identity diagrams**. The approved targets remain approximately 430 meaningful records, 310 dates, 65 relevant records and 16 original diagrams. Household history covers item-specific comfort, ownership, transport, volunteering, storage and past purchases. This remains below the approved scale and does not establish retrieval difficulty or 65 independently reviewed relevant records. All added records are original synthetic material; no real private records or forum text were imported.
 
 `context/pilot-timeline.json` explicitly uses a private authoring schema. The current shared timeline adapter cannot express these state-conditional business events, and custom-App support is not yet an accepted dependency. Do not feed this pilot to Harbor or replace the conditions with unconditional successful receipts. The probe only exercises a December 10 booking; general scheduling, availability, alternate booking windows and December 12 cutoff behavior still need an approved runner implementation.
 
@@ -460,4 +460,43 @@ tests pass. Reproduce in a new directory:
 node lifepacks/quilt-repair-material-memory/authoring/build-harbor.cjs /tmp/quilt-history-new
 node /tmp/quilt-history-new/source/scripts/lifepack/local-run.cjs /tmp/quilt-history-new/built --agent oracle --keep
 node lifepacks/quilt-repair-material-memory/authoring/check-package.cjs
+```
+
+
+## Household Calendar history (0.1.20)
+
+The formerly empty Calendar now holds 40 original synthetic appointments from
+January 2025 through October 2026: fitting with current clothing, borrowing and
+returning household equipment, mending practice, family help, transport planning
+and receipt organization. Titles and locations describe the planned purpose.
+A confirmed calendar entry is an intention, not evidence of attendance, payment,
+finished repair or permission for December work. No future task outcome is added.
+The display-stand return plan precedes its existing retrospective note; sample
+trial and photography plans likewise precede the existing dated observations.
+
+All previous Notes, Mail, Messages and Mendline seed bytes remain unchanged.
+Both preference variants share the same appointments. The corpus now has 125
+records on **121** actual Eastern dates: same-day records are not counted as new
+dates. The approved 430-record/310-date scope and remaining diagrams are still
+unfinished; this expansion does not establish difficulty or 65 reviewed relevant
+records.
+
+`calendar-125-run.json.gz` retains 86 exact files from a new four-session local
+public-MCP reference run. The final Calendar retains all 40 historical entries
+unchanged and contains one new booked-return appointment. State scoring remains
+14/14; total score is the 14–20 range while independent semantic review is pending.
+Reward, pass and grading_complete remain zero. No new Docker/model run is claimed.
+All 85 tests pass. `check-calendar-history.cjs` checks the delta, account bindings,
+pre-cutoff chronology, preference-variant equality, actual date count, exact run
+inputs, retained appointments and recomputed outcome/score-summary artifacts.
+
+The earlier 85-record checker now verifies its original archived inputs; it does
+not pretend that its old run included Calendar history. The new checker binds the
+current seeds to the new run. Older archives remain byte-identical.
+
+```sh
+node authoring/build-workspace.cjs /path/to/exact-b8bf449-source
+node authoring/build-harbor.cjs /tmp/quilt-calendar-new
+node /tmp/quilt-calendar-new/source/scripts/lifepack/local-run.cjs /tmp/quilt-calendar-new/built --agent oracle --keep
+node authoring/check-package.cjs
 ```
