@@ -14,7 +14,7 @@ from `apps/hertz/`):
 - Repository-level `npm test` from the repo root.
 
 The exact pass counts from the submission run are recorded in the PR
-description (`PR-DESCRIPTION.md` at the working-copy root).
+description.
 
 ## Layout comparison
 
