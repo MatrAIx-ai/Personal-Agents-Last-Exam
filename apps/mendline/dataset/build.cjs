@@ -5,6 +5,13 @@ const {handleTool,applyEvent,validateSeed}=require('../plugin.cjs');
 const {compile}=require('../../../runtime/contracts/schema-validator.cjs');
 const valid=compile(require('../schemas/seed.schema.json'),path.resolve(__dirname,'../schemas'));
 const requests=require('./requests.json');
+const textileSpecs=require('./textile-specs.json');
+const schedules={
+ ruth:{days:[6,19,11,4,17,8,23,13,3,21,9,16],hour:15,minutes:[10,35,50],cancel:[0,8,16,24],decline:[1,9,17,25],carrier:[0,2,5,8]},
+ devin:{days:[9,22,5,16,7,18,12,25,4,14,8,19],hour:20,minutes:[5,40,15],cancel:[3,13,20],decline:[6,18,27],carrier:[1,7]},
+ cam:{days:[3,17,8,21,6,15,24,10,5,18,12,7],hour:17,minutes:[45,20,5],cancel:[5,15],decline:[2,19],carrier:[0,1,2,3,4,5,7,8]},
+ lee:{days:[12,5,20,8,17,3,14,23,9,6,18,11],hour:21,minutes:[25,10,50],cancel:[4,14,23],decline:[7,17],carrier:[0,3,6,9]}
+};
 const profiles=[
  {id:'ruth',name:'Ruth Bell',age:68,occupation:'Retired transit mechanic',annual_income_usd:43000,
   context:'Keeps work-shirt originals in a porch quilt; prefers invisible repairs on interview clothing. Item-specific memories outrank a general preference for neatness.',
@@ -22,37 +29,41 @@ const profiles=[
 const iso=(base,days=0)=>new Date(base+days*86400000).toISOString();
 function build(profile){
  const person='person-'+profile.id,account='mendline-'+profile.id;
+ const specs=textileSpecs[profile.id],schedule=schedules[profile.id];
  const binding={people:[{person_id:person,name:profile.name}],accounts:[{app_id:'mendline',account_id:account,owner_person_id:person}],objects:{mendline:[]}};
- let data={account_id:account,owner_person_id:person,items:profile.items.map((name,k)=>({id:`${profile.id}-item-${k+1}`,name,service_episode:'initial',owner_kind:profile.id==='cam'&&k%3===0?'organization':'person',owner_ref:profile.id==='cam'&&k%3===0?'rental-cooperative':person,custody:'household',parts:[{id:`${profile.id}-part-${k+1}`,origin:'original',state:'attached',description:`Original ${['edge binding','cuff','seam panel','lining'][k%4]} of ${name.toLowerCase()}`}]})),jobs:[],assessment_specs:[],resolution_specs:[]};
+ let data={account_id:account,owner_person_id:person,items:profile.items.map((name,k)=>({id:`${profile.id}-item-${k+1}`,name,service_episode:'initial',owner_kind:profile.id==='cam'&&k%3===0?'organization':'person',owner_ref:profile.id==='cam'&&k%3===0?'rental-cooperative':person,custody:'household',parts:[{id:`${profile.id}-part-${k+1}`,origin:'original',state:'attached',description:`Original ${specs[k].primary} of ${name.toLowerCase()}`}]})),jobs:[],assessment_specs:[],resolution_specs:[]};
  binding.objects.mendline=data.items.map(i=>i.id);
- for(const i of data.items)i.parts.push({id:i.id+'-secondary',origin:'original',state:'attached',description:'Original secondary seam panel of '+i.name.toLowerCase()});
+ for(const [k,i] of data.items.entries())i.parts.push({id:i.id+'-secondary',origin:'original',state:'attached',description:'Original '+specs[k].secondary+' of '+i.name.toLowerCase()});
  data.refund_specs=[];
  const monthUses=new Map();let seq=0;
  for(let n=0;n<30;n++){
-  const month=Math.floor(n*24/30),day=2+10*(monthUses.get(month)||0);monthUses.set(month,(monthUses.get(month)||0)+1);
-  const base=Date.UTC(2025+Math.floor(month/12),month%12,day,14);
+  const month=Math.floor(n*24/30),day=(monthUses.get(month)?Math.min(schedule.days[month%12]+7,22):Math.min(schedule.days[month%12],15));monthUses.set(month,(monthUses.get(month)||0)+1);
+  const base=Date.UTC(2025+Math.floor(month/12),month%12,day,schedule.hour,schedule.minutes[n%3]);
   const i=data.items[n%12],episode=`${profile.id}-${2025+Math.floor(month/12)}-${String(month%12+1).padStart(2,'0')}-${n+1}`;i.service_episode=episode;
   const ctx={binding,virtual_now:iso(base)};
   const call=(name,args,days=0)=>{ctx.virtual_now=iso(base,days);const out=handleTool(ctx,data,'mendline.'+name,args);data=out.data;return out.result;};
   const event=(operation,payload={},days=0)=>{ctx.virtual_now=iso(base,days);data=applyEvent(ctx,data,{event_id:`history-${++seq}`,operation,at:ctx.virtual_now,payload:{item_id:i.id,service_episode:episode,...payload}});};
   const part=i.parts.find(p=>p.state==='attached'),specId=episode+'-assessment';
-  const price=3500+(n%5)*900+(['ruth','devin','cam','lee'].indexOf(profile.id))*300;
+  const textile=specs[n%12],price=textile.preserve_cents;
+  const preserveMethod=n>=12?'follow-up-'+textile.method:textile.method;
   data.assessment_specs.push({id:specId,item_id:i.id,service_episode:episode,expires_at:iso(base,7),offers:[
-   {method:'support-original',part_action:'preserve',part_ids:[part.id],costs:[{label:'Reinforcement and labor',amount_cents:price}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return']},
-   {method:'replace-matched-fabric',part_action:'replace',part_ids:[part.id],costs:[{label:'New panel and labor',amount_cents:price-500}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return',...(i.owner_kind==='person'?['discard']:[])]}
+   {method:preserveMethod,part_action:'preserve',part_ids:[part.id],costs:[{label:textile.primary+' conservation labor',amount_cents:price}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return']},
+   {method:'replace-matched-fabric',part_action:'replace',part_ids:[part.id],costs:[{label:'New panel and labor',amount_cents:textile.replace_cents}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return',...(i.owner_kind==='person'?['discard']:[])]}
   ]});
+  if(i.owner_kind==='organization')data.assessment_specs.at(-1).offers.splice(1);
+  if(n%12===4||n%12===9){const alternative=structuredClone(data.assessment_specs.at(-1).offers[0]);alternative.method='visible-support-patch';alternative.costs=[{label:'Visible reinforcing patch and labor',amount_cents:price+1700}];data.assessment_specs.at(-1).offers.push(alternative);}
   for(const offer of data.assessment_specs.at(-1).offers){
    offer.preparation_fee_cents=500;offer.cancellation_fee_cents=750;
    if(n===10)offer.part_ids=i.parts.filter(p=>p.state==='attached').map(p=>p.id);
    const total=offer.costs.reduce((sum,c)=>sum+c.amount_cents,0)-500;
    offer.part_costs=offer.part_ids.map((id,index)=>({part_id:id,amount_cents:index===0?total-(offer.part_ids.length-1)*500:500}));
   }
-  const job=call('intake.create',{item_id:i.id,brief:`${i.name}: ${['stabilize a worn edge','repair a caught seam','assess recurrent wear','review a previous temporary mend','repair a frayed panel'][n%5]}. ${requests[profile.id][n%12]}`}).job;
-  if(n%2===0)event('custody.collect');
+  const job=call('intake.create',{item_id:i.id,brief:`${i.name}: ${n>=12?'A later visit for wear next to the earlier mend. ':''}${textile.damage}. ${requests[profile.id][n%12]}`}).job;
+  if(schedule.carrier.includes(n%10))event('custody.collect');
   event('custody.receive');event('assessment.issue',{assessment_spec_id:specId});
   let j=data.jobs.find(j=>j.id===job.id);
-  if(n%8===0){call('ticket.cancel',{job_id:j.id});}
-  else if(n%8===1){call('quote.decline',{job_id:j.id,quote_id:j.quotes[0].id});call('ticket.cancel',{job_id:j.id});}
+  if(schedule.cancel.includes(n)){call('ticket.cancel',{job_id:j.id});}
+  else if(schedule.decline.includes(n)){call('quote.decline',{job_id:j.id,quote_id:j.quotes[0].id});call('ticket.cancel',{job_id:j.id});}
   else{
    const replacement=(n===10||n===26||n===29||n>=18&&n%2===0)&&i.owner_kind==='person';const q=j.quotes[replacement?1:0];
    call('quote.accept',{job_id:j.id,quote_id:q.id,disposition:'return'});
@@ -72,7 +83,7 @@ function build(profile){
     call('case.open',{job_id:j.id,part_ids:[part.id],description:'Confirm that the identified original comes home with this repair.'},2);
    }
   }
-  call('return.book',{job_id:j.id,address:`Synthetic ${profile.name} household`,window:{start:iso(base,4),end:iso(base,5)}},3);
+  call('return.book',{job_id:j.id,address:({ruth:'48 Alder Row, Apt 2, Fictional Ward, NY 00000',devin:'215 College Walk, Room 304, Fictional Ward, NY 00000',cam:'70 Foundry Lane, Studio 6, Fictional Ward, NY 00000',lee:'9 Juniper Court, Fictional Ward, NY 00000'})[profile.id],window:{start:iso(base,4),end:iso(base,5)}},3);
   event('carrier.collect',{},4);event('carrier.deliver',[26,29].includes(n)?{missing_part_ids:[part.id]}:{},5);
   for(const o of j.obligations||[])event('charge.settle',{obligation_kind:o.kind,assessment_spec_id:j.quotes.find(q=>q.id===o.quote_id).assessment_spec_id},6);
   if(n===22){
@@ -81,7 +92,7 @@ function build(profile){
   }
   if(j.cases?.length){
    const c=j.cases[0];
-   const recover=day=>{event('material.locate',{part_ids:[part.id]},day);call('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:`Synthetic ${profile.name} originals return`,window:{start:iso(base,day+1),end:iso(base,day+2)}},day);event('recovery.collect',{},day+1);event('recovery.deliver',{},day+2);};
+   const recover=day=>{event('material.locate',{part_ids:[part.id]},day);call('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:j.returns[0].address,window:{start:iso(base,day+1),end:iso(base,day+2)}},day);event('recovery.collect',{},day+1);event('recovery.deliver',{},day+2);};
    if(n===26)recover(6);
    event('case.resolve',{resolution_spec_id:episode+'-resolve'},n===26?8:6);
    if(n!==29){

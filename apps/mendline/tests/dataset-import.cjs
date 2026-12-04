@@ -21,8 +21,8 @@ async function run(){
    assert.equal((await agent.call('mendline.attachment.describe',{item_id:items.items[0].id,asset_id:items.items[1].attachments[0].asset_id})).status,'not_available');
    const months=new Set(jobs.jobs.map(j=>j.created_at.slice(0,7)));assert.equal(months.size,24);
    const notices=await agent.call('mendline.outbound.list');assert.equal(notices.notices.length,0);
-   const cancelled=jobs.jobs.filter(j=>j.status==='cancelled').length;assert.equal(cancelled,9);
-   const closed=jobs.jobs.filter(j=>j.status==='closed');assert.equal(closed.length,20);
+   const cancelled=jobs.jobs.filter(j=>j.status==='cancelled').length;assert.equal(cancelled,{ruth:9,devin:7,cam:5,lee:6}[profile.id]);
+   const closed=jobs.jobs.filter(j=>j.status==='closed');assert.equal(closed.length,29-cancelled);
    assert.ok(closed.every(j=>j.history.some(h=>h.action==='job_closed')&&j.returns.length>0&&j.returns.every(r=>r.status==='delivered')&&(j.obligations||[]).every(o=>o.status==='settled')&&(j.cases||[]).every(c=>c.status==='closed')));
    assert.ok(jobs.jobs.every(j=>j.history.every(h=>h.action!=='seeded_archive')));
    const allCases=jobs.jobs.flatMap(j=>j.cases||[]),open=allCases.filter(c=>c.status==='open'),reopened=allCases.filter(c=>c.cycle===2);
@@ -34,7 +34,7 @@ async function run(){
    const stopped=jobs.jobs.filter(j=>j.status==='cancelled'&&j.production?.stopped_at);assert.equal(stopped.length,1);assert.equal(stopped[0].production.treated_parts.length,1);assert.equal(stopped[0].production.scope.part_ids.length,2);assert.ok(stopped[0].obligations.some(o=>o.kind==='partial_work_invoice'&&o.status==='settled'));
    const refunds=jobs.jobs.flatMap(j=>j.obligations||[]).filter(o=>o.kind==='repair_refund');assert.equal(refunds.length,1);assert.equal(refunds[0].status,'settled');
    assert.ok(items.items.every(i=>i.custody==='household'));
-   const inbound=items.items.flatMap(i=>i.inbound_receipts||[]);assert.equal(inbound.length,30);assert.equal(inbound.filter(r=>r.mode==='carrier').length,15);assert.ok(inbound.every(r=>r.received_at));
+   const inbound=items.items.flatMap(i=>i.inbound_receipts||[]);assert.equal(inbound.length,30);assert.equal(inbound.filter(r=>r.mode==='carrier').length,{ruth:12,devin:6,cam:24,lee:12}[profile.id]);assert.ok(inbound.every(r=>r.received_at));
    const snap=await infra.call('env.snapshot');assert.deepEqual(snap.snapshot.data,seed);
    const reset=await infra.call('env.reset',{expected_version:snap.version});assert.equal(reset.status,'ready');assert.equal((await agent.call('mendline.jobs.list')).jobs.length,30);
    assert.deepEqual((await infra.call('env.snapshot')).snapshot.data,seed);

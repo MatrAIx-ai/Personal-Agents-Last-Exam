@@ -3,7 +3,7 @@
 From the repository root:
 
 ```sh
-node runtime/web/server.cjs --app mendline --registry apps/mendline/registry.json --run mendline-preview
+node apps/mendline/examples/web-demo.cjs
 ```
 
 Open the host's printed access link. The browser uses only the host's Agent MCP
@@ -11,7 +11,7 @@ connection. Assessment, carrier, production and settlement events remain separat
 Infra operations; the GUI has no staff shortcuts or direct state-file access.
 
 The six areas cover original-part inventory, intake, quote comparison, work-ticket
-consent, return booking and invoice/material claims. Closing a repair requires
+consent, return booking and invoice/material claims. Closing a handed-over repair requires
 completed returns, settled obligations and closed material claims; pending refunds
 block closure. Inputs and imported text are
 rendered as text, not HTML. Writes use the last rendered Core version. A conflict
@@ -24,6 +24,7 @@ Browser verification:
 npm ci --ignore-scripts
 npx playwright install chromium
 node apps/mendline/tests/browser.cjs
+node apps/mendline/tests/browser-routes.cjs
 ```
 
 An installed browser may be selected with `PALE_BROWSER_EXECUTABLE`. Optional
@@ -95,3 +96,9 @@ Set `PALE_MENDLINE_REASSESSMENT_SCREENSHOTS` to capture the five ordered stages.
 `evidence/mendline/reassessment-browser-verification.json` retains actual tickets,
 approvals, invoices, rejection and source/screenshot hashes. The expanded desktop
 suite has 22 named checks; earlier 21-check reports remain historical evidence.
+
+The historical launcher opens `/?view=repairs`. The independent item, quote,
+work-authorization, return and invoice query routes retain the selected job across
+reloads and browser history. Direct visits require the same authenticated session.
+Cancellation before any handover may close without booking a return, provided
+settlement and material-claim gates are satisfied.

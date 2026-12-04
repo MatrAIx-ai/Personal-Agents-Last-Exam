@@ -6,7 +6,7 @@ and Lee (librarian). Ages, incomes, possessions and histories are entirely inven
 Demographics do not select treatments; explicit item/ownership context does.
 
 Each partition contains 12 items and 30 jobs spanning all 24 months from January
-2025 to December 2026. `coverage.json` reports actual counts. The 967 linked records
+2025 to December 2026. `coverage.json` reports actual counts. The 1005 linked records
 count items, parts, jobs, quotes, tickets, current and retired production records,
 returns, obligations, cases and recovery deliveries once each. History entries,
 notifications and specifications are excluded. This does not measure task difficulty.
@@ -24,8 +24,8 @@ and material claims, including after-start pauses with renewed approval.
 Each profile includes a two-part repair cancelled after one part was treated,
 a remaining-work reassessment with separately retained earned charges, a settled
 refund, a claim reopened after delivery and resolved by a second recovery, and
-one unresolved missing-original claim at the December cutoff. There are 20 closed
-jobs, nine cancelled jobs and one completed-but-not-closed job per partition.
+one unresolved missing-original claim at the December cutoff. Closed/cancelled counts are respectively 20/9 (Ruth), 22/7 (Devin),
+24/5 (Cam) and 23/6 (Lee); each retains one completed-but-not-closed claim.
 Recovery shipments occur on distinct days; earlier receipts do not resolve a
 later reopened claim. The open claim intentionally prevents full closure.
 
@@ -34,8 +34,9 @@ each persona document. They distinguish rental custody from ownership, current
 fit from historical fit, workwear from leisure clothing, and sentimental originals
 from ordinary replaceable material. These are authored preferences, not demographic
 inferences, questionnaire answers or claims about real people.
-Each partition also retains 15 carrier and 15 direct-dropoff inbound receipts;
-these receipts are additional evidence, excluded from the 967-record count above.
+Each partition retains 30 inbound receipts. Carrier/direct-dropoff counts are
+12/18 (Ruth), 6/24 (Devin), 24/6 (Cam) and 12/18 (Lee);
+these receipts are additional evidence, excluded from the 1005-record count above.
 Detailed dataset/source quality review remains outstanding. The smoke
 fixture is separate and is not used to claim historical coverage.
 
@@ -58,3 +59,19 @@ Committed `bundle.json` files contain the catalog, provenance and exact bytes
 for `env.load_seed`; `media.json` keeps attachment references stable on history
 regeneration. `media-coverage.json` reports decoded file bytes per bundle.
 The 24-view and 1 MiB limits apply separately to each loaded partition.
+
+## Realism revision after implementation review
+
+`textile-specs.json` authors two plausible original parts, a specific damage
+report, conservation method and independent labor/material estimates for each of
+the 48 textiles. Prices depend on the physical repair rather than a persona
+income multiplier. Rental stock offers conservation only; selected woven/soft
+items also offer visible support. Repeat visits identify wear next to an earlier
+mend. Household schedules vary request dates, time of day, quote refusals and
+carrier use. Addresses use explicitly fictional localities and non-deliverable
+ZIP 00000; they are never represented as real customer locations.
+
+These changes improve the former repeating template, but historical realism is
+still under review. The generator still shares some event durations and special
+claim scenarios. The PNGs remain part diagrams, **not damage photography**. Neither
+this update nor a passing import test completes those review requirements.

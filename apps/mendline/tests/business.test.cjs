@@ -454,3 +454,23 @@ test('missing original prevents closure even if invoice is settled',()=>{
   const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver',{missing_part_ids:['Q12-blue-cuff']});f.event('charge.settle',{obligation_kind:'repair_invoice'});
   rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
 });
+
+test('cancelled household intake closes without an invented return receipt',()=>{
+  for(const quoted of [false,true]){
+    const f=fixture(),seed=f.data;seed.items[0].custody='household';f.replace(seed);
+    const id=quoted?accepted(f):intake(f);
+    f.call('ticket.cancel',{job_id:id,...(quoted?{ticket_revision:1}:{})});
+    rejectUnchanged(f,()=>f.call('return.book',{job_id:id,...returnDetails}),'invalid_state');
+    f.call('job.close',{job_id:id});assert.equal(f.data.jobs[0].status,'closed');
+    assert.equal((f.data.jobs[0].returns||[]).length,0);assert.equal(f.data.items[0].custody,'household');
+    assert.ok(intake(f));
+  }
+});
+test('cancelled intake collected from home still requires actual return delivery',()=>{
+  const f=fixture(),seed=f.data;seed.items[0].custody='household';f.replace(seed);
+  const id=intake(f);f.event('custody.collect');f.call('ticket.cancel',{job_id:id});
+  rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
+  f.event('custody.receive');rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
+  f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
+  f.call('job.close',{job_id:id});assert.equal(f.data.jobs[0].status,'closed');
+});

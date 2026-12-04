@@ -6,6 +6,34 @@ records clean-install results and explicit remaining work. Full GUI/integration
 coverage and dataset/provenance acceptance remain outstanding. The approved
 proposal remains unchanged.
 
+## Open the historical workspace
+
+```sh
+node apps/mendline/examples/web-demo.cjs
+```
+
+Open the printed access link. The default is Ruth's delivered historical partition
+(12 textiles, 30 repairs), loaded through Infra with its binding and actual media
+bundle before the business page opens. `--persona devin`, `--persona cam` and
+`--persona lee` select separate accounts/runs. Use `--run NAME` for a separate
+workspace. Restarting preserves changes in an existing run; it does not overwrite
+customer work. This is a synthetic full-dataset demonstration at the December 31,
+2026 cutoff, not the pre-session history of any Task. The one-item minimal fixture
+remains available to isolated business tests and the generic Host command.
+
+The list supports search, status filtering and date/name sorting. Textile catalog,
+intake, item, quote, work-authorization, return and invoice pages have query routes
+(`/?view=quotes&job=…`), direct authenticated visits and browser history. Customer
+writes continue to use the same Agent MCP state. Return windows use actual datetime
+pickers explicitly labeled UTC; receipt dates are displayed in Eastern time.
+
+Cancelled requests that never left the household can close without a fictional
+return. A collected item still requires actual delivery; invoices and claims still
+have to be settled. A return booking is offered only when the workshop holds the
+item. The full browser regression and `tests/browser-routes.cjs` exercise these
+controls. Multi-page delivery is incremental: business photography, reference
+layout comparison and historical-data realism are still under revision.
+
 Run with Node 18+: `cd apps/mendline && npm test`.
 
 From the repository root (public runtime 1.6.0 / Core API 1.2.0):
@@ -21,7 +49,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 71 business and seed-consistency tests. The common verifier passes 60 checks
+The standalone suite has 73 business and seed-consistency tests. The common verifier passes 60 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
