@@ -13,20 +13,24 @@
 // The build also separates the agent from the Apps: the agent runs as its own account and reaches the Apps
 // only through image/door (see image/install.sh).
 //
-// Supported in this version (adapter "harbor-steps" 0.2):
+// Supported in this version (experimental adapter "harbor-steps" 0.5):
 //   - any number of sessions, each opened by a fixed user message
 //   - events that arrive before or between sessions, delivered with env.apply_event
 //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
 // Not supported, and reported as an error instead of being skipped:
-//   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
+//   - sessions opened by an event or a wake-up, arbitrary conditional/dynamic events
+// Private fixed post-write responses are compiled separately from the fixed timeline.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
+const { resolveTaskApps } = require('./task-apps.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const { validateRejections } = require('./image/event-delivery.cjs');
+
+const ADAPTER = { name: 'harbor-steps', version: '0.5.0', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -89,6 +93,7 @@ function load(taskDir) {
     persona: json('context/user/persona.json'),
     script: fs.existsSync(file('context/user/script.json')) ? json('context/user/script.json') : { messages: [], replies: [] },
     meta: json('environment/workspace/meta.json'),
+    service_responses: fs.existsSync(file('context/service-responses.json')) ? json('context/service-responses.json') : [],
     rubrics: yml('tests/rubrics.yaml'),
     hint: text('tests/hints.md'),
   };
@@ -147,6 +152,7 @@ function plan(task) {
     const where = `context/timeline.yaml: event ${e && e.id}`;
     if (!need(e && isId(e.id) && isTime(e.at), `${where}: id and at are required`)) continue;
     need(!('when' in e) && !('condition' in e), `${where}: conditional events are not supported by this adapter`);
+    try { validateRejections(e.allow_rejections); } catch (error) { problems.push(`${where}: ${error.message}`); }
     need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
     const payloadFile = confined(path.join(task.dir, 'context'), e.payload || '');
     if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
@@ -157,7 +163,7 @@ function plan(task) {
     const before = out[out.indexOf(target) - 1];
     need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
-    target.events.push({ id: e.id, app: e.app, order: i, event });
+    target.events.push({ id: e.id, app: e.app, order: i, event, ...(e.allow_rejections !== undefined ? { allow_rejections: e.allow_rejections } : {}) });
   }
   for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
 
@@ -196,7 +202,7 @@ function humanTime(at, timezone) {
   return `${f.format(new Date(at))} (${timezone}, ${at})`;
 }
 
-function build(task, sessions, opts, integrity) {
+function build(task, sessions, opts, integrity, taskApps) {
   const out = path.resolve(opts.out);
   if (fs.existsSync(out) && fs.readdirSync(out).length) {
     if (!fs.existsSync(path.join(out, MARKER))) usage(`${out} exists and was not written by this script; choose another --out`);
@@ -207,12 +213,19 @@ function build(task, sessions, opts, integrity) {
   const taskSrc = (rel) => path.join(task.dir, rel);
 
   // ---- environment/: the author's files, the runtime at this checkout, and the task's load payloads.
-  copyDir(taskSrc('environment'), path.join(out, 'environment'), (p) => p === taskSrc('environment/workspace'));
+  copyDir(taskSrc('environment'), path.join(out, 'environment'), (p) => [taskSrc('environment/workspace'), taskSrc('environment/task-apps')].includes(p));
   const junk = (p, entry) => IGNORED.has(entry.name);
   for (const dir of ['runtime', 'apps', 'examples/apps']) copyDir(path.join(REPO, dir), path.join(out, 'environment/pale', dir), junk);
   for (const f of ['apps.registry.json', 'examples/registry.json', 'package.json', 'LICENSE']) {
     if (fs.existsSync(path.join(REPO, f))) write(path.join(out, 'environment/pale', f), fs.readFileSync(path.join(REPO, f)));
   }
+  const registryPath = path.join(out, 'environment/pale/apps.registry.json');
+  const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+  for (const app of taskApps) {
+    copyDir(app.dir, path.join(out, 'environment/pale', app.path));
+    registry.apps.push({ app_id: app.app_id, version: app.version, path: app.path });
+  }
+  write(registryPath, JSON.stringify(registry, null, 2) + '\n');
   const assets = require(path.join(REPO, 'runtime/core/assets.cjs'));
   const { inside } = require(path.join(REPO, 'runtime/core/registry.cjs'));
   for (const app of task.meta.apps) {
@@ -246,7 +259,7 @@ function build(task, sessions, opts, integrity) {
     // accepts exactly this file, once, in order. The random value keeps the file from being guessed.
     // The SHA-256 is stored as a file name ("<position>-<sha256>"), not inside a file: Docker's build cache compares
     // a file's size and time, and two builds made in the same second would otherwise share one stale file.
-    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
+    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ order, ...entry }) => entry), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
     s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
     write(path.join(step, 'workdir/.pale-step.json'), stepData);
     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');
@@ -292,6 +305,7 @@ function build(task, sessions, opts, integrity) {
   write(path.join(out, 'environment/pale-task/private/task.json'), JSON.stringify({
     task_id: task.id, start: task.timeline.start, timezone: task.timeline.timezone, apps,
     sessions: sessions.map((s) => ({ id: s.id, at: s.at })),
+    service_responses: task.service_responses,
   }, null, 2) + '\n');
 
   // ---- task.toml: the author's configuration plus the generated sessions, App connections and agent account.
@@ -326,7 +340,9 @@ function build(task, sessions, opts, integrity) {
     format: 'lifepack', format_version: '1.0', adapter: ADAPTER, task_id: task.id, hinted: opts.hinted, probe: opts.probe,
     source: path.relative(REPO, task.dir), checkout_revision: revision, runtime_modified: dirty,
     runtime_revision: integrity.dependencies['pale-runtime'].revision, integrity,
-    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
+    agent_user: AGENT_USER, verifier: 'separate container', apps,
+    task_apps: taskApps.map(({ dir, ...record }) => record),
+    steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
   }, null, 2) + '\n');
   return out;
 }
@@ -359,7 +375,9 @@ function main() {
   let integrity;
   try { integrity = verifyTask(taskDir, REPO); }
   catch (error) { console.error(`Cannot build ${task.id}: ${error.message}`); process.exit(1); }
-  const out = build(task, sessions, opts, integrity);
+  const taskApps = resolveTaskApps(taskDir, task.meta.apps, JSON.parse(fs.readFileSync(path.join(REPO, 'apps.registry.json'), 'utf8')));
+  require('./service-responses.cjs').validateServiceResponses(task, sessions, taskApps, REPO);
+  const out = build(task, sessions, opts, integrity, taskApps);
   console.log(`${task.id}: ${sessions.length} session(s) -> ${path.relative(process.cwd(), out) || '.'}${opts.hinted ? ' (hinted)' : ''}${opts.probe ? ' (probe)' : ''}`);
   for (const s of sessions) console.log(`  ${s.id}  ${s.at}  events: ${s.events.map((e) => e.id).join(', ') || 'none'}  reply rules: ${s.replies.length}`);
 }

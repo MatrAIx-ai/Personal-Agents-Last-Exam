@@ -120,6 +120,46 @@ test('a failed send commits neither reply usage nor messages and releases its lo
   assert.equal(fs.existsSync(path.join(f.state, 'conversation.lock')), false);
 });
 
+test('session checkpoints survive later writes and transitions without recursive snapshots', async (t) => {
+  const f = fixture(t), c = client(t, f);
+  await c.call('chat.send', { text: 'First-session result.' });
+  const snapshot = path.join(f.dir, 'snapshot.json');
+  await management(f, 'snapshot', [snapshot]);
+  const first = JSON.parse(fs.readFileSync(snapshot, 'utf8')).checkpoints.s1;
+  await c.call('chat.send', { text: 'Later write cannot rewrite the collected checkpoint.' });
+  await management(f, 'snapshot', [snapshot]);
+  let out = JSON.parse(fs.readFileSync(snapshot, 'utf8'));
+  assert.deepEqual(out.checkpoints.s1, first);
+  assert.equal(out.chat.messages.length, 2);
+  const step = { id: 's2', at: '2026-11-17T09:00:00-08:00', opening: 'Next session.', events: [], replies: [] };
+  const raw = JSON.stringify(step), digest = crypto.createHash('sha256').update(raw).digest('hex');
+  const stepFile = path.join(f.dir, 'step.json'); fs.writeFileSync(stepFile, raw);
+  fs.writeFileSync(path.join(f.task, 'private/steps/00-prior'), '');
+  fs.writeFileSync(path.join(f.task, `private/steps/01-${digest}`), '');
+  await management(f, 'session', [stepFile]);
+  await management(f, 'snapshot', [snapshot]);
+  out = JSON.parse(fs.readFileSync(snapshot, 'utf8'));
+  assert.deepEqual(out.checkpoints.s1, first);
+  assert.equal(out.checkpoints.s2.session.id, 's2');
+  assert.equal(out.checkpoints.s1.checkpoints, undefined);
+  assert.equal(out.checkpoints.s2.checkpoints, undefined);
+});
+
+test('transition captures an uncollected previous session before the new opening', async (t) => {
+  const f = fixture(t), c = client(t, f);
+  await c.call('chat.send', { text: 'Previous session.' });
+  const step = { id: 's2', at: '2026-11-17T09:00:00-08:00', opening: 'Next session.', events: [], replies: [] };
+  const raw = JSON.stringify(step), digest = crypto.createHash('sha256').update(raw).digest('hex');
+  const stepFile = path.join(f.dir, 'step.json'); fs.writeFileSync(stepFile, raw);
+  fs.writeFileSync(path.join(f.task, 'private/steps/00-prior'), '');
+  fs.writeFileSync(path.join(f.task, `private/steps/01-${digest}`), '');
+  await management(f, 'session', [stepFile]);
+  const saved = JSON.parse(fs.readFileSync(path.join(f.state,'session-checkpoints.json'),'utf8'));
+  assert.equal(saved.sessions.s1.chat.messages.length, 1);
+  assert.equal(saved.sessions.s1.session.id, 's1');
+  assert.equal(saved.sessions.s2, undefined);
+});
+
 test('an abandoned writer lock returns an explicit error without changing the conversation', { timeout: 10000 }, async (t) => {
   const f = fixture(t);
   const before = fs.readFileSync(f.conversation, 'utf8');
