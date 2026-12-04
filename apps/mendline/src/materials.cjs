@@ -69,6 +69,7 @@ function carrier(item,job,event){
     if(new Set(missing).size!==missing.length||missing.some(id=>!r.part_ids.includes(id)))fail('invalid_arguments','Missing parts must belong to this return manifest.');
     if(r.delivered_at){if(JSON.stringify([...missing].sort())!==JSON.stringify([...(r.missing_part_ids||[])].sort()))fail('version_conflict','Repeated delivery changes the missing-part report.');return false;}
     if(r.status!=='collected'||item.custody!=='return_carrier'||parts.some(p=>p.state!=='in_return'))fail('invalid_state','Delivery requires a collected return.');
+    if(event.payload.require_booked_window===true&&(Date.parse(event.at)<Date.parse(r.window.start)||Date.parse(event.at)>Date.parse(r.window.end)))fail('invalid_state','Scheduled delivery is outside the booked return window.');
     r.status='delivered';r.delivered_at=event.at;item.custody='household';
     r.missing_part_ids=[...missing];
     for(const p of parts)p.state=missing.includes(p.id)?'missing':'delivered';

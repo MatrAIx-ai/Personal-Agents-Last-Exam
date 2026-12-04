@@ -543,3 +543,17 @@ test('scheduled-return seeds cannot fabricate shipment contents or delivery rece
  const d=f.data;d.jobs[0].returns[0].collected_at=f.ctx.virtual_now;
  assert.throws(()=>require('../plugin.cjs').validateSeed({binding:require('../fixtures/binding.json')},d),/Scheduled return cannot/);
 });
+
+test('scheduled delivery requires the actual booked window; observed receipts remain expressible',()=>{
+ for(const at of ['2026-12-09T08:59:59-05:00','2026-12-10T18:00:01-05:00']){
+  const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');
+  rejectUnchanged(f,()=>f.event('carrier.deliver',{require_booked_window:true},at),'invalid_state');
+  // An actual unexpected receipt is a different, explicit host assertion.
+  f.event('carrier.deliver',{},at);assert.equal(f.data.jobs[0].returns[0].delivered_at,at);
+ }
+ for(const at of [returnDetails.window.start,returnDetails.window.end]){
+  const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');
+  f.event('carrier.deliver',{require_booked_window:true},at);assert.equal(f.data.items[0].custody,'household');
+  const delivered=f.data;f.event('carrier.deliver',{require_booked_window:true},'2026-12-11T12:00:00-05:00');assert.deepEqual(f.data,delivered,'Retry preserves original receipt instead of applying a later schedule');
+ }
+});

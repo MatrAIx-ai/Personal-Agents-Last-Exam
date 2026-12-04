@@ -365,3 +365,13 @@ The public-MCP integration now checks a concurrent household calendar edit,
 stale write rejection without either App changing, and a fresh-read retry that
 preserves the household title and confirmed Mendline booking. Both preference
 variants pass; see [reproduction and limits](evidence/calendar-recovery/README.md).
+
+## Scheduled delivery assertions
+
+A prewritten `carrier.deliver` event may set `require_booked_window: true` to
+commit only within the booked delivery window, with both endpoints inclusive.
+Outside the window it rejects without changing custody, parts or delivery state.
+Unconditional host-observed receipts can still record real unexpected timing;
+collection may precede the delivery window. Existing receipt retries preserve
+the original timestamp. [Actual MCP evidence and task migration requirements](evidence/scheduled-delivery/README.md)
+explain the distinction and the still-unfixed Quilt dependency pin.
