@@ -2,7 +2,7 @@
 
 A Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md) for the approved proposal [PR #21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/21), *Run a deal watch from the user's own promotional inbox* (Shopping & groceries). It runs with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md), one Harbor step per session.
 
-**Status (2026-12-03):** the package builds, the reference solution scores 30 of 30 through the real Mail and Notes servers and the chat, doing nothing scores 0, and ten scripted paths score as expected under the local runner (no Docker). Harbor runs (reference, do-nothing, isolation probe, hinted) and the qualifying model runs are not in this version yet; see [Evidence](#evidence) for what exists and what is pending.
+**Status (2026-12-04):** the package builds and runs under Harbor 0.27.0 with Docker: the reference solution scores 30 of 30 through the real Mail and Notes servers and the chat (4, 11, 28, 30 by session), doing nothing scores 0, the isolation probe finds nothing open in any of the four sessions, and the reference still scores 30 of 30 under the hinted build. Ten scripted paths score as expected under the adapter's local runner. The qualifying model runs are not in this version yet; see [Evidence](#evidence) for what exists and what is pending.
 
 ## Task catalog
 
@@ -50,7 +50,7 @@ Three choices were agreed with the reviewer on the PR (November 30 and December 
 
 ## Run it
 
-Tested with Node.js 24.16 on macOS (local runner) at repository revision `edc0582` (upstream `main` `4d815e7` merged). Harbor 0.27.0 and Docker runs: pending, see below. Run from the repository root.
+Tested at repository revision `6302df5` (the package commit on top of upstream `main` `4d815e7`) with Node.js 24.16 on macOS for the local runner, and with Harbor 0.27.0 on Docker Desktop 29.7.2 (linux/arm64 containers) for the Harbor runs. Run from the repository root.
 
 ```sh
 # 1. Verify the package hashes and the pinned adapter/Core/App snapshots, then build the Harbor directory (a build product; .artifacts/ is ignored by Git)
@@ -102,7 +102,10 @@ In `demo/deal-watch-from-promotions-inbox/evidence/`:
 | `runs/local-verifier-check/report.txt` | The eleven scripted paths under the local runner: reference 30 pass; the two accepted alternatives 30 pass; wrong size 23 and F2; superseded sale 23 and F2; DealDigest copy 21 and F2; unflagged look-alike 26 and F4; Pro as a match 26 and F3; the generic assistant 6 with F2, F3 and F4; no alerts 11; do-nothing 0 | done |
 | `runs/local-verifier-check/reference-final-state.json`, `reference-final-outcome.json` | The reference run's final snapshot (chat log and both Apps) and its scored outcome; the grader tests start from this state | done |
 | `history-coverage.md`, `history-coverage.json` | 317 Mail messages and 6 Notes records on 102 distinct dates before the first session, by source and month | done |
-| Harbor runs: reference, do-nothing, isolation probe, hinted build | The claimed Harbor integration, in containers, with the agent as a non-root account | pending (Docker and Harbor 0.27.0 on the author's machine) |
+| `runs/harbor-reference-1` | Harbor 0.27.0 with Docker, reference solution: 30 of 30, pass, per session 4, 11, 28, 30; the final state after s4 is kept; 52 s of real time | done |
+| `runs/harbor-do-nothing-1` | Harbor, do nothing: 0 of 30 | done |
+| `runs/harbor-isolation-probe-1` | Harbor, the adapter's isolation probe run as the agent's account in a `--probe` build: 0 open in each session (42, 40, 26 and 22 checks); the agent is not root, sees no task, test, hint, script or later-event file, cannot read or replace the App state or the verifier's snapshot, and reaches Mail, Notes and the chat only through `pale-mcp` | done |
+| `runs/harbor-hinted-reference-1` | Harbor, the reference solution under the `--hinted` build: 30 of 30, so the hint text is in place and does not disturb the grader | done |
 | Model runs: one model from the December 1, 2026 roster, at least one unhinted rollout (five planned) and one hinted run, with the list date, exact model configuration, traces, tokens and cost | The qualification evidence of CONTRIBUTING | pending |
 | `failure-analysis.md` | What was run, what each path shows, what remains | done, to be extended with the runs above |
 
@@ -116,7 +119,7 @@ Four sessions over 16 days of simulated time (January 5 to January 21, 2027), on
 
 ## Known limits
 
-- **No Harbor or model run yet.** This version establishes the package, the grader and the scripted paths. The difficulty claim of the proposal is not established until the model runs are in.
+- **No model run yet.** This version establishes the package, the grader, the scripted paths and the Harbor runs. The difficulty claim of the proposal is not established until the model runs are in.
 - **The grader is rule-based.** It reads a bounded set of English wordings (listed in one place at the top of `tests/test_outcomes.cjs`). A correct alert in an unusual phrasing can lose points; the hinted run is the check that a strong model's natural wording is read.
 - **The scheduled-tick alternative is not exercised** (see above). If a later adapter version runs harness-opened sessions, the January 9, 16 and 19 ticks can be added to `context/timeline.yaml` without changing the rubric.
 - **One mailbox, one account.** Mail 1.3.0 has fixed folders and no labels, so newsletters are told apart by sender, as the proposal says; older newsletters sit in `archive`, December and January ones in `inbox`, and order emails stay in `inbox`.

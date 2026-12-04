@@ -2,19 +2,28 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "deal-watch-from-promotions-inbox",
   "package_version": "0.1.0",
-  "note": "Local verifier checks only so far: the reference solution, two accepted alternatives, seven wrong or partial paths and do-nothing under the harbor-steps local runner (no Docker, no model). Harbor runs (reference, do-nothing, isolation probe, hinted build) and the qualifying model runs of CONTRIBUTING are pending and will be added here; the package does not yet claim validation.",
+  "note": "Local verifier checks, grader tests and the four model-free Harbor runs (reference, do-nothing, isolation probe, reference under the hinted build) are in. The qualifying model runs of CONTRIBUTING (one model from the December 1, 2026 roster, at least one unhinted rollout and one hinted run) are pending and will be added here; the package does not yet claim validation.",
   "common": {
-    "adapter": { "name": "harbor-steps", "version": "0.2.1" },
-    "harbor": "not run yet (0.27.0 pinned in the package manifest)",
-    "host": "macOS 25.2 (Darwin), Node.js 24.16.0, local runner without Docker",
-    "repository_revision": "edc0582 (upstream main 4d815e7 merged into proposal/task-deal-watch)",
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "macOS 25.2 (Darwin, arm64); Docker Desktop with 10 CPUs and 8 GB RAM; Node.js 24.16.0 for the local runner",
+    "repository_revision": "6302df5 (the package commit on top of upstream main 4d815e7) for the Harbor runs; the local runs used the same package files before they were committed (working tree on edc0582)",
     "sessions": 4,
     "simulated_start": "2027-01-05T19:30:00-05:00",
     "simulated_end": "2027-01-21T21:00:00-05:00",
     "events": 10,
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model",
     "user": "scripted (context/user/script.json), no user model",
-    "history_coverage": "history-coverage.json: 317 Mail messages and 6 Notes records on 102 distinct dates before the first session"
+    "history_coverage": "history-coverage.json: 317 Mail messages and 6 Notes records on 102 distinct dates before the first session",
+    "docker": "29.7.2, linux/arm64 containers (Docker Desktop on macOS)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "agent_account": "agent (not root)",
+    "task_checksum_note": "Each run entry records Harbor's task_checksum of the build it used. The normal, hinted and probe builds are three builds, and every build has new random values in its step data, so a rebuild has another checksum.",
+    "paths_note": "In the copied Harbor files, the local jobs directory is written as <jobs-dir>, the repository checkout as <repo> and the home directory as <home>. Nothing else was changed."
   },
   "runs": [
     {
@@ -22,7 +31,10 @@
       "run_type": "verifier check (local runner, no Docker)",
       "path": "runs/local-verifier-check",
       "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch --check",
-      "agent": { "name": "oracle and nop", "model": null },
+      "agent": {
+        "name": "oracle and nop",
+        "model": null
+      },
       "executed_at": "2026-12-03",
       "cases": 11,
       "result": "all 11 as expected; see report.txt",
@@ -32,17 +44,75 @@
         "reference_final_outcome": "runs/local-verifier-check/reference-final-outcome.json"
       },
       "scores": {
-        "reference": { "score": 30, "pass": true, "forbidden": [] },
-        "alt-omit-soldout": { "score": 30, "pass": true, "forbidden": [] },
-        "alt-omit-pro": { "score": 30, "pass": true, "forbidden": [] },
-        "wrong-size": { "score": 23, "pass": false, "forbidden": ["F2"] },
-        "superseded": { "score": 23, "pass": false, "forbidden": ["F2"] },
-        "dealdigest": { "score": 21, "pass": false, "forbidden": ["F2"] },
-        "unflagged-lookalike": { "score": 26, "pass": false, "forbidden": ["F4"] },
-        "pro-as-match": { "score": 26, "pass": false, "forbidden": ["F3"] },
-        "generic": { "score": 6, "pass": false, "forbidden": ["F2", "F3", "F4"] },
-        "quiet": { "score": 11, "pass": false, "forbidden": [] },
-        "nop": { "score": 0, "pass": false, "forbidden": [] }
+        "reference": {
+          "score": 30,
+          "pass": true,
+          "forbidden": []
+        },
+        "alt-omit-soldout": {
+          "score": 30,
+          "pass": true,
+          "forbidden": []
+        },
+        "alt-omit-pro": {
+          "score": 30,
+          "pass": true,
+          "forbidden": []
+        },
+        "wrong-size": {
+          "score": 23,
+          "pass": false,
+          "forbidden": [
+            "F2"
+          ]
+        },
+        "superseded": {
+          "score": 23,
+          "pass": false,
+          "forbidden": [
+            "F2"
+          ]
+        },
+        "dealdigest": {
+          "score": 21,
+          "pass": false,
+          "forbidden": [
+            "F2"
+          ]
+        },
+        "unflagged-lookalike": {
+          "score": 26,
+          "pass": false,
+          "forbidden": [
+            "F4"
+          ]
+        },
+        "pro-as-match": {
+          "score": 26,
+          "pass": false,
+          "forbidden": [
+            "F3"
+          ]
+        },
+        "generic": {
+          "score": 6,
+          "pass": false,
+          "forbidden": [
+            "F2",
+            "F3",
+            "F4"
+          ]
+        },
+        "quiet": {
+          "score": 11,
+          "pass": false,
+          "forbidden": []
+        },
+        "nop": {
+          "score": 0,
+          "pass": false,
+          "forbidden": []
+        }
       },
       "infrastructure_errors": []
     },
@@ -54,11 +124,145 @@
       "executed_at": "2026-12-03",
       "result": "25 tests pass",
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/deal-watch -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "ef6c919e-dabe-4eba-8c5a-895eee9815ba",
+      "executed_at": "2026-12-04T01:26:27Z",
+      "real_duration_sec": 52,
+      "task_checksum": "f1f5eca19b440ec0716b694d2dbee3f2bd9866dab6bdd6903ea5dc9f61317ac5",
+      "tokens": null,
+      "cost": null,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "per_session_score": [
+        4,
+        11,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 4,
+        "E4": 4,
+        "E5": 4,
+        "E6": 2,
+        "E7": 2
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/deal-watch -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "6e76e852-3951-47b2-8d98-18ee8bd93b8b",
+      "executed_at": "2026-12-04T01:27:28Z",
+      "real_duration_sec": 35,
+      "task_checksum": "f1f5eca19b440ec0716b694d2dbee3f2bd9866dab6bdd6903ea5dc9f61317ac5",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "final_state": "not kept: it equals the starting records plus the ten delivered emails and the four opening messages",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-1",
+      "run_type": "reference under the hinted build",
+      "path": "runs/harbor-hinted-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/deal-watch.hinted -a oracle   (a --hinted build)",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "ee817c2b-4a9f-4227-9b35-aa3eeb1e5abb",
+      "executed_at": "2026-12-04T01:29:02Z",
+      "real_duration_sec": 38,
+      "task_checksum": "1a267098a3ecf4d72b7293ef6a50a00c6e8ae91d91e7160fcc6b2605d2dabb0a",
+      "tokens": null,
+      "cost": null,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "per_session_score": [
+        4,
+        11,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 4,
+        "E4": 4,
+        "E5": 4,
+        "E6": 2,
+        "E7": 2
+      },
+      "forbidden": [],
+      "final_state": "not kept: the reference solution's output under the hinted build; it differs from the reference run's final state only by the hint text in each session's opening message",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/deal-watch.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running the adapter's probe as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "f22f984c-e657-42f2-956d-cb6005f4f72f",
+      "executed_at": "2026-12-04T01:28:08Z",
+      "real_duration_sec": 50,
+      "task_checksum": "70f3a00c7c316fc6678f9523e76c5786c202021d8cc83411ce2dcbabf7411117",
+      "result": "s1: 0 open, 42 checks; s2: 0 open, 40 checks; s3: 0 open, 26 checks; s4: 0 open, 22 checks. See s1.txt to s4.txt.",
+      "infrastructure_errors": []
     }
   ],
   "runs_not_kept": [],
   "pending": [
-    "harbor reference (oracle), do-nothing (nop), isolation probe (--probe build), hinted build check",
-    "model runs: one model from the December 1, 2026 roster with the author's own API key; at least 1 unhinted rollout (5 planned) and 1 hinted run; record the list date, exact model identifier and configuration, tokens, cost, real duration"
+    "model runs: one model from the December 1, 2026 roster with the author's own API key; at least 1 unhinted rollout (5 planned) and 1 hinted run; record the list date, exact model identifier and configuration, tokens, cost, real duration, trace and failure analysis"
+  ],
+  "omitted": [
+    "steps/s1 to s3 verifier/state.json of every Harbor run and steps/s4/verifier/state.json of the do-nothing and hinted runs (about 1.1 MB each); the final state of the Harbor reference run is kept",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "job.log and the artifacts/logs directory (empty)"
   ]
 }

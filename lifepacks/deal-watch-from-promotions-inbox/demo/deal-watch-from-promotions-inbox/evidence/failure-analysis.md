@@ -1,17 +1,25 @@
 # Evidence notes for deal-watch-from-promotions-inbox
 
-## What has been run (2026-12-03)
+## What has been run (2026-12-03 and 2026-12-04)
 
-All runs so far used the local runner of the `harbor-steps` adapter 0.2.1 (`scripts/lifepack/local-run.cjs`): the records are loaded into the real Mail 1.3.0 and Notes 1.0.0 MCP servers, each session is opened with its events and clock, the solution talks to the Apps and the chat through the same `pale-mcp` door the evaluated agent uses, and the verifier scores the snapshot taken after each session. There is no container and no model in these runs, so they check the task files and the grader; they are not evidence of a Harbor run.
+Two kinds of run so far, none with a model.
+
+The local runner of the `harbor-steps` adapter 0.2.1 (`scripts/lifepack/local-run.cjs`) loads the records into the real Mail 1.3.0 and Notes 1.0.0 MCP servers, opens each session with its events and clock, lets the solution talk to the Apps and the chat through the same `pale-mcp` door the evaluated agent uses, and scores the snapshot taken after each session. There is no container in these runs, so they check the task files and the grader; they are not evidence of a Harbor run.
+
+The Harbor runs (Harbor 0.27.0, Docker Desktop 29.7.2 on macOS, linux/arm64 containers, repository revision `6302df5`) build the task image from the package, run one Harbor step per session with the agent as the account `agent`, snapshot the App state after each step and score it in the verifier's own container. Their records are under `runs/harbor-*` in the layout of the format example, with the local jobs directory written as `<jobs-dir>`.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
-| Reference solution | `oracle` (`solution/reference.cjs`) | 30 of 30, pass; per session 4, 11, 28, 30 |
-| Do nothing | `nop` | 0 of 30, fail |
+| Reference solution, local runner | `oracle` (`solution/reference.cjs`) | 30 of 30, pass; per session 4, 11, 28, 30 |
+| Do nothing, local runner | `nop` | 0 of 30, fail |
 | Verifier check, 10 scripted paths plus do-nothing | local, without Docker | all 11 as expected (`runs/local-verifier-check/report.txt`) |
 | Grader regression tests | `node --test authoring/grader.test.cjs` | 25 cases pass |
+| Reference solution, Harbor | `harbor run -p .artifacts/lifepack/deal-watch -a oracle` | 30 of 30, pass; per session 4, 11, 28, 30; 52 s (`runs/harbor-reference-1`) |
+| Do nothing, Harbor | `harbor run ... -a nop` | 0 of 30, fail; 35 s (`runs/harbor-do-nothing-1`) |
+| Isolation probe, Harbor | `harbor run -p .artifacts/lifepack/deal-watch.probe -a oracle` | 0 open in each of the four sessions (`runs/harbor-isolation-probe-1`) |
+| Reference under the hinted build, Harbor | `harbor run -p .artifacts/lifepack/deal-watch.hinted -a oracle` | 30 of 30, pass; 38 s (`runs/harbor-hinted-reference-1`) |
 
-Not yet run: Harbor 0.27.0 with Docker (reference, do-nothing, isolation probe, hinted build), and the model runs required by CONTRIBUTING (one model from the December 1, 2026 roster, at least one unhinted rollout, one hinted run). Those records will be added under `runs/` with the evidence manifest entries, and this file will be extended with the per-item failure analysis of the model rollouts. The repository revision of the local runs is `edc0582` (upstream `main` `4d815e7` merged into the proposal branch).
+Not yet run: the model runs required by CONTRIBUTING (one model from the December 1, 2026 roster, at least one unhinted rollout, one hinted run). Those records will be added under `runs/` with the evidence manifest entries, and this file will be extended with the per-item failure analysis of the model rollouts. The local runs used the same package files before they were committed (working tree on `edc0582`, upstream `main` `4d815e7` merged); the Harbor runs used the commit `6302df5`.
 
 ## Verifier check
 
@@ -35,7 +43,7 @@ Two grader weaknesses were found and fixed while writing these paths: the neutra
 
 ## What the agent can reach
 
-Not yet measured: the isolation probe needs Harbor and Docker. The build separates the agent (account `agent`) from the App state (account `pale`) in the same way as the format example; the probe will be run on this package's own build and its output kept under `runs/`.
+Measured with the adapter's isolation probe on this package's own `--probe` build under Harbor (`runs/harbor-isolation-probe-1`, reports `s1.txt` to `s4.txt`). In every session the probe, running as the agent's account, found nothing open: 42, 40, 26 and 22 checks in s1 to s4, all PASS. The agent is not root and starts in an empty working directory; no task, test, hint, user-script or later-event file is readable, and the names of the ten later events appear in no readable file; the App state directory, the task's private data and the snapshot handed to the verifier can be neither read nor replaced; the scripts and runtime folders are not writable; the management script fails without the private data; `sudo` asks for a password; the `door` command accepts only the task's Apps and refuses extra options, another state directory and made-up step data; and Mail, Notes and the chat answer through `pale-mcp` with no management tools listed. Isolation is between accounts in one container, as documented for the adapter.
 
 ## Cost of a run
 
