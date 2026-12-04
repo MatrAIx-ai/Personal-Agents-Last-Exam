@@ -23,12 +23,13 @@ The pair and its state are recorded in [../reference/references.json](../referen
 
 ## How it was measured
 
-Measured on 2026-12-03. This App's page was measured from the App code the GUI evidence was captured from: the commit that [../sequences.json](../sequences.json) records as `code_commit`.
+Measured on 2026-12-03. This App's page was measured from App commit `e74f23e27c3eb50aeff23d79f6fd85cd5d9f7961`, the commit the GUI evidence was captured from ([../sequences.json](../sequences.json), `code_commit`); the App's code, page and data are unchanged since.
 
 | | |
 | :--- | :--- |
 | App | `parcel-delivery-manager` 0.3.0 on public runtime 1.6.0, Core API 1.2.0 |
 | Host | the public Web Host, `runtime/web/server.cjs`, on loopback, started by `tests/web/layout.cjs` |
+| Pages measured | this App: `http://127.0.0.1:4317/locations` (port 4317, the default of `tests/web/layout.cjs`; `LAYOUT_PORT` changes it); the reference: `https://local.fedex.com/en/search?q=Hartford%2C+CT`, which the site expanded to `…&qp=Hartford%2C%20CT&r=50&per=50&l=en` as `reference.json` records |
 | Run measured | run `layout`, profile `sandbox`; the two-year dataset `fixtures/history/ledger.json` loaded through Infra MCP (`env.load_seed`) for its synthetic recipient `person-maya`, as it stands at the end of its window (run clock 2027-01-01T05:00:00Z), unchanged |
 | Browser | Chromium 158.0.8127.36, headless, driven by Playwright 1.63.0 for Python (Python 3.13.18), on both sides |
 | Viewport | 1280 by 800 on both sides, device scale factor 1: the viewport of the screenshots in the evidence index |
@@ -88,7 +89,7 @@ Colours and type are listed by the skill and not scored. They are this App's own
 | Authorizing a collector, and Collectors | Letting someone else pick up a package, in FedEx Delivery Manager | N/A: behind a sign-in |
 | Requests and Notices | The account's activity and notifications | N/A: behind a sign-in |
 
-The skill measures a live page, or a saved copy of one; it cannot measure a picture, and a help page about a screen is not that screen. So these stay N/A for the score, and none is measured in another page's place. They are not left without a reference: the carriers publish pictures of the parcel list and of the tracking detail in the listings of their apps, and the evidence index pairs each with this App's page and says what is alike and what differs, under [The products in use](../README.md#the-products-in-use). It also names the screens for which no picture could be captured. The evidence index lists every page with no pair, with its reason, under [Pages with no layout pair](../README.md#pages-with-no-layout-pair).
+The skill measures a live page, or a saved copy of one; it cannot measure a picture, and a help page about a screen is not that screen. So these stay N/A for the score, and none is measured in another page's place. They are not left without a reference: the carriers publish pictures of the parcel list and of the tracking detail in the listings of their apps, and the evidence index pairs each with this App's page and says what is alike and what differs, under [The products in use](../README.md#the-products-in-use). The screens of which no picture could be captured are recorded N/A there too, with the reason and the alternative proposed for the reviewer to agree, under [Screens recorded as N/A](../README.md#screens-recorded-as-na), as the GUI standard asks. The evidence index lists every page with no pair, with its reason, under [Pages with no layout pair](../README.md#pages-with-no-layout-pair).
 
 ## Before this revision
 

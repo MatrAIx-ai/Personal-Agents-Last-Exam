@@ -102,8 +102,36 @@ test('screens of the products in use are recorded with their address, date, capt
       assert.ok(fs.statSync(path.join(dir, copy)).size > 5000 && index.includes('](' + copy + ')'), x.id + ' has its picture in the report and in the index');
     }
   }
-  // The screens still missing are named, not imitated.
-  assert.ok(references.pending.screens.length && references.pending.screens.every(x => index.includes('- ' + x)) && index.includes('### Not yet captured'));
+});
+
+test('a screen behind a sign-in is recorded N/A with its reason and a proposed alternative, never imitated', () => {
+  const na = references.not_available, steps = new Set(record.workflows.flatMap(w => w.steps.map(s => w.id + '.' + s.n)));
+  const pictures = new Set([...references.in_use.screens.map(x => x.id), ...references.manual.pages.flatMap(p => p.captures.map(c => c.file.replace(/\.webp$/, '')))]);
+  assert.ok(index.includes('### Screens recorded as N/A') && index.includes(na.rule) && index.includes(na.proposed) && /gui-standard\.md/.test(na.rule));
+  assert.ok(na.screens.length);
+  for (const x of na.screens) {
+    assert.ok(x.screen && x.reason && x.alternative_note && index.includes('**' + x.screen + '**') && index.includes(x.reason), x.id + ' is in the index with its reason');
+    assert.ok(x.alternative.length && x.alternative.every(id => pictures.has(id) && index.includes('[' + id + ']')), x.id + ' names an alternative that is a captured picture');
+    assert.ok(x.implemented.length && x.implemented.every(([id, n]) => steps.has(id + '.' + n)), x.id + ' is beside implemented steps');
+    // No file under reference/ is named after the screen it stands in for.
+    assert.ok(!fs.readdirSync(path.join(dir, 'reference')).some(f => f.startsWith(x.id)), x.id + ' has no picture of its own');
+  }
+});
+
+test('the screenshot pairs give each GUI workflow its main page beside the reference, with a layout score or N/A and why', () => {
+  const pairs = references.screenshot_pairs, na = new Set(references.not_available.screens.map(x => x.id));
+  assert.ok(index.indexOf('## Screenshot pairs') > 0 && index.indexOf('## Screenshot pairs') < index.indexOf('## Delivery evidence index'));
+  assert.ok(index.includes('| Page or state | Workflows | Reference screenshot | Implementation screenshot | Layout |'));
+  for (const id of ['W1', 'W2', 'W3', 'W4']) assert.ok(pairs.some(x => x.workflows.includes(id)), id + ' has a screenshot pair');
+  for (const row of pairs) {
+    assert.ok(index.includes('| **' + row.state + '** |'), row.state);
+    assert.ok(row.reference.length || na.has(row.reference_na), row.state + ' has a reference picture or an N/A screen');
+    assert.ok(row.layout ? references.layout.pairs.some(p => p.name === row.layout) && !row.layout_na : row.layout_na && index.includes('N/A: ' + row.layout_na), row.state + ' is measured or says why not');
+  }
+  // Every core workflow's row in the delivery evidence index says how its layout was measured.
+  const delivery = index.slice(index.indexOf('## Delivery evidence index'), index.indexOf('## Reference comparison')).split('\n').filter(l => /^\| \*\*W[1-4]\*\* /.test(l));
+  assert.equal(delivery.length, 4);
+  for (const line of delivery) assert.match(line, /Measured layout: (\[layout [\d.]+ -> \w+\]\(layout\/report\/index\.html\)|N\/A, )/, line.slice(0, 40));
 });
 
 test('the layout comparison measures the pages the index names, and claims a score only for a measured pair', () => {
@@ -133,6 +161,8 @@ test('the layout comparison measures the pages the index names, and claims a sco
       assert.match(pair.source || '', /^https:\/\//, pair.name + ' names the page it was captured from'); assert.match(pair.captured_on || '', /^\d{4}-\d{2}-\d{2}$/);
       const score = (result.match(new RegExp('^' + pair.name + ' +([\\d.]+) +\\(similarity', 'm')) || [])[1];
       if (score) assert.ok(index.includes('**' + score + '**'), pair.name + ' is in the index with the score that was measured');
+      const link = '[layout ' + score + ' -> ' + result.match(/-> +(\w+)\s*$/)[1] + '](layout/report/index.html)';
+      if (score) for (const id of pair.workflows) assert.ok(index.split('\n').some(l => l.startsWith('| **' + id + '** ') && l.includes(link)), id + ' links the measured result from its row');
     }
     assert.match(index, new RegExp('\\*\\*Result: ' + result.match(/-> +(\w+)\s*$/)[1] + '\\.\\*\\*'), 'The index states the verdict that was measured');
   } else {
