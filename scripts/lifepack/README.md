@@ -262,3 +262,25 @@ include `event_attempts`. Rejected events remain rejected, with their original r
 event payload, declared statuses and observation time. Retries retain separate attempts.
 This is not arbitrary conditional scheduling, a mid-session event hook, or a resolution
 of all capabilities requested in #135. It has no independent project approval yet.
+
+## In-progress service response coordinator (not enabled)
+
+`image/response-coordinator.cjs` is an internal building block for a future trusted
+post-write response path. Neither the task compiler nor the Agent door uses it yet;
+there is no supported timeline option for it. It therefore does not yet resolve
+Quilt's reopened-order assessment gap or issue #135.
+
+Under a caller-held shared conversation lock, it journals the original versioned
+business request before dispatch, reuses Core request idempotency after interruption,
+and sends fixed provider event payloads only for committed writes. Event IDs derive
+from App, tool, request ID and rule ID; payloads do not interpolate generated object
+IDs. An unexpected provider failure leaves pending work intact and blocks new work.
+Recovery requires the original App's connections. Atomic durable journal writes,
+private rule compilation, authenticated session clock, proxy routing, serialization
+with snapshots/session changes, and transport/Docker isolation verification must be
+wired and reviewed before exposing the capability. A business receipt's version is
+its original commit version; subsequent provider events can make it stale.
+
+Core-backed coordinator tests exercise retries, rejection, three interruption points,
+wrong-App recovery and provider failure. These tests do not prove MCP proxy routing,
+filesystem journal permissions, or end-to-end cancellation recovery.
