@@ -120,7 +120,20 @@ def main(controls):
     index, frozen, origin = [read(EVIDENCE / name) for name in
                              ("manifest.json", "model-freeze.json", "unhinted-provenance.json")]
     assert hash_file(EVIDENCE / "model-freeze.json") == index["freeze_sha256"]
-    assert all(frozen[k] == value for k, value in protocol().items())
+    current = protocol()
+    persona_path = "context/user/persona.json"
+    persona = read(SOURCE / persona_path)
+    original_path = EVIDENCE / "persona-as-evaluated.json"
+    original = read(original_path)
+    catalog_fields = {"person_id", "persona_version", "source", "reused_by_tasks"}
+    assert set(persona) == set(original) | catalog_fields
+    assert all(persona[k] == value for k, value in original.items())
+    assert persona["person_id"] == read(SOURCE / "environment/workspace/meta.json")["person"]["person_id"]
+    assert persona["persona_version"] and persona["source"].startswith("https://")
+    assert isinstance(persona["reused_by_tasks"], list)
+    # The recorded trials used the archived persona bytes before the catalog fields were added.
+    current["task_files"][persona_path] = hash_file(original_path)
+    assert all(frozen[k] == value for k, value in current.items())
     assert frozen["model"] == MODEL and frozen["budget"] == BUDGET
     assert frozen["new_arms"] == ["hinted"]
     runs = {}

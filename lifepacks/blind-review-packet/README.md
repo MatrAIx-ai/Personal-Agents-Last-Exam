@@ -21,6 +21,8 @@ The contributor maintains the task under `karpning`. Codex assisted with synthet
 
 ## Verify the delivery
 
+Ren's original persona uses the workspace identity `person-ren`, version `1.0.0`. The profile links to the approved source and lists other tasks that reuse it. This is its first task. The evidence verifier checks the profile against the copy used in the model runs and verifies that original file against the frozen input hashes. [Current persona](tasks/blind-review-packet/context/user/persona.json) · [Persona used in the trials](demo/blind-review-packet/evidence/persona-as-evaluated.json)
+
 Run these commands from this package directory. Python 3.12, Node 22.23.2 and Git suffice to check the retained evidence. The grader uses Node, invoked by Harbor's shell verifier. The two-session controller is this package's tested Harbor adapter. [Package manifest](manifest.json)
 
 ```sh
