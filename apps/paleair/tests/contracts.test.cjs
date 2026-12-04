@@ -42,6 +42,15 @@ test('the Mail wire schemas are unmodified copies when Mail is present', (t) => 
   }
 });
 
+test('the verifier cases in tests/cases.json run against the fixture', () => {
+  const cases = read('tests/cases.json');
+  const app = fixture();
+  assert.equal(app.call(cases.read.name, cases.read.args).status, 'ok');
+  const r = app.call(cases.write.name, cases.write.args);
+  assert.equal(r.status, 'committed');
+  assert.equal(app.revision, 1);
+});
+
 test('the exported status function gives evaluators what reads give', () => {
   const app = fixture();
   const held = app.book({ slices: [['PA216-2027-02-23']], travelers: ['trv-4'], label: 'pl-mc-2210' });

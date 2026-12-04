@@ -12,7 +12,7 @@ Evidence for the first runnable version (package 1.0.0, Core API 1.2.0, runtime 
 
 | Command (from the repository root) | Result | Report |
 | --- | --- | --- |
-| `node --test apps/paleair/tests/business.test.cjs` | 79 tests pass: six workflows, contracts, Mail wire messages, dataset | console |
+| `node --test apps/paleair/tests/business.test.cjs` | 80 tests pass: six workflows, contracts and verifier cases, Mail wire messages, dataset | console |
 | `npm run app:verify -- --app apps/paleair --output .artifacts/paleair.json` | 49 checks pass, run on the package alone (no other App present, so the Mail schema-copy test is skipped there) | [`runs/app-verify.json`](runs/app-verify.json); its package hash covers the package as it was just before that report was saved into it |
 | `npm run contracts:check` | CloudEvents and receiver-owned payload copies match | console |
 | `npm test` | 22 of 22 repository stages pass | `.artifacts/summary.json` |
