@@ -556,6 +556,32 @@ test('the real-news snapshot is valid and attributed', () => {
   assert.deepEqual([seed.reading_history.length, seed.reading_list.length], [3, 2]);
 });
 
+test('every link in the snapshot is a clean https link, and no text keeps markup', () => {
+  const {httpsLink} = require('../src/model.cjs');
+  const seed = require('../data/real-news/seed.json');
+  const links = [...seed.editions.flatMap(e => [e.source.url, ...e.source.cited.map(c => c.url), e.source.licence_url, e.source.image.licence_url, e.source.image.source_url]),
+    ...seed.outlets.flatMap(o => [o.source.homepage_url, o.source.feed_url, o.source.licence_url])].filter(u => u !== null);
+  assert.ok(links.length > seed.editions.length);
+  for (const u of links) assert.ok(httpsLink(u), 'not a clean https link: ' + u.slice(0, 80));
+  const MARKUP = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);|</i;
+  for (const e of seed.editions) for (const f of ['headline', 'text', 'byline']) assert.doesNotMatch(e[f], MARKUP, e.edition_id + ' ' + f);
+  // A Global Voices item credits the author its attribution names.
+  for (const e of seed.editions.filter(x => x.outlet_id === 'global-voices')) assert.equal(e.source.attribution, 'By ' + e.byline + ' for Global Voices, under CC BY 3.0. Changes: HTML removed.');
+});
+
+test('the revision test snapshot (tests/fixtures/real-news/revision/) is valid, with one item and its revision', () => {
+  const path = require('node:path'), {compile} = require('./schema-validator.cjs'), {validateSeed} = require('../src/model.cjs');
+  const seed = require('./fixtures/real-news/revision/seed.json'), dataset = require('./fixtures/real-news/revision/dataset.json');
+  assert.ok(compile(require('../schemas/seed.schema.json'), path.join(__dirname, '../schemas'))(seed));
+  assert.ok(compile(require('../schemas/dataset.schema.json'), path.join(__dirname, '../schemas'))(dataset));
+  validateSeed({app_id: 'dayline', binding: require('../data/evaluation/binding.json')}, seed);
+  const revised = seed.editions.filter(e => e.source.update_of);
+  assert.equal(revised.length, 1);
+  assert.ok(seed.editions.some(e => e.edition_id === revised[0].source.update_of && e.story_id === revised[0].story_id));
+  assert.equal(dataset.expected_counts.records, seed.editions.length);
+  assert.ok(seed.editions.every(e => /^Hand-written test item/.test(e.text)), 'the fixture is invented, and says so');
+});
+
 test('every snapshot picture is local, free and labelled', () => {
   const fs = require('node:fs'), path = require('node:path'), {sniff} = require('../dev/refresh-real-news.cjs');
   const dir = path.join(__dirname, '../gui/public/real'), seed = require('../data/real-news/seed.json');

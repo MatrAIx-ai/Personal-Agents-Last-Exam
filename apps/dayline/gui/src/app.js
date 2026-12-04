@@ -105,6 +105,7 @@ a{color:var(--ink)}
 .pic-label{position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:6px;background:#141b26b8;color:#fff;font-size:11px;font-weight:600;line-height:1.5;pointer-events:none}
 .pic-frame-thumb .pic-label{top:4px;left:4px;padding:0 5px;font-size:10px}
 .pic-frame-hero .pic-label{top:28px;left:10px}
+.pic-credit-compact{display:block;width:0;min-width:100%;margin-top:4px;font-size:11px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
 .pic-credit{margin:0 0 10px;font-size:12px;color:var(--muted)}
 .run-line{margin:0;padding:6px 16px;border-top:1px solid var(--line);background:#f4f7fb;color:#44516a;font-size:13px;text-align:center}
 .run-line[hidden]{display:none}
@@ -122,6 +123,7 @@ a{color:var(--ink)}
 .fiction-note{margin:0 0 14px;color:#44516a}
 .with-thumb{display:grid!important;grid-template-columns:minmax(0,1fr) 104px;gap:0 16px;align-items:start}
 .outlet-line{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#2f3a4b}
+.outlet-line.with-source{flex-wrap:wrap;row-gap:4px}
 .outlet-mark{display:inline-block;flex-shrink:0;width:18px;height:18px;border-radius:4px;object-fit:cover}
 .outlet-mark.large{width:44px;height:44px;border-radius:12px;box-shadow:0 0 0 1px #0000000f}
 .outlet-initial{display:inline-grid;place-items:center;background:#8792a2;color:#fff;font-size:10px;font-weight:700}
@@ -156,6 +158,9 @@ a{color:var(--ink)}
 .coverage-panel>h3,.panel>h3{margin-bottom:8px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:20px;font-weight:400}
 .coverage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px;padding-top:14px}
 #records .coverage-grid .record{padding:0}
+.coverage-grid .item.has-original{flex-direction:column;align-items:stretch;gap:0}
+.coverage-grid .item.has-original>.row-actions{margin:2px 0 0 -6px}
+.coverage-grid .item.has-original .menu{left:0;right:auto}
 .result-list{display:flex;flex-direction:column;padding:4px 24px}
 .result-list>.item{padding:14px 0}
 .result-list>.item+.item{border-top:1px solid #eef0f4}
@@ -260,6 +265,9 @@ dialog .form-actions button{border-radius:999px;padding:8px 18px}
 .result-list{padding:2px 14px}
 .with-thumb{grid-template-columns:minmax(0,1fr) 88px}
 .with-thumb .pic-thumb{width:88px;height:88px}
+.item.has-original:not(.lead-item){flex-direction:column;align-items:stretch;gap:0}
+.item.has-original:not(.lead-item)>.row-actions{margin:2px 0 0 -6px}
+.item.has-original .menu{left:0;right:auto}
 .filter-bar form{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px}
 }
 `;
@@ -343,16 +351,20 @@ async function knownFronts(r) {
 }
 const SIZES = {lead: [280, 168], thumb: [104, 104], hero: [688, 300]};
 // A real edition's picture is its own file under /real/, with its credit and licence in its source; every picture says
-// what it is on the picture itself: "Photo: NASA" for an agency photo, "Illustration" for everything else.
+// what it is on the picture itself: "Photo: NASA" for an agency photo, "Illustration" for everything else. A Wikimedia
+// Commons file carries its author and licence under it wherever it appears ("Wikideas1 / Commons, CC0"); the edition
+// page gives the full credit, with links, under its larger picture.
 function picture(e, kind, {lazy = false} = {}) {
   const real = e.source?.image, own = pictures.editions[e.edition_id];
   const file = real ? real.file : own?.[0] ? 'img/' + own[0] : pictures.stories[e.story_id] ? 'img/' + pictures.stories[e.story_id] : null;
   if (!file) return null;
   const [width, height] = SIZES[kind];
   const alt = real ? real.label + ' (for “' + e.headline + '”)' : (own?.[1] || 'Illustration') + ' (illustration for “' + e.headline + '”)';
+  const commons = real && real.kind === 'illustration' && real.credit !== 'Dayline' && kind !== 'hero';
   return el('span', {class: 'pic-frame pic-frame-' + kind},
     el('img', {class: 'pic pic-' + kind, src: '/' + file, width, height, loading: lazy ? 'lazy' : false, decoding: 'async', alt}),
-    el('span', {class: 'pic-label', 'data-pic-label': real?.kind === 'photo' ? 'photo' : 'illustration'}, real?.kind === 'photo' ? real.label : 'Illustration'));
+    el('span', {class: 'pic-label', 'data-pic-label': real?.kind === 'photo' ? 'photo' : 'illustration'}, real?.kind === 'photo' ? real.label : 'Illustration'),
+    commons ? el('span', {class: 'pic-credit-compact', 'data-pic-credit-compact': ''}, real.credit + ' / Commons, ' + real.licence) : null);
 }
 // The outlet's mark, or its initial when the outlet has none.
 function badge(id, name, size = '') {
@@ -586,7 +598,8 @@ function edition(e, r, {kind = 'row', note = null, lead = false, omit = '', thum
     e.read && omit !== 'read' ? el('span', {class: 'tag', 'data-tag': 'read'}, 'Read') : null,
     e.saved && omit !== 'saved' ? el('span', {class: 'tag', 'data-tag': 'saved'}, 'Saved') : null].filter(Boolean);
   const s = e.source;
-  const text = [el('span', {class: 'outlet-line'}, badge(e.outlet_id, e.outlet_name), el('span', {}, e.outlet_name),
+  // A real edition's source tag goes under the outlet's name when both do not fit, so the name is never broken.
+  const text = [el('span', {class: 'outlet-line' + (s ? ' with-source' : '')}, badge(e.outlet_id, e.outlet_name), el('span', {}, e.outlet_name),
       s ? el('span', {class: 'tag source-tag', 'data-material': s.material}, materialLabel(s)) : null),
     el('span', {class: 'record-title', 'data-verbatim': s ? '' : false}, e.headline),
     el('span', {class: 'record-meta'}, publishedEl(e, true), [e.byline ? 'By ' + e.byline : null, label(e.section)].filter(Boolean).map(t => ' · ' + t).join(''),
@@ -596,7 +609,9 @@ function edition(e, r, {kind = 'row', note = null, lead = false, omit = '', thum
   const body = kind === 'lead' ? [picture(e, 'lead'), el('span', {class: 'record-text'}, ...text)] : thumb ? [el('span', {class: 'record-text'}, ...text), picture(e, 'thumb', {lazy})] : text;
   return link(['edition', e.edition_id], {class: 'record ' + kind + (thumb ? ' with-thumb' : ''), 'data-record-id': e.edition_id, 'aria-current': current ? 'true' : false}, ...body);
 }
-const item = (e, r, opts = {}) => el('div', {class: 'item' + (opts.kind === 'lead' ? ' lead-item' : '')}, edition(e, r, opts), rowActions(e));
+// A real-news row also has Original ↗; in a full-coverage tile and on a phone its actions go under its text, as a lead's
+// do, so the headline keeps the width.
+const item = (e, r, opts = {}) => el('div', {class: 'item' + (opts.kind === 'lead' ? ' lead-item' : '') + (e.source ? ' has-original' : '')}, edition(e, r, opts), rowActions(e));
 // One cluster per story: its first entry on the page leads with its picture; the other outlets' editions
 // sit beside it; "Full coverage" opens every edition of the story.
 function storyCard(storyId, entries, r) {

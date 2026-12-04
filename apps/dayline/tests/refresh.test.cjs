@@ -5,7 +5,7 @@ require('./no-network.cjs'); // refuses any connection that is not to this machi
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
-const {refresh, rssItems, portalItems, stripHtml, CONFIG} = require('../dev/refresh-real-news.cjs');
+const {refresh, repair, rssItems, portalItems, stripHtml, cleanUrl, photograph, REAL_MOTIFS, CONFIG} = require('../dev/refresh-real-news.cjs');
 const {compile} = require('./schema-validator.cjs');
 const {validateSeed} = require('../src/model.cjs');
 
@@ -24,6 +24,8 @@ function fakeFetch({portal = 'portal-2026-12-03.wikitext', fail = []} = {}) {
   const images = {'https://upload.wikimedia.test/volcano.png': 'volcano.png', 'https://images.nasa.test/flyby.png': 'flyby.png',
     'https://images.nasa.test/cluster.svg': 'cluster.svg', 'https://images.nasa.test/rover.jpg': 'rover.jpg', 'https://images.nasa.test/crew.png': 'flyby.png'};
   const feeds = {nasa: 'nasa.rss', usgs: 'usgs.rss', federalreserve: 'federal-reserve.rss', bls: 'bls.rss', cdc: 'cdc.rss', globalvoices: 'global-voices.rss'};
+  // Global Voices item pages: two are served; every other item's page answers 404, so its feed fields are used.
+  const pages = {'https://globalvoices.org/2026/12/02/example-observatory/': 'gv-page-observatory.html', 'https://globalvoices.org/2026/12/02/example-guest-note/': 'gv-page-guest-note.html'};
   async function fetch(url, options = {}) {
     requests.push({url, agent: options.headers?.['User-Agent']});
     const u = new URL(url), host = u.hostname.replace(/\./g, '');
@@ -40,17 +42,19 @@ function fakeFetch({portal = 'portal-2026-12-03.wikitext', fail = []} = {}) {
     if (u.hostname === 'commons.wikimedia.org') {
       const name = u.searchParams.get('titles').replace(/^File:/, ''), c = commons.imageinfo[name];
       if (!c) return respond(200, JSON.stringify({query: {pages: [{title: 'File:' + name, missing: true}]}}));
-      const extmetadata = Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'thumb').map(([k, value]) => [k, {value}]));
+      const extmetadata = Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'thumb' && k !== 'mime').map(([k, value]) => [k, {value}]));
       return respond(200, JSON.stringify({query: {pages: [{title: 'File:' + name, imageinfo: [{thumburl: c.thumb, url: c.thumb,
-        descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(name.replace(/ /g, '_')), mime: 'image/png', extmetadata}]}]}}));
+        descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(name.replace(/ /g, '_')), mime: c.mime || 'image/png', extmetadata}]}]}}));
     }
     if (images[url]) return respond(200, read(images[url]));
-    for (const [key, file] of Object.entries(feeds)) if (host.includes(key)) return respond(200, read(file));
+    if (pages[url]) return respond(200, read(pages[url]));
+    for (const [key, file] of Object.entries(feeds)) if (host.includes(key) && /feed|rss|xml/.test(u.pathname)) return respond(200, read(file));
     return respond(404, 'not found');
   }
   return {fetch, requests};
 }
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dayline-refresh-'));
+const made = [], tmp = () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dayline-refresh-')); made.push(dir); return dir; };
+test.after(() => { for (const dir of made) fs.rmSync(dir, {recursive: true, force: true}); });
 const outIn = dir => ({data: path.join(dir, 'data'), pictures: path.join(dir, 'real')});
 async function run({now = NOW, portal, fail, previous = null, out = null, dryRun = false} = {}) {
   const f = fakeFetch({portal, fail});
@@ -93,7 +97,7 @@ test('normalises each source: fields, authors, citations, dates, and what it dro
   assert.equal(byHeadline(seed, 'Example city residents').byline, 'Ana Example');
   assert.equal(byHeadline(seed, 'Example season vaccination').source.notice, 'Reference to CDC material does not imply endorsement by CDC or the U.S. government.');
   const reasons = report.dropped.map(d => d.reason);
-  for (const r of ['heading not mapped: culture', 'no author (required for the credit)', 'no https link']) assert.ok(reasons.includes(r), r);
+  for (const r of ['heading not mapped: culture', 'no author (required for the credit)', 'no valid https link']) assert.ok(reasons.includes(r), r);
   // A source marked unavailable in dev/real-news-sources.json is not fetched, and the report says why.
   assert.ok(report.dropped.some(d => d.source === 'bls' && /^not fetched: .*Access Denied/.test(d.reason)));
   assert.equal(requests.some(r => r.url.includes('bls.gov')), false);
@@ -248,6 +252,99 @@ test('the snapshot validates: seed schema, the App\'s own checks, dataset counts
     ['CC-BY-3.0', 'CC-BY-SA-4.0', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD']);
   for (const e of seed.editions) assert.ok(out.pictures.has(e.source.image.file.replace(/^real\//, '')), e.edition_id);
   assert.ok(JSON.parse(out.data['clock.json']).initial_time > NOW);
+});
+
+test('cleans a feed link of the markup its CMS left in it, and leaves every other link as it is', async () => {
+  const usgs = 'https://www.usgs.gov/__%3C%21--%20THEME%20DEBUG%20--%3E_%3C%21--%20BEGIN%20OUTPUT%20from%20%27example.twig%27%20--%3E_/news/x?utm_source=comms&amp%3Butm_medium=rss_%3C%21--%20END%20OUTPUT%20from%20%27example.twig%27%20--%3E__';
+  assert.equal(cleanUrl(usgs), 'https://www.usgs.gov/news/x?utm_source=comms&utm_medium=rss');
+  for (const clean of ['https://www.reuters.com/world/a-b-2026-12-02/', 'https://example.org/a%20b?q=1&r=%2F', DAY_PAGE]) assert.equal(cleanUrl(clean), clean);
+  const {seed} = await run();
+  assert.equal(byHeadline(seed, 'Example landslide').source.url, 'https://www.usgs.gov/news/example-landslide?utm_source=comms&utm_medium=rss');
+  assert.match(byHeadline(seed, 'Example landslide').edition_id, /^usgs-[0-9a-f]{10}$/);
+  const {httpsLink} = require('../src/model.cjs');
+  for (const e of seed.editions) assert.ok(httpsLink(e.source.url) && e.source.cited.every(c => httpsLink(c.url)), e.edition_id);
+});
+
+test('decodes every entity before removing tags, and drops an item whose text keeps markup', async () => {
+  assert.equal(stripHtml('<![CDATA[ExamplePay&reg; &copy; &trade; &eacute;t&eacute;&nbsp;&mdash; &lt;b&gt;bold&lt;/b&gt; &#8217;s &#x2019;]]>'), 'ExamplePay® © ™ été — bold ’s ’');
+  assert.equal(stripHtml('a &lt; 5 km and b &gt; 3'), 'a < 5 km and b > 3');
+  const {seed, report} = await run();
+  const pay = byHeadline(seed, 'Example board updates');
+  assert.equal(pay.text, 'The example board updates the ExamplePay® Service — effective in 2027.');
+  assert.equal(seed.editions.some(e => /committee/.test(e.headline)), false);
+  assert.ok(report.dropped.some(d => d.reason === 'markup left in the text after cleaning' && /example-committee/.test(d.item)));
+  for (const e of seed.editions) for (const t of [e.headline, e.text, e.byline]) assert.doesNotMatch(t, /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);|</i, e.edition_id);
+});
+
+test('Global Voices: credits the authors an item names, and leaves out partner content', async () => {
+  const {seed, report} = await run();
+  const gv = new Map(seed.editions.filter(e => e.outlet_id === 'global-voices').map(e => [e.headline, e]));
+  assert.equal(gv.get('An example guest post').byline, 'Cara Example');
+  assert.equal(gv.get('An example guest post').source.attribution, 'By Cara Example for Global Voices, under CC BY 3.0. Changes: HTML removed.');
+  assert.equal(gv.get('An example guest post with a note').byline, 'Finn Example');
+  assert.equal(gv.get('An example observatory story').byline, 'Civic Media Observatory and Eve Example');
+  assert.equal(gv.get('An example Spotlight post').byline, 'Dan Example');   // "in partnership with", said of a series, is not a republication
+  assert.equal(gv.get('An example licensed fact check').byline, 'Example Fact Center');   // an outside organisation, but the item states CC BY
+  assert.equal(gv.has('An example partner story'), false);
+  assert.equal(gv.has('An example fact check'), false);
+  const why = item => report.dropped.find(d => d.item.endsWith(item))?.reason;
+  assert.match(why('?p=2004'), /^republished under a partner agreement/);
+  assert.match(why('?p=2005'), /^its byline names an outside organisation \(Example Media Center\)/);
+  const from = Object.fromEntries(report.bylines.filter(b => b.byline).map(b => [b.byline, b.from]));
+  assert.deepEqual([from['Cara Example'], from['Finn Example'], from['Civic Media Observatory and Eve Example']],
+    ['the post\'s text ("This post by …")', 'the author note at the end of the post', 'the page\'s post header ("Written by")']);
+  assert.ok(report.bylines.some(b => b.note && /page not read/.test(b.note)), 'a page that is not served falls back to the feed');
+});
+
+test('takes no Commons photograph: beside a news item it would read as a picture of the event', async () => {
+  assert.equal(photograph('image/jpeg', ''), true);
+  assert.equal(photograph('image/png', 'Taken with Example Camera|Harbors'), true);
+  assert.equal(photograph('image/svg+xml', 'Maps of example states'), false);
+  const info = commons.imageinfo['Example volcano.png'];
+  info.mime = 'image/jpeg';
+  try {
+    const {seed, report} = await run();
+    assert.ok(report.images.rejected.some(r => r.reason === 'a photograph; beside a news item it would be read as a picture of the reported event'));
+    assert.equal(byHeadline(seed, 'An eruption').source.image.label, 'Illustration (Dayline)');
+  } finally { delete info.mime; }
+});
+
+test('a repair applies the rules offline and records a review; the next refresh keeps it and sees no revision', async () => {
+  const dir = tmp(), out = outIn(dir);
+  await run({out});
+  // A snapshot written by an older version: a link with its feed's markup, an entity left in a text, and a guest byline.
+  const seed = JSON.parse(fs.readFileSync(path.join(out.data, 'seed.json'), 'utf8'));
+  const landslide = byHeadline(seed, 'Example landslide'), pay = byHeadline(seed, 'Example board updates'), guest = byHeadline(seed, 'An example guest post with a note');
+  landslide.source.url = 'https://www.usgs.gov/__%3C%21--%20X%20--%3E_/news/example-landslide?utm_source=comms&amp%3Butm_medium=rss';
+  pay.text = pay.text.replace('®', '&reg;');
+  guest.byline = 'Guest Contributor'; guest.source.attribution = 'By Guest Contributor for Global Voices, under CC BY 3.0. Changes: HTML removed.';
+  fs.writeFileSync(path.join(out.data, 'seed.json'), JSON.stringify(seed, null, 1) + '\n');
+  const pages = new Map([[guest.source.url, read('gv-page-guest-note.html').toString()]]);
+  const fixed = await repair({previous: seed, out, pages, review: {reviewed_at: '2026-12-03T14:00:00Z', checked_at: '2026-12-03T14:00:00Z', title: 'a test review', by: 'the test', summary: ['A test summary line'], licence_checks: [{what: 'a test file', result: 'as the file page states'}]}});
+  const after = new Map(fixed.seed.editions.map(e => [e.edition_id, e]));
+  assert.equal(after.get(landslide.edition_id).source.url, 'https://www.usgs.gov/news/example-landslide?utm_source=comms&utm_medium=rss');
+  assert.equal(after.get(pay.edition_id).text, 'The example board updates the ExamplePay® Service — effective in 2027.');
+  assert.equal(after.get(guest.edition_id).byline, 'Finn Example');
+  const reportFile = JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8'));
+  assert.equal(reportFile.runs.length, 1, 'a repair adds a review, not a run');
+  assert.equal(reportFile.reviews.length, 1);
+  assert.ok(reportFile.reviews[0].summary.includes('1 original link cleaned of markup their feed left in them'));
+  assert.match(fs.readFileSync(path.join(out.data, 'ATTRIBUTION.md'), 'utf8'), /## Reviews[\s\S]*a test review[\s\S]*a test file: as the file page states/);
+  // The next refresh, from the repaired snapshot, sees the same texts: no revision, and the review is kept.
+  const next = await run({now: LATER, previous: fixed.seed, out});
+  assert.equal(next.report.revisions, 0);
+  for (const id of [landslide.edition_id, pay.edition_id, guest.edition_id]) assert.ok(next.seed.editions.some(e => e.edition_id === id), id);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8')).reviews.length, 1);
+});
+
+test('the real-news scenes draw no words, and none is a festive scene beside world or politics news', () => {
+  const {draw} = require('../dev/build-pictures.cjs');
+  for (const [section, motifs] of Object.entries(REAL_MOTIFS)) for (const m of motifs) {
+    const {svg} = draw({edition_id: 'example-1', outlet_id: 'example', published_at: '2026-12-02T12:00:00Z', headline: 'Example', section}, m);
+    assert.doesNotMatch(svg, /<text/, section + ': ' + m + ' draws words');
+  }
+  assert.deepEqual(REAL_MOTIFS.world, ['mapDesk']);
+  for (const m of ['rally', 'festival', 'shopFront', 'controlTower', 'ballotBox']) assert.equal([...REAL_MOTIFS.world, ...REAL_MOTIFS.politics, ...REAL_MOTIFS.business].includes(m), false, m);
 });
 
 test('the maintainer script refuses to run without a contact for the User-Agent', () => {

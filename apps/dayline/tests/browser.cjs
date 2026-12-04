@@ -27,6 +27,10 @@ const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation'
 // The real-news snapshot (data/real-news/, written by dev/refresh-real-news.cjs), loaded by the R sequences' run.
 const realData = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/real-news', file), 'utf8'));
 const REAL = realData('seed.json');
+// A hand-written test snapshot whose one item its source revised (R1 shows the page's revision display with it).
+const REVISION = file => JSON.parse(fs.readFileSync(path.join(pkg, 'tests/fixtures/real-news/revision', file), 'utf8'));
+// One check for every outside link, shared with the model and the refresh (src/model.cjs).
+const {httpsLink} = require('../src/model.cjs');
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
 // Dayline's reads carry no time zone; the evaluation dataset declares its reader's, and the page shows
@@ -54,7 +58,7 @@ function relativeTime(iso, clock) {
 // "tallywire", which the page shows only as ordinary words or as the outlet name "Tallywire".)
 const IDS = (() => {
   const binding = data('binding.json');
-  return [...new Set([...[data('seed.json'), REAL].flatMap(seed => [seed.account_id, seed.owner_person_id, ...seed.outlets.map(o => o.outlet_id),
+  return [...new Set([...[data('seed.json'), REAL, REVISION('seed.json')].flatMap(seed => [seed.account_id, seed.owner_person_id, ...seed.outlets.map(o => o.outlet_id),
     ...seed.stories.map(x => x.story_id), ...seed.editions.map(e => e.edition_id), ...seed.front_pages.map(f => f.front_page_id)]),
     ...binding.people.map(x => x.person_id), ...binding.accounts.map(x => x.account_id)])].filter(id => /[-0-9]/.test(id));
 })();
@@ -1176,27 +1180,32 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         Boolean(line) && line.time === shownTime(latest) && line.link === '#/outlets' && /^Real news from public sources/.test(line.text));
       return line ? line.text : 'no run line';
     });
-    await step(pageR, 'Open every front page of the real-news run in turn.', 'Every card shows its publisher, material, a new-tab "Original" link, its published time (or day) and picture label as MCP returns them.', async () => {
-      let cards = 0; const wrong = [];
+    await step(pageR, 'Open every front page of the real-news run in turn.', 'Every card shows its publisher, material, a clean new-tab "Original" link, its published time (or day), its picture label and, under a Commons picture, the picture\'s author and licence, as MCP returns them.', async () => {
+      let cards = 0, credits = 0; const wrong = [];
       for (const f of realFronts) {
         await route(pageR, '#/front/' + f.front_page_id);
         const shown = await pageR.evaluate(() => [...document.querySelectorAll('#records .item')].map(it => {
           const a = it.querySelector('[data-record-id]'), o = it.querySelector('[data-action=original]'), t = a.querySelector('.record-meta time'), chip = a.querySelector('[data-material]');
           return {id: a.dataset.recordId, lead: it.classList.contains('lead-item'), outlet: a.querySelector('.outlet-line > span:not(.tag):not(.outlet-mark)')?.textContent,
             material: chip?.dataset.material, original: o?.getAttribute('href'), target: o?.getAttribute('target'), rel: o?.getAttribute('rel'), time: t?.textContent,
-            precision: t?.getAttribute('data-precision') || null, updated: /Updated/.test(a.querySelector('.record-meta').textContent), label: it.querySelector('.pic-label')?.textContent ?? null};
+            precision: t?.getAttribute('data-precision') || null, updated: /Updated/.test(a.querySelector('.record-meta').textContent), label: it.querySelector('.pic-label')?.textContent ?? null,
+            credit: it.querySelector('[data-pic-credit-compact]')?.textContent ?? null};
         }));
         const entries = (await rn.agent.call('dayline.front_page.get', {front_page_id: f.front_page_id})).entries;
         for (const x of shown) {
           const e = entries.find(y => y.edition_id === x.id); cards++;
           const time = e && (e.source.date_precision === 'day' ? utcDate(e.published_at) : shownTime(e.published_at));
           const label = e && (e.source.image.kind === 'photo' ? e.source.image.label : 'Illustration');
-          if (!e || x.outlet !== e.outlet_name || x.material !== e.source.material || x.original !== e.source.url || x.target !== '_blank' || !/noopener/.test(x.rel || '')
-            || x.time !== time || (x.precision === 'day') !== (e.source.date_precision === 'day') || x.updated !== Boolean(e.source.updated_at) || (x.lead ? x.label !== label : x.label !== null)) wrong.push(x.id);
+          const img = e && e.source.image, credit = img && img.kind === 'illustration' && img.credit !== 'Dayline' ? img.credit + ' / Commons, ' + img.licence : null;
+          if (x.lead && credit) credits++;
+          if (!e || x.outlet !== e.outlet_name || x.material !== e.source.material || x.original !== e.source.url || !httpsLink(x.original) || x.target !== '_blank' || !/noopener/.test(x.rel || '')
+            || x.time !== time || (x.precision === 'day') !== (e.source.date_precision === 'day') || x.updated !== Boolean(e.source.updated_at) || (x.lead ? x.label !== label : x.label !== null)
+            || (x.lead ? x.credit !== credit : x.credit !== null)) wrong.push(x.id);
         }
       }
-      check('R1 on every real front page, each card\'s publisher, material, Original link (new tab, noopener), published time or day, "Updated" mark and picture label match MCP', cards > 0 && wrong.length === 0);
-      return cards + ' cards on ' + realFronts.length + ' front pages' + (wrong.length ? '; differ: ' + wrong.join(', ') : ', each matching MCP');
+      check('R1 on every real front page, each card\'s publisher, material, Original link (a clean https link, new tab, noopener), published time or day, "Updated" mark, picture label and Commons credit match MCP',
+        cards > 0 && credits > 0 && wrong.length === 0);
+      return cards + ' cards on ' + realFronts.length + ' front pages, ' + credits + ' with a Commons picture and its credit' + (wrong.length ? '; differ: ' + wrong.join(', ') : ', each matching MCP');
     });
     const cited = REAL.editions.find(e => e.source.cited.length && e.source.image.kind === 'illustration' && e.source.image.credit !== 'Dayline') || REAL.editions.find(e => e.source.cited.length);
     await step(pageR, 'Open an edition that cites the reports it rests on.', 'Its Source block shows the original link, each cited report, the licence link, the attribution and any notice, and the picture credit, as MCP returns them.', async () => {
@@ -1211,17 +1220,36 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         && JSON.stringify(src.cited) === JSON.stringify(e.source.cited.map(c => c.url)) && Boolean(src.credit) && src.credit.startsWith(e.source.image.label));
       return 'Source block: ' + src.cited.length + ' cited reports, licence ' + e.source.licence + '; picture "' + e.source.image.label + '"';
     });
-    const revised = REAL.editions.find(e => e.source.update_of);
-    await step(pageR, revised ? 'Open an edition the source revised, then click "First version".' : 'Look for an edition the source revised.', revised ? 'The earlier version opens; it says the source revised it and links back; MCP reads it unchanged.' : 'This snapshot holds no revision.', async () => {
-      if (!revised) return 'This snapshot holds no revision: no source changed an item over its ' + realData('refresh-report.json').runs.length + ' refreshes. The revision path is covered by tests/refresh.test.cjs.';
-      await route(pageR, '#/edition/' + revised.edition_id, revised.edition_id);
-      await click(pageR, '[data-action=first-version]'); await selected(pageR, revised.source.update_of);
-      const back = await pageR.locator('[data-action=revised-version]').getAttribute('href');
-      await reload(pageR); const after = await pageState(pageR);
-      const e = (await rn.agent.call('dayline.edition.get', {edition_id: revised.source.update_of})).edition;
-      check('R1 "First version" opens the earlier version, which links back to the revision, after a reload too, as MCP reads it', after.edition === e.edition_id && back === '#/edition/' + revised.edition_id && after.detail === e.headline);
-      return 'First version ' + e.edition_id + ' opened, linking back to ' + revised.edition_id;
-    });
+    // The committed snapshot may hold no revision, so a run of a hand-written test snapshot with one shows the page's
+    // revision display; both of its editions use a picture of the committed snapshot.
+    const rv = await host('browser-dayline-revision', {data: 'real-news'});
+    const fx = REVISION('seed.json'), drawing = (REAL.editions.find(e => e.source.image.credit === 'Dayline' && e.section === 'science') || REAL.editions.find(e => e.source.image.credit === 'Dayline')).source.image;
+    for (const e of fx.editions) e.source.image = {...drawing};
+    const rvInfra = steady(new Client('dayline', 'infra', rv.run, rv.stateDir, 'dayline-browser-revision', {registry: rv.registry}));
+    await rvInfra.initialize(); clients.push(rvInfra);
+    const rvSnap = await rvInfra.call('env.snapshot');
+    const rvLoaded = await rvInfra.call('env.load_seed', {expected_version: rvSnap.version, request_id: 'revision-fixture', data: fx, binding: data('binding.json'),
+      policies: data('policies.json'), bundle: {...structuredClone(rvSnap.snapshot.resources.bundle), dataset: REVISION('dataset.json')}, virtual_now: '2026-12-03T22:00:00Z'});
+    check('R1 setup: a run of the hand-written test snapshot holds one item and the revision its source made of it', rvLoaded.status === 'ready');
+    const pageV = await open(rv);
+    const revised = fx.editions.find(e => e.source.update_of), firstVersion = fx.editions.find(e => e.edition_id === revised.source.update_of);
+    await step(pageV, 'In a run of a hand-written test snapshot whose one item its source revised, open the revised edition, then click "First version".',
+      'The revised edition says the source revised it and links to its first version; the first version opens, says the source revised it and links back, also after a reload; MCP reads both as stored.', async () => {
+        await route(pageV, '#/edition/' + revised.edition_id, revised.edition_id);
+        const note = await pageV.evaluate(() => ({text: document.querySelector('[data-revision=first]')?.textContent || '', href: document.querySelector('[data-action=first-version]')?.getAttribute('href') || null}));
+        await click(pageV, '[data-action=first-version]'); await selected(pageV, firstVersion.edition_id);
+        const back = await pageV.evaluate(() => ({text: document.querySelector('[data-revision=later]')?.textContent || '', href: document.querySelector('[data-action=revised-version]')?.getAttribute('href') || null}));
+        await reload(pageV); const after = await pageState(pageV);
+        const [r, f] = [(await rv.agent.call('dayline.edition.get', {edition_id: revised.edition_id})).edition, (await rv.agent.call('dayline.edition.get', {edition_id: firstVersion.edition_id})).edition];
+        check('R1 a revised edition says the source revised it and links to its first version, which says so and links back, after a reload too, as MCP reads them',
+          /^Revised by the source\. First version, in this snapshot since /.test(note.text) && note.href === '#/edition/' + firstVersion.edition_id
+          && /^The source has revised this item\. Revised version\.$/.test(back.text) && back.href === '#/edition/' + revised.edition_id
+          && after.edition === firstVersion.edition_id && after.detail === f.headline && r.source.update_of === f.edition_id && f.text === firstVersion.text && r.text === revised.text);
+        // Back to the revised edition, its revision note in view, for the screenshot.
+        await route(pageV, '#/edition/' + revised.edition_id, revised.edition_id);
+        await pageV.locator('[data-revision=first]').scrollIntoViewIfNeeded();
+        return 'Revised edition ' + revised.edition_id + ' links to its first version ' + firstVersion.edition_id + ', which links back';
+      });
     const toSave = REAL.editions.find(e => !REAL.reading_list.some(x => x.edition_id === e.edition_id) && !REAL.editions.some(x => x.source.update_of === e.edition_id));
     await step(pageR, 'On that edition\'s page of a real item not yet saved, click "Save to reading list".', 'MCP saved.list has it first.', async () => {
       await route(pageR, '#/edition/' + toSave.edition_id, toSave.edition_id);
@@ -1266,7 +1294,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
 
     sequence('r2', 'Real news on a small screen (390×844)', null);
     const phoneR = await open(rn, PHONE);
-    await step(phoneR, 'At 390×844, open the real-news World front page, then the edition opened in R1.', 'No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page.', async () => {
+    await step(phoneR, 'At 390×844, open the real-news World front page, then the edition opened in R1.', 'No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page; every list leaves its headlines the width of the text column, and outlet names whole.', async () => {
       await route(phoneR, '#/front/world');
       const frontWidth = await phoneR.evaluate(() => document.documentElement.scrollWidth);
       await route(phoneR, '#/edition/' + cited.edition_id, cited.edition_id);
@@ -1278,7 +1306,47 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const menus = [];
       for (const f of realFronts) menus.push(await bottomMenu(phoneR, '#/front/' + f.front_page_id));
       check('R2 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window on every real-news front page', menus.filter(x => x.button_bottom !== undefined).length > 0 && menus.every(x => x.button_bottom === undefined || x.inside));
-      return menuNote(menus) + '. Widths ' + frontWidth + ' and ' + pos.width + ' px; Source block at ' + Math.round(pos.source) + ' px, Original link at ' + Math.round(pos.original) + ' px, picture credit at ' + Math.round(pos.credit) + ' px';
+      // Every Commons picture, on the front pages and in the lists (thumbnails), carries its author and licence under it,
+      // inside the screen.
+      const commonsCredit = new Map(REAL.editions.filter(e => e.source.image.kind === 'illustration' && e.source.image.credit !== 'Dayline')
+        .map(e => ['/' + e.source.image.file, e.source.image.credit + ' / Commons, ' + e.source.image.licence]));
+      let credited = 0; const uncredited = [];
+      for (const hash of [...realFronts.map(f => '#/front/' + f.front_page_id), '#/saved', '#/history']) {
+        await route(phoneR, hash);
+        const frames = await phoneR.evaluate(() => [...document.querySelectorAll('main .pic-frame')].filter(f => !f.classList.contains('pic-frame-hero')).map(f => {
+          const c = f.querySelector('[data-pic-credit-compact]'), r = c && c.getBoundingClientRect();
+          return {src: f.querySelector('img')?.getAttribute('src'), credit: c ? c.textContent : null, inside: !c || (r.width > 0 && r.left >= 0 && r.right <= innerWidth)};
+        }));
+        for (const fr of frames) {
+          const want = commonsCredit.get(fr.src) ?? null;
+          if (want) credited++;
+          if (fr.credit !== want || !fr.inside) uncredited.push(hash + ' ' + fr.src);
+        }
+      }
+      check('R2 at 390×844 every Commons picture on the real-news front pages, reading list and History carries its author and licence under it, inside the screen, and no other picture does',
+        credited > 0 && uncredited.length === 0);
+      // A real-news row has Original ↗ besides Save and More actions; on a phone and in a full-coverage tile they sit
+      // under its text, so no headline in a list is squeezed beside them and its picture (761 px: the narrowest window
+      // with two full-coverage columns).
+      const narrow = [];
+      for (const size of [PHONE, {width: 761, height: 900}]) {
+        await phoneR.setViewportSize(size);
+        for (const hash of [...realFronts.map(f => '#/front/' + f.front_page_id), '#/saved', '#/history', '#/search/*', '#/story/' + cited.story_id]) {
+          await route(phoneR, hash);
+          const {widths, split} = await phoneR.evaluate(() => ({widths: [...document.querySelectorAll('main .record-title')].map(t => t.getBoundingClientRect().width).filter(w => w > 0),
+            // an outlet's name broken inside a word (the shared Host style lets any span break anywhere)
+            split: [...document.querySelectorAll('main .outlet-line > span:not(.tag)')].filter(s => s.firstChild && [...s.textContent.matchAll(/\S+/g)].some(m => {
+              const r = document.createRange(); r.setStart(s.firstChild, m.index); r.setEnd(s.firstChild, m.index + m[0].length);
+              return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1; })).map(s => s.textContent)}));
+          if (!widths.length || Math.min(...widths) < 200) narrow.push(size.width + ' px ' + hash + ' ' + (widths.length ? Math.round(Math.min(...widths)) + ' px' : 'no rows'));
+          if (split.length) narrow.push(size.width + ' px ' + hash + ' outlet name broken: ' + split[0]);
+        }
+      }
+      await phoneR.setViewportSize(PHONE);
+      check('R2 at 390×844 and 761×900 every headline in a real-news list (front pages, reading list, History, search results, full coverage) is at least 200 px wide beside its picture and actions, and no outlet name is broken inside a word',
+        narrow.length === 0);
+      return menuNote(menus) + '. Widths ' + frontWidth + ' and ' + pos.width + ' px; Source block at ' + Math.round(pos.source) + ' px, Original link at ' + Math.round(pos.original) + ' px, picture credit at ' + Math.round(pos.credit) + ' px; '
+        + credited + ' Commons pictures credited under the picture' + (uncredited.length ? '; wrong: ' + uncredited.join(', ') : '') + (narrow.length ? '; narrow headlines: ' + narrow.join(', ') : '');
     });
 
     sequence('r3', 'Every picture of the evaluation run says it is an illustration', null);

@@ -68,13 +68,14 @@ Each pair shows the same page in the same state on both sides. The saved pages a
 - `saved` and `saved-after-remove` show the saved-items page with the counts above on both sides.
 - `save-menu` shows the Sports page with the lead story's menu open on both sides.
 
-The skill flags four pairs as "more alike the reference page …" than their own reference. The side-by-side check above shows the right pairing in each, and the margins are small:
+The skill flags five pairs as "more alike the reference page …" than their own reference. The side-by-side check above shows the right pairing in each, and the margins are small:
 
 | Run | Pair | Own reference | Flagged reference | Margin | Why |
 | --- | --- | ---: | ---: | ---: | --- |
 | Desktop | saved-after-remove | 0.99 | saved, 1.00 | 0.01 | Both references are the same Saved stories page, with 4 and 3 stories. |
 | Phone | saved | 0.74 | saved-after-remove, 0.75 | 0.01 | The same page with 5 and 3 stories. |
 | Phone | full-coverage | 0.75 | saved, 0.76 | 0.01 | On a phone, both Google News pages are one column of cards under the same 56 px bar. |
+| Before | saved | 0.67 | saved-after-remove, 0.67 | 0.00 | Both references are the same Saved stories page, with 4 and 3 stories. |
 | Before | section | 0.20 | saved-after-remove, 0.24 | 0.04 | The 69c0e26 Sports page, with two stories in a reading-pane layout, resembles no reference well. |
 
 ## Where the pages differ

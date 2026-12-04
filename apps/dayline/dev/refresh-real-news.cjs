@@ -23,15 +23,46 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const sha256 = data => crypto.createHash('sha256').update(data).digest('hex');
 const short = value => sha256(value).slice(0, 10);
 const iso = ms => new Date(ms).toISOString().replace(/\.000Z$/, 'Z');
-const https = url => typeof url === 'string' && /^https:\/\/\S+$/.test(url);
+const {httpsLink: https} = require('../src/model.cjs');   // one check for every link: the refresh, the model and the tests
 
 // ---------- text: markup removed, never rewritten ----------
-const ENTITIES = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“'};
-const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === '#'
-  ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENTITIES[e.toLowerCase()] ?? m);
+// Named HTML entities: HTML 4's Latin-1 set (code points 160 to 255, in order) and its typographic set. Numeric entities
+// are decoded by number. An entity not in the table stays as written, and an item whose text still holds one, or a tag,
+// is dropped (step 2), so no markup reaches the page.
+const LATIN1 = ('nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo '
+  + 'frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde '
+  + 'Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth '
+  + 'ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml').split(' ');
+const ENTITIES = {...Object.fromEntries(LATIN1.map((name, i) => [name, String.fromCodePoint(160 + i)])),
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", OElig: 'Œ', oelig: 'œ', Scaron: 'Š', scaron: 'š', Yuml: 'Ÿ', fnof: 'ƒ', circ: 'ˆ', tilde: '˜',
+  ensp: '\u2002', emsp: '\u2003', thinsp: '\u2009', zwnj: '\u200c', zwj: '\u200d', lrm: '\u200e', rlm: '\u200f', ndash: '–', mdash: '—', lsquo: '‘',
+  rsquo: '’', sbquo: '‚', ldquo: '“', rdquo: '”', bdquo: '„', dagger: '†', Dagger: '‡', bull: '•', hellip: '…', permil: '‰', prime: '′', Prime: '″',
+  lsaquo: '‹', rsaquo: '›', oline: '‾', euro: '€', trade: '™'};
+const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e) => {
+  if (e[0] !== '#') return ENTITIES[e] ?? ENTITIES[e.toLowerCase()] ?? m;
+  try { return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)); } catch { return m; }
+});
 const space = s => s.replace(/\s+/g, ' ').trim();
-const stripHtml = s => space(decode(String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
-  .replace(/<br\s*\/?>|<\/p>/gi, ' ').replace(/<[^>]+>/g, ' ')));
+// Tags and comments; a lone '<' before a space or a digit ("< 5 km") is text.
+const TAG = /<!--[\s\S]*?-->|<\/?[a-zA-Z][^<>]*>/g;
+const untag = s => s.replace(/<br\s*\/?>|<\/p>/gi, ' ').replace(TAG, ' ');
+// Markup removed: CDATA, scripts and tags, then entities decoded, then any tag the decoding exposed (escaped markup such
+// as '&lt;b&gt;') removed too.
+const stripHtml = s => space(untag(decode(untag(String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')))));
+// What step 2 refuses to publish: an entity or a tag that survived cleaning.
+const MARKUP_LEFT = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);|<\/?[a-z!]/i;
+// A feed link with markup left in it (the USGS feed's links carry its CMS's theme-debug comments, URL-encoded, and an
+// escaped '&amp;'): the comments are cut out and the link rebuilt. A link without such markup is returned unchanged.
+function cleanUrl(u) {
+  let x = String(u).trim();
+  if (!/%3c|%3e|<|&amp;/i.test(x)) return x;
+  for (let i = 0; i < 2 && /%3c|%3e/i.test(x); i++) { try { x = decodeURIComponent(x); } catch { break; } }
+  x = x.replace(/&amp;/g, '&').replace(/_*<!--[\s\S]*?-->_*/g, '').replace(/\s+/g, '');
+  const url = new URL(x);
+  url.pathname = url.pathname.replace(/\/{2,}/g, '/');
+  return url.href;
+}
+const cleanLink = u => { try { return cleanUrl(u); } catch { return String(u); } };   // a link that cannot be rebuilt fails https()
 function stripWiki(s) {
   let t = String(s).replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '');
   for (let i = 0; i < 5 && /\{\{[^{}]*\}\}/.test(t); i++) t = t.replace(/\{\{[^{}]*\}\}/g, '');
@@ -61,9 +92,9 @@ function rssItems(xml) {
     const image = media && /medium="image"|type="image\//i.test(media) ? {url: decode(attr(media, 'url') || ''), credit: media.includes('<media:credit') ? stripHtml(tag(media, 'media:credit') || '') : null}
       : enclosure && /type="image\//i.test(enclosure) ? {url: decode(attr(enclosure, 'url') || ''), credit: null} : null;
     const raw = name => tag(b, name);
-    return {title: raw('title'), link: raw('link') && stripHtml(raw('link')), guid: raw('guid') && stripHtml(raw('guid')),
+    return {title: raw('title'), link: raw('link') && cleanLink(stripHtml(raw('link'))), guid: raw('guid') && stripHtml(raw('guid')),
       pubDate: raw('pubDate') && stripHtml(raw('pubDate')), updated: raw('atom:updated') && stripHtml(raw('atom:updated')),
-      description: raw('description'), creator: raw('dc:creator') ?? raw('author'), image};
+      description: raw('description'), content: raw('content:encoded'), creator: raw('dc:creator') ?? raw('author'), image};
   });
 }
 
@@ -90,7 +121,42 @@ function portalItems(wikitext, headings) {
   return items;
 }
 
+// ---------- Global Voices: who wrote an item, and whether it is Global Voices' own ----------
+// The item's page names its authors in the post header ("Written by …"); a guest post names its author in its text
+// ("This post by …") or in a note at its end ("… is a …"). Partner content republished on Global Voices keeps the
+// partner's terms, so an item whose feed text or page says it was republished, or whose byline names an outside
+// organisation, is dropped unless the item itself states CC BY. ("Global Voices, in partnership with …", said of a
+// Spotlight series, is not a republication.)
+const REPUBLISHED = /\bfirst appeared (?:in|on)\b|\brepublished\b|\bcontent[- ]partner(?:ship)?\b|\bpartnership agreement\b/i;
+const ITEM_CC_BY = /\b(?:published|republished|licensed|available|shared)\s+under\s+(?:a\s+|the\s+)?(?:CC[- ]BY|Creative Commons Attribution)(?:\s+[34]\.0)?(?![- ]?(?:NC|ND|SA|Non|No|Share))/i;
+const ORGANISATION = /\b(?:Center|Centre|Institute|Observatory|Foundation|Network|Agency|Press|Media|News|Lab|Project|Collective|Association|Society|Council|Coalition|Alliance|Initiative|Organi[sz]ation|Earth|Commission|Trust|Union|Watch|Monitor)\b/;
+const NAME = "[A-Z][\\p{L}'’.-]+(?: [A-Z][\\p{L}'’.-]+){1,3}";
+function postAuthors(src, item, page) {
+  const at = page ? page.indexOf("class='post-date'") : -1, header = page ? page.slice(0, at >= 0 ? at : page.length) : '';
+  const end = page ? page.indexOf('Start the conversation') : -1, post = page ? page.slice(Math.max(at, 0), end > at ? end : page.length) : '';
+  const body = stripHtml((item.content || '') + ' ' + post);
+  const written = [...header.matchAll(/<span class=['"]credit-label['"]>\s*Written by\s*<\/span>\s*<a [^>]*>([^<]+)<\/a>/g)].map(m => stripHtml(m[1]));
+  let names = written.length ? written : item.creator ? [stripHtml(item.creator)] : [];
+  let from = written.length ? 'the page\'s post header ("Written by")' : 'the feed (dc:creator)';
+  if (names.length && names.every(n => n === 'Guest Contributor')) {
+    const by = body.match(new RegExp('\\bThis (?:post|article|story|piece|essay|interview) (?:was written )?by (' + NAME + ')(?![\\p{L}])', 'u'));
+    const note = ((item.content || '') + ' ' + post).match(new RegExp('<div class=["\']notes["\']>\\s*<em>\\s*(' + NAME + ') is (?:a|an|the)\\b', 'u'));
+    if (by) { names = [by[1]]; from = 'the post\'s text ("This post by …")'; } else if (note) { names = [note[1]]; from = 'the author note at the end of the post'; }
+  }
+  const own = new Set(src.own_bylines || []), outside = names.find(n => (src.partner_bylines || []).includes(n) || (ORGANISATION.test(n) && !own.has(n)));
+  const republished = REPUBLISHED.test(body), ccBy = ITEM_CC_BY.test(body);
+  const drop = (republished || outside) && !ccBy ? (republished ? 'republished under a partner agreement, as the item says' : 'its byline names an outside organisation (' + outside + ')')
+    + '; the partner\'s terms may apply, and the item does not state CC BY' : null;
+  return {byline: names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0] || null, from, drop};
+}
+
+const gvAttribution = byline => 'By ' + byline + ' for Global Voices, under CC BY 3.0. Changes: HTML removed.';
+
 // ---------- pictures ----------
+// A Commons photograph is a picture of a particular place, vessel, building or person; beside a news item it would be
+// read as a picture of the reported event. Only graphics are taken (maps, flags, charts): a JPEG, or a file whose
+// categories mark it as a photograph ("Taken with …"), is not.
+const photograph = (mime, categories) => /^image\/jpeg$/i.test(mime || '') || /\b(?:Taken with|Photographs? (?:of|by|taken)|Photos? (?:of|by))\b/i.test(categories || '');
 function sniff(bytes) {
   const b = Buffer.from(bytes), u16 = o => b.readUInt16BE(o), u32 = o => b.readUInt32BE(o);
   if (b.length > 24 && b.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return {mime: 'image/png', ext: 'png', width: u32(16), height: u32(20)};
@@ -116,16 +182,24 @@ function sniff(bytes) {
 const UNCLEAR = /copyright|no machine-readable author|unknown author|author unknown|assumed|see file history|see below/i;
 const credit = html => space(stripHtml(String(html).replace(/<a[^>]*\/wiki\/User_talk:[^>]*>[\s\S]*?<\/a>/gi, '')).replace(/\(\s*(talk|discussion|contribs)?\s*\)/gi, '')
   .replace(/\(\s*\)/g, '')).replace(/^(.+?) \( ?\1 ?\)$/, '$1').replace(/\s+,/g, ',');
-// Scenes for sections the evaluation pictures do not have, and neutral ones for real sports summaries: the evaluation
-// sports scenes show the fictional Harbor City Gulls, and a real summary may be about any sport. No scene here draws words.
-const REAL_MOTIFS = {science: ['forestRiver', 'snowSurvey'], health: ['townHall', 'picnicPark'], sports: ['festival', 'picnicPark']};
+// Scenes for the real-news sections. The evaluation pictures' scenes follow the fictional dataset's words (a "strike" is
+// its air-traffic controllers' strike, a crowd is a rally), which misread real news: world items report conflicts,
+// attacks and disasters, so they get a neutral map; politics items a civic building or a podium; and
+// business items a central bank or a chart (the evaluation scene for them is a shop front reading "NOW OPEN").
+// Science and health have no evaluation scenes, and the evaluation sports scenes show the fictional Harbor City Gulls,
+// while a real summary may be about any sport. No scene here draws words. A carried illustration whose scene is not
+// listed for its section is redrawn.
+const REAL_MOTIFS = {world: ['mapDesk'], politics: ['capitolDome', 'councilChamber', 'podium', 'courthouse'], business: ['centralBank', 'chartBoard'],
+  science: ['forestRiver', 'snowSurvey'], health: ['townHall', 'picnicPark'], sports: ['festival', 'picnicPark']};
+const sceneFits = (section, motif) => !REAL_MOTIFS[section] || REAL_MOTIFS[section].includes(motif);
 
 // ---------- the refresh ----------
 async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null, dryRun = false, contact = null, interval = CONFIG.limits.request_interval_ms, log = () => {}}) {
   // Whole seconds: every time the snapshot writes has the form 2026-12-03T20:52:18Z.
   const L = CONFIG.limits, nowMs = Math.floor(Date.parse(nowArg) / 1000) * 1000, now = iso(nowMs);
   if (!Number.isFinite(nowMs)) throw Error('--now must be a date-time');
-  const report = {refreshed_at: now, requests: [], kept: {}, dropped: [], images: {accepted: [], rejected: []}};
+  const report = {refreshed_at: now, requests: [], kept: {}, dropped: [], bylines: [], images: {accepted: [], rejected: []}};
+  const cutoff = nowMs - L.retention_days * 86400000;
   // Commons files a reviewer declined (dev/real-news-sources.json, blocked_commons_files): never taken again.
   const BLOCKED = new Map((CONFIG.blocked_commons_files || []).map(b => [b.file, b.reason]));
   let last = 0;
@@ -187,13 +261,22 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
           const title = stripHtml(item.title || ''), text = stripHtml(item.description || '') || title, author = item.creator ? stripHtml(item.creator) : null;
           const byline = src.byline_from && author ? author : src.byline;
           if (!byline) { report.dropped.push({source: src.id, item: key, reason: 'no author (required for the credit)'}); continue; }
-          if (!https(item.link)) { report.dropped.push({source: src.id, item: key, reason: 'no https link'}); continue; }
+          if (!https(item.link)) { report.dropped.push({source: src.id, item: key, reason: 'no valid https link'}); continue; }
           const published = Date.parse(item.pubDate || '');
           if (!Number.isFinite(published) || published > nowMs) { report.dropped.push({source: src.id, item: key, reason: 'no usable publication date'}); continue; }
+          let credit = byline;
+          if (src.item_pages && published >= cutoff) {
+            // The item's own page: its authors, and whether it is partner content (postAuthors).
+            let page = null;
+            try { page = await fetchOnce(item.link); } catch (e) { report.bylines.push({source: src.id, item: key, note: 'page not read (' + e.message + '); the feed\'s fields are used'}); }
+            const who = postAuthors(src, item, page);
+            if (who.drop) { report.dropped.push({source: src.id, item: key, reason: who.drop}); continue; }
+            if (who.byline) { credit = who.byline; report.bylines.push({source: src.id, item: key, byline: credit, from: who.from}); }
+          }
           const updated = item.updated && Date.parse(item.updated) >= published ? iso(Date.parse(item.updated)) : null;
-          fresh.push({src, key, headline: title, text, byline, published_at: iso(published), date_precision: 'minute', updated_at: updated,
+          fresh.push({src, key, headline: title, text, byline: credit, published_at: iso(published), date_precision: 'minute', updated_at: updated,
             url: item.link, cited: [], section: src.section, front: src.front, topic: null, image: item.image,
-            attribution: src.id === 'global-voices' ? 'By ' + byline + ' for Global Voices, under CC BY 3.0. Changes: HTML removed.'
+            attribution: src.id === 'global-voices' ? gvAttribution(credit)
               : 'Text by ' + src.name + ', a work of the U.S. government (public domain), from its news feed. Changes: HTML removed.'});
           payload.set(key, [title, stripHtml(item.description || '')]);
         }
@@ -205,11 +288,12 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
   }
 
   // 2. Limits that cannot be met without rewriting drop the item (INV-RN-01), and so does age: the retention window is
-  // applied before the per-source limits, so old items never take a newer item's place.
-  const cutoff = nowMs - L.retention_days * 86400000;
+  // applied before the per-source limits, so old items never take a newer item's place. Markup that survived cleaning
+  // (an unknown entity, a tag) drops the item too, rather than showing it.
   const usable = fresh.filter(x => {
     const reason = !x.headline || x.headline.length > 300 ? 'headline over 300 characters' : x.text.length > 20000 ? 'text over 20000 characters'
       : x.byline.length > 200 ? 'byline over 200 characters'
+      : [x.headline, x.text, x.byline].some(t => MARKUP_LEFT.test(t)) ? 'markup left in the text after cleaning'
       : Date.parse(x.published_at) < cutoff ? 'older than ' + L.retention_days + ' days' : null;
     if (reason) report.dropped.push({source: x.src.id, item: x.key, reason});
     return !reason;
@@ -266,6 +350,15 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
   }
   const editions = [...chains.values()].flat();
 
+  return finish({editions, prev, prevPictures, report, now, nowMs, days, failed, counts, dayPages, out, dryRun, log, fetchOnce});
+}
+
+// Steps 4 to 8, shared by refresh() and repair(): pictures, stories, outlets, front pages, the reader's state,
+// provenance, validation and the write. `review`, when given, is recorded in refresh-report.json (reviews) instead of a
+// new run; `keepOutletRefresh` keeps each outlet's last refresh time (nothing was fetched).
+async function finish({editions, prev, prevPictures, report, now, nowMs, days, failed, counts, dayPages, out, dryRun, log, fetchOnce, review = null, keepOutletRefresh = false}) {
+  const L = CONFIG.limits;
+  const BLOCKED = new Map((CONFIG.blocked_commons_files || []).map(b => [b.file, b.reason]));
   // 4. Pictures: a free, stated licence or the agency's own credit; otherwise a Dayline illustration.
   const pictures = new Map();   // file -> {bytes, sidecar}
   let imageBytes = 0, imageCount = 0;
@@ -286,6 +379,11 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
     // A carried picture whose Commons file has since been blocked is dropped, and the edition gets a drawing instead.
     const blockedAs = img => img && img.source_url && BLOCKED.get(decodeURIComponent(img.source_url.split('/File:')[1] || '').replace(/_/g, ' '));
     if (e.source.image && blockedAs(e.source.image)) { reject(e.source.image.source_url, 'blocked: ' + blockedAs(e.source.image)); e.source.image = null; }
+    if (e.source.image && e.source.image.credit === 'Dayline' && prevPictures) {
+      const side = path.join(prevPictures, e.source.image.file.replace(/^real\//, '').replace(/\.[a-z]+$/, '.json'));
+      const motif = fs.existsSync(side) ? JSON.parse(fs.readFileSync(side, 'utf8')).motif : null;
+      if (!sceneFits(e.section, motif)) { (report.images.redrawn ||= []).push({edition_id: e.edition_id, from: motif, reason: 'a scene not listed for ' + e.section + ' items'}); e.source.image = null; }
+    }
     if (e.source.image) {   // carried over from the previous snapshot
       if (!prevPictures) throw Error('the previous snapshot names a picture but its folder is missing');
       for (const f of [e.source.image.file, e.source.image.file.replace(/\.[a-z]+$/, '.json')]) {
@@ -318,7 +416,8 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
           const why = !ii ? 'not on Wikimedia Commons' : !CONFIG.commons_licences.some(l => l.toLowerCase() === licence.toLowerCase()) ? 'licence not allowed: ' + (licence || 'none')
             : !pd && !https(v('LicenseUrl')) ? 'no licence URL' : !artist ? 'no author' : /true/i.test(v('NonFree')) ? 'non-free'
             : stripHtml(v('Restrictions')) ? 'restricted: ' + stripHtml(v('Restrictions')) : !https(url) ? 'not https'
-            : UNCLEAR.test(artist) ? 'author or rights unclear: ' + artist.slice(0, 80) : usedFiles.has(file) ? 'already shown with another edition'
+            : UNCLEAR.test(artist) ? 'author or rights unclear: ' + artist.slice(0, 80)
+            : photograph(ii.mime, v('Categories')) ? 'a photograph; beside a news item it would be read as a picture of the reported event' : usedFiles.has(file) ? 'already shown with another edition'
             : BLOCKED.has(file) ? 'blocked: ' + BLOCKED.get(file) : null;
           if (why) reject(url || file, why);
           else {
@@ -373,7 +472,7 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
       source: {homepage_url: s.homepage_url, feed_url: s.kind === 'mediawiki-portal' ? s.homepage_url : s.feed_url, material: s.material, licence: s.licence,
         licence_url: s.licence_url, attribution: s.id === 'wikipedia-current-events' ? 'Summaries by Wikipedia contributors, under CC BY-SA 4.0; each item links its day page and the reports it cites.'
           : s.id === 'global-voices' ? 'Reporting by Global Voices authors, credited by name, under CC BY 3.0.' : 'Works of ' + s.name + ', a U.S. government agency (public domain), credited to ' + s.name + '.',
-        notice: s.notice, refreshed_at: failed.has(s.id) && old ? old.source.refreshed_at : now}};
+        notice: s.notice, refreshed_at: (keepOutletRefresh || failed.has(s.id)) && old ? old.source.refreshed_at : now}};
   });
   const latest = editions.filter(e => !editions.some(x => x.source.update_of === e.edition_id));
   const newest = (a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || a.edition_id.localeCompare(b.edition_id);
@@ -419,6 +518,26 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
     expected_counts: {records: seed.editions.length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'pending', reviewer: null, notes: 'The maintainer reads data/real-news/refresh-report.json and every picture sidecar before committing a refresh.'}};
+  report.kept = Object.fromEntries([...counts.entries()].sort());
+  report.editions = seed.editions.length;
+  report.revisions = seed.editions.filter(e => e.source.update_of).length;
+  const previousReport = out && out.data && fs.existsSync(path.join(out.data, 'refresh-report.json')) ? JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8')) : {runs: []};
+  // Reviews (what a maintainer changed or checked between refreshes, and why) are kept by every later refresh.
+  if (review) {
+    review.pictures_replaced = report.images.rejected.map(r => ({source_url: r.source_url, reason: r.reason}));
+    const n = f => review.changed.filter(c => c.fields.includes(f)).length, plural = (k, one) => k + ' ' + one + (k === 1 ? '' : 's');
+    review.summary = [...(review.summary || []),
+      ...(n('source.url') ? [plural(n('source.url'), 'original link') + ' cleaned of markup their feed left in them'] : []),
+      ...((k => k ? [k === 1 ? '1 text with an HTML entity left in it decoded' : k + ' texts with HTML entities left in them decoded'] : [])(review.changed.filter(c => c.fields.includes('headline') || c.fields.includes('text')).length)),
+      ...review.dropped.map(d => d.item + ' dropped: ' + d.reason),
+      ...(n('byline') ? [plural(n('byline'), 'Global Voices byline') + ' now crediting the authors the item pages name (refresh-report.json, reviews, bylines)'] : []),
+      ...review.pictures_replaced.map(r => decodeURIComponent(r.source_url.split('/File:')[1] || r.source_url).replace(/_/g, ' ') + ' replaced by a Dayline illustration: ' + r.reason.replace(/^blocked: /, '')),
+      ...(report.images.redrawn?.length ? [plural(report.images.redrawn.length, 'Dayline illustration') + ' redrawn: their scenes (' + [...new Set(report.images.redrawn.map(r => r.from))].join(', ') + '), picked from the fictional dataset\'s words, sat beside real ' + (l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0])([...new Set(report.images.redrawn.map(r => r.reason.replace(/^a scene not listed for | items$/g, '')))]) + ' items; such items now get the scenes listed for their section (a neutral map for world items, a civic scene for politics, a central bank or a chart for business)'] : [])];
+    review.pictures_redrawn = report.images.redrawn || [];
+  }
+  const reviews = [...(previousReport.reviews || []), ...(review ? [review] : [])];
+  const reportFile = {schema: 'dayline.real-news-report.v1', note: 'What each refresh requested, kept and dropped, and each review between refreshes. Raw payloads are not committed.',
+    reviews, runs: review ? previousReport.runs : [...previousReport.runs.slice(-4), report]};
   const attribution = ['# Real-news snapshot: sources, licences and credits', '',
     'Collected ' + now + ' by `dev/refresh-real-news.cjs`. Loaded only by `node examples/web.cjs --data real-news`. Dayline\'s code is under the MIT licence; **the records below keep their own licences, and the MIT licence does not apply to them.**', '',
     ...live.flatMap(s => ['## ' + s.name, '', '- Source: ' + s.homepage_url + (s.kind === 'rss' ? ' (feed: ' + s.feed_url + ')' : ''),
@@ -427,12 +546,10 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
     ...(used.has('wikipedia-current-events') ? ['## Share-alike', '',
       'The records from Wikipedia\'s Current events portal (outlet `wikipedia-current-events` in `seed.json`) are adapted from Wikipedia and are available under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), by Wikipedia contributors. Changes: wiki markup and citation links removed; the first sentence is used as the headline. Any adaptation of these records must keep CC BY-SA 4.0. They appear only in `data/real-news/seed.json` and in evidence that shows them.', '',
       'Day pages used:', '', ...dayPages.map(p => '- ' + p.url + ' (revision ' + p.revid + ')'), ''] : []),
-    '## Pictures', '', 'Every picture in `gui/public/real/` has a sidecar `.json` with its kind, credit, licence and source. Agency photos are credited to the agency; Wikimedia Commons files are shown as illustrations under the licence named on their file page; Dayline illustrations are original artwork under the MIT licence.', ''].join('\n');
-  report.kept = Object.fromEntries([...counts.entries()].sort());
-  report.editions = seed.editions.length;
-  report.revisions = seed.editions.filter(e => e.source.update_of).length;
-  const previousReport = out && out.data && fs.existsSync(path.join(out.data, 'refresh-report.json')) ? JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8')) : {runs: []};
-  const reportFile = {schema: 'dayline.real-news-report.v1', note: 'What each refresh requested, kept and dropped. Raw payloads are not committed.', runs: [...previousReport.runs.slice(-4), report]};
+    '## Pictures', '', 'Every picture in `gui/public/real/` has a sidecar `.json` with its kind, credit, licence and source. Agency photos are credited to the agency; Wikimedia Commons files are shown as illustrations under the licence named on their file page; the refresh refuses a Commons file that is a JPEG or that its categories mark as a photograph, since a photograph would be read as a picture of the reported event, and a person reviews every file it keeps; Dayline illustrations are original artwork under the MIT licence. Commons files declined in review are listed in `dev/real-news-sources.json` and never taken again.', '',
+    ...(used.has('global-voices') ? ['## Global Voices authors', '', 'Each Global Voices item credits the authors its page names in the post header; a guest post is credited to the author its text or its closing note names. Items republished under a partner agreement, or bylined by an outside organisation, are not taken unless the item states CC BY. `refresh-report.json` records where each name came from.', ''] : []),
+    ...(reviews.length ? ['## Reviews', '', ...reviews.flatMap(r => ['### ' + r.reviewed_at.slice(0, 10) + ': ' + r.title, '', ...r.summary.map(x => '- ' + x), '',
+      ...(r.licence_checks?.length ? ['Licences checked on the file and item pages (' + r.checked_at + '):', '', ...r.licence_checks.map(c => '- ' + c.what + ': ' + c.result), ''] : [])])] : [])].join('\n');
 
   // 8. Validate the whole snapshot before anything is replaced.
   validate({seed, dataset, pictures, payloads, binding});
@@ -442,6 +559,41 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
   log({kept: report.kept, editions: report.editions, revisions: report.revisions, dropped: report.dropped.length, images: {accepted: report.images.accepted.length, rejected: report.images.rejected.length}});
   if (!dryRun && out) replace(out, files);
   return {seed, dataset, report, files};
+}
+
+// A repair between refreshes: this script's current rules applied again to the committed snapshot, offline. Links and
+// texts are cleaned as a refresh would clean them now; each Global Voices item is credited to the authors its page names,
+// or dropped as partner content (postAuthors); a picture whose Commons file has been declined since gets a Dayline
+// illustration (finish). `pages` maps each Global Voices item's address to its page, as the maintainer read it; `review`
+// names the review and what it checked. Nothing is fetched. The snapshot's refresh time, and every kept edition's ID and
+// dates, stay as they were, and the texts equal what a refresh would now write, so the next refresh sees no revision.
+async function repair({previous, out, pages = new Map(), review, log = () => {}}) {
+  const read = name => fs.readFileSync(path.join(out.data, name), 'utf8');
+  const now = JSON.parse(read('dataset.json')).sources.find(x => x.collection)?.collection.collected_at, nowMs = Date.parse(now);
+  if (!Number.isFinite(nowMs)) throw Error('the snapshot\'s dataset.json names no collection time');
+  const dayPages = [...read('ATTRIBUTION.md').matchAll(/^- (https:\/\/en\.wikipedia\.org\/wiki\/Portal:Current_events\/\S+) \(revision (\d+)\)$/gm)].map(m => ({url: m[1], revid: Number(m[2])}));
+  const report = {refreshed_at: now, requests: [], kept: {}, dropped: [], bylines: [], images: {accepted: [], rejected: []}};
+  const changed = [], editions = [], counts = new Map();
+  for (const old of previous.editions) {
+    const e = structuredClone(old), src = CONFIG.sources.find(x => x.id === e.outlet_id), s = e.source;
+    for (const f of ['headline', 'text', 'byline']) e[f] = stripHtml(e[f]);
+    s.url = cleanLink(s.url);
+    s.cited = s.cited.map(c => ({...c, url: cleanLink(c.url)}));
+    if (src && src.item_pages) {
+      const who = postAuthors(src, {creator: e.byline, content: ''}, pages.get(old.source.url) ?? pages.get(s.url) ?? null);
+      if (who.drop) { report.dropped.push({source: src.id, item: e.edition_id, reason: who.drop}); continue; }
+      if (who.byline && who.byline !== e.byline) { e.byline = who.byline; s.attribution = gvAttribution(who.byline); }
+      if (who.byline) report.bylines.push({source: src.id, item: e.edition_id, byline: who.byline, from: who.from});
+    }
+    const what = ['headline', 'text', 'byline'].filter(f => e[f] !== old[f]).concat(s.url !== old.source.url ? ['source.url'] : [],
+      s.cited.some((c, i) => c.url !== old.source.cited[i].url) ? ['source.cited'] : [], s.attribution !== old.source.attribution ? ['source.attribution'] : []);
+    if (what.length) changed.push({edition_id: e.edition_id, fields: what});
+    counts.set(e.outlet_id, (counts.get(e.outlet_id) || 0) + 1);
+    editions.push(e);
+  }
+  const record = {...review, changed, dropped: report.dropped, bylines: report.bylines};
+  return finish({editions, prev: previous, prevPictures: out.pictures, report, now, nowMs, days: undefined, failed: new Set(), counts, dayPages, out,
+    dryRun: false, log, fetchOnce: () => { throw Error('a repair fetches nothing'); }, review: record, keepOutletRefresh: true});
 }
 
 function validate({seed, dataset, pictures, payloads, binding}) {
@@ -485,7 +637,7 @@ function replace(out, files) {
   }
 }
 
-module.exports = {refresh, rssItems, portalItems, stripWiki, stripHtml, sniff, firstSentence, credit, CONFIG};
+module.exports = {refresh, repair, rssItems, portalItems, postAuthors, stripWiki, stripHtml, cleanUrl, photograph, sniff, firstSentence, credit, REAL_MOTIFS, CONFIG};
 
 if (require.main === module) {
   const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };

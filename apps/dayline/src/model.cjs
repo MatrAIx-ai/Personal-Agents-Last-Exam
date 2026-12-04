@@ -41,7 +41,14 @@ function checkEdition(idx, e, code) {
 
 // A record collected from a public source (the real-news snapshot): its links are https, its dates keep their order,
 // and a revision points to an earlier edition of the same story group, so revisions cannot form a cycle.
-const https = url => typeof url === 'string' && /^https:\/\/\S+$/.test(url);
+// A link is usable only if it parses as an https URL with nothing a feed's markup left in it: no whitespace, no angle
+// brackets (raw or %3C/%3E-encoded, as from HTML comments) and no '&amp;'. The refresh, the tests and the browser test
+// use this same check.
+function httpsLink(url) {
+  if (typeof url !== 'string' || /[\s<>]|%3c|%3e|&amp;/i.test(url)) return false;
+  try { return new URL(url).protocol === 'https:'; } catch { return false; }
+}
+const https = httpsLink;
 function checkSource(idx, e, code) {
   const s = e.source, bad = reason => fail(code, 'Edition ' + e.edition_id + ' has an invalid source: ' + reason + '.');
   if (!https(s.url) || s.cited.some(c => !https(c.url)) || (s.licence_url !== null && !https(s.licence_url))) bad('links must be https');
@@ -108,6 +115,7 @@ function validateSeed(ctx, data) {
 
 module.exports = {
   validateSeed,
+  httpsLink,
   checkEdition,
   records: data => data.editions,
   objects: data => data.editions.map(e => e.edition_id),
