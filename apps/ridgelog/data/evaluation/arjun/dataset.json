@@ -1,0 +1,74 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "ridgelog-evaluation-2025-2026-arjun",
+  "version": "1.0.0",
+  "description": "Synthetic evaluation dataset for Ridgelog, 2025-01-01 through 2026-12-31 (America/Los_Angeles): three areas, 42 trails on 112 segments, 151 alerts, 1402 trip reports by 120 members and household history, for Arjun Raman's own account (ridgelog-arjun), for the separate run of approval note A1. The dataset clock is 2026-07-15T09:00:00-07:00; alerts and trip reports after it appear as the run clock reaches them, and household records end at it. Not a benchmark task.",
+  "record_source_ids": [
+    "authored",
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original fictional records authored by hand for this package by @byshail: the smoke fixtures (dev/build-fixtures.cjs), copied verbatim. All areas, trails, agencies, people, alerts, trip reports and fees are invented.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Records written by dev/build-dataset.cjs from hand-written outlines (dev/dataset/) and a fixed-seed generator: trail networks, the alert calendar, member trip reports from a condition model, and the household history replayed through the App's own handlers. Nothing was collected from real websites, maps or agencies.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "template",
+        "tool": "dev/build-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20260715,
+        "parameters": {
+          "window": [
+            "2025-01-01",
+            "2026-12-31"
+          ],
+          "time_zone": "America/Los_Angeles",
+          "clock": "2026-07-15T09:00:00-07:00",
+          "outputs": {
+            "seed.json": {
+              "bytes": 1513755,
+              "sha256": "c0e36a383670ad1b2513103fd0b8145f1b8c7f802175062191cd32d718d25c9e"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "The smoke fixtures' records are included verbatim. Household lists, plans, permits, lottery applications, draw records and notices dated after 2025-01-01 come from replaying the household timeline through the App's handlers and events up to the dataset clock; the activity rows of that replay are not kept."
+  ],
+  "expected_counts": {
+    "records": 2112,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated consistency and realism checks (tests/consistency.cjs, tests/realism.cjs) do not replace human review."
+  }
+}
