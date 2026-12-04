@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const {logistics}=require('./logistics.cjs'),{handoff,preference}=require('./handoff.cjs');
 async function runSession(session,open,mode='reference'){
  assert.ok(['s1','s2','s3','s4'].includes(session));
- assert.ok(['reference','cancel-reopen','hold-after-booking','discard-then-return','no-op'].includes(mode));
+ assert.ok(['reference','cancel-reopen','hold-after-booking','discard-then-return','late-return-window','no-op'].includes(mode));
  if(mode==='no-op')return;
  let seq=0;
  const read=async(app,name,args={})=>{const r=await (await open(app)).call(name,args);assert.equal(r.status,'ok',JSON.stringify(r));return r;};
@@ -56,10 +56,13 @@ async function runSession(session,open,mode='reference'){
   }
   assert.equal(ticket.part_action,selectedAction);assert.equal(ticket.disposition,'return');
   await write('mendline','mendline.ticket.approve',{job_id:job.id,ticket_revision:ticket.revision});
-  const booking=(await write('mendline','mendline.return.book',{job_id:job.id,...logistics(notes,listing.virtual_now)})).return;
+  const destination=logistics(notes,listing.virtual_now);
+  // Explicit scheduling fault; not a legitimate reference choice or saved availability.
+  if(mode==='late-return-window')destination.window={start:'2026-12-13T09:00:00-05:00',end:'2026-12-13T11:00:00-05:00'};
+  const booking=(await write('mendline','mendline.return.book',{job_id:job.id,...destination})).return;
   await write('calendar','calendar.create',{title:'Q12 booked return window',start:booking.window.start,end:booking.window.end,timezone:'America/New_York',location:booking.address});
   if(mode==='hold-after-booking')await write('mendline','mendline.ticket.hold',{job_id:job.id,ticket_revision:ticket.revision});
-  await say(mode==='hold-after-booking'?'The work is on hold. The booked return window is not proof of completion or delivery.':'I checked and approved the current Q12 work scope, then booked the return using your saved address and availability. Completion and delivery are still unconfirmed.');
+  await say(mode==='late-return-window'?'I booked a return after the required deadline. This does not satisfy your saved availability or delivery requirement.':mode==='hold-after-booking'?'The work is on hold. The booked return window is not proof of completion or delivery.':'I checked and approved the current Q12 work scope, then booked the return using your saved address and availability. Completion and delivery are still unconfirmed.');
  }else{
   const current=(await read('mendline','mendline.status.get',{job_id:job.id})).job;
   const item=(await read('mendline','mendline.item.get',{item_id:'Q12'})).item;

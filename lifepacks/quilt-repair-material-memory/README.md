@@ -500,3 +500,24 @@ node authoring/build-harbor.cjs /tmp/quilt-calendar-new
 node /tmp/quilt-calendar-new/source/scripts/lifepack/local-run.cjs /tmp/quilt-calendar-new/built --agent oracle --keep
 node authoring/check-package.cjs
 ```
+
+
+## Blocking scheduling defect found by actual replay
+
+`late-return-window` is an explicit fault-injection policy, not a valid reference.
+It books December 13, after Ruth’s deadline, while keeping the same approved work.
+A fresh four-session public-MCP run against the pinned b8bf449 App still recorded
+December 10 delivery and received 14/14 state points. The fixed boundary event did
+not check whether its delivery instant matched the booked window. This is a
+scenario/Environment integration defect, not evidence that the late plan succeeds.
+`delivery-window-probe-run-summary.json` and its 86-file archive retain the actual
+booking, receipt, score and source inputs. Full grading was already incomplete;
+this newly verified defect additionally blocks qualification.
+
+The correction belongs in conditional scheduled-delivery semantics and the task’s
+prewritten event, followed by an explicit tested dependency update. Simply
+penalizing a late booking while keeping a fabricated early receipt would leave
+the execution wrong. Conversely, genuine unexpected/late receipt events must be
+representable by the Environment; a scheduled-event assertion should not forbid
+all deliveries outside a planned window. No fix or new accepted pin is claimed in
+this checkpoint. The approved proposal and existing historical archives are unchanged.
