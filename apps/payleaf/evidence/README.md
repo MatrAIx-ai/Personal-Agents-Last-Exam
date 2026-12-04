@@ -6,7 +6,7 @@ This is the GUI evidence index that [`docs/submission-evidence.md`](../../../doc
 
 | Item | Value |
 | --- | --- |
-| App | Payleaf 1.0.0, Core API 1.2.0, the working tree of this pull request on top of commit `fa8c1dc` (local merge of `origin/main`) |
+| App | Payleaf 1.0.0, Core API 1.2.0, commit `97f9f69`, on top of `fa8c1dc` (local merge of `origin/main`) |
 | Host | Public Web Host `runtime/web/server.cjs` (runtime 1.6.0), started by `examples/web.cjs` from a prepared copy of the package |
 | Browser | Google Chrome 158 (headless) through the Node package Playwright 1.56.1, the repository's pinned version. The layout scripts use the Python package Playwright 1.56.0, as the skill does |
 | Viewports | Desktop 1440 x 900 and mobile 390 x 844, both through the whole sequence |
