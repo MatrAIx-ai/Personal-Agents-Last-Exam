@@ -5,7 +5,7 @@ The approved plan asks for an independent reviewer to replay one walkthrough and
 | | |
 | :--- | :--- |
 | Independent run | **Not done yet.** The plan leaves the reviewer to be arranged with the maintainers in the pull request; nobody has been named. |
-| Author's dry run | Done on 2026-12-03 in a fresh clone of upstream `main` (`4d815e7`) with only this package added, to check that the steps below work from a clean checkout. It is not the independent reproduction. Its result is below. |
+| Author's dry run | Done last on 2026-12-04 in a fresh clone of the committed branch, to check that the steps below work from a clean checkout. It is not the independent reproduction. Its result is below. |
 
 ## What to do
 
@@ -74,9 +74,9 @@ To be filled by the reviewer, or linked from the pull request.
 | The walkthrough replayed by hand, and the refused actions looked at | |
 | What did not work, and what was changed because of it | |
 
-## Author's dry run, 2026-12-03
+## Author's dry run, 2026-12-04
 
-The working tree of this package was copied into a fresh clone of upstream `main` at `4d815e7`, which does not hold the package, and `dev/reproduce.sh` was run from the clone's root with Node.js 18.20.8 on macOS (arm64) and Chrome 158.
+The branch was cloned into a new directory and checked out at commit `f512ebe`, with nothing added or changed, and `dev/reproduce.sh` was run from the clone's root with Node.js 18.20.8 (npm 10.9.9) on macOS (arm64) and Chrome 158. Steps 3 and 5 above were then done by hand in the same clone: the walkthrough replayed (17 lines, 1 refused as expected, 25 checks), and the page started on its seed and printed its access link.
 
 | Step | Result |
 | :--- | :--- |
@@ -90,4 +90,10 @@ The working tree of this package was copied into a fresh clone of upstream `main
 | `npm run app:verify` from the root | passed: 44 of 44 checks |
 | `npm test` from the root | passed: 22 of 22 stages |
 
-Two notes. An earlier dry run the same day failed one runtime test: the copy had been taken in the middle of an edit, before that test knew the three new addresses; the run above was made on the finished tree. And the report's line for the commit named only the clone's commit, without saying that the package had been copied in and not committed; the script now says so. The package hash the verifier printed is not given here, because this file changed after the run; the hash of the commit under review is stated in the pull request's evidence comment.
+What the dry runs found, and what changed:
+
+- 2026-12-03, a copy of the working tree in a clone of upstream `main` (`4d815e7`): one runtime test failed, because the copy had been taken in the middle of an edit, before that test knew the three new addresses. A second run on the finished tree passed.
+- The same day: the report's line for the commit named only the clone's commit, without saying that the package had been copied in and not committed. The script now says when files are not committed.
+- 2026-12-04, the run above: every step passed, the report named the commit with no uncommitted files, and the verifier printed 44 of 44 checks for that commit. The last step, the repository's own suite, leaves its report in `.artifacts/` at the root of the checkout, which git ignores; the script's header said that it wrote nothing inside the checkout, and now says this.
+
+The package hash is not given here, because this file and the script's header changed after the run; the hash of the commit under review is stated in the pull request's evidence comment.

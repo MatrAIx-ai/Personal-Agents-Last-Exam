@@ -6,9 +6,10 @@
 #
 # Run it from the root of the checkout, at the commit to be checked. It needs Node.js 18 or later and,
 # for the browser sequences, an installed Chrome, Chromium or Edge (or ARS_BROWSER naming one); without
-# a browser that step is reported as not run. It installs and downloads nothing, writes nothing inside
-# the checkout, and leaves every command's output and the report in OUT_DIR (a new temporary directory
-# when none is given). The exit status is 0 only when every step that ran passed.
+# a browser that step is reported as not run. It installs and downloads nothing, and leaves every
+# command's output and the report in OUT_DIR (a new temporary directory when none is given). The one
+# thing written inside the checkout is the repository suite's own report in .artifacts/ at the root,
+# which git ignores. The exit status is 0 only when every step that ran passed.
 set -u
 ROOT=$(pwd)
 PKG="$ROOT/apps/auto-repair-shop"
