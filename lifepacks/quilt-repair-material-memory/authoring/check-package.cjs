@@ -213,3 +213,4 @@ require('./check-scheduled-delivery.cjs');
 require('./check-household-episodes.cjs');
 
 require('./check-ticket-paths.cjs');
+require('./check-inventory-media.cjs');

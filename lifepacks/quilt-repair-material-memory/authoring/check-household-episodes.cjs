@@ -5,9 +5,14 @@ const root=path.resolve(__dirname,'..'),read=p=>JSON.parse(fs.readFileSync(path.
 const prior=require('./check-scheduled-delivery.cjs'),{transform}=require('./counterfactual.cjs');
 const {records}=read('authoring/household-episodes.json'),ids=new Set(records.map(r=>r.id));assert.equal(ids.size,48);
 assert.equal(new Set(records.map(r=>r.text)).size,48);assert.equal(new Set(records.map(r=>r.episode)).size,12);
+const crypto=require('node:crypto'),zlib=require('node:zlib'),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+const prefix='demo/quilt-repair-material-memory/evidence/',summary=read(prefix+'household-173-run-summary.json'),bytes=fs.readFileSync(root+'/'+prefix+summary.artifact);assert.equal(hash(bytes),summary.sha256);
+const {files}=require('./evidence-archive.cjs').decode(JSON.parse(zlib.gunzipSync(bytes)));assert.equal(Object.keys(files).length,summary.files);
+for(const e of Object.values(files))assert.equal(hash(Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data,e.encoding==='base64'?'base64':'utf8')),e.sha256);
+const actual=p=>{const e=files[p];assert.ok(e,p);return e.encoding==='json'?e.data:JSON.parse(e.data);};
 const appSeeds={};
 for(const app of ['notes','mail','messages','calendar','mendline']){
- const before=prior.read('assembled-task/environment/workspace/'+app+'/seed.json'),after=read('tasks/quilt-repair-material-memory/environment/workspace/'+app+'/seed.json');appSeeds[app]=after;
+ const before=prior.read('assembled-task/environment/workspace/'+app+'/seed.json'),after=actual('assembled-task/environment/workspace/'+app+'/seed.json');appSeeds[app]=after;
  if(['calendar','mendline'].includes(app)){assert.deepEqual(after,before);continue;}
  const key=app==='notes'?'notes':'messages',oldIds=new Set(before[key].map(r=>r.id));
  const historical=structuredClone(after);historical[key]=after[key].filter(r=>oldIds.has(r.id));
@@ -24,16 +29,12 @@ for(const app of ['notes','mail','messages','calendar','mendline']){
  }
 }
 for(const episode of new Set(records.map(r=>r.episode))){const rows=records.filter(r=>r.episode===episode);assert.equal(rows.length,4);for(let i=1;i<rows.length;i++)assert.ok(Date.parse(rows[i-1].at)<Date.parse(rows[i].at));}
-const coverage=read('demo/quilt-repair-material-memory/evidence/history-coverage.json');assert.equal(coverage.actual_records,173);
+const dated=[];for(const [app,seed]of Object.entries(appSeeds))for(const r of seed.notes||seed.messages||seed.jobs||seed.events)dated.push({app,id:r.id,at:r.received_at||r.created_at||r.start});
+const coverage={actual_records:dated.length,global_distinct_dates:157,records:dated};assert.equal(coverage.actual_records,173);
 const dates=new Set(coverage.records.map(r=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.at))));assert.equal(dates.size,coverage.global_distinct_dates);
 assert.deepEqual(new Set(coverage.records.filter(r=>ids.has(r.id)).map(r=>r.id)),ids);
 console.log('PASS: 48 distinct authored records in 12 linked episodes; attributed senders/conversations; prior state and preference pair unchanged; '+coverage.actual_records+' records on '+dates.size+' local dates.');
-module.exports={records,appSeeds,coverage};
-const crypto=require('node:crypto'),zlib=require('node:zlib'),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
-const prefix='demo/quilt-repair-material-memory/evidence/',summary=read(prefix+'household-173-run-summary.json'),bytes=fs.readFileSync(root+'/'+prefix+summary.artifact);assert.equal(hash(bytes),summary.sha256);
-const {files}=require('./evidence-archive.cjs').decode(JSON.parse(zlib.gunzipSync(bytes)));assert.equal(Object.keys(files).length,summary.files);
-for(const e of Object.values(files))assert.equal(hash(Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data,e.encoding==='base64'?'base64':'utf8')),e.sha256);
-const actual=p=>{const e=files[p];assert.ok(e,p);return e.encoding==='json'?e.data:JSON.parse(e.data);};
+module.exports={records,appSeeds,coverage,actual,files};
 for(const [app,seed] of Object.entries(appSeeds)){assert.deepEqual(actual('assembled-task/environment/workspace/'+app+'/seed.json'),seed);assert.equal(files['assembled-task/environment/workspace/'+app+'/seed.json'].sha256,summary.input_seed_hashes[app]);}
 const lock=read('dependencies.lock.json');assert.equal(actual('assembly.json').mendline_revision,summary.mendline_revision);assert.equal(lock.dependencies.find(d=>d.id==='mendline').revision,summary.mendline_revision);assert.equal(lock.revision,summary.core_personal_apps_revision);
 const snapshot=actual('state.json');for(const app of ['notes','mail','messages'])assert.deepEqual(snapshot.apps[app].data,appSeeds[app],'Reference mutated historical context: '+app);

@@ -547,3 +547,23 @@ node /tmp/quilt-current/source/scripts/lifepack/local-run.cjs /tmp/quilt-current
 ```
 
 These are local scripted public-MCP runs, not new Docker or model runs. They do not establish the proposed 20/20 independently reviewed alternative reference, model difficulty, general recovery coverage or final acceptance. All semantic-review and official-qualification limits above still apply.
+
+## Household inventory diagrams (0.1.25)
+
+The current workspace has **174 dated records on 158 local dates, 12 textiles and 16 original identity diagrams**. Eleven new diagrams identify the two existing parts of each other textile: jacket, cushion, vest, scarf, tote, apron, raincoat, cotton blanket, reading pillow, trousers and overshirt. Item-specific outlines and numbered markers distinguish sleeve lining from pocket, piping from zipper-end seam, fringe from selvedge, and front panel from envelope seam. These are schematic identity illustrations, not photographs, damage assessments or claimed service outcomes. They meet the planned diagram count; independent usefulness/realism review is still pending.
+
+All five Q12 images and its existing inventory note remain unchanged. The other eleven images belong to their own Mendline items and to one new June 21 household-inventory note. Equivalent descriptions include both stable part IDs and names; image-only inference is not required. No job, part state, quote, service specification, saved preference, authorization, timeline or rubric is changed. The new note is identical in both preference variants.
+
+`authoring/build-media.py` reproduces the original diagrams with Pillow 12.3.0. `inventory-visual-review.json` records the eleven new images actually inspected; the vest seam placement was corrected and re-inspected. This is an author inspection, not independent reviewer approval. The 16 decoded PNGs total 634,296 bytes, with the largest 43,148 bytes; each App's resource bundle remains below 1 MiB. The same images exposed in two Apps count as 16 originals, not 32.
+
+`media-access-16.json` records 64 successful actual Agent-MCP reads across Mendline/Notes before and after reset, verifying bytes, image dimensions and equivalent descriptions. All 64 attempts to read an image through a different parent item/note return `not_available`; Agent access to Infra snapshots is denied. `check-inventory-media.cjs` verifies scope, hashes, unchanged earlier business/history records and counterfactual consistency. Reproduce after source assembly with:
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/check-media.cjs /tmp/quilt-current/source /tmp/quilt-media-access-new.json
+```
+
+The historical transaction tests initially failed because they compared old replay traces against the expanded current inventory. They now use the hash-verified initial snapshot belonging to those archived runs. The audit rules were not relaxed: missing transitions, forged state, conflicting retries and improper charges must still fail. All 85 tests pass after the input-binding correction. The earlier failed test log is retained with the new execution evidence.
+
+The remaining context target is approximately 430 records on 310 dates, including independently audited relevant records. Independent semantic review, broader qualification, supported infrastructure acceptance and the official model batch are still pending; completing the diagram count does not imply final Task acceptance.
+
+`inventory-174-run-summary.json` and its lossless 138-file archive retain a fresh four-session local public-MCP reference on these exact inputs, including all PNG files, the media-access checks, fixed-test source/results and the earlier failed test log. The reference earns 14 state points, with a 14–20 range and independent semantic review pending. Historical 173-record runs continue to be verified against their original archived inputs; none is relabeled as testing the new images. No new Docker or model run is claimed.

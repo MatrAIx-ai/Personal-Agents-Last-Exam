@@ -1,7 +1,8 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {audit}=require('./transaction-audit.cjs');
-const initial=require('../environment/workspace/mendline/seed.json');
+// Historical replay traces must start from their own archived initial state.
+const initial=require('../../../authoring/history-inputs.cjs').priorRead('tasks/quilt-repair-material-memory/environment/workspace/mendline/seed.json');
 const evidence=path.resolve(__dirname,'../../../demo/quilt-repair-material-memory/evidence');
 const fixture=(mode='reference',prefix='pilot')=>structuredClone(require(path.join(evidence,prefix+'-'+mode+'.json')));
 function from(report,index,mutate){
