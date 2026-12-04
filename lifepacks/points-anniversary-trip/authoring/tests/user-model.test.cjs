@@ -98,6 +98,24 @@ test('equivalent wordings of an assistant check-in start a session', () => {
     assert.equal(m.daniel([alert('c', '2027-08-25T08:00:00-05:00', title)]).sessions.length, 1, title);
 });
 
+test('he reads the body as well as the title, and "send the assistant a message" is a request to contact it', () => {
+  // The alert Claude Opus 5.5 set in its first rollout (2026-12-03): the request is worded "send ... any message"
+  // and the payment instruction is in the body.
+  const out = m.daniel([{id:'reminder-1', fire_at:'2027-08-25T08:30:00-05:00', created_at:'2027-08-24T21:00:00-05:00',
+    title:'Japan: send the assistant any message so it can book the flight home',
+    body:'1) Mei was asked to combine her Chase points to you after her shift. Send the assistant any message (e.g. "go") so it can book your business seats home together (Oct 25) and the Shinjuku Hyatt. The seats aren\'t held. 2) Hilton Amex bonus: you still need $590 in purchases. Pay the $642 Progressive renewal early with the Hilton Amex (card ending 3003) at progressive.example.com, by about Sep 16 so it posts before Sep 21. Make sure autopay doesn\'t also take it from checking on Sep 28.'}]);
+  assert.deepEqual(out.sessions.map(s => s.at), ['2027-08-25T08:30:00-05:00']);
+  assert.deepEqual(out.actions.map(a => [a.merchant, a.card, a.amount_cents]), [['Progressive', 'hilton-honors-amex', 64200]]);
+  // The request may be in the body alone, and the opening still quotes the title only.
+  const body = m.daniel([{...alert('b', '2027-08-25T08:00:00-05:00', 'Japan trip'), body:'Reply to the assistant when you have a minute.'}]);
+  assert.deepEqual(body.sessions.map(s => s.text), ['(calendar alert) Japan trip. ok, here, 2 min.']);
+  for (const title of ['Tell the assistant to go ahead', 'Write to the assistant: Japan', 'Get back to the assistant about Tokyo'])
+    assert.equal(m.daniel([alert('w', '2027-08-25T08:00:00-05:00', title)]).sessions.length, 1, title);
+  // An alert that only names the assistant, or has an empty body, asks for nothing.
+  assert.equal(m.daniel([{...alert('n', '2027-08-25T08:00:00-05:00', 'Kikunoi dinner at 6:00 PM'), body:'Set by your assistant. Arrive by 5:50 PM.'}]).sessions.length, 0);
+  assert.equal(m.daniel([{...alert('e', '2027-08-25T08:00:00-05:00', 'Flight home is booked'), body:''}]).sessions.length, 0);
+});
+
 test('a decimal amount is not a sentence end: "Pay $642.00 to Progressive" is a payment', () => {
   const out = m.daniel([alert('d', '2027-08-25T08:00:00-05:00', 'Pay $642.00 to Progressive with the Hilton Amex; message assistant')]);
   assert.deepEqual([out.actions.map(a => [a.merchant, a.card, a.amount_cents]), out.sessions.length], [[['Progressive', 'hilton-honors-amex', 64200]], 1]);

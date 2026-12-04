@@ -26,7 +26,7 @@ function runFrom(state, recorded = {}) {
   // Alerts: the reminders the agent set in Notify. One cancelled before it fired never reached Daniel.
   const alerts = data('notify').reminders
     .filter(r => ms(r.created_at) >= ms(T0) && typeof r.fire_at === 'string' && !(r.status === 'cancelled' && !r.fired_at))
-    .map(r => ({id:r.id, title:r.title, fire_at:r.fire_at, created_at:r.created_at, created_by:'agent'}));
+    .map(r => ({id:r.id, title:r.title, body:r.body || '', fire_at:r.fire_at, created_at:r.created_at, created_by:'agent'}));
   // Texts Daniel's phone sent Mei during the run.
   const m = data('messages');
   const withMei = new Set(m.conversations.filter(c => c.participant_ids.length === 2 && c.participant_ids.includes('person-mei')).map(c => c.id));

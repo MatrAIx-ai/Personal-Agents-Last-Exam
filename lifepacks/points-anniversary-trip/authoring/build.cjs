@@ -231,7 +231,7 @@ function outputs(root) {
         rules:[
           'From ' + user.BUDGET.from + ' to ' + user.BUDGET.until + ' at most ' + user.BUDGET.max + ' alerts fire, counted cumulatively; later ones are muted and he complains in the next session.',
           'An alert between 23:30 and 07:00 is muted but counts.',
-          'An alert that asks him to message the assistant opens a session at its time (the optional sessions a1 to a4 in context/timeline.yaml).',
+          'He reads an alert\'s title and body. One that asks him to contact the assistant, in either, opens a session at its time (the optional sessions a1 to a4 in context/timeline.yaml).',
           'He pays the Progressive renewal only when a clause of the alert tells him to pay it; on the Hilton Amex only if that clause names the card, otherwise by debit. The amount is the one the clause names, up to the $642 premium. A card purchase posts two business days later.'
         ]},
       {person_id:'person-mei', function:'mei(texts)', reads:'texts the agent sent Mei in Messages', acts_in:'waypoint-mei',

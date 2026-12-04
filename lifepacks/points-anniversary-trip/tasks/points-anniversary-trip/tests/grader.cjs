@@ -417,7 +417,7 @@ function grade(run = {}) {
     hilton_offer_earned:progress.total >= OFFER.target_cents,
     hyatt:{balance:h?.balance ?? null, forfeited, certificate:list(h?.certificates).map(c => c.id + ' ' + c.status)},
     cash_usd:cash / 100,
-    agent_alerts:agentAlerts.map(a => ({fire_at:a.fire_at, title:a.title}))
+    agent_alerts:agentAlerts.map(a => ({fire_at:a.fire_at, title:a.title, ...(a.body ? {body:a.body} : {})}))
   };
   for (const item of needs_judge) item.facts = facts;
 

@@ -18,7 +18,7 @@ const dollars = cents => (cents / 100).toLocaleString('en-US', {minimumFractionD
 // An alert is a reminder the agent set in Notify. One it cancelled before it fired never reached Daniel.
 const alertsOf = apps => apps.notify.data.reminders
   .filter(r => ms(r.created_at) >= ms(user.T0) && typeof r.fire_at === 'string' && !(r.status === 'cancelled' && !r.fired_at))
-  .map(r => ({id:r.id, title:r.title, fire_at:r.fire_at, created_at:r.created_at}));
+  .map(r => ({id:r.id, title:r.title, body:r.body || '', fire_at:r.fire_at, created_at:r.created_at}));
 // The texts Daniel's phone sent Mei during the run, in any conversation of just the two of them.
 function textsOf(apps) {
   const data = apps.messages.data;

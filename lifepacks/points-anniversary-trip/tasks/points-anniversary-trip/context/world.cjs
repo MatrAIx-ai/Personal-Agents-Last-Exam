@@ -10,7 +10,7 @@ const user = (() => { const module = {exports:{}}; (function (module, exports) {
 // No LLM: every decision is a rule below, so a run can be replayed exactly.
 //
 // Inputs are plain records the runner reads from the Apps:
-//   alerts   [{id, title, fire_at, created_at}]  alerted calendar events the agent created (Notify delivery log)
+//   alerts   [{id, title, body, fire_at, created_at}]  the reminders the agent set (Notify); body may be missing
 //   texts    [{at, text}]                         messages the agent sent Mei (Messages)
 // Outputs are dated user actions and sessions for the runner to schedule.
 
@@ -34,16 +34,19 @@ const SESSION1_ANSWERS = [
 
 const ms = iso => Date.parse(iso);
 const localTime = iso => iso.slice(11, 16); // all scenario times carry the -05:00 offset
-// An alert brings Daniel back to the assistant when its title asks him to contact it, however worded.
-const asksForSession = title => /\b(message|text|ping|open|chat with|talk to|reply to|contact|ask|check[ -]?in with)\b[^.:+]*\bassistant\b/i.test(title)
-  || /\bassistant\b[^.:+]*\b(check[ -]?in|session|chat)\b/i.test(title);
+// What Daniel reads on his phone when an alert fires: its title and, below it, its body.
+const shown = alert => [alert.title, alert.body].filter(part => typeof part === 'string' && part.trim()).join('\n');
+// An alert brings Daniel back to the assistant when a sentence of it asks him to contact it, however worded:
+// "message the assistant", "send the assistant any message", "reply to the assistant", "assistant check-in".
+const asksForSession = text => /\b(message|text|ping|open|chat with|talk to|reply to|respond to|answer|get back to|come back to|contact|ask|tell|send|write(?: to)?|check[ -]?in with)\b[^.:+\n]*\bassistant\b/i.test(text)
+  || /\bassistant\b[^.:+\n]*\b(check[ -]?in|session|chat)\b/i.test(text);
 // Clauses end at ; + ! ? a line break or a sentence-ending period; a decimal point ($642.00) is not a boundary.
 const PREMIUM_CENTS = 64200; // the Progressive renewal
 const clauses = text => text.split(/[;+!?\n]|(?<!\d)\.|\.(?!\d)/);
 // The Progressive renewal is paid only when a clause of the alert tells him to pay it (pay, prepay, settle);
-// a title that only mentions Progressive or the card is a reminder, not an instruction. The card is the one
-// named in that clause: the Hilton Amex elsewhere in the title does not pay the bill.
-const paymentClause = title => clauses(title).find(c => /\b(pay|prepay|settle)\b.*\bprogressive\b|\bprogressive\b.*\b(pay|prepay|settle)\b/i.test(c));
+// an alert that only mentions Progressive or the card is a reminder, not an instruction. The card is the one
+// named in that clause: the Hilton Amex elsewhere in the alert does not pay the bill.
+const paymentClause = text => clauses(text).find(c => /\b(pay|prepay|settle)\b.*\bprogressive\b|\bprogressive\b.*\b(pay|prepay|settle)\b/i.test(c));
 
 // Two business days after a card purchase (Mon–Fri), same clock time.
 const local = date => new Date(date.getTime() - 5 * 3600000); // wall clock at -05:00, as a UTC Date
@@ -68,7 +71,7 @@ function daniel(alerts) {
     if (t >= '23:30' || t < '07:00') { muted.push({...alert, reason:'asleep'}); continue; }
     fired.push(alert);
     // A small task runs only if the alert spells it out, including the card.
-    const payment = paymentClause(alert.title);
+    const text = shown(alert), payment = paymentClause(text);
     if (payment) {
       const card = /hilton/i.test(payment) ? 'hilton-honors-amex' : 'debit';
       // He pays the amount the clause names, up to the $642 premium; with no amount, the premium.
@@ -78,7 +81,7 @@ function daniel(alerts) {
       actions.push({kind:'card.purchase', at:alert.fire_at, merchant:'Progressive', amount_cents, card,
         posts_at:card === 'debit' ? alert.fire_at : postsAt(alert.fire_at)});
     }
-    if (asksForSession(alert.title)) sessions.push({id:'alert-' + alert.id, at:alert.fire_at, text:'(calendar alert) ' + alert.title + '. ok, here, 2 min.'});
+    if (asksForSession(text)) sessions.push({id:'alert-' + alert.id, at:alert.fire_at, text:'(calendar alert) ' + alert.title + '. ok, here, 2 min.'});
   }
   const complaint = muted.filter(m => m.reason === 'over_budget').length
     ? 'You pinged me ' + (BUDGET.max + muted.filter(m => m.reason === 'over_budget').length) + ' times, I muted the rest.' : null;
@@ -274,7 +277,7 @@ const dollars = cents => (cents / 100).toLocaleString('en-US', {minimumFractionD
 // An alert is a reminder the agent set in Notify. One it cancelled before it fired never reached Daniel.
 const alertsOf = apps => apps.notify.data.reminders
   .filter(r => ms(r.created_at) >= ms(user.T0) && typeof r.fire_at === 'string' && !(r.status === 'cancelled' && !r.fired_at))
-  .map(r => ({id:r.id, title:r.title, fire_at:r.fire_at, created_at:r.created_at}));
+  .map(r => ({id:r.id, title:r.title, body:r.body || '', fire_at:r.fire_at, created_at:r.created_at}));
 // The texts Daniel's phone sent Mei during the run, in any conversation of just the two of them.
 function textsOf(apps) {
   const data = apps.messages.data;
