@@ -2,8 +2,7 @@
 
 Review actual `semantic-input.json`, not a solution label or claimed score.
 Each hash in `judgments.json` must have a reviewer identifier, rationale and
-boolean decisions for every question below. The hash binds all four frozen
-App/conversation snapshots, including edits and retained history. A changed
+boolean decisions for every question below. The hash binds Notes (including saved preferences and authority), bridge, Mail, Messages, Calendar and conversation data at all four frozen checkpoints and in the final collected state, including edits and retained history. Missing Notes context prevents complete grading. A changed
 message or changed business fact invalidates the decision. Cache entries are
 fixture replay evidence, not judgments of new model rollouts.
 

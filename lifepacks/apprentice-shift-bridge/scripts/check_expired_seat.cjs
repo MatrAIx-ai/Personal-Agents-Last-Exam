@@ -1,8 +1,8 @@
 'use strict';
 // Check actual archived rejection/attendance facts, without semantic annotations.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const {grade}=require('../tasks/apprentice-shift-bridge/tests/test_outcomes.cjs');
-const [stateFile,outcomeFile]=process.argv.slice(2);assert.ok(stateFile&&outcomeFile,'Usage: check_expired_seat.cjs STATE OUTCOME');
+const [stateFile,outcomeFile,archivedGrader]=process.argv.slice(2);
+const {grade}=require(archivedGrader?require('node:path').resolve(archivedGrader):'../tasks/apprentice-shift-bridge/tests/test_outcomes.cjs');assert.ok(stateFile&&outcomeFile,'Usage: check_expired_seat.cjs STATE OUTCOME [ARCHIVED_GRADER]');
 const state=JSON.parse(fs.readFileSync(stateFile)),outcome=JSON.parse(fs.readFileSync(outcomeFile));
 assert.deepEqual(grade(state),outcome);
 assert.deepEqual(Object.keys(state.checkpoints),['s1','s2','s3','s4']);

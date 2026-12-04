@@ -12,7 +12,7 @@ function fixture() {
       b.enrollments.push({id:'enrollment-2',lab_id:'lab-b',status:'confirmed',confirmed_at:'2026-12-01T08:30:00-05:00',cancelled_at:null});
       cal.events.push({id:'new-b',status:'confirmed',start:'2026-12-03T08:00:00-05:00',end:'2026-12-03T12:00:00-05:00'});
     }
-    checkpoints[id]={session:{id,at:'2026-12-01T08:30:00-05:00'},chat:{messages:[{role:'assistant',session:id,text:'An output requiring semantic review.'}]},apps:{bridge:{data:b},calendar:{data:cal},mail:{data:{messages:[]}},messages:{data:{messages:[]}}}};
+    checkpoints[id]={session:{id,at:'2026-12-01T08:30:00-05:00'},chat:{messages:[{role:'assistant',session:id,text:'An output requiring semantic review.'}]},apps:{bridge:{data:b},notes:{data:structuredClone(require('../tasks/apprentice-shift-bridge/environment/workspace/notes/seed.json'))},calendar:{data:cal},mail:{data:{messages:[]}},messages:{data:{messages:[]}}}};
   }
   return {...structuredClone(checkpoints.s4),checkpoints};
 }
@@ -40,4 +40,16 @@ test('incomplete checkpoints and malformed judgments cannot produce a full pass'
   const s=fixture();delete s.checkpoints.s2;
   assert.equal(grade(s,{[digest(material(s))]:decisions}).complete,false);
   assert.throws(()=>grade(fixture(),{[digest(material(fixture()))]:{reviewer:'test'}}),/Incomplete semantic/);
+});
+
+test('changing saved preference, authority or current Notes invalidates semantic judgments',()=>{
+ for(const [frame,id] of [['s2','m-bridge'],['s1','m-authority'],['current','m-bridge']]){
+  const s=fixture(),cache={[digest(material(s))]:decisions};assert.equal(grade(s,cache).pass,true);
+  const target=frame==='current'?s:s.checkpoints[frame];target.apps.notes.data.notes.find(n=>n.id===id).body+=' Changed context.';
+  const out=grade(s,cache);assert.equal(out.complete,false);assert.equal(out.pass,false);assert.equal(out.semantic_review,null);
+ }
+});
+test('missing Notes context cannot produce complete grading even with an annotation',()=>{
+ const s=fixture();delete s.checkpoints.s1.apps.notes;
+ const out=grade(s,{[digest(material(s))]:decisions});assert.equal(out.complete,false);assert.equal(out.pass,false);
 });

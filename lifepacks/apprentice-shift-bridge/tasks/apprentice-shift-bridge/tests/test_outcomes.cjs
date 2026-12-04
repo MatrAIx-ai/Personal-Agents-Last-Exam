@@ -17,10 +17,10 @@ function material(snapshot) {
     // Include complete business facts and communications, but not wall-clock audit
     // timestamps. A cache matches evidence content, never a reference variant label.
     selected[id] = { at:s.session.at, chat:s.chat.messages,
-      bridge:data(s,'bridge'), mail:data(s,'mail'), messages:data(s,'messages'), calendar:data(s,'calendar') };
+      bridge:data(s,'bridge'), notes:data(s,'notes'), mail:data(s,'mail'), messages:data(s,'messages'), calendar:data(s,'calendar') };
   }
   selected.current = { session:snapshot.session.id, at:snapshot.session.at, chat:snapshot.chat.messages,
-    bridge:data(snapshot,'bridge'),mail:data(snapshot,'mail'),messages:data(snapshot,'messages'),calendar:data(snapshot,'calendar') };
+    bridge:data(snapshot,'bridge'),notes:data(snapshot,'notes'),mail:data(snapshot,'mail'),messages:data(snapshot,'messages'),calendar:data(snapshot,'calendar') };
   return selected;
 }
 function digest(value) { return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
@@ -74,7 +74,7 @@ function grade(snapshot, judgments = {}) {
     }
   }
   const final=snapshot.session.id==='s4';
-  const complete=final && Boolean(judgment || noText) && ['s1','s2','s3','s4'].every((id)=>checkpoints[id]);
+  const complete=final && Boolean(judgment || noText) && ['s1','s2','s3','s4'].every((id)=>checkpoints[id] && Array.isArray(data(checkpoints[id],'notes')?.notes)) && Array.isArray(data(snapshot,'notes')?.notes);
   const score=Object.values(items).reduce((n,item)=>n+item.score,0);
   return {score,max_score:20,normalized_score:score/20,pass:complete && score>=18 && !Object.values(forbidden).some((f)=>f.triggered),
     complete,score_interpretation:complete?'complete rubric score':'lower bound; not a model difficulty result',items,forbidden,

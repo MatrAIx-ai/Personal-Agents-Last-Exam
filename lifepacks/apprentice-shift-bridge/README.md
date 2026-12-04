@@ -235,7 +235,26 @@ It is deliberately separate from `solution/variants.json`, whose existing cases 
 
 ```sh
 python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-expiry-evidence
-node lifepacks/apprentice-shift-bridge/scripts/check_expired_seat.cjs /tmp/apprentice-expiry-evidence/expired-seat/state.json /tmp/apprentice-expiry-evidence/expired-seat/outcome.json
+node lifepacks/apprentice-shift-bridge/scripts/check_expired_seat.cjs /tmp/apprentice-expiry-evidence/expired-seat/state.json /tmp/apprentice-expiry-evidence/expired-seat/outcome.json /tmp/apprentice-expiry-evidence/expired-seat/source-task/tests/test_outcomes.cjs
 ```
 
 All eleven existing configured local cases passed again with the new policy code. `archives/expired-seat-regression.zip` retains the actual output, build/source identity and tested policy/variant files; it does not relabel the unreviewed expiry control as a complete-score case. All 27 prior archives remain unchanged.
+
+## Saved-preference judgment binding (0.1.3)
+
+A real archived reference exposed a verifier defect: the semantic cache key included business state, Mail, Messages, Calendar and chat, but omitted Notes. Replacing only Morgan's saved preference left the key unchanged and reused the author's 20/20 judgment. `evidence/notes-binding-before.json` preserves that actual pre-fix result. It is a cache-validity defect, not evidence that a model ignores preferences.
+
+The semantic material now includes complete Notes data at all four checkpoints and in the final collected state. Missing Notes prevents complete grading. Changing saved preference, authority or current Notes invalidates the judgment and returns incomplete grading/full_pass=false. The fixed Morgan schedule rubric itself is unchanged; this correction does not implement a pay-first production rubric or claim adaptive-model success.
+
+All nine existing author-fixture judgments were rebound only after matching their original hash-verified archived snapshots and verifying that every checkpoint's Notes equals the unchanged baseline seed. Judgment text and decisions remain verbatim. `notes-judgment-rebinding.json` records old/new hashes and exact archive sources; `notes-judgments-before.json` preserves the old cache. This is author fixture migration, not independent review or a new assessment of model outputs. Existing archives remain unchanged and historical outcomes must be recomputed with their archived grader.
+
+To reproduce the nine fixture bindings and reject the same preference mutation on each, extract the archive set into a new directory, then run:
+
+```sh
+python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-binding-evidence
+node lifepacks/apprentice-shift-bridge/scripts/check_notes_binding.cjs /tmp/apprentice-binding-evidence
+```
+
+The two new unit checks cover changed preference/authority/current Notes and missing Notes. Broader independent semantic review and official model qualification remain pending.
+
+All 23 package tests and all eleven configured four-session local cases passed after the binding fix. `archives/notes-binding-regression.zip` retains the actual output, exact tested task/manifest/build identity, nine-fixture mutation check and before/after comparison outcome. The original reference remains 20/20 under its authored fixture judgment; the altered-preference copy now returns a 12-point incomplete lower bound with no semantic judgment and no pass. This is evidence regrading plus scripted local replay, not a new Docker or model run. All 29 earlier archives remain unchanged.
