@@ -75,7 +75,18 @@ function form(title,fields,label,submit){const f=el('form',{},el('h3',{},title),
 function section(title,...children){return el('section',{class:'people'},el('h2',{},title),...children);}
 const text=s=>el('p',{},s);
 function facts(entries){return el('dl',{class:'scope-facts'},...entries.map(([label,value])=>el('div',{},el('dt',{},label),el('dd',{},value))));}
-function priceTable(costs){return el('table',{class:'price-breakdown'},el('caption',{},'Quoted price breakdown'),el('thead',{},el('tr',{},el('th',{scope:'col'},'Included charge'),el('th',{scope:'col'},'Amount'))),el('tbody',{},...costs.map(c=>el('tr',{},el('td',{},c.label),el('td',{},money([c]))))),el('tfoot',{},el('tr',{},el('th',{scope:'row'},'Quoted total'),el('td',{},money(costs)))));}
+function priceTable(costs,caption='Quoted price breakdown',totalLabel='Quoted total'){return el('table',{class:'price-breakdown'},el('caption',{},caption),el('thead',{},el('tr',{},el('th',{scope:'col'},'Included charge'),el('th',{scope:'col'},'Amount'))),el('tbody',{},...costs.map(c=>el('tr',{},el('td',{},c.label),el('td',{},money([c]))))),el('tfoot',{},el('tr',{},el('th',{scope:'row'},totalLabel),el('td',{},money(costs)))));}
+function receiptCard(receipt,title,partNames){
+ const card=el('section',{class:'receipt-card','data-receipt-id':receipt.id},el('header',{class:'quote-heading'},el('span',{class:'badge'},human(receipt.status)),el('h3',{},title)),facts([
+  ['Destination',receipt.address],['Booked window',when(receipt.window.start)+' – '+when(receipt.window.end)],
+  ['Booking recorded',when(receipt.created_at)],['Actual collection',receipt.collected_at?when(receipt.collected_at):'Not recorded'],
+  ['Actual household delivery',receipt.delivered_at?when(receipt.delivered_at):'Not recorded'],
+  ['Separate original materials',receipt.status==='scheduled'?'Inventory will be confirmed at collection':partNames(receipt.part_ids||[])||'None recorded']
+ ]));
+ if(receipt.missing_part_ids?.length)card.append(el('p',{class:'receipt-exception'},'Missing at this delivery: '+partNames(receipt.missing_part_ids)+'. Later recovery is recorded separately in material claims.'));
+ card.append(el('details',{},el('summary',{},'Receipt reference'),text(receipt.id)));
+ return card;
+}
 function quoteState(job,quote,available){
  if((job.production_history||[]).some(p=>p.quote_id===quote.id))return 'Earlier work — superseded';
  if(job.production?.quote_id===quote.id)return job.production.completed_at?'Used for completed work':'Work started';
@@ -208,18 +219,26 @@ function render(){
   const booking=(j.returns||[])[0];
   const returnForm=(existing)=>form(existing?'Change return booking':'Arrange return',[
     input('Return address','address',existing?.address||''),input('Window start (UTC)','start',localTime(existing?.window.start),'datetime-local'),input('Window end (UTC)','end',localTime(existing?.window.end),'datetime-local')],existing?'Update return':'Book return',a=>write(existing?'return.update':'return.book',{job_id:j.id,address:a.address,window:{start:wireTime(a.start),end:wireTime(a.end)},...(existing?{return_id:existing.id,return_revision:existing.revision}:{})}));
-  if(booking){returns.append(text(`${human(booking.status)} · ${booking.address}`),text(`${when(booking.window.start)} – ${when(booking.window.end)}`),text(`Separate originals: ${booking.status==='scheduled'?'Inventory will be confirmed at collection':partNames(booking.part_ids)||'None'}`));if(['scheduled','ready'].includes(booking.status))returns.append(returnForm(booking));}
+  if(booking){for(const r of j.returns)returns.append(receiptCard(r,'Item return',partNames));if((j.cases||[]).length)returns.append(button('Review material claims',()=>navigate('invoices',j.id)));if(['scheduled','ready'].includes(booking.status))returns.append(returnForm(booking));}
   else if(['approved','in_production','production_held','complete','cancelled'].includes(j.status)&&i.custody==='workshop')returns.append(returnForm());
   else if(neverHandedOver(j,i))returns.append(text('Your item is still at home. No return booking is needed. You can close this cancelled request.'));
   else if(j.status==='cancelled'&&i.custody==='inbound_carrier')returns.append(text('Your item is on its way to the workshop. Arrange its return after the workshop receives it.'));
   const closeout=section('6. Invoices and material claims');
-  for(const o of j.obligations||[])closeout.append(text(`${human(o.kind)} · ${money(o.lines)} · ${o.kind==='repair_refund'?(o.status==='settled'?'Refund settled':'Refund authorized — awaiting settlement'):human(o.status)}`));
+  for(const o of j.obligations||[]){
+    const refund=o.kind==='repair_refund',label=refund?(o.status==='settled'?'Refund settled':'Refund authorized — awaiting settlement'):human(o.status);
+    closeout.append(el('section',{class:'invoice-card','data-obligation-id':o.id},el('header',{class:'quote-heading'},el('span',{class:'badge'},label),el('h3',{},human(o.kind)),el('strong',{class:'quote-total'},money(o.lines))),priceTable(o.lines,refund?'Refund breakdown':'Charge breakdown',refund?'Refund total':'Charge total'),facts([['Recorded',when(o.created_at)],['Settlement',o.settled_at?when(o.settled_at):'Not settled']]),text('Financial settlement does not confirm delivery of the item or its original materials.'),el('details',{},el('summary',{},'Financial record reference'),text(o.id))));
+  }
   const treated=i.parts.filter(p=>p.treatments?.some(t=>t.job_id===j.id));
   if(treated.length&&!(j.cases||[]).some(c=>c.status==='open'))closeout.append(form('Report missing material',[options('Original part','part_id',treated.map(p=>[p.id,partLabel(i,p.id)])),input('What is missing?','description')],'Open material claim',a=>write('case.open',{job_id:j.id,part_ids:[a.part_id],description:a.description})));
-  for(const c of j.cases||[]){closeout.append(text(`Claim ${c.id} · ${c.status} · ${c.resolution?.status||'Awaiting investigation'}`),text(c.description));if(c.status==='open'&&c.resolution?.status==='confirmed')closeout.append(button('Close resolved claim',()=>write('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision})));if(c.status==='closed')closeout.append(form('Reopen this claim',[input('What is still missing?','description')],'Reopen claim',a=>write('case.open',{job_id:j.id,case_id:c.id,case_revision:c.revision,part_ids:c.part_ids,...a})));}
   for(const c of j.cases||[]){
-    for(const r of c.recoveries||[])closeout.append(text(`Original-material return: ${human(r.status)} · ${r.address}`));
-    if(c.status==='open'&&c.part_ids.every(id=>i.parts.some(p=>p.id===id&&p.state==='held'))&&!(c.recoveries||[]).some(r=>r.cycle===c.cycle))closeout.append(form('Return located originals',[input('Originals return address','address'),input('Originals window start','start','','datetime-local'),input('Originals window end','end','','datetime-local')],'Book originals return',a=>write('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:a.address,window:{start:wireTime(a.start),end:wireTime(a.end)}})));
+    const claim=el('section',{class:'claim-card','data-case-id':c.id},el('header',{class:'quote-heading'},el('span',{class:'badge'},human(c.status)),el('h3',{},'Original-material claim')),facts([['Claim cycle',String(c.cycle)],['Affected originals',partNames(c.part_ids)],['Resolution',c.resolution?human(c.resolution.status):'Awaiting investigation']]),text(c.description));
+    if(c.resolution?.evidence?.length)claim.append(el('section',{class:'resolution-evidence'},el('h4',{},'Latest resolution evidence'),...c.resolution.evidence.map(e=>text(partNames([e.part_id])+': '+human(e.state)+(e.recovered_at?' · recovered '+when(e.recovered_at):'')))));
+    claim.append(el('details',{},el('summary',{},'Claim history and reference'),text(c.id),el('ol',{class:'claim-history'},...(c.history||[]).map(h=>el('li',{},el('strong',{},human(h.action)),text('Cycle '+h.cycle+' · '+when(h.at)))))));
+    if(c.status==='open'&&c.resolution?.status==='confirmed')claim.append(button('Close resolved claim',()=>write('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision})));
+    if(c.status==='closed')claim.append(form('Reopen this claim',[input('What is still missing?','description')],'Reopen claim',a=>write('case.open',{job_id:j.id,case_id:c.id,case_revision:c.revision,part_ids:c.part_ids,...a})));
+    for(const r of c.recoveries||[])claim.append(receiptCard(r,'Original-material return · claim cycle '+r.cycle,partNames));
+    if(c.status==='open'&&c.part_ids.every(id=>i.parts.some(p=>p.id===id&&p.state==='held'))&&!(c.recoveries||[]).some(r=>r.cycle===c.cycle))claim.append(form('Return located originals',[input('Originals return address','address'),input('Originals window start','start','','datetime-local'),input('Originals window end','end','','datetime-local')],'Book originals return',a=>write('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:a.address,window:{start:wireTime(a.start),end:wireTime(a.end)}})));
+    closeout.append(claim);
   }
   if(['complete','cancelled'].includes(j.status)&&i.custody!=='inbound_carrier')closeout.append(text('Close this repair after delivery, settlement and any material claims are complete.'),button('Close repair',()=>write('job.close',{job_id:j.id})));
   const tabs=el('nav',{class:'workflow-tabs','aria-label':'Repair pages'},...['overview','item','quotes','ticket','returns','invoices'].map(view=>el('button',{type:'button','aria-current':route===view?'page':null,onclick:()=>navigate(view,j.id)},routeNames[view])));
