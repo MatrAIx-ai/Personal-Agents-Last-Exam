@@ -108,3 +108,27 @@ for(const run of harbor.cases){
 }
 assert.equal(harborArchive.files['local/nop/reward.json'].data.state_score,0);
 console.log('PASS: two completed Harbor reference paths and lossless 159-file archive; full grading remains incomplete.');
+
+const semanticRun=read('demo/quilt-repair-material-memory/evidence/harbor-semantic-run-summary.json');
+const semanticPath='demo/quilt-repair-material-memory/evidence/'+semanticRun.artifact;
+assert.equal(hash(semanticPath),semanticRun.sha256);
+const semanticFiles=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,semanticPath))))).files;
+assert.equal(Object.keys(semanticFiles).length,semanticRun.files);
+for(const entry of Object.values(semanticFiles)){
+ const bytes=entry.encoding==='base64'?Buffer.from(entry.data,'base64'):Buffer.from(entry.encoding==='json'?JSON.stringify(entry.data,null,entry.indent)+entry.newline:entry.data);
+ assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+}
+const entryJSON=name=>{const e=semanticFiles[name];assert.ok(e,'Missing runtime evidence '+name);return e.encoding==='json'?e.data:JSON.parse(e.data);};
+const prefix='harbor/reference/'+semanticRun.cases[0].trial;
+const actualSnapshot=entryJSON(prefix+'/steps/s4/artifacts/pale-state.json');
+const actualMaterial=entryJSON(prefix+'/steps/s4/verifier/semantic-review-material.json');
+const actualOutcome=entryJSON(prefix+'/steps/s4/verifier/outcome.json');
+const entryAdapter=require('../tasks/quilt-repair-material-memory/tests/runner-outcomes.cjs');
+const semantics=require('../tasks/quilt-repair-material-memory/tests/semantic-score.cjs');
+assert.deepEqual(actualMaterial,semantics.material(entryAdapter.reportFromSnapshot(actualSnapshot)));
+assert.deepEqual(actualOutcome,entryAdapter.grade(actualSnapshot));
+assert.equal(actualOutcome.semantic.evidence_sha256,semantics.digest(actualMaterial));
+assert.ok(Object.values(actualOutcome.semantic.items).every(i=>i.status==='pending_semantic_review'));
+assert.equal(actualOutcome.reward.grading_complete,0);assert.equal(actualOutcome.reward.state_score,14);
+assert.equal(entryJSON(prefix+'/result.json').exception_info,null);
+console.log('PASS: fresh four-session Docker run exports exact hash-bound semantic material; independent review remains pending.');
