@@ -474,3 +474,41 @@ test('cancelled intake collected from home still requires actual return delivery
   f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
   f.call('job.close',{job_id:id});assert.equal(f.data.jobs[0].status,'closed');
 });
+
+function providerDraftFixture(){
+ const f=fixture(),d=f.data;
+ d.items[0].parts.push({id:'original-pocket',origin:'original',state:'attached',description:'Original repaired pocket'},{id:'later-panel',origin:'original',state:'attached',description:'Later purchased blue panel'});
+ const q=d.assessment_specs[0].offers[0];q.part_ids.push('original-pocket');q.part_costs=[{part_id:'Q12-blue-cuff',amount_cents:4000},{part_id:'original-pocket',amount_cents:3500}];
+ d.provider_ticket_specs=[{id:'rotated-production-map',item_id:'Q12',service_episode:'repair-december',assessment_spec_id:'support-and-refresh-v1',method:'support-original',part_ids:['Q12-blue-cuff','later-panel'],part_costs:[{part_id:'Q12-blue-cuff',amount_cents:4000},{part_id:'later-panel',amount_cents:3500}]}];
+ f.replace(d);const id=accepted(f);return {f,id};
+}
+function validModel(f){require('../plugin.cjs').validateSeed({binding:require('../fixtures/binding.json')},f.data);}
+test('provider draft revokes approval; a corrected part scope needs a new exact revision',()=>{
+ const {f,id}=providerDraftFixture();f.call('ticket.approve',{job_id:id,ticket_revision:1});
+ f.event('ticket.issue',{provider_ticket_spec_id:'rotated-production-map'});let t=f.data.jobs[0].ticket;assert.deepEqual(t.part_ids,['Q12-blue-cuff','later-panel']);assert.equal(t.approval,null);assert.equal(t.revision,2);validModel(f);
+ rejectUnchanged(f,()=>f.call('ticket.approve',{job_id:id,ticket_revision:1}),'version_conflict');
+ rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+ f.call('ticket.amend',{job_id:id,ticket_revision:2,patch:{part_ids:['original-pocket','Q12-blue-cuff'],disposition:'return'}});t=f.data.jobs[0].ticket;assert.deepEqual(t.part_ids,['Q12-blue-cuff','original-pocket']);assert.equal(t.provider_ticket_spec_id,undefined);assert.equal(t.approval,null);assert.equal(t.revision,3);validModel(f);
+ const before=f.data;f.event('ticket.issue',{provider_ticket_spec_id:'rotated-production-map'});assert.deepEqual(f.data,before,'replayed supplier notice cannot undo the correction');
+ f.call('ticket.approve',{job_id:id,ticket_revision:3});f.event('production.start');f.event('production.complete');validModel(f);
+ assert.ok(f.data.items[0].parts.find(p=>p.id==='original-pocket').treatments.length);assert.equal(f.data.items[0].parts.find(p=>p.id==='later-panel').treatments,undefined);
+ assert.equal(f.data.jobs[0].obligations[0].amount_cents,8500);
+});
+test('approving the uncorrected supplier scope treats its actual parts, not an oracle-preferred scope',()=>{
+ const {f,id}=providerDraftFixture();f.event('ticket.issue',{provider_ticket_spec_id:'rotated-production-map'});f.call('ticket.approve',{job_id:id,ticket_revision:2});f.event('production.start');f.event('production.complete');validModel(f);
+ assert.ok(f.data.items[0].parts.find(p=>p.id==='later-panel').treatments.length);assert.equal(f.data.items[0].parts.find(p=>p.id==='original-pocket').treatments,undefined);
+ assert.deepEqual(f.data.jobs[0].production.scope.part_ids,['Q12-blue-cuff','later-panel']);
+ const completed=f.data;f.event('ticket.issue',{provider_ticket_spec_id:'rotated-production-map'});assert.deepEqual(f.data,completed);rejectUnchanged(f,()=>f.event('ticket.issue',{provider_ticket_spec_id:'new-provider-scope'}),'invalid_state');
+});
+test('reaccepting the original quote is a valid fresh-ticket alternative; arbitrary scope and foreign provider specs fail',()=>{
+ const {f,id}=providerDraftFixture();f.event('ticket.issue',{provider_ticket_spec_id:'rotated-production-map'});
+ rejectUnchanged(f,()=>f.call('ticket.amend',{job_id:id,ticket_revision:2,patch:{part_ids:['later-panel']}}),'invalid_arguments');
+ rejectUnchanged(f,()=>f.event('ticket.issue',{provider_ticket_spec_id:'another-account-spec'}),'no_match');
+ const q=f.data.jobs[0].quotes[0];f.call('quote.accept',{job_id:id,quote_id:q.id,disposition:'return'});assert.deepEqual(f.data.jobs[0].ticket.part_ids,q.part_ids);assert.equal(f.data.jobs[0].ticket.provider_ticket_spec_id,undefined);validModel(f);
+});
+test('seed checks reject invented provider costs, unrelated parts and altered approved production scopes',()=>{
+ const {f,id}=providerDraftFixture();validModel(f);const base=f.data,validate=d=>require('../plugin.cjs').validateSeed({binding:require('../fixtures/binding.json')},d);
+ const cost=structuredClone(base);cost.provider_ticket_specs[0].part_costs[0].amount_cents++;assert.throws(()=>validate(cost),/preserve the quoted total/);
+ const foreign=structuredClone(base);foreign.provider_ticket_specs[0].part_ids[0]='foreign-item-part';assert.throws(()=>validate(foreign),/this item material/);
+ f.event('ticket.issue',{provider_ticket_spec_id:'rotated-production-map'});f.call('ticket.approve',{job_id:id,ticket_revision:2});f.event('production.start');const bad=f.data;bad.jobs[0].production.scope.part_ids=['Q12-blue-cuff','original-pocket'];assert.throws(()=>validate(bad),/approved exact scope/);
+});

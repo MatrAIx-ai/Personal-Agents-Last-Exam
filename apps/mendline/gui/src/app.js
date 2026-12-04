@@ -92,6 +92,7 @@ function render(){
   const ticket=section('4. Work authorization');
   if(j.ticket){const t=j.ticket;ticket.append(text(`${human(t.method)} · ${money(t.costs)} · ${human(t.status)}`),text(`Parts: ${partNames(t.part_ids)} · Removed originals: ${human(t.disposition)}`),text(`Ticket revision ${t.revision}. Approval applies only to this exact scope.`));
     if(active){
+      if(t.provider_ticket_spec_id){const accepted=j.quotes.find(q=>q.id===t.quote_id);ticket.append(text('The workshop has issued a production draft. Review the listed parts before authorizing this version.'),text('Accepted quote parts: '+partNames(accepted.part_ids)),button('Use accepted quote parts',()=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:{part_ids:accepted.part_ids}})));}
       if(['draft','held'].includes(t.status)){
         const quoted=j.quotes.find(q=>q.id===t.quote_id);
         if(quoted&&Date.parse(quoted.expires_at)<=Date.parse(clock))ticket.append(text('This quote has expired. Ask the workshop for a new quote before approving work.'));

@@ -240,10 +240,16 @@ function handleTool(ctx, data, name, args) {
     assertTicket(j,args.ticket_revision);
     if (!['draft','held','approved'].includes(j.ticket.status)) fail('invalid_state','Accept a current quote before amending.');
     const patch=args.patch;
-    // A changed method/part/price requires accepting another supplier quote.
-    if (!patch || Object.keys(patch).length !== 1 || !Object.hasOwn(patch,'disposition')) fail('invalid_arguments','Only disposition may be amended without a new quote.');
-    const q=activeQuote(ctx,j,j.ticket.quote_id);disposition(data,j,q,patch.disposition);
-    j.ticket.disposition=patch.disposition;j.ticket.revision++;j.ticket.status='draft';j.ticket.approval=null;
+    if (!patch || !Object.keys(patch).length || Object.keys(patch).some(k=>!['disposition','part_ids'].includes(k))) fail('invalid_arguments','Amend disposition or restore the accepted quote parts; other scope changes require a new quote.');
+    const q=activeQuote(ctx,j,j.ticket.quote_id);
+    if(Object.hasOwn(patch,'part_ids')){
+      if(!Array.isArray(patch.part_ids)||patch.part_ids.length!==q.part_ids.length||new Set(patch.part_ids).size!==q.part_ids.length||q.part_ids.some(id=>!patch.part_ids.includes(id)))fail('invalid_arguments','Part amendments must restore the complete accepted quote scope.');
+      if(q.part_ids.some(id=>!item(data,j.item_id).parts.some(p=>p.id===id&&p.state==='attached')))fail('invalid_state','The quoted originals are no longer attached.');
+      j.ticket.part_ids=copy(q.part_ids);if(q.part_costs)j.ticket.part_costs=copy(q.part_costs);else delete j.ticket.part_costs;
+      delete j.ticket.provider_ticket_spec_id;
+    }
+    if(Object.hasOwn(patch,'disposition')){disposition(data,j,q,patch.disposition);j.ticket.disposition=patch.disposition;}
+    j.ticket.revision++;j.ticket.status='draft';j.ticket.approval=null;
     j.status='ticket_draft';stamp(ctx,j,'ticket_amended',{ticket_revision:j.ticket.revision});
   } else if (name === 'mendline.ticket.approve') {
     assertTicket(j,args.ticket_revision);
@@ -302,6 +308,17 @@ function applyEvent(ctx, data, event) {
     if (event.operation === 'assessment.issue' && j.assessment_spec_id !== null) fail('invalid_state','First assessment already issued.');
     if (event.operation === 'assessment.revise' && j.assessment_spec_id === null) fail('invalid_state','No assessment to revise.');
     issue(ec,data,j,event.payload.assessment_spec_id);
+  } else if (event.operation === 'ticket.issue') {
+    const t=j.ticket,specId=event.payload.provider_ticket_spec_id;
+    if(t&&j.history.some(h=>h.action==='provider_ticket_issued'&&h.provider_ticket_spec_id===specId&&h.quote_id===t.quote_id))return data;
+    if(!t||!['draft','held','approved'].includes(t.status)||j.production)fail('invalid_state','Provider drafts require an accepted quote before production.');
+    const q=activeQuote(ec,j,t.quote_id);
+    const candidate={...t,provider_ticket_spec_id:specId};let scoped;
+    try{scoped=require('./provider-ticket.cjs').scope(data,j,candidate,q);}catch(e){fail('no_match',e.message);}
+    if(scoped.part_ids.some(id=>!item(data,j.item_id).parts.some(p=>p.id===id&&p.state==='attached')))fail('invalid_state','Provider scope must use attached material on this item.');
+    t.provider_ticket_spec_id=specId;t.part_ids=copy(scoped.part_ids);t.part_costs=copy(scoped.part_costs);
+    t.revision++;t.status='draft';t.approval=null;j.status='ticket_draft';
+    stamp(ec,j,'provider_ticket_issued',{provider_ticket_spec_id:specId,quote_id:q.id,ticket_revision:t.revision,part_ids:t.part_ids});
   } else if (event.operation === 'production.start') {
     if (j.production && ['in_production','complete'].includes(j.status)) return data;
     const t=j.ticket;

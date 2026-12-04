@@ -1221,7 +1221,7 @@
   },
   {
     "name": "mendline.ticket.amend",
-    "description": "ticket amend in the current bound account.",
+    "description": "Amend original-material disposition and/or restore the accepted quote part scope on a provider-issued draft. Every amendment revokes approval. Other scope or price changes require another quote.",
     "read_only": false,
     "scope": "mendline.ticket.amend",
     "resource_target": "current account",
@@ -1246,12 +1246,30 @@
                 "return",
                 "discard"
               ]
+            },
+            "part_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
             }
           },
-          "required": [
-            "disposition"
-          ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "disposition"
+              ]
+            },
+            {
+              "required": [
+                "part_ids"
+              ]
+            }
+          ]
         },
         "expected_version": {
           "type": "object",

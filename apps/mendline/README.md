@@ -49,7 +49,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 73 business and seed-consistency tests. The common verifier passes 60 checks
+The standalone suite has 77 business and seed-consistency tests. The common verifier passes 60 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -63,7 +63,7 @@ production start/completion and semantic production retry suppression. Briefs ca
 carry explicit method, exact part-set, budget and disposition offer filters.
 Alternative requests use the active supplier catalog and retain its prices;
 they do not accept quotes or authorize work. Accept a different quote to change
-method/parts/price. Disposition-only ticket amendments revoke approval, as do brief
+method/parts/price. Disposition amendments and restoring the accepted quote part set revoke approval, as do brief
 updates and declining an accepted quote. Historical quotes remain readable. Ownership
 is separate from custody. Offers bind stable part IDs and integer-cent prices.
 
@@ -311,3 +311,27 @@ shipping or payment service is connected.
 See `evidence/mendline/dependency-assembly.json`, `mail-assembled-integration.json`
 and `personal-apps-assembled-integration.json` for actual combined-registry runs.
 The earlier standalone and separate-registry evidence retains its original scope.
+
+## Provider production drafts
+
+An Infra `ticket.issue` event may issue a separate provider draft after quote
+acceptance and before production. It selects an item/episode/assessment-bound
+`provider_ticket_specs` entry containing the supplier's actual part set and
+per-part allocation. The quoted method, total, fees and completion window stay
+unchanged. Issuance increments the ticket revision, revokes any prior approval
+and retains an issuance receipt. Replaying that same specification for the same
+quote cannot undo a customer's correction, including after production.
+
+The Agent can inspect and approve the provider's actual listed scope, restore
+the accepted quote parts through `ticket.amend` (`patch.part_ids`), or accept the
+original quote again for a fresh draft. Restoring parts copies the full quoted
+part allocation, permits no invented price/partial scope and needs a new approval.
+The GUI exposes the same operation on the work-authorization page. A new method
+or price still requires a new supplier quote.
+
+Approving a provider scope executes **that scope**, even if a Task's user wanted
+different parts. The App does not silently enforce a task oracle. Production,
+material receipts and invoices bind the approved revision and source specification;
+seed validation rejects forged scope, costs, unrelated material or missing issuance
+receipts. Provider events remain Infra-only. See
+[evidence/provider-drafts](evidence/provider-drafts/README.md).

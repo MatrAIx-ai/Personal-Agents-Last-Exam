@@ -3,6 +3,7 @@ function fail(message){throw Object.assign(new Error(message),{code:'invalid_see
 function unique(rows,label){if(new Set(rows.map(r=>r.id)).size!==rows.length)fail('Duplicate '+label+' ID.');}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const {earnedLines}=require('./billing.cjs');
+const providerScope=require('./provider-ticket.cjs').scope;
 function scopeMatches(a,b){return (a.cancellation_fee_cents||0)===(b.cancellation_fee_cents||0)&&(a.preparation_fee_cents||0)===(b.preparation_fee_cents||0)&&['method','part_action','part_ids','costs','part_costs','completion_window'].every(k=>same(a[k],b[k]));}
 function validateSeed(ctx,data){
   if(!ctx.binding.people.some(p=>p.person_id===data.owner_person_id)||!ctx.binding.accounts.some(a=>a.app_id==='mendline'&&a.account_id===data.account_id&&a.owner_person_id===data.owner_person_id))fail('Account must match trusted binding.');
@@ -39,6 +40,14 @@ function validateSeed(ctx,data){
       if(q.part_costs&&(q.part_costs.length!==q.part_ids.length||new Set(q.part_costs.map(c=>c.part_id)).size!==q.part_ids.length||q.part_costs.some(c=>!q.part_ids.includes(c.part_id)||!Number.isSafeInteger(c.amount_cents)||c.amount_cents<0)||q.part_costs.reduce((sum,c)=>sum+c.amount_cents,q.preparation_fee_cents||0)!==q.costs.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Part prices plus preparation must allocate the full approved price exactly once.');
     }
   }
+  unique(data.provider_ticket_specs||[],'provider ticket specification');
+  for(const s of data.provider_ticket_specs||[]){
+    const i=data.items.find(i=>i.id===s.item_id),assessment=data.assessment_specs.find(a=>a.id===s.assessment_spec_id&&a.item_id===s.item_id&&a.service_episode===s.service_episode);
+    const offers=(assessment?.offers||[]).filter(q=>q.method===s.method);
+    if(!i||offers.length!==1||!s.part_ids.length||new Set(s.part_ids).size!==s.part_ids.length||s.part_ids.some(id=>!i.parts.some(p=>p.id===id)))fail('Provider draft must reference one applicable supplier offer and this item material.');
+    const q=offers[0];
+    if(s.part_costs.length!==s.part_ids.length||new Set(s.part_costs.map(p=>p.part_id)).size!==s.part_ids.length||s.part_costs.some(p=>!s.part_ids.includes(p.part_id)||!Number.isSafeInteger(p.amount_cents)||p.amount_cents<0)||s.part_costs.reduce((n,p)=>n+p.amount_cents,q.preparation_fee_cents||0)!==q.costs.reduce((n,p)=>n+p.amount_cents,0))fail('Provider draft must preserve the quoted total and allocate it to its actual parts.');
+  }
   for(const j of data.jobs){
     const i=data.items.find(i=>i.id===j.item_id);if(!i||j.account_id!==data.account_id)fail('Job item/account mismatch.');
     unique(j.quotes,'quote');unique(j.returns||[],'return');unique(j.obligations||[],'obligation');unique(j.cases||[],'case');
@@ -56,8 +65,11 @@ function validateSeed(ctx,data){
     if(j.ticket&&!j.quotes.some(q=>q.id===j.ticket.quote_id))fail('Ticket quote is missing.');
     if(j.ticket){
       const q=j.quotes.find(q=>q.id===j.ticket.quote_id);
-      if(!scopeMatches(j.ticket,q)||j.ticket.quote_generation!==q.generation||!q.dispositions.includes(j.ticket.disposition))fail('Ticket scope differs from accepted quote.');
+      if(!scopeMatches(j.ticket,providerScope(data,j,j.ticket,q))||j.ticket.quote_generation!==q.generation||!q.dispositions.includes(j.ticket.disposition))fail('Ticket scope differs from accepted quote.');
       if(j.ticket.status==='approved'&&(!j.ticket.approval||q.declined||q.generation!==j.quote_generation))fail('Approved ticket needs current accepted quote and approval.');
+    }
+    for(const t of [j.ticket,...(j.production_history||[]).map(p=>p.scope),j.production?.scope].filter(Boolean)){
+      if(t.provider_ticket_spec_id&&!j.history.some(h=>h.action==='provider_ticket_issued'&&h.provider_ticket_spec_id===t.provider_ticket_spec_id&&h.quote_id===t.quote_id&&h.ticket_revision<=t.revision))fail('Provider scope needs its issued draft receipt.');
     }
     if(j.ticket?.approval&&(j.ticket.approval.ticket_revision!==j.ticket.revision||j.ticket.approval.quote_id!==j.ticket.quote_id))fail('Approval must bind current ticket.');
     const productions=[...(j.production_history||[]),...(j.production?[j.production]:[])];
@@ -65,7 +77,7 @@ function validateSeed(ctx,data){
     let previousStop=null;
     for(const p of productions){
       const historical=p!==j.production,q=j.quotes.find(q=>q.id===p.quote_id);
-      if(!q||!scopeMatches(p.scope,q)||p.scope.quote_id!==q.id||p.ticket_revision!==p.scope.revision||p.scope.approval?.ticket_revision!==p.ticket_revision)fail('Production must retain an approved exact scope.');
+      if(!q||!scopeMatches(p.scope,providerScope(data,j,p.scope,q))||p.scope.quote_id!==q.id||p.ticket_revision!==p.scope.revision||p.scope.approval?.ticket_revision!==p.ticket_revision)fail('Production must retain an approved exact scope.');
       if(p.completed_at&&Date.parse(p.completed_at)<Date.parse(p.started_at))fail('Production completion precedes start.');
       if(p.prepared_at&&(Date.parse(p.prepared_at)<Date.parse(p.started_at)||Date.parse(p.prepared_at)>Date.parse(p.stopped_at||p.completed_at||j.updated_at)))fail('Preparation must occur within actual production.');
       if(new Set((p.treated_parts||[]).map(r=>r.part_id)).size!==(p.treated_parts||[]).length)fail('A production cycle can treat each part only once.');

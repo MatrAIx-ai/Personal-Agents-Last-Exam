@@ -242,6 +242,72 @@
         ],
         "additionalProperties": false
       }
+    },
+    "provider_ticket_specs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "item_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "service_episode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assessment_spec_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "part_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "part_costs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "part_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "part_id",
+                "amount_cents"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "item_id",
+          "service_episode",
+          "assessment_spec_id",
+          "method",
+          "part_ids",
+          "part_costs"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
