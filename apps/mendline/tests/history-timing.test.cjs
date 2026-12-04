@@ -25,3 +25,38 @@ test('households do not reuse intake schedules or monthly visit distributions',(
  }
  assert.equal(new Set(schedules).size,4);assert.equal(new Set(distributions).size,4);
 });
+
+const {isOpen,nextOpen,createClock}=require('../dataset/service-clock.cjs');
+test('service clock respects local closing, Sundays and both daylight-saving boundaries',()=>{
+ for(const [input,expected] of [
+  ['2026-03-08T05:00:00Z','2026-03-09T13:00:00.000Z'],
+  ['2026-11-01T04:00:00Z','2026-11-02T14:00:00.000Z'],
+  ['2026-07-11T21:00:00Z','2026-07-13T13:00:00.000Z'],
+  ['2026-07-10T12:30:00Z','2026-07-10T13:00:00.000Z']
+ ])assert.equal(new Date(nextOpen(Date.parse(input))).toISOString(),expected);
+ assert.equal(isOpen(Date.parse('2026-07-10T21:00:00Z')),false);
+ const open=Date.parse('2026-07-10T16:43:00Z');assert.equal(nextOpen(open),open);
+});
+test('successive phases cannot go backwards when earlier work rolls past closing',()=>{
+ const clock=createClock(Date.parse('2026-07-11T20:40:00Z'),.1,95);
+ const a=Date.parse(clock.next(0)),b=Date.parse(clock.next(0)),c=Date.parse(clock.next(.1));
+ assert.ok(b-a>=95*60000&&c-b>=95*60000);for(const t of [a,b,c])assert.equal(isOpen(t),true);
+});
+test('all delivered history actions occur in declared Eastern service hours',()=>{
+ for(const profile of profiles){
+  const data=JSON.parse(fs.readFileSync(path.join(root,'partitions',profile,'seed.json')));
+  for(const j of data.jobs)for(const h of j.history)assert.equal(isOpen(Date.parse(h.at)),true,profile+' '+j.id+' '+h.action+' '+h.at);
+  for(const i of data.items)for(const r of i.inbound_receipts||[])for(const key of ['collected_at','received_at'])if(r[key])assert.equal(isOpen(Date.parse(r[key])),true);
+ }
+});
+
+test('historical returns fit booked windows after closed-day rescheduling',()=>{
+ for(const profile of profiles){const data=JSON.parse(fs.readFileSync(path.join(root,'partitions',profile,'seed.json')));
+  for(const j of data.jobs){
+   for(const r of [...(j.returns||[]),...(j.cases||[]).flatMap(c=>c.recoveries||[])])if(r.delivered_at){
+    assert.ok(Date.parse(r.delivered_at)>=Date.parse(r.window.start)&&Date.parse(r.delivered_at)<=Date.parse(r.window.end),profile+' '+j.id+' return window');
+   }
+   if(j.production?.completed_at)assert.ok(j.production.completed_at.slice(0,10)<=j.production.scope.completion_window.end);
+  }
+ }
+});

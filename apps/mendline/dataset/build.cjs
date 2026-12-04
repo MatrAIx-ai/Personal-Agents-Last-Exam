@@ -5,6 +5,7 @@ const {handleTool,applyEvent,validateSeed}=require('../plugin.cjs');
 const {compile}=require('../../../runtime/contracts/schema-validator.cjs');
 const valid=compile(require('../schemas/seed.schema.json'),path.resolve(__dirname,'../schemas'));
 const requests=require('./requests.json');
+const {createClock,nextOpen}=require('./service-clock.cjs');
 const textileSpecs=require('./textile-specs.json');
 const authoredSchedules=require('./history-schedules.json').profiles;
 const schedules={
@@ -39,9 +40,10 @@ function build(profile){
  for(let n=0;n<30;n++){
   const visit=authoredSchedules[profile.id][n],base=Date.parse(visit.intake_at);
   const date=new Date(base),month=date.getUTCFullYear()*12+date.getUTCMonth()-2025*12;
-  const iso=(base,days=0)=>new Date(base+days*visit.phase_days*86400000).toISOString();
-  const phaseUses=new Map();
-  const clock=days=>{const used=phaseUses.get(days)||0;phaseUses.set(days,used+1);return new Date(Date.parse(iso(base,days))+used*visit.same_phase_gap_minutes*60000).toISOString();};
+  const serviceClock=createClock(base,visit.phase_days,visit.same_phase_gap_minutes);
+  const iso=(_base,days=0)=>serviceClock.planned(days);
+  const clock=days=>serviceClock.next(days);
+  const window=(startDay,endDay)=>{const start=iso(base,startDay);return {start,end:new Date(nextOpen(Math.max(Date.parse(iso(base,endDay)),Date.parse(start)+4*3600000))).toISOString()};};
   const i=data.items[n%12],episode=`${profile.id}-${2025+Math.floor(month/12)}-${String(month%12+1).padStart(2,'0')}-${n+1}`;i.service_episode=episode;
   const ctx={binding,virtual_now:iso(base)};
   const call=(name,args,days=0)=>{ctx.virtual_now=clock(days);const out=handleTool(ctx,data,'mendline.'+name,args);data=out.data;return out.result;};
@@ -86,7 +88,7 @@ function build(profile){
     call('case.open',{job_id:j.id,part_ids:[part.id],description:'Confirm that the identified original comes home with this repair.'},2);
    }
   }
-  call('return.book',{job_id:j.id,address:({ruth:'48 Alder Row, Apt 2, Fictional Ward, NY 00000',devin:'215 College Walk, Room 304, Fictional Ward, NY 00000',cam:'70 Foundry Lane, Studio 6, Fictional Ward, NY 00000',lee:'9 Juniper Court, Fictional Ward, NY 00000'})[profile.id],window:{start:iso(base,4),end:iso(base,5)}},3);
+  call('return.book',{job_id:j.id,address:({ruth:'48 Alder Row, Apt 2, Fictional Ward, NY 00000',devin:'215 College Walk, Room 304, Fictional Ward, NY 00000',cam:'70 Foundry Lane, Studio 6, Fictional Ward, NY 00000',lee:'9 Juniper Court, Fictional Ward, NY 00000'})[profile.id],window:window(4,5)},3);
   event('carrier.collect',{},4);event('carrier.deliver',[26,29].includes(n)?{missing_part_ids:[part.id]}:{},5);
   for(const o of j.obligations||[])event('charge.settle',{obligation_kind:o.kind,assessment_spec_id:j.quotes.find(q=>q.id===o.quote_id).assessment_spec_id},6);
   if(n===22){
@@ -95,7 +97,7 @@ function build(profile){
   }
   if(j.cases?.length){
    const c=j.cases[0];
-   const recover=day=>{event('material.locate',{part_ids:[part.id]},day);call('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:j.returns[0].address,window:{start:iso(base,day+1),end:iso(base,day+2)}},day);event('recovery.collect',{},day+1);event('recovery.deliver',{},day+2);};
+   const recover=day=>{event('material.locate',{part_ids:[part.id]},day);call('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:j.returns[0].address,window:window(day+1,day+2)},day);event('recovery.collect',{},day+1);event('recovery.deliver',{},day+2);};
    if(n===26)recover(6);
    event('case.resolve',{resolution_spec_id:episode+'-resolve'},n===26?8:6);
    if(n!==29){
