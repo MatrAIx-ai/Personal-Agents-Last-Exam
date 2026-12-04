@@ -1,0 +1,29 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {chromium}=require('playwright'),{start}=require('../../../runtime/web/server.cjs'),{Client}=require('../../../runtime/client.cjs');
+async function run(){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mendline-intake-'));let host,infra,browser;const checks=[],errors=[];
+ try{
+  const registry=path.resolve(__dirname,'../registry.json');host=await start({app:'mendline',registry,stateDir:dir,run:'intake-controls'});
+  infra=new Client('mendline','infra',host.run,dir,'intake-review',{registry});await infra.initialize();
+  browser=await chromium.launch({headless:true,executablePath:process.env.PALE_BROWSER_EXECUTABLE||undefined});const page=await browser.newPage({viewport:{width:1440,height:1000}});page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
+  const state=async()=>(await infra.call('env.snapshot')).snapshot;
+  const click=async label=>{await page.getByRole('button',{name:label,exact:true}).click();await page.waitForFunction(()=>document.querySelector('#app').getAttribute('aria-busy')!=='true');};
+  await page.goto(host.accessUrl);await page.getByLabel('What would you like repaired?',{exact:true}).waitFor();
+  await page.getByLabel('Request type',{exact:true}).selectOption('scoped');await page.getByLabel('Maximum quoted total (USD, optional)',{exact:true}).fill('85.00');await page.getByLabel('Removed material condition',{exact:true}).selectOption('return');await page.getByLabel('Exact repair parts (optional)',{exact:true}).selectOption(['Q12-blue-cuff']);
+  await page.getByLabel('Request type',{exact:true}).selectOption('assessment');assert.equal(await page.getByLabel('Maximum quoted total (USD, optional)',{exact:true}).isVisible(),false);
+  await page.getByLabel('What would you like repaired?',{exact:true}).fill('Assess the worn cuff before any work.');await click('Create repair');let j=(await state()).data.jobs[0];assert.deepEqual(j.requirements,{});assert.match(j.brief,/Assessment only/);assert.equal(j.ticket,null);checks.push('assessment-only discards disabled quote filters and creates no approval');
+  let s=await infra.call('env.snapshot');assert.equal((await infra.call('env.reset',{expected_version:s.version})).status,'ready');await page.goto(host.url+'/?view=intake');
+  await page.getByLabel('Request type',{exact:true}).selectOption('scoped');await page.getByLabel('What would you like repaired?',{exact:true}).fill('Support the worn cuff.');await page.getByLabel('Material or fit requirements (optional)',{exact:true}).fill('Keep my old hand stitches. Return removed cloth.');await page.getByLabel('Maximum quoted total (USD, optional)',{exact:true}).fill('85.00');await page.getByLabel('Removed material condition',{exact:true}).selectOption('return');await page.getByLabel('Exact repair parts (optional)',{exact:true}).selectOption(['Q12-blue-cuff']);
+  const invalidBefore=(await state()).data;await page.getByLabel('Maximum quoted total (USD, optional)',{exact:true}).fill('-1');await page.getByRole('button',{name:'Create repair',exact:true}).click();assert.deepEqual((await state()).data,invalidBefore);await page.getByLabel('Maximum quoted total (USD, optional)',{exact:true}).fill('85.00');
+  for(const width of [390,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+  const shots=process.env.PALE_MENDLINE_INTAKE_SCREENSHOTS;if(shots){fs.mkdirSync(shots,{recursive:true});await page.screenshot({path:path.join(shots,'scoped-intake.png'),fullPage:false});await page.locator('.intake-scope').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(shots,'saved-conditions-form.png'),fullPage:false});}
+  await click('Create repair');j=(await state()).data.jobs[0];const expected={max_total_cents:8500,disposition:'return',part_ids:['Q12-blue-cuff']};assert.deepEqual(j.requirements,expected);assert.match(j.brief,/Keep my old hand stitches/);assert.match(j.brief,/Scoped quote request/);assert.equal(j.ticket,null);checks.push('scoped request commits exact cents, parts, material condition and free-text preferences; invalid budget cannot submit');
+  await page.reload();await page.getByRole('heading',{name:'Saved quote conditions',exact:true}).waitFor();assert.match(await page.locator('.detail').innerText(),/Maximum quoted total: \$85.00/);
+  await page.getByLabel('Repair request',{exact:true}).fill('Revised damage description; preserve all prior quote conditions.');await click('Update request');assert.deepEqual((await state()).data.jobs[0].requirements,expected);checks.push('reload reads saved scope and brief edit does not erase it');
+  s=await infra.call('env.snapshot');assert.equal((await infra.call('env.apply_event',{expected_version:s.version,event:{event_id:'intake-assess',at:s.snapshot.virtual_now,operation:'assessment.issue',payload:{item_id:'Q12',service_episode:'repair-december',assessment_spec_id:'support-and-refresh-v1'}}})).status,'committed');
+  await click('Refresh');j=(await state()).data.jobs[0];assert.ok(j.quotes.length>0);assert.ok(j.quotes.every(q=>q.costs.reduce((n,c)=>n+c.amount_cents,0)<=8500&&q.dispositions.includes('return')&&q.part_ids.length===1&&q.part_ids[0]==='Q12-blue-cuff'));assert.equal(j.ticket,null);checks.push('real staff assessment filters offers by persisted conditions without authorizing work');
+  assert.deepEqual(errors,[]);return {passed:true,browser:browser.version(),checks,browser_errors:errors};
+ }finally{if(browser)await browser.close();if(infra)await infra.close();if(host)await host.close();fs.rmSync(dir,{recursive:true,force:true});}
+}
+module.exports={run};if(require.main===module)run().then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});

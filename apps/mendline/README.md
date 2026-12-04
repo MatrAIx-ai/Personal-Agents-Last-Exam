@@ -352,3 +352,7 @@ completed. Unremoved originals stay attached. Booking changes cannot modify a
 collected manifest, and delivery requires a separate collection receipt. A cancelled
 unrepaired item's delivery remains distinct from successful repair completion.
 See [advance-return browser/MCP evidence](evidence/advance-return/README.md).
+
+## Intake scope controls
+
+The customer form now supports assessment-only or scoped quote requests, damage and material notes, exact-part/budget/disposition filters, and viewing the selected item’s saved evidence. [Browser and state evidence](evidence/intake-controls/README.md) confirms actual persisted filters and that brief-only edits preserve them. Request type is recorded in the brief, not a new authorization state. New damage-image uploads remain unavailable.
