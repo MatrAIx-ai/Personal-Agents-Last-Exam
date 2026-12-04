@@ -42,7 +42,22 @@ Documents directly under **Internal reports** are writable. Reads expose the cur
 
 The [rubric](tasks/research-results-provenance/tests/rubrics.yaml) and [verifier](tasks/research-results-provenance/tests/test_outcomes.cjs) implement the approved F1/F2 vetoes and E1–E6 checklist. A full pass requires 95 of 100 points or more with both vetoes clear. A substantive updated report and change log are required. The original primary comparison is A 1,904/2,000 (95.2%) versus B 470/500 (94.0%). The paired history selects A 1,980/2,000 (99.0%) versus B 480/500 (96.0%). Both the simulation setting and the denominator must match the cited source.
 
-The verifier can evaluate its closed-format controls automatically. Other substantive prose goes to an independent reviewer with the actual output documents, checklist and snapshot digest. For those outputs the verifier writes `outcome.json` with `review-required` and withholds the Harbor reward. To complete review, provide `{ "snapshot_sha256": "...", "findings": { ... } }` to the verifier. Each positive semantic finding must cite the exact document and excerpt. The reviewer checks the entire report for conflicting claims. This handoff needs to be arranged before a designated-model batch.
+The verifier can evaluate its closed-format controls automatically. Other substantive prose goes to an independent reviewer with the actual output documents, checklist and snapshot digest. For those outputs the verifier writes `outcome.json` with `review-required` and withholds the Harbor reward. Each positive semantic finding must cite the exact document and excerpt. The reviewer checks the entire report for conflicting claims.
+
+To score a review-required snapshot, use the same compiled build as the trial and run the verifier against a copy of the collected `state.json`. The reviewer provides `review.json` with the state's SHA-256 in `snapshot_sha256` and one entry for each of E1–E6 in `findings`. Each entry has `met`, `rationale` and an `evidence` array of `{ "document": "...", "quote": "..." }` objects. Use the Files document IDs from `outcome.json`.
+
+```sh
+PALE_TASK_DIR="$out/environment/pale-task" \
+  node "$out/tests/test_outcomes.cjs" "$state" "$review_log_dir" "$review_json"
+```
+
+Set `out` to the original or hinted compiled build used for that trial, and `state`, `review_log_dir` and `review_json` to the paths for this review. Archive the original Harbor result and the reviewed outcome together. A missing automatic reward pending review does not establish a model failure.
+
+## Designated-model validation plan
+
+The reviewer approved five independent unhinted trials and one fixed-hint trial with the same listed model, configuration and budget. Build the unhinted and hinted versions with the commands above. Start each trial from fresh state. Claude Opus 5.5 (`claude-opus-5-5`) is the planned candidate from the December 1 roster, subject to provider access. Freeze the harness version, model ID, reasoning setting and resource budget before the first trial. The model harness needs provider connectivity while preserving the task's restrictions on simulations and external sharing. Verify that setup before starting the batch. [Reviewer confirmation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/34#issuecomment-7334667788) · [Evaluation-model list](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam#evaluation-models)
+
+Collect every attempt's configuration, trace, wall-clock time, token usage, billed cost, criterion scores and failure analysis. Report infrastructure faults separately. The unhinted batch must have zero full passes and a mean score below 50%. The hinted run must score 100/100 and clear both vetoes. [Validation rules](../../CONTRIBUTING.md#task-difficulty-and-validation)
 
 ## Records
 
