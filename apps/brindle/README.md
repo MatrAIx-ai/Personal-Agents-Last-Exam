@@ -19,11 +19,30 @@ node apps/brindle/dev/generate-dataset.cjs --check
 node apps/brindle/dev/coverage.cjs --check
 node apps/brindle/dev/check-fixture.cjs --evaluation
 node apps/brindle/tests/evaluation.integration.cjs --runtime runtime
+node apps/brindle/tests/browser.cjs
 ```
 
 The business tests carry the plan's names `T01` to `T21`. A letter after the number marks one more test for that number, for example `T07b`. Five `PKG` tests check the package itself. That is 56 tests. On Node 18 and 22, 53 pass and 3 are skipped. With `PALE_RUNTIME_ROOT=runtime`, all 56 pass. The real MCP script passes 118 of 118 checks, the Mail script passes 54 of 54, and the evaluation data script passes 25 of 25. The three scripts take `--report FILE` to write their checks as JSON.
 
 With only this App folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` from inside it. The tests that need the public runtime are skipped there: `T19i` runs `tests/mail.integration.cjs`, `T20` runs `tests/mcp.integration.cjs`, and `T21e` runs `tests/evaluation.integration.cjs`. Set `PALE_RUNTIME_ROOT` to the public `runtime/` directory to run them. `T19i` also needs the public checkout that holds this package as `apps/brindle` and Mail as `examples/apps/mail`, so in a copy outside the checkout it stays skipped. A script that cannot run prints `SKIP` with the reason and exits with code 77, and its test is then reported as skipped, not as passed. `service.cjs` uses that runtime; it does not embed a second server.
+
+## GUI
+
+Brindle has a web page for the cardholder, added after the MCP delivery as the GUI scope posted on pull request #182. It follows the Chase credit card account on chase.com, with Brindle's own name, look and synthetic data. It runs on the public Web Host and calls only the App's existing Agent tools, so the page and MCP read and write the same run. Start it from the repository root and open the printed access link:
+
+```sh
+node apps/brindle/examples/web.cjs --data evaluation   # the delivered 2025 to 2026 dataset, read at 31 December 2026, 23:00
+node apps/brindle/examples/web.cjs                     # the fixture, read at 5 December 2026, 10:00
+node apps/brindle/examples/web.cjs --data evaluation --profile scenario   # read-only run
+```
+
+| Core workflow | Pages | Chase reference |
+| --- | --- | --- |
+| Read the bill and a statement | `/account`, `/statements`, `/statements/:statement_id`, `/activity/:transaction_id` | Accounts overview, Statements and documents, Transaction details |
+| Pay the bill, then cancel the payment | `/account/pay`, `/payments/:payment_id` | Pay card panel, Payment activity |
+| Dispute a charge, then withdraw it | `/activity/:transaction_id/dispute`, `/activity/:transaction_id/dispute/details`, `/disputes/:dispute_id` | Report a problem, first step |
+
+Activity with filters, payment activity (with autopay), disputes and notices have read-only pages. Autopay, offers, points, closing and preferences stay MCP-only. [`gui/README.md`](gui/README.md) lists every route, the tools it calls and how writes keep the version. `tests/browser.cjs` runs each workflow in a real browser at 1048 x 1739 and at 390 x 844 on the delivered dataset, with reload and an MCP readback, the error and empty states of the scope, a lost reply, a separate MCP write and an issuer event, a read-only `scenario` run and a check of every link and control. It needs the repository's pinned Playwright (`npm ci`) and a Chromium (or `BRINDLE_BROWSER_CHANNEL=chrome`); without them it prints `SKIP` and exits with code 77. The evidence index with the reference screenshots, the ordered screenshots and the layout comparison (Chase measured live in the author's session and masked; desktop 5 of 5 pairs, average 0.86, pass; narrow window 440 x 963, 4 of 4 pairs, average 0.88, pass; the Pay card panel and the narrow Report a problem step shown but not scored) is [`evidence/README.md`](evidence/README.md).
 
 ## Workflows and operations
 
@@ -58,7 +77,7 @@ Core owns commit receipts and audit; the App owns business history. The state ha
 `data/evaluation/` holds the delivery dataset of the plan: two years of synthetic history of one cardholder, from 1 January 2025 to 31 December 2026, read at `2026-12-31T23:00:00-05:00`. Every record is synthetic, because Brindle models no real issuer or website (open question 5 of the plan). The folder's [README](data/evaluation/README.md) says how it is made. It has 1,500 records: 25 statements (24 in the window and the opening one of December 2024), 1,389 transactions, 31 payments, 8 disputes in every state, 16 offers and 31 points entries, with 103 notifications and 1,949 activity rows. The dated rows fall on 666 distinct dates, and every month of the window has some.
 
 - `dev/evaluation-scenarios.cjs` holds the story templates: a purchase with its pending hold and its refund, a dispute with its credits and its end, an offer with its payout, a payment story, a trip, the fees and interest. Every record belongs to exactly one story, and `manifest.json` lists each story with its template and record IDs.
-- `dev/generate-dataset.cjs` builds the stories with a seeded PRNG and replays every step in time order through the App's own hooks. `--check` compares with the committed files, the size limit of an `env.load_seed` request and the time of the replay.
+- `dev/generate-dataset.cjs` builds the stories with a seeded PRNG and replays every step in time order through the App's own hooks. `--check` compares with the committed files, the size limit of an `env.load_seed` request and the CPU time of the replay (at most 20 seconds).
 - `dev/check-evaluation.cjs` holds the 14 committed story rules (for example: a refund names a purchase of the same merchant and is never above what is still owed; a temporary credit equals the disputed amount; a credit or bonus names an accepted offer and has its amount). `T21d` plants a contradiction for each rule and checks that it is caught.
 - `dev/select-evaluation-seed.cjs --as-of TIME` writes a seed with only the history before that time, each record in its state at that time. It refuses a seed that holds a later timestamp, except the due times of a schedule. At the clock it gives the delivered seed byte for byte.
 - `dev/coverage.cjs` counts the dates of the seed in `America/New_York` and writes [`coverage.md`](data/evaluation/coverage.md) and `coverage.json`: one date field for each family, monthly counts, gaps, exclusions and file hashes. A payment counts only for its acts: its request and any cancel, its posting of money and a return, each at its own time. The planned day of a cancelled, skipped or still scheduled payment is listed apart and never counted. The December 2024 opening history is excluded with its reason.
@@ -202,13 +221,16 @@ service.cjs                  Public MCP launcher (platform-provided entry)
 plugin.cjs                   Standard hooks delegating to src/
 src/                         Seed rules, views, operations, events, notification text and day arithmetic
 schemas/                     Seed, state and event rules, Mail's wire schema and copied public contracts
-contribution/                Capabilities, the publish declaration, empty media catalog and provenance
+contribution/                Capabilities, the publish declaration, the GUI declaration, empty media catalog and provenance
 infra/                       Infra-run Mail sender and an example Router grant
 fixtures/                    Initial records, account bindings, policy and clock
 dev/                         Schema and seed builders, the consistency script, the evaluation generator, story rules, selector and coverage report
 examples/run.cjs             Runnable event example without a host
+examples/web.cjs             Starts the web page on the public Web Host, with the fixture or the evaluation dataset
 examples/scenario.json       Input to an Infra event injection, not an automatic scheduler
 examples/task-data/          Replaceable task seed, binding and policy examples
 data/evaluation/             Synthetic evaluation dataset of 2025 to 2026, its provenance and its coverage report
-tests/                       App-only tests and harness, schema validator, plan examples and three real-runtime scripts
+tests/                       App-only tests and harness, schema validator, plan examples, three real-runtime scripts and the browser test
+gui/                         The cardholder's web page: HTML, CSS and JavaScript modules, no build step
+evidence/                    GUI evidence: ordered screenshots, MCP readbacks, the browser report and the layout comparison
 ```

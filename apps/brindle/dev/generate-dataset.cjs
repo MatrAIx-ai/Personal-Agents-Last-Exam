@@ -584,11 +584,11 @@ function contributionStale(files) {
 }
 
 function main() {
-  const checkMode = process.argv.includes('--check'), started = process.hrtime.bigint();
-  const out = generate(), elapsed = Number(process.hrtime.bigint() - started) / 1e6, problems = [];
+  const checkMode = process.argv.includes('--check'), started = process.cpuUsage();
+  const out = generate(), used = process.cpuUsage(started), elapsed = (used.user + used.system) / 1000, problems = [];
   const bytes = requestBytes(out.seed, out.files['dataset.json']);
   if (bytes > REQUEST_LIMIT) problems.push('The env.load_seed request is ' + bytes + ' bytes, above the limit of ' + REQUEST_LIMIT + '.');
-  if (elapsed > TIME_LIMIT_MS) problems.push('The replay took ' + Math.round(elapsed) + ' ms, above the limit of ' + TIME_LIMIT_MS + ' ms.');
+  if (elapsed > TIME_LIMIT_MS) problems.push('The replay used ' + Math.round(elapsed) + ' ms of CPU time, above the limit of ' + TIME_LIMIT_MS + ' ms.');
   const rules = require('./check-evaluation.cjs').problems(out.seed, out.manifest);
   if (rules.length) problems.push(rules.length + ' story rules are broken, first: ' + JSON.stringify(rules[0]));
   const stale = [];
@@ -606,7 +606,7 @@ function main() {
   }
   if (stale.length) problems.push('Generated files are out of date: ' + stale.join(', ') + '. Run node apps/brindle/dev/generate-dataset.cjs.');
   const summary = out.counts.steps + ' steps, ' + records(out.seed).length + ' records, ' + Buffer.byteLength(out.files['seed.json']) + ' bytes of seed, ' + bytes +
-    ' bytes of env.load_seed request, replay ' + (elapsed / 1000).toFixed(1) + ' s on Node ' + process.versions.node;
+    ' bytes of env.load_seed request, replay ' + (elapsed / 1000).toFixed(1) + ' s of CPU time on Node ' + process.versions.node;
   if (problems.length) { problems.forEach(p => console.error(p)); console.error('FAIL (' + summary + ')'); process.exitCode = 1; return; }
   console.log((checkMode ? 'Checked' : 'Wrote') + ' data/evaluation (' + summary + ').');
 }

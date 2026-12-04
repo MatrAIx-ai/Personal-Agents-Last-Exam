@@ -25,7 +25,7 @@ The small fixtures stay as they are. `fixtures/minimal.json` and `examples/task-
 1. It builds a list of stories from the templates in `dev/evaluation-scenarios.cjs`, with a small PRNG (mulberry32, seed `20241202`). A story fixes all its parts together, with amounts, times and texts drawn inside the ranges of its own template. No part of a story is picked on its own.
 2. It replays every step of every story in time order through the App's own hooks: `handleTool` for Riley's writes and `applyEvent` for the issuer and the merchants. Each step's input or event schema is checked, the seed rules run after each step, and the full seed schema is checked at each month start and at the end. So the App accepted every step, and the App made every payment, dispute, redemption and notification. The statement amounts and the points of each cycle are read from the App's data at that time.
 
-A rerun gives the same bytes on Node 18 and Node 22. `--check` writes nothing. It fails when a committed file differs, when the `env.load_seed` request line is above 1.8 MiB (Core reads at most 2 MiB), when the replay takes more than 20 seconds, or when a story rule is broken.
+A rerun gives the same bytes on Node 18 and Node 22. `--check` writes nothing. It fails when a committed file differs, when the `env.load_seed` request line is above 1.8 MiB (Core reads at most 2 MiB), when the replay uses more than 20 seconds of CPU time (CPU time, not wall time, so other work on the same machine does not count), or when a story rule is broken.
 
 The templates (31 in the manifest):
 

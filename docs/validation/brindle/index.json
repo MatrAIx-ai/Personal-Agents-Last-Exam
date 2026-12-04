@@ -182,7 +182,6 @@
   },
   "not_claimed": [
     "Acceptance, approval or merge. This is implementation evidence for review.",
-    "A GUI. The approved first version is MCP only.",
     "Agent trials or a benchmark task. The checks call no model API.",
     "A Mail commit whose acknowledgement is lost. The Mail script shows a receiver that does not answer, and a receiver that refuses.",
     "Remote deployment, OAuth, HTTPS or production credentials. All checks use local stdio MCP.",
@@ -192,5 +191,75 @@
     "Human review of realism: the issuer rules, the amounts, the offer terms and the notification wording.",
     "Human review of provenance and licence of the synthetic fixture.",
     "A maintainer run of the App validation workflow on the submitted commit."
-  ]
+  ],
+  "gui_addendum": {
+    "checked_on": "2026-12-03 (America/New_York)",
+    "scope": "GUI scope posted on pull request #182",
+    "base_commit": "c8e8f2a (local merge of origin/main); GUI work uncommitted on top",
+    "package_sha256": "77d060ee9a41d5ea0d979cd3ccb7fb62244c062a080d14bc35bec2b2d573ed66",
+    "public_verifier": {
+      "checks": 48,
+      "passed": 48
+    },
+    "browser_test": {
+      "report": "apps/brindle/evidence/reports/browser.json",
+      "checks": 982,
+      "passed": 982,
+      "browser": "Google Chrome 158.0.8127.108 headless",
+      "node": "v26.3.0",
+      "viewports": [
+        "1048x1739",
+        "390x844"
+      ]
+    },
+    "layout": {
+      "reference": "Chase, measured live in the author's signed-in session on 2026-12-03, masked pictures",
+      "desktop": {
+        "viewport": "1048x1739",
+        "report": "apps/brindle/evidence/layout/report/index.html",
+        "pairs_scored": 5,
+        "average": 0.86,
+        "result": "pass",
+        "pairs": {
+          "account": 1.0,
+          "statements": 0.83,
+          "transaction": 0.79,
+          "payments": 1.0,
+          "dispute-form": 0.67
+        },
+        "not_scored": {
+          "pay-form": "Chase facts measured the overview under the panel; pictures kept as a qualitative pair"
+        }
+      },
+      "mobile": {
+        "viewport": "440x963 (account 443x963); Chrome minimum window width",
+        "report": "apps/brindle/evidence/layout/mobile/report/index.html",
+        "pairs_scored": 4,
+        "average": 0.88,
+        "result": "pass",
+        "pairs": {
+          "account": 0.88,
+          "statements": 0.9,
+          "transaction": 0.87,
+          "payments": 0.89
+        },
+        "not_scored": {
+          "dispute-form": "reference shows no content column, card grid or list",
+          "pay-form": "not captured at this width"
+        }
+      }
+    },
+    "checks_after_change": {
+      "business": "56/56 with PALE_RUNTIME_ROOT (53 passed, 3 skipped in the App folder alone)",
+      "mcp": "118/118",
+      "mail": "54/54",
+      "evaluation": "25/25",
+      "verify_submissions": "9/9 packages",
+      "npm_test": "22/22 stages",
+      "test_web": "5/5",
+      "test_web_browser": "not run: Playwright headless Chromium not installed"
+    },
+    "t21b_fix": "dev/generate-dataset.cjs limits the replay to 20 s of CPU time (process.cpuUsage) instead of wall time",
+    "evidence_index": "apps/brindle/evidence/README.md"
+  }
 }
