@@ -106,6 +106,7 @@ a{color:var(--ink)}
 .pic-frame-thumb .pic-label{top:4px;left:4px;padding:0 5px;font-size:10px}
 .pic-frame-hero .pic-label{top:28px;left:10px}
 .pic-credit-compact{display:block;width:0;min-width:100%;margin-top:4px;font-size:11px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.pic-credit-name{overflow-wrap:normal;word-break:keep-all}
 .pic-credit{margin:0 0 10px;font-size:12px;color:var(--muted)}
 .run-line{margin:0;padding:6px 16px;border-top:1px solid var(--line);background:#f4f7fb;color:#44516a;font-size:13px;text-align:center}
 .run-line[hidden]{display:none}
@@ -161,6 +162,7 @@ a{color:var(--ink)}
 .coverage-grid .item.has-original{flex-direction:column;align-items:stretch;gap:0}
 .coverage-grid .item.has-original>.row-actions{margin:2px 0 0 -6px}
 .coverage-grid .item.has-original .menu{left:0;right:auto}
+@media(min-width:761px) and (max-width:1180px){.coverage-grid .item{flex-direction:column;align-items:stretch;gap:0}.coverage-grid .item>.row-actions{margin:2px 0 0 -6px}.coverage-grid .item .menu{left:0;right:auto}}
 .result-list{display:flex;flex-direction:column;padding:4px 24px}
 .result-list>.item{padding:14px 0}
 .result-list>.item+.item{border-top:1px solid #eef0f4}
@@ -364,7 +366,7 @@ function picture(e, kind, {lazy = false} = {}) {
   return el('span', {class: 'pic-frame pic-frame-' + kind},
     el('img', {class: 'pic pic-' + kind, src: '/' + file, width, height, loading: lazy ? 'lazy' : false, decoding: 'async', alt}),
     el('span', {class: 'pic-label', 'data-pic-label': real?.kind === 'photo' ? 'photo' : 'illustration'}, real?.kind === 'photo' ? real.label : 'Illustration'),
-    commons ? el('span', {class: 'pic-credit-compact', 'data-pic-credit-compact': ''}, real.credit + ' / Commons, ' + real.licence) : null);
+    commons ? el('span', {class: 'pic-credit-compact', 'data-pic-credit-compact': ''}, el('span', {class: 'pic-credit-name'}, real.credit), ' / Commons, ' + real.licence) : null);
 }
 // The outlet's mark, or its initial when the outlet has none.
 function badge(id, name, size = '') {
@@ -610,7 +612,7 @@ function edition(e, r, {kind = 'row', note = null, lead = false, omit = '', thum
   return link(['edition', e.edition_id], {class: 'record ' + kind + (thumb ? ' with-thumb' : ''), 'data-record-id': e.edition_id, 'aria-current': current ? 'true' : false}, ...body);
 }
 // A real-news row also has Original ↗; in a full-coverage tile and on a phone its actions go under its text, as a lead's
-// do, so the headline keeps the width.
+// do, so the headline keeps the width. Between 761 and 1180 px, where full coverage has two columns, every tile's do.
 const item = (e, r, opts = {}) => el('div', {class: 'item' + (opts.kind === 'lead' ? ' lead-item' : '') + (e.source ? ' has-original' : '')}, edition(e, r, opts), rowActions(e));
 // One cluster per story: its first entry on the page leads with its picture; the other outlets' editions
 // sit beside it; "Full coverage" opens every edition of the story.

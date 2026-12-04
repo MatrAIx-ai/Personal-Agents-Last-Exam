@@ -1109,6 +1109,16 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('M the Remove dialog, its notice and the search Filters panel lie wholly inside the 390×844 window, or their last control scrolls into view', boxesOk(boxes));
       return boxNote(boxes);
     }, {shot: false});
+    // Between 761 and 1180 px full coverage has two columns, and a tile's Save and More actions sit under its text, so the
+    // headline keeps the width (the layout pairs are measured at 1360×900 and 390×844, outside that range).
+    await step(phone, 'At 761×900, open the story group of the Gulls and the Owls, whose full coverage has two columns at that width.', 'Each tile\'s Save and More actions sit under its text, so every headline is at least 200 px wide.', async () => {
+      await phone.setViewportSize({width: 761, height: 900});
+      await route(phone, '#/story/gulls-owls');
+      const widths = await phone.evaluate(() => [...document.querySelectorAll('main .coverage-grid .record-title')].map(t => t.getBoundingClientRect().width).filter(w => w > 0));
+      check('M at 761×900 every headline of a two-column full coverage is at least 200 px wide beside its picture and actions', widths.length > 1 && Math.min(...widths) >= 200);
+      return widths.length + ' tiles; narrowest headline ' + (widths.length ? Math.round(Math.min(...widths)) : 0) + ' px';
+    });
+    await phone.setViewportSize(PHONE);
 
     // The real-news run (data/real-news/), used by S8 and the R sequences.
     const rn = await host('browser-dayline-real', {data: 'real-news'});
@@ -1294,7 +1304,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
 
     sequence('r2', 'Real news on a small screen (390×844)', null);
     const phoneR = await open(rn, PHONE);
-    await step(phoneR, 'At 390×844, open the real-news World front page, then the edition opened in R1.', 'No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page; every list leaves its headlines the width of the text column, and outlet names whole.', async () => {
+    await step(phoneR, 'At 390×844, open the real-news World front page and the edition opened in R1; then each real-news front page, opening the More actions menu of the bottom-most edition in its first screen; then each front page again, the reading list, History and the search results for all editions; then, at 390×844 and again at 761×900, each front page, the reading list, History, the search results for all editions and the full coverage of the R1 edition. The screenshot shows that full coverage, back at 390×844.', 'No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page; each menu opens inside the window; every Commons picture carries its author and licence under it, the author\'s name never broken inside a word; every list leaves its headlines the width of the text column, and outlet names whole.', async () => {
       await route(phoneR, '#/front/world');
       const frontWidth = await phoneR.evaluate(() => document.documentElement.scrollWidth);
       await route(phoneR, '#/edition/' + cited.edition_id, cited.edition_id);
@@ -1311,19 +1321,23 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const commonsCredit = new Map(REAL.editions.filter(e => e.source.image.kind === 'illustration' && e.source.image.credit !== 'Dayline')
         .map(e => ['/' + e.source.image.file, e.source.image.credit + ' / Commons, ' + e.source.image.licence]));
       let credited = 0; const uncredited = [];
-      for (const hash of [...realFronts.map(f => '#/front/' + f.front_page_id), '#/saved', '#/history']) {
+      for (const hash of [...realFronts.map(f => '#/front/' + f.front_page_id), '#/saved', '#/history', '#/search/*']) {
         await route(phoneR, hash);
         const frames = await phoneR.evaluate(() => [...document.querySelectorAll('main .pic-frame')].filter(f => !f.classList.contains('pic-frame-hero')).map(f => {
-          const c = f.querySelector('[data-pic-credit-compact]'), r = c && c.getBoundingClientRect();
-          return {src: f.querySelector('img')?.getAttribute('src'), credit: c ? c.textContent : null, inside: !c || (r.width > 0 && r.left >= 0 && r.right <= innerWidth)};
+          const c = f.querySelector('[data-pic-credit-compact]'), r = c && c.getBoundingClientRect(), name = c && c.querySelector('.pic-credit-name');
+          // The text itself, not only its box, stays inside the screen; no word of the author's name spans two lines.
+          const text = c && document.createRange(); if (text) text.selectNodeContents(c); const t = text && text.getBoundingClientRect();
+          const split = name && name.firstChild ? [...name.textContent.matchAll(/\S+/g)].some(m => { const w = document.createRange(); w.setStart(name.firstChild, m.index); w.setEnd(name.firstChild, m.index + m[0].length);
+            return new Set([...w.getClientRects()].map(x => Math.round(x.top))).size > 1; }) : false;
+          return {src: f.querySelector('img')?.getAttribute('src'), credit: c ? c.textContent : null, inside: !c || (r.width > 0 && t.left >= 0 && t.right <= innerWidth), whole: !c || (!!name && !split)};
         }));
         for (const fr of frames) {
           const want = commonsCredit.get(fr.src) ?? null;
           if (want) credited++;
-          if (fr.credit !== want || !fr.inside) uncredited.push(hash + ' ' + fr.src);
+          if (fr.credit !== want || !fr.inside || !fr.whole) uncredited.push(hash + ' ' + fr.src + (fr.whole ? '' : ' (name broken)'));
         }
       }
-      check('R2 at 390×844 every Commons picture on the real-news front pages, reading list and History carries its author and licence under it, inside the screen, and no other picture does',
+      check('R2 at 390×844 every Commons picture on the real-news front pages, reading list, History and search results carries its author and licence under it, inside the screen, with the author\'s name never broken inside a word, and no other picture does',
         credited > 0 && uncredited.length === 0);
       // A real-news row has Original ↗ besides Save and More actions; on a phone and in a full-coverage tile they sit
       // under its text, so no headline in a list is squeezed beside them and its picture (761 px: the narrowest window

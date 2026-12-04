@@ -580,6 +580,8 @@ test('the revision test snapshot (tests/fixtures/real-news/revision/) is valid, 
   assert.ok(seed.editions.some(e => e.edition_id === revised[0].source.update_of && e.story_id === revised[0].story_id));
   assert.equal(dataset.expected_counts.records, seed.editions.length);
   assert.ok(seed.editions.every(e => /^Hand-written test item/.test(e.text)), 'the fixture is invented, and says so');
+  // An invented item has no licence to claim: the page says so rather than naming one.
+  for (const s of [...seed.outlets.map(o => o.source), ...seed.editions.map(e => e.source)]) assert.equal(s.licence, 'none (hand-written test fixture)');
 });
 
 test('every snapshot picture is local, free and labelled', () => {
