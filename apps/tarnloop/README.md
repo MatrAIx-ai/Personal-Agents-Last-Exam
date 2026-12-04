@@ -21,7 +21,7 @@ node runtime/web/server.cjs --app tarnloop --registry apps/tarnloop/registry.jso
 
 `registry.json` is a package-local registry for the Web Host and the integration tests, so nothing outside `apps/tarnloop/` changes. `tests/business.test.cjs` and `examples/run.cjs` need only this folder.
 
-**Minimum runtime revision.** Everything here was run on `main` at `25d5597` (runtime 1.6.0, on `main` from `f47bf88`). The integration, browser and coverage scripts use the client's `initialProfile` option and `runtime/web/`, which runtime 1.5.0 does not have; check the package out over `f47bf88` or any later `main`.
+**Minimum runtime revision.** Everything here was run on `main` at `4d815e7` (runtime 1.6.0, on `main` from `f47bf88`). The integration, browser and coverage scripts use the client's `initialProfile` option and `runtime/web/`, which runtime 1.5.0 does not have; check the package out over `f47bf88` or any later `main`.
 
 ## What the Agent can do
 
@@ -94,7 +94,7 @@ Rules and where they come from: three visibility levels, a hidden start and end 
 
 ## The page
 
-`gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. Views: Training log with the Activity and its "What others see" panel beside it, People, Challenges, Privacy settings, Notifications. [`gui/README.md`](gui/README.md) lists every control. [`evidence/README.md`](evidence/README.md) indexes the screenshots and the ordered sequences of each workflow.
+`gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. Pages, each with its own address: Training log, Activity with its "What others see" panel, People, Challenges, Privacy settings, Notifications. Portraits, route maps and challenge banners are drawn pictures in `gui/public/pics/`, written by `scripts/build-pictures.cjs`. [`gui/README.md`](gui/README.md) lists every control. [`evidence/README.md`](evidence/README.md) indexes the screenshots and the ordered sequences of each workflow.
 
 ## Plan and implementation
 
@@ -116,8 +116,8 @@ Differences from the approved plan:
 - **Smoke fixture.** It is cut from the full seed (November 2026, no log) rather than written separately; the business tests run on the full seed and T16 loads the smoke one.
 - **Seed file layout.** One record per line, to stay under 1 MB (0.89 MB; 0.94 MB with the schedule and the smoke fixture).
 - **Date floor.** "Before 2025-01-01" is checked against 2025-01-01T00:00:00Z.
-- **Reference screenshots.** `evidence/README.md` links each reference page and says what it shows; image captures of those third-party pages are not included in this commit.
-- **Layout comparison.** [layout 0.98 -> pass](evidence/layout/report/index.html): the Challenges page measured against the live original with `pale-env:gui-layout-compare`; the four views that the original shows only after sign-in are N/A. Files and commands: [`evidence/layout/README.md`](evidence/layout/README.md).
+- **Reference screenshots.** `evidence/reference/` has a picture of the original for the log, an activity, the people page, the privacy settings and the challenges page, each with its address, date, state and masks in `evidence/README.md`. The four signed-in ones come from a test account with made-up activities.
+- **Layout comparison.** [layout 0.96 -> pass](evidence/layout/report/index.html): five pages measured against the original with `pale-env:gui-layout-compare`; Notifications is N/A because the original has no such page on the web. Files, commands and how the signed-in pages were measured: [`evidence/layout/README.md`](evidence/layout/README.md).
 - **Smaller choices the plan left open.** A follower who is removed or leaves loses open invitations. `account.update` takes the account ID as `id`. `hidden_zones` replaces the whole list. A second request by the same athlete keeps the earlier one in `earlier`. An inline athlete record that comes with a no-op is not kept.
 
 Not in this version, as in the plan: GPS tracks, maps and segments, live location, photos, a feed of other athletes' activities, kudos, following other athletes, blocking, club pages, training plans, gear, creating places or challenges, the other rows of a leaderboard, subscriptions, device pairing, and delivery of notifications outside the App.
@@ -132,6 +132,6 @@ Known limits: one account per App instance; the 72-hour window is exactly 259,20
 | W2 | T04–T07 | upload, defaults, widening with the views in the log row, `text_too_long`, a stale delete after the clock moved, a forbidden `visibility` key | edit, change who sees it, add by hand, refused overlap, add zone (41 narrowed), defaults, delete with its preview, stale form |
 | W3 | T08–T12 | an event reaching an Agent-created activity by match, every no-op and rejection, a policy limited to named athletes | follow request, comment and reply, companion and her copy, tag, remove follower |
 | W4 | T13–T14 | the end boundary, the 72-hour window on both sides, one jump against thirty steps | progress against leaderboard, join, leave |
-| all | T15–T16, three fixture tests | replays, conflicts, 20 reset cycles, the full seed and the schedule applied in order | reload, an Infra event after refresh, a retry after a lost response, HTML shown as text, no management route |
+| all | T15–T16, three fixture tests | replays, conflicts, 20 reset cycles, the full seed and the schedule applied in order | reload, a pasted address, back and forward, keyword search, pictures and the page icon loading, an Infra event after refresh, a retry after a lost response, HTML shown as text, no management route |
 
 Still for human review: realism of the training history, the wording of generated titles and notifications, and that every person, place, club and challenge name is invented.
