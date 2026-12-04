@@ -109,3 +109,9 @@ Historical repair navigation now shows stable repair references and Eastern requ
 Quotes now show their actual line-item prices and historical state in comparison cards. The separate work-ticket summary identifies the exact scope, version and approval timestamp. [Presentation and consent evidence](../evidence/quote-presentation/README.md) separates read-only historical screenshots from active keyboard/business flows.
 
 Delivery receipts now separate scheduled and actual events, with historical missing-original warnings. Invoice settlement and current material-claim resolution have separate evidence; reopened claims retain each recovery cycle. See [receipt presentation evidence](../evidence/receipt-presentation/README.md).
+
+Saved request conditions can now be explicitly revised before production: budget,
+exact parts and removed-material filters. Saving invalidates earlier offers and
+work approval; refreshed quotes require new acceptance and a separate approval.
+[Request revision evidence](../evidence/request-revision/README.md) includes actual
+browser rejection/recovery checks and inspected narrow/wide screenshots.

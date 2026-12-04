@@ -2,7 +2,7 @@
 
 The real Agent-facing intake form now separates textile/request type, damage description, material or fit notes, quote conditions and saved item evidence. Assessment-only is the default. Scoped requests can set an integer-cent budget, exact attached part set and removed-material condition through the existing public `intake.create.requirements` contract. Conditions filter offers; they do not accept a quote, authorize disposal or approve a production ticket. The selected request type and free-text notes are preserved in the provider-visible brief.
 
-Switching back to assessment-only disables and excludes the quote controls, so a hidden prior budget is not accidentally submitted. Saved conditions are visible after creation and reload. Editing the brief now retains existing requirements; previously the GUI omitted them and the business handler replaced them with an empty filter. Scope editing through this brief-only control is intentionally not implied.
+Switching back to assessment-only disables and excludes the quote controls, so a hidden prior budget is not accidentally submitted. Saved conditions are visible after creation and reload. Editing the brief now retains existing requirements; previously the GUI omitted them and the business handler replaced them with an empty filter. That report covered brief-only editing. The later [request revision](../request-revision/README.md) adds explicit editing of the saved conditions and verifies renewed consent.
 
 Saved diagrams/photos can be reviewed for the selected textile. Uploading new damage images is explicitly unavailable, not simulated by a decorative upload control. Intake remains limited to seeded textiles. These remaining scope gaps still require implementation/reviewer resolution.
 

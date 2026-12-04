@@ -115,6 +115,30 @@ function diagrams(item){
   }
   return area;
 }
+function requestEditForm(job,item){
+  const saved=job.requirements||{};
+  const change=el('input',{type:'checkbox','aria-label':'Change saved quote conditions'});
+  const budget=el('input',{name:'edit_budget',type:'number',min:'0',max:'1000000',step:'0.01',value:saved.max_total_cents===undefined?'':(saved.max_total_cents/100).toFixed(2),'aria-label':'Revised maximum total (USD, optional)'});
+  const disposition=options('Revised removed material condition','edit_disposition',[['','No quote filter'],['return','Return removed material'],['hold','Hold removed material'],['discard','Allow disposal of removed material']],saved.disposition||'');
+  const parts=el('select',{multiple:true,size:4,'aria-label':'Revised exact repair parts (optional)'});
+  for(const p of item.parts.filter(p=>p.state==='attached'||saved.part_ids?.includes(p.id)))parts.append(el('option',{value:p.id,selected:saved.part_ids?.includes(p.id)||false},partLabel(item,p.id)));
+  const scope=el('fieldset',{disabled:true,hidden:true},el('legend',{},'Revised quote conditions'),el('label',{},'Revised maximum total (USD, optional)',budget),disposition,el('label',{},'Revised exact repair parts (optional)',parts),text('Blank price, no quote filter, or no selected parts removes that condition. These choices do not authorize work or disposal.'));
+  if(saved.method)scope.append(text('The saved repair method remains '+human(saved.method)+'.'));
+  change.addEventListener('change',()=>{scope.disabled=!change.checked;scope.hidden=!change.checked;});
+  return form('Update your request',[input('Repair request','brief',job.brief),text('Saving a revised request supersedes earlier offers and clears any work approval. Request a new offer and review its ticket before work can start.'),el('label',{class:'quote-conditions-toggle'},change,'Change saved quote conditions'),scope],'Update request',async a=>{
+    const requirements={...saved};
+    if(change.checked){
+      delete requirements.max_total_cents;delete requirements.disposition;delete requirements.part_ids;
+      if(a.edit_budget){
+        if(!/^\d+(\.\d{1,2})?$/.test(a.edit_budget))throw Error('Use a dollar amount with at most two decimal places.');
+        const [whole,fraction='']=a.edit_budget.split('.');requirements.max_total_cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+      }
+      if(a.edit_disposition)requirements.disposition=a.edit_disposition;
+      const chosen=[...parts.selectedOptions].map(o=>o.value);if(chosen.length)requirements.part_ids=chosen;
+    }
+    await write('intake.update',{job_id:job.id,brief:a.brief,requirements});
+  });
+}
 function intakeForm(showEvidence=true){
   const textile=options('Textile','item_id',items.map(i=>[i.id,i.name]));
   const mode=options('Request type','request_type',[['assessment','Assessment only'],['scoped','Quote within my conditions']],'assessment');
@@ -175,7 +199,7 @@ function render(){
   if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at?when(inbound.collected_at):'Not applicable'} · Workshop received: ${inbound.received_at?when(inbound.received_at):'Awaiting receipt'}`));
   const brief=section('2. Repair request',text(j.brief));
   if(Object.keys(j.requirements||{}).length)brief.append(section('Saved quote conditions',text(j.requirements.max_total_cents!==undefined?'Maximum quoted total: '+money([{amount_cents:j.requirements.max_total_cents}]):'No price filter'),text(j.requirements.part_ids?'Exact repair parts: '+partNames(j.requirements.part_ids):'No exact-part filter'),text(j.requirements.disposition?'Removed material: '+human(j.requirements.disposition):'No removed-material filter')));
-  if(active)brief.append(form('Update your request',[input('Repair request','brief',j.brief)],'Update request',a=>write('intake.update',{job_id:j.id,requirements:j.requirements||{},...a})));
+  if(active)brief.append(requestEditForm(j,i));
   const quotes=section('3. Quotes',text('Accepting a quote creates a draft work ticket. Production requires a separate approval.'));
   const quoteGrid=el('div',{class:'quote-grid'});quotes.append(quoteGrid);
   for(const q of j.quotes){
