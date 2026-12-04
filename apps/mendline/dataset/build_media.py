@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import textwrap
+import shutil
 from PIL import Image, ImageDraw, ImageFont, __version__
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,31 +50,48 @@ def build(folder, smoke=False):
     assets = ROOT/'assets' if smoke else folder/'assets'
     assets.mkdir(exist_ok=True)
     dataset = json.loads((ROOT/'contribution/dataset.json').read_text())
+    dataset['sources'] = [source for source in dataset['sources'] if source['source_id'] != 'generated-textiles-v1']
     dataset['dataset_id'] = 'mendline-minimal' if smoke else 'mendline-'+folder.name+'-history'
     dataset['description'] = 'Original synthetic repair records and identity diagrams; no collected customer imagery.'
     dataset['sources'][0]['generation'] = {'method':'deterministic programmatic diagrams and authored records', 'tool':'Mendline build_media.py / Pillow', 'tool_version':__version__, 'seed':None, 'parameters':{'width':720,'height':440}}
     catalog = {'schema_version':'pale.asset-catalog.v1','catalog_id':dataset['dataset_id']+'-assets','app_id':'mendline','dataset_ref':'dataset.json','assets':[],'extensions':[]}
     blobs, mapping = {}, {}
+    photo_sources = json.loads((ROOT/'dataset/photos/provenance.json').read_text())
+    has_photos = False
     for item in seed['items']:
         entries = []
+        photo = photo_sources['assets'].get('ruth-item-1' if smoke and item['id']=='Q12' else item['id'])
         for view in ['locator', 'parts']:
-            asset_id = item['id']+'-'+view
-            png = assets/(asset_id+'.png')
-            description = diagram(item, view, png)
+            photographic = view == 'parts' and photo is not None
+            asset_id = item['id']+('-photo' if photographic else '-'+view)
+            png = assets/(asset_id+('.jpg' if photographic else '.png'))
+            if photographic:
+                shutil.copyfile(ROOT/'dataset/photos'/photo['file'], png)
+                description = photo['description']
+                width, height = Image.open(png).size
+                has_photos = True
+            else:
+                description = diagram(item, view, png)
+                width, height = 720, 440
             body = png.read_bytes()
             blobs[asset_id] = base64.b64encode(body).decode()
             entries.append({'asset_id':asset_id,'description':description})
             catalog['assets'].append({'schema_version':'pale.asset-descriptor.v1','asset_id':asset_id,
                 'scope':{'level':'package','app_id':'mendline'},'roles':['content.attachment'],
                 'subjects':[{'app_id':'mendline','account_id':seed['account_id'],'object_type':'item','object_id':item['id']}],
-                'mime_type':'image/png','availability':{'status':'ready'},
+                'mime_type':'image/jpeg' if photographic else 'image/png','availability':{'status':'ready'},
                 'storage':{'adapter':'storage.file','path':'assets/'+png.name,'packaging':'bundled'},
                 'integrity':{'bytes':len(body),'sha256':hashlib.sha256(body).hexdigest()},
-                'provenance':{'dataset_id':dataset['dataset_id'],'source_ids':['authored']},
+                'provenance':{'dataset_id':dataset['dataset_id'],'source_ids':['generated-textiles-v1'] if photographic else ['authored']},
                 'publication':'restricted','access':{'audience':['agent'],'rule':'parent_object'},
-                'media':{'image':{'width':720,'height':440,'animated':False}},'extensions':[]})
+                'media':{'image':{'width':width,'height':height,'animated':False}},'extensions':[]})
         item['attachments'] = entries
         mapping[item['id']] = entries
+    if has_photos:
+        dataset['sources'].append({'source_id':'generated-textiles-v1','kind':'synthetic','description':'Original AI-generated textile intake image; not an observed customer record. Initial condition only.','uri':None,'license':'MIT','usage':'permitted','collection':None,'generation':{'method':'text-to-image; JPEG encoding only','tool':'built-in image_gen','tool_version':'not exposed','seed':None,'parameters':{'provenance_file':'dataset/photos/provenance.json'}}})
+        dataset['description'] = 'Original synthetic repair records, identity diagrams and explicitly labeled generated intake photographs. See dataset/photos/provenance.json.'
+    if smoke:
+        dataset['description'] += ' This metadata counts only the one-item smoke fixture. Full delivery: 48 items, 120 jobs, 1005 linked records and 96 views across four partitions; see dataset/coverage.json and dataset/README.md.'
     dataset['expected_counts'] = {'records':len(seed['items'])+len(seed['jobs']),'assets':len(catalog['assets'])}
     total = sum(a['integrity']['bytes'] for a in catalog['assets'])
     assert len(catalog['assets']) <= 24 and total <= 1048576

@@ -28,7 +28,13 @@ async function run(){
   await page.getByRole('button',{name:'All repairs',exact:true}).click();
   const shots=process.env.PALE_MENDLINE_ROUTE_SCREENSHOTS;if(shots)fs.mkdirSync(shots,{recursive:true});
   for(const width of [390,768,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow at '+width);if(shots)await page.screenshot({path:path.join(shots,'repairs-'+width+'.png'),fullPage:true});}
-  checks.push('repair list fits mobile, tablet and desktop');assert.deepEqual(errors,[]);
+  checks.push('repair list fits mobile, tablet and desktop');
+  const photoJob=(await host.client.call('mendline.jobs.list')).jobs.find(j=>j.item_id==='ruth-item-1');
+  await page.goto(host.url+'/?view=item&job='+photoJob.id);
+  await page.waitForFunction(()=>document.querySelector('img[alt*="Original synthetic intake"]')?.naturalWidth===1536);
+  assert.ok((await page.locator('figcaption').innerText()).includes('Initial condition only'));
+  for(const width of [390,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(shots)await page.screenshot({path:path.join(shots,'synthetic-quilt-'+width+'.png'),fullPage:true});}
+  checks.push('authorized JPEG damage image loads automatically, is labeled synthetic initial condition and fits mobile/desktop');assert.deepEqual(errors,[]);
   await host.close();host=await launch({stateDir:dir,run:'routes'});assert.equal((await host.client.call('mendline.jobs.list')).jobs.length,30);checks.push('launcher restart preserves existing historical run');
   return {passed:true,browser:browser.version(),checks,browser_errors:errors};
  }finally{if(browser)await browser.close();if(host)await host.close();fs.rmSync(dir,{recursive:true,force:true});}

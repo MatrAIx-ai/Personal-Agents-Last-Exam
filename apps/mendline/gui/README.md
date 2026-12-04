@@ -37,7 +37,8 @@ reassessment/recovery failure cases, broader assistive-technology review and
 remaining rejected-action browser variants remain pending.
 
 Original-part map buttons use the authorized attachment read operation and local
-PNG blobs. Text descriptions accompany every view. No SVG, remote image URL or
+PNG/JPEG blobs. Text descriptions accompany every view. The quilt intake image loads automatically, is labeled synthetic, and does not
+represent current treatment or custody. No SVG, remote image URL or
 filesystem path is accepted from a caller.
 
 The expanded desktop replay also cancels a pre-start repair, creates a new job for

@@ -50,9 +50,10 @@ All text/records here are original synthetic MIT material. Public repair sources
 listed in the approved proposal inform workflow design only; none of these dates,
 prices, customer records or outcomes were scraped or observed at those businesses.
 
-`build_media.py` creates 24 original 720×440 PNG views per persona, plus two
-separate smoke views. Each item has a locator map and equivalent text-led parts
-view. No images are downloaded; all diagrams and descriptions are MIT. The
+`build_media.py` packages 24 views per persona, plus two separate smoke views.
+Most are original 720×440 PNG diagrams. The first quilt now uses an original
+generated JPEG intake image in place of its text-led parts view. Each item has a locator map and equivalent text-led parts
+view. No external customer photographs are downloaded. Diagrams, descriptions and generated imagery are MIT. The
 static maps identify original parts only, never current custody or treatment.
 Run the history builder before the media builder when changing item inventory.
 Committed `bundle.json` files contain the catalog, provenance and exact bytes
@@ -73,5 +74,18 @@ ZIP 00000; they are never represented as real customer locations.
 
 These changes improve the former repeating template, but historical realism is
 still under review. The generator still shares some event durations and special
-claim scenarios. The PNGs remain part diagrams, **not damage photography**. Neither
+claim scenarios. The PNGs remain part diagrams, **not damage photography**. One quilt now has a
+generated item/damage image; this does not complete photographic coverage. Neither
 this update nor a passing import test completes those review requirements.
+
+## Generated intake-image pilot
+
+`photos/provenance.json` records the original generated quilt image and its
+source prompt. `photos/ruth-item-1.jpg` is a JPEG encoding of the generated
+1536×1024 raster, without cropping, resizing or semantic edits. The full-resolution
+PNG remains in the local image-generation output directory, outside the repository.
+`build_media.py` copies the selected JPEG into the smoke and Ruth bundles and
+records exact bytes, MIME type, dimensions, hash and parent-item authorization.
+The generated image represents initial damage, not later repair/custody facts;
+its GUI caption and Agent description state this limitation. Other 47 textile
+images and varied damage views remain pending.

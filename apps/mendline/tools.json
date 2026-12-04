@@ -2149,7 +2149,7 @@
   },
   {
     "name": "mendline.attachment.describe",
-    "description": "Read an item-owned PNG identity diagram and equivalent description through Core permissions.",
+    "description": "Read an item-owned PNG diagram or synthetic JPEG item/damage image and equivalent description through Core permissions.",
     "read_only": true,
     "scope": "mendline.attachment.describe",
     "resource_target": "current account",
@@ -2205,7 +2205,10 @@
           "type": "string"
         },
         "mime_type": {
-          "const": "image/png"
+          "enum": [
+            "image/png",
+            "image/jpeg"
+          ]
         },
         "base64": {
           "type": "string"

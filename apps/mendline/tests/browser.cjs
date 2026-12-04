@@ -20,7 +20,7 @@ async function run(){
     let seq=0;const event=async(operation,payload={})=>{const s=await infra.call('env.snapshot');const r=await infra.call('env.apply_event',{expected_version:s.version,event:{event_id:'browser-'+(++seq),at:'2026-12-03T09:00:00-05:00',operation,payload:{item_id:'Q12',service_episode:'repair-december',...payload}}});assert.equal(r.status,'committed',JSON.stringify(r));};
     await page.getByLabel('What would you like repaired?',{exact:true}).fill('Preserve the original cuff <img src=x onerror="window.injected=true">');
     await click('Create repair');assert.equal((await state()).data.jobs.length,1);
-    await click('View original-part map');await page.locator('figure img').waitFor();await page.waitForFunction(()=>document.querySelector('figure img')?.naturalWidth===720);assert.ok((await page.locator('figure figcaption').innerText()).includes('Synthetic, not to scale'));
+    await click('View original-part map');await page.locator('figure img[alt*="not to scale"]').waitFor();await page.waitForFunction(()=>document.querySelector('figure img[alt*="not to scale"]')?.naturalWidth===720);assert.ok((await page.locator('figure figcaption').allTextContents()).some(t=>t.includes('Synthetic, not to scale')));await page.locator('figure img[alt*="Original synthetic intake"]').waitFor();await page.waitForFunction(()=>document.querySelector('figure img[alt*="Original synthetic intake"]')?.naturalWidth===1536);
     await page.getByLabel('Repair request',{exact:true}).fill('Stale browser overwrite');
     const current=await infra.call('env.snapshot');
     const concurrent=await host.client.call('mendline.intake.update',{job_id:current.snapshot.data.jobs[0].id,brief:'Concurrent update <img src=x onerror="window.injected=true">',expected_version:current.version,request_id:'concurrent-edit'});assert.equal(concurrent.status,'committed');
@@ -98,7 +98,7 @@ async function run(){
     await click('Refresh');assert.equal(await page.getByRole('button',{name:'Accept support original',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Approve this work ticket',exact:true}).count(),0);assert.ok((await page.locator('.detail').innerText()).includes('This quote has expired'));
     assert.deepEqual((await state()).data.jobs[0],oldJob);
     await page.reload();await page.getByText('This quote has expired.',{exact:false}).waitFor();assert.equal(errors.length,0,errors.join('\n'));
-    await click('View original-part map');await page.waitForFunction(()=>document.querySelector('figure img')?.naturalWidth===720);
+    await click('View original-part map');await page.waitForFunction(()=>document.querySelector('figure img[alt*="not to scale"]')?.naturalWidth===720);
     const screenshot=process.env.PALE_MENDLINE_SCREENSHOT;if(screenshot)await page.screenshot({path:screenshot,fullPage:true});
     const homeReset=await infra.call('env.snapshot');assert.equal((await infra.call('env.reset',{expected_version:homeReset.version})).status,'ready');await click('Refresh');
     await page.getByLabel('What would you like repaired?',{exact:true}).fill('Cancel this request before sending my quilt.');await click('Create repair');await event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});await click('Refresh');await click('Accept support original');await click('Cancel before work starts');

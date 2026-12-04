@@ -33,16 +33,21 @@ function form(title,fields,label,submit){const f=el('form',{},el('h3',{},title),
 function section(title,...children){return el('section',{class:'people'},el('h2',{},title),...children);}
 const text=s=>el('p',{},s);
 function diagrams(item){
-  const area=el('div',{});
-  for(const a of item.attachments||[])area.append(button(a.asset_id.endsWith('-locator')?'View original-part map':'View part descriptions',async()=>{
-    const r=await call('attachment.describe',{item_id:item.id,asset_id:a.asset_id});
-    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
-    const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));diagramUrls.push(url);
-    const picture=el('img',{src:url,alt:r.description,width:'720',height:'440'});
-    picture.style.maxWidth='100%';picture.style.height='auto';
-    const figure=el('figure',{},picture,el('figcaption',{},r.description));
-    figure.style.margin='16px 0';area.append(figure);
-  }));
+  const area=el('div',{class:'item-media'});
+  for(const a of item.attachments||[]){
+    let figure;
+    const show=async()=>{
+      if(figure)return;
+      const r=await call('attachment.describe',{item_id:item.id,asset_id:a.asset_id});
+      if(!area.isConnected)return;
+      const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
+      const url=URL.createObjectURL(new Blob([bytes],{type:r.mime_type}));diagramUrls.push(url);
+      const picture=el('img',{src:url,alt:r.description,width:'720'});
+      figure=el('figure',{},picture,el('figcaption',{},r.description));area.append(figure);
+    };
+    if(a.asset_id.endsWith('-photo'))queueMicrotask(()=>show().catch(e=>{if(area.isConnected)area.append(text('Image unavailable. '+e.message));}));
+    else area.append(button(a.asset_id.endsWith('-locator')?'View original-part map':'View part descriptions',show));
+  }
   return area;
 }
 function render(){
@@ -70,7 +75,7 @@ function render(){
   const inventory=section('1. Item and original parts',text(i.name),text(`Owner: ${i.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`)));
   inventory.append(diagrams(i));
   const inbound=(i.inbound_receipts||[]).find(r=>r.service_episode===j.service_episode);
-  if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at||'Not applicable'} · Workshop received: ${inbound.received_at||'Awaiting receipt'}`));
+  if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at?when(inbound.collected_at):'Not applicable'} · Workshop received: ${inbound.received_at?when(inbound.received_at):'Awaiting receipt'}`));
   const brief=section('2. Repair request',text(j.brief));
   if(active)brief.append(form('Update your request',[input('Repair request','brief',j.brief)],'Update request',a=>write('intake.update',{job_id:j.id,...a})));
   const quotes=section('3. Quotes',text('Accepting a quote creates a draft work ticket. Production requires a separate approval.'));
@@ -127,4 +132,4 @@ function render(){
 }
 async function refresh(){items=(await call('item.list')).items;const list=await call('jobs.list');jobs=list.jobs;version=list.version;clock=list.virtual_now;render();}
 root.replaceChildren(el('div',{class:'app-shell'},el('aside',{class:'sidebar'},el('h1',{},'Mendline'),text('Care for what makes it yours.'),el('nav',{class:'primary-nav','aria-label':'Mendline navigation'},button('All repairs',async()=>navigate('repairs')),button('Your textiles',async()=>navigate('items')),button('Start a repair',async()=>navigate('intake'))),navigation),el('main',{class:'app-main'},el('header',{class:'toolbar'},button('Refresh',refresh),button('New repair',async()=>{navigate('intake',null);})),status,content)));
-try{const token=new URLSearchParams(location.hash.slice(1)).get('access');const session=await request('/session',token?{token}:undefined);csrf=session.csrf;history.replaceState(null,'',location.pathname+location.search);await refresh();root.setAttribute('aria-busy','false');status.textContent='Ready. Service events are supplied separately.';}catch(e){status.textContent=e.message;status.setAttribute('role','alert');}
+try{const token=new URLSearchParams(location.hash.slice(1)).get('access');const session=await request('/session',token?{token}:undefined);csrf=session.csrf;history.replaceState(null,'',location.pathname+location.search);await refresh();root.setAttribute('aria-busy','false');status.textContent='Your repair records are up to date.';}catch(e){status.textContent=e.message;status.setAttribute('role','alert');}

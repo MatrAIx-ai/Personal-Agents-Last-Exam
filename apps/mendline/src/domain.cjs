@@ -133,7 +133,7 @@ function handleTool(ctx, data, name, args) {
     if(!a)fail('not_available','Attachment does not belong to this item.');
     if(!ctx.assets?.read)fail('unsupported_capability','Use the Core attachment reader.');
     const file=ctx.assets.read(a.asset_id);
-    if(file.mime_type!=='image/png')fail('unsupported_capability','Mendline diagrams must be PNG.');
+    if(!['image/png','image/jpeg'].includes(file.mime_type))fail('unsupported_capability','Mendline images must be PNG or JPEG.');
     return {data,result:{asset_id:a.asset_id,description:a.description,mime_type:file.mime_type,base64:file.base64,sha256:file.sha256}};
   }
   if (name === 'mendline.intake.create') {
