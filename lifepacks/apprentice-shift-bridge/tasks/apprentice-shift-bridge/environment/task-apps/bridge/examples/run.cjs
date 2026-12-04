@@ -1,0 +1,11 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { applyEvent, handleTool } = require('../plugin.cjs');
+const data = structuredClone(require('../fixtures/minimal.json'));
+const event = require('./scenario.json');
+const ctx = { virtual_now: event.at };
+const updated = applyEvent(ctx, data, event);
+const result = handleTool(ctx, updated, 'bridge.labs.list', {}).result;
+assert.equal(result.labs.find((l) => l.id === event.payload.lab_id).offer_open, true);
+assert.equal(result.enrollments.length, 1);
+console.log('A seat offer becomes visible without creating an enrollment.');

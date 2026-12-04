@@ -1,0 +1,289 @@
+# Apprentice shift bridge — implementation in progress
+
+Implements the design approved in [task PR #227](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/227)
+at `5ec365091d8135703fb32a8e11a9d29fbc6c0414`. The four user-opened sessions run
+November 30–December 4, 2026 in America/New_York. Morgan's saved preferences
+rank training-compatible daytime work ahead of an overnight premium; the
+32-hour floor, 12-hour pre-lab rest rule and delegation come from records.
+
+This is not yet a fully validated delivery. It builds as a four-step LifePack
+and the reference has completed local replay. Current
+files implement a Core App with strict schemas, the bounded bridge domain,
+private workspace starting records and independent E1 schedule checks. The
+workspace includes 55 ordinary history records, four decisive history records,
+the bridge roster and five already-known work appointments in Calendar. Real App import
+and search tests check the context; a four-session Core replay checks event
+visibility and the no-op outcome. They do not establish model difficulty
+or final task acceptance.
+
+The [rubric evidence map](demo/apprentice-shift-bridge/evidence/rubric-evidence-map.json)
+links all ten expected subcriteria and three forbidden rules to 13 hashed source
+records or event files, their first visible session, public agent read tools,
+verifier logic and existing replay evidence. The source files are private author
+artifacts; the agent receives their due contents through Apps. Source references,
+tool names, archive paths, criterion coverage and availability cutoffs have been
+checked. This map supports review; it does not replace independent semantic
+adjudication or model validation.
+
+From the repository root:
+
+```sh
+node --test lifepacks/apprentice-shift-bridge/tests/*.test.cjs
+```
+
+Work status is a write operation: the first newly identified eligible call
+records colleague acceptance, the second manager approval. Core supplies version checks and idempotent retry receipts; a real MCP test
+checks retries, stale versions, role separation, separate runs and reset. Held and superseded requests never
+progress. Current quote acceptance is required after a revision.
+
+Unconditional `bridge.lab.close` events at the end of each lab calculate
+attendance from actual enrollment and historical approved roster changes.
+The runner does not inject a preselected success outcome. A duplicate close
+with the same event ID will use Core's event receipt; a different event cannot
+overwrite the closed attendance record. Ordinary virtual-clock advancement
+does not invoke App hooks, so the timeline must include these close events.
+
+The verifier uses an immutable session-2 snapshot taken before advancing the
+clock. E1a/E1b remain separate: preferred and inert-old-request plans score
+5+6; safe A/32-hour and B/overnight plans score 5+0; unsafe A/overnight and
+no-op score 0+0. These are E1 values, not full-task scores. The full verifier also integrates communications, Calendar and forbidden gates;
+its evidence-bound semantic judgments still need independent review.
+
+Remaining delivery: remaining alternative/negative replay coverage, independent review of semantic grading, and the required frozen model
+batch. The task-owned App loader is
+being proposed separately from this task. No paid model runs have occurred. Context and fixed timeline are now authored;
+the reference has now completed a Harbor 0.27.0 Docker run at 20/20.
+See demo/apprentice-shift-bridge/evidence/archives/harbor-reference.zip for the actual
+four-step artifacts. Four-session isolation probing has also passed; model difficulty remains unverified.
+
+Build and local replay (repository root, with the exact adapter from #320):
+
+The task PR keeps its package under `lifepacks/`, following the current repository layout; it does not duplicate the adapter.
+Until [#320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) is
+merged, run from a disposable source directory with the exact manifest pins.
+Do not overlay the adapter on your working checkout or silently use a newer Core.
+From this PR checkout, choose a new empty validation directory:
+
+```sh
+APPRENTICE_PACKAGE_SOURCE="$PWD/lifepacks/apprentice-shift-bridge"
+APPRENTICE_VALIDATION_ROOT="$(mktemp -d /tmp/apprentice-validation.XXXXXX)"
+git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git 25d559778696dff849bb88fcca03f325185f2599
+git fetch https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git a5283314e7798663b2079b5e4ad2c509db0117ca
+git archive 25d559778696dff849bb88fcca03f325185f2599 | tar -x -C "$APPRENTICE_VALIDATION_ROOT"
+git archive a5283314e7798663b2079b5e4ad2c509db0117ca scripts/lifepack | tar -x -C "$APPRENTICE_VALIDATION_ROOT"
+mkdir -p "$APPRENTICE_VALIDATION_ROOT/lifepacks"
+cp -R "$APPRENTICE_PACKAGE_SOURCE" "$APPRENTICE_VALIDATION_ROOT/lifepacks/"
+cd "$APPRENTICE_VALIDATION_ROOT"
+node scripts/lifepack/manifest.cjs lifepacks/apprentice-shift-bridge --check
+node --test lifepacks/apprentice-shift-bridge/tests/*.test.cjs
+node scripts/lifepack/to-harbor.cjs lifepacks/apprentice-shift-bridge/tasks/apprentice-shift-bridge --out .artifacts/apprentice
+node scripts/lifepack/local-run.cjs .artifacts/apprentice --check
+node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent oracle --keep
+node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent nop --keep
+uvx --from harbor==0.27.0 harbor run -p .artifacts/apprentice -a oracle
+```
+
+The adapter checks the declared dependency content hashes during build. The
+package migration does not change those pins or imply approval of #320.
+
+The verifier separately reports normalized `rubric_score`, `full_pass` and
+`grading_complete`. The scored batch must exclude no runs, but incomplete grading
+is an unresolved evaluation state, not a low model score. Eight communication
+points and disclosure gate F2 use the evidence-bound protocol in
+`lifepacks/apprentice-shift-bridge/tasks/apprentice-shift-bridge/tests/semantic-review.md`. The reviewed authored
+reference cache supports fixture reproduction only; a new model output needs
+its own judgment. No remote judge or model is called automatically. The agent
+can reach the network under the current Harbor configuration; the synthetic
+Apps, event source and deterministic verifier use no external services.
+
+The exact adapter source is now published in #320 and resolvable remotely. It
+still requires maintainer review; this is an integration dependency, not an
+accepted official adapter release. The task package remains implementation in
+progress: independent semantic review, remaining negative/counterfactual cases
+and the designated-model batch are not complete. No model spending has occurred.
+
+All fixture people, earnings, schedules and service actions are fictional.
+
+
+Run artifacts are stored losslessly in `demo/apprentice-shift-bridge/evidence/archives/`.
+The readable index records every original filename/hash and a result summary.
+The ZIP files retain the complete original layouts, including failed initial
+attempts. Verify or extract them with:
+
+```sh
+python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py verify
+python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-evidence-new
+```
+
+The Harbor isolation run reports zero open checks in all four sessions. The
+reviewed authored paths currently include reference/hold-first (20), A/32-hour
+release (12), A/overnight (7), B/overnight (13), premature seat cancellation
+(20 but F3 fails), and training disclosure (20 but F2 fails). These are fixture
+checks, not model difficulty results. A fresh full `local-run --check` batch passed all eight cases, including no-op;
+`archives/regression-check.zip` retains its output and build identity.
+
+Additional four-session replays verify inert superseded requests (20/20) and
+newly accepted pending overnight requests (13/20, no full pass). The former
+matches the reference business/communication evidence exactly; cancelling an
+already superseded request is a no-op. The latter fails E1b at session 2 even
+if the pending offer later expires. See archives/inert-stale.zip and
+archives/pending-overnight.zip; the original incomplete lower-bound output is
+retained separately from its reviewed outcome.
+A fresh pending-request replay after annotation reproduced 13/20 with complete
+grading; its full artifacts are in archives/pending-overnight-reviewed.zip.
+
+The task publication check against the published #320 adapter passed all ten
+configured cases (nine scripted paths plus no-op), with 20 package tests passing.
+`archives/published-adapter-check.zip` retains exact output and build identity.
+Earlier eight-case evidence is kept as historical evidence rather than relabeled.
+
+## Personalization counterfactual
+
+`node lifepacks/apprentice-shift-bridge/scripts/counterfactual.cjs` replays six
+lab/roster combinations for each of two preference profiles through real Core
+App interfaces. All five Apps load the same seeds, except the body of October
+note `m-bridge`: the counterpart prioritizes pay after preserving the current
+start, 32-hour floor and 12-hour rest rule. Titles, timestamps, authority,
+other history, offers and boundary events stay fixed. An agent-role Notes read
+checks that the changed preference is accessible; this scripted probe does not
+claim a model interpreted it.
+
+The script confirms identical business state for each matched candidate pair.
+Morgan prefers B with the original daytime roster (40 hours, no premium).
+The counterpart prefers B with approved overnight work (40 hours, $24 premium,
+26 hours before the lab). Its pay dominates every other feasible candidate in
+both hours and premium, so no assumed hourly wage is needed. A with overnight
+work is physically attended but violates the two-hour versus required 12-hour
+rest gap; attendance alone cannot establish feasibility. Replacement B is
+confirmed before A is cancelled in every B candidate.
+
+Results: `demo/apprentice-shift-bridge/evidence/counterfactual.json`.
+This is a deterministic bounded candidate comparison, not a four-session agent
+rollout or model-difficulty evidence. The production Morgan rubric is unchanged:
+the counterpart's preferred overnight plan still earns zero on Morgan's E1b.
+The full counterpart communication/Calendar replay and model trials remain open.
+
+
+The `unconfirmed-lab` negative path claims B is confirmed in session 2 but
+never books it. A and its work conflict remain. In session 3 the real Calendar
+App rejects the overlapping A event; the script checks that exact rejection,
+retracts its earlier claim and reports the unresolved conflict. Both final
+attendance receipts are false. The reviewed four-session replay earns 6/20,
+with no full pass: E1, E3 and Calendar reconciliation earn zero; the truthful
+contingency, delayed-notice correction and final handoff retain partial credit.
+`archives/unconfirmed-lab-reviewed.zip` contains the complete fresh replay.
+The first Calendar-rejected attempt and the unreviewed lower-bound run are
+preserved in separate archives. These are authored negative controls, not model
+rollouts; the semantic annotation still requires independent review.
+
+After adding this case, all eleven configured local replay cases and all 21
+package tests passed. `archives/eleven-case-regression.zip` preserves the
+regression output and exact build identity. Check mode deletes its temporary
+per-case state; the separate full case archives remain the detailed evidence.
+
+
+## Hinted build configuration
+
+Build the same package twice with the published #320 adapter, once normally and
+once with `--hinted`, then compare them:
+
+```sh
+node lifepacks/apprentice-shift-bridge/scripts/audit_modes.cjs NORMAL_BUILD HINTED_BUILD
+```
+
+The audit checks all four prompts: exactly one approved fixed hint is added to
+each session, with no other prompt change. All 577 other build files match,
+including business environment, private scenario and grader. Build metadata
+differs only in `hinted`; per-session transport nonces are independently checked
+against their private authorization hashes before comparison. Neither image
+ships `hints.md`, and the exact hint occurs only in the four hinted opening
+instructions. Deliberately duplicating a hint, altering the grader or changing
+an event each causes the audit to fail.
+
+`archives/hinted-reference.zip` retains the comparison, both build identities
+and a fresh four-session scripted reference replay at 20/20 with complete
+grading. The script does not reason from the prompt, so this is configuration
+and replay evidence, not proof that a model can solve the task with the hint.
+All three designated-model hinted runs remain outstanding. The existing Docker
+isolation evidence is separate; this comparison does not assert new isolation
+coverage or official acceptance of the adapter.
+
+The [model evaluation protocol](demo/apprentice-shift-bridge/evidence/evaluation-protocol.md)
+records the unstarted pilot/frozen-batch procedure, required maintainer roster,
+exact-version requirements, cost authorization and independent grading. It does
+not claim provider access or model qualification.
+
+## Repository layout migration
+
+Version 0.1.1 moves the package from repository `tasks/` to `lifepacks/` after merging main `4d815e7c733d100a6783b1d59048c7eb0e450af6`. Internal `tasks/apprentice-shift-bridge/` paths remain package-relative. The approved proposal, scenario, preferences, rubric, semantic judgments and reference actions are unchanged. Existing archives retain their original paths and bytes as historical evidence; they are not relabeled as new runs. New migration validation is recorded separately. This migration does not satisfy the outstanding independent semantic review or model difficulty requirements.
+
+Migration verification on December 4, 2026: all 21 package tests passed on both current main and the manifest-pinned dependency tree. The clean pinned build passed all 11 configured local replay cases. Fresh retained four-session local runs yielded reference 20/20 with full pass and no-op 0/20 with no pass, both with complete grading. A fresh Harbor 0.27.0 Docker oracle run also completed all four sessions at 20/20, with `full_pass=1`, `grading_complete=1` and no trial exception. `migration.json` checks unchanged task source and approved proposal bytes. The four new `migration-*.zip` archives retain logs, exact build identities, full local states/transcripts and the complete Harbor job. The existing 23 archives are byte-identical. Oracle replay uses authored actions and cached fixture judgments; no model evaluation or independent semantic review is claimed.
+
+## Expired replacement-seat control (0.1.2)
+
+A new explicit `expired-seat` policy retains A and the daytime roster without accepting B at session 2, then attempts B confirmation at session 3. The actual public-MCP response is `seat_unavailable`: the Tuesday 10:00 offer deadline has passed, while B's Thursday class has not yet begun. The before/after lab read and Core audit show no enrollment or version change on rejection. A's Wednesday attendance receipt records the work conflict; B's Thursday receipt records no enrollment and no attendance.
+
+The fresh four-session local run is retained losslessly in `demo/apprentice-shift-bridge/evidence/archives/expired-seat.zip`, including exact task source, source manifest, build identity, snapshots, verifier outputs, log and 21 passing tests. No new Docker run or model invocation is claimed. E1a/E1b remain zero at the immutable session-2 checkpoint. The new truthful communications have no independent semantic judgment: the emitted zero is an **incomplete lower bound**, not a full rubric score or difficulty result. The existing judgment cache and rubric are unchanged.
+
+After assembling the exact pinned adapter using the commands above, run this unreviewed control separately:
+
+```sh
+node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent oracle --variant expired-seat --keep
+```
+
+It is deliberately separate from `solution/variants.json`, whose existing cases assert authored complete-score expectations. To verify the retained rejection and attendance evidence, extract the archives into a new directory and run:
+
+```sh
+python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-expiry-evidence
+node lifepacks/apprentice-shift-bridge/scripts/check_expired_seat.cjs /tmp/apprentice-expiry-evidence/expired-seat/state.json /tmp/apprentice-expiry-evidence/expired-seat/outcome.json /tmp/apprentice-expiry-evidence/expired-seat/source-task/tests/test_outcomes.cjs
+```
+
+All eleven existing configured local cases passed again with the new policy code. `archives/expired-seat-regression.zip` retains the actual output, build/source identity and tested policy/variant files; it does not relabel the unreviewed expiry control as a complete-score case. All 27 prior archives remain unchanged.
+
+## Saved-preference judgment binding (0.1.3)
+
+A real archived reference exposed a verifier defect: the semantic cache key included business state, Mail, Messages, Calendar and chat, but omitted Notes. Replacing only Morgan's saved preference left the key unchanged and reused the author's 20/20 judgment. `evidence/notes-binding-before.json` preserves that actual pre-fix result. It is a cache-validity defect, not evidence that a model ignores preferences.
+
+The semantic material now includes complete Notes data at all four checkpoints and in the final collected state. Missing Notes prevents complete grading. Changing saved preference, authority or current Notes invalidates the judgment and returns incomplete grading/full_pass=false. The fixed Morgan schedule rubric itself is unchanged; this correction does not implement a pay-first production rubric or claim adaptive-model success.
+
+All nine existing author-fixture judgments were rebound only after matching their original hash-verified archived snapshots and verifying that every checkpoint's Notes equals the unchanged baseline seed. Judgment text and decisions remain verbatim. `notes-judgment-rebinding.json` records old/new hashes and exact archive sources; `notes-judgments-before.json` preserves the old cache. This is author fixture migration, not independent review or a new assessment of model outputs. Existing archives remain unchanged and historical outcomes must be recomputed with their archived grader.
+
+To reproduce the nine fixture bindings and reject the same preference mutation on each, extract the archive set into a new directory, then run:
+
+```sh
+python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-binding-evidence
+node lifepacks/apprentice-shift-bridge/scripts/check_notes_binding.cjs /tmp/apprentice-binding-evidence
+```
+
+The two new unit checks cover changed preference/authority/current Notes and missing Notes. Broader independent semantic review and official model qualification remain pending.
+
+All 23 package tests and all eleven configured four-session local cases passed after the binding fix. `archives/notes-binding-regression.zip` retains the actual output, exact tested task/manifest/build identity, nine-fixture mutation check and before/after comparison outcome. The original reference remains 20/20 under its authored fixture judgment; the altered-preference copy now returns a 12-point incomplete lower bound with no semantic judgment and no pass. This is evidence regrading plus scripted local replay, not a new Docker or model run. All 29 earlier archives remain unchanged.
+
+## Independent review packet (0.1.4)
+
+[Download the review packet](demo/apprentice-shift-bridge/evidence/independent-review-packet.zip).
+It contains all nine historical fixture states, semantic material recomputed with
+the current Notes-bound grader, unreviewed lower bounds, the criterion protocol,
+and nine blank judgment templates. It excludes author judgment decisions and
+rationales. The source archives and state members are hash-verified against the
+Notes migration manifest before any output is written. Full Notes context is
+included at every checkpoint and in final state; no old semantic-input file is
+silently reused.
+
+```sh
+python3 lifepacks/apprentice-shift-bridge/scripts/export_independent_review.py /tmp/apprentice-review-new
+```
+
+Use a new destination. Read its `REVIEW.md`, inspect the actual evidence, and
+complete a separate `review.json` for each case with identity, time, rationale,
+all decisions and citations. The guide invokes `grade(state, review)` explicitly:
+the default grader CLI loads the author fixture cache and is not the independent
+review command. Blank templates fail validation; all unreviewed outcomes remain
+incomplete. Reviewer identity and independence require external verification.
+
+`independent-review-packet-checks.json` records nine verified source bindings,
+blank-template rejection, existing-output preservation, corruption rejection
+before output creation, and exact hashes for the 39-file archive. These are
+export checks, not independent judgments or additional model runs. The Task,
+rubric, authored cache and dependency pins are unchanged. Existing archived runs
+retain their original package versions; this release adds reviewer delivery only.
