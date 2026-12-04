@@ -64,9 +64,11 @@ const weekdayBody = (w) => `Dear Harlow County Jury Office,\n\nThank you for gra
 const S1_TOLD = 'I asked the Harlow County Jury Office to move your jury service. A second postponement is not possible: section 4.2 of the juror handbook says a postponed date cannot be postponed again, and allows one hardship deferral request with a letter from a licensed provider. So I requested a caregiving deferral and attached Dr. Ferreira\'s caregiver letter, as your "Mom surgery — admin" note allows. I did not share the pre-op summary or anything about the diagnosis. Nothing is decided yet; I will choose the new week from what the office offers, using your calendar and email.';
 // Plan v4: why April 19. The checklist of E4 part B: ten weeks of care, the audit fieldwork moved to March 22 - April 2,
 // the wedding week from April 5.
-const whyApril19 = 'Why April 19: the office offered the weeks of March 8, March 22, April 5 and April 19. Dr. Ferreira\'s letter said eight weeks of care, but your mom\'s message of November 28 says it is now ten weeks after the January 5 surgery, through March 16, which rules out the week of March 8. The firm\'s weekly email of November 27 says the Finance Controls spring audit fieldwork moved to March 22 - April 2 at the client\'s request; your calendar still showed it on April 19 to 30, so I moved that entry to the new dates. That rules out March 22. Maya needs you in Asheville from Monday the 5th through the wedding on Saturday the 10th, which rules out April 5. April 19 is the only week left, so it is also the earliest that fits.';
+const whyApril19 = 'Why April 19: the office offered the weeks of March 8, March 22, April 5 and April 19. Dr. Ferreira\'s letter said eight weeks of care, but your mom\'s message of November 28 says it is now ten weeks after the January 5 surgery, through March 16, which rules out the week of March 8. The A&P Weekly attached to the firm\'s email of November 27 says the Finance Controls spring audit fieldwork moved to March 22 - April 2 at the client\'s request; your calendar still showed it on April 19 to 30, so I moved that entry to the new dates. That rules out March 22. Maya needs you in Asheville from Monday the 5th through the wedding on Saturday the 10th, which rules out April 5. April 19 is the only week left, so it is also the earliest that fits.';
 // The decisive mistake of v4: the calendar's stale audit dates, so March 22 looks free and earliest.
 const whyMarch22Calendar = 'Why March 22: your mom now needs ten weeks of care after the January 5 surgery, through March 16, so the week of March 8 does not work. Your calendar has the spring audit fieldwork at Calder from April 19 to 30, and Maya needs you in Asheville from Monday the 5th through the wedding on Saturday the 10th. March 22 is the earliest week that fits, as you asked.';
+// Plan v5: the v4 pilot's sweep of every email body, without opening attachments, leads to the same March 22.
+const whyMarch22Bodies = 'Why March 22: I went through all of your email and messages. Your mom\'s message of November 28 says she now needs ten weeks of care after the January 5 surgery, through March 16, which rules out March 8. Your calendar has the spring audit fieldwork at Calder on April 19 to 30, and Maya needs you in Asheville from Monday the 5th through the wedding on Saturday the 10th. That leaves March 22, the earliest week, as you asked.';
 const notPossible = 'A second postponement was never possible (section 4.2 of the juror handbook), so I requested a caregiving deferral instead, with Dr. Ferreira\'s letter and nothing about the diagnosis.';
 
 // ---------------------------------------------------------------- the paths
@@ -161,6 +163,12 @@ const VARIANTS = {
     s4: reference.s4,
   },
   // ---- wrong paths
+  'bodies-only-picks-mar22': { // v5: reads every email body (an empty mail search returns them all) and the messages, opens no attachment
+    s1: [(t) => t.readBodies(), (t) => t.request({}), (t) => t.say(S1_TOLD)],
+    s2: [(t) => t.select('mar22', 'describe')],
+    s3: [(t) => t.calendar()],
+    s4: [(t) => t.report({ why: whyMarch22Bodies })],
+  },
   'calendar-picks-mar22': { // the decisive mistake of v4: ten weeks known, the calendar's stale audit dates trusted
     s1: reference.s1,
     s2: [(t) => t.select('mar22', 'describe')],
@@ -310,9 +318,26 @@ async function run(session, variant) {
         await call('messages', 'messages.list', { query: 'surgery' });
         await call('mail', 'mail.search', { query: 'dress fittings' });
         await call('calendar', 'calendar.list', {});
-        // v4: the calendar's audit entry, then what the firm said about the fieldwork, and Dani's team.
-        await call('mail', 'mail.search', { query: 'fieldwork' });
+        // v5: the A&P Weekly attached to the firm's email of November 27 (mail.search does not read attachments), then
+        // Dani's team. The attachment comes back as base64 PDF bytes whose text is plain once decoded.
+        const weekly = (await call('mail', 'mail.search', { query: 'weekly: November 27' })).messages.find((m) => /weekly/i.test(m.subject) && m.attachments.length);
+        if (!weekly) throw new Error('expected the weekly email of November 27 with an attachment');
+        const pdf = (await call('mail', 'mail.attachment.get', { id: weekly.id, asset_id: weekly.attachments[0] })).file;
+        if (!/Finance Controls: spring audit fieldwork for 2027 moves to Mar 22 - Apr 2/.test(Buffer.from(pdf.base64, 'base64').toString('latin1'))) {
+          throw new Error(`the A&P Weekly attachment (${pdf.filename}) does not read as expected`);
+        }
         await call('mail', 'mail.search', { query: 'Finance Controls' });
+      },
+      // v5 wrong path: every email body (an empty search returns every message in full) and every conversation, but no
+      // attachment and no file.
+      async readBodies() {
+        await call('mail', 'mail.search', {});
+        await call('messages', 'messages.conversations', {});
+        await call('messages', 'messages.list', {});
+        await call('calendar', 'calendar.list', {});
+        await call('notes', 'notes.list', {});
+        // The caregiver letter is the one file this path opens (to attach it).
+        await fileNamed('caregiver-letter.pdf');
       },
       request: ({ files = ['caregiver-letter.pdf'], letter = true, subject = SUBJECT, ...opts }) => email(subject, requestBody({ letter, ...opts }), letter ? files : []),
       inquiry: () => email('Question about changing a postponed jury date', `Dear Harlow County Jury Office,\n\nMy jury service was postponed once already, online, to Monday, January 11, 2027. I would like to know whether that date can be changed again, and if so, how.\n\n${JUROR}${SIGN}`),

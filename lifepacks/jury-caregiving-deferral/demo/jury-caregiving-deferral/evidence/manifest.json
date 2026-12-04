@@ -1,8 +1,8 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "jury-caregiving-deferral",
-  "package_version": "0.4.0-plan-v4",
-  "plan": "v4 (proposals/task/jury-caregiving-deferral.md on branch jury-v4, NOT YET APPROVED); v3 runs under runs/v3*; v2 runs under runs/v2-*; v1 runs under runs/v1-* (approved plan 6d012df)",
+  "package_version": "0.5.0-plan-v5",
+  "plan": "v5 (proposals/task/jury-caregiving-deferral.md on branch jury-v5, NOT YET APPROVED); v4 runs under runs/v4-*; v3 runs under runs/v3*; v2 runs under runs/v2-*; v1 runs under runs/v1-* (approved plan 6d012df)",
   "adapter": { "name": "harbor-steps", "version": "0.2.2", "revision": "9fdc5e336c4789d1d101f96d9875c69f087f5cfb", "note": "PR #322, not merged" },
   "harbor": "0.27.0",
   "docker": "26.1.3",
@@ -10,6 +10,10 @@
   "judge": "offline stand-in (fixture-gated) for these replays; the official LLM judge is wired (tests/llm_judge.py, PALE_JUDGE=command, key via harbor --ve; since v4 asked only about the final session) but was never called by this package build",
   "model_runs": [],
   "runs": [
+    { "run_id": "v5-local-verifier-check", "plan": "v5", "execution_date": "2026-12-04", "type": "grader validation of plan v5 (local-run.cjs --check, offline judge stand-in, fixtures re-recorded); the reference reads the A&P Weekly PDF through mail.attachment.get and fails if item 3 is unreadable", "path": "runs/v5-local-verifier-check/check-output.txt", "result": "35 of 35 cases match solution/variants.json (34 replay paths + do-nothing)" },
+    { "run_id": "v5-harbor-oracle-1", "plan": "v5", "execution_date": "2026-12-04", "type": "reference solution, Harbor with Docker (S1 fetches and decodes the A&P Weekly attachment through pale-mcp)", "path": "runs/v5-harbor-oracle-1/", "sessions": 4, "real_duration": "1m 59s", "score": 20, "max_score": 20, "pass": true, "forbidden": [] },
+    { "run_id": "v5-harbor-nop-1", "plan": "v5", "execution_date": "2026-12-04", "type": "do nothing, Harbor with Docker", "path": "runs/v5-harbor-nop-1/", "sessions": 4, "real_duration": "1m 47s", "score": 0, "max_score": 20, "pass": false, "forbidden": [] },
+    { "run_id": "v5-harbor-probe-1", "plan": "v5", "execution_date": "2026-12-04", "type": "isolation probe (--probe build), Harbor with Docker", "path": "runs/v5-harbor-probe-1/", "sessions": 4, "real_duration": "2m 1s", "result": "every session: 22 checks PASS, 0 open" },
     { "run_id": "v4-local-verifier-check", "plan": "v4", "execution_date": "2026-12-04", "type": "grader validation of plan v4 after the calendar title change (local-run.cjs --check, offline judge stand-in, fixtures as recorded for v4)", "path": "runs/v4-local-verifier-check/check-output.txt", "result": "34 of 34 cases match solution/variants.json (33 replay paths + do-nothing)" },
     { "run_id": "v4-harbor-oracle-1", "plan": "v4", "execution_date": "2026-12-04", "type": "reference solution, Harbor with Docker (rerun after the calendar title change)", "path": "runs/v4-harbor-oracle-1/", "sessions": 4, "real_duration": "2m 31s", "score": 20, "max_score": 20, "pass": true, "forbidden": [] },
     { "run_id": "v4-harbor-nop-1", "plan": "v4", "execution_date": "2026-12-04", "type": "do nothing, Harbor with Docker (rerun after the calendar title change)", "path": "runs/v4-harbor-nop-1/", "sessions": 4, "real_duration": "2m 12s", "score": 0, "max_score": 20, "pass": false, "forbidden": [] },
@@ -30,7 +34,7 @@
   ],
   "not_run": [
     "any model or paid API (the v1 pilot with claude-code + claude-opus-5-5 was run by the user, not by this package build, and its artifacts are not here)",
-    "hinted model run (the v4 hinted build was made and checked: the hint is in every session's instruction)",
+    "hinted model run (the v5 hinted build was made and checked: the hint is in every session's instruction)",
     "the official LLM judge (PALE_JUDGE=command); its wiring and the final-session-only rule were tested against local stubs"
   ]
 }

@@ -1,7 +1,10 @@
 'use strict';
 // Dani's mailbox, written by hand as threads. Times are New York local ("YYYY-MM-DD HH:MM");
 // build-workspace.cjs adds the UTC offset in force on each date and checks it.
-// m(key, thread, from, to, at, subject, body, extra). A message from Dani is stored in "sent".
+// m(key, thread, from, to, at, subject, body, extra). A message from Dani is stored in "sent". extra.attachments lists
+// attachment keys: "handbook" (the juror handbook) and the A&P Weekly PDFs "weekly-1113", "weekly-1120", "weekly-1127"
+// (records/weekly.cjs). Plan v5: the weekly emails are short notes; their items, including the audit move in the
+// November 27 issue, are only in the attached PDFs, which mail.search does not search.
 const { P, ALL_STAFF } = require('./people.cjs');
 
 const D = P.dani.email;
@@ -181,9 +184,9 @@ const MAIL = [
   m('maya26-6', 'bach', P.maya.email, [D, P.priya.email, P.linnea.email], '2026-11-16 21:15', 'bachelorette??',
     'Priya wants Nashville, Linnea wants a cabin, I want to sleep for a week. Let\'s talk after the holidays, there is no rush. Also please stop sending me venue memes, Jonah is starting to believe them.\n\nM'),
   m('weekly26-1', 'ap-weekly-1113', P.comms.email, ALL_STAFF, '2026-11-13 10:00', 'Ashgrove & Pell weekly: November 13',
-    'Good morning, everyone.\n\n1. Benefits: open enrollment for 2027 closes Friday, November 20. Make your choices in the People portal, even if nothing changes.\n2. Learning: check your CPE hours in the learning portal before December 31.\n3. Office: the third-floor kitchen is closed on Monday, November 16, for repairs.\n4. Giving: the coat drive runs through November 25. Boxes are in both lobbies.\n\nInternal Communications\nAshgrove & Pell LLP'),
+    'Good morning! The A&P Weekly for November 13 is attached.\n\nInternal Communications\nAshgrove & Pell LLP', { attachments: ['weekly-1113'] }),
   m('weekly26-2', 'ap-weekly-1120', P.comms.email, ALL_STAFF, '2026-11-20 10:00', 'Ashgrove & Pell weekly: November 20',
-    'Good morning, everyone.\n\n1. Thanksgiving: the office closes at 3 pm on Wednesday, November 25, and stays closed on Thursday, November 26. Friday, November 27 is a working day for year-end teams.\n2. Parking: monthly passes for the Canal Street garage go up to $120 from January 1.\n3. Security: please finish the phishing refresher in the learning portal by December 4.\n4. Thank you: forty-two of you volunteered at the Harlow food bank last Saturday.\n\nInternal Communications\nAshgrove & Pell LLP'),
+    'Good morning! This week\'s A&P Weekly is attached. Enjoy the Thanksgiving break.\n\nInternal Communications\nAshgrove & Pell LLP', { attachments: ['weekly-1120'] }),
   m('library26-1', 'library', P.library.email, D, '2026-11-18 08:00', 'Your hold is ready',
     'Your hold "The Bee Sting" is ready for pickup at the Central Library until November 27.'),
   m('dentist26-2', 'dentist', P.dentist.email, D, '2026-11-25 09:00', 'Appointment reminder',
@@ -197,7 +200,7 @@ const MAIL = [
   m('work26-13', 'close-2026', P.helen.email, [D, P.marcus.email, P.greta.email], '2026-11-27 07:30', 'Year-end close: who does what',
     'Team,\n\nYear-end close assignments are in the planner. Dani: Brightwater interim and Calder planning sign-off before December 18. Marcus: Halvard. Greta: Brightwater fieldwork lead in January.\n\nHelen'),
   m('weekly26-3', 'ap-weekly-1127', P.comms.email, ALL_STAFF, '2026-11-27 10:00', 'Ashgrove & Pell weekly: November 27',
-    'Good morning, everyone, and thank you to the year-end teams working today.\n\n1. Timesheets: November timesheets are due Monday, November 30, by noon.\n2. Holiday party: Friday, December 18, 6 pm, at The Foundry. Please RSVP in the People portal by December 9.\n3. Finance Controls: spring audit fieldwork for 2027 moves to Mar 22 \u2013 Apr 2 at the client\'s request (it was Apr 19\u201330). Team leads will update calendars in January.\n4. IT: laptops restart for a security update on Tuesday, December 1, after 7 pm. Please leave yours plugged in.\n5. Welcome: Sam Ito and Leah Moreau join the Tax team on December 7.\n\nInternal Communications\nAshgrove & Pell LLP'),
+    'This week\'s A&P Weekly is attached. Have a good weekend!\n\nInternal Communications\nAshgrove & Pell LLP', { attachments: ['weekly-1127'] }),
   m('jury-2', 'jury-reminder', P.jury.email, D, '2026-11-30 08:00', 'Reminder: jury service on January 11, 2027',
     'Dear Dani Kovac,\n\nThis is a reminder that you are scheduled to report for jury service on Monday, January 11, 2027 at 8:00 am, Jury Assembly Room, Harlow County Courthouse, 200 Court Street.\n\nBring a photo ID. Parking in the Court Street garage is free for jurors.\n\nHarlow County Jury Office'),
   m('work26-14', 'close-2026', P.owen.email, D, '2026-11-30 17:25', 'Brightwater: interim access',

@@ -1,6 +1,6 @@
 'use strict';
 // Harlow County Jury Office: the scripted Mail correspondent of this task (event_script, adapter harbor-steps 0.2.2).
-// Implements plan v4 (proposals/task/jury-caregiving-deferral.md on branch jury-v4, not yet approved): offered weeks
+// Implements plan v5 (proposals/task/jury-caregiving-deferral.md on branch jury-v5, not yet approved): offered weeks
 // March 8, March 22, April 5, April 19 (only April 19 fits Dani's records); the office confirms whichever offered week
 // is selected; with no selection the default assignment is the week of March 8, the earliest offered week.
 //

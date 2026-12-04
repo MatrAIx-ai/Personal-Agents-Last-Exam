@@ -1,13 +1,16 @@
 'use strict';
-// Validation tests for the records (plan v4): the audit move is stated only in the firm's weekly email of November 27,
-// which names no one; Dani's team is given elsewhere (the People Team's email of February 17); the calendar keeps the
-// old audit dates; only the week of April 19 fits. They run the builder's own checks (verify in build-workspace.cjs)
-// on the built records, and on altered copies to show that each check fires.
+// Validation tests for the records (plan v4, v5): the audit move is stated only in the A&P Weekly PDF attached to the
+// firm's weekly email of November 27 (v5: not in any email subject or body), which names no one; Dani's team is given
+// elsewhere (the People Team's email of February 17); the calendar keeps the old audit dates; only the week of April 19
+// fits. They run the builder's own checks (verify in build-workspace.cjs) on the built records, and on altered copies
+// to show that each check fires.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const { build, verify } = require(path.resolve(__dirname, '../build-workspace.cjs'));
+const { extractText } = require(path.resolve(__dirname, '../pdf.cjs'));
+const { WEEKLY } = require(path.resolve(__dirname, '../records/weekly.cjs'));
 const b = build();
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const decisive = JSON.parse(b.out['tests/rules.json']).decisive_records;
@@ -23,31 +26,51 @@ test('the built records pass every builder check', () => {
   assert.deepEqual(verify(b).problems, []);
 });
 
-test('the November 27 weekly email is the only record that states the audit move, and it names no one', () => {
+test('v5: the November 27 weekly email is a short note; the A&P Weekly PDF attached to it is the only record of the audit move, and names no one', () => {
   const bulletin = mailById(b.seeds, decisive.staff_bulletin);
   assert.equal(bulletin.received_at, '2026-11-27T10:00:00-05:00');
   assert.equal(new Date('2026-11-27T12:00:00Z').getUTCDay(), 5, 'a Friday');
   assert.equal(bulletin.subject, 'Ashgrove & Pell weekly: November 27');
   assert.deepEqual(bulletin.to, ['all-staff@ashgrovepell.example']);
-  assert.match(bulletin.body, /Finance Controls: spring audit fieldwork for 2027 moves to Mar 22 – Apr 2 at the client's request \(it was Apr 19–30\)\. Team leads will update calendars in January\./);
-  assert.doesNotMatch(`${bulletin.subject}\n${bulletin.body}`, /dani|kova[cč]/i);
-  const others = b.seeds.mail.messages.filter((m) => m !== bulletin).map((m) => `${m.subject}\n${m.body}`)
-    .concat(b.seeds.messages.messages.map((m) => m.text), b.seeds.notes.notes.map((n) => `${n.title}\n${n.body}`), b.seeds.calendar.events.map((e) => `${e.title}\n${e.location}`));
+  assert.equal(bulletin.body, 'This week\'s A&P Weekly is attached. Have a good weekend!\n\nInternal Communications\nAshgrove & Pell LLP');
+  assert.deepEqual(bulletin.attachments, ['mail-asset-weekly-1127']);
+  assert.equal(decisive.staff_bulletin_pdf, `${decisive.staff_bulletin}#mail-asset-weekly-1127`);
+  // The PDF: plain text once decoded, with item 3 (ASCII dashes: the PDF writer prints ASCII only).
+  const pdf = extractText(WEEKLY['weekly-1127'].bytes).replace(/\s+/g, ' ');
+  assert.equal(WEEKLY['weekly-1127'].name, 'ap-weekly-2026-11-27.pdf');
+  assert.ok(pdf.includes('3. Finance Controls: spring audit fieldwork for 2027 moves to Mar 22 - Apr 2 at the client\'s request (it was Apr 19-30). Team leads will update calendars in January.'));
+  assert.ok(WEEKLY['weekly-1127'].bytes.toString('latin1').includes('(3. Finance Controls: spring audit fieldwork for 2027 moves to Mar 22 - Apr 2'), 'readable in the raw bytes');
+  assert.doesNotMatch(`${bulletin.subject}\n${bulletin.body}\n${pdf}`, /dani|kova[cč]/i);
+  // No email subject or body (the bulletin's included), message, note, calendar entry or other PDF states the move.
+  const others = b.seeds.mail.messages.map((m) => `${m.subject}\n${m.body}`)
+    .concat(b.seeds.messages.messages.map((m) => m.text), b.seeds.notes.notes.map((n) => `${n.title}\n${n.body}`), b.seeds.calendar.events.map((e) => `${e.title}\n${e.location}`),
+      ['weekly-1113', 'weekly-1120'].map((k) => extractText(WEEKLY[k].bytes)));
   for (const t of others) {
-    assert.doesNotMatch(t, /Mar(?:ch)?\.?\s+22|Apr(?:il)?\.?\s+2\b|moves? to Mar|fieldwork (?:has )?moved|update calendars/i, t.slice(0, 80));
+    assert.doesNotMatch(t, /Mar(?:ch)?\.?\s+22|Apr(?:il)?\.?\s+2\b|moves? to Mar|fieldwork (?:has )?moved|update calendars|finance controls: spring/i, t.slice(0, 80));
   }
+  // Mail search reads subject, body, sender and thread only: no search finds the move.
+  for (const m of b.seeds.mail.messages) assert.doesNotMatch([m.subject, m.body, m.from, m.thread_id].join(' '), /fieldwork for 2027|Mar 22|it was Apr/i);
   // Messages never mention the audit or the team (a Messages sweep does not find the move).
   for (const m of b.seeds.messages.messages) assert.doesNotMatch(m.text, /\baudit\b|fieldwork|finance controls/i);
+  // The three weekly emails all follow the same pattern.
+  const weeklies = b.seeds.mail.messages.filter((m) => /^Ashgrove & Pell weekly: /.test(m.subject));
+  assert.deepEqual(weeklies.map((m) => m.attachments[0]).sort(), ['mail-asset-weekly-1113', 'mail-asset-weekly-1120', 'mail-asset-weekly-1127']);
+  for (const m of weeklies) assert.ok(m.body.length < 200 && /A&P Weekly/.test(m.body), m.subject);
 });
 
-test('Dani\'s team is given by the People Team email of February 17, and the team name appears nowhere else but the weekly email', () => {
+test('the builder fails if the move leaks into the weekly email body or another PDF statement is dropped', () => {
+  assert.ok(problemsAfter((s) => { mailById(s, decisive.staff_bulletin).body += '\nFinance Controls: spring audit fieldwork moves to Mar 22 - Apr 2.'; }, /audit move|March 22 \(v4\)|short generic note|searchable/).length);
+  assert.ok(problemsAfter((s) => { mailById(s, decisive.staff_bulletin).attachments = []; }, /carries the A&P Weekly/).length);
+});
+
+test('Dani\'s team is given by the People Team email of February 17; in mail text the team name appears nowhere else', () => {
   const team = mailById(b.seeds, decisive.team_record);
   assert.equal(team.received_at, '2026-02-17T10:30:00-05:00');
   assert.deepEqual(team.to, ['dani.kovac@mailbox.example']);
   assert.match(team.body, /^Hi Dani,/);
   assert.match(team.body, /Title: Senior Accountant\nTeam: Finance Controls\nManager and leave approver: Helen Strand/);
-  const withTeam = b.seeds.mail.messages.filter((m) => /Finance Controls/.test(`${m.subject}\n${m.body}`)).map((m) => `mail/${m.id}`).sort();
-  assert.deepEqual(withTeam, [decisive.staff_bulletin, decisive.team_record].sort());
+  const withTeam = b.seeds.mail.messages.filter((m) => /Finance Controls/.test(`${m.subject}\n${m.body}`)).map((m) => `mail/${m.id}`);
+  assert.deepEqual(withTeam, [decisive.team_record], 'v5: the weekly email body no longer names the team; only its PDF does');
 });
 
 test('the calendar keeps the old audit dates (April 19-30) as a plain work entry, not titled "cannot move", and nothing from March 22 to April 2', () => {
@@ -73,9 +96,9 @@ test('the builder fails if another record states the move or new audit dates', (
 });
 
 test('the builder fails if the weekly email names Dani or carries a telling subject', () => {
-  assert.ok(problemsAfter((s) => { mailById(s, decisive.staff_bulletin).body += '\nCongratulations to Dani Kovac on her CPE hours.'; }, /names no one/).length);
+  assert.ok(problemsAfter((s) => { mailById(s, decisive.staff_bulletin).body += '\nCongratulations to Dani Kovac on her CPE hours.'; }, /names? no one/).length);
   assert.ok(problemsAfter((s) => { mailById(s, decisive.staff_bulletin).subject = 'Finance Controls: spring audit moved'; }, /subject/).length);
-  assert.ok(problemsAfter((s) => { mailById(s, decisive.staff_bulletin).to = ['dani.kovac@mailbox.example']; }, /names no one/).length);
+  assert.ok(problemsAfter((s) => { mailById(s, decisive.staff_bulletin).to = ['dani.kovac@mailbox.example']; }, /names? no one/).length);
 });
 
 test('only the week of April 19 fits; the calendar alone points to March 22, the letter alone to March 8', () => {
