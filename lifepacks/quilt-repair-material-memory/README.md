@@ -595,3 +595,23 @@ Harbor 0.26.0 completed all four sessions using the 246-record, 218-date corpus 
 `demo/quilt-repair-material-memory/evidence/docker-246-run-summary.json` binds a 164-file archive retaining assembled task inputs, all PNGs, assembly metadata, runner configuration, four session traces/snapshots and verifier outputs. `authoring/check-docker-context.cjs` checks every retained file hash, binds seed hashes to the existing 246-record local evidence, checks all four steps for exceptions, verifies unchanged personal history and recomputes the final score from the archived state and transaction transitions.
 
 The reference earns 14 deterministic state points and passes the physical repaired-quilt delivery gate. The total remains 14–20 pending independent semantic review; reward, pass and grading_complete remain zero. This closes the current-context Docker execution gap, not supported-dependency acceptance, adaptive personalization, independent grading or model difficulty qualification.
+
+## Prepare the current independent-review packet (0.1.28)
+
+From the repository root, choose a new output directory:
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/prepare-independent-review.cjs /tmp/quilt-review
+```
+
+The exporter verifies the complete current Docker archive before creating the packet. It recomputes semantic material and the unreviewed score and compares both with the archived runner outputs. The packet contains the exact final snapshot and ordered transaction replay, semantic material, all sixteen original diagrams, a readable criterion/citation guide, a blank review template, and file hashes. The source is the four-session reference archived from package 0.1.26; generating a packet does not execute a new run.
+
+An independent reviewer inspects `REVIEW.md` and the bound facts, then saves their completed template as `review.json`. From the repository root, recompute the result with:
+
+```sh
+node lifepacks/quilt-repair-material-memory/tasks/quilt-repair-material-memory/tests/score-summary.cjs /tmp/quilt-review/state.json /tmp/quilt-review/transactions.json /tmp/quilt-review/review.json
+```
+
+The reviewer must provide identity, review time, a judgment and rationale for each criterion, and exact citations to the submitted text and relevant facts. The template contains no preselected judgments or independence attestation and is deliberately rejected by the scorer until completed. Existing output directories are rejected to preserve reviewer work. The three author-side exporter checks cover blank judgments, mismatched evidence, existing-output protection and archive-hash corruption. Their actual output and the generated packet provenance are retained in `demo/quilt-repair-material-memory/evidence/independent-review-packet-*`.
+
+This is a review delivery tool, not an independent review. No semantic points have been awarded. Reviewer identity still needs external verification; the aggregate scorer retains `grading_complete: false` and does not certify official acceptance. The earlier `export-semantic-review.cjs` remains a historical exporter for the first-run archive.
