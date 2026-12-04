@@ -8,6 +8,7 @@ const requests=require('./requests.json');
 const {createClock,nextOpen}=require('./service-clock.cjs');
 const textileSpecs=require('./textile-specs.json');
 const authoredSchedules=require('./history-schedules.json').profiles;
+const authoredBriefs=require('./history-briefs.json').profiles;
 const schedules=require('./history-cases.json').profiles;
 const profiles=[
  {id:'ruth',name:'Ruth Bell',age:68,occupation:'Retired transit mechanic',annual_income_usd:43000,
@@ -26,6 +27,9 @@ const profiles=[
 function build(profile){
  const person='person-'+profile.id,account='mendline-'+profile.id;
  const specs=textileSpecs[profile.id],schedule=schedules[profile.id];
+ const briefs=authoredBriefs[profile.id];
+ assert.equal(briefs.length,authoredSchedules[profile.id].length,'Every historical visit needs an authored request');
+ assert.equal(new Set(briefs.map(b=>b.brief)).size,briefs.length,'Historical requests must have distinct text');
  for(const key of ['cancel','decline','carrier','hold','replace','claims']){assert.ok(Array.isArray(schedule[key]));assert.equal(new Set(schedule[key]).size,schedule[key].length);assert.ok(schedule[key].every(n=>Number.isInteger(n)&&n>=0&&n<30));}
  const special=['partial','reassess','refund','recover','missing'].map(k=>schedule[k]).filter(n=>n!==null);
  assert.ok(special.every(n=>Number.isInteger(n)&&n>=0&&n<30));assert.equal(new Set(special).size,special.length);
@@ -67,7 +71,9 @@ function build(profile){
    const total=offer.costs.reduce((sum,c)=>sum+c.amount_cents,0)-500;
    offer.part_costs=offer.part_ids.map((id,index)=>({part_id:id,amount_cents:index===0?total-(offer.part_ids.length-1)*500:500}));
   }
-  const job=call('intake.create',{item_id:i.id,brief:`${i.name}: ${n>=12?'A later visit for wear next to the earlier mend. ':''}${textile.damage}. ${requests[profile.id][n%12]}`}).job;
+  assert.equal(briefs[n].item_id,i.id,'Authored request must match the scheduled textile');
+  assert.ok(typeof briefs[n].brief==='string'&&briefs[n].brief.trim().length>0);
+  const job=call('intake.create',{item_id:i.id,brief:briefs[n].brief}).job;
   if(schedule.carrier.includes(n))event('custody.collect');
   event('custody.receive');event('assessment.issue',{assessment_spec_id:specId});
   let j=data.jobs.find(j=>j.id===job.id);

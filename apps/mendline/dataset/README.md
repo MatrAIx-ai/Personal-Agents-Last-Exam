@@ -78,8 +78,8 @@ The 24-view and 1 MiB limits apply separately to each loaded partition.
 report, conservation method and independent labor/material estimates for each of
 the 48 textiles. Prices depend on the physical repair rather than a persona
 income multiplier. Rental stock offers conservation only; selected woven/soft
-items also offer visible support. Repeat visits identify wear next to an earlier
-mend. Household schedules vary request dates, time of day, quote refusals and
+items also offer visible support. Every visit has an explicit request in `history-briefs.json`; repeat requests
+do not automatically assert that the prior visit completed a mend. Household schedules vary request dates, time of day, quote refusals and
 carrier use. Addresses use explicitly fictional localities and non-deliverable
 ZIP 00000; they are never represented as real customer locations.
 
@@ -111,3 +111,7 @@ delivery JPEGs were visually inspected. Real browser display, reload, narrow/wid
 layout and MCP media authorization evidence for all 48 items is documented in
 [household photo evidence](../evidence/household-photos/README.md). These checks do
 not substitute for independent visual realism review or final acceptance.
+
+[Visit-specific request evidence](../evidence/history-briefs/README.md) records
+the 120-field change audit and real MCP readback/reset. Request wording is authored
+per visit; shared nominal phases and recurring item order remain limitations.
