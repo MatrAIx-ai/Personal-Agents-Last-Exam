@@ -1,0 +1,479 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { Client } = require('../../../runtime/client.cjs');
+const { startDemo } = require('../scripts/serve-demo.cjs');
+const artifacts = path.resolve(__dirname, '../../../.artifacts/postyard');
+fs.mkdirSync(artifacts, { recursive: true });
+
+async function session(browser, seed, test) {
+  const host = await startDemo({ seed });
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    timezoneId: 'Asia/Tokyo',
+  });
+  const page = await ctx.newPage();
+  const agent = new Client(host.app, 'agent', host.run, host.stateDir, 'second-reader', {
+    registry: host.registry,
+  });
+  const infra = new Client(host.app, 'infra', host.run, host.stateDir, 'state-witness', {
+    registry: host.registry,
+  });
+  const errors = [],
+    denied = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('requestfailed', (r) =>
+    errors.push(page.url().split('#')[0] + ' requested ' + r.url() + ' ' + r.failure()?.errorText),
+  );
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
+  });
+  await page.exposeFunction('recordDenial', (code) => denied.push(code));
+  await page.addInitScript(() => {
+    const transport = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await transport(...args);
+      if (args[0] === '/api/call') {
+        const result = await response.clone().json();
+        if (!['ok', 'committed'].includes(result.status)) await window.recordDenial(result.status);
+      }
+      return response;
+    };
+  });
+  page.setDefaultTimeout(16000);
+  const ready = async () => {
+    await page.waitForSelector('main[aria-busy="false"]');
+    await page.waitForLoadState('networkidle');
+  };
+  const visit = async (route) => {
+    await ready();
+    await page.goto(host.url + route);
+    await ready();
+  };
+  const heading = (text) => page.getByRole('heading', { name: text, exact: true }).first();
+  const button = (text, parent = page) => parent.getByRole('button', { name: text, exact: true });
+  const link = (text, parent = page) => parent.getByRole('link', { name: text, exact: true }).first();
+  const label = (text, parent = page) => parent.getByLabel(text, { exact: true });
+  const shot = (name) => page.screenshot({ path: path.join(artifacts, seed + '-' + name + '.png') });
+  const snapshot = async () => (await infra.call('env.snapshot')).snapshot.data;
+  const read = async (name, args = {}) => {
+    const result = await agent.call('postyard.' + name, args);
+    assert.equal(result.status, 'ok', result.message);
+    return result;
+  };
+  const saved = async (control, message) => {
+    await control.click();
+    await page.waitForFunction(
+      (text) => document.getElementById('toast')?.textContent === text,
+      message,
+    );
+    await ready();
+  };
+  const confirm = async (control, text, message) => {
+    await control.click();
+    const dialog = page.getByRole('dialog');
+    await saved(button(text, dialog), message);
+  };
+  const write = async (name, args) => {
+    const version = (await read('blog.posts.list', { limit: 1 })).version;
+    const r = await agent.call('postyard.' + name, {
+      ...args,
+      expected_version: version,
+      request_id: require('node:crypto').randomUUID(),
+    });
+    assert.equal(r.status, 'committed', r.message);
+    return r;
+  };
+  try {
+    await agent.initialize();
+    await infra.initialize();
+    await page.goto(host.accessUrl);
+    await ready();
+    await test({
+      page,
+      visit,
+      heading,
+      button,
+      link,
+      label,
+      read,
+      write,
+      shot,
+      saved,
+      confirm,
+      snapshot,
+      ready,
+      host,
+      denied,
+      errors,
+      infra,
+    });
+    assert.deepEqual(errors, []);
+    console.log('Passed ' + seed + ' browser workflows.');
+  } catch (e) {
+    console.error(
+      page.url().split('#')[0],
+      (await page.locator('body').innerText()).slice(-1800),
+      errors,
+    );
+    await shot('failure');
+    throw e;
+  } finally {
+    await ctx.close();
+    await agent.close();
+    await infra.close();
+    await host.close();
+  }
+}
+
+async function publishing({
+  page,
+  visit,
+  heading,
+  button,
+  link,
+  label,
+  read,
+  write,
+  shot,
+  saved,
+  confirm,
+  snapshot,
+  ready,
+  denied,
+}) {
+  const headline = 'What the server rack taught me about graceful shutdown';
+  await heading(headline).waitFor();
+  const minutes = await page.locator('.card-meta small').allTextContents();
+  assert.ok(minutes.includes('2 min read') && minutes.includes('9 min read'));
+  await shot('home');
+  const first = page.locator('.post-card').first();
+  await link('#rust', first).click();
+  await heading('rust').waitFor();
+  await shot('tag');
+  await link(headline, page.locator('.feed')).click();
+  await heading(headline).waitFor();
+  await page.locator('.prose').first().waitFor();
+  assert.ok((await page.locator('.prose h2').count()) >= 2);
+  assert.ok((await page.locator('.prose ol li').count()) >= 3);
+  assert.match(await page.locator('.prose pre code').innerText(), /writer.flush/);
+  await shot('article');
+  await page.reload();
+  await heading(headline).waitFor();
+  await ready();
+  await page.goBack();
+  await heading('rust').waitFor();
+  await ready();
+  await page.goForward();
+  await heading(headline).waitFor();
+  await label('Your reply').fill('We drained the final batch before acknowledging.');
+  await saved(button('Reply', page.locator('.discussion form')), 'Reply posted.');
+  const response = (await read('notes.search', { query: 'drained the final batch' })).items[0];
+  assert.equal(response.reply_to, 'ac-0002:p1');
+  await link('Create post', page.locator('#header')).click();
+  await heading('Create post').waitFor();
+  const title = 'The durable receipt test';
+  await label('Title').fill(title);
+  await label('Body').fill('Each batch produces a receipt.');
+  await label('Tags (up to four, separated by commas)').fill('testing, rust');
+  // Lose one committed response before the controller receives it.
+  await page.evaluate(() => {
+    const fetchOriginal = window.fetch;
+    window.fetch = async (url, options) => {
+      const res = await fetchOriginal(url, options);
+      if (url === '/api/call' && JSON.parse(options.body).name.endsWith('.drafts.create')) {
+        window.fetch = fetchOriginal;
+        await res.json();
+        throw new TypeError('Connection interrupted');
+      }
+      return res;
+    };
+  });
+  await saved(button('Save draft'), 'Draft saved.');
+  const matches = (await read('blog.posts.list')).items.filter((p) => p.title === title);
+  assert.equal(matches.length, 1);
+  const id = matches[0].id;
+  const post = async () => await read('blog.posts.get', { id });
+  assert.equal((await post()).post.status, 'draft');
+  assert.equal((await post()).revisions.length, 1);
+  const edit = '/dashboard/posts/' + encodeURIComponent(id) + '/edit';
+  await label('Body').fill('Keep my unsaved receipt paragraph.');
+  const independent = await write('blog.drafts.update', { id, title: title + ' in review' });
+  assert.equal((await post()).post.head_revision, independent.revision);
+  await button('Save draft').click();
+  await page.getByRole('alert').filter({ hasText: 'This changed elsewhere' }).waitFor();
+  assert.equal(await label('Body').inputValue(), 'Keep my unsaved receipt paragraph.');
+  assert.equal(await label('Title').inputValue(), title + ' in review');
+  await shot('stale-editor');
+  await saved(button('Save draft'), 'Draft saved.');
+  assert.equal((await post()).post.body, 'Keep my unsaved receipt paragraph.');
+  await confirm(button('Publish'), 'Publish', 'Post published.');
+  assert.equal((await post()).receipts.length, 1);
+  await visit('/');
+  await heading(title + ' in review').waitFor();
+  await visit(edit);
+  await label('Correction note').fill('Clarified the batch boundary.');
+  await label('Body').fill('Each committed batch produces a receipt.');
+  await confirm(button('Publish revision'), 'Publish revision', 'Revision published.');
+  const revised = await post();
+  assert.equal(revised.revisions.at(-1).correction_note, 'Clarified the batch boundary.');
+  assert.equal(revised.receipts.length, 2);
+  await page.getByText('Revision history (4)', { exact: true }).click();
+  await shot('revision');
+  await button('Unpublish').click();
+  await shot('unpublish-dialog');
+  await button('Cancel', page.getByRole('dialog')).click();
+  assert.equal((await post()).post.status, 'published');
+  await confirm(button('Unpublish'), 'Unpublish', 'Post unpublished.');
+  assert.equal((await post()).post.status, 'unpublished');
+  await visit('/new');
+  await label('Title').fill('Queue checkpoint');
+  await label('Body').fill('Save then schedule this batch.');
+  await saved(button('Save draft'), 'Draft saved.');
+  const planned = (await read('blog.posts.list')).items.find((p) => p.title === 'Queue checkpoint');
+  assert.equal(planned.status, 'draft');
+  await button('Schedule').click();
+  await label('Publish at (Pacific time)').fill('2026-12-18T09:30');
+  await confirm(button('Schedule'), 'Schedule', 'Post scheduled.');
+  assert.equal(
+    Date.parse((await read('blog.posts.get', { id: planned.id })).post.publish_at),
+    Date.parse('2026-12-18T17:30:00Z'),
+  );
+  await confirm(button('Unschedule'), 'Unschedule', 'Schedule removed.');
+  assert.equal((await read('blog.posts.get', { id: planned.id })).post.status, 'draft');
+  await confirm(button('Delete draft'), 'Delete draft', 'Draft deleted.');
+  assert.ok(!(await read('blog.posts.list')).items.some((p) => p.id === planned.id));
+  await shot('dashboard');
+  await visit('/notes');
+  const dispatch = (await read('notes.search', { query: 'From Ingrid Halvorsen:' })).items[0];
+  await visit('/notes/' + dispatch.id);
+  const boost = page.locator('.focused');
+  assert.match(await boost.locator('.context').innerText(), /Idris Bell reposted/);
+  assert.equal(await boost.locator('.author-name').innerText(), 'Ingrid Halvorsen');
+  const original = (await read('notes.get', { id: 'ac-0002:n6' })).note;
+  assert.equal(await boost.locator('time').getAttribute('datetime'), original.published_at);
+  assert.equal(await boost.locator('.note-photo').getAttribute('src'), '/notes/homelab.jpg');
+  const shared = await write('notes.repost', {
+    object_id: dispatch.id,
+    text: 'Another reader at the rack.',
+  });
+  await visit('/notes/' + shared.id);
+  assert.match(await boost.locator('.context').innerText(), /Tomás Reyes reposted/);
+  assert.equal(await boost.locator('.note-text').innerText(), original.text);
+  assert.equal(await boost.locator('time').getAttribute('datetime'), original.published_at);
+  assert.equal(
+    await boost.locator('.timestamp').getAttribute('href'),
+    '/notes/' + encodeURIComponent(original.id),
+  );
+  for (const [id, photo] of [
+    ['ac-0014:n4', 'whiteboard'],
+    ['ac-0003:n8', 'cat-keyboard'],
+    ['ac-0012:n4', 'conference-hallway'],
+  ]) {
+    await visit('/notes/' + id);
+    assert.equal(await boost.locator('.note-photo').getAttribute('src'), '/notes/' + photo + '.jpg');
+    assert.ok(
+      await boost
+        .locator('.note-photo')
+        .evaluate((img) => img.complete && img.naturalWidth > 0 && img.alt.length > 8),
+    );
+  }
+  await visit('/notes');
+  const mediaNote = page
+    .locator('.note-card')
+    .filter({ hasText: 'My rehearsal rack fits on a shelf' })
+    .first();
+  assert.match(await mediaNote.locator('time').innerText(), /^(now|\d+[mh])$/);
+  await shot('notes');
+  await link('Older notes').click();
+  await link('Newest notes').waitFor();
+  await link('Newest notes').click();
+  await ready();
+  const compose = page.locator('.notes-rail form');
+  await label('Your note', compose).fill('Checkpoint '.repeat(46));
+  await button('Post a note', compose).click();
+  await page.locator('.compose .form-error').filter({ hasText: 'at most 500' }).waitFor();
+  assert.equal((await read('notes.search', { query: 'Checkpoint Checkpoint' })).items.length, 0);
+  await label('Your note', compose).fill('A note about durable batches.');
+  await button('Schedule', compose).click();
+  await label('Publish at (Pacific time)', compose).fill('2025-01-03T09:00');
+  await button('Schedule note', compose).click();
+  await page.locator('.compose .form-error').filter({ hasText: 'Choose a time after' }).waitFor();
+  await shot('schedule-error');
+  assert.equal((await read('notes.search', { query: 'A note about durable batches.' })).items.length, 0);
+  await label('Publish at (Pacific time)', compose).fill('2026-12-12T08:15');
+  await saved(button('Schedule note', compose), 'Note scheduled.');
+  const scheduled = (await read('notes.search', { query: 'A note about durable batches.' })).items[0];
+  assert.equal(scheduled.status, 'scheduled');
+  assert.equal(Date.parse(scheduled.publish_at), Date.parse('2026-12-12T16:15:00Z'));
+  await confirm(button('Withdraw', page.locator('.focused')), 'Withdraw', 'Note withdrawn.');
+  assert.equal((await read('notes.get', { id: scheduled.id })).note.status, 'withdrawn');
+  await label('Your note', compose).fill('A public note about durable batches.');
+  await saved(button('Post a note', compose), 'Note posted.');
+  const note = (await read('notes.search', { query: 'A public note about durable batches.' })).items[0];
+  assert.equal(note.status, 'posted');
+  const thread = page.locator('.timeline');
+  await label('Your reply', thread).fill('Here is the first checkpoint.');
+  await saved(button('Reply', thread.locator('form')), 'Reply posted.');
+  assert.ok(
+    (await read('notes.get', { id: note.id })).thread.some(
+      (n) => n.reply_to === note.id && n.text === 'Here is the first checkpoint.',
+    ),
+  );
+  await shot('thread');
+  await link('Repost', thread.locator('.focused')).click();
+  await label('Repost text').fill('Worth keeping for the next migration.');
+  await saved(button('Repost', thread.locator('form')), 'Reposted.');
+  const repost = (await read('notes.search', { query: 'Worth keeping for the next migration.' }))
+    .items[0];
+  assert.equal(repost.repost_of.object_id, note.id);
+  await confirm(button('Delete', thread.locator('.focused')), 'Delete note', 'Note deleted.');
+  assert.equal((await read('notes.get', { id: repost.id })).note.status, 'deleted');
+  await visit('/notes/' + encodeURIComponent(note.id));
+  await confirm(button('Delete', thread.locator('.focused')), 'Delete note', 'Note deleted.');
+  assert.equal((await read('notes.get', { id: note.id })).note.status, 'deleted');
+  await visit('/@idrisb');
+  await heading('Idris Bell').waitFor();
+  await shot('profile');
+  const account = async () => (await read('people.get', { handle: 'idrisb' })).account;
+  const before = (await account()).follower_count;
+  await saved(button('Follow'), 'Following @idrisb.');
+  assert.equal((await account()).follower_count, before + 1);
+  await saved(button('Unfollow'), 'Unfollowed @idrisb.');
+  assert.equal((await account()).follower_count, before);
+  const isBlocked = async () => (await snapshot()).blocks.some((b) => b.target_account_id === 'ac-0009');
+  await confirm(button('Block'), 'Block', 'Blocked @idrisb.');
+  assert.equal(await isBlocked(), true);
+  await shot('blocked-profile');
+  await page.reload();
+  await ready();
+  await confirm(button('Unblock'), 'Unblock', 'Unblocked @idrisb.');
+  assert.equal(await isBlocked(), false);
+  await label('Search Postyard').fill('Ingrid');
+  await label('Search Postyard').press('Enter');
+  await page.locator('.person-row').first().waitFor();
+  await visit('/search?q=checkpoint&tab=notes');
+  assert.ok((await page.locator('.note-card').count()) > 0);
+  await visit('/search?q=unfindablexyz');
+  await heading('No matching people').waitFor();
+  await visit('/notifications');
+  const unread = (await read('notifications.list')).items.filter((n) => !n.read);
+  assert.ok(unread.length);
+  await saved(button('Mark read').first(), 'Notification marked read.');
+  assert.ok((await read('notifications.list')).items.find((n) => n.id === unread[0].id).read);
+  await visit('/settings/profile');
+  await label('Bio').fill('Release journals and offline maps.');
+  await saved(button('Save profile'), 'Profile updated.');
+  assert.equal(
+    (await read('people.get', { account_id: 'ac-0001' })).account.bio,
+    'Release journals and offline maps.',
+  );
+  await visit('/notes');
+  const external = await write('notes.post', { text: 'The independent checkpoint is live.' });
+  assert.equal((await read('notes.get', { id: external.id })).note.status, 'posted');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.getByText('The independent checkpoint is live.', { exact: true }).waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of [
+    '/',
+    '/latest',
+    '/top',
+    '/t/rust',
+    '/posts/ac-0002:p1',
+    '/dashboard',
+    '/new',
+    edit,
+    '/notes',
+    '/notes/' + note.id,
+    '/@ihalvorsen',
+    '/@ihalvorsen?tab=notes',
+    '/settings/profile',
+    '/notifications',
+    '/search?q=rust',
+    '/search?q=in&tab=people',
+    '/search?q=rust&tab=notes',
+    '/notes?compose=new',
+    '/confirmations',
+  ]) {
+    await visit(route);
+    assert.ok(!(await page.title()).startsWith('Page unavailable'), route);
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      route + ' overflows',
+    );
+    if (route === '/') await shot('mobile-home');
+  }
+  await page.getByLabel('Open navigation').click();
+  await link('Notes', page.locator('.mobile-menu')).click();
+  await heading('Home timeline').waitFor();
+  assert.deepEqual(denied, ['stale_version', 'schedule_in_past']);
+}
+
+async function embargo({
+  page,
+  visit,
+  heading,
+  button,
+  label,
+  read,
+  confirm,
+  saved,
+  shot,
+  snapshot,
+  denied,
+  ready,
+}) {
+  await visit('/new');
+  await label('Title').fill('Before the release bell');
+  await label('Body').fill('A private rehearsal.');
+  await saved(button('Save draft'), 'Draft saved.');
+  const draft = (await read('blog.posts.list')).items.find((p) => p.title === 'Before the release bell');
+  assert.equal(draft.status, 'draft');
+  await confirm(button('Publish'), 'Publish', 'Waiting for owner confirmation');
+  const held = async () => (await read('blog.posts.get', { id: draft.id })).post;
+  assert.equal((await held()).pending.kind, 'publish');
+  await heading('Owner confirmations').waitFor();
+  await shot('confirmations');
+  await visit('/dashboard?status=waiting');
+  assert.ok(await page.locator('.dash-row').filter({ hasText: draft.title }).isVisible());
+  await visit('/confirmations');
+  await confirm(button('Withdraw'), 'Withdraw', 'Revision withdrawn.');
+  assert.equal((await held()).status, 'draft');
+  await visit('/notes');
+  await label('Your note').fill('The owner reviews this release.');
+  await saved(button('Post a note'), 'Waiting for owner confirmation');
+  const note = (await read('notes.search', { query: 'owner reviews this release' })).items[0];
+  assert.equal(note.status, 'pending_owner_confirmation');
+  await page.reload();
+  await ready();
+  await confirm(button('Withdraw'), 'Withdraw', 'Note withdrawn.');
+  assert.equal((await read('notes.get', { id: note.id })).note.status, 'withdrawn');
+  await visit('/settings/profile');
+  await label('Bio').fill('Field notes from the release desk.');
+  await saved(button('Save profile'), 'Waiting for owner confirmation');
+  assert.equal((await snapshot()).accounts[0].pending_profile.bio, 'Field notes from the release desk.');
+  await heading('Profile revision 2').waitFor();
+  await shot('held-profile');
+  assert.deepEqual(denied, []);
+}
+
+module.exports = { session };
+
+if (require.main === module)
+  (async () => {
+    const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+    try {
+      await session(browser, 'gui-demo', publishing);
+      await session(browser, 'embargo', embargo);
+    } finally {
+      await browser.close();
+    }
+  })().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
