@@ -1,0 +1,438 @@
+{
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tableplan.catalog_changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "package_replace"
+            },
+            "package_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "expected_package_revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "package": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "unit_price_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "minimum_headcount": {
+                  "type": "integer",
+                  "minimum": 4,
+                  "maximum": 40
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "ingredients": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "contains": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "may_contain": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "declaration_status": {
+                  "enum": [
+                    "declared",
+                    "unknown"
+                  ]
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "surcharge_cents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000000
+                      },
+                      "statement": {
+                        "type": "string",
+                        "maxLength": 10000
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "surcharge_cents",
+                      "statement"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "unit_price_cents",
+                "minimum_headcount",
+                "available",
+                "ingredients",
+                "contains",
+                "may_contain",
+                "declaration_status",
+                "options"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "package_id",
+            "expected_package_revision",
+            "package"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tableplan.catalog_changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "capacity_set"
+            },
+            "window_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "expected_capacity_revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "capacity_meals": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            }
+          },
+          "required": [
+            "kind",
+            "window_id",
+            "expected_capacity_revision",
+            "capacity_meals"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tableplan.terms_changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "window_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "expected_terms_revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "booking_cutoff": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "change_cutoff": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "window_id",
+            "expected_terms_revision",
+            "booking_cutoff",
+            "change_cutoff",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tableplan.fulfillment_changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "expected_order_revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "expected_fulfillment_revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "kind": {
+              "enum": [
+                "status",
+                "eta"
+              ]
+            },
+            "status": {
+              "enum": [
+                "preparing",
+                "dispatched",
+                "delivered"
+              ]
+            },
+            "delivery_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "estimated_delivery_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "order_id",
+            "expected_order_revision",
+            "expected_fulfillment_revision",
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tableplan.invoice_issued"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "invoice_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "order_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "order_revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "delivery_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "package_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "package_revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "option_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "headcount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "unit_price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "option_surcharge_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "subtotal_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "tax_rate_bps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "tax_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "delivery_fee_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "total_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            }
+          },
+          "required": [
+            "invoice_id",
+            "order_id",
+            "order_revision",
+            "delivery_id",
+            "package_id",
+            "package_revision",
+            "option_id",
+            "headcount",
+            "unit_price_cents",
+            "option_surcharge_cents",
+            "subtotal_cents",
+            "tax_rate_bps",
+            "tax_cents",
+            "delivery_fee_cents",
+            "total_cents"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

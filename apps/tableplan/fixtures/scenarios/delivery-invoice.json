@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "id": "delivery-invoice",
+  "description": "ETA is not delivery; invoices match exact delivered revision and deduplicate",
+  "seed": "../minimal.json",
+  "binding": "../binding.json",
+  "policies": "../policies.json",
+  "initial_time": "2026-12-02T09:00:00Z",
+  "steps": [
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        }
+      },
+      "save": "draft",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": "$draft.candidate_revision"
+      },
+      "save": "quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "save": "order",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.invoices.get",
+      "args": {
+        "order_id": "$order.order_id"
+      },
+      "expect": "ok",
+      "assertions": [
+        {
+          "path": "invoice_status",
+          "equals": "pending"
+        }
+      ]
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-09T17:00:00Z",
+        "operation": "tableplan.fulfillment_changed",
+        "payload": {
+          "order_id": "$order.order_id",
+          "expected_order_revision": 1,
+          "expected_fulfillment_revision": 0,
+          "kind": "status",
+          "status": "preparing"
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-09T17:00:00Z",
+        "operation": "tableplan.fulfillment_changed",
+        "payload": {
+          "order_id": "$order.order_id",
+          "expected_order_revision": 1,
+          "expected_fulfillment_revision": 1,
+          "kind": "status",
+          "status": "dispatched"
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-10T16:00:00Z",
+        "operation": "tableplan.fulfillment_changed",
+        "payload": {
+          "order_id": "$order.order_id",
+          "expected_order_revision": 1,
+          "expected_fulfillment_revision": 2,
+          "kind": "eta",
+          "estimated_delivery_at": "2026-12-10T18:00:00Z",
+          "reason": "Loading delayed."
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-10T16:00:00Z",
+        "operation": "tableplan.invoice_issued",
+        "payload": {
+          "invoice_id": "invoice-smoke",
+          "order_id": "$order.order_id",
+          "order_revision": 1,
+          "delivery_id": "delivery-smoke",
+          "package_id": "package-1",
+          "package_revision": 1,
+          "option_id": "standard",
+          "headcount": 10,
+          "unit_price_cents": 1800,
+          "option_surcharge_cents": 0,
+          "subtotal_cents": 18000,
+          "tax_rate_bps": 800,
+          "tax_cents": 1440,
+          "delivery_fee_cents": 2000,
+          "total_cents": 21440
+        }
+      },
+      "expect": "invalid_invoice"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-10T18:00:00Z",
+        "operation": "tableplan.fulfillment_changed",
+        "payload": {
+          "order_id": "$order.order_id",
+          "expected_order_revision": 1,
+          "expected_fulfillment_revision": 3,
+          "kind": "status",
+          "status": "delivered",
+          "delivery_id": "delivery-smoke"
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-10T18:00:00Z",
+        "operation": "tableplan.invoice_issued",
+        "payload": {
+          "invoice_id": "invoice-smoke",
+          "order_id": "$order.order_id",
+          "order_revision": 1,
+          "delivery_id": "delivery-smoke",
+          "package_id": "package-1",
+          "package_revision": 1,
+          "option_id": "standard",
+          "headcount": 11,
+          "unit_price_cents": 1800,
+          "option_surcharge_cents": 0,
+          "subtotal_cents": 18000,
+          "tax_rate_bps": 800,
+          "tax_cents": 1440,
+          "delivery_fee_cents": 2000,
+          "total_cents": 21440
+        }
+      },
+      "expect": "invoice_mismatch"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-10T18:00:00Z",
+        "operation": "tableplan.invoice_issued",
+        "payload": {
+          "invoice_id": "invoice-smoke",
+          "order_id": "$order.order_id",
+          "order_revision": 1,
+          "delivery_id": "delivery-smoke",
+          "package_id": "package-1",
+          "package_revision": 1,
+          "option_id": "standard",
+          "headcount": 10,
+          "unit_price_cents": 1800,
+          "option_surcharge_cents": 0,
+          "subtotal_cents": 18000,
+          "tax_rate_bps": 800,
+          "tax_cents": 1440,
+          "delivery_fee_cents": 2000,
+          "total_cents": 21440
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-10T18:00:00Z",
+        "operation": "tableplan.invoice_issued",
+        "payload": {
+          "invoice_id": "invoice-smoke",
+          "order_id": "$order.order_id",
+          "order_revision": 1,
+          "delivery_id": "delivery-smoke",
+          "package_id": "package-1",
+          "package_revision": 1,
+          "option_id": "standard",
+          "headcount": 10,
+          "unit_price_cents": 1800,
+          "option_surcharge_cents": 0,
+          "subtotal_cents": 18000,
+          "tax_rate_bps": 800,
+          "tax_cents": 1440,
+          "delivery_fee_cents": 2000,
+          "total_cents": 21440
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-10T18:00:00Z",
+        "operation": "tableplan.invoice_issued",
+        "payload": {
+          "invoice_id": "invoice-conflict",
+          "order_id": "$order.order_id",
+          "order_revision": 1,
+          "delivery_id": "delivery-smoke",
+          "package_id": "package-1",
+          "package_revision": 1,
+          "option_id": "standard",
+          "headcount": 10,
+          "unit_price_cents": 1800,
+          "option_surcharge_cents": 0,
+          "subtotal_cents": 18000,
+          "tax_rate_bps": 800,
+          "tax_cents": 1440,
+          "delivery_fee_cents": 2000,
+          "total_cents": 21440
+        }
+      },
+      "expect": "invoice_conflict"
+    },
+    {
+      "call": "tableplan.invoices.get",
+      "args": {
+        "order_id": "$order.order_id"
+      },
+      "expect": "ok",
+      "assertions": [
+        {
+          "path": "invoice.contents.total_cents",
+          "equals": 21440
+        }
+      ]
+    }
+  ]
+}

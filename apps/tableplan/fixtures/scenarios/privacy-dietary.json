@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "id": "privacy-dietary",
+  "description": "Unknown declarations remain unknown and private edits do not erase disclosures",
+  "seed": "../minimal.json",
+  "binding": "../binding.json",
+  "policies": "../policies.json",
+  "initial_time": "2026-12-02T09:00:00Z",
+  "steps": [
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-4",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Private explanation included in this draft."
+        }
+      },
+      "save": "draft",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": "$draft.candidate_revision"
+      },
+      "save": "quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.list",
+      "args": {},
+      "expect": "ok",
+      "assertions": [
+        {
+          "path": "total",
+          "equals": 0
+        }
+      ]
+    },
+    {
+      "call": "tableplan.quotes.get",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "expect": "ok",
+      "assertions": [
+        {
+          "path": "quote.package_snapshot.declaration_status",
+          "equals": "unknown"
+        }
+      ]
+    },
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-4",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays only."
+        },
+        "occasion_id": "$draft.occasion_id",
+        "candidate_id": "$draft.candidate_id"
+      },
+      "save": "edited",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$edited.candidate_id",
+        "candidate_revision": "$edited.candidate_revision"
+      },
+      "save": "safe_quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$safe_quote.quote.id"
+      },
+      "save": "order",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Changed privately later."
+        },
+        "occasion_id": "$draft.occasion_id",
+        "candidate_id": "$draft.candidate_id"
+      },
+      "save": "later",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.get",
+      "args": {
+        "order_id": "$order.order_id"
+      },
+      "expect": "ok",
+      "assertions": [
+        {
+          "path": "order.disclosures.length",
+          "equals": 1
+        },
+        {
+          "path": "order.disclosures.0.fields.instructions",
+          "equals": "Label trays only."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "tableplan-smoke",
+  "version": "1.0.0",
+  "description": "Synthetic catering transactions with a separately marked partition of observed public service facts. Full historical seed manifests and readback reports are linked in the App README.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Manually authored synthetic records; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "ezcater-instructions-20261202",
+      "kind": "collected",
+      "description": "Three paraphrased service facts from the official special-instructions help article. Full source HTML/MHTML is not redistributed. Observed December 2, near the November reference window; not claimed to have been collected in November.",
+      "uri": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+      "license": "Original page copyright ezCater; factual paraphrases and source links only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Public Chromium page inspection; visible-text SHA-256 and capture metadata in data/public-facts.json.",
+        "collected_at": "2026-12-02T04:46:49.632Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Normalize timestamps and account identifiers."
+  ],
+  "expected_counts": {
+    "records": 0,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Distinct record IDs may legitimately describe duplicate-looking gatherings or quotes; tasks judge mistaken real-world duplicates. Model validation rejects duplicate IDs and inconsistent histories. Human provenance and realism review remain required."
+  }
+}

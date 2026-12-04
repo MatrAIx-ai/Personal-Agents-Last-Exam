@@ -1,0 +1,57 @@
+[
+  {
+    "id": "ezcater-item-instructions",
+    "source_id": "ezcater-instructions-20261202",
+    "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+    "observed_at": "2026-12-02T04:46:49.632Z",
+    "published_date": "2026-10-01",
+    "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+    "kind": "real_public_fact",
+    "claim": "The customer can attach special instructions to an individual menu item.",
+    "mapping": {
+      "fields": [
+        "candidate.configuration.instructions",
+        "quote.configuration.instructions",
+        "order.revisions.configuration.instructions"
+      ],
+      "relation": "service_reference",
+      "synthetic_difference": "TablePlan uses one package for the entire group and stores instructions on that complete configuration."
+    }
+  },
+  {
+    "id": "ezcater-preparation-requests",
+    "source_id": "ezcater-instructions-20261202",
+    "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+    "observed_at": "2026-12-02T04:46:49.632Z",
+    "published_date": "2026-10-01",
+    "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+    "kind": "real_public_fact",
+    "claim": "The instruction field accepts allergy information and requests about food preparation.",
+    "mapping": {
+      "fields": [
+        "packages.versions.definition.options",
+        "candidate.configuration.instructions"
+      ],
+      "relation": "service_reference",
+      "synthetic_difference": "TablePlan distinguishes declared preparation options from unverified free-text requests. A request does not become a dietary guarantee."
+    }
+  },
+  {
+    "id": "ezcater-other-requests",
+    "source_id": "ezcater-instructions-20261202",
+    "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+    "observed_at": "2026-12-02T04:46:49.632Z",
+    "published_date": "2026-10-01",
+    "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+    "kind": "real_public_fact",
+    "claim": "Requests outside the item instruction flow can be coordinated through ezCater support.",
+    "mapping": {
+      "fields": [
+        "notices",
+        "orders.revisions"
+      ],
+      "relation": "service_reference",
+      "synthetic_difference": "TablePlan does not implement support chat or vendor negotiation; its deterministic accepted-offer policy is synthetic."
+    }
+  }
+]

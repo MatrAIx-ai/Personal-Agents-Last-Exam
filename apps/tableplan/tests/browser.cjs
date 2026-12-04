@@ -1,0 +1,71 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {execFileSync}=require('node:child_process');
+const {chromium}=require('playwright'),{start}=require('../../../runtime/web/server.cjs'),{Client}=require('../../../runtime/client.cjs');
+(async()=>{
+ const stateDir=fs.mkdtempSync(path.join(os.tmpdir(),'tableplan-browser-')),out=path.resolve(process.env.TABLEPLAN_EVIDENCE||'.artifacts/tableplan');fs.mkdirSync(out,{recursive:true});
+ let browser,host,infra;const checks=[];
+ try{
+  host=await start({app:'tableplan',registry:path.resolve(__dirname,'../../../tableplan.registry.json'),stateDir,run:'browser-tableplan',profile:'scenario'});
+  infra=new Client('tableplan','infra',host.run,stateDir,'browser-inspector',{registry:host.registry});await infra.initialize();
+  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1280,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const factsScript=path.resolve(__dirname,'../../../skills/env/skills/gui-layout-compare/scripts/layout_facts.py');
+  const factsCode=execFileSync('python3',['-c','import runpy,sys; print(runpy.run_path(sys.argv[1])["FACTS"])',factsScript],{encoding:'utf8'});
+  const candidateFacts={};const pairs={'01-menu':'menu','02-draft':'draft','03-quote':'quote','04-confirmed':'detail','05-amend-quote':'amendment','07-cancel-dialog':'cancellation','09-orders':'orders'};
+  const shot=async name=>{await page.screenshot({path:path.join(out,name+'.png'),fullPage:true});if(pairs[name]){await page.evaluate('document.fonts.ready');const f=await page.evaluate('('+factsCode+')()');const file=pairs[name]+'.jpg';await page.screenshot({path:path.join(out,file),type:'jpeg',quality:70,fullPage:true,clip:{x:0,y:0,width:1280,height:Math.min(2400,f.scroll_h)}});candidateFacts[pairs[name]]={...f,shot:file};}};
+  const idle=()=>page.locator('#app[aria-busy=false]').waitFor();
+  const click=async name=>{await page.getByRole('button',{name,exact:true}).click();};
+  const snapshot=async()=>(await infra.call('env.snapshot')).snapshot;
+  await page.goto(host.accessUrl);await idle();await page.getByRole('heading',{name:'Bring everyone to the table'}).waitFor();await shot('01-menu');
+  await page.getByRole('navigation',{name:'Menu packages'}).getByRole('button',{name:'Harvest plates',exact:true}).click();
+  await page.getByRole('button',{name:'Choose Harvest plates',exact:true}).waitFor();
+  await page.locator('.menu-package summary').click();assert.equal(await page.getByRole('button',{name:'Choose Harvest plates',exact:true}).isVisible(),false);await page.locator('.menu-package summary').click();
+  await click('Choose Harvest plates');assert.equal(await page.locator('[name=package_id]').inputValue(),'package-2');await click('Back');assert.equal((await snapshot()).data.occasions.length,0);
+  await page.getByRole('navigation',{name:'Menu packages'}).getByRole('button',{name:'Garden bowls',exact:true}).click();
+  checks.push('Package navigation, collapse and Back create no draft or order');
+  await click('Plan a gathering');const form=page.locator('.inline-editor form');await form.locator('[name=title]').fill('Browser team lunch');await form.locator('[name=address]').fill('100 Broadway');await form.locator('[name=instructions]').fill('Keep the tray labels.');
+  await page.getByRole('navigation',{name:'Menu packages'}).getByRole('button',{name:'Seasonal banquet',exact:true}).click();assert.equal(await form.locator('[name=headcount]').getAttribute('min'),'10');
+  await page.getByRole('navigation',{name:'Menu packages'}).getByRole('button',{name:'Garden bowls',exact:true}).click();
+  assert.equal(await form.locator('[name=address]').inputValue(),'100 Broadway');assert.equal(await form.locator('[name=instructions]').inputValue(),'Keep the tray labels.');assert.equal(await form.locator('[name=title]').inputValue(),'Browser team lunch');
+  assert(await page.getByRole('navigation',{name:'TablePlan navigation'}).getByRole('button',{name:'Orders',exact:true}).isDisabled());
+  checks.push('Inline package switching preserves input and updates minimum guests');await shot('02-draft');await click('Save candidate');await page.locator('.inline-editor').waitFor({state:'hidden'});await idle();
+  assert.equal((await snapshot()).data.orders.length,0);checks.push('Draft is private and creates no order');
+  await click('Edit candidate');assert.equal(await form.locator('[name=instructions]').inputValue(),'Keep the tray labels.');await form.locator('[name=instructions]').fill('Discard this edit');await click('Back');assert.equal((await snapshot()).data.candidates[0].revisions.length,1);checks.push('Backing out of candidate editing preserves the saved revision');
+  await click('Get quote');await page.getByRole('button',{name:'Review confirmation',exact:true}).waitFor();await click('Occasions');await click('Add alternative');await form.locator('[name=package_id]').selectOption('package-2');await form.locator('[name=address]').fill('100 Broadway');await click('Save candidate');await page.locator('.inline-editor').waitFor({state:'hidden'});await idle();await page.getByRole('button',{name:'Get quote',exact:true}).last().click();await page.getByRole('button',{name:'Review confirmation',exact:true}).nth(1).waitFor();assert.equal(await page.getByRole('button',{name:'Review confirmation',exact:true}).count(),2);checks.push('Two independent candidates remain simultaneously confirmable');await shot('03-quote');await page.getByRole('button',{name:'Review confirmation',exact:true}).first().click();await click('Confirm');await page.getByRole('heading',{name:'Order details',exact:true}).waitFor();await idle();
+  let state=await snapshot(),order=state.data.orders[0];assert.equal(order.revisions.length,1);checks.push('GUI confirmation persists through real Agent MCP');await shot('04-confirmed');
+  await page.reload();await idle();await click('Orders');await shot('09-orders');await click('View '+order.id);await page.getByRole('button',{name:'Change order',exact:true}).waitFor();checks.push('Reload reads the committed order');
+  await click('Change order');await form.locator('[name=headcount]').fill('12');await click('Save candidate');await page.locator('.inline-editor').waitFor({state:'hidden'});await idle();await page.getByRole('button',{name:'Get quote',exact:true}).last().click();await page.getByRole('button',{name:'Review change',exact:true}).waitFor();await shot('05-amend-quote');await click('Review change');await click('Confirm');await page.getByRole('heading',{name:'Order details',exact:true}).waitFor();await idle();
+  state=await snapshot();order=state.data.orders[0];assert.equal(order.revisions.length,2);assert.equal(order.revisions[1].configuration.headcount,12);assert.equal(order.disclosures.length,2);checks.push('GUI amendment retains order ID and appends commitment/disclosure');await shot('06-amended');
+  await click('Orders');await click('Cancel order');await shot('07-cancel-dialog');await click('Confirm');await idle();await page.getByText('cancelled',{exact:true}).waitFor();assert.equal((await snapshot()).data.orders[0].status,'cancelled');checks.push('GUI cancellation persists and releases allocation');await shot('07-cancelled');
+  // External event changes must become visible after public refresh.
+  state=await snapshot();const e={event_id:'gui-terms',at:'2026-12-02T09:10:00Z',operation:'tableplan.terms_changed',payload:{window_id:'lunch-10',expected_terms_revision:1,booking_cutoff:'2026-12-07T17:00:00Z',change_cutoff:'2026-12-08T17:00:00Z',reason:'Kitchen staffing changed.'}};
+  assert.equal((await infra.call('env.apply_event',{expected_version:{epoch:state.epoch,revision:state.revision},event:e})).status,'committed');
+  await click('Refresh');await idle();await click('Notices');await page.getByText('Kitchen staffing changed.',{exact:true}).waitFor();await click('Mark read');await page.getByText('Read',{exact:true}).waitFor();await idle();assert.equal((await snapshot()).data.notices[0].read,true);checks.push('Infra change and read marking appear in the customer GUI');
+  // A browser form opened before an independent write must not silently overwrite it.
+  await click('Plan a gathering');await form.locator('[name=title]').fill('Stale gathering');await form.locator('[name=address]').fill('200 Broadway');
+  state=await snapshot();assert.equal((await infra.call('env.advance_time',{expected_version:{epoch:state.epoch,revision:state.revision},virtual_now:'2026-12-02T09:11:00Z',request_id:'browser-stale-clock'})).status,'committed');
+  await click('Save candidate');await form.getByRole('alert').filter({hasText:'stale_version'}).waitFor();assert.equal((await snapshot()).data.occasions.length,1);await click('Back');checks.push('Stale browser form is rejected without creating a gathering');
+  // Rebook with a new quote, then follow real Infra fulfillment and invoice events.
+  await click('Refresh');await idle();await click('Occasions');await page.getByRole('button',{name:'Get quote',exact:true}).last().click();await page.getByRole('button',{name:'Review confirmation',exact:true}).waitFor();await click('Review confirmation');await click('Confirm');await page.getByRole('heading',{name:'Order details',exact:true}).waitFor();await idle();
+  state=await snapshot();const rebooked=state.data.orders.at(-1);assert.notEqual(rebooked.id,order.id);checks.push('Cancelled gathering rebooks through a fresh GUI quote');
+  let eventIndex=0;const inject=async(operation,payload,at)=>{const before=await snapshot();const r=await infra.call('env.apply_event',{expected_version:{epoch:before.epoch,revision:before.revision},event:{event_id:'browser-follow-'+(++eventIndex),at,operation:'tableplan.'+operation,payload}});assert.equal(r.status,'committed',JSON.stringify(r));await click('Refresh');await idle();};
+  const fulfillment=(kind,extra,revision)=>({order_id:rebooked.id,expected_order_revision:1,expected_fulfillment_revision:revision,kind,...extra});
+  await inject('fulfillment_changed',fulfillment('status',{status:'preparing'},0),'2026-12-08T17:00:00Z');await page.getByText('preparing',{exact:true}).waitFor();await shot('10-preparing');
+  await inject('fulfillment_changed',fulfillment('status',{status:'dispatched'},1),'2026-12-10T16:00:00Z');
+  await inject('fulfillment_changed',fulfillment('eta',{estimated_delivery_at:'2026-12-10T18:20:00Z',reason:'Loading delayed.'},2),'2026-12-10T16:30:00Z');await page.getByText(/Estimated arrival/).waitFor();assert.equal((await snapshot()).data.orders.at(-1).delivery,null);await shot('11-delayed');
+  await inject('fulfillment_changed',fulfillment('status',{status:'delivered',delivery_id:'browser-delivery'},3),'2026-12-10T18:20:00Z');await page.getByText('delivered',{exact:true}).waitFor();await page.getByText('Pending — delivery and invoice issuance are separate steps.',{exact:true}).waitFor();await shot('12-delivered-pending');
+  await inject('invoice_issued',{invoice_id:'browser-invoice',order_id:rebooked.id,order_revision:1,delivery_id:'browser-delivery',...rebooked.revisions[0].amounts},'2026-12-10T18:30:00Z');await page.getByText('Issued: browser-invoice',{exact:true}).waitFor();await shot('13-invoice');checks.push('GUI distinguishes ETA, delivered-with-pending-invoice, and reconciled final invoice');
+  fs.writeFileSync(path.join(out,'candidate.json'),JSON.stringify(candidateFacts,null,2)+'\n');
+  await page.setViewportSize({width:390,height:844});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Mobile order details overflow');
+  await click('Quotes');
+  await page.locator('.quote-card').first().waitFor();
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Mobile quotes overflow');
+  await click('Orders');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Mobile orders overflow');
+  await click('Plan a gathering');await form.waitFor();assert(await form.evaluate(e=>e.scrollWidth<=e.clientWidth),'Mobile editor overflow');await click('Back');
+  checks.push('Mobile order details, quotes, orders and editor have no horizontal overflow');
+  await click('Menu');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));await shot('08-mobile-menu');checks.push('Mobile menu has no horizontal overflow');
+  assert.deepEqual(errors,[]);checks.push('No browser JavaScript errors');
+  fs.writeFileSync(path.join(out,'browser.json'),JSON.stringify({passed:true,node:process.version,browser:browser.version(),viewport:{width:1280,height:900},checks},null,2)+'\n');console.log(JSON.stringify({passed:true,checks},null,2));
+ }finally{await infra?.close();await host?.close();await browser?.close();fs.rmSync(stateDir,{recursive:true,force:true});}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,735 @@
+{
+  "passed": true,
+  "scenarios": [
+    {
+      "id": "confirmation",
+      "description": "Private independent candidates and successful confirmation",
+      "passed": true,
+      "steps": [
+        {
+          "index": 0,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "assertions": 0
+        },
+        {
+          "index": 1,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 0
+        },
+        {
+          "index": 2,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 3,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 4,
+          "call": "tableplan.quotes.get",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 1
+        },
+        {
+          "index": 5,
+          "call": "tableplan.orders.confirm",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "assertions": 0
+        },
+        {
+          "index": 6,
+          "call": "tableplan.orders.get",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "assertions": 2
+        }
+      ]
+    },
+    {
+      "id": "amendment",
+      "description": "Amend the same order and preserve its original revision",
+      "passed": true,
+      "steps": [
+        {
+          "index": 0,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "assertions": 0
+        },
+        {
+          "index": 1,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 0
+        },
+        {
+          "index": 2,
+          "call": "tableplan.orders.confirm",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 3,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 4,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "assertions": 0
+        },
+        {
+          "index": 5,
+          "call": "tableplan.orders.amend",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 0
+        },
+        {
+          "index": 6,
+          "call": "tableplan.orders.get",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 4
+        }
+      ]
+    },
+    {
+      "id": "shortened-cutoff",
+      "description": "Requote after shortened terms and reject cutoff equality",
+      "passed": true,
+      "steps": [
+        {
+          "index": 0,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "assertions": 0
+        },
+        {
+          "index": 1,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 0
+        },
+        {
+          "index": 2,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 3,
+          "call": "tableplan.orders.confirm",
+          "status": "terms_changed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 4,
+          "call": "env.advance_time",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 5,
+          "call": "tableplan.quotes.create",
+          "status": "cutoff_closed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        }
+      ]
+    },
+    {
+      "id": "stale-capacity",
+      "description": "Fresh Core version cannot bypass business quote or capacity guards",
+      "passed": true,
+      "steps": [
+        {
+          "index": 0,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "assertions": 0
+        },
+        {
+          "index": 1,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 0
+        },
+        {
+          "index": 2,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 3,
+          "call": "tableplan.orders.confirm",
+          "status": "insufficient_capacity",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 4,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 5,
+          "call": "tableplan.orders.confirm",
+          "status": "candidate_changed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 6,
+          "call": "tableplan.orders.list",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 1
+        }
+      ]
+    },
+    {
+      "id": "privacy-dietary",
+      "description": "Unknown declarations remain unknown and private edits do not erase disclosures",
+      "passed": true,
+      "steps": [
+        {
+          "index": 0,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "assertions": 0
+        },
+        {
+          "index": 1,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 0
+        },
+        {
+          "index": 2,
+          "call": "tableplan.orders.list",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 1
+        },
+        {
+          "index": 3,
+          "call": "tableplan.quotes.get",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 1
+        },
+        {
+          "index": 4,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 5,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 6,
+          "call": "tableplan.orders.confirm",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "assertions": 0
+        },
+        {
+          "index": 7,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 0
+        },
+        {
+          "index": 8,
+          "call": "tableplan.orders.get",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 2
+        }
+      ]
+    },
+    {
+      "id": "cancel-rebook",
+      "description": "Rebooking needs a new quote; preparation stays locked after extension",
+      "passed": true,
+      "steps": [
+        {
+          "index": 0,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "assertions": 0
+        },
+        {
+          "index": 1,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 0
+        },
+        {
+          "index": 2,
+          "call": "tableplan.orders.confirm",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 3,
+          "call": "tableplan.orders.cancel",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 4,
+          "call": "tableplan.orders.confirm",
+          "status": "rebooking_requires_new_quote",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 5,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "assertions": 0
+        },
+        {
+          "index": 6,
+          "call": "tableplan.orders.confirm",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 0
+        },
+        {
+          "index": 7,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 7
+          },
+          "assertions": 0
+        },
+        {
+          "index": 8,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 8
+          },
+          "assertions": 0
+        },
+        {
+          "index": 9,
+          "call": "tableplan.orders.cancel",
+          "status": "order_locked",
+          "version": {
+            "epoch": 2,
+            "revision": 8
+          },
+          "assertions": 0
+        }
+      ]
+    },
+    {
+      "id": "delivery-invoice",
+      "description": "ETA is not delivery; invoices match exact delivered revision and deduplicate",
+      "passed": true,
+      "steps": [
+        {
+          "index": 0,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "assertions": 0
+        },
+        {
+          "index": 1,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 0
+        },
+        {
+          "index": 2,
+          "call": "tableplan.orders.confirm",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 3,
+          "call": "tableplan.invoices.get",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 1
+        },
+        {
+          "index": 4,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 5,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "assertions": 0
+        },
+        {
+          "index": 6,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 0
+        },
+        {
+          "index": 7,
+          "call": "env.apply_event",
+          "status": "invalid_invoice",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 0
+        },
+        {
+          "index": 8,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 7
+          },
+          "assertions": 0
+        },
+        {
+          "index": 9,
+          "call": "env.apply_event",
+          "status": "invoice_mismatch",
+          "version": {
+            "epoch": 2,
+            "revision": 7
+          },
+          "assertions": 0
+        },
+        {
+          "index": 10,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 8
+          },
+          "assertions": 0
+        },
+        {
+          "index": 11,
+          "call": "env.apply_event",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 9
+          },
+          "assertions": 0
+        },
+        {
+          "index": 12,
+          "call": "env.apply_event",
+          "status": "invoice_conflict",
+          "version": {
+            "epoch": 2,
+            "revision": 9
+          },
+          "assertions": 0
+        },
+        {
+          "index": 13,
+          "call": "tableplan.invoices.get",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 9
+          },
+          "assertions": 1
+        }
+      ]
+    },
+    {
+      "id": "multiple-accounts",
+      "description": "Occasions remain independent and another bound account cannot read this order",
+      "passed": true,
+      "steps": [
+        {
+          "index": 0,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "assertions": 0
+        },
+        {
+          "index": 1,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "assertions": 0
+        },
+        {
+          "index": 2,
+          "call": "tableplan.orders.confirm",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "assertions": 0
+        },
+        {
+          "index": 3,
+          "call": "tableplan.draft.save",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "assertions": 0
+        },
+        {
+          "index": 4,
+          "call": "tableplan.quotes.create",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "assertions": 0
+        },
+        {
+          "index": 5,
+          "call": "tableplan.orders.confirm",
+          "status": "committed",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 0
+        },
+        {
+          "index": 6,
+          "call": "tableplan.orders.list",
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "assertions": 1
+        },
+        {
+          "index": 7,
+          "isolation": "passed"
+        }
+      ]
+    }
+  ]
+}
