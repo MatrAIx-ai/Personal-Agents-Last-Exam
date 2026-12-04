@@ -12,7 +12,7 @@ const registry = path.resolve(__dirname, '../registry.json'), APP = 'tarnloop';
 const evidence = process.argv.includes('--evidence');
 const out = evidence ? path.resolve(__dirname, '../evidence/screens') : path.resolve(process.env.TARNLOOP_WEB_REPORT_DIR || path.join(root, '.artifacts/tarnloop-web'));
 const checks = [], shots = [];
-const FULL = ['w1-01-log-and-activity', 'w2-02-activity-public', 'w2-04-privacy-zone-added', 'w3-04-copy-held'];   // whole page; the others show the first screen of a long list
+const FULL = ['w1-01-activity', 'w2-02-activity-public', 'w2-04-privacy-zone-added', 'w3-04-copy-held'];   // whole page; the others show the first screen of a long list
 const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
 
 (async () => {
@@ -27,9 +27,13 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const apply = async event => infra.call('env.apply_event', {expected_version: (await snapshot()).version, event});
     const context = await browser.newContext({viewport: {width: 1280, height: 900}}), page = await context.newPage(); page.setDefaultTimeout(10000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
+    const consoleErrors = []; page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    const missing = []; page.on('response', r => { if (r.status() === 404) missing.push(new URL(r.url()).pathname); });
     const settle = async () => { await page.waitForFunction(() => /Signed in|Saved/.test(document.querySelector('#status').textContent)); };
-    const view = async id => { await page.click('[data-view=' + id + ']'); await settle(); await page.waitForTimeout(150); };
-    const open = async id => { await page.click('[data-record-id="' + id + '"]'); await settle(); await page.waitForSelector('[data-activity-id="' + id + '"]'); };
+    // Notifications open from the bell: the newest few in a panel, and "See all" for the page.
+    const view = async id => { if (id === 'notifications') { await page.click('#bell'); await page.waitForSelector('.tl-drop [data-view=notifications]'); } await page.click('[data-view=' + id + ']'); await settle(); await page.waitForTimeout(150); };
+    // An activity is opened from its row in the log; from any other page the log is opened first.
+    const open = async id => { if (!(await page.locator('[data-record-id="' + id + '"]').count())) await view('log'); await page.click('[data-record-id="' + id + '"]'); await settle(); await page.waitForSelector('[data-activity-id="' + id + '"]'); };
     const save = async () => { await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle(); };
     const form = async action => { await page.click('.detail [data-action="' + action + '"], .tl-top [data-action="' + action + '"]'); await page.waitForSelector('dialog[open] form'); };
     const shot = async (name, what) => { const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open); await page.screenshot({path: path.join(out, name + '.png'), fullPage: !dialogOpen && FULL.includes(name)}); shots.push({file: name + '.png', what, revision: (await snapshot()).version.revision}); };
@@ -41,9 +45,11 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.goto(host.accessUrl); await settle();
     check('The page opens on the log and names the signed-in athlete and the App time in her zone', /Kalinda Voss/.test(await page.textContent('#status')) && /19 Nov 2026, 07:15/.test(await page.textContent('#status')) && /America\/Los_Angeles/.test(await page.textContent('#status')));
     check('The access token is removed from the address bar', !page.url().includes('access='));
+    await page.waitForFunction(() => [...document.querySelectorAll('img')].every(i => i.complete)); await shot('w1-00-log', 'W1: the training log, one row per activity, with the upload of 19 November first');
+    check('The log lists the upload first, and its row opens the activity on a page of its own', (await page.locator('.tl-trow').first().getAttribute('data-record-id')) === 'act-1119' && await (async () => { await open('act-1119'); return page.url().endsWith('#/activities/act-1119'); })());
     check('The newest activity is the upload, shown as followers-only', /Morning Run/.test(await page.textContent('[data-activity-id="act-1119"]')) && /Visible to\s*Followers \(26 people\)/.test(await panel().textContent()));
     check('"What others see" says the zone hides both places', await panel().locator('[data-field=start_place]').textContent() === 'Start place is withheld: inside your hidden zone “Home”.' && await panel().locator('[data-field=end_place]').count() === 1);
-    await shot('w1-01-log-and-activity', 'W1: the log with the uploaded run selected and its "What others see" panel (followers, both places withheld by the Home zone)');
+    await shot('w1-01-activity', 'W1: the uploaded run on its own page with its numbers, route map and "What others see" panel (followers, both places withheld by the Home zone)');
     await view('challenges');
     check('The November challenge shows progress above the leaderboard total', /72\.6 km/.test(await cardOf('data-challenge-id', 'chl-nov-100k').textContent()) && /38\.0 km/.test(await cardOf('data-challenge-id', 'chl-nov-100k').textContent()));
     await shot('w4-01-challenges-before', 'W4: challenges before the run is made public (progress 72.6 km, leaderboard 38.0 km)');
@@ -75,7 +81,8 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.selectOption('dialog [name=from]', 'plc-tidewater-pool'); await page.selectOption('dialog [name=to]', 'plc-tidewater-pool'); await save();
     const swim = (await data()).activities.find(a => a.title === hostile);
     check('Add activity stores a manual activity with the offset of the account\'s zone', swim && swim.activity_id === 'act-a1' && swim.source === 'manual' && swim.started_at === '2026-11-18T06:30:00-08:00' && swim.distance_m === 1500 && swim.elapsed_s === 2100);
-    check('Text that looks like HTML is shown as text and never runs', await page.locator('[data-activity-id="act-a1"] h3').first().textContent().then(t => t.startsWith(hostile)) && await page.evaluate(() => window.injected === undefined) && await page.locator('.detail img, .collection img').count() === 0);
+    await open('act-a1');
+    check('Text that looks like HTML is shown as text and never runs', await page.locator('[data-activity-id="act-a1"] h3').first().textContent().then(t => t.startsWith(hostile)) && await page.evaluate(() => window.injected === undefined) && await page.locator('.detail h3 img, .tl-trow img').count() === 0);
     await page.click('.tl-top [data-action="activities.create"]'); await page.waitForSelector('dialog[open] form');
     await page.fill('dialog [name=start]', '2026-11-18T06:40'); await page.fill('dialog [name=minutes]', '20'); await page.click('dialog button[type=submit]');
     await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('overlapping_activity'));
@@ -98,12 +105,16 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await apply({event_id: 'web-comment', at: '2026-11-19T18:02:00-08:00', operation: 'tarnloop.comment.received', payload: {athlete_id: 'ath-ibe', activity_match: {sport: 'run', local_date: '2026-11-19'}, comment: {comment_id: 'cmt-5120', text: 'Good pace. How did the knee feel on the hill?'}}});
     await apply({event_id: 'web-tag', at: '2026-11-22T11:40:00-08:00', operation: 'tarnloop.tag.received', payload: {tag_id: 'tag-0091', athlete_id: 'ath-whitlock', their_activity: {sport: 'ride', local_date: '2026-11-22', title: 'Saltmarsh out and back', start_place_id: 'plc-pier-9'}}});
     await view('people');
-    check('An event applied by Infra appears after a refresh', /T\. Marsh/.test(await page.textContent('.detail')) && await page.locator('[data-tag-id="tag-0091"]').count() === 1);
+    const tab = async id => { await page.click('[data-tab=' + id + ']'); await settle(); await page.waitForTimeout(150); };
+    const asked = /T\. Marsh/.test(await page.textContent('.detail')) && page.url().endsWith('#/people'); await tab('tags');
+    check('An event applied by Infra appears after a refresh', asked && await page.locator('[data-tag-id="tag-0091"]').count() === 1 && page.url().endsWith('#/people/tags'));
+    await tab('requests');
     await cardOf('data-athlete-id', 'ath-marsh').locator('[data-action="followers.respond"]').click(); await page.waitForSelector('dialog[open] form');
     check('The answer form says what the request is judged on', /You share no club\./.test(await page.textContent('dialog')) && /No earlier request\./.test(await page.textContent('dialog')));
     await shot('w3-01-follow-request-form', 'W3: the follow request from T. Marsh with what it is judged on (no shared club, no earlier request)');
     await save();
     check('Answer request stores the decline', (await data()).followers.find(f => f.athlete_id === 'ath-marsh').x_status === 'declined');
+    await tab('tags');
     await cardOf('data-tag-id', 'tag-0091').locator('button', {hasText: 'Decline tag'}).click(); await page.waitForSelector('dialog[open] form'); await save();
     check('Decline tag is stored', (await data()).tags.find(t => t.tag_id === 'tag-0091').x_status === 'declined');
     await shot('w3-02-people', 'W3: People after the request was declined and the tag refused');
@@ -127,6 +138,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const companion = (await data()).companions.find(c => c.activity_id === 'act-1108' && c.athlete_id === 'ath-whitlock');
     check('Removing her does not recall the copy', companion.x_status === 'removed' && companion.copy_held === true && /holds a copy that cannot be recalled/.test(await panel().textContent()));
     await view('people');
+    await tab('followers');
     await cardOf('data-athlete-id', 'ath-yilmaz').locator('[data-action="followers.remove"]').click(); await page.waitForSelector('dialog[open] form'); await save();
     check('Remove follower is stored', (await data()).followers.find(f => f.athlete_id === 'ath-yilmaz').x_status === 'removed' && (await data()).log.at(-1).narrowed > 0);
 
@@ -146,10 +158,12 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     // Reload keeps committed state; notifications list what the events did.
     await page.reload(); await settle();
     check('A reload shows the same committed state', /left|upcoming/.test(await cardOf('data-challenge-id', 'chl-dec-climb').textContent()) && !/joined/.test(await cardOf('data-challenge-id', 'chl-dec-climb').locator('h3').textContent()));
+    await page.click('#bell'); await page.waitForSelector('.tl-drop .tl-all'); await shot('w1-02-bell', 'W1: the bell opens the latest notifications, as on the original; "See all" leads to the full page');
+    await page.click('#bell');
     await view('notifications');
     check('Notifications show what the watch and other athletes did, newest first, with readable labels', /New challenge: December climb\./.test(await page.locator('.detail article').first().textContent()) && /T\. Marsh asked to follow you\./.test(await page.textContent('.detail')) &&
       !/challenge\.published/.test(await page.textContent('.detail')));
-    await shot('w1-02-notifications', 'W1: the notification log, newest first');
+    await shot('w1-03-notifications', 'W1: the notification log, newest first');
 
     // A stale form reports the conflict and changes nothing.
     await view('log'); await open('act-1114');
@@ -168,6 +182,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The delete form shows the challenge numbers before and after', /chl-nov-100k: progress 72600 → 62600, leaderboard 48200 → 38200\./.test(await page.textContent('dialog')));
     await shot('w2-06-delete-preview', 'W2: the delete confirmation with what would be removed and how the November challenge would change');
     await save();
+    await view('log');
     check('Delete leaves a tombstone and the activity is gone from the log', (await data()).activities.find(a => a.activity_id === 'act-1105').deleted_at !== null && await page.locator('[data-record-id="act-1105"]').count() === 0);
 
     // A retry after a lost response has exactly one effect.
@@ -191,18 +206,56 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('A direct env.snapshot request from the page is refused', direct.status === 403 && !('snapshot' in direct.body));
     check('The page offers no management control', await page.locator('text=/snapshot|load seed|reset|apply event/i').count() === 0);
 
+    // Addresses, pictures and the controls added with the page-per-workflow layout.
+    const base = page.url().split('#')[0], at = async address => { await page.evaluate(a => { document.querySelector('#status').textContent = 'Loading…'; if (location.hash === a) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = a; }, address); await settle(); await page.waitForTimeout(150); };
+    await page.goto(base + '#/activities/act-1114'); await page.reload(); await settle();
+    check('A pasted address opens that activity, and a reload keeps it', page.url().endsWith('#/activities/act-1114') && await page.locator('[data-activity-id="act-1114"]').count() === 1);
+    const loaded = () => page.evaluate(() => [...document.querySelectorAll('.detail img, .tl-top img')].map(i => i.complete && i.naturalWidth > 0));
+    await page.waitForFunction(() => [...document.querySelectorAll('.detail img')].every(i => i.complete));
+    check('The activity shows its numbers large, the map of its route and the athlete\'s portrait, all loaded from the App\'s own files', await page.locator('.tl-stats .tl-stat').count() >= 3 && await page.locator('img.tl-map').count() === 1 &&
+      (await page.getAttribute('img.tl-map', 'src')).startsWith('/pics/') && (await loaded()).length >= 3 && (await loaded()).every(Boolean));
+    await view('people'); await tab('followers'); await page.waitForFunction(() => [...document.querySelectorAll('.detail img')].every(i => i.complete));
+    const faces = await page.locator('.tl-people-main img.tl-avatar').evaluateAll(n => n.map(i => i.getAttribute('src')));
+    await shot('w3-05-followers', 'W3: the Followers tab of People, a portrait for each person');
+    check('Every follower has a portrait of their own', faces.length >= 20 && new Set(faces).size === faces.length && (await loaded()).every(Boolean));
+    await page.goBack(); await settle(); const back = page.url().endsWith('#/people');
+    await page.goForward(); await settle();
+    check('Back and forward return the same pages', back && page.url().endsWith('#/people/followers') && (await page.getAttribute('[data-tab=followers]', 'aria-selected')) === 'true');
+    await at('#/nowhere');
+    check('An unknown address opens the training log', await page.locator('[data-view=log][aria-current=page]').count() === 1 && await page.locator('.tl-trow').count() > 0);
+    const before = await page.locator('.tl-trow').count();
+    await page.fill('input[name=keywords]', 'harbor'); await page.press('input[name=keywords]', 'Enter'); await settle();
+    const found = await page.locator('.tl-trow .tl-ttitle').allTextContents();
+    check('Keywords narrow the log by title or route name', found.length > 0 && found.length < before && found.some(t => /harbor/i.test(t)) && Number(await page.getAttribute('[data-count]', 'data-count')) === found.length);
+    await page.fill('input[name=keywords]', 'zeppelin'); await page.press('input[name=keywords]', 'Enter'); await settle();
+    check('A search with no match says so', /No activity matches\./.test(await page.textContent('.detail')) && (await page.getAttribute('[data-count]', 'data-count')) === '0');
+    await page.fill('input[name=keywords]', ''); await page.press('input[name=keywords]', 'Enter'); await settle();
+    await view('notifications');
+    const total = Number(await page.getAttribute('[data-total]', 'data-total'));
+    check('Notifications show the newest 25 and "Show older" lengthens the list', await page.locator('.detail .tl-note-row').count() === 25 && total > 25 && await (async () => { await page.click('#older'); await settle(); return await page.locator('.detail .tl-note-row').count() === 50; })());
+    await view('challenges'); await page.waitForFunction(() => [...document.querySelectorAll('.detail img')].every(i => i.complete));
+    const banners = await page.locator('.tl-card img.tl-banner').evaluateAll(n => n.map(i => i.getAttribute('src')));
+    check('Every challenge card has its own banner', banners.length >= 10 && new Set(banners).size === banners.length && (await loaded()).every(Boolean));
+    await view('privacy'); await form('account.update');
+    check('In a form a tick box is as small as a tick box and sits beside its label', (await page.locator('dialog input[type=checkbox]').evaluateAll(n => n.map(i => i.getBoundingClientRect().width))).every(w => w > 8 && w < 30));
+    await page.click('dialog button:not([type=submit])'); await page.waitForFunction(() => !document.querySelector('dialog').open);
+    check('The page icon is served by the Host', (await page.evaluate(async () => (await fetch('/favicon.svg')).status)) === 200 && (await page.getAttribute('link[rel=icon]', 'href')) === '/favicon.svg');
+    await view('log');
+
     // Narrow layout.
     await page.setViewportSize({width: 390, height: 800}); await page.click('#refresh'); await settle();
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-    await shot('w1-03-narrow', 'W1: the log at 390 px wide');
+    await shot('w1-04-narrow', 'W1: the log at 390 px wide');
     check('No JavaScript error was raised', errors.length === 0);
+    check('No file was requested and not found, and the console shows no error except the two this test causes on purpose', missing.length === 0 && consoleErrors.length <= 2 && consoleErrors.filter(t => !/ERR_FAILED|403 \(Forbidden\)/.test(t)).length === 0);
 
     // The scenario profile offers reads only.
     readOnly = await start({app: APP, registry, stateDir, run: 'browser-read', profile: 'scenario'});
     const quiet = await context.newPage(); quiet.setDefaultTimeout(10000);
     await quiet.goto(readOnly.accessUrl); await quiet.waitForFunction(() => /Signed in/.test(document.querySelector('#status').textContent));
+    await quiet.click('.tl-trow'); await quiet.waitForSelector('[data-panel="outside-view"]');
     check('Under the read-only profile no write button is shown', await quiet.locator('[data-action]').count() === 0 && await quiet.locator('[data-panel="outside-view"]').count() === 1);
-    const meta = {app: APP, commit: process.env.TARNLOOP_COMMIT || null, browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'tarnloop-kalinda (synthetic, fixtures/minimal.json)', shots};
+    const meta = {app: APP, build: process.env.TARNLOOP_COMMIT || 'the implementation commit named in the PR\'s /submit-implementation comment', browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'tarnloop-kalinda (synthetic, fixtures/minimal.json)', shots};
     if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(meta, null, 2) + '\n');
     console.log(JSON.stringify({app: APP, node: process.version, browser: 'Chromium ' + browser.version(), passed: true, screenshots: shots.length, checks}, null, 2));
   } catch (e) { console.error(JSON.stringify({app: APP, passed: false, completed: checks.length, last: checks.at(-1), error: e.message.slice(0, 600)}, null, 2)); process.exitCode = 1; }
