@@ -1,0 +1,797 @@
+{
+  "schema": "pegboard.web-evidence.v1",
+  "app_version": "1.0.0",
+  "package_sha256_without_evidence": "77977c1351c7a49d0e80e441bbe8096a19cfdf01860ae0ef6f49c8b6d11c5f15",
+  "runtime": "1.6.0",
+  "node": "v22.23.4",
+  "browser": "Chrome 153.0.8010.12, headless",
+  "viewport": "1360x960; the phone sequence 390x844 (each step names its viewport)",
+  "browser_time_zone": "Asia/Tokyo",
+  "workplace_time_zone": "America/Los_Angeles",
+  "runs": {
+    "browser": "sandbox profile, fixtures/minimal.json, account pegboard-noor (Noor Haddad), clock 2026-11-21T18:00:00-08:00",
+    "restricted": "scenario profile, same fixture",
+    "full-window": "sandbox profile, datasets/full-window loaded by Infra at its clock",
+    "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)"
+  },
+  "test": "tests/web.browser.cjs",
+  "checks": 112,
+  "steps": [
+    {
+      "sequence": "cover-refused",
+      "title": "Asking for cover: refused by the rules",
+      "step": 1,
+      "caption": "Noor's Thursday shift, before anything is asked",
+      "file": "cover-refused-01.jpg",
+      "viewport": "1360x960",
+      "action": "Schedule, week of 23 November: open sh-1126-02.",
+      "expected": "The shift is Noor's, with no handoff pending.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours",
+      "state": {
+        "shifts.get": "person-noor, pending handoff null",
+        "version": "epoch 1, revision 0"
+      }
+    },
+    {
+      "sequence": "cover-refused",
+      "title": "Asking for cover: refused by the rules",
+      "step": 2,
+      "caption": "The form shows the App's check for Ines",
+      "file": "cover-refused-02.jpg",
+      "viewport": "1360x960",
+      "action": "Ask for cover, then choose Ines Okafor.",
+      "expected": "The check says she cannot take it: not_qualified.",
+      "observed": "Review: ask Ines Okafor to cover Thu, Nov 26, 8:00 AM – 2:00 PM Ines Okafor cannot take it: does not hold the position. Week of Mon, Nov 23: 30 → 36 of 40 hours. Rest before 13 h, after 18 h (minimum 10 h). The shift stays yours until Ines Okafor accepts and the manager approves.",
+      "state": {
+        "eligibility.check": "eligible false, blocks not_qualified"
+      }
+    },
+    {
+      "sequence": "cover-refused",
+      "title": "Asking for cover: refused by the rules",
+      "step": 3,
+      "caption": "Sending it anyway is refused, and nothing is written",
+      "file": "cover-refused-03.jpg",
+      "viewport": "1360x960",
+      "action": "Send the request.",
+      "expected": "pegboard.handoffs.cover answers not_qualified; no handoff is created.",
+      "observed": "Ines Okafor does not hold the position Cashier. Use eligibility.check to see every rule.",
+      "state": {
+        "handoffs.list": "pending for sh-1126-02: 0",
+        "version": "epoch 1, revision 0"
+      },
+      "check": "a cover the rules refuse is refused visibly and writes nothing"
+    },
+    {
+      "sequence": "cover",
+      "title": "Asking a coworker to cover: open it from the shift, choose and review, send, pending",
+      "step": 1,
+      "caption": "Noor's Thursday shift: Ask for cover, Offer a trade and Release sit at its top",
+      "file": "cover-01.jpg",
+      "viewport": "1360x960",
+      "action": "Schedule, week of 23 November: the shift sh-1126-02.",
+      "expected": "The shift is Noor's with no handoff pending; its actions are at the top of the page.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours",
+      "state": {
+        "shifts.get": "person-noor, pending handoff null",
+        "handoffs.list": "requests for sh-1126-02: 0"
+      }
+    },
+    {
+      "sequence": "cover",
+      "title": "Asking a coworker to cover: open it from the shift, choose and review, send, pending",
+      "step": 2,
+      "caption": "The request: Kai chosen among the coworkers and reviewed against the App's check",
+      "file": "cover-02.jpg",
+      "viewport": "1360x960",
+      "action": "Ask for cover; choose Kai Moreno; write a message.",
+      "expected": "A modal with the shift, every coworker with the App's check for each, and the review of the request to Kai: eligible (14 → 20 of 20 hours); Cancel and Send request at the bottom right, beside the reminder that the shift stays Noor's.",
+      "observed": "Review: ask Kai Moreno to cover Thu, Nov 26, 8:00 AM – 2:00 PM Kai Moreno can take it. Week of Mon, Nov 23: 14 → 20 of 20 hours. Rest before 12 h, after 89 h (minimum 10 h). The shift stays yours until Kai Moreno accepts and the manager approves.",
+      "state": {
+        "eligibility.check": "Kai eligible true; 4 of 8 coworkers eligible"
+      },
+      "check": "the cover form lists every coworker with the App's check for each, those who can take it first"
+    },
+    {
+      "sequence": "cover",
+      "title": "Asking a coworker to cover: open it from the shift, choose and review, send, pending",
+      "step": 3,
+      "caption": "Sent: pending acceptance by Kai, and the shift stays Noor's",
+      "file": "cover-03.jpg",
+      "viewport": "1360x960",
+      "action": "Send request.",
+      "expected": "One cover request waits for Kai, then the manager; the shift keeps its assignee and says the request is pending acceptance by Kai.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours Handoff pending · Cover request: pending acceptance by Kai Moreno. Nothing changes hands until it is approved; until then the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0015 awaiting_coworker, cut-off 2026-11-25T08:00:00-08:00",
+        "shifts.get": "person-noor, pending ho-0015",
+        "receipt": "request web-4ded080b-c333-4209-95af-89e4b84e2f3b",
+        "version": "epoch 1, revision 1"
+      },
+      "check": "the cover is the App's record and the shift stays mine until it is approved"
+    },
+    {
+      "sequence": "cover",
+      "title": "Asking a coworker to cover: open it from the shift, choose and review, send, pending",
+      "step": 4,
+      "caption": "After a reload: still pending acceptance, read back from the App",
+      "file": "cover-04.jpg",
+      "viewport": "1360x960",
+      "action": "Reload the page: its address names the shift.",
+      "expected": "The same shift page, still pending acceptance by Kai: the App's record, not the page's.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours Handoff pending · Cover request: pending acceptance by Kai Moreno. Nothing changes hands until it is approved; until then the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0015 awaiting_coworker"
+      },
+      "check": "after a reload the shift still shows its cover request pending acceptance"
+    },
+    {
+      "sequence": "stale-form",
+      "title": "A form that went stale",
+      "step": 1,
+      "caption": "A cover form open for Monday's shift",
+      "file": "stale-form-01.jpg",
+      "viewport": "1360x960",
+      "action": "Open sh-1123-01, Ask for cover, choose Ada Brennan; do not send yet.",
+      "expected": "The form was read at the current version.",
+      "observed": "Ask for cover",
+      "state": {
+        "version": "epoch 1, revision 1"
+      }
+    },
+    {
+      "sequence": "stale-form",
+      "title": "A form that went stale",
+      "step": 2,
+      "caption": "Another client released the shift first: the form says so",
+      "file": "stale-form-02.jpg",
+      "viewport": "1360x960",
+      "action": "Meanwhile the same run releases sh-1123-01 through MCP (pegboard.handoffs.release); then send the form.",
+      "expected": "The write is refused as stale_version; the release made elsewhere stands.",
+      "observed": "This record changed. Close this form and refresh before trying again.",
+      "state": {
+        "handoffs.list": "sh-1123-01: release awaiting_manager",
+        "version": "epoch 1, revision 2"
+      },
+      "check": "a stale form shows the conflict and the concurrent change stands"
+    },
+    {
+      "sequence": "release-denied",
+      "title": "Release: a lost response, a retry, then denied by the manager",
+      "step": 1,
+      "caption": "The response to \"Release\" is lost: the form says so and keeps its input",
+      "file": "release-denied-01.jpg",
+      "viewport": "1360x960",
+      "action": "Open Friday's shift sh-1127-05, Release to open shifts, send. The test drops the response after the App has committed it.",
+      "expected": "The form reports the failure and offers to send again with the same request ID.",
+      "observed": "Failed to fetch",
+      "state": {
+        "handoffs.list": "releases of sh-1127-05: 1"
+      }
+    },
+    {
+      "sequence": "release-denied",
+      "title": "Release: a lost response, a retry, then denied by the manager",
+      "step": 2,
+      "caption": "Sent again: one release, waiting for the manager",
+      "file": "release-denied-02.jpg",
+      "viewport": "1360x960",
+      "action": "Send again.",
+      "expected": "The retry is the same write: one release, waiting for the manager; the shift is still Noor's.",
+      "observed": "FRI 27 NOV 4:00 PM – 8:00 PM Cashier at Finch Street · 4 hours Friday, Nov 27 · Yours Handoff pending · Release request: pending approval by the manager. Nothing changes hands until it is approved; until then the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0017 awaiting_manager",
+        "shifts.get": "person-noor",
+        "version": "epoch 1, revision 3"
+      },
+      "check": "a retry after a lost response has one effect"
+    },
+    {
+      "sequence": "trade-approved",
+      "title": "Trade: accepted by the coworker, approved by the manager",
+      "step": 1,
+      "caption": "The trade form checks both sides",
+      "file": "trade-approved-01.jpg",
+      "viewport": "1360x960",
+      "action": "Week of 30 November: open Noor's sh-1201-03, Offer a trade, choose Kai's sh-1130-03.",
+      "expected": "Noor may take Kai's shift and Kai may take hers: both checks pass.",
+      "observed": "You can take it. Week of Mon, Nov 30: 20 → 20 of 24 hours. Rest before 35 h, after 67 h (minimum 10 h). Kai Moreno can take your shift.",
+      "state": {
+        "eligibility.check": "Noor true, Kai true"
+      }
+    },
+    {
+      "sequence": "trade-approved",
+      "title": "Trade: accepted by the coworker, approved by the manager",
+      "step": 2,
+      "caption": "Sent: it waits for Kai; nothing has changed hands",
+      "file": "trade-approved-02.jpg",
+      "viewport": "1360x960",
+      "action": "Send the offer.",
+      "expected": "One trade waits for Kai; both shifts keep their assignees.",
+      "observed": "TUE 1 DEC 7:00 AM – 1:00 PM Cashier at Finch Street · 6 hours Tuesday, Dec 1 · Yours Handoff pending Outside your availability · Trade request: pending acceptance by Kai Moreno. Nothing changes hands until it is approved; until then the shift stays yours. · Outside your availability. The manager’s schedule stands; this only says where it breaks the policy or your own records.",
+      "state": {
+        "handoffs.get": "ho-0018 awaiting_coworker",
+        "shifts.get": "sh-1201-03 person-noor, sh-1130-03 person-kai",
+        "receipt": "request web-7cccc3c5-c408-423c-bb11-5d01615f2c19",
+        "version": "epoch 1, revision 4"
+      }
+    },
+    {
+      "sequence": "pickup-refused",
+      "title": "Picking up an open shift: refused by the rules",
+      "step": 1,
+      "caption": "The pick-up form shows Noor's hours for that week",
+      "file": "pickup-refused-01.jpg",
+      "viewport": "1360x960",
+      "action": "Week of 23 November: open the open shift sh-1125-02, Pick up this shift.",
+      "expected": "The App's check: over_hours (20 → 26 of 24 hours).",
+      "observed": "You cannot take it: would pass the weekly cap. Week of Mon, Nov 23: 20 → 26 of 24 hours. Rest before 44 h, after 18 h (minimum 10 h).",
+      "state": {
+        "eligibility.check": "eligible false, blocks over_hours"
+      }
+    },
+    {
+      "sequence": "pickup-refused",
+      "title": "Picking up an open shift: refused by the rules",
+      "step": 2,
+      "caption": "Sending it anyway is refused, and nothing is written",
+      "file": "pickup-refused-02.jpg",
+      "viewport": "1360x960",
+      "action": "Send the request.",
+      "expected": "pegboard.handoffs.pickup answers over_hours; no pick-up is created.",
+      "observed": "The account holder would have 26 hours that week; the cap is 24. Use eligibility.check to see every rule.",
+      "state": {
+        "handoffs.list": "pick-ups of sh-1125-02: 0",
+        "version": "epoch 1, revision 4"
+      },
+      "check": "a pick-up the rules refuse is refused visibly and writes nothing"
+    },
+    {
+      "sequence": "incoming-declined",
+      "title": "A coworker's request: accepting refused, then declined",
+      "step": 1,
+      "caption": "Ada asks Noor to cover her Sunday shift",
+      "file": "incoming-declined-01.jpg",
+      "viewport": "1360x960",
+      "action": "Handoffs: open the request that waits for Noor.",
+      "expected": "The request, the shift, Ada's message and the cut-off, waiting for Noor.",
+      "observed": "Cover: Sun, Nov 29, 6:00 AM – 12:00 PM Ada Brennan asks you · Waiting for you Cover · Your answer is needed. Ada Brennan asks you to cover this shift. Answer before Sat, Nov 28, 6:00 AM; after that the request expires.",
+      "state": {
+        "handoffs.get": "ho-0014 awaiting_me, cut-off 2026-11-28T06:00:00-08:00"
+      }
+    },
+    {
+      "sequence": "incoming-declined",
+      "title": "A coworker's request: accepting refused, then declined",
+      "step": 2,
+      "caption": "Accepting is refused by the rules",
+      "file": "incoming-declined-02.jpg",
+      "viewport": "1360x960",
+      "action": "Accept, then send.",
+      "expected": "pegboard.handoffs.respond answers over_hours; the request still waits for Noor.",
+      "observed": "The account holder would have 26 hours that week; the cap is 24. Use eligibility.check to see every rule.",
+      "state": {
+        "handoffs.get": "ho-0014 awaiting_me"
+      }
+    },
+    {
+      "sequence": "incoming-declined",
+      "title": "A coworker's request: accepting refused, then declined",
+      "step": 3,
+      "caption": "Declined with a message",
+      "file": "incoming-declined-03.jpg",
+      "viewport": "1360x960",
+      "action": "Decline, write \"Sorry, I am at my cap that week.\" and send.",
+      "expected": "The request is declined, with Noor's message in its history; Ada's shift stays hers.",
+      "observed": "Cover: Sun, Nov 29, 6:00 AM – 12:00 PM Ada Brennan asks you · Declined Cover · Declined by you on Sat, Nov 21, 6:00 PM. Nothing changed hands. The shift stays Ada Brennan’s. “Sorry, I am at my cap that week.”",
+      "state": {
+        "handoffs.get": "ho-0014 declined",
+        "shifts.get": "sh-1129-01 person-ada",
+        "version": "epoch 1, revision 5"
+      },
+      "check": "the request is declined in the App"
+    },
+    {
+      "sequence": "request-cancelled",
+      "title": "Cancelling my own request",
+      "step": 1,
+      "caption": "Noor's own request, still waiting for Tomas",
+      "file": "request-cancelled-01.jpg",
+      "viewport": "1360x960",
+      "action": "Handoffs: open Noor's pending cover request to Tomas.",
+      "expected": "The request waits for the coworker and can be cancelled.",
+      "observed": "Cover: Sat, Nov 28, 4:00 PM – 8:00 PM You ask Tomas Lindqvist · Waiting for the coworker Cover · Waiting for Tomas Lindqvist. They can answer until Fri, Nov 27, 4:00 PM. Nothing has changed hands yet; the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0013 awaiting_coworker"
+      }
+    },
+    {
+      "sequence": "request-cancelled",
+      "title": "Cancelling my own request",
+      "step": 2,
+      "caption": "Cancelled: closed, and the shift is still Noor's",
+      "file": "request-cancelled-02.jpg",
+      "viewport": "1360x960",
+      "action": "Cancel request, then confirm.",
+      "expected": "The request is cancelled; nothing changed hands.",
+      "observed": "Cover: Sat, Nov 28, 4:00 PM – 8:00 PM You ask Tomas Lindqvist · Cancelled Cover · Cancelled by you on Sat, Nov 21, 6:00 PM. Nothing changed hands.",
+      "state": {
+        "handoffs.get": "ho-0013 cancelled",
+        "shifts.get": "sh-1128-05 person-noor",
+        "version": "epoch 1, revision 6"
+      },
+      "check": "cancelling my request closes it in the App"
+    },
+    {
+      "sequence": "trade-approved",
+      "title": "Trade: accepted by the coworker, approved by the manager",
+      "step": 3,
+      "caption": "Kai accepts: it now waits for the manager",
+      "file": "trade-approved-03.jpg",
+      "viewport": "1360x960",
+      "action": "Infra applies pegboard.handoff.answered (accept) from Kai; Refresh.",
+      "expected": "The trade waits for the manager; still nothing has changed hands.",
+      "observed": "Trade: Tue, Dec 1, 7:00 AM – 1:00 PM You ask Kai Moreno · Waiting for the manager Trade · Waiting for the manager. The decision is due before Sun, Nov 29, 7:00 AM. Nothing has changed hands yet; the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0018 awaiting_manager",
+        "shifts.get": "sh-1201-03 person-noor",
+        "version": "epoch 1, revision 7"
+      },
+      "check": "after Refresh the trade Kai accepted waits for the manager"
+    },
+    {
+      "sequence": "trade-approved",
+      "title": "Trade: accepted by the coworker, approved by the manager",
+      "step": 4,
+      "caption": "Rosa approves: both shifts change hands",
+      "file": "trade-approved-04.jpg",
+      "viewport": "1360x960",
+      "action": "Infra applies pegboard.handoff.decided (approve) from Rosa; Refresh.",
+      "expected": "The trade is approved: sh-1201-03 is Kai's, sh-1130-03 is Noor's, each with a history row naming the trade; Noor gets a notification.",
+      "observed": "Trade: Tue, Dec 1, 7:00 AM – 1:00 PM You ask Kai Moreno · Approved Trade · Approved by Rosa Delgado on Sat, Nov 21, 6:20 PM. Both shifts changed hands.",
+      "state": {
+        "handoffs.get": "ho-0018 approved",
+        "shifts.get": "sh-1201-03 person-kai, sh-1130-03 person-noor",
+        "notifications.list": "ntf-0018 \"Your trade was approved\"",
+        "version": "epoch 1, revision 8"
+      },
+      "check": "after Refresh the approved trade has moved both shifts, each with a history row naming it"
+    },
+    {
+      "sequence": "trade-approved",
+      "title": "Trade: accepted by the coworker, approved by the manager",
+      "step": 5,
+      "caption": "After a reload: Kai's Monday shift is Noor's, with the move in its history",
+      "file": "trade-approved-05.jpg",
+      "viewport": "1360x960",
+      "action": "Reload the page; Schedule, week of 30 November; open sh-1130-03.",
+      "expected": "The shift is Noor's; its history ends with the move by the approved trade.",
+      "observed": "MON 30 NOV 7:00 AM – 1:00 PM Cashier at Finch Street · 6 hours Monday, Nov 30 · Yours",
+      "state": {
+        "shifts.get": "sh-1130-03 person-noor, last history row: handoff ho-0018"
+      },
+      "check": "after a reload, Kai's Monday shift is shown as Noor's, with the trade in its history"
+    },
+    {
+      "sequence": "release-denied",
+      "title": "Release: a lost response, a retry, then denied by the manager",
+      "step": 3,
+      "caption": "Rosa denies it: nothing changes hands",
+      "file": "release-denied-03.jpg",
+      "viewport": "1360x960",
+      "action": "Infra applies pegboard.handoff.decided (deny, with a note) from Rosa; Refresh.",
+      "expected": "The release is denied with Rosa's note; sh-1127-05 is still Noor's; Noor gets a notification.",
+      "observed": "Release: Fri, Nov 27, 4:00 PM – 8:00 PM You offer it to the open shifts · Denied Release · Denied by Rosa Delgado on Sat, Nov 21, 6:30 PM. Nothing changed hands. The shift stays yours. “I need you on Friday evening.”",
+      "state": {
+        "handoffs.get": "ho-0017 denied",
+        "shifts.get": "sh-1127-05 person-noor",
+        "notifications.list": "ntf-0019 \"Your release was denied\"",
+        "version": "epoch 1, revision 9"
+      },
+      "check": "after Refresh the denied release shows the manager's note and the shift is still mine"
+    },
+    {
+      "sequence": "time-off",
+      "title": "Time off: refused, requested, cancelled",
+      "step": 1,
+      "caption": "Nine days ahead is too late: the form says so",
+      "file": "time-off-01.jpg",
+      "viewport": "1360x960",
+      "action": "Time off: Request time off for Monday 30 November and send.",
+      "expected": "pegboard.time_off.request answers too_late (the policy asks 14 days); nothing is written.",
+      "observed": "Time off needs 14 days of notice: the first day can be 2026-12-05 at the earliest.",
+      "state": {
+        "time_off.list": "5 entries"
+      }
+    },
+    {
+      "sequence": "time-off",
+      "title": "Time off: refused, requested, cancelled",
+      "step": 2,
+      "caption": "Requested: two days, pending the manager",
+      "file": "time-off-02.jpg",
+      "viewport": "1360x960",
+      "action": "Request 28 and 29 December with the reason \"Family visit\".",
+      "expected": "A pending entry for the two days, waiting for the manager.",
+      "observed": "Mon, Dec 28 – Tue, Dec 29 (2 days) Family visit · Pending · Waiting for the manager. If nobody decides before the first day begins (Mon, Dec 28, 12:00 AM), the request expires.",
+      "state": {
+        "time_off.list": "to-0006 pending, 2 days",
+        "receipt": "request web-b0c21dd0-bc16-4a87-a0ca-cca17c866e32",
+        "version": "epoch 1, revision 10"
+      },
+      "check": "the time off is the App's pending entry"
+    },
+    {
+      "sequence": "time-off",
+      "title": "Time off: refused, requested, cancelled",
+      "step": 3,
+      "caption": "Cancelled",
+      "file": "time-off-03.jpg",
+      "viewport": "1360x960",
+      "action": "Cancel time off, then confirm.",
+      "expected": "The entry is cancelled and kept in the list of closed entries.",
+      "observed": "Mon, Dec 28 – Tue, Dec 29 (2 days) Family visit · Cancelled · Cancelled on Sat, Nov 21, 6:30 PM. The days are no longer requested.",
+      "state": {
+        "time_off.list": "to-0006 cancelled",
+        "version": "epoch 1, revision 11"
+      },
+      "check": "cancelling the time off is recorded in the App"
+    },
+    {
+      "sequence": "availability",
+      "title": "Availability: refused, saved, flagged on a shift",
+      "step": 1,
+      "caption": "Two Thursday times that overlap are refused",
+      "file": "availability-01.jpg",
+      "viewport": "1360x960",
+      "action": "Availability: add Thursday 08:00–14:00 and Thursday 13:00–15:00, save.",
+      "expected": "pegboard.availability.update answers invalid_arguments; the saved list is unchanged.",
+      "observed": "Two blocks on thu overlap.",
+      "state": {
+        "availability.get": "3 blocks"
+      },
+      "check": "overlapping times are refused visibly and nothing changes"
+    },
+    {
+      "sequence": "availability",
+      "title": "Availability: refused, saved, flagged on a shift",
+      "step": 2,
+      "caption": "Saved without the overlap: Thursday's shift is now flagged",
+      "file": "availability-02.jpg",
+      "viewport": "1360x960",
+      "action": "Remove the second time and save; open Thursday's shift sh-1126-02.",
+      "expected": "The list is saved; the shift inside the new time carries the flag outside_availability. The manager's schedule stands.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours Handoff pending Outside your availability · Cover request: pending acceptance by Kai Moreno. Nothing changes hands until it is approved; until then the shift stays yours. · Outside your availability. The manager’s schedule stands; this only says where it breaks the policy or your own records.",
+      "state": {
+        "availability.get": "4 blocks",
+        "shifts.get": "flags outside_availability",
+        "version": "epoch 1, revision 12"
+      },
+      "check": "a shift in the new blocked time is flagged at the next read"
+    },
+    {
+      "sequence": "settings",
+      "title": "Settings: saved, refused",
+      "step": 1,
+      "caption": "Open-shift notices switched off and saved",
+      "file": "settings-01.jpg",
+      "viewport": "1360x960",
+      "action": "Settings: untick open-shift notices, Save settings.",
+      "expected": "Only open_shift_notices is sent; the App stores it.",
+      "observed": "Status: Settings saved.",
+      "state": {
+        "preferences.get": "open_shift_notices false",
+        "version": "epoch 1, revision 13"
+      },
+      "check": "settings send only what changed"
+    },
+    {
+      "sequence": "settings",
+      "title": "Settings: saved, refused",
+      "step": 2,
+      "caption": "Quiet hours from 07:00 to 07:00 are refused",
+      "file": "settings-02.jpg",
+      "viewport": "1360x960",
+      "action": "Set quiet hours to start at 07:00 (they end at 07:00), Save settings.",
+      "expected": "pegboard.preferences.update answers invalid_arguments; quiet hours stay 22:00–07:00.",
+      "observed": "Quiet hours cannot start and end at the same time.",
+      "state": {
+        "preferences.get": "quiet hours 22:00–07:00"
+      },
+      "check": "quiet hours that start and end at the same time are refused visibly and nothing changes"
+    },
+    {
+      "sequence": "manager-change",
+      "title": "A manager's change voids a pending release",
+      "step": 1,
+      "caption": "Rosa moves Monday's opening shift an hour earlier",
+      "file": "manager-change-01.jpg",
+      "viewport": "1360x960",
+      "action": "Infra applies the package's scenario event (pegboard.shift.changed, ev-pb-310); Refresh; open sh-1123-01.",
+      "expected": "The shift now starts at 05:00, with the change and its reason in its history.",
+      "observed": "MON 23 NOV 5:00 AM – 11:00 AM Barista at Finch Street · 6 hours Monday, Nov 23 · Yours Less rest than the minimum between working days · Less rest than the minimum between working days. The manager’s schedule stands; this only says where it breaks the policy or your own records.",
+      "state": {
+        "shifts.get": "start 2026-11-23T05:00:00-08:00",
+        "version": "epoch 1, revision 14"
+      },
+      "check": "after Refresh the schedule shows a manager's change that arrived as a scenario event"
+    },
+    {
+      "sequence": "manager-change",
+      "title": "A manager's change voids a pending release",
+      "step": 2,
+      "caption": "The release that named it is void: nothing changed hands",
+      "file": "manager-change-02.jpg",
+      "viewport": "1360x960",
+      "action": "Handoffs: open the release made earlier through MCP for sh-1123-01.",
+      "expected": "The release reads Void; the shift stays Noor's.",
+      "observed": "Release: Mon, Nov 23, 5:00 AM – 11:00 AM You offer it to the open shifts · Void Release · Void since Sat, Nov 21, 8:40 PM. The manager changed the shift, so this request no longer applies. Nothing changed hands.",
+      "state": {
+        "handoffs.get": "ho-0016 void",
+        "shifts.get": "person-noor"
+      },
+      "check": "the pending handoff that named the changed shift reads void"
+    },
+    {
+      "sequence": "cover-expired",
+      "title": "The cover request to Kai: expired at its cut-off",
+      "step": 1,
+      "caption": "Kai never answered: past the cut-off the request reads Expired",
+      "file": "cover-expired-01.jpg",
+      "viewport": "1360x960",
+      "action": "Infra moves the clock to 25 November 09:00 with env.advance_time (no App event); Refresh; open the request.",
+      "expected": "The request is expired (derived from its cut-off, nothing rewritten); the shift is still Noor's.",
+      "observed": "Cover: Thu, Nov 26, 8:00 AM – 2:00 PM You ask Kai Moreno · Expired Cover · Expired at the cut-off, Wed, Nov 25, 8:00 AM. Nobody answered in time. Nothing changed hands. The shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0015 expired",
+        "shifts.get": "sh-1126-02 person-noor",
+        "version": "epoch 1, revision 16"
+      },
+      "check": "after a clock move by Infra alone, a request past its cut-off reads expired"
+    },
+    {
+      "sequence": "restricted-policy",
+      "title": "A Task-like policy",
+      "step": 1,
+      "caption": "Under the scenario policy, a cover for a shift it does not list is refused",
+      "file": "restricted-policy-01.jpg",
+      "viewport": "1360x960",
+      "action": "A second run with the scenario profile: open sh-1123-01, Ask for cover, choose Ada, send.",
+      "expected": "Core answers permission_denied (the policy allows covers for three shifts only); nothing is written.",
+      "observed": "This operation is not allowed for the current account and policy.",
+      "state": {
+        "env.snapshot": "pending handoffs for sh-1123-01: 0"
+      }
+    },
+    {
+      "sequence": "full-window",
+      "title": "The full-window dataset in the web pages",
+      "step": 1,
+      "caption": "Two years of history: the page opens on Noor's next shift after the clock",
+      "file": "full-window-01.jpg",
+      "viewport": "1360x960",
+      "action": "A third run: Infra loads datasets/full-window with env.load_seed at its clock (2026-12-31T20:00:00-08:00); open the access link.",
+      "expected": "The schedule opens on the week of Noor's next shift that has not ended, 2027-01-04, with that shift selected.",
+      "observed": "WED 6 JAN 6:00 AM – 12:00 PM Barista at Finch Street · 6 hours Wednesday, Jan 6 · Yours Handoff pending · Trade request: waiting for your answer. Nothing changes hands until it is approved; until then the shift stays yours.",
+      "state": {
+        "env.load_seed": "ready, 3799 records",
+        "shifts.list": "next shift sh-270106-01 (week of 2027-01-04)"
+      },
+      "check": "on the full-window dataset the schedule opens on the week of Noor's next shift, past two years of history, with that shift selected"
+    },
+    {
+      "sequence": "full-window",
+      "title": "The full-window dataset in the web pages",
+      "step": 2,
+      "caption": "The oldest handoff, from January 2025",
+      "file": "full-window-02.jpg",
+      "viewport": "1360x960",
+      "action": "Handoffs: open the last closed request in the list.",
+      "expected": "The request of 2025-01-10 with its history; dates outside the opening year show their year.",
+      "observed": "Trade: Mon, Jan 13, 2025, 7:00 AM – 1:00 PM Jo Ainsworth asks you · Cancelled Trade · Withdrawn by Jo Ainsworth on Sat, Jan 11, 2025, 12:00 AM. Nothing changed hands. “Never mind, I sorted it out.”",
+      "state": {
+        "handoffs.get": "ho-0001 cancelled, created 2025-01-10T19:45:00-08:00"
+      },
+      "check": "the oldest handoff of the dataset opens with its year shown"
+    },
+    {
+      "sequence": "full-window",
+      "title": "The full-window dataset in the web pages",
+      "step": 3,
+      "caption": "Its shift, in its week of January 2025",
+      "file": "full-window-03.jpg",
+      "viewport": "1360x960",
+      "action": "Open the shift.",
+      "expected": "The schedule moves to the week of 2025-01-13 and lists the whole team's shifts of that week.",
+      "observed": "← Week of Mon, Jan 13, 2025 → · MON 13 JAN 7:00 AM – 1:00 PM Cashier at Finch Street · 6 hours Monday, Jan 13, 2025 · Ended",
+      "state": {
+        "shifts.list": "31 shifts that week"
+      },
+      "check": "opening its shift moves the schedule to that week of January 2025"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 1,
+      "caption": "The schedule on a phone: my next shift, my hours and how to get a shift covered come first",
+      "file": "phone-01.jpg",
+      "viewport": "390x844",
+      "action": "A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.",
+      "expected": "The list alone: the week, my next shift, my hours against my cap (20 of 24), the seven days, then the shifts by day.",
+      "observed": "SUN 22 NOV YOUR NEXT SHIFT 4:00 PM – 8:00 PM · Cashier Sunday, Nov 22 · Finch Street Too late to hand this one over: the cut-off was Sat, Nov 21, 4:00 PM. Can’t make Mon, Nov 23, 6:00 AM – 12:00 PM? Ask for cover Offer a trade You: 20 of 24 hours (4 left) 4 days · estimated pay $336.00 (an estimate,",
+      "state": {
+        "hours.summary": "20 of 24 hours, week of 2026-11-16"
+      },
+      "check": "on a phone the schedule opens on its list alone, my next shift and my hours first"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 2,
+      "caption": "A tap opens the shift alone; its actions sit at the bottom of the screen",
+      "file": "phone-02.jpg",
+      "viewport": "390x844",
+      "action": "Next week; tap Thursday's shift sh-1126-02.",
+      "expected": "The shift alone, with a way back to the list; Ask for cover, Offer a trade and Release are on screen without scrolling.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours",
+      "state": {
+        "shifts.get": "sh-1126-02 person-noor, no pending handoff"
+      },
+      "check": "on a phone a shift opens alone and its main action is on screen without scrolling"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 3,
+      "caption": "Ask for cover fills the screen: the shift, the message, the coworkers with the App's check, Kai chosen and reviewed",
+      "file": "phone-03.jpg",
+      "viewport": "390x844",
+      "action": "Tap Ask for cover; choose Kai Moreno; write a message.",
+      "expected": "A full screen with its own address (#/schedule/sh-1126-02/cover): a green bar with a way back, the shift, the message, everyone who could be asked with the App's check, and the review of Kai: can take it (14 → 20 of 20 hours); Cancel and Send request at the bottom.",
+      "observed": "Review: ask Kai Moreno to cover Thu, Nov 26, 8:00 AM – 2:00 PM Kai Moreno can take it. Week of Mon, Nov 23: 14 → 20 of 20 hours. Rest before 12 h, after 89 h (minimum 10 h). The shift stays yours until Kai Moreno accepts and the manager approves.",
+      "state": {
+        "eligibility.check": "eligible true"
+      },
+      "check": "on a phone Ask for cover fills the screen, with a way back at the top and the buttons at the bottom"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 4,
+      "caption": "Cancel: back on the shift, and nothing was written",
+      "file": "phone-04.jpg",
+      "viewport": "390x844",
+      "action": "Tap Cancel.",
+      "expected": "The form closes onto the shift; no request was sent; the App has no new request for the shift, which is still Noor's.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours",
+      "state": {
+        "handoffs.list": "requests for sh-1126-02: 0 (before the form: 0)",
+        "shifts.get": "sh-1126-02 person-noor, pending handoff null",
+        "requests sent": "no pegboard.handoffs.cover call"
+      },
+      "check": "cancelling the cover form writes nothing"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 5,
+      "caption": "Send request first asks to confirm: the shift stays Noor's until Kai accepts and the manager approves",
+      "file": "phone-05.jpg",
+      "viewport": "390x844",
+      "action": "Ask for cover again, choose Kai, write the message; tap Send request.",
+      "expected": "A Shift responsibility message, as When I Work's Android app shows before a drop is sent, with Go back and I understand, send; nothing is sent yet.",
+      "observed": "Shift responsibility It stays your shift until Kai Moreno accepts and the manager approves. If nobody takes it, you work it. Go back I understand, send",
+      "state": {
+        "handoffs.list": "requests for sh-1126-02: 0",
+        "requests sent": "no pegboard.handoffs.cover call yet"
+      },
+      "check": "on a phone Send request first asks to confirm that the shift stays mine, and nothing is sent yet"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 6,
+      "caption": "Sent: pending acceptance by Kai, and the shift stays Noor's",
+      "file": "phone-06.jpg",
+      "viewport": "390x844",
+      "action": "Tap I understand, send.",
+      "expected": "One cover request waits for Kai, then the manager; the shift keeps its assignee and says the request is pending acceptance by Kai.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours Handoff pending · Cover request: pending acceptance by Kai Moreno. Nothing changes hands until it is approved; until then the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0015 awaiting_coworker",
+        "shifts.get": "sh-1126-02 person-noor, pending ho-0015"
+      },
+      "check": "a cover sent from a phone is the App's record and the shift stays mine"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 7,
+      "caption": "After a reload: the request is still there",
+      "file": "phone-07.jpg",
+      "viewport": "390x844",
+      "action": "Reload the page: its address names the shift.",
+      "expected": "The same shift page opens and still shows the pending handoff: it is the App's record, not the page's.",
+      "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours Handoff pending · Cover request: pending acceptance by Kai Moreno. Nothing changes hands until it is approved; until then the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0015 awaiting_coworker"
+      },
+      "check": "after a reload on a phone the same shift page opens and still shows its pending handoff"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 8,
+      "caption": "The request: asked, now waiting for Kai, then the manager",
+      "file": "phone-08.jpg",
+      "viewport": "390x844",
+      "action": "Open the pending handoff.",
+      "expected": "Its steps: asked (done), Kai answers (now), the manager decides, changed hands; it can be cancelled.",
+      "observed": "Cover: Thu, Nov 26, 8:00 AM – 2:00 PM You ask Kai Moreno · Waiting for the coworker Cover · Waiting for Kai Moreno. They can answer until Wed, Nov 25, 8:00 AM. Nothing has changed hands yet; the shift stays yours. · You asked Kai Moreno answers Manager decides Changed hands",
+      "state": {
+        "handoffs.get": "ho-0015 awaiting_coworker, cut-off 2026-11-25T08:00:00-08:00"
+      },
+      "check": "on a phone the request shows where it stands: asked, then waiting for Kai"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 9,
+      "caption": "Back: the handoffs, grouped by whom they wait for",
+      "file": "phone-09.jpg",
+      "viewport": "390x844",
+      "action": "Tap ‹ Handoffs.",
+      "expected": "The list alone: waiting for you, waiting for others, then closed requests with their outcome.",
+      "observed": "Covers, trades, releases and pick-ups. A shift stays with its owner until a handoff is approved. Get a shift covered WAITING FOR YOU (1) Cover: Sun, Nov 29, 6:00 AM – 12:00 PM Ada Brennan asks you Waiting for you WAITING FOR OTHERS (3) Cover: Thu, Nov 26, 8:00 AM – 2:00 PM You ask Kai Moreno Waiting",
+      "state": {
+        "handoffs.list": "15 handoffs"
+      },
+      "check": "Back shows the list of handoffs again"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 10,
+      "caption": "A declined request: who declined it, when, and that nothing changed hands",
+      "file": "phone-10.jpg",
+      "viewport": "390x844",
+      "action": "Tap a closed cover request that Kai declined.",
+      "expected": "A red banner names who declined it and when; the shift stayed Noor's.",
+      "observed": "Cover: Fri, Nov 20, 4:00 PM – 8:00 PM You ask Kai Moreno · Declined Cover · Declined by Kai Moreno on Wed, Nov 18, 8:15 PM. Nothing changed hands. The shift stays yours. “I can't that day, sorry.”",
+      "state": {
+        "handoffs.get": "ho-0011 declined"
+      },
+      "check": "a declined request says who declined it and that nothing changed hands"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 11,
+      "caption": "Time off with too little notice is refused on a phone too",
+      "file": "phone-11.jpg",
+      "viewport": "390x844",
+      "action": "Time off; Request time off for 30 November; send.",
+      "expected": "pegboard.time_off.request answers too_late; nothing is written.",
+      "observed": "Time off needs 14 days of notice: the first day can be 2026-12-05 at the earliest.",
+      "state": {
+        "time_off.list": "5 entries, none for 30 November"
+      }
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: the list, one record at a time, the actions at hand",
+      "step": 12,
+      "caption": "A search that matches no shift says so",
+      "file": "phone-12.jpg",
+      "viewport": "390x844",
+      "action": "Schedule; type \"Nobody here\" in the search box.",
+      "expected": "An empty state that says nothing matches and what to search for.",
+      "observed": "No matches No shift this week matches “nobody here”. Try a name, a position or a location.",
+      "state": {
+        "shifts.list": "no shift of the week names \"Nobody here\""
+      },
+      "check": "a search that matches nothing says so"
+    }
+  ]
+}
