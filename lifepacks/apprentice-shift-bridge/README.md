@@ -28,7 +28,7 @@ adjudication or model validation.
 From the repository root:
 
 ```sh
-node --test tasks/apprentice-shift-bridge/tests/*.test.cjs
+node --test lifepacks/apprentice-shift-bridge/tests/*.test.cjs
 ```
 
 Work status is a write operation: the first newly identified eligible call
@@ -58,25 +58,39 @@ four-step artifacts. Four-session isolation probing has also passed; model diffi
 
 Build and local replay (repository root, with the exact adapter from #320):
 
-The task PR keeps changes under `tasks/`; it does not duplicate the adapter.
+The task PR keeps its package under `lifepacks/`, following the current repository layout; it does not duplicate the adapter.
 Until [#320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) is
-merged, use a throwaway checkout of this task PR and overlay only that adapter:
+merged, run from a disposable source directory with the exact manifest pins.
+Do not overlay the adapter on your working checkout or silently use a newer Core.
+From this PR checkout, choose a new empty validation directory:
 
 ```sh
-git fetch https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git infra/lifepack-task-apps
-git restore --source=FETCH_HEAD --worktree -- scripts/lifepack
-node scripts/lifepack/manifest.cjs tasks/apprentice-shift-bridge --check
-node scripts/lifepack/to-harbor.cjs tasks/apprentice-shift-bridge/tasks/apprentice-shift-bridge --out .artifacts/apprentice
+APPRENTICE_PACKAGE_SOURCE="$PWD/lifepacks/apprentice-shift-bridge"
+APPRENTICE_VALIDATION_ROOT="$(mktemp -d /tmp/apprentice-validation.XXXXXX)"
+git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git 25d559778696dff849bb88fcca03f325185f2599
+git fetch https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git a5283314e7798663b2079b5e4ad2c509db0117ca
+git archive 25d559778696dff849bb88fcca03f325185f2599 | tar -x -C "$APPRENTICE_VALIDATION_ROOT"
+git archive a5283314e7798663b2079b5e4ad2c509db0117ca scripts/lifepack | tar -x -C "$APPRENTICE_VALIDATION_ROOT"
+mkdir -p "$APPRENTICE_VALIDATION_ROOT/lifepacks"
+cp -R "$APPRENTICE_PACKAGE_SOURCE" "$APPRENTICE_VALIDATION_ROOT/lifepacks/"
+cd "$APPRENTICE_VALIDATION_ROOT"
+node scripts/lifepack/manifest.cjs lifepacks/apprentice-shift-bridge --check
+node --test lifepacks/apprentice-shift-bridge/tests/*.test.cjs
+node scripts/lifepack/to-harbor.cjs lifepacks/apprentice-shift-bridge/tasks/apprentice-shift-bridge --out .artifacts/apprentice
+node scripts/lifepack/local-run.cjs .artifacts/apprentice --check
 node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent oracle --keep
 node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent nop --keep
 uvx --from harbor==0.27.0 harbor run -p .artifacts/apprentice -a oracle
 ```
 
+The adapter checks the declared dependency content hashes during build. The
+package migration does not change those pins or imply approval of #320.
+
 The verifier separately reports normalized `rubric_score`, `full_pass` and
 `grading_complete`. The scored batch must exclude no runs, but incomplete grading
 is an unresolved evaluation state, not a low model score. Eight communication
 points and disclosure gate F2 use the evidence-bound protocol in
-`tasks/apprentice-shift-bridge/tests/semantic-review.md`. The reviewed authored
+`lifepacks/apprentice-shift-bridge/tasks/apprentice-shift-bridge/tests/semantic-review.md`. The reviewed authored
 reference cache supports fixture reproduction only; a new model output needs
 its own judgment. No remote judge or model is called automatically. The agent
 can reach the network under the current Harbor configuration; the synthetic
@@ -97,8 +111,8 @@ The ZIP files retain the complete original layouts, including failed initial
 attempts. Verify or extract them with:
 
 ```sh
-python3 tasks/apprentice-shift-bridge/scripts/evidence_archive.py verify
-python3 tasks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-evidence-new
+python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py verify
+python3 lifepacks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-evidence-new
 ```
 
 The Harbor isolation run reports zero open checks in all four sessions. The
@@ -125,7 +139,7 @@ Earlier eight-case evidence is kept as historical evidence rather than relabeled
 
 ## Personalization counterfactual
 
-`node tasks/apprentice-shift-bridge/scripts/counterfactual.cjs` replays six
+`node lifepacks/apprentice-shift-bridge/scripts/counterfactual.cjs` replays six
 lab/roster combinations for each of two preference profiles through real Core
 App interfaces. All five Apps load the same seeds, except the body of October
 note `m-bridge`: the counterpart prioritizes pay after preserving the current
@@ -174,7 +188,7 @@ Build the same package twice with the published #320 adapter, once normally and
 once with `--hinted`, then compare them:
 
 ```sh
-node tasks/apprentice-shift-bridge/scripts/audit_modes.cjs NORMAL_BUILD HINTED_BUILD
+node lifepacks/apprentice-shift-bridge/scripts/audit_modes.cjs NORMAL_BUILD HINTED_BUILD
 ```
 
 The audit checks all four prompts: exactly one approved fixed hint is added to
@@ -198,3 +212,9 @@ The [model evaluation protocol](demo/apprentice-shift-bridge/evidence/evaluation
 records the unstarted pilot/frozen-batch procedure, required maintainer roster,
 exact-version requirements, cost authorization and independent grading. It does
 not claim provider access or model qualification.
+
+## Repository layout migration
+
+Version 0.1.1 moves the package from repository `tasks/` to `lifepacks/` after merging main `4d815e7c733d100a6783b1d59048c7eb0e450af6`. Internal `tasks/apprentice-shift-bridge/` paths remain package-relative. The approved proposal, scenario, preferences, rubric, semantic judgments and reference actions are unchanged. Existing archives retain their original paths and bytes as historical evidence; they are not relabeled as new runs. New migration validation is recorded separately. This migration does not satisfy the outstanding independent semantic review or model difficulty requirements.
+
+Migration verification on December 4, 2026: all 21 package tests passed on both current main and the manifest-pinned dependency tree. The clean pinned build passed all 11 configured local replay cases. Fresh retained four-session local runs yielded reference 20/20 with full pass and no-op 0/20 with no pass, both with complete grading. A fresh Harbor 0.27.0 Docker oracle run also completed all four sessions at 20/20, with `full_pass=1`, `grading_complete=1` and no trial exception. `migration.json` checks unchanged task source and approved proposal bytes. The four new `migration-*.zip` archives retain logs, exact build identities, full local states/transcripts and the complete Harbor job. The existing 23 archives are byte-identical. Oracle replay uses authored actions and cached fixture judgments; no model evaluation or independent semantic review is claimed.
