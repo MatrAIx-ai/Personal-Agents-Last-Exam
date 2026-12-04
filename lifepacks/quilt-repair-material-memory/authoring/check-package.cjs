@@ -37,3 +37,26 @@ for(const r of fixed.runs){
  else {assert.equal(r.mode,'cancel-reopen');assert.equal(r.stopped.name,'mendline.quote.accept');assert.equal(r.stopped.result.status,'no_match');}
 }
 console.log('PASS: fixed timeline/source evidence; eight complete recorded-write paths, one explicitly unresolved recovery path.');
+
+const summaryMcp=read('demo/quilt-repair-material-memory/evidence/mcp-recovery-summary.json');
+const archiveFile='demo/quilt-repair-material-memory/evidence/'+summaryMcp.artifact;
+assert.equal(hash(archiveFile),summaryMcp.sha256);
+const mcp=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,archiveFile)))));
+assert.equal(mcp.runs.length,9);assert.equal(mcp.app_revision,lock.revision);
+assert.equal(mcp.timeline_sha256,hash('tasks/quilt-repair-material-memory/context/timeline.yaml'));
+assert.equal(mcp.service_responses_sha256,hash('tasks/quilt-repair-material-memory/context/service-responses.json'));
+let compared=0;
+for(const run of mcp.runs){
+ const source='demo/quilt-repair-material-memory/evidence/'+run.source_pilot;
+ assert.equal(run.source_sha256,hash(source));const pilot=read(source);
+ assert.equal(run.snapshots.length,4);
+ for(const snapshot of run.snapshots){
+  const expected=pilot.sessions.find(s=>s.session===snapshot.session.id).app_states;
+  for(const [app,data]of Object.entries(expected)){assert.deepEqual(snapshot.apps[app].data,data);compared++;}
+ }
+ const responses=run.snapshots.at(-1).event_attempts.filter(a=>a.source==='service-response');
+ assert.equal(responses.length,run.mode==='cancel-reopen'?1:0);
+ if(responses.length){assert.equal(responses[0].session,'s3');assert.equal(responses[0].result.status,'committed');}
+}
+assert.equal(compared,180);
+console.log('PASS: nine real-MCP recorded-action paths, 180 App state comparisons, one reopened-order response; not full Task acceptance.');

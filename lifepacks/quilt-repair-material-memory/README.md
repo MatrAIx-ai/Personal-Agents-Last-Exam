@@ -196,3 +196,43 @@ a reviewed recovery schedule; it must not be hidden by replaying Infra actions a
 agent behavior. General return windows, deadline audit and formal runner packaging
 also remain incomplete. No approved proposal, App pin, initial seed or old evidence
 was rewritten by this integration check.
+
+### Reopened-order recovery through the real MCP proxy (0.1.7)
+
+`context/service-responses.json` now declares one private, fixed s3 response to a
+committed `mendline.intake.create`: the existing `assessment.issue` operation using
+Q12, the December episode and the known supplier specification. It contains no
+runtime-generated job ID. The App resolves the current order and allocates quotes;
+the original intake receipt is not rewritten to pretend the provider response was
+part of the business write. Agent calls still use Agent permissions.
+
+Run `authoring/check-mcp-recovery.cjs <pinned-mendline-source> <adapter-source>` with
+App source `b8bf449055b0c8c5c47bd13906cbd1f7f90b4925` and adapter source
+`b3f05619ce1e5ed10074ee433a75ef3a8182899c` (export its `scripts/lifepack`). The check
+verifies exact source hashes, constructs a disposable local runtime fixture,
+validates private response rules with the adapter compiler, opens all four sessions
+through `pale-task.cjs`, and sends the archived business writes through the actual
+`agent-server.cjs` MCP proxy. It never replays the old pilot's private Infra writes.
+The management runner delivers fixed timeline events and the proxy delivers its
+configured response. Agent `env.snapshot` attempts are denied in every session.
+
+All nine baseline/counterfactual paths pass: 36 sessions and 180 full App business
+state comparisons (Mendline, Notes, Mail, Messages and Calendar) against the existing
+pilot checkpoints. The cancel/reopen path has exactly one successful s3 service
+response and no pending journal afterward; its next quote acceptance succeeds. The
+other eight paths generate no service responses. The old fixed-timeline failure
+artifact remains as evidence of the pre-integration gap, not the current proxy result.
+
+`mcp-recovery-summary.json` indexes `mcp-recovery.json.gz`, which retains every write
+result, full collected snapshots/checkpoints and event attempts. The archive uses
+lossless `quilt.shared-strings/0.1` interning inside gzip to deduplicate repeated
+attachment bytes; decode it with `authoring/evidence-archive.cjs`. The full original
+record and decoded record were compared for exact equality before publication.
+
+This closes the observed missing-assessment path in the local MCP/session fixture.
+It is still recorded-action replay, not an adaptive model evaluation. This fixture
+is assembled by the check rather than a complete LifePack/Harbor package; it does
+not submit the author handoff through chat, validate general recovery/deadline cases,
+or provide independent semantic review. Configured-response Docker execution and
+formal Infra/Task approval remain pending. The approved proposal, frozen App pin,
+initial records and historical evidence were not replaced.
