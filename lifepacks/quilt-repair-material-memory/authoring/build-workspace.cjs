@@ -41,11 +41,24 @@ function build(source){
   const plugin=require(path.join(source,'apps/mendline/plugin.cjs')),ctx={virtual_now:intakeAt};
   mendline=plugin.applyEvent(ctx,mendline,{event_id:'assessment-dropoff',at:intakeAt,operation:'custody.receive',payload:{item_id:'Q12',service_episode:'quilt-december'}});
   mendline=plugin.handleTool(ctx,mendline,'mendline.intake.create',{item_id:'Q12',brief:'Assessment-only drop-off. Worn stitching at original cuff B4 and repaired pocket B7 needs attention. The unsigned support estimate is $160. Do not start production or payment.'}).data;dates.push({app:'mendline',id:mendline.jobs[0].id,at:intakeAt});
+  const media=read(path.join(task,'environment/assets/provenance.json'));
+  const mediaBytes=new Map(media.assets.map(a=>{const bytes=fs.readFileSync(path.join(task,'environment/assets',a.file));if(bytes.length!==a.bytes||crypto.createHash('sha256').update(bytes).digest('hex')!==a.sha256)throw Error('Media integrity mismatch: '+a.asset_id);return [a.asset_id,bytes];}));
+  mendline.items.find(i=>i.id==='Q12').attachments=media.assets.map(a=>({asset_id:a.asset_id,description:a.description}));
+  const provenanceNote=notes.notes.find(n=>n.id==='q-provenance');provenanceNote.attachments=media.assets.map(a=>a.asset_id);
+  provenanceNote.body+='\n\nAttached inventory diagrams (equivalent descriptions):\n'+media.assets.map(a=>a.asset_id+': '+a.description).join('\n');
   const seeds={mendline,notes,mail,messages,calendar},metaApps=[];
   for(const [id,data]of Object.entries(seeds)){
    const pkg=runtime.registry.apps.get(id),baseline=runtime.create(id),folder=path.join(task,'environment/workspace',id);
    const binding={people,accounts:[{app_id:id,account_id:data.account_id,owner_person_id:'person-ruth'}],objects:{[id]:pkg.plugin.objects(data)}};
-   const bundle=structuredClone(baseline.resources.bundle);bundle.catalog.assets=[];bundle.blobs={};bundle.dataset.description='Original synthetic Quilt task records; initial pilot has no images.';bundle.dataset.expected_counts={records:pkg.plugin.records(data).length,assets:0};
+   const bundle=structuredClone(baseline.resources.bundle);bundle.catalog.assets=[];bundle.blobs={};
+   bundle.dataset.dataset_id='quilt-'+id+'-initial';bundle.dataset.description='Original synthetic Quilt task records and pre-task identity diagrams; no observed customer photographs or future service outcomes.';
+   bundle.dataset.record_source_ids=['authored'];bundle.dataset.sources=[{source_id:'authored',kind:'synthetic',description:'Original authored household records and diagrams. See authoring/build-media.py and environment/assets/provenance.json.',uri:null,license:'MIT',usage:'permitted',collection:null,generation:{method:'authored records and deterministic identity diagrams',tool:'Quilt authoring/build-media.py / Pillow',tool_version:media.pillow,seed:null,parameters:{width:900,height:610}}}];
+   bundle.catalog.catalog_id='quilt-'+id+'-initial-assets';
+   for(const a of ['mendline','notes'].includes(id)?media.assets:[]){
+    bundle.blobs[a.asset_id]=mediaBytes.get(a.asset_id).toString('base64');
+    bundle.catalog.assets.push({schema_version:'pale.asset-descriptor.v1',asset_id:a.asset_id,scope:{level:'package',app_id:id},roles:['content.attachment'],subjects:[{app_id:id,account_id:data.account_id,object_type:id==='notes'?'note':'item',object_id:id==='notes'?'q-provenance':'Q12'}],mime_type:'image/png',availability:{status:'ready'},storage:{adapter:'storage.file',path:'tasks/quilt-repair-material-memory/environment/assets/'+a.file,packaging:'bundled'},integrity:{bytes:a.bytes,sha256:a.sha256},provenance:{dataset_id:bundle.dataset.dataset_id,source_ids:['authored']},publication:'restricted',access:{audience:['agent'],rule:'parent_object'},media:{image:{width:a.width,height:a.height,animated:false}},extensions:[]});
+   }
+   bundle.dataset.expected_counts={records:pkg.plugin.records(data).length,assets:bundle.catalog.assets.length};
    const policies=structuredClone(baseline.policies);policies.scenario=structuredClone(policies.sandbox);
    const result=runtime.execute(baseline,'infra','env.load_seed',{expected_version:runtime.version(baseline),data,binding,bundle,policies,virtual_now:initial,request_id:"quilt-authoring-load"});if(result.result.status!=='ready')throw Error(id+': '+JSON.stringify(result.result));
    for(const [name,value]of Object.entries({seed:data,binding,bundle,policies}))write(path.join(folder,name+'.json'),value);
@@ -53,7 +66,7 @@ function build(source){
   }
   write(path.join(task,'environment/workspace/meta.json'),{schema:'pale.workspace-meta/0.1',snapshot_id:'quilt-initial-pilot',start_kind:'initial',simulated_time:initial,timezone:'America/New_York',runtime:{release:'1.6.0',core_api:'1.2.0',source_revision:revision},apps:metaApps,agent_state:null,restore:'Load every seed/binding/policy/bundle through Infra; future specifications are private App data, never Agent instructions.'});
   write(path.join(root,'dependencies.lock.json'),{revision,source:'https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/tree/'+revision,accepted:false,algorithm:'sorted repo-relative path + NUL + byte length + NUL + bytes',dependencies:Object.entries({runtime:'runtime',...apps}).map(([id,p])=>({id,path:p,sha256:hashTree(source,p)}))});
-  write(path.join(root,'demo/quilt-repair-material-memory/evidence/history-coverage.json'),{status:'expanded synthetic household pilot, not full planned history',timezone:'America/New_York',cutoff:initial,records:dates,global_distinct_dates:new Set(dates.map(r=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.at)))).size,planned_records:430,planned_dates:310,actual_records:dates.length,inventory_items:items.length,images:0,missing:'Broader coherent household history and original part diagrams remain to be authored; no filler dates counted.'});
+  write(path.join(root,'demo/quilt-repair-material-memory/evidence/history-coverage.json'),{status:'expanded synthetic household pilot, not full planned history',timezone:'America/New_York',cutoff:initial,records:dates,global_distinct_dates:new Set(dates.map(r=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.at)))).size,planned_records:430,planned_dates:310,actual_records:dates.length,inventory_items:items.length,images:media.assets.length,missing:'Broader coherent household history and remaining original part diagrams remain to be authored; no filler dates or duplicated App attachments counted.'});
  }finally{fs.rmSync(registry,{force:true});}
 }
 module.exports={build,hashTree,apps,root,task,revision};if(require.main===module){if(!process.argv[2])throw Error('Provide the exact pinned Mendline source checkout/export');build(process.argv[2]);console.log('Built and Core-validated five initial App workspaces.');}

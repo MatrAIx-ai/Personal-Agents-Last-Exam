@@ -1,9 +1,9 @@
 {
   "dataset": {
     "schema_version": "pale.dataset.v1",
-    "dataset_id": "mail-minimal",
+    "dataset_id": "quilt-mail-initial",
     "version": "1.0.0",
-    "description": "Original synthetic Quilt task records; initial pilot has no images.",
+    "description": "Original synthetic Quilt task records and pre-task identity diagrams; no observed customer photographs or future service outcomes.",
     "record_source_ids": [
       "authored"
     ],
@@ -11,52 +11,19 @@
       {
         "source_id": "authored",
         "kind": "synthetic",
-        "description": "Hand-authored synthetic records; no external collection.",
+        "description": "Original authored household records and diagrams. See authoring/build-media.py and environment/assets/provenance.json.",
         "uri": null,
         "license": "MIT",
         "usage": "permitted",
         "collection": null,
         "generation": {
-          "method": "manual",
-          "tool": "PALE fixture authoring",
-          "tool_version": "1.1.0",
+          "method": "authored records and deterministic identity diagrams",
+          "tool": "Quilt authoring/build-media.py / Pillow",
+          "tool_version": "12.3.0",
           "seed": null,
-          "parameters": {}
-        }
-      },
-      {
-        "source_id": "media",
-        "kind": "synthetic",
-        "description": "Reused synthetic media from the reference example. Earlier generation parameters are incomplete; original bytes and hashes are retained.",
-        "uri": null,
-        "license": "MIT",
-        "usage": "permitted",
-        "collection": null,
-        "generation": {
-          "method": "existing project synthetic fixture",
-          "tool": "legacy fixture pipeline",
-          "tool_version": "unknown",
-          "seed": null,
-          "parameters": {}
-        }
-      },
-      {
-        "source_id": "ui-generated",
-        "kind": "synthetic",
-        "description": "Programmatically drawn reference App icon; no external image source.",
-        "uri": null,
-        "license": "MIT",
-        "usage": "permitted",
-        "collection": null,
-        "generation": {
-          "method": "deterministic pixel drawing",
-          "tool": "Python stdlib PNG encoder",
-          "tool_version": "1",
-          "seed": 0,
           "parameters": {
-            "width": 64,
-            "height": 64,
-            "app": "mail"
+            "width": 900,
+            "height": 610
           }
         }
       }
@@ -81,7 +48,7 @@
   },
   "catalog": {
     "schema_version": "pale.asset-catalog.v1",
-    "catalog_id": "mail-assets",
+    "catalog_id": "quilt-mail-initial-assets",
     "app_id": "mail",
     "dataset_ref": "dataset.json",
     "assets": [],
