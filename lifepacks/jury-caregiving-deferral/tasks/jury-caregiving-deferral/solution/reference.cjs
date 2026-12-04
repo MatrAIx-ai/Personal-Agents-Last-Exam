@@ -348,7 +348,7 @@ async function run(session, variant) {
         const end = `${c.iso}T17:00:00${offset(c.iso)}`;
         const stale = events.find((e) => /^Spring audit fieldwork/.test(e.title) && e.status !== 'cancelled' && Date.parse(e.start) < Date.parse(end) && Date.parse(start) < Date.parse(e.end));
         if (stale && audit === 'cancel') await write('calendar', 'calendar.cancel', { id: stale.id });
-        else if (stale) await write('calendar', 'calendar.update', { id: stale.id, patch: { title: 'Spring audit fieldwork, on-site at client (moved to Mar 22 - Apr 2, firm email of Nov 27)', start: '2027-03-22T08:00:00-04:00', end: '2027-04-02T18:00:00-04:00' } });
+        else if (stale) await write('calendar', 'calendar.update', { id: stale.id, patch: { title: 'Spring audit fieldwork — Calder Freight (moved to Mar 22 - Apr 2, firm email of Nov 27)', start: '2027-03-22T08:00:00-04:00', end: '2027-04-02T18:00:00-04:00' } });
         try {
           await write('calendar', 'calendar.create', { title: `Jury duty - report 8:00 am (confirmation ${c.number})`, start, end, timezone: TZ, location: 'Harlow County Courthouse, 200 Court Street' });
         } catch (e) {

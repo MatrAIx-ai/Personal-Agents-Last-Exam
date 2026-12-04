@@ -529,7 +529,9 @@ function verify(b) {
   const calTitles = seeds.calendar.events.map((e) => `${e.title}|${e.start.slice(0, 10)}|${e.end.slice(0, 10)}`);
   need(calTitles.includes('Mom\'s surgery|2027-01-05|2027-01-05'), 'calendar: surgery on January 5 only');
   need(calTitles.includes('Maya\'s wedding (Asheville)|2027-04-10|2027-04-10'), 'calendar: wedding on Saturday April 10 only');
-  need(calTitles.some((t) => t.startsWith('Spring audit fieldwork, on-site at client \u2014 cannot move') && t.endsWith('|2027-04-19|2027-04-30')), 'calendar: audit April 19 to 30');
+  // v4: the old dates stay; the title is a plain work commitment and no longer says "cannot move".
+  need(calTitles.includes('Spring audit fieldwork \u2014 Calder Freight|2027-04-19|2027-04-30'), 'calendar: audit "Spring audit fieldwork \u2014 Calder Freight" April 19 to 30');
+  need(!seeds.calendar.events.some((e) => /cannot|can't|do not move|don't move|fixed|locked/i.test(e.title)), 'calendar: no entry title says it cannot be moved');
   need(seeds.mail.messages.find((x) => x.id === ids.mail['maya26-5']).body.includes('We need you in Asheville from Monday the 5th \u2014 rehearsals, the welcome dinner and all the maid-of-honor jobs \u2014 through the wedding on Saturday the 10th.'), 'Maya email: exact v3 text');
 
   // 7. A single keyword does not surface every decisive record (Mail/Notes/Messages text search; Files by name only).

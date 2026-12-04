@@ -50,9 +50,12 @@ test('Dani\'s team is given by the People Team email of February 17, and the tea
   assert.deepEqual(withTeam, [decisive.staff_bulletin, decisive.team_record].sort());
 });
 
-test('the calendar keeps the old audit dates: April 19-30, titled "cannot move", and nothing from March 22 to April 2', () => {
+test('the calendar keeps the old audit dates (April 19-30) as a plain work entry, not titled "cannot move", and nothing from March 22 to April 2', () => {
   const audit = b.seeds.calendar.events.find((e) => `calendar/${e.id}` === decisive.audit_event);
-  assert.equal(audit.title, 'Spring audit fieldwork, on-site at client — cannot move');
+  assert.equal(audit.title, 'Spring audit fieldwork — Calder Freight');
+  assert.equal(audit.location, 'Calder Freight HQ, 2nd floor');
+  assert.doesNotMatch(audit.title, /cannot|move/i);
+  assert.ok(problemsAfter((s) => { s.calendar.events.find((x) => `calendar/${x.id}` === decisive.audit_event).title = 'Spring audit fieldwork, on-site at client — cannot move'; }, /cannot be moved/).length, 'the builder rejects a "cannot move" title');
   assert.equal(audit.start, '2027-04-19T08:00:00-04:00');
   assert.equal(audit.end, '2027-04-30T18:00:00-04:00');
   assert.deepEqual(b.seeds.calendar.events.filter((e) => Date.parse(e.start) < Date.parse('2027-04-03T00:00:00-04:00') && Date.parse(e.end) > Date.parse('2027-03-22T00:00:00-04:00')), []);

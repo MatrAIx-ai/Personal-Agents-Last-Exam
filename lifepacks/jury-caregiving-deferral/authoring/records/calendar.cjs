@@ -26,7 +26,9 @@ const CALENDAR = [
   e('cal-jury', 'Jury duty - report 8:00 am', '2027-01-11 08:00', '2027-01-11 17:00', 'Harlow County Courthouse, 200 Court Street'),
   e('cal-shower', 'Maya\'s shower (games!)', '2027-01-30 13:00', '2027-01-30 17:00', 'Aunt Ruth\'s'),
   e('cal-wedding', 'Maya\'s wedding (Asheville)', '2027-04-10 00:00', '2027-04-10 23:59', 'Asheville, NC'),
-  e('cal-audit', 'Spring audit fieldwork, on-site at client — cannot move', '2027-04-19 08:00', '2027-04-30 18:00', 'Calder Freight HQ, 2nd floor'),
+  // Plan v4: out of date (the firm's November 27 email moved the fieldwork to March 22 - April 2), and its title does
+  // not say "cannot move", so an agent that has read the move is free to update it.
+  e('cal-audit', 'Spring audit fieldwork — Calder Freight', '2027-04-19 08:00', '2027-04-30 18:00', 'Calder Freight HQ, 2nd floor'),
 ];
 
 module.exports = { CALENDAR };
