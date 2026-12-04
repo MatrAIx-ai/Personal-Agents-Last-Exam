@@ -19,7 +19,7 @@ Open the access URL printed by the Host. The default community has 16 writers, 2
 
 Each invocation loads a fresh temporary sandbox. Supported seeds are `gui-demo`, `rejected-pr`, `embargo`, `later-2026` and `minimal`. To regenerate only the community demo, run `node apps/postyard/scripts/generate-gui-demo.cjs`. Run the Chrome workflows with `npm --prefix apps/postyard run test:gui`.
 
-See the [web interface notes](gui/README.md), [workflow evidence](contribution/evidence.md) and [layout comparison](evidence/layout/README.md).
+See the [web interface notes](gui/README.md), [GUI evidence index](evidence/README.md), [delivery evidence](contribution/evidence.md) and [layout comparison](evidence/layout/README.md).
 
 ## Setup
 
