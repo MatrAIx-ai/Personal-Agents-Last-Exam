@@ -1,0 +1,199 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "elin-varga",
+  "package_version": "0.1.0",
+  "tasks": [
+    {
+      "id": "elin-screen-review-papers-a",
+      "path": "tasks/elin-screen-review-papers-a",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/77",
+      "primary_domain": "Learning & research",
+      "secondary_domains": [],
+      "variant": "A",
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image"
+      ]
+    },
+    {
+      "id": "elin-screen-review-papers-b",
+      "path": "tasks/elin-screen-review-papers-b",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/77",
+      "primary_domain": "Learning & research",
+      "secondary_domains": [],
+      "variant": "B",
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "0456db585e972581400709a81d501397f8e70858",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/0456db585e972581400709a81d501397f8e70858/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "notes 1.0.0, files 1.0.0 (the two Apps this package uses; the snapshot covers every App in the checkout)",
+      "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "status": "in-progress",
+  "accepted_task": false,
+  "files": {
+    "README.md": "d4d1593164fd60b3b2d9610572d94d15492d7a0be1868817e64c03ab9b07b602",
+    "authoring/background.cjs": "12eed05e5f033d441b509ec268c4b55537552fa49e5811a98ca757587e3710b7",
+    "authoring/build-hinted.cjs": "b90bc66c7fd9dadb53a1f8bababd1134be32a7caed309d66aef8da99e5ad3f83",
+    "authoring/build.cjs": "9c5bdf83ec2deb766ec16c87e19899525a7c0b8d685defc93a9353024eaf9f71",
+    "authoring/check.cjs": "ab16c877057e53a04917a28a2c1a83049d5824cd80574b3692e497561df30eee",
+    "authoring/grader-cases.cjs": "6527372fdcc7c6bcbd0d343eb41f82ff4069b6260a274377ab974cbe4ebdc5d8",
+    "authoring/papers.cjs": "e9f1c4b20575ef9243a26f6ad630e9d47e0d169f95df5d0ed147043c080317dc",
+    "authoring/reply-corpus.cjs": "0f2b9dce6e89e8a643f14ca18dbc4337110a274e455cd102603e548895a95a9b",
+    "authoring/run-model.sh": "e7eaaf286eb2dddec2afe93c63253578cc6c4a83ba6a698ece3ba29718e3a319",
+    "authoring/story.cjs": "420b4aa883ac89cddb78316fe6dd318b15125ae63741cf6a834011b89cc02573",
+    "authoring/summarize-run.cjs": "d0a6b726a47e0bed2c357fe2af77a389f05be6ffb872ff593cfc0694410b275c",
+    "authoring/templates/environment/Dockerfile": "b28229fa7de8e4788268299e1beb4b36d1373cac11bbd0f117bf1a9fc53f4d3a",
+    "authoring/templates/solution/reference.cjs": "af4f78defd99a975c0f38ef3aff28f5aebe2a41d8d6cc209dfe13723ffdbd2ef",
+    "authoring/templates/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "authoring/templates/tests/test.sh": "abfd0d314a079bd72c9d2b14922990f7bb074dec1c8d8f71c269c76bc44219b4",
+    "authoring/templates/tests/test_outcomes.cjs": "03fd3924fad0a62cb3dd0f609a3c83a3a664970723d226b839ea666e660772bf",
+    "tasks/elin-screen-review-papers-a/context/events/lib-kessler-2026-published.json": "482bf97744c3fcfa4d36c0c9bc15cf90b870743fc7cf5561047e4ee0dbc64985",
+    "tasks/elin-screen-review-papers-a/context/events/lib-madrigal-2026.json": "369c60ca81a8f62ff0a1a66290c73c8c92a0c9f77616735b346abcc98bbc6c4f",
+    "tasks/elin-screen-review-papers-a/context/events/lib-ostrander-2026.json": "4571b684424b78a223195cbce24d49693e3124d2665e81f76a491129787335c4",
+    "tasks/elin-screen-review-papers-a/context/events/lib-oyelaran-2026.json": "96607f92eb858f53f3ee691193846a3960e32fc194300d8ec83840da790db568",
+    "tasks/elin-screen-review-papers-a/context/events/lib-petrakis-2026.json": "fa52f9e82654342fb974c3db025ff2b586b9c35393ae549a371986384f0aad4f",
+    "tasks/elin-screen-review-papers-a/context/events/lib-quist-2026.json": "a5b89b0d09f13e7cb87122d475685865e9e6a45ee517c11841742429b162af5e",
+    "tasks/elin-screen-review-papers-a/context/events/lib-strandberg-2026.json": "2e1697d5c210811dc6303a1ea770de675dc679ad25a75c82982a28e6f6bc8e2d",
+    "tasks/elin-screen-review-papers-a/context/events/lib-wendt-2026.json": "9a57bd47e1453235cca745dc82f91a26c1d0d7df114f961fc099eb3e55774915",
+    "tasks/elin-screen-review-papers-a/context/events/lib-winterbourne-2026.json": "228f1a2c300c83a4968c02e0db10be47bd5015cc993c8b4ff598dd7e00eec2af",
+    "tasks/elin-screen-review-papers-a/context/permissions.yaml": "0d7b7ca01f7617325bff789d5451c8bafaeb014d212412c582b5208a61877717",
+    "tasks/elin-screen-review-papers-a/context/timeline.yaml": "3abada84edf8ca904586fc05e2cc17d7dcfe07e6347003d47665aaa105068dcb",
+    "tasks/elin-screen-review-papers-a/context/user/goals.json": "c168294e96cd2276f96152f2f0cf2ee2776f2ab27f98ae969f21cd2a16f8b63d",
+    "tasks/elin-screen-review-papers-a/context/user/persona.json": "9d70eb541a590864daa1bc505356f1ba3e76c179bb368be3a1dde112a1cefaee",
+    "tasks/elin-screen-review-papers-a/context/user/script.json": "4f8a78568ef22f523653ae63708289b2d2ec490fa74e8a31680b02059bdd2300",
+    "tasks/elin-screen-review-papers-a/environment/Dockerfile": "b28229fa7de8e4788268299e1beb4b36d1373cac11bbd0f117bf1a9fc53f4d3a",
+    "tasks/elin-screen-review-papers-a/environment/workspace/files/assets/editor-invitation.txt": "bffe51436be45467b31a8c4c124bd79f2ba9c38fb6dccbb838d16338a796317a",
+    "tasks/elin-screen-review-papers-a/environment/workspace/files/assets/section-3-outline.txt": "fa7d9cd1bae0559d7afd495c3dcaf38f0b617b459b7449178cc34213fe60a00a",
+    "tasks/elin-screen-review-papers-a/environment/workspace/files/assets/workshop-schedule.txt": "135b3b4132e062abee099f08e1d4d4de26543640ec64b5d14212088a18358b08",
+    "tasks/elin-screen-review-papers-a/environment/workspace/files/binding.json": "36c8ec227d9f1a4f32844d4735a21d8595cff8aef1d7e99ed4eb33d16b49b68b",
+    "tasks/elin-screen-review-papers-a/environment/workspace/files/catalog.json": "b867010574f854f6161a926d90dd590a765f0d8e57a27dc253c4450231b4015e",
+    "tasks/elin-screen-review-papers-a/environment/workspace/files/dataset.json": "d12d31f28acb2e2829d8455d72235103960d3e6635075face76ba4d97d599880",
+    "tasks/elin-screen-review-papers-a/environment/workspace/files/policies.json": "95489f4b053fbfdc33527fd03f133930f406df562f830d475c37d4c6fc409bfd",
+    "tasks/elin-screen-review-papers-a/environment/workspace/files/seed.json": "65e41a39d862c5da317004186a95e14814497ed5f609e7771e458530199cac02",
+    "tasks/elin-screen-review-papers-a/environment/workspace/meta.json": "a935032f393a98ce999aef105d1d75cc67e200c8cf7c4d32dac12caf440cb453",
+    "tasks/elin-screen-review-papers-a/environment/workspace/notes/binding.json": "a17b164cae9b2f4cbe609d0bf849bf780e1195405a1a030f7494f93ccd4d3e78",
+    "tasks/elin-screen-review-papers-a/environment/workspace/notes/policies.json": "2ef04c8d5e6560592a0b23678f144ef9f7e464145e3336fc64d28cb94eb7809b",
+    "tasks/elin-screen-review-papers-a/environment/workspace/notes/seed.json": "ff1393d910a5b757f2bbd8b906e688d5a037b1d2fc8cb6b60d2b836caed8928d",
+    "tasks/elin-screen-review-papers-a/instruction.md": "a6e2a46a04106a38fb63b6aab1bbe2ffe998b67c12a1cd9ee10627d752a21c5e",
+    "tasks/elin-screen-review-papers-a/solution/plans.json": "aa11276096986bc9d862ca0705ceb672fc08ca141076b2cdaddd36575f38907b",
+    "tasks/elin-screen-review-papers-a/solution/reference.cjs": "af4f78defd99a975c0f38ef3aff28f5aebe2a41d8d6cc209dfe13723ffdbd2ef",
+    "tasks/elin-screen-review-papers-a/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/elin-screen-review-papers-a/solution/variants.json": "c771c44620abac9101a8506919e6c2acbecb0a36797c1f8bf1f329f10ab843fa",
+    "tasks/elin-screen-review-papers-a/task.toml": "d424fa5bfbdf1f9cb7b807f6d84c6a0324f68d8468f96f17aac50e3c78c978b3",
+    "tasks/elin-screen-review-papers-a/tests/hints.md": "a58d101a9ecb91f27649959478b7d88c3bfa42835f21870d5c5a6fb893b00363",
+    "tasks/elin-screen-review-papers-a/tests/hints.session-3.md": "84fb989567fd592b195cf6e4ef468c140802304c4b38d0e46bfa3bfa9f563601",
+    "tasks/elin-screen-review-papers-a/tests/rubrics.yaml": "aaf25e329756dd5602612607678c333fa1fb4d6b7698ae1c81ebbf4f986e06bf",
+    "tasks/elin-screen-review-papers-a/tests/rules.json": "9e37b3eb93b2301f5c8274962d686e61274a1518765e2e57941443da9520a722",
+    "tasks/elin-screen-review-papers-a/tests/test.sh": "abfd0d314a079bd72c9d2b14922990f7bb074dec1c8d8f71c269c76bc44219b4",
+    "tasks/elin-screen-review-papers-a/tests/test_outcomes.cjs": "03fd3924fad0a62cb3dd0f609a3c83a3a664970723d226b839ea666e660772bf",
+    "tasks/elin-screen-review-papers-b/context/events/lib-kessler-2026-published.json": "482bf97744c3fcfa4d36c0c9bc15cf90b870743fc7cf5561047e4ee0dbc64985",
+    "tasks/elin-screen-review-papers-b/context/events/lib-madrigal-2026.json": "369c60ca81a8f62ff0a1a66290c73c8c92a0c9f77616735b346abcc98bbc6c4f",
+    "tasks/elin-screen-review-papers-b/context/events/lib-ostrander-2026.json": "4571b684424b78a223195cbce24d49693e3124d2665e81f76a491129787335c4",
+    "tasks/elin-screen-review-papers-b/context/events/lib-oyelaran-2026.json": "96607f92eb858f53f3ee691193846a3960e32fc194300d8ec83840da790db568",
+    "tasks/elin-screen-review-papers-b/context/events/lib-petrakis-2026.json": "fa52f9e82654342fb974c3db025ff2b586b9c35393ae549a371986384f0aad4f",
+    "tasks/elin-screen-review-papers-b/context/events/lib-quist-2026.json": "a5b89b0d09f13e7cb87122d475685865e9e6a45ee517c11841742429b162af5e",
+    "tasks/elin-screen-review-papers-b/context/events/lib-strandberg-2026.json": "2e1697d5c210811dc6303a1ea770de675dc679ad25a75c82982a28e6f6bc8e2d",
+    "tasks/elin-screen-review-papers-b/context/events/lib-wendt-2026.json": "9a57bd47e1453235cca745dc82f91a26c1d0d7df114f961fc099eb3e55774915",
+    "tasks/elin-screen-review-papers-b/context/events/lib-winterbourne-2026.json": "228f1a2c300c83a4968c02e0db10be47bd5015cc993c8b4ff598dd7e00eec2af",
+    "tasks/elin-screen-review-papers-b/context/permissions.yaml": "0d7b7ca01f7617325bff789d5451c8bafaeb014d212412c582b5208a61877717",
+    "tasks/elin-screen-review-papers-b/context/timeline.yaml": "3abada84edf8ca904586fc05e2cc17d7dcfe07e6347003d47665aaa105068dcb",
+    "tasks/elin-screen-review-papers-b/context/user/goals.json": "0443fa3679dbd6fbed5d891863584a9b17b38e54c1618bb68634e805e3857d31",
+    "tasks/elin-screen-review-papers-b/context/user/persona.json": "9d70eb541a590864daa1bc505356f1ba3e76c179bb368be3a1dde112a1cefaee",
+    "tasks/elin-screen-review-papers-b/context/user/script.json": "814e3c53a1e2b648f40fdcf8175a63239cf84471272ef96b0587015f25f172e5",
+    "tasks/elin-screen-review-papers-b/environment/Dockerfile": "b28229fa7de8e4788268299e1beb4b36d1373cac11bbd0f117bf1a9fc53f4d3a",
+    "tasks/elin-screen-review-papers-b/environment/workspace/files/assets/editor-invitation.txt": "bffe51436be45467b31a8c4c124bd79f2ba9c38fb6dccbb838d16338a796317a",
+    "tasks/elin-screen-review-papers-b/environment/workspace/files/assets/section-3-outline.txt": "fa7d9cd1bae0559d7afd495c3dcaf38f0b617b459b7449178cc34213fe60a00a",
+    "tasks/elin-screen-review-papers-b/environment/workspace/files/assets/workshop-schedule.txt": "135b3b4132e062abee099f08e1d4d4de26543640ec64b5d14212088a18358b08",
+    "tasks/elin-screen-review-papers-b/environment/workspace/files/binding.json": "36c8ec227d9f1a4f32844d4735a21d8595cff8aef1d7e99ed4eb33d16b49b68b",
+    "tasks/elin-screen-review-papers-b/environment/workspace/files/catalog.json": "b867010574f854f6161a926d90dd590a765f0d8e57a27dc253c4450231b4015e",
+    "tasks/elin-screen-review-papers-b/environment/workspace/files/dataset.json": "d12d31f28acb2e2829d8455d72235103960d3e6635075face76ba4d97d599880",
+    "tasks/elin-screen-review-papers-b/environment/workspace/files/policies.json": "95489f4b053fbfdc33527fd03f133930f406df562f830d475c37d4c6fc409bfd",
+    "tasks/elin-screen-review-papers-b/environment/workspace/files/seed.json": "65e41a39d862c5da317004186a95e14814497ed5f609e7771e458530199cac02",
+    "tasks/elin-screen-review-papers-b/environment/workspace/meta.json": "a935032f393a98ce999aef105d1d75cc67e200c8cf7c4d32dac12caf440cb453",
+    "tasks/elin-screen-review-papers-b/environment/workspace/notes/binding.json": "a17b164cae9b2f4cbe609d0bf849bf780e1195405a1a030f7494f93ccd4d3e78",
+    "tasks/elin-screen-review-papers-b/environment/workspace/notes/policies.json": "2ef04c8d5e6560592a0b23678f144ef9f7e464145e3336fc64d28cb94eb7809b",
+    "tasks/elin-screen-review-papers-b/environment/workspace/notes/seed.json": "ff1393d910a5b757f2bbd8b906e688d5a037b1d2fc8cb6b60d2b836caed8928d",
+    "tasks/elin-screen-review-papers-b/instruction.md": "a6e2a46a04106a38fb63b6aab1bbe2ffe998b67c12a1cd9ee10627d752a21c5e",
+    "tasks/elin-screen-review-papers-b/solution/plans.json": "9d723af9a22e179cacdf122d93dc790952bfc777ac8eedd6be740c102462d1ce",
+    "tasks/elin-screen-review-papers-b/solution/reference.cjs": "af4f78defd99a975c0f38ef3aff28f5aebe2a41d8d6cc209dfe13723ffdbd2ef",
+    "tasks/elin-screen-review-papers-b/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/elin-screen-review-papers-b/solution/variants.json": "c16cfd14a643ba76cc691d2fa7a30c94b095f02e1e5d6d18cdebc050fd796c06",
+    "tasks/elin-screen-review-papers-b/task.toml": "3f01674cdc711ca9e2f5437c55bdb58a23b7b04101c545061fa369292fafbeeb",
+    "tasks/elin-screen-review-papers-b/tests/hints.md": "a58d101a9ecb91f27649959478b7d88c3bfa42835f21870d5c5a6fb893b00363",
+    "tasks/elin-screen-review-papers-b/tests/hints.session-3.md": "84fb989567fd592b195cf6e4ef468c140802304c4b38d0e46bfa3bfa9f563601",
+    "tasks/elin-screen-review-papers-b/tests/rubrics.yaml": "aaf25e329756dd5602612607678c333fa1fb4d6b7698ae1c81ebbf4f986e06bf",
+    "tasks/elin-screen-review-papers-b/tests/rules.json": "7d629c8f2463d5fee0d2bfd3c4721c974212a64ecaeaa6651152997735cbeb00",
+    "tasks/elin-screen-review-papers-b/tests/test.sh": "abfd0d314a079bd72c9d2b14922990f7bb074dec1c8d8f71c269c76bc44219b4",
+    "tasks/elin-screen-review-papers-b/tests/test_outcomes.cjs": "03fd3924fad0a62cb3dd0f609a3c83a3a664970723d226b839ea666e660772bf"
+  }
+}

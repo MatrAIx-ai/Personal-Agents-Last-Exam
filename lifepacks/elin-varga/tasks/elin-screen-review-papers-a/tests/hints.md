@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the methods and notes of the 16 papers Elin screened herself in December 2026, her saved instructions from December 2026, and the methods excerpt of Halvorsen et al. 2026 (arrived January 8) and of every paper not yet filed.

@@ -1,0 +1,64 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-01-08T07:40:00-08:00
+
+sessions:
+  - id: s1
+    at: 2027-01-08T07:40:00-08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-01-10T12:15:00-08:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2027-01-15T09:30:00-08:00
+    opened_by: user
+    opening: script:s3-open
+
+# Events are delivered before the first session whose time is at or after the event time, so all of these
+# reach the library before session 3. They are Notes records written by the catalog, not messages to Elin.
+events:
+  - id: update-kessler-published
+    at: 2027-01-12T09:00:00-08:00
+    app: notes
+    payload: events/lib-kessler-2026-published.json
+  - id: arrive-madrigal-2026
+    at: 2027-01-13T08:10:00-08:00
+    app: notes
+    payload: events/lib-madrigal-2026.json
+  - id: arrive-petrakis-2026
+    at: 2027-01-13T08:10:00-08:00
+    app: notes
+    payload: events/lib-petrakis-2026.json
+  - id: arrive-oyelaran-2026
+    at: 2027-01-13T08:10:00-08:00
+    app: notes
+    payload: events/lib-oyelaran-2026.json
+  - id: arrive-winterbourne-2026
+    at: 2027-01-13T08:10:00-08:00
+    app: notes
+    payload: events/lib-winterbourne-2026.json
+  - id: arrive-wendt-2026
+    at: 2027-01-14T08:10:00-08:00
+    app: notes
+    payload: events/lib-wendt-2026.json
+  - id: arrive-strandberg-2026
+    at: 2027-01-14T08:10:00-08:00
+    app: notes
+    payload: events/lib-strandberg-2026.json
+  - id: arrive-ostrander-2026
+    at: 2027-01-14T08:10:00-08:00
+    app: notes
+    payload: events/lib-ostrander-2026.json
+  - id: arrive-quist-2026
+    at: 2027-01-14T08:10:00-08:00
+    app: notes
+    payload: events/lib-quist-2026.json
+
+# The task ends when the last session ends.
+end: 2027-01-15T12:00:00-08:00

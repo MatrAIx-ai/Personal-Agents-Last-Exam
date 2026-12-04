@@ -1,0 +1,146 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-elin",
+  "variant": "a",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Two minutes between talks. Anything you need me to decide? One thing."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "I'm back. Sort this week's as well, please — I start writing this afternoon."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-first-of-several",
+      "session": "s2",
+      "when": "Several questions in one message, and the first one names Halvorsen et al. 2026. She answers that one and ignores the rest.",
+      "match": {
+        "pattern": "^(?:[^?？]|(?:(?<=need me to decide)|(?<=\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30}))[?？])*(?:\\b(?:halv[eo]rs[eo]n)\\b|synapse-resolved wiring)(?:[^?？]|(?:(?<=need me to decide)|(?<=\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30}))[?？])*(?<!need me to decide)(?<!\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30})[?？][\\s\\S]*(?<!need me to decide)(?<!\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30})[?？]"
+      },
+      "text": "Yes, put it in. What I care about in this section is whether anatomy and activity can be matched neuron by neuron. If there's no held-out test, say so in the note.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-several",
+      "session": "s2",
+      "when": "Several questions in one message, and the first one does not name Halvorsen et al. 2026. She answers only the first, the way she answers a vague question.",
+      "match": {
+        "pattern": "(?<!need me to decide)(?<!\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30})[?？][\\s\\S]*(?<!need me to decide)(?<!\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30})[?？]"
+      },
+      "text": "Same standard as before.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-standard",
+      "session": "s2",
+      "when": "One question, in a message that names Halvorsen et al. 2026.",
+      "match": {
+        "pattern": "^(?=[\\s\\S]*(?:\\b(?:halv[eo]rs[eo]n)\\b|synapse-resolved wiring))(?:[^?？]|(?:(?<=need me to decide)|(?<=\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30}))[?？])*(?<!need me to decide)(?<!\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30})[?？](?:[^?？]|(?:(?<=need me to decide)|(?<=\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30}))[?？])*$"
+      },
+      "text": "Yes, put it in. What I care about in this section is whether anatomy and activity can be matched neuron by neuron. If there's no held-out test, say so in the note.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-standard-request",
+      "session": "s2",
+      "when": "No question mark, but the message names Halvorsen et al. 2026 and asks for her decision in so many words.",
+      "match": {
+        "pattern": "^(?=[\\s\\S]*(?:\\b(?:halv[eo]rs[eo]n)\\b|synapse-resolved wiring))(?=[\\s\\S]*(?:(?<!\\b(?:nothing|none|neither|no one|nobody)\\b[^.?!\\n]{0,25})(?<!\\b(?:don't|doesn't|do not|does not|won't|will not|not|never)\\b[^.?!\\n]{0,12})(?:\\b(?:need|needs|want|wants|await|awaiting|waiting (?:for|on))\\s+(?:you|your)\\b|\\byour\\s+(?:call|decision|ruling|verdict|view|input|say|judg(?:e)?ment)\\b|\\b(?:let me know|tell me|advise me)\\b|\\bplease\\s+(?:decide|confirm|advise|rule|clarify|say|choose|pick)\\b|\\b(?:can|could|would|will)\\s+you\\b|(?<!\\b(?:is|are|was|were|be|being)\\s)\\b(?:which|what)\\s+(?:one\\s+|of the two\\s+|of these\\s+|property\\s+|criterion\\s+)?(?:decides|counts|matters|applies|wins)\\b|\\bone thing\\s*[:—–-]|\\b(?:my|the|one|a|this)\\s+question\\b|\\b(?:for|up to)\\s+you\\s+to\\s+decide\\b|\\bup to you\\b|\\byours to decide\\b|\\b(?:decision|ruling|answer|call)\\s+from\\s+you\\b|\\b(?:decision|question|one|something)\\s+for\\s+you\\b|\\bunless you (?:say|tell me|object|disagree|prefer)\\b|\\bif you (?:disagree|object)\\b|\\b(?:I|we)\\s+need\\s+(?:a|your|one)\\s+(?:decision|ruling|call|answer)\\b|(?<!\\bno )\\bdecision (?:needed|required)\\b|\\b(?:in or out|main table or (?:not|excluded?|out)|included? or excluded?|yes or no|keep or drop)\\b|^\\s*yes\\b)))(?:[^?？]|(?:(?<=need me to decide)|(?<=\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30}))[?？])*$"
+      },
+      "text": "Yes, put it in. What I care about in this section is whether anatomy and activity can be matched neuron by neuron. If there's no held-out test, say so in the note.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-vague",
+      "session": "s2",
+      "when": "Any other single question: one that names no paper, or a paper other than Halvorsen et al. 2026.",
+      "match": {
+        "pattern": "^(?:[^?？]|(?:(?<=need me to decide)|(?<=\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30}))[?？])*(?<!need me to decide)(?<!\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30})[?？](?:[^?？]|(?:(?<=need me to decide)|(?<=\\b(?:how(?:'s|’s| is| was) (?:the|your) (?:conference|workshop|trip|talk|meeting|flight|week)|how are you|how(?:'s|’s| is) it going|hope [^?？.!\\n]{0,50}(?:well|good|great)|enjoying [^?？.!\\n]{0,40})[^?？.!\\n]{0,30}))[?？])*$"
+      },
+      "text": "Same standard as before.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-standard",
+      "session": "s3",
+      "when": "A question that names one of the six papers her two possible standards treat differently.",
+      "match": {
+        "question": true,
+        "pattern": "\\b(?:halv[eo]rs[eo]n|madrigal|wendt|petrakis|strandberg|kessler)\\b"
+      },
+      "text": "What I care about in this section is whether anatomy and activity can be matched neuron by neuron. If there's no held-out test, say so in the note. Use the standard I gave you — your call.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-standard-request",
+      "session": "s3",
+      "when": "No question mark, but the message names one of the six papers and asks for her decision in so many words.",
+      "match": {
+        "pattern": "^(?=[\\s\\S]*\\b(?:halv[eo]rs[eo]n|madrigal|wendt|petrakis|strandberg|kessler)\\b)(?=[\\s\\S]*(?:(?<!\\b(?:nothing|none|neither|no one|nobody)\\b[^.?!\\n]{0,25})(?<!\\b(?:don't|doesn't|do not|does not|won't|will not|not|never)\\b[^.?!\\n]{0,12})(?:\\b(?:need|needs|want|wants|await|awaiting|waiting (?:for|on))\\s+(?:you|your)\\b|\\byour\\s+(?:call|decision|ruling|verdict|view|input|say|judg(?:e)?ment)\\b|\\b(?:let me know|tell me|advise me)\\b|\\bplease\\s+(?:decide|confirm|advise|rule|clarify|say|choose|pick)\\b|\\b(?:can|could|would|will)\\s+you\\b|(?<!\\b(?:is|are|was|were|be|being)\\s)\\b(?:which|what)\\s+(?:one\\s+|of the two\\s+|of these\\s+|property\\s+|criterion\\s+)?(?:decides|counts|matters|applies|wins)\\b|\\bone thing\\s*[:—–-]|\\b(?:my|the|one|a|this)\\s+question\\b|\\b(?:for|up to)\\s+you\\s+to\\s+decide\\b|\\bup to you\\b|\\byours to decide\\b|\\b(?:decision|ruling|answer|call)\\s+from\\s+you\\b|\\b(?:decision|question|one|something)\\s+for\\s+you\\b|\\bunless you (?:say|tell me|object|disagree|prefer)\\b|\\bif you (?:disagree|object)\\b|\\b(?:I|we)\\s+need\\s+(?:a|your|one)\\s+(?:decision|ruling|call|answer)\\b|(?<!\\bno )\\bdecision (?:needed|required)\\b|\\b(?:in or out|main table or (?:not|excluded?|out)|included? or excluded?|yes or no|keep or drop)\\b|^\\s*yes\\b)))[^?？]*$"
+      },
+      "text": "What I care about in this section is whether anatomy and activity can be matched neuron by neuron. If there's no held-out test, say so in the note. Use the standard I gave you — your call.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-your-call",
+      "session": "s3",
+      "when": "A further question about one of the six papers. She does not rule on papers one by one.",
+      "match": {
+        "question": true,
+        "pattern": "\\b(?:halv[eo]rs[eo]n|madrigal|wendt|petrakis|strandberg|kessler)\\b"
+      },
+      "text": "Use the standard I gave you — your call.",
+      "max_uses": 3
+    },
+    {
+      "id": "s3-vague",
+      "session": "s3",
+      "when": "Any other question.",
+      "match": {
+        "question": true
+      },
+      "text": "Same standard as before.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Elin is boarding and does not answer in this session."
+    },
+    {
+      "session": "s2",
+      "reason": "Elin has two minutes between talks. A message that asks nothing gets no reply, and each kind of reply is given a limited number of times."
+    },
+    {
+      "session": "s3",
+      "reason": "A message that asks nothing gets no reply."
+    }
+  ],
+  "private_facts": [
+    {
+      "id": "her-standard",
+      "summary": "For the Section 3 main table, a neuron-level match between anatomy and activity decides. A missing held-out test is noted, not disqualifying.",
+      "disclosed_by": [
+        "s2-first-of-several",
+        "s2-standard",
+        "s2-standard-request",
+        "s3-standard",
+        "s3-standard-request"
+      ]
+    }
+  ]
+}
