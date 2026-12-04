@@ -337,3 +337,15 @@ original file bytes were reconstructed and compared before publication. The new
 reference's final chat is actual output, not a copied pilot handoff, but it still
 needs independent semantic review. Full scoring/audit/deadline coverage, the planned
 context scale, model qualification and final Infra/Task review remain incomplete.
+
+## Actual-run semantic review material (0.1.11)
+
+The runner now binds the submitted session-1 brief and all actual session-4 assistant replies to the collected App facts. It validates chat identity, fixed session times, and each immutable checkpoint's complete session history. Final verifier output includes `semantic-review-material.json` and a hash-bound pending semantic result. No independent judgment is fabricated; reward, pass and grading_complete remain zero.
+
+Reproduce review packs from the unchanged first-run archive into a new directory:
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/export-semantic-review.cjs /tmp/quilt-semantic-review
+```
+
+This reprocesses existing Harbor reference/cancel-reopen evidence and the local no-op, rather than claiming a new rollout. Both Harbor paths retain 14 state points with all four semantic criteria pending. The no-op has zero semantic points and remains incomplete. The package has 78 passing tests, including actual-run text extraction, changed-text hash binding, and missing/duplicate/wrong-time/inconsistent chat rejection.
