@@ -119,4 +119,4 @@ No day was filled in to raise the count.
 
 ## Packaged fixtures, for comparison
 
-The default seed and the six scenario seeds hold one term, Winter 2027, with scenario clocks in January 2027. Inside the window they have activity on 16 dates (2025-12-02, 2025-12-03, 2025-12-04, 2025-12-05, 2025-12-06, 2025-12-10, 2026-01-05, 2026-01-06, 2026-01-07, 2026-01-08, 2026-01-09, 2026-01-10, 2026-01-11, 2026-01-12, 2026-01-13, 2026-01-14). They are smoke and scenario seeds and are not counted above.
+The default seed and the six scenario seeds hold the term open for registration, Winter 2026, with scenario clocks from 2026-01-12 to 2026-01-19. Inside the window their current term has activity on 16 dates (2025-12-02, 2025-12-03, 2025-12-04, 2025-12-05, 2025-12-06, 2025-12-10, 2026-01-05, 2026-01-06, 2026-01-07, 2026-01-08, 2026-01-09, 2026-01-10, 2026-01-11, 2026-01-12, 2026-01-13, 2026-01-14). The earlier terms they carry (`past_terms`) are copies of seed files counted above. They are smoke and scenario seeds and are not counted above.

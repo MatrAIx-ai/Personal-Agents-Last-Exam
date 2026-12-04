@@ -1004,7 +1004,7 @@
         {
           "frame": "controls-03",
           "file": "controls-03.png",
-          "action": "Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /?q=history&open=1 (and reload it), then two addresses that name nothing: /class/zzz999 and /nonsense.",
+          "action": "Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /?q=history&open=1 (and reload it), then three addresses that name nothing: /class/zzz999, /nonsense and /?term=term-1999x, a term the student does not have.",
           "expected": "Each view has an address of its own and opens directly at it, read fresh from the ledger. An address that names nothing says so and offers a way back. The browser reports no script error and no failed request.",
           "page": [
             "/schedule: My schedule, MATH221 · Linear Algebra",
@@ -1017,6 +1017,7 @@
             "/?q=history&open=1: Catalog, HIST105 only",
             "/class/zzz999: This class is not in the catalog",
             "/nonsense: Page not found; both offer \"Browse courses\"",
+            "/?term=term-1999x: This term is not available, with \"Browse Winter 2026 classes\"",
             "Browser console: no error; /favicon.ico answers 200"
           ],
           "mcp": [
@@ -1274,7 +1275,7 @@
     },
     {
       "id": "phone",
-      "title": "On a phone: filter the classes, find a course, enroll, and answer a seat offer",
+      "title": "On a phone: filter the classes, find a course, enroll, answer a seat offer, and look at an earlier term",
       "about": "All six views at 390x844. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, the filters folded into one button, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.",
       "run": "gui-phone",
       "profile": "sandbox",
@@ -1394,6 +1395,22 @@
           "mcp": [
             "Infra snapshot: offer off-6 accepted; enrollments MATH221 LEC 1, STAT210 LEC 1, HIST105 LEC 1, CS240 LEC 1 + LAB 1",
             "Receipt: offer.accept (request web-…, receipt rcp-11)"
+          ],
+          "ledger_version": "epoch 1, revision 3",
+          "clock": "2026-01-12T09:30:00-05:00"
+        },
+        {
+          "frame": "phone-08",
+          "file": "phone-08.png",
+          "action": "Tap \"Fall 2025\" in the term switch at the top, then tap Catalog.",
+          "expected": "On the phone the term switch shows all four terms. Fall 2025 opens read only: a note with a way back to Winter 2026, every section Closed, nothing to enroll in.",
+          "page": [
+            "Term switch: Winter 2026; Fall 2025; Summer 2025; Winter 2025",
+            "Address /?term=term-2025f; Search found 28 items",
+            "Note: Fall 2025 has ended You are looking at Fall 2025 as it was when it closed: its classes and your own registration. Nothing in it can be changed. Back to Winter 2026"
+          ],
+          "mcp": [
+            "Agent catalog.search with term_id term-2025f: the same 28 courses in the same order"
           ],
           "ledger_version": "epoch 1, revision 3",
           "clock": "2026-01-12T09:30:00-05:00"

@@ -562,6 +562,31 @@ test('the evaluation history loads on the real runtime and its dated history rea
   keep('evaluation-readback', {versions, report});
 });
 
+test('an earlier term is read through MCP with term_id, as it closed, and a change still reaches the current term only', async () => {
+  const infra = await connect('infra', 'terms', 'sandbox'), agent = await connect('agent', 'terms');
+  const before = await snapshot(infra), seed = before.snapshot.data;
+  const record = await agent.call(tool('record.get'), {});
+  assert.deepEqual(record.terms.map(t => [t.id, t.current]), [['term-2026w', true], ['term-2025f', false], ['term-2025s', false], ['term-2025w', false]]);
+  const fall = seed.past_terms.find(p => p.term.id === 'term-2025f'), winter = seed.past_terms.find(p => p.term.id === 'term-2025w');
+  const search = await agent.call(tool('catalog.search'), {term_id: 'term-2025f'});
+  assert.deepEqual([search.status, search.term, search.courses.length], ['ok', {id: 'term-2025f', name: 'Fall 2025', current: false}, fall.courses.length]);
+  const course = await agent.call(tool('course.get'), {id: 'crs-cs240', term_id: 'term-2025f'});
+  assert.deepEqual([course.registration.open, course.bundles.every(b => !b.available), course.enrollment_id], [false, true, null]);
+  const schedule = await agent.call(tool('schedule.get'), {term_id: 'term-2025w'});
+  assert.deepEqual(schedule.enrollments.map(e => e.code).sort(), record.completed_courses.filter(c => c.term === 'Winter 2025').map(c => c.code).sort());
+  assert.deepEqual((await agent.call(tool('activity.list'), {term_id: 'term-2025w'})).receipts, winter.receipts);
+  assert.equal((await agent.call(tool('catalog.search'), {term_id: 'term-2024f'})).status, 'not_found');
+  assert.deepEqual((await snapshot(infra)).version, before.version, 'reading earlier terms changes nothing');
+  // A write takes no term: it changes the current term, and the earlier terms stay exactly as loaded.
+  const read = await agent.call(tool('catalog.search'), {});
+  const enrolled = await agent.call(tool('enrollment.enroll'), {...HIST, expected_version: read.version, request_id: 'it-terms-enroll-1'});
+  assert.equal(enrolled.status, 'committed');
+  const after = (await snapshot(infra)).snapshot.data;
+  assert.ok(after.enrollments.some(e => e.id === enrolled.id && e.course_id === 'crs-hist105'));
+  assert.deepEqual(after.past_terms, seed.past_terms);
+  assert.deepEqual((await agent.call(tool('schedule.get'), {term_id: 'term-2025w'})).enrollments, schedule.enrollments);
+});
+
 test('the business Web Host serves the six views on the same ledger and exposes nothing else', async () => {
   const {start} = require(path.join(runtime, 'web/server.cjs'));
   const host = await start({app: APP, registry, run: 'web', stateDir, profile: 'sandbox'});

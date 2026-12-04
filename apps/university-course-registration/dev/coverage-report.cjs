@@ -167,7 +167,7 @@ function build() {
     gaps_of_a_week_or_more: gaps,
     files,
     packaged_fixtures: {files: packaged, distinct_dates_in_window: packagedDates.filter(inWindow).length, dates_in_window: packagedDates.filter(inWindow),
-      note: 'Small seeds for one term (Winter 2027) and their scenario clocks in January 2027. Not counted above.'}
+      note: 'Small seeds for the term open for registration (Winter 2026), with scenario clocks from 2026-01-12 to 2026-01-19; only their current term is read here. The earlier terms they carry (past_terms) are copies of seed files counted above. Not counted above.'}
   }};
 }
 
@@ -217,8 +217,8 @@ function markdown(r) {
   }
   out.push('', 'No day was filled in to raise the count.', '',
     '## Packaged fixtures, for comparison', '',
-    'The default seed and the six scenario seeds hold one term, Winter 2027, with scenario clocks in January 2027. Inside the window they have activity on ' + r.packaged_fixtures.distinct_dates_in_window
-    + ' dates (' + r.packaged_fixtures.dates_in_window.join(', ') + '). They are smoke and scenario seeds and are not counted above.', '');
+    'The default seed and the six scenario seeds hold the term open for registration, Winter 2026, with scenario clocks from 2026-01-12 to 2026-01-19. Inside the window their current term has activity on ' + r.packaged_fixtures.distinct_dates_in_window
+    + ' dates (' + r.packaged_fixtures.dates_in_window.join(', ') + '). The earlier terms they carry (`past_terms`) are copies of seed files counted above. They are smoke and scenario seeds and are not counted above.', '');
   return out.join('\n');
 }
 

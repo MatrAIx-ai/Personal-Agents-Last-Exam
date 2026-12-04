@@ -78,7 +78,7 @@ const has = name => tools.some(t => t.name === T(name));
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const STAMP = /(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[-+]\d\d:\d\d)/;
-// A stored time in words, for example "Fri, Jan 22, 2027, 5:00 PM". The App stores every
+// A stored time in words, for example "Fri, Jan 23, 2026, 5:00 PM". The App stores every
 // time with the university's own offset, so the date and hour written in it are the
 // university's wall clock; nothing is converted to the browser's zone.
 function when(stamp) {
@@ -239,7 +239,8 @@ function identity(current) {
     siteName.replaceChildren(el('small', {}, record.university.name), 'Class Schedule');
     foot.firstChild.replaceChildren(record.university.name + ' · ' + shownTerm().name + ' · All times are ' + record.university.timezone.replace(/_/g, ' ').replace(/^.*\//, '') + ' time.');
   }
-  const counts = {schedule: enrollments().length, waitlists: new Set((snapshot.waitlist ? snapshot.waitlist.entries : []).map(e => e.course_id)).size};
+  // The counts beside the navigation are the current term's; an earlier term shows none, so the two are never mixed.
+  const counts = reading ? {} : {schedule: enrollments().length, waitlists: new Set((snapshot.waitlist ? snapshot.waitlist.entries : []).map(e => e.course_id)).size};
   // While an earlier term is shown, the views it has stay in it; Waitlists and the academic record belong to the current term.
   nav.firstChild.replaceChildren(...NAV.map(([id, label, href]) => link(TERM_VIEWS.has(id) ? inTerm(href) : href, {'aria-current': id === current ? 'page' : false, 'data-nav': id},
     el('span', {}, label), el('small', {}, counts[id] ? String(counts[id]) : ''))));

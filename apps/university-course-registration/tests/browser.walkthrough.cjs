@@ -1144,11 +1144,14 @@ async function controls(browser) {
   await ui.visit('/nonsense');
   f = await ui.facts();
   assert.deepEqual([f.empty, f.buttons, f.error], ['Page not found', ['Browse courses'], false]);
-  visits.push('/class/zzz999: This class is not in the catalog', '/nonsense: Page not found; both offer "Browse courses"');
+  await ui.visit('/?term=term-1999x');
+  f = await ui.facts();
+  assert.deepEqual([f.empty, f.buttons, f.pastTerm], ['This term is not available', ['Browse Winter 2026 classes'], null]);
+  visits.push('/class/zzz999: This class is not in the catalog', '/nonsense: Page not found; both offer "Browse courses"', '/?term=term-1999x: This term is not available, with "Browse Winter 2026 classes"');
   // The icon a browser asks for by itself is there, so no request the page causes fails.
   assert.equal(await page.evaluate(async () => (await fetch('/favicon.ico')).status), 200);
   assert.deepEqual(page.errors, [], 'no script error and no failed request so far');
-  await s.frame({action: 'Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /?q=history&open=1 (and reload it), then two addresses that name nothing: /class/zzz999 and /nonsense.',
+  await s.frame({action: 'Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /?q=history&open=1 (and reload it), then three addresses that name nothing: /class/zzz999, /nonsense and /?term=term-1999x, a term the student does not have.',
     expected: 'Each view has an address of its own and opens directly at it, read fresh from the ledger. An address that names nothing says so and offers a way back. The browser reports no script error and no failed request.',
     page: [...visits, 'Browser console: no error; /favicon.ico answers 200'],
     mcp: ['Infra snapshot: nothing changed']});
@@ -1181,7 +1184,7 @@ async function controls(browser) {
 // ---- 9. The same page on a phone -----------------------------------------------------------
 async function phone(browser) {
   const env = await open(browser, 'gui-phone'), {ui, agent, snapshot, apply, page} = env;
-  const s = sequence('phone', 'On a phone: filter the classes, find a course, enroll, and answer a seat offer',
+  const s = sequence('phone', 'On a phone: filter the classes, find a course, enroll, answer a seat offer, and look at an earlier term',
     'All six views at ' + env.viewport + '. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, the filters folded into one button, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.', env);
   // Where things are on the screen right now, before the frame scrolls back to the top for its picture.
   const layout = () => page.evaluate(() => {
@@ -1298,6 +1301,21 @@ async function phone(browser) {
     expected: 'The seat offer and its two answers are reachable on the phone. Accepting it is previewed and confirmed like any other change, and the waitlist view then says the student is not on a waitlist.',
     page: ['You accepted the seat in CS240 LEC 1 + LAB 1; credits this term 13 of 16', 'Waitlists & offers: You are not on a waitlist', 'Activity list: ' + f.activity.join('; ')],
     mcp: ['Infra snapshot: offer off-6 accepted; enrollments ' + codes(end.data, mine(end.data)).join(', '), 'Receipt: ' + receipt(end.data.receipts.at(-1))]});
+
+  // An earlier term on the phone: the term switch at the top, read only, and the way back.
+  await ui.term('term-2025f'); await ui.nav('Catalog');
+  f = await ui.facts();
+  const fall = await env.agent.call(T('catalog.search'), {term_id: 'term-2025f'});
+  assert.deepEqual([f.address, f.pastTerm, f.found, Object.keys(f.rows), f.proposing], ['/?term=term-2025f', 'term-2025f', fall.courses.length, fall.courses.map(c => c.id), 0]);
+  assert.ok(Object.values(f.results).every(r => r.sections.every(x => /: Closed$/.test(x))), 'every section of a closed term says Closed');
+  assert.deepEqual(f.terms.map(t => [t[0], t[1]]), [['term-2026w', false], ['term-2025f', true], ['term-2025s', false], ['term-2025w', false]]);
+  await s.frame({action: 'Tap "Fall 2025" in the term switch at the top, then tap Catalog.',
+    expected: 'On the phone the term switch shows all four terms. Fall 2025 opens read only: a note with a way back to Winter 2026, every section Closed, nothing to enroll in.',
+    page: ['Term switch: ' + f.terms.map(t => t[2]).join('; '), 'Address ' + f.address + '; Search found ' + f.found + ' items', 'Note: ' + f.pastNote],
+    mcp: ['Agent catalog.search with term_id term-2025f: the same ' + fall.courses.length + ' courses in the same order']});
+  await ui.back();
+  f = await ui.facts();
+  assert.deepEqual([f.address, f.pastTerm, f.found], ['/', null, (await env.agent.call(T('catalog.search'), {})).courses.length]);
   return env;
 }
 
