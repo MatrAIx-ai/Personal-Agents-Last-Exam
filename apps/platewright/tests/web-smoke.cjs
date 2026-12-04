@@ -36,7 +36,7 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     assert.match(page, /<title>Platewright/);
     assert.match(page, /src="\/app.js"/);
     for (const t of tools) assert.ok(controller.includes("'" + t.name + "'"), 'the controller covers ' + t.name);
-    for (const view of ['Meal plan', 'Recipes', 'Shopping list', 'Pantry', 'Household', 'Activity']) assert.ok(controller.includes("'" + view + "'"), view);
+    for (const view of ['Recipes', 'Meal Planner', 'Shopping Lists', 'Timeline', 'Archived recipes', 'Pantry', 'Household']) assert.ok(controller.includes("'" + view + "'"), view);
     assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|eval\(|new Function|document\.write/.test(controller), 'the controller never turns data into markup or code');
     assert.ok(!/https?:\/\//.test(controller.replace(/^\s*\/\/.*$/mg, '')), 'no remote fetch');
     for (const f of ['/shared/client.js', '/shared/style.css']) assert.equal((await fetch(host.url + f)).status, 200, f);

@@ -35,7 +35,10 @@ async function main() {
     const idle = () => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false' && !document.querySelector('#records .empty h3')?.textContent.startsWith('Loading') && !document.querySelector('.pw-panel[aria-busy="true"]'), null, WAIT);
     // The plan form's recipe picker: type, then choose the option.
     const pickRecipe = async (form, query, id, nth = 0) => { await form.locator('input[aria-label="Find a recipe"]').nth(nth).fill(query); await form.locator(`[role=option][data-recipe-id="${id}"]`).first().click(); };
-    const nav = async label => { await page.click(`nav button:has-text("${label}")`); await idle(); };
+    // The drawer: on a phone it is an overlay the menu button opens (Mealie's temporary drawer).
+    const nav = async label => { if (await page.evaluate(() => innerWidth <= 760 && !document.body.classList.contains('pw-drawer-open'))) await page.click('.pw-burger');
+      await page.click(`nav button:has-text("${label}")`); await idle(); };
+    const openList = async () => { await page.click('.pw-listcard'); await idle(); };
     // A form is a dialog, or a page of its own for the cook form; both carry the tool they send.
     const dialog = op => page.locator(`:is(dialog,section)[data-operation="${op}"]`);
     // A meal opens in a sheet over the week; it is closed before the page behind it is used.
@@ -63,9 +66,21 @@ async function main() {
     const seen = async locs => Promise.all(locs.map(async l => [await shown(l), await reachable(l)]));
 
     await page.goto(host.accessUrl);
-    await page.waitForSelector('.pw-day', WAIT); await idle();
-    check('Host serves the App page; the access fragment is removed', (await page.title()).startsWith('Platewright') && !page.url().includes('access='));
-    check('The week opens on the loaded week', (await page.textContent('.pw-bar h3')).includes('2 Nov'));
+    await page.waitForSelector('.pw-rcard', WAIT); await idle();
+    check('Host serves the App page; the access fragment is removed and the page opens on the recipe box (Mealie\'s home) at #/recipes',
+      (await page.title()).startsWith('Platewright') && !page.url().includes('access=') && page.url().endsWith('#/recipes'), page.url());
+    // Mealie's frame: an app bar of 48 px (drawer button, name, search pill), the 256 px drawer below it with the
+    // account holder, Create and the items in Mealie's order, and one content container.
+    const drawerItems = (await page.locator('.sidebar nav button').allInnerTexts()).map(t => t.replace(/^\S+\s*/, '').trim());
+    check('The drawer lists Mealie\'s items in Mealie\'s order, then the collection and the household items at its foot',
+      JSON.stringify(drawerItems) === JSON.stringify(['Recipes', 'Meal Planner', 'Shopping Lists', 'Timeline', 'Archived recipes', 'Pantry', 'Household']) &&
+      await page.locator('.sidebar .pw-create button').innerText().then(t => t.includes('Create')), drawerItems);
+    await page.click('.pw-create button');
+    const createMenu = await page.locator('.pw-menu').innerText();
+    check('Create opens a menu of what can be created', ['Recipe', 'Meal', 'Shopping list item', 'Pantry item'].every(x => createMenu.includes(x)), createMenu);
+    await page.click('.pw-create button');
+    await nav('Meal Planner');
+    check('The week opens on the loaded week at #/mealplan', (await page.textContent('.pw-bar h3')).includes('2 Nov') && page.url().endsWith('#/mealplan'), page.url());
     // The current week opens on today: the days before it fold into one line, which opens them.
     const firstDay = await page.locator('.pw-day').first().getAttribute('data-date');
     const fold = page.locator('.pw-past');
@@ -77,8 +92,9 @@ async function main() {
     check('The days are cards two across, each meal with a picture of at least 100 px', dayBoxes[0][0] === dayBoxes[1][0] && dayBoxes[1][1] > dayBoxes[0][1] + dayBoxes[0][2] - 2 && mealPicture.w >= 100 && mealPicture.h >= 100, [dayBoxes, mealPicture]);
     await page.locator('.pw-past').click(); await idle();
     // Plan cards: a meal-type chip, servings and the dish's tile.
-    const dinnerCard = page.locator('[data-slot-id="2026-11-08:dinner"]');
-    check('A plan card shows a meal-type chip, the servings and a picture tile', await dinnerCard.locator('.pw-meal.dinner').count() === 1 && (await dinnerCard.innerText()).includes('4 servings') && await dinnerCard.locator('.pw-thumb').count() === 1);
+    const dinnerCard = page.locator('[data-slot-wrap="2026-11-08:dinner"]');
+    const dinnerPic = await box(dinnerCard.locator('.pw-slot .pw-thumb'));
+    check('A meal shows its type above a horizontal card with the dish\'s picture (125 × 150), and its servings under it', await dinnerCard.locator('.pw-meal.dinner').count() === 1 && (await dinnerCard.locator('.pw-servrow').innerText()).includes('4 servings') && dinnerPic.w === 125 && dinnerPic.h >= 150, dinnerPic);
     // The first block of the current week: "This week", from the App's own reads.
     const shop0 = (await mcp.call(P + 'shopping.get', {})).list;
     const panel = page.locator('#records .pw-panel');
@@ -90,17 +106,17 @@ async function main() {
       shop0.expiring_before_use.every(o => panelText.includes(o.name)) && await panel.locator('[data-panel=cooked] .pw-prow-mini').count() > 0, panelText.slice(0, 400));
     // The frame: a top bar across the whole page (name, search, the account holder and the household), the side
     // rail below it, and one content column: This week above the days, the days two across with their pictures.
-    const foot = (await page.locator('.toolbar .pw-account').innerText()).replace(/\s+/g, ' ').trim();
+    const foot = (await page.locator('.sidebar .pw-account').innerText()).replace(/\s+/g, ' ').trim();
     const statusShown = await shown(page.locator('#status'));
-    check('The top bar names the account holder and the household, and no status line shows while nothing was written', foot.includes('Nora') && foot.includes('Arden-Okafor household') && !statusShown, [foot, statusShown]);
+    check('The drawer starts with the account holder and the household, and no status line shows while nothing was written', foot.includes('Nora') && foot.includes('Arden-Okafor household') && !statusShown, [foot, statusShown]);
     const [topBar, rail, panelBox, firstDayBox] = [await box(page.locator('.toolbar')), await box(page.locator('.sidebar')), await box(panel), await box(page.locator('.pw-day').first())];
-    check('A top bar 48 to 56 px tall spans the page with the name and the search; the side rail (256 px) starts below it',
-      topBar.x === 0 && topBar.y === 0 && topBar.w === 1280 && topBar.h >= 48 && topBar.h <= 56 && await page.locator('.toolbar .brand h1').innerText() === 'Platewright' &&
+    check('An app bar of 48 px spans the page with the drawer button, the name and the search; the drawer (256 px) starts below it',
+      topBar.x === 0 && topBar.y === 0 && topBar.w === 1280 && topBar.h === 48 && await page.locator('.toolbar .brand h1').innerText() === 'Platewright' && await page.locator('.toolbar .pw-burger').count() === 1 &&
       await page.locator('.toolbar input[type=search]').count() === 1 && rail.x === 0 && rail.y === topBar.h && rail.w === 256, [topBar, rail]);
     check('One content column: This week is above the days, nothing stands beside the list', panelBox.y < firstDayBox.y && panelBox.w > 900 && !(await shown(page.locator('.detail'))), [panelBox, firstDayBox]);
-    const todayCard = await box(page.locator('.pw-day.today')), todaySlots = await page.locator('.pw-day.today .pw-slot').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
-    check('Today\'s card, alone on its row, takes the whole row with its meals laid out across', todayCard.w >= 900 && new Set(todaySlots).size === 1 && todaySlots.length === 3, [todayCard, todaySlots]);
-    check('This week sets its sections side by side as cards', new Set(await panel.locator('.pw-glance > section:not([data-panel=cooked])').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))).size === 1);
+    const dayHead = await page.locator('.pw-day.today > header').evaluate(e => getComputedStyle(e).borderLeftWidth);
+    check('Each day is headed by a card with a left border, the week by a banner', dayHead === '4px' && await shown(page.locator('.pw-weekbar')), dayHead);
+    check('This week is a statistics card: its figures side by side as tiles', await panel.locator('.pw-stats .pw-stat').count() === 5 && new Set(await panel.locator('.pw-stats .pw-stat').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))).size === 1);
     await readable('Meal plan with This week');
     await shot('01-week-1280');
 
@@ -154,7 +170,9 @@ async function main() {
     // A dish shows the fields of its kind only: Recipe and Servings for a recipe, From and Portions for
     // leftovers; the other kind's fields are not rendered, cannot take focus and are not sent.
     const planBox = await box(plan), dishesBox = await box(plan.locator('.fields > :nth-child(2)')), whoBox = await box(plan.locator('.fields > :nth-child(3)'));
-    check('The plan form is wide, the dishes beside who is eating and the guests', planBox.w >= 1000 && whoBox.x > dishesBox.x + dishesBox.w - 2, [planBox, dishesBox, whoBox]);
+    const planBar = await plan.locator('form > h2').evaluate(e => getComputedStyle(e).backgroundColor), planActs = await plan.locator('.form-actions button').evaluateAll(b => b.map(x => [x.textContent, Math.round(x.getBoundingClientRect().left)]));
+    check('The plan form is Mealie\'s planner dialog: a coloured title bar, one column, Cancel at the left and the action at the right',
+      planBox.w <= 760 && whoBox.y > dishesBox.y && planBar !== 'rgba(0, 0, 0, 0)' && planActs[0][0] === 'Cancel' && planActs[1][1] > planActs[0][1] + 200, [planBox, planBar, planActs]);
     const dish = plan.locator('[data-dish]').first();
     const recipeFields = [dish.locator('.r').nth(0), dish.locator('.r').nth(1)], leftoverFields = [dish.locator('label.l').nth(0), dish.locator('label.l').nth(1)];
     const asRecipe = [await seen(recipeFields), await seen(leftoverFields), await hiddenLeaks(plan)];
@@ -236,6 +254,9 @@ async function main() {
     // W5: the shopping list; tick a line with its checkbox.
     await closeSheet();
     await nav('Shopping list');
+    check('Shopping Lists opens the lists overview with the current list as a card', page.url().endsWith('#/shopping-lists') && await page.locator('.pw-listcard').count() === 1 && (await page.locator('.pw-title h2').innerText()) === 'Shopping Lists');
+    await openList();
+    check('The list opens on its own page at #/shopping-lists/current with a way back to all lists', page.url().endsWith('#/shopping-lists/current') && await shown(page.locator('.pw-listhead .pw-back')));
     const rowBox = await box(page.locator('.pw-row.needed').first());
     check('The list is one column at the full content width (rows of 900 px and more at 1280 px)', rowBox.w >= 900 && !(await shown(page.locator('.detail'))), rowBox);
     check('The list says it is stale', (await page.textContent('.pw-banner')).includes('changed since'));
@@ -332,7 +353,7 @@ async function main() {
     check('Updating stock commits (MCP read)', (await mcp.call(P + 'pantry.list', {})).items.find(i => i.ingredient_id === 'ing-egg').quantity === 18);
     // Adding an item while another is open shows the item just added.
     await page.click('.detail .pw-back'); await idle();
-    await page.click('.pw-bar button:has-text("Add item")');
+    await page.click('.pw-dtools button:has-text("Add item")');
     await set.waitFor(WAIT);
     await set.locator('select[aria-label="Ingredient"]').selectOption('ing-grapefruit');
     await set.locator('input[type=number]').fill('2');
@@ -380,13 +401,13 @@ async function main() {
     // W1 and W3: edit a recipe (adds a revision), then save a variant from a previewed swap.
     await nav('Recipes');
     // A new recipe that its tool's schema would refuse is named in the form, before anything is sent.
-    await page.click('.pw-bar button:has-text("New recipe")');
+    await page.click('.pw-rhead-bar button:has-text("New recipe")');
     const fresh = dialog(P + 'recipes.create'); await fresh.waitFor(WAIT);
     await fresh.locator('label.field:has-text("Title") input').fill('Weeknight omelette');
     await fresh.locator('select[aria-label="Ingredient"]').first().selectOption('ing-egg');
     await fresh.locator('input[aria-label="Quantity"]').first().fill('3');
     await fresh.locator('label.field:has-text("Steps") textarea').fill('Whisk and cook.');
-    const formMessage = async () => { await submit(P + 'recipes.create'); await page.waitForFunction(() => document.querySelector('dialog[data-operation="platewright.recipes.create"] .form-error')?.textContent, null, WAIT);
+    const formMessage = async () => { await submit(P + 'recipes.create'); await page.waitForFunction(() => document.querySelector('[data-operation="platewright.recipes.create"] .form-error')?.textContent, null, WAIT);
       const text = await fresh.locator('.form-error').textContent(); await fresh.locator('.form-error').evaluate(e => { e.textContent = ''; }); return text; };
     const noMethod = await formMessage();
     await fresh.locator('label.field:has-text("Method") input[type=checkbox]').first().check();
@@ -396,11 +417,18 @@ async function main() {
     await fresh.locator('button:has-text("Cancel")').click(); await closed(P + 'recipes.create');
     check('Nothing was written by the refused form (MCP read)', !(await mcp.call(P + 'recipes.search', {query: 'omelette'})).items.length);
     await page.fill('.toolbar input[type=search]', 'green curry'); await idle();
-    check('The recipe box is a grid of cards with picture tiles, grouped by course with counts', await page.locator('.pw-course').count() >= 1 && await page.locator('.pw-rcard .pw-thumb').count() >= 1 &&
-      /^Dinner \(\d+\)$/.test(await page.locator('.pw-course[data-course="Dinner"] summary').textContent()));
-    const cards = await page.locator('.pw-course[data-course="Dinner"] .pw-rcard').evaluateAll(els => els.slice(0, 3).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width)]; }));
+    check('Searching narrows the recipe box to matching cards, each with its picture and course label', await page.locator('.pw-rgrid .pw-rcard').count() >= 1 && await page.locator('.pw-rcard .pw-thumb').count() >= 1 &&
+      (await page.locator('.pw-rcard .tag').allInnerTexts()).every(t => ['Breakfast and brunch', 'Lunch', 'Dinner', 'Soups', 'Snacks', 'Baking and desserts'].includes(t)));
+    const cards = await page.locator('.pw-rgrid .pw-rcard').count();
     await page.fill('.toolbar input[type=search]', ''); await idle();
-    const across = await page.locator('.pw-course').first().locator('.pw-rcard').evaluateAll(els => els.slice(0, 4).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
+    // The recipe box pages as Mealie's recipe home does: 32 cards, then the next page as the end comes into view.
+    const allActive = (await mcp.call(P + 'recipes.search', {limit: 100})).items.length;
+    const firstPage = await page.locator('.pw-rgrid .pw-rcard').count();
+    for (let i = 0; i < 6 && await page.locator('.pw-more-recipes button').count(); i++) { await page.locator('.pw-more-recipes button').scrollIntoViewIfNeeded(); await page.waitForTimeout(800); }
+    const loaded = await page.locator('.pw-rgrid .pw-rcard').evaluateAll(els => els.map(e => e.dataset.recordId));
+    check('The recipe box loads 32 cards, then further pages (offset / next_offset) as the end of the grid is reached, every recipe once', firstPage === 32 && loaded.length === allActive && new Set(loaded).size === allActive, [firstPage, loaded.length, allActive]);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const across = await page.locator('.pw-rgrid .pw-rcard').evaluateAll(els => els.slice(0, 4).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
     check('Recipe cards are three across at 1280 px, about 300 px wide, the picture on top', across.length === 4 && across[0][0] === across[2][0] && across[3][0] > across[0][0] && across[0][1] >= 280 && across[0][1] <= 340 && (await box(page.locator('.pw-rcard .pw-thumb').first())).h >= 180, [across, cards]);
     await page.fill('.toolbar input[type=search]', 'green curry'); await idle();
     await page.click('[data-record-id="rec-green-curry"]'); await idle();
@@ -408,13 +436,16 @@ async function main() {
     const cols = await page.locator('.pw-rcols > section').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.left), Math.round(r.width)]; }));
     check('A recipe opens on the full width, ingredients beside the numbered steps, with its time and servings row',
       await page.locator('#records').evaluate(e => getComputedStyle(e.closest('.collection')).display === 'none') && cols.length === 2 && cols[0][0] === cols[1][0] && cols[1][1] > cols[0][1] && (await box(page.locator('.pw-recipe .pw-thumb.hero'))).w >= 380 &&
-      await page.locator('.pw-stepcards li').first().innerText().then(t => t.startsWith('STEP 1') || t.startsWith('Step 1')) && (await page.locator('.pw-facts').innerText()).includes('Total'), cols);
+      await page.locator('.pw-stepcards li').first().innerText().then(t => t.startsWith('Step: 1')) && (await page.locator('.pw-facts').innerText()).includes('Total'), cols);
     await page.click('.pw-actions button:has-text("Archive")');
     const arch = dialog(P + 'recipes.update'); await arch.waitFor(WAIT);
     check('The archive confirmation names the recipe', (await arch.locator('h2').innerText()) === 'Archive Sweet potato green curry?');
     await arch.locator('button:has-text("Cancel")').click(); await closed(P + 'recipes.update');
+    check('The recipe has its own address', page.url().endsWith('#/recipes/rec-green-curry'), page.url());
     await page.click('.pw-actions button:has-text("Edit recipe")');
     const edit = dialog(P + 'recipes.update'); await edit.waitFor(WAIT);
+    check('The editor opens in place under the recipe\'s header, Close and Save on the picture\'s foot, at the address ?edit=true', await edit.evaluate(e => e.tagName === 'SECTION') &&
+      await edit.locator('.pw-rhead h2').innerText() === 'Sweet potato green curry' && await edit.locator('.pw-rhead .form-actions button[type=submit]').count() === 1 && page.url().endsWith('#/recipes/rec-green-curry?edit=true'), page.url());
     await edit.locator('label.field:has-text("Title") input').fill('Sweet potato green curry for Saturdays');
     await submit(P + 'recipes.update'); await closed(P + 'recipes.update'); await idle();
     const curry = (await mcp.call(P + 'recipes.get', {id: 'rec-green-curry'})).recipe;
@@ -449,18 +480,24 @@ async function main() {
       payload: {items: [{ingredient_id: 'ing-milk', quantity: 2000, unit: 'ml', use_by: '2026-11-15'}], by: 'person-eli', note: 'Market run'}}});
     check('An independent event commits', ev.status === 'committed', ev.status);
     await page.fill('.toolbar input[type=search]', ''); await idle();
-    await nav('Activity');
+    await nav('Timeline');
     check('Activity shows the other member\'s change after the view is read again', (await page.textContent('#records')).includes('Eli changed the pantry') || (await page.textContent('#records')).includes('Market run'), (await page.textContent('#records')).slice(0, 300));
     await readable('Activity');
-    const feed = await box(page.locator('.pw-feed')), mainBox = await box(page.locator('.app-main'));
-    check('Activity is one centred column of cards', feed.w <= 560 && Math.abs((feed.x - mainBox.x) - (mainBox.x + mainBox.w - feed.x - feed.w)) <= 4 && await page.locator('.pw-feed article.pw-act').count() > 0, [feed, mainBox]);
+    // Mealie's timeline: cards alternating on either side of a line; a card about a recipe or a planned meal
+    // carries the recipe's picture.
+    const sides = await page.locator('.pw-feed article.pw-act').evaluateAll(els => els.slice(0, 4).map(e => Math.round(e.getBoundingClientRect().left)));
+    const pictured = await page.locator('.pw-feed article.pw-act').evaluateAll(els => els.map(e => [e.dataset.notificationId, !!e.querySelector('.pw-thumb img')]));
+    const kinds = new Map((await mcp.call(P + 'notifications.list', {start: '2026-09-24'})).notifications.map(n => [n.id, n.kind]));
+    const aboutRecipe = pictured.filter(([id]) => ['plan.changed', 'guest.changed', 'recipe.added'].includes(kinds.get(id)));
+    check('The timeline alternates its cards on either side of the line, and every card about a recipe or a meal carries the recipe\'s picture',
+      new Set(sides).size === 2 && aboutRecipe.length > 0 && aboutRecipe.every(([, pic]) => pic) && pictured.filter(([id]) => kinds.get(id) === 'pantry.changed').every(([, pic]) => !pic), [sides, aboutRecipe.length]);
     await shot('09-activity-1280');
 
     // Reload keeps committed state. The page reloads on Activity: the list is the last 45 days, as it says.
     await page.reload(); await page.waitForSelector('#records', WAIT); await idle();
     const recent = (await mcp.call(P + 'notifications.list', {start: '2026-09-24'})).notifications;
     const rows = await page.locator('#records [data-notification-id]').count();
-    check('After a reload that lands on Activity, the list holds the last 45 days only', (await page.textContent('#records .pw-bar h3')).includes('last 45 days') && rows === recent.length &&
+    check('After a reload that lands on Activity, the list holds the last 45 days only', (await page.textContent('#records .pw-feedbar')).includes('last 45 days') && page.url().includes('#/timeline') && rows === recent.length &&
       !(await page.textContent('#records')).includes('2025'), [rows, recent.length]);
     await page.locator('select[aria-label="Who"]').selectOption('person-eli'); await idle();
     const eliRows = await page.locator('#records [data-notification-id] strong').allInnerTexts();
@@ -476,11 +513,10 @@ async function main() {
     await page.click('[data-slot-id="2026-11-08:dinner"]'); await idle();
     await page.click('.pw-actions button:has-text("Mark cooked")');
     const mark = dialog(P + 'plan.slot.mark'); await mark.waitFor(WAIT);
-    check('Marking a meal cooked is a form page of its own in one column, in place of the week', await mark.evaluate(e => e.tagName === 'SECTION' && !!e.closest('.app-main')) &&
-      !(await shown(page.locator('.workspace'))) && !(await sheet.count()) && (await box(mark.locator('form'))).w <= 700 &&
-      (await box(mark.locator('aside.pw-overview'))).x >= (await box(mark.locator('form'))).x + (await box(mark.locator('form'))).w && (await mark.locator('aside.pw-overview').innerText()).includes('Chicken noodle soup'));
+    check('Marking a meal cooked is a dialog like Mealie\'s "Last Made", the meal it records at its top', await mark.evaluate(e => e.tagName === 'DIALOG') &&
+      (await box(mark.locator('aside.pw-overview'))).y < (await box(mark.locator('label.pw-checks'))).y && (await mark.locator('aside.pw-overview').innerText()).includes('Chicken noodle soup'));
     await mark.locator('button:has-text("Cancel")').click(); await closed(P + 'plan.slot.mark'); await idle();
-    check('Cancel goes back to the week with the meal open', await shown(page.locator('.workspace')) && await sheet.count() === 1);
+    check('Cancel goes back to the week with the meal open', await shown(page.locator('.pw-days')) && await sheet.count() === 1);
     await page.click('.pw-actions button:has-text("Mark cooked")'); await mark.waitFor(WAIT);
     await mark.locator('label.pw-checks input[type=checkbox]').check();
     await submit(P + 'plan.slot.mark'); await closed(P + 'plan.slot.mark'); await idle();
@@ -489,6 +525,56 @@ async function main() {
     const dinner = (await mcp.call(P + 'plan.get', {start: '2026-11-08', end: '2026-11-08'})).slots.find(s => s.id === '2026-11-08:dinner');
     check('Marking a meal cooked with a pantry shortfall shows the shortfall without the error styling (MCP read)',
       note.error === null && note.text.includes('Short in the pantry') && dinner.state === 'cooked' && dinner.cooked.deducted, note);
+
+    // Every view has an address: a direct visit opens it, a reload keeps it, back and forward return to it, and
+    // no word is broken across two lines on any of them, at 1280 px and at 390 px.
+    await closeSheet();
+    const ROUTES = [
+      ['#/recipes', '.pw-rgrid .pw-rcard'], ['#/recipes/rec-shakshuka', '.pw-recipe .pw-rhead h2:text-is("Shakshuka")'],
+      ['#/recipes/rec-shakshuka?edit=true', 'section[data-operation="platewright.recipes.update"] .pw-rhead h2:text-is("Shakshuka")'], ['#/archived', '.pw-rhead-bar h3:has-text("Archived recipes")'],
+      ['#/mealplan', '.pw-day.today'], ['#/mealplan?week=2026-11-09', '.pw-plantop h3:has-text("9 Nov")'],
+      ['#/mealplan?week=2026-11-09&meal=2026-11-14%3Adinner', 'dialog.pw-sheet[open] .pw-slot-detail'], ['#/shopping-lists', '.pw-listcard'],
+      ['#/shopping-lists/current', '.pw-listhead'], ['#/shopping-lists/current/sl-0001', '.detail .pw-page h2'],
+      ['#/pantry', '.pw-dtable'], ['#/pantry/ing-egg', '.detail .pw-page h2:text-is("Egg")'], ['#/household', 'table.pw-mtable'],
+      ['#/household/person-evan', '.detail .pw-page h2:text-is("Evan")'], ['#/timeline', '.pw-feed .pw-act'], ['#/timeline?who=person-eli', '.pw-feed .pw-act']];
+    const BROKEN = () => { const bad = []; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+      while ((n = walk.nextNode())) { const t = n.textContent; if (!t.trim()) continue; const re = /[^\s\-–—\/·]+/g; let m;
+        while ((m = re.exec(t))) { if (m[0].length < 2) continue; const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+          if (new Set([...r.getClientRects()].filter(x => x.width > 0 && x.height > 0).map(x => Math.round(x.top))).size > 1) bad.push(m[0]); } }
+      const over = [...document.querySelectorAll('td,th,button,label,.pw-stat,.pw-prow>span,.tag,.pw-warn,.pw-state')].filter(e => e.getClientRects().length && getComputedStyle(e).overflow === 'visible' && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim().slice(0, 30));
+      return [...bad, ...over]; };
+    // A second tab of the same session (the Host's session cookie).
+    const rctx = await browser.newContext(); await rctx.addCookies(await page.context().cookies());
+    const rp = await rctx.newPage();
+    rp.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    const ridle = () => rp.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false' && !document.querySelector('#records .empty h3')?.textContent.startsWith('Loading') && !document.querySelector('.pw-panel[aria-busy="true"]'), null, WAIT);
+    const at = async (route, sel) => { await rp.waitForSelector(sel, WAIT); await ridle(); return rp.evaluate(() => location.hash); };
+    const routeResults = [], broken = new Map();
+    for (const [w, h] of [[1280, 900], [390, 844]]) {
+      await rp.setViewportSize({width: w, height: h});
+      for (const [route, sel] of ROUTES) {
+        await rp.goto('about:blank'); await rp.goto(host.url + '/' + route);
+        const direct = await at(route, sel);
+        for (const word of await rp.evaluate(BROKEN)) broken.set(word, `${route} at ${w}`);
+        await rp.reload(); const reload = await at(route, sel);
+        // Another view, then back and forward.
+        const other = route.startsWith('#/household') ? '#/pantry' : '#/household';
+        await rp.evaluate(h => { location.hash = h; }, other); await rp.waitForSelector(other === '#/pantry' ? '.pw-dtable' : 'table.pw-mtable', WAIT); await ridle();
+        await rp.goBack(); const backHash = await at(route, sel);
+        await rp.goForward(); await ridle(); const fwd = await rp.evaluate(() => location.hash);
+        routeResults.push({route, w, ok: direct === route && reload === route && backHash === route && fwd !== route && /^#\/(pantry|household)$/.test(fwd), direct, reload, back: backHash, fwd});
+      }
+    }
+    const failedRoutes = routeResults.filter(r => !r.ok);
+    check(`Every view has an address: a direct visit, a reload, back and forward give the same view (${ROUTES.length} addresses at 1280 and 390 px)`, failedRoutes.length === 0, failedRoutes.slice(0, 4));
+    check('No word is broken across two lines and no cell or tile overflows, on any view at 1280 and 390 px', broken.size === 0, [...broken].slice(0, 8));
+    // history.back() from a second view stays inside the App.
+    await rp.setViewportSize({width: 1280, height: 900});
+    await rp.goto('about:blank'); await rp.goto(host.url + '/#/recipes'); await at('#/recipes', '.pw-rcard');
+    await rp.click('nav button:has-text("Meal Planner")'); await rp.waitForSelector('.pw-day', WAIT); await ridle();
+    await rp.evaluate(() => history.back()); await rp.waitForSelector('.pw-rcard', WAIT); await ridle();
+    check('history.back() from a second view returns to the first view inside the App', rp.url() === host.url + '/#/recipes', rp.url());
+    await rctx.close();
 
     // Layout at phone and desktop widths: no horizontal page overflow.
     await closeSheet();
@@ -500,12 +586,15 @@ async function main() {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         check(`${label} at ${w}px has no horizontal page overflow`, overflow <= 0, overflow);
         if (w === 390 && label === 'Meal plan') {
-          const bar = await page.locator('.sidebar nav').boundingBox(), today = await page.locator('.pw-day.today').boundingBox();
-          check('On a phone the navigation is a tab bar at the bottom and today is on the first screen', Math.round(bar.y + bar.height) === h && bar.width === w && today.y + 60 < bar.y, [bar, today]);
+          const closedRail = await page.locator('.sidebar').boundingBox(), today = await page.locator('.pw-day.today').boundingBox();
           const phoneTop = await box(page.locator('.toolbar')), searchBox = await box(page.locator('.toolbar input[type=search]'));
-          check('On a phone the header and the search are one bar of at most 56 px', phoneTop.y === 0 && phoneTop.w === w && phoneTop.h <= 56 && searchBox.y >= 0 && searchBox.y + searchBox.h <= phoneTop.h, [phoneTop, searchBox]);
-          await page.click('nav button.pw-more'); await page.click('nav button:has-text("Household")'); await idle();
-          check('On a phone "More" opens the other views', (await page.textContent('.section-title')) === 'Household');
+          check('On a phone the drawer is hidden, there is no bar at the bottom, and today is on the first screen', closedRail.x + closedRail.width <= 0 && today.y < h - 100, [closedRail, today]);
+          check('On a phone the app bar with the menu button and the search is one bar of 48 px', phoneTop.y === 0 && phoneTop.w === w && phoneTop.h === 48 && searchBox.y >= 0 && searchBox.y + searchBox.h <= phoneTop.h, [phoneTop, searchBox]);
+          await page.click('.pw-burger'); await page.waitForTimeout(300);
+          const openRail = await page.locator('.sidebar').boundingBox();
+          check('On a phone the menu button opens the drawer over the page', Math.round(openRail.x) === 0 && Math.round(openRail.width) === 256, openRail);
+          await page.click('nav button:has-text("Household")'); await idle();
+          check('On a phone the drawer opens the other views and closes', (await page.textContent('#records .pw-title h2')) === 'Members' && !(await page.evaluate(() => document.body.classList.contains('pw-drawer-open'))));
         }
         await page.screenshot({path: path.join(out, `10-${file}-${name}.png`), fullPage: w === 390});
       }
@@ -524,18 +613,23 @@ async function main() {
     restricted = await start({app: 'platewright', registry, run: 'browser-restricted', stateDir, profile: 'scenario'});
     const ro = await browser.newPage({viewport: {width: 1280, height: 900}});
     ro.on('pageerror', e => errors.push('restricted pageerror: ' + e.message));
-    await ro.goto(restricted.accessUrl); await ro.waitForSelector('.pw-day', WAIT);
+    await ro.goto(restricted.accessUrl); await ro.waitForSelector('.pw-rcard', WAIT);
+    await ro.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false', null, WAIT);
+    const roRecipe = await ro.locator('.pw-create, .pw-rhead-bar button').count();
+    await ro.click('nav button:has-text("Meal Planner")'); await ro.waitForSelector('.pw-day', WAIT);
     await ro.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false', null, WAIT);
     await ro.click('button[aria-label="Next week"]');
     await ro.waitForSelector('[data-slot-id="2026-11-14:dinner"]', WAIT);
     await ro.click('[data-slot-id="2026-11-14:dinner"]');
     await ro.waitForFunction(() => document.querySelector('dialog.pw-sheet[open] h2'), null, WAIT);
-    let roButtons = await ro.locator('.pw-add, .pw-actions button').count();
+    let roButtons = roRecipe + await ro.locator('.pw-add, .pw-actions button').count();
     await ro.click('dialog.pw-sheet[open] header button');
     for (const label of ['Shopping list', 'Pantry']) {
       await ro.click(`nav button:has-text("${label}")`);
       await ro.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false' && !document.querySelector('#records .empty h3') && !document.querySelector('.pw-panel[aria-busy="true"]'), null, WAIT);
-      roButtons += await ro.locator('.pw-quickadd, .pw-prow button, .pw-bar button:has-text("Add item"), .pw-banner button, #records input[type=checkbox]:not([disabled])').count();
+      roButtons += await ro.locator('.pw-lists .pw-bar button').count();
+      if (label === 'Shopping list') { await ro.click('.pw-listcard'); await ro.waitForSelector('.pw-listhead', WAIT); }
+      roButtons += await ro.locator('.pw-create, .pw-quickadd, .pw-prow button, .pw-dtools > button, .pw-listhead .acts button, .pw-banner button, #records input[type=checkbox]:not([disabled])').count();
     }
     check('Under the scenario profile no write controls are shown', roButtons === 0, roButtons);
     await ro.screenshot({path: path.join(out, '11-restricted-1280.png')});
