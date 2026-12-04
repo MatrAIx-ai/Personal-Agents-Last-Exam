@@ -109,3 +109,5 @@ Package 0.2.4 migrates to the current examples layout and pins the merged adapte
 Package 0.2.5 pins experimental adapter 0.4.0 for audited expected business rejections. This example does not opt into rejection handling; historical model/Harbor evidence remains unchanged.
 
 Package 0.2.6 locks the source snapshot containing an inactive service-response coordinator. Neither this task nor the Agent door enables it; existing execution behavior and historical run evidence remain unchanged.
+
+Package 0.2.7 pins experimental adapter 0.5.0 with the trusted MCP proxy. This example declares no service responses. Existing historical Harbor/model evidence is not evidence of a 0.5.0 run.
