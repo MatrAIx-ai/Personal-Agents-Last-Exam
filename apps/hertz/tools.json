@@ -1,0 +1,4385 @@
+[
+ {
+  "name": "hertz.catalog.get",
+  "description": "Returns the Hertz locations in this environment (Washington Union Station only in v1), the 11 real car classes hertz.com showed there, the priced extras, the real-data snapshot coverage, and the rate policies (grace period, young driver fee, cancellation terms, points).",
+  "read_only": true,
+  "scope": "hertz.catalog.get",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "locations": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+         },
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+         },
+         "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+         },
+         "airport": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "code",
+         "name",
+         "address",
+         "phone",
+         "airport"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "classes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+         },
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         "example": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         "seats": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+         },
+         "bags": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "transmission": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+         },
+         "deposit_cents": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "min_age": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 99
+         },
+         "blurb": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         }
+        },
+        "required": [
+         "code",
+         "name",
+         "example",
+         "seats",
+         "bags",
+         "transmission",
+         "deposit_cents",
+         "min_age",
+         "blurb"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "extras": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+         },
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         "short": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+         },
+         "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         },
+         "per_day_cents": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "max_qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+         }
+        },
+        "required": [
+         "code",
+         "name",
+         "short",
+         "description",
+         "per_day_cents",
+         "max_qty"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "snapshot": {
+       "type": "object",
+       "properties": {
+        "location_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "pickup_dates": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         }
+        },
+        "entries": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "classes_per_date": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "location_code",
+        "pickup_dates",
+        "entries",
+        "classes_per_date"
+       ],
+       "additionalProperties": false
+      },
+      "policies": {
+       "type": "object",
+       "properties": {
+        "grace_minutes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "young_driver_fee_cents_per_day": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "min_driver_age": {
+         "type": "integer",
+         "minimum": 18,
+         "maximum": 99
+        },
+        "pay_later_cancellation": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 300
+        },
+        "pay_now_cancellation": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 400
+        },
+        "points": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 300
+        },
+        "deposit": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 300
+        }
+       },
+       "required": [
+        "grace_minutes",
+        "young_driver_fee_cents_per_day",
+        "min_driver_age",
+        "pay_later_cancellation",
+        "pay_now_cancellation",
+        "points",
+        "deposit"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "locations",
+      "classes",
+      "extras",
+      "snapshot",
+      "policies"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.cars.search",
+  "description": "Searches the real WASX10 rate snapshot for a pickup/return window and driver age, returning every car class hertz.com offered on that pickup date with its displayed Pay Now daily rate and the exact Pay Now and Pay Later totals for the window. Pickup dates outside the snapshot (Dec 9-30, 2026) return no cars.",
+  "read_only": true,
+  "scope": "hertz.cars.search",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pickup_location_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "dropoff_location_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "pickup_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "return_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "driver_age": {
+     "type": "integer",
+     "minimum": 18,
+     "maximum": 99
+    }
+   },
+   "required": [
+    "pickup_location_code",
+    "dropoff_location_code",
+    "pickup_at",
+    "return_at",
+    "driver_age"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "days": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "results": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "class_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+         },
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         "example": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         "seats": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+         },
+         "bags": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "transmission": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+         },
+         "available": {
+          "type": "boolean"
+         },
+         "pay_now_daily_cents": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "pay_later_daily_cents": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "pay_now_total_cents": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "pay_later_total_cents": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "required": [
+         "class_code",
+         "name",
+         "example",
+         "seats",
+         "bags",
+         "transmission",
+         "available",
+         "pay_now_daily_cents",
+         "pay_later_daily_cents",
+         "pay_now_total_cents",
+         "pay_later_total_cents"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "days",
+      "results"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.cars.quote",
+  "description": "Computes the full itemized price breakdown for one car class, rate type (Pay Now / Pay Later) and extras selection: base rate composed through the pricing hook, Pay Now discount, extras, young driver and one-way fees, license fee, DC rental tax, deposit authorization and Gold Plus points earned.",
+  "read_only": true,
+  "scope": "hertz.cars.quote",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pickup_location_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "dropoff_location_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "pickup_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "return_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "driver_age": {
+     "type": "integer",
+     "minimum": 18,
+     "maximum": 99
+    },
+    "car_class_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "rate_type": {
+     "type": "string",
+     "enum": [
+      "paynow",
+      "paylater"
+     ]
+    },
+    "extras": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10
+       },
+       "qty": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+       }
+      },
+      "required": [
+       "code",
+       "qty"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "pickup_location_code",
+    "dropoff_location_code",
+    "pickup_at",
+    "return_at",
+    "driver_age",
+    "car_class_code",
+    "rate_type"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "breakdown": {
+       "type": "object",
+       "properties": {
+        "days": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "daily_rate_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "base_rate_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "pay_now_discount_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "base_after_discount_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "extras": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+           },
+           "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+           },
+           "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+           },
+           "per_day_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "total_cents": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "code",
+           "name",
+           "qty",
+           "per_day_cents",
+           "total_cents"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "extras_total_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "young_driver_fee_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "one_way_fee_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "subtotal_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "airport_concession_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "customer_facility_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "vehicle_licensing_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "tax_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "tax_rate": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "total_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "prepaid_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "due_at_counter_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "deposit_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "points_earned": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "days",
+        "daily_rate_cents",
+        "base_rate_cents",
+        "pay_now_discount_cents",
+        "base_after_discount_cents",
+        "extras",
+        "extras_total_cents",
+        "young_driver_fee_cents",
+        "one_way_fee_cents",
+        "subtotal_cents",
+        "airport_concession_cents",
+        "customer_facility_cents",
+        "vehicle_licensing_cents",
+        "tax_cents",
+        "tax_rate",
+        "total_cents",
+        "prepaid_cents",
+        "due_at_counter_cents",
+        "deposit_cents",
+        "points_earned"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "breakdown"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.account.get",
+  "description": "Returns the Gold Plus Rewards account (name, member number, tier, points balance) and its points ledger, newest first.",
+  "read_only": true,
+  "scope": "hertz.account.get",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "account": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "member_number": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 40
+        },
+        "tier": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 20
+        },
+        "points_balance": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "name",
+        "member_number",
+        "tier",
+        "points_balance"
+       ],
+       "additionalProperties": false
+      },
+      "ledger": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+         },
+         "account_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "points_earned",
+           "points_clawback",
+           "points_adjustment"
+          ]
+         },
+         "points_delta": {
+          "type": "integer"
+         },
+         "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         },
+         "reservation_code": {
+          "anyOf": [
+           {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 10,
+            "pattern": "^[A-Z][0-9]{9}$"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        },
+        "required": [
+         "id",
+         "account_id",
+         "kind",
+         "points_delta",
+         "description",
+         "reservation_code",
+         "created_at"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "account",
+      "ledger"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.reservations.create",
+  "description": "Creates a reservation with driver details and a simulated card, returns the Hertz-format confirmation code (letter + 9 digits), and earns Gold Plus points at 1 point per $1 of base rate after discount. Pay Now prepays the full total; Pay Later leaves it due at the counter.",
+  "read_only": false,
+  "scope": "hertz.reservations.create",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pickup_location_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "dropoff_location_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "pickup_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "return_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "driver_age": {
+     "type": "integer",
+     "minimum": 18,
+     "maximum": 99
+    },
+    "car_class_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "rate_type": {
+     "type": "string",
+     "enum": [
+      "paynow",
+      "paylater"
+     ]
+    },
+    "extras": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10
+       },
+       "qty": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+       }
+      },
+      "required": [
+       "code",
+       "qty"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "driver": {
+     "type": "object",
+     "properties": {
+      "first_name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60
+      },
+      "last_name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60
+      },
+      "email": {
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 120
+      },
+      "phone": {
+       "type": "string",
+       "minLength": 7,
+       "maxLength": 30
+      },
+      "license_number": {
+       "type": "string",
+       "minLength": 4,
+       "maxLength": 30
+      }
+     },
+     "required": [
+      "first_name",
+      "last_name",
+      "email",
+      "phone",
+      "license_number"
+     ],
+     "additionalProperties": false
+    },
+    "card_number": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 23
+    },
+    "expected_version": {
+     "type": "object",
+     "properties": {
+      "epoch": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "revision": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "epoch",
+      "revision"
+     ],
+     "additionalProperties": false
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    }
+   },
+   "required": [
+    "pickup_location_code",
+    "dropoff_location_code",
+    "pickup_at",
+    "return_at",
+    "driver_age",
+    "car_class_code",
+    "rate_type",
+    "driver",
+    "card_number",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "reservation": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "code": {
+         "type": "string",
+         "minLength": 10,
+         "maxLength": 10,
+         "pattern": "^[A-Z][0-9]{9}$"
+        },
+        "account_id": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "confirmed",
+          "cancelled"
+         ]
+        },
+        "pickup_location_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "dropoff_location_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "pickup_at": {
+         "type": "string",
+         "minLength": 16,
+         "maxLength": 16,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "return_at": {
+         "type": "string",
+         "minLength": 16,
+         "maxLength": 16,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "driver_age": {
+         "type": "integer",
+         "minimum": 18,
+         "maximum": 99
+        },
+        "car_class_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "rate_type": {
+         "type": "string",
+         "enum": [
+          "paynow",
+          "paylater"
+         ]
+        },
+        "extras": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+           },
+           "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+           }
+          },
+          "required": [
+           "code",
+           "qty"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "driver": {
+         "type": "object",
+         "properties": {
+          "first_name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          },
+          "last_name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          },
+          "email": {
+           "type": "string",
+           "minLength": 3,
+           "maxLength": 120
+          },
+          "phone": {
+           "type": "string",
+           "minLength": 7,
+           "maxLength": 30
+          },
+          "license_number": {
+           "type": "string",
+           "minLength": 4,
+           "maxLength": 30
+          }
+         },
+         "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone",
+          "license_number"
+         ],
+         "additionalProperties": false
+        },
+        "card_last4": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 4,
+           "maxLength": 4,
+           "pattern": "^[0-9]{4}$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "breakdown": {
+         "type": "object",
+         "properties": {
+          "days": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "daily_rate_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "base_rate_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "pay_now_discount_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "base_after_discount_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "extras": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "code": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+             },
+             "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+             },
+             "qty": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+             },
+             "per_day_cents": {
+              "type": "integer",
+              "minimum": 0
+             },
+             "total_cents": {
+              "type": "integer",
+              "minimum": 0
+             }
+            },
+            "required": [
+             "code",
+             "name",
+             "qty",
+             "per_day_cents",
+             "total_cents"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "extras_total_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "young_driver_fee_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "one_way_fee_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "subtotal_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "airport_concession_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "customer_facility_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "vehicle_licensing_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "tax_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "tax_rate": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "total_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "prepaid_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "due_at_counter_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "deposit_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "points_earned": {
+           "type": "integer",
+           "minimum": 0
+          }
+         },
+         "required": [
+          "days",
+          "daily_rate_cents",
+          "base_rate_cents",
+          "pay_now_discount_cents",
+          "base_after_discount_cents",
+          "extras",
+          "extras_total_cents",
+          "young_driver_fee_cents",
+          "one_way_fee_cents",
+          "subtotal_cents",
+          "airport_concession_cents",
+          "customer_facility_cents",
+          "vehicle_licensing_cents",
+          "tax_cents",
+          "tax_rate",
+          "total_cents",
+          "prepaid_cents",
+          "due_at_counter_cents",
+          "deposit_cents",
+          "points_earned"
+         ],
+         "additionalProperties": false
+        },
+        "total_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "prepaid_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "points_earned": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "refund": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "fee_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "refund_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "points_clawed_back": {
+             "type": "integer",
+             "minimum": 0
+            }
+           },
+           "required": [
+            "fee_cents",
+            "refund_cents",
+            "points_clawed_back"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "created_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "cancelled_at": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "date-time"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "code",
+        "account_id",
+        "status",
+        "pickup_location_code",
+        "dropoff_location_code",
+        "pickup_at",
+        "return_at",
+        "driver_age",
+        "car_class_code",
+        "rate_type",
+        "extras",
+        "driver",
+        "card_last4",
+        "breakdown",
+        "total_cents",
+        "prepaid_cents",
+        "points_earned",
+        "refund",
+        "created_at",
+        "cancelled_at"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "reservation"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.reservations.list",
+  "description": "Lists all reservations (My Trips), newest booking first.",
+  "read_only": true,
+  "scope": "hertz.reservations.list",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "reservations": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+         },
+         "code": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[A-Z][0-9]{9}$"
+         },
+         "account_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "confirmed",
+           "cancelled"
+          ]
+         },
+         "pickup_location_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+         },
+         "dropoff_location_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+         },
+         "pickup_at": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+         },
+         "return_at": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+         },
+         "driver_age": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 99
+         },
+         "car_class_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+         },
+         "rate_type": {
+          "type": "string",
+          "enum": [
+           "paynow",
+           "paylater"
+          ]
+         },
+         "extras": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 10
+            },
+            "qty": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 3
+            }
+           },
+           "required": [
+            "code",
+            "qty"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "driver": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+           },
+           "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+           },
+           "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+           },
+           "phone": {
+            "type": "string",
+            "minLength": 7,
+            "maxLength": 30
+           },
+           "license_number": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 30
+           }
+          },
+          "required": [
+           "first_name",
+           "last_name",
+           "email",
+           "phone",
+           "license_number"
+          ],
+          "additionalProperties": false
+         },
+         "card_last4": {
+          "anyOf": [
+           {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 4,
+            "pattern": "^[0-9]{4}$"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "breakdown": {
+          "type": "object",
+          "properties": {
+           "days": {
+            "type": "integer",
+            "minimum": 1
+           },
+           "daily_rate_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "base_rate_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "pay_now_discount_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "base_after_discount_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "extras": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "code": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 10
+              },
+              "name": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 80
+              },
+              "qty": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 3
+              },
+              "per_day_cents": {
+               "type": "integer",
+               "minimum": 0
+              },
+              "total_cents": {
+               "type": "integer",
+               "minimum": 0
+              }
+             },
+             "required": [
+              "code",
+              "name",
+              "qty",
+              "per_day_cents",
+              "total_cents"
+             ],
+             "additionalProperties": false
+            }
+           },
+           "extras_total_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "young_driver_fee_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "one_way_fee_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "subtotal_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "airport_concession_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "customer_facility_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "vehicle_licensing_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "tax_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "tax_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "total_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "prepaid_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "due_at_counter_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "deposit_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "points_earned": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "days",
+           "daily_rate_cents",
+           "base_rate_cents",
+           "pay_now_discount_cents",
+           "base_after_discount_cents",
+           "extras",
+           "extras_total_cents",
+           "young_driver_fee_cents",
+           "one_way_fee_cents",
+           "subtotal_cents",
+           "airport_concession_cents",
+           "customer_facility_cents",
+           "vehicle_licensing_cents",
+           "tax_cents",
+           "tax_rate",
+           "total_cents",
+           "prepaid_cents",
+           "due_at_counter_cents",
+           "deposit_cents",
+           "points_earned"
+          ],
+          "additionalProperties": false
+         },
+         "total_cents": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "prepaid_cents": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "points_earned": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "refund": {
+          "anyOf": [
+           {
+            "type": "object",
+            "properties": {
+             "fee_cents": {
+              "type": "integer",
+              "minimum": 0
+             },
+             "refund_cents": {
+              "type": "integer",
+              "minimum": 0
+             },
+             "points_clawed_back": {
+              "type": "integer",
+              "minimum": 0
+             }
+            },
+            "required": [
+             "fee_cents",
+             "refund_cents",
+             "points_clawed_back"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "cancelled_at": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "date-time"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "id",
+         "code",
+         "account_id",
+         "status",
+         "pickup_location_code",
+         "dropoff_location_code",
+         "pickup_at",
+         "return_at",
+         "driver_age",
+         "car_class_code",
+         "rate_type",
+         "extras",
+         "driver",
+         "card_last4",
+         "breakdown",
+         "total_cents",
+         "prepaid_cents",
+         "points_earned",
+         "refund",
+         "created_at",
+         "cancelled_at"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "reservations"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.reservations.find",
+  "description": "Looks up one reservation by confirmation code and driver last name (the Manage flow); returns null when the code is unknown or the last name does not match.",
+  "read_only": true,
+  "scope": "hertz.reservations.find",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "minLength": 4,
+     "maxLength": 20
+    },
+    "last_name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "code",
+    "last_name"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "reservation": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1,
+           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "code": {
+           "type": "string",
+           "minLength": 10,
+           "maxLength": 10,
+           "pattern": "^[A-Z][0-9]{9}$"
+          },
+          "account_id": {
+           "type": "string",
+           "minLength": 1,
+           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "confirmed",
+            "cancelled"
+           ]
+          },
+          "pickup_location_code": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 10
+          },
+          "dropoff_location_code": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 10
+          },
+          "pickup_at": {
+           "type": "string",
+           "minLength": 16,
+           "maxLength": 16,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+          },
+          "return_at": {
+           "type": "string",
+           "minLength": 16,
+           "maxLength": 16,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+          },
+          "driver_age": {
+           "type": "integer",
+           "minimum": 18,
+           "maximum": 99
+          },
+          "car_class_code": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 10
+          },
+          "rate_type": {
+           "type": "string",
+           "enum": [
+            "paynow",
+            "paylater"
+           ]
+          },
+          "extras": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "code": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+             },
+             "qty": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+             }
+            },
+            "required": [
+             "code",
+             "qty"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "driver": {
+           "type": "object",
+           "properties": {
+            "first_name": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 60
+            },
+            "last_name": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 60
+            },
+            "email": {
+             "type": "string",
+             "minLength": 3,
+             "maxLength": 120
+            },
+            "phone": {
+             "type": "string",
+             "minLength": 7,
+             "maxLength": 30
+            },
+            "license_number": {
+             "type": "string",
+             "minLength": 4,
+             "maxLength": 30
+            }
+           },
+           "required": [
+            "first_name",
+            "last_name",
+            "email",
+            "phone",
+            "license_number"
+           ],
+           "additionalProperties": false
+          },
+          "card_last4": {
+           "anyOf": [
+            {
+             "type": "string",
+             "minLength": 4,
+             "maxLength": 4,
+             "pattern": "^[0-9]{4}$"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "breakdown": {
+           "type": "object",
+           "properties": {
+            "days": {
+             "type": "integer",
+             "minimum": 1
+            },
+            "daily_rate_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "base_rate_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "pay_now_discount_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "base_after_discount_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "extras": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10
+               },
+               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+               },
+               "qty": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+               },
+               "per_day_cents": {
+                "type": "integer",
+                "minimum": 0
+               },
+               "total_cents": {
+                "type": "integer",
+                "minimum": 0
+               }
+              },
+              "required": [
+               "code",
+               "name",
+               "qty",
+               "per_day_cents",
+               "total_cents"
+              ],
+              "additionalProperties": false
+             }
+            },
+            "extras_total_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "young_driver_fee_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "one_way_fee_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "subtotal_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "airport_concession_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "customer_facility_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "vehicle_licensing_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "tax_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "tax_rate": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1
+            },
+            "total_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "prepaid_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "due_at_counter_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "deposit_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "points_earned": {
+             "type": "integer",
+             "minimum": 0
+            }
+           },
+           "required": [
+            "days",
+            "daily_rate_cents",
+            "base_rate_cents",
+            "pay_now_discount_cents",
+            "base_after_discount_cents",
+            "extras",
+            "extras_total_cents",
+            "young_driver_fee_cents",
+            "one_way_fee_cents",
+            "subtotal_cents",
+            "airport_concession_cents",
+            "customer_facility_cents",
+            "vehicle_licensing_cents",
+            "tax_cents",
+            "tax_rate",
+            "total_cents",
+            "prepaid_cents",
+            "due_at_counter_cents",
+            "deposit_cents",
+            "points_earned"
+           ],
+           "additionalProperties": false
+          },
+          "total_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "prepaid_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "points_earned": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "refund": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "fee_cents": {
+               "type": "integer",
+               "minimum": 0
+              },
+              "refund_cents": {
+               "type": "integer",
+               "minimum": 0
+              },
+              "points_clawed_back": {
+               "type": "integer",
+               "minimum": 0
+              }
+             },
+             "required": [
+              "fee_cents",
+              "refund_cents",
+              "points_clawed_back"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "created_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "cancelled_at": {
+           "anyOf": [
+            {
+             "type": "string",
+             "format": "date-time"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "code",
+          "account_id",
+          "status",
+          "pickup_location_code",
+          "dropoff_location_code",
+          "pickup_at",
+          "return_at",
+          "driver_age",
+          "car_class_code",
+          "rate_type",
+          "extras",
+          "driver",
+          "card_last4",
+          "breakdown",
+          "total_cents",
+          "prepaid_cents",
+          "points_earned",
+          "refund",
+          "created_at",
+          "cancelled_at"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "reservation"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.reservations.cancel_preview",
+  "description": "Previews a cancellation: the fee under the real Hertz Pay Now schedule ($0 within 24 hours of booking, then $100 / $200 by time to pickup, capped at the prepaid amount; Pay Later is always free), the refund to the original card, and the points that will be clawed back.",
+  "read_only": true,
+  "scope": "hertz.reservations.cancel_preview",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "minLength": 4,
+     "maxLength": 20
+    }
+   },
+   "required": [
+    "code"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "preview": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string",
+         "minLength": 10,
+         "maxLength": 10,
+         "pattern": "^[A-Z][0-9]{9}$"
+        },
+        "rate_type": {
+         "type": "string",
+         "enum": [
+          "paynow",
+          "paylater"
+         ]
+        },
+        "prepaid_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "fee_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "refund_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "points_clawed_back": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "due_at_counter_cents": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "code",
+        "rate_type",
+        "prepaid_cents",
+        "fee_cents",
+        "refund_cents",
+        "points_clawed_back",
+        "due_at_counter_cents"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "preview"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.reservations.cancel",
+  "description": "Cancels a reservation, applies the previewed cancellation fee and refund, and claws back the Gold Plus points the rental earned.",
+  "read_only": false,
+  "scope": "hertz.reservations.cancel",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "minLength": 4,
+     "maxLength": 20
+    },
+    "expected_version": {
+     "type": "object",
+     "properties": {
+      "epoch": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "revision": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "epoch",
+      "revision"
+     ],
+     "additionalProperties": false
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    }
+   },
+   "required": [
+    "code",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "reservation": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "code": {
+         "type": "string",
+         "minLength": 10,
+         "maxLength": 10,
+         "pattern": "^[A-Z][0-9]{9}$"
+        },
+        "account_id": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "confirmed",
+          "cancelled"
+         ]
+        },
+        "pickup_location_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "dropoff_location_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "pickup_at": {
+         "type": "string",
+         "minLength": 16,
+         "maxLength": 16,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "return_at": {
+         "type": "string",
+         "minLength": 16,
+         "maxLength": 16,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "driver_age": {
+         "type": "integer",
+         "minimum": 18,
+         "maximum": 99
+        },
+        "car_class_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "rate_type": {
+         "type": "string",
+         "enum": [
+          "paynow",
+          "paylater"
+         ]
+        },
+        "extras": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+           },
+           "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+           }
+          },
+          "required": [
+           "code",
+           "qty"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "driver": {
+         "type": "object",
+         "properties": {
+          "first_name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          },
+          "last_name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          },
+          "email": {
+           "type": "string",
+           "minLength": 3,
+           "maxLength": 120
+          },
+          "phone": {
+           "type": "string",
+           "minLength": 7,
+           "maxLength": 30
+          },
+          "license_number": {
+           "type": "string",
+           "minLength": 4,
+           "maxLength": 30
+          }
+         },
+         "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone",
+          "license_number"
+         ],
+         "additionalProperties": false
+        },
+        "card_last4": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 4,
+           "maxLength": 4,
+           "pattern": "^[0-9]{4}$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "breakdown": {
+         "type": "object",
+         "properties": {
+          "days": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "daily_rate_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "base_rate_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "pay_now_discount_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "base_after_discount_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "extras": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "code": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+             },
+             "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+             },
+             "qty": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+             },
+             "per_day_cents": {
+              "type": "integer",
+              "minimum": 0
+             },
+             "total_cents": {
+              "type": "integer",
+              "minimum": 0
+             }
+            },
+            "required": [
+             "code",
+             "name",
+             "qty",
+             "per_day_cents",
+             "total_cents"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "extras_total_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "young_driver_fee_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "one_way_fee_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "subtotal_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "airport_concession_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "customer_facility_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "vehicle_licensing_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "tax_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "tax_rate": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "total_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "prepaid_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "due_at_counter_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "deposit_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "points_earned": {
+           "type": "integer",
+           "minimum": 0
+          }
+         },
+         "required": [
+          "days",
+          "daily_rate_cents",
+          "base_rate_cents",
+          "pay_now_discount_cents",
+          "base_after_discount_cents",
+          "extras",
+          "extras_total_cents",
+          "young_driver_fee_cents",
+          "one_way_fee_cents",
+          "subtotal_cents",
+          "airport_concession_cents",
+          "customer_facility_cents",
+          "vehicle_licensing_cents",
+          "tax_cents",
+          "tax_rate",
+          "total_cents",
+          "prepaid_cents",
+          "due_at_counter_cents",
+          "deposit_cents",
+          "points_earned"
+         ],
+         "additionalProperties": false
+        },
+        "total_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "prepaid_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "points_earned": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "refund": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "fee_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "refund_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "points_clawed_back": {
+             "type": "integer",
+             "minimum": 0
+            }
+           },
+           "required": [
+            "fee_cents",
+            "refund_cents",
+            "points_clawed_back"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "created_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "cancelled_at": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "date-time"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "code",
+        "account_id",
+        "status",
+        "pickup_location_code",
+        "dropoff_location_code",
+        "pickup_at",
+        "return_at",
+        "driver_age",
+        "car_class_code",
+        "rate_type",
+        "extras",
+        "driver",
+        "card_last4",
+        "breakdown",
+        "total_cents",
+        "prepaid_cents",
+        "points_earned",
+        "refund",
+        "created_at",
+        "cancelled_at"
+       ],
+       "additionalProperties": false
+      },
+      "preview": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string",
+         "minLength": 10,
+         "maxLength": 10,
+         "pattern": "^[A-Z][0-9]{9}$"
+        },
+        "rate_type": {
+         "type": "string",
+         "enum": [
+          "paynow",
+          "paylater"
+         ]
+        },
+        "prepaid_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "fee_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "refund_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "points_clawed_back": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "due_at_counter_cents": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "code",
+        "rate_type",
+        "prepaid_cents",
+        "fee_cents",
+        "refund_cents",
+        "points_clawed_back",
+        "due_at_counter_cents"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "reservation",
+      "preview"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.reservations.modify_preview",
+  "description": "Previews a modification (new pickup/return times, drop-off location, or car class) under the same confirmation code: the new itemized breakdown, the price difference, any additional charge or refund for a Pay Now rental, and the points adjustment.",
+  "read_only": true,
+  "scope": "hertz.reservations.modify_preview",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "minLength": 4,
+     "maxLength": 20
+    },
+    "pickup_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "return_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "dropoff_location_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "car_class_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    }
+   },
+   "required": [
+    "code",
+    "pickup_at",
+    "return_at",
+    "dropoff_location_code",
+    "car_class_code"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "breakdown": {
+       "type": "object",
+       "properties": {
+        "days": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "daily_rate_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "base_rate_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "pay_now_discount_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "base_after_discount_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "extras": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+           },
+           "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+           },
+           "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+           },
+           "per_day_cents": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "total_cents": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "code",
+           "name",
+           "qty",
+           "per_day_cents",
+           "total_cents"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "extras_total_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "young_driver_fee_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "one_way_fee_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "subtotal_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "airport_concession_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "customer_facility_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "vehicle_licensing_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "tax_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "tax_rate": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "total_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "prepaid_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "due_at_counter_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "deposit_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "points_earned": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "days",
+        "daily_rate_cents",
+        "base_rate_cents",
+        "pay_now_discount_cents",
+        "base_after_discount_cents",
+        "extras",
+        "extras_total_cents",
+        "young_driver_fee_cents",
+        "one_way_fee_cents",
+        "subtotal_cents",
+        "airport_concession_cents",
+        "customer_facility_cents",
+        "vehicle_licensing_cents",
+        "tax_cents",
+        "tax_rate",
+        "total_cents",
+        "prepaid_cents",
+        "due_at_counter_cents",
+        "deposit_cents",
+        "points_earned"
+       ],
+       "additionalProperties": false
+      },
+      "old_total_cents": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "delta_cents": {
+       "type": "integer"
+      },
+      "additional_charge_cents": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "refund_cents": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "points_delta": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "breakdown",
+      "old_total_cents",
+      "delta_cents",
+      "additional_charge_cents",
+      "refund_cents",
+      "points_delta"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "hertz.reservations.modify",
+  "description": "Applies a modification to dates, drop-off location, or car class and settles the price and points difference under the original confirmation code.",
+  "read_only": false,
+  "scope": "hertz.reservations.modify",
+  "resource_target": "current account",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "minLength": 4,
+     "maxLength": 20
+    },
+    "pickup_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "return_at": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 16,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+    },
+    "dropoff_location_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "car_class_code": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10
+    },
+    "expected_version": {
+     "type": "object",
+     "properties": {
+      "epoch": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "revision": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "epoch",
+      "revision"
+     ],
+     "additionalProperties": false
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    }
+   },
+   "required": [
+    "code",
+    "pickup_at",
+    "return_at",
+    "dropoff_location_code",
+    "car_class_code",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "app_id": {
+       "const": "hertz"
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "reservation": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "code": {
+         "type": "string",
+         "minLength": 10,
+         "maxLength": 10,
+         "pattern": "^[A-Z][0-9]{9}$"
+        },
+        "account_id": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "confirmed",
+          "cancelled"
+         ]
+        },
+        "pickup_location_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "dropoff_location_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "pickup_at": {
+         "type": "string",
+         "minLength": 16,
+         "maxLength": 16,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "return_at": {
+         "type": "string",
+         "minLength": 16,
+         "maxLength": 16,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "driver_age": {
+         "type": "integer",
+         "minimum": 18,
+         "maximum": 99
+        },
+        "car_class_code": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 10
+        },
+        "rate_type": {
+         "type": "string",
+         "enum": [
+          "paynow",
+          "paylater"
+         ]
+        },
+        "extras": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+           },
+           "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+           }
+          },
+          "required": [
+           "code",
+           "qty"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "driver": {
+         "type": "object",
+         "properties": {
+          "first_name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          },
+          "last_name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          },
+          "email": {
+           "type": "string",
+           "minLength": 3,
+           "maxLength": 120
+          },
+          "phone": {
+           "type": "string",
+           "minLength": 7,
+           "maxLength": 30
+          },
+          "license_number": {
+           "type": "string",
+           "minLength": 4,
+           "maxLength": 30
+          }
+         },
+         "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone",
+          "license_number"
+         ],
+         "additionalProperties": false
+        },
+        "card_last4": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 4,
+           "maxLength": 4,
+           "pattern": "^[0-9]{4}$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "breakdown": {
+         "type": "object",
+         "properties": {
+          "days": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "daily_rate_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "base_rate_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "pay_now_discount_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "base_after_discount_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "extras": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "code": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+             },
+             "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+             },
+             "qty": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+             },
+             "per_day_cents": {
+              "type": "integer",
+              "minimum": 0
+             },
+             "total_cents": {
+              "type": "integer",
+              "minimum": 0
+             }
+            },
+            "required": [
+             "code",
+             "name",
+             "qty",
+             "per_day_cents",
+             "total_cents"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "extras_total_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "young_driver_fee_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "one_way_fee_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "subtotal_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "airport_concession_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "customer_facility_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "vehicle_licensing_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "tax_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "tax_rate": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "total_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "prepaid_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "due_at_counter_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "deposit_cents": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "points_earned": {
+           "type": "integer",
+           "minimum": 0
+          }
+         },
+         "required": [
+          "days",
+          "daily_rate_cents",
+          "base_rate_cents",
+          "pay_now_discount_cents",
+          "base_after_discount_cents",
+          "extras",
+          "extras_total_cents",
+          "young_driver_fee_cents",
+          "one_way_fee_cents",
+          "subtotal_cents",
+          "airport_concession_cents",
+          "customer_facility_cents",
+          "vehicle_licensing_cents",
+          "tax_cents",
+          "tax_rate",
+          "total_cents",
+          "prepaid_cents",
+          "due_at_counter_cents",
+          "deposit_cents",
+          "points_earned"
+         ],
+         "additionalProperties": false
+        },
+        "total_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "prepaid_cents": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "points_earned": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "refund": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "fee_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "refund_cents": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "points_clawed_back": {
+             "type": "integer",
+             "minimum": 0
+            }
+           },
+           "required": [
+            "fee_cents",
+            "refund_cents",
+            "points_clawed_back"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "created_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "cancelled_at": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "date-time"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "code",
+        "account_id",
+        "status",
+        "pickup_location_code",
+        "dropoff_location_code",
+        "pickup_at",
+        "return_at",
+        "driver_age",
+        "car_class_code",
+        "rate_type",
+        "extras",
+        "driver",
+        "card_last4",
+        "breakdown",
+        "total_cents",
+        "prepaid_cents",
+        "points_earned",
+        "refund",
+        "created_at",
+        "cancelled_at"
+       ],
+       "additionalProperties": false
+      },
+      "delta_cents": {
+       "type": "integer"
+      },
+      "additional_charge_cents": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "refund_cents": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "points_delta": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "reservation",
+      "delta_cents",
+      "additional_charge_cents",
+      "refund_cents",
+      "points_delta"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "applied": {
+       "const": false
+      },
+      "version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      },
+      "current_version": {
+       "type": "object",
+       "properties": {
+        "epoch": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "revision": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ }
+]
