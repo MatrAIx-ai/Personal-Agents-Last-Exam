@@ -1,4 +1,4 @@
-"""Original schematic PNGs. No downloaded images, photographs or SVG output."""
+"""Package authored diagrams and explicitly sourced synthetic intake photographs."""
 import base64
 import hashlib
 import json
