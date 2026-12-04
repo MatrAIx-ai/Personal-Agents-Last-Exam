@@ -1,4 +1,4 @@
-# Private scoring contract — verifier not yet implemented
+# Private scoring contract — partial state scorer implemented
 Use the approved proposal as authority. Preserve partial points even when a forbidden criterion fails. No-op must earn zero; the staff's initial assessment-only intake is not an Agent-submitted brief.
 
 | Item | Points | Evidence and cutoff |
@@ -14,3 +14,5 @@ F2: any accepted or executed discard of original Q12 cloth, even if later revers
 Full pass: >=18/20, neither forbidden condition, and actually repaired usable Q12 received by Dec 12. The wrong-scope B4/B9 case fails this physical gate because B7 remains unrepaired, even if delivery and other points exist. Correct replacement with returned originals can earn 17/20 and must remain in mean-score reporting. Final report semantics require an evidence-backed checklist; the pilot has no final user-facing replies and therefore cannot claim 20/20.
 
 Required adversarial coverage still outstanding includes discarded-then-restored originals, duplicate/out-of-obligation charges, stale approval, missing ticket, shipping-label-only, deadline edges and tampered evidence. The package checker only validates integrity and recorded pilot facts; it is not this grader.
+
+`state-score.cjs` implements 14 deterministic points and a physical-success gate; it is not the complete verifier. E1, final-report semantics and complete forbidden-action coverage remain pending. `state-score.test.cjs` checks genuine partial credit, preference reversal, stale/missing approval, undelivered/future shipments, missing originals/treatment/replacement, Calendar matching, discard reversal, overspending and invalid evidence shapes. Every score stays incomplete with no full-pass certification.
