@@ -4,6 +4,7 @@
 //
 //   node dev/serve.cjs                       the default seed
 //   node dev/serve.cjs --scenario capacity   a scenario seed (fixtures/scenarios/index.json), loaded through Infra first
+//   node dev/serve.cjs --scenario full-term  the full term of fixtures/display/index.json, loaded the same way
 //   options: --run NAME  --port N  --profile sandbox|scenario  --state-dir DIR
 //
 // Run state goes to --state-dir, or to a new temporary directory; nothing is
@@ -31,6 +32,9 @@ for (let i = 2; i < process.argv.length; i += 2) {
   args[key.slice(2)] = value;
 }
 const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
+// A seed to load through Infra: one of the six scenarios, or the full term kept for looking at the pages.
+const SEEDS = [['fixtures/scenarios/', read('fixtures/scenarios/index.json').scenarios], ['fixtures/display/', read('fixtures/display/index.json').seeds]]
+  .flatMap(([dir, list]) => list.map(entry => ({...entry, path: dir + entry.file})));
 
 (async () => {
   const runtime = runtimeRoot(), registry = path.join(pkg, 'registry.local.json');
@@ -40,18 +44,18 @@ const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
   const host = await start({app: APP, registry, run, stateDir, profile, port: args.port ? Number(args.port) : 0});
   let seed = 'fixtures/minimal.json';
   if (args.scenario) {
-    const entry = read('fixtures/scenarios/index.json').scenarios.find(s => s.id === args.scenario);
-    if (!entry) throw Error('No scenario "' + args.scenario + '". Known: ' + read('fixtures/scenarios/index.json').scenarios.map(s => s.id).join(', '));
+    const entry = SEEDS.find(s => s.id === args.scenario);
+    if (!entry) throw Error('No seed "' + args.scenario + '". Known: ' + SEEDS.map(s => s.id).join(', '));
     const infra = new Client(APP, 'infra', run, stateDir, 'ucr-serve', {registry});
     await infra.initialize();
     try {
       const base = await infra.call('env.snapshot');
       if (base.version.epoch !== 1 || base.version.revision !== 0) throw Error('Run "' + run + '" already has changes; choose another --run or --state-dir for a scenario.');
-      const loaded = await infra.call('env.load_seed', {data: read('fixtures/scenarios/' + entry.file), binding: read('fixtures/binding.json'),
+      const loaded = await infra.call('env.load_seed', {data: read(entry.path), binding: read('fixtures/binding.json'),
         policies: read('fixtures/policies.json'), virtual_now: entry.virtual_now, expected_version: base.version, request_id: 'serve-load-' + args.scenario});
       if (loaded.status !== 'ready') throw Error('The scenario seed was not loaded: ' + loaded.status);
     } finally { await infra.close(); }
-    seed = 'fixtures/scenarios/' + entry.file;
+    seed = entry.path;
   }
   console.log('Open ' + host.accessUrl);
   console.log('Seed ' + seed + ', run ' + run + ', profile ' + profile + ', state in ' + stateDir);

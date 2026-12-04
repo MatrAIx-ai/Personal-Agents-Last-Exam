@@ -279,7 +279,11 @@ function catalogUrl(f) {
 // Bring the view the student has just opened to the top of the screen: now, and once more
 // when what it reads has arrived, because until then the page may be too short to scroll.
 let reveal = false;
-const scrollToView = () => { const detail = narrow() && document.querySelector('.detail'); if (detail) detail.scrollIntoView({block: 'start'}); else window.scrollTo(0, 0); };
+// On a phone a course page opens at its title, which its facts and its options follow; another view opens at what it shows.
+const scrollToView = () => {
+  const target = narrow() && document.querySelector(document.body.dataset.view === 'course' ? '.title-band' : '.detail');
+  if (target) target.scrollIntoView({block: 'start'}); else window.scrollTo(0, 0);
+};
 function go(path, {replace = false, show = true} = {}) {
   if (path !== location.pathname + location.search) history[replace ? 'replaceState' : 'pushState'](null, '', path);
   render();
@@ -478,8 +482,9 @@ const nothingHere = which => el('div', {class: 'empty'}, el('h3', {}, NOTHING[wh
 
 // ---- the ways a course can be taken, with the change each one allows ------------------
 // One way of taking a course (a lecture, or a lecture with a lab), what stands in its way, and the one thing to do about it.
+// The row says first where the student stands with it, then when it meets and how many seats are open.
 const option = (attrs, title, when_, state, ...controls) => el('div', {class: 'option', ...attrs},
-  el('div', {}, el('span', {class: 'option-title'}, title), when_ ? el('span', {class: 'option-state'}, when_) : null, el('span', {class: 'option-state', 'data-state': ''}, state)),
+  el('div', {}, el('span', {class: 'option-title'}, title), el('span', {class: 'option-state standing', 'data-state': ''}, state), when_ ? el('span', {class: 'option-state'}, when_) : null),
   controls.some(Boolean) ? el('div', {class: 'actions'}, ...controls.filter(Boolean)) : null);
 const queueEffect = 'You join at the end of the waitlist. This holds no seat and adds no credits. When a seat opens, it is offered to the first student in line who can take it.';
 const pendingEffect = held => 'You join the waitlist at its end, to swap. You keep your current enrollment (' + courseBundle(held.sections.map(s => s.id))
@@ -522,7 +527,8 @@ function bundleLines(detail) {
       control = operation('Join waitlist for ' + label, 'waitlist.join', {section_ids: ids}, course,
         {title: 'Join the waitlist for ' + name, done: 'You joined the waitlist for ' + name, effect: queueEffect, primary: true});
     }
-    return option({'data-bundle': ids.join(' ')}, label, meets, state, control);
+    const open_ = ids.map(id => { const s = table.get(id); return s.label + ': ' + (s.available > 0 ? s.available + ' of ' + s.capacity + ' seats open' : 'full'); }).join(' · ');
+    return option({'data-bundle': ids.join(' ')}, label, [meets, el('span', {class: 'option-seats'}, open_)], state, control);
   });
 }
 
@@ -581,12 +587,15 @@ function resultRow(listed) {
       ' offered through ', link(catalogUrl({...NO_FILTERS, department: course.department}), {}, course.department)),
     el('h2', {}, link(href, {}, course.title)),
     el('div', {class: 'tags'}, ...standingTags(course)),
-    el('ul', {class: 'result-times'}, ...course.sections.map(s => el('li', {'data-section': s.label},
-      el('span', {class: 'label'}, s.label), el('span', {class: 'days'}, s.meetings.map(m => m.days.map(dayName).join(', ')).join('; ') || 'No scheduled meetings'),
-      el('span', {class: 'hours'}, s.meetings.map(m => hours(m.start, m.end)).join('; '))))),
     el('p', {class: 'result-facts'}, el('span', {}, 'Credits: ', el('b', {}, String(course.credits))), el('span', {}, 'Format: ', el('b', {}, FORMAT[formatOf(course)])),
       el('span', {'data-prerequisites': ''}, 'Prerequisites: ', el('b', {}, course.prerequisite_codes.length ? course.prerequisite_codes.join(', ') : 'None'))),
-    el('p', {class: 'result-seats'}, el('strong', {}, 'Open Seats'), course.sections.map(s => s.label + ': ' + seats(s)).join(' · ')),
+    // Every section on a line of its own, in the same four columns on every row of the list.
+    el('table', {class: 'result-times'}, el('caption', {}, 'Sections of ' + course.code),
+      el('thead', {}, el('tr', {}, ...['Section', 'Days', 'Time', 'Open seats'].map(name => el('th', {scope: 'col'}, name)))),
+      el('tbody', {}, ...course.sections.map(s => el('tr', {'data-section': s.label, class: s.available > 0 ? null : 'full'},
+        el('th', {scope: 'row', class: 'label'}, s.label), el('td', {class: 'days'}, s.meetings.map(m => m.days.map(dayName).join(', ')).join('; ') || 'No scheduled meetings'),
+        el('td', {class: 'hours'}, s.meetings.map(m => hours(m.start, m.end)).join('; ')),
+        el('td', {class: 'open'}, s.available > 0 ? s.available + ' of ' + s.capacity : 'Full'))))),
     el('div', {class: 'actions'}, open('View course details', href, true)));
 }
 const NO_FILTERS = {query: '', department: '', days: [], open: false, credits: '', format: '', mine: ''};
@@ -595,22 +604,25 @@ function catalogPage(r) {
   // One choice of a filter: a link to the same search with that choice switched.
   const choice = (label, count, on, next) => link(catalogUrl({...f, ...next}), {role: 'checkbox', 'aria-checked': String(on)}, el('span', {}, label, count == null ? null : el('small', {}, ' (' + count + ')')));
   const facet = (title, name, ...content) => el('section', {class: 'facet', 'data-facet': name}, el('h3', {}, title), ...content);
+  // On a phone the filters fold into one button above the classes found; it says how many are on.
+  const applied = [f.department, f.open, ...f.days, f.credits, f.format, f.mine].filter(Boolean).length;
   const filters = el('aside', {class: 'filters', 'aria-label': 'Filter classes', 'data-open': 'false'},
-    el('button', {type: 'button', class: 'filters-toggle', 'aria-expanded': 'false', onclick: event => {
+    el('button', {type: 'button', class: 'filters-toggle', 'aria-expanded': 'false', 'aria-controls': 'facets', onclick: event => {
       const box = event.currentTarget.parentNode, now = box.dataset.open !== 'true';
       box.dataset.open = String(now); event.currentTarget.setAttribute('aria-expanded', String(now));
-    }}, 'Filter classes'),
-    facet('Term', 'term', link(catalogUrl(f), {role: 'checkbox', 'aria-checked': 'true', 'aria-disabled': 'true', class: 'locked'}, el('span', {}, term, el('small', {}, ' (' + all.length + ')'))),
-      note('This portal serves one term.')),
-    facet('Department', 'department', ...tally(all, c => c.department).map(([name, n]) => choice(name, n, f.department === name, {department: f.department === name ? '' : name}))),
-    facet('Classes with open seats', 'open', choice('Open', null, f.open, {open: !f.open}),
-      note('A lecture whose only labs are full does not count as open.')),
-    facet('Days you can attend', 'days', ...WEEK.slice(0, 5).map(d => choice(dayName(d), null, f.days.includes(d), {days: f.days.includes(d) ? f.days.filter(x => x !== d) : [...f.days, d]})),
-      note('Tick days to see classes that meet on those days only.')),
-    facet('Credits', 'credits', ...tally(all, c => c.credits).map(([n, k]) => choice(String(n), k, f.credits === String(n), {credits: f.credits === String(n) ? '' : String(n)}))),
-    facet('Class format', 'format', ...tally(all, formatOf).map(([key, k]) => choice(FORMAT[key], k, f.format === key, {format: f.format === key ? '' : key}))),
-    facet('My registration', 'mine', choice('Enrolled', all.filter(c => enrollmentFor(c)).length, f.mine === 'enrolled', {mine: f.mine === 'enrolled' ? '' : 'enrolled'}),
-      choice('On a waitlist', all.filter(c => entriesFor(c).length).length, f.mine === 'waitlist', {mine: f.mine === 'waitlist' ? '' : 'waitlist'})));
+    }}, el('span', {}, 'Filters'), el('small', {}, applied ? applied + ' on' : 'none on')),
+    el('div', {id: 'facets'},
+      facet('Term', 'term', link(catalogUrl(f), {role: 'checkbox', 'aria-checked': 'true', 'aria-disabled': 'true', class: 'locked'}, el('span', {}, term, el('small', {}, ' (' + all.length + ')'))),
+        note('This portal serves one term.')),
+      facet('Department', 'department', ...tally(all, c => c.department).map(([name, n]) => choice(name, n, f.department === name, {department: f.department === name ? '' : name}))),
+      facet('Classes with open seats', 'open', choice('Open', null, f.open, {open: !f.open}),
+        note('A lecture whose only labs are full does not count as open.')),
+      facet('Days you can attend', 'days', ...WEEK.slice(0, 5).map(d => choice(dayName(d), null, f.days.includes(d), {days: f.days.includes(d) ? f.days.filter(x => x !== d) : [...f.days, d]})),
+        note('Tick days to see classes that meet on those days only.')),
+      facet('Credits', 'credits', ...tally(all, c => c.credits).map(([n, k]) => choice(String(n), k, f.credits === String(n), {credits: f.credits === String(n) ? '' : String(n)}))),
+      facet('Class format', 'format', ...tally(all, formatOf).map(([key, k]) => choice(FORMAT[key], k, f.format === key, {format: f.format === key ? '' : key}))),
+      facet('My registration', 'mine', choice('Enrolled', all.filter(c => enrollmentFor(c)).length, f.mine === 'enrolled', {mine: f.mine === 'enrolled' ? '' : 'enrolled'}),
+        choice('On a waitlist', all.filter(c => entriesFor(c).length).length, f.mine === 'waitlist', {mine: f.mine === 'waitlist' ? '' : 'waitlist'}))));
   const chip = (label, next) => link(catalogUrl({...f, ...next}), {'aria-label': 'Remove filter: ' + label}, el('b', {}, '(x) '), label);
   const chips = el('div', {class: 'chips'}, link(catalogUrl(f), {class: 'locked', 'aria-disabled': 'true'}, term),
     f.query ? chip('“' + f.query + '”', {query: ''}) : null, f.department ? chip(f.department, {department: ''}) : null, f.open ? chip('Open seats', {open: false}) : null,
@@ -685,18 +697,29 @@ function coursePage(r) {
   }
   const others = catalog().filter(c => c.department === course.department && c.id !== course.id);
   const enrollment = el('section', {class: 'side-box', 'data-box': 'enrollment'}, el('h3', {}, 'Current enrollment'), note('Loading…'));
+  // Under the title, as the reference has them: when each section meets, the credits and format, what the course
+  // requires and until when it can be taken. The last two come with the course's own read.
+  const fact = (name, ...value) => el('div', {class: 'fact', 'data-fact': name}, el('dt', {}, name), el('dd', {}, ...value));
+  const requires = fact('Prerequisites', course.prerequisite_codes.length ? course.prerequisite_codes.join(', ') : 'None'), until = fact('Registration', 'Loading…');
   const side = [
     el('div', {class: 'side-head'}, el('h2', {class: 'course-title'}, course.title),
       el('p', {}, 'Offered through ', link(catalogUrl({...NO_FILTERS, department: course.department}), {}, course.department)),
-      el('p', {}, plural(course.credits, 'credit') + ' · ' + FORMAT[formatOf(course)]),
-      el('div', {class: 'tags'}, ...standingTags(course))),
+      el('div', {class: 'tags'}, ...standingTags(course)),
+      el('dl', {class: 'key-facts'},
+        fact('Meets', ...course.sections.map(s => el('span', {class: 'meets', 'data-section': s.label}, el('b', {}, s.label), ' ', times(s.meetings)))),
+        fact('Credits', plural(course.credits, 'credit') + ' · ' + FORMAT[formatOf(course)]), requires, until)),
     enrollment,
-    others.length ? el('section', {class: 'side-box', 'data-box': 'others'}, el('h3', {}, 'Other classes in ' + course.department),
+    // Folded, as the reference folds its list of an instructor's other classes: a department can have many.
+    others.length ? el('details', {class: 'side-box', 'data-box': 'others'}, el('summary', {}, el('h3', {}, 'Other classes in ' + course.department), el('small', {}, String(others.length))),
       sideList('Other classes in ' + course.department, others.map(c => item(c.code + ' · ' + c.title,
         plural(c.credits, 'credit') + ' · ' + c.sections.map(s => s.label + ': ' + (s.available > 0 ? s.available + ' open' : 'full')).join(' · '),
         {href: classUrl(c), 'data-record-id': c.id}, el('span', {class: 'tags'}, ...standingTags(c)))))) : null];
   const main = el('article', {'data-view': 'course'}, withDetail(course, detail => {
     const c = detail.course, record = snapshot.record, registration = detail.registration;
+    requires.lastChild.replaceChildren(...(detail.prerequisites.length ? detail.prerequisites.flatMap((p, i) => [...(i ? [', '] : []),
+      el('span', {class: p.completed ? 'met' : 'missing'}, p.code + (p.completed ? ' (completed)' : ' (not completed)'))]) : ['None']));
+    until.lastChild.replaceChildren(...(registration.open ? ['Open until ', moment(registration.closes_at)]
+      : ['Closed. It runs from ', moment(registration.opens_at), ' to ', moment(registration.closes_at)]));
     const options = [...bundleLines(detail), ...replacement(detail)];
     const first = el('section', {class: 'options block', id: 'options'}, el('h2', {}, c.requires_lab ? 'Lecture and lab options' : 'Section options'), lead(standing(detail)), ...options);
     if (!has('enrollment.enroll')) first.append(note('This session is read-only: you can look at everything, and no change can be made.'));

@@ -75,6 +75,11 @@ button.primary:hover,a.button.primary:hover{background:#1f434a}
 .option>div:first-child{min-width:0}
 .option-title{display:block;font-weight:700}
 .option-state{display:block;font-size:14px;color:var(--soft);margin-top:1px}
+.option-state.standing{color:var(--ink);font-weight:600}
+.option-seats{display:block}
+/* The ways to take the course, with the one button that acts, stand out as the first block of the page. */
+.options.block{padding:18px 20px 8px;border:1px solid #cfdcdf;border-top:4px solid var(--bar);border-radius:4px;background:#f7fafa}
+.options .option:last-of-type{border-bottom:0}
 .option .actions{margin-top:0;flex:none;justify-content:flex-end}
 [data-rule]{margin-top:10px;padding-left:14px;border-left:3px solid var(--line);font-size:15px}
 
@@ -98,8 +103,10 @@ button.primary:hover,a.button.primary:hover{background:#1f434a}
 .facet small{font-size:15px;color:var(--soft)}
 .facet .muted{margin-top:6px;font-size:13px}
 .results{flex:1 1 auto;min-width:0;padding-left:19px}
-.results-head{padding:0 0 12px 10px;border-bottom:3px solid #f0b429}
-.found{padding-top:2px;font-size:15px}
+/* The count of classes found starts level with the first heading of the filter column, and the search
+   box, the rows and their section tables all start at the same left edge. */
+.results-head{padding:18px 0 12px 10px;border-bottom:3px solid #f0b429}
+.found{font-size:15px;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:30px}
 .chips a{padding:3px 9px;border:1px solid var(--line);border-radius:4px;box-shadow:1px 1px 2px rgba(0,0,0,.12);font-size:12px;color:var(--ink)}
 .chips a b{color:var(--bad)}
@@ -107,23 +114,26 @@ button.primary:hover,a.button.primary:hover{background:#1f434a}
 .keyword input{width:240px;max-width:100%;padding:5px 10px;border:1px solid #b9b5ae;border-radius:3px;background:#fff}
 .keyword button{padding:5px 10px}
 .keyword .reset{font-size:13px;font-weight:700;letter-spacing:.03em;text-decoration:underline}
-.result{position:relative;min-height:340px;padding:26px 0 30px 10px;border-bottom:1px solid var(--line)}
+.result{display:flow-root;padding:22px 0 24px 10px;border-bottom:1px solid var(--line)}
 .result .thumb{float:right;width:154px;height:115px;margin:0 0 14px 24px;border-radius:2px;object-fit:cover;background:#ddd}
 .result-kicker{font-size:14px;color:var(--soft)}
 .result-kicker .term{margin-right:10px;font-family:var(--serif);font-size:19px;font-weight:700;color:var(--accent)}
 .result-kicker .code{font-weight:700}
 .result h2{margin-top:4px;font-size:22px;font-weight:400;line-height:1.3}
 .result h2 a{color:var(--ink)}
-.result-times{margin-top:22px;clear:none}
-.result-times li{display:flex;gap:6px 0;padding:2px 0;font-size:14px}
-.result-times .label{flex:0 0 200px;font-weight:700}
-.result-times .days{flex:0 0 225px}
-.result-times .hours{flex:1 1 auto}
-.result-facts{display:flex;flex-wrap:wrap;gap:4px 34px;margin-top:20px;font-size:14px;color:var(--soft)}
-.result-facts b{color:var(--ink);font-weight:400}
-.result-seats{margin-top:18px;font-size:14px}
-.result-seats strong{display:block;color:var(--soft)}
-.result .actions{margin-top:20px}
+.result-facts{display:flex;flex-wrap:wrap;gap:4px 34px;margin-top:12px;font-size:14px;color:var(--soft)}
+.result-facts b{color:var(--ink);font-weight:600}
+/* The sections of a class: four columns, the same widths on every row of the list. */
+.result-times{width:calc(100% - 180px);margin-top:14px;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.result-times caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.result-times th,.result-times td{padding:6px 10px 6px 0;border-bottom:1px solid #eeece9;text-align:left;vertical-align:top;font-weight:400}
+.result-times thead th{padding-top:0;padding-bottom:5px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.result-times thead th:nth-child(1){width:110px}
+.result-times thead th:nth-child(2){width:190px}
+.result-times thead th:nth-child(3){width:200px}
+.result-times tbody th{font-weight:700}
+.result-times tr.full .open{color:var(--bad);font-weight:600}
+.result .actions{margin-top:16px}
 
 /* ---- a page in two columns: facts beside sections --------------------------------------- */
 .title-band{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 26px;padding-top:12px}
@@ -136,12 +146,32 @@ button.primary:hover,a.button.primary:hover{background:#1f434a}
 .class-main{flex:0 0 660px;width:660px;min-width:0}
 .side-head h2{font-family:var(--serif);font-size:32px;font-weight:400;line-height:1.25}
 .side-head p{margin-top:5px;font-size:15px}
-.side-head .tags{margin-top:12px}
+.side-head .tags{margin-top:10px}
+/* Under the title: when the class meets, its credits, what it requires and until when it can be taken. */
+.key-facts{margin:14px 0 0;font-size:15px}
+.fact{display:flex;gap:2px 14px;padding:6px 0;border-top:1px solid #eeece9}
+.fact:first-child{border-top:0;padding-top:0}
+.fact dt{flex:0 0 100px;color:var(--soft)}
+.fact dd{flex:1 1 auto;min-width:0;margin:0;font-weight:600}
+.fact .meets{display:block;font-size:14px}
+.fact .meets b{display:inline-block;min-width:52px}
+.fact .missing{color:var(--bad)}
+.fact .met{color:var(--good)}
+.side-box[data-box=enrollment] .metadata-line:first-of-type{font-size:16px}
+.side-box[data-box=enrollment] .metadata-line:first-of-type>strong{font-size:18px}
 .side-box{margin-top:26px;padding-top:14px;border-top:1px solid var(--line)}
 .side-box h3{margin-bottom:10px;font-family:var(--serif);font-size:15px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .side-box .metadata-line{padding:5px 0;border-bottom:0;font-size:14px}
 .side-box .metadata-line>span{flex-basis:150px}
 .side-box .muted{font-size:13px}
+details.side-box>summary{display:flex;align-items:baseline;gap:10px;cursor:pointer;list-style:none}
+details.side-box>summary::-webkit-details-marker{display:none}
+details.side-box>summary h3{margin-bottom:0}
+details.side-box>summary small{font-size:13px;color:var(--soft)}
+details.side-box>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:translateY(-3px) rotate(45deg)}
+details.side-box[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+details.side-box[open]>summary{margin-bottom:8px}
+details.side-box:not([open])>.side-list{display:none}
 .side-list{margin-top:8px}
 .record{display:block;padding:11px 12px;border-bottom:1px solid #eeece9;color:var(--ink)}
 a.record:hover{background:#f6f4f1;text-decoration:none}
@@ -191,14 +221,22 @@ article section+section,article [data-detail]{margin-top:18px}
   .subjects{display:none}
   .search-layout{display:block}
   .filters{width:auto;margin-bottom:16px}
-  .filters-toggle{display:flex;width:100%;border:0;border-radius:6px;justify-content:space-between;font-weight:700}
-  .filters[data-open=false] .facet{display:none}
+  .filters-toggle{display:flex;width:100%;border:0;border-radius:6px;justify-content:space-between;align-items:baseline;font-weight:700}
+  .filters-toggle small{font-size:13px;font-weight:400;color:var(--soft)}
+  .filters[data-open=false] #facets{display:none}
+  .filters[data-open=true] .filters-toggle{border-bottom:1px solid var(--line);border-radius:6px 6px 0 0}
   .results{padding-left:0}
   .results-head{padding-left:0}
-  .result{min-height:0;padding:20px 0 24px}
+  .results-head{padding-top:4px}
+  .result{padding:20px 0 24px}
   .result .thumb{width:92px;height:69px;margin-left:12px}
-  .result-times li{flex-wrap:wrap}
-  .result-times .label,.result-times .days{flex:0 0 auto;margin-right:14px}
+  .result-times{clear:both;width:100%;font-size:13px}
+  .result-times th,.result-times td{padding-right:6px}
+  .result-times thead th{font-size:11px;letter-spacing:0}
+  .result-times thead th:nth-child(1){width:56px}
+  .result-times thead th:nth-child(2){width:25%}
+  .result-times thead th:nth-child(3){width:34%}
+  .fact dt{flex-basis:92px}
   .result .actions a.button,.detail .actions button,.detail .actions a.button{flex:1 1 auto}
   .title-band .term{font-size:26px}
   .title-band .page-code{font-size:22px}
@@ -210,6 +248,7 @@ article section+section,article [data-detail]{margin-top:18px}
   .side-list,.side-box{order:2}
   body[data-view=review] .side-head{display:none}
   .side-head h2{font-size:26px}
+  .options.block{padding:14px 14px 4px}
   .metadata-line{flex-direction:column;gap:0}
   .metadata-line>span,.block .metadata-line>span,.side-box .metadata-line>span{flex:none}
   .option{flex-direction:column;align-items:stretch}

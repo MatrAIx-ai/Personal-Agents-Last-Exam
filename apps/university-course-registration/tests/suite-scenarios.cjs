@@ -205,3 +205,51 @@ test('timetable scenario: a conflict made by an event, attributed to it, and rep
   f.call('enrollment.swap', {id: 'enr-ife-biol120', section_ids: ['sec-biol120-lec2', 'sec-biol120-lab2']});
   assert.deepEqual(f.call('schedule.get').conflicts, []);
 });
+
+// The full term kept for looking at the pages (fixtures/display/): the same university, term, policy,
+// student and fields as the scenarios, on a larger catalog. It is not one of the six scenarios.
+test('the full-term seed is what its generator writes: a denser term with the same fields, loaded and read like any seed', () => {
+  const display = require('../dev/generate-display.cjs');
+  assert.deepEqual(display.drift(), [], 'run: node dev/generate-display.cjs');
+  assert.deepEqual(generator.drift(), [], 'building the full term leaves the six scenario seeds as they are');
+  const shown = read('fixtures/display/index.json'), entry = shown.seeds[0], data = read('fixtures/display/' + entry.file);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'fixtures/display')).sort(), ['full-term.json', 'index.json']);
+  assert.deepEqual(shown.generator, {script: 'dev/generate-display.cjs', version: display.VERSION, seed: display.SEED, built_with: 'dev/generate-fixtures.cjs ' + generator.VERSION});
+  assert.ok(!index.scenarios.some(s => s.id === entry.id), 'not one of the six scenarios');
+  const minimal = read('fixtures/minimal.json'), scenario = read('fixtures/scenarios/capacity.json');
+  assert.deepEqual([data.university, data.term, data.enrollment_policy, data.student], [minimal.university, minimal.term, minimal.enrollment_policy, minimal.student]);
+  // No field is added: every course and section carries only the fields the scenario catalog uses.
+  const fields = rows => [...new Set(rows.flatMap(Object.keys))].sort();
+  assert.deepEqual(Object.keys(data), Object.keys(scenario));
+  assert.deepEqual(fields(data.sections), fields(scenario.sections));
+  assert.ok(fields(data.courses).every(k => [...fields(scenario.courses), 'registration_window'].includes(k)), fields(data.courses).join(', '));
+  // Denser: 52 courses and 102 sections; computer science has 13 courses, most of the first- and second-year ones in several sections.
+  const cs = data.courses.filter(c => c.department === 'Computer Science'), sectionsOf = c => data.sections.filter(s => s.course_id === c.id).length;
+  assert.deepEqual([data.courses.length, data.sections.length, entry.courses, entry.sections, cs.length], [52, 102, 52, 102, 13]);
+  assert.ok(cs.filter(c => sectionsOf(c) > 1).length >= 6 && data.courses.filter(c => sectionsOf(c) > 1).length >= 25);
+  assert.deepEqual(new Set(data.courses.map(c => c.department)), new Set(scenario.courses.map(c => c.department)), 'the same twelve departments');
+  // The scenario catalog is inside it: the same courses and sections, with the same identity, rules and times.
+  for (const course of scenario.courses) assert.deepEqual(data.courses.find(c => c.id === course.id), course);
+  for (const s of scenario.sections) {
+    const twin = data.sections.find(x => x.id === s.id);
+    assert.deepEqual([twin.course_id, twin.kind, twin.label, twin.capacity, twin.meetings], [s.course_id, s.kind, s.label, s.capacity, s.meetings], s.id);
+  }
+  // A seed like the others: valid, settled at its clock, nothing dated after it, and it reads and reloads unchanged.
+  assert.ok(seedValid(data));
+  plugin.validateSeed({app_id: 'university-course-registration', role: 'infra', binding: read('fixtures/binding.json'), virtual_now: entry.virtual_now}, data);
+  recordChecks(data);
+  assert.equal(plugin.records(data).length, entry.records);
+  assert.equal(ledger.aheadOfClock(data, entry.virtual_now), null);
+  assert.deepEqual(queue.recheck({virtual_now: entry.virtual_now}, structuredClone(data)), []);
+  const f = fixture({data, now: entry.virtual_now});
+  const schedule = f.call('schedule.get'), waiting = f.call('waitlist.list');
+  assert.deepEqual([schedule.enrollments.map(e => e.code), schedule.credits], [['CS240', 'MATH221', 'STAT210', 'ENGL210'], {enrolled: 13, limit: 16}]);
+  assert.deepEqual(waiting.entries.map(e => [e.course_id, e.rank]), [['crs-psyc100', 2]], 'second in the queue for the full PSYC100 lecture');
+  // Three courses are full in every section, so the "Open" filter changes the list.
+  assert.deepEqual(f.call('catalog.search', {open_only: true}).courses.length, 49);
+  // The two changes the browser check makes are open to her: CS215 LEC 2 fits her timetable and her last three credits, MATH221 LEC 2 has seats.
+  assert.equal(preview(f, 'enroll', {section_ids: ['sec-cs215-lec2']}).allowed, true);
+  assert.deepEqual(preview(f, 'enroll', {section_ids: ['sec-cs215-lec1']}).failures.map(x => x.code), ['time_conflict']);
+  assert.equal(preview(f, 'swap', {id: 'enr-noor-math221', section_ids: ['sec-math221-lec2']}).allowed, true);
+  assert.deepEqual(f.data, data);
+});

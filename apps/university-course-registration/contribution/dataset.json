@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "university-course-registration-minimal",
   "version": "1.0.0",
-  "description": "Hand-authored synthetic catalog, academic record and enrollment ledger for one fictional university and term (the default seed), plus six generated scenario seeds on a larger synthetic catalog. Not a benchmark task and not derived from any real institution's catalog or student records. These are small seeds for one term; the evaluation history for 2025 and 2026 is a separate dataset, described by contribution/dataset.evaluation.json.",
+  "description": "Hand-authored synthetic catalog, academic record and enrollment ledger for one fictional university and term (the default seed), plus six generated scenario seeds on a larger synthetic catalog, and a generated full-term seed on a larger catalog still, for the pages and their checks. Not a benchmark task and not derived from any real institution's catalog or student records. These are small seeds for one term; the evaluation history for 2025 and 2026 is a separate dataset, described by contribution/dataset.evaluation.json.",
   "record_source_ids": [
     "authored"
   ],
@@ -41,6 +41,27 @@
           "courses": 21,
           "sections": 34,
           "student_accounts": 4
+        }
+      }
+    },
+    {
+      "source_id": "generated-full-term",
+      "kind": "synthetic",
+      "description": "The full-term seed in fixtures/display/, kept for looking at the pages, measuring their layout and the browser checks that need a full schedule, added after the GUI review of 2026-12-03. It is built by the same code as the scenario seeds, on a larger fictional catalog with the same fields: the scenario catalog plus more sections and more courses. It is not one of the six scenario seeds; the tests that count them, the evaluation history and the coverage report do not read it.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "dev/generate-display.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20270125,
+        "parameters": {
+          "seeds": 1,
+          "courses": 52,
+          "sections": 102,
+          "student_accounts": 1
         }
       }
     }

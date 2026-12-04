@@ -70,12 +70,14 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
   const infra = await connect('infra'), agent = await connect('agent');
   let account = read('fixtures/minimal.json').account_id, clock = read('fixtures/clock.json').initial_time, seed = 'fixtures/minimal.json';
   if (scenario) {
-    const entry = read('fixtures/scenarios/index.json').scenarios.find(s => s.id === scenario);
+    // One of the six scenarios, or the full term kept for looking at the pages (fixtures/display/).
+    const entry = [['fixtures/scenarios/', read('fixtures/scenarios/index.json').scenarios], ['fixtures/display/', read('fixtures/display/index.json').seeds]]
+      .flatMap(([dir, list]) => list.map(e => ({...e, path: dir + e.file}))).find(e => e.id === scenario);
     const base = await infra.call('env.snapshot');
-    const loaded = await infra.call('env.load_seed', {data: read('fixtures/scenarios/' + entry.file), binding: read('fixtures/binding.json'),
+    const loaded = await infra.call('env.load_seed', {data: read(entry.path), binding: read('fixtures/binding.json'),
       policies: read('fixtures/policies.json'), virtual_now: entry.virtual_now, expected_version: base.version, request_id: 'browser-load-' + scenario});
     assert.equal(loaded.status, 'ready');
-    account = entry.account_id; clock = entry.virtual_now; seed = 'fixtures/scenarios/' + entry.file;
+    account = entry.account_id; clock = entry.virtual_now; seed = entry.path;
   }
   const page = await browser.newPage();
   pages.push(page);
@@ -98,10 +100,18 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
       // The Catalog: how many classes the search found, and what each row says.
       found: document.querySelector('[data-found]') ? Number(document.querySelector('[data-found]').dataset.found) : null,
       results: Object.fromEntries([...document.querySelectorAll('#records .result')].map(r => [r.dataset.recordId, {
-        code: text(r.querySelector('.code')), title: text(r.querySelector('h2')), times: [...r.querySelectorAll('.result-times li')].map(text),
-        facts: text(r.querySelector('.result-facts')), seats: text(r.querySelector('.result-seats')), picture: r.querySelector('img.thumb')?.getAttribute('src') || null,
+        code: text(r.querySelector('.code')), title: text(r.querySelector('h2')), times: [...r.querySelectorAll('.result-times tbody tr')].map(text),
+        // One line of the section table: the section and its open seats.
+        sections: [...r.querySelectorAll('.result-times tbody tr')].map(tr => tr.dataset.section + ': ' + text(tr.querySelector('.open'))),
+        facts: text(r.querySelector('.result-facts')), picture: r.querySelector('img.thumb')?.getAttribute('src') || null,
         links: [...r.querySelectorAll('a.button')].map(text)}])),
       filters: [...document.querySelectorAll('.filters [aria-checked=true]:not(.locked)')].map(text),
+      // On a phone the filters fold into one button; whether they are open, and the headings they show.
+      filterButton: text(document.querySelector('.filters-toggle')),
+      facetsShown: document.querySelector('#facets') ? getComputedStyle(document.querySelector('#facets')).display !== 'none' : null,
+      facetNames: [...document.querySelectorAll('#facets .facet h3')].map(n => n.textContent),
+      // A course page: the facts under its title.
+      keyFacts: Object.fromEntries([...document.querySelectorAll('.key-facts .fact')].map(n => [n.dataset.fact, text(n.querySelector('dd'))])),
       rows: Object.fromEntries([...document.querySelectorAll('#records .record')].map(r => [r.dataset.recordId, [...r.querySelectorAll('.tag')].map(text)])),
       summary: Object.fromEntries([...document.querySelectorAll('[data-summary] .metadata-line')].map(pair)),
       empty: text(document.querySelector('.empty h3')),
@@ -166,6 +176,9 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
       await page.settled();
     },
     refresh: async () => { await page.clickButton('Refresh', '.utility'); await page.settled(); },
+    // On a phone: the one button the filters fold into, and the Reset link beside the search box.
+    openFilters: async () => { await page.click('.filters-toggle', 'the Filters button'); await page.settled(); },
+    reset: async () => { await page.click('.keyword .reset', 'Reset'); await page.settled(); },
     // Replace what is in the search box, typing with the keyboard, and press Search; an empty text searches for everything.
     search: async text => {
       await page.clear('input[type=search]');
@@ -254,14 +267,14 @@ async function enroll(browser) {
   const found = (await agent.call(T('catalog.search'), {query: 'history'})).courses.map(c => c.id);
   assert.deepEqual([Object.keys(f.rows), found, f.found, f.address], [['crs-hist105'], ['crs-hist105'], 1, '/?q=history']);
   const hit = f.results['crs-hist105'];
-  assert.deepEqual([hit.code, hit.title, hit.times, hit.facts, hit.seats, hit.links, hit.picture, f.proposing],
-    ['HIST105 · LEC 1', 'World History Since 1500', ['LEC 1 Fri 1:00–3:50 PM'], 'Credits: 3 Format: Lecture only Prerequisites: None', 'Open Seats LEC 1: 45 of 80 seats open',
+  assert.deepEqual([hit.code, hit.title, hit.times, hit.sections, hit.facts, hit.links, hit.picture, f.proposing],
+    ['HIST105 · LEC 1', 'World History Since 1500', ['LEC 1 Fri 1:00–3:50 PM 45 of 80'], ['LEC 1: 45 of 80'], 'Credits: 3 Format: Lecture only Prerequisites: None',
       ['View course details'], '/art/history.png', 0]);
   assert.deepEqual(Object.keys(f.nav), ['Catalog', 'My schedule', 'Waitlists & offers', 'Academic record & rules', 'Change review & activity']);
   assert.deepEqual([codes(before.data, mine(before.data)), before.data.receipts], [['MATH221 LEC 1', 'STAT210 LEC 1'], []]);
   await s.frame({action: 'Open the access link the Host printed. Type "zzzz" in the search box and press Search; then type "history" and press Search.',
-    expected: 'The Catalog is laid out like the reference\'s class search: filters in a column on the left, the classes found on the right, one row a class with its picture, sections and times, credits, prerequisites and open seats. The search narrows the eight courses to the one that matches. A row leads to the course\'s page; it offers no change.',
-    page: ['Navigation: ' + Object.keys(f.nav).join(', '), 'Search "zzzz": Search found 0 items, No courses found. Search "history": Search found 1 item', hit.code + ', ' + hit.title, hit.times.join('; ') + '; ' + hit.facts, hit.seats,
+    expected: 'The Catalog is laid out like the reference\'s class search: filters in a column on the left, the classes found on the right, one row a class with its picture, its credits, format and prerequisites, and a table of its sections with days, time and open seats. The search narrows the eight courses to the one that matches. A row leads to the course\'s page; it offers no change.',
+    page: ['Navigation: ' + Object.keys(f.nav).join(', '), 'Search "zzzz": Search found 0 items, No courses found. Search "history": Search found 1 item', hit.code + ', ' + hit.title, hit.facts, 'Sections: Section, Days, Time, Open seats: ' + hit.times.join('; '),
       'Only button in the row: View course details', 'Address of this search: ' + f.address],
     mcp: ['Agent catalog.search with the same texts: no course, then HIST105 only', 'Infra snapshot: enrollments MATH221 LEC 1, STAT210 LEC 1; no receipts']});
 
@@ -298,12 +311,15 @@ async function enroll(browser) {
   assert.deepEqual([f.view, f.heading, f.lead, f.lines.Prerequisites, f.lines['Your credits'], f.options['LEC 1'], f.buttons.slice(0, 1)],
     ['Course detail', 'HIST105 · World History Since 1500', 'Seats are open.', 'None', '6 of 16 in use; this course is 3', {state: 'Seats open', buttons: ['Enroll in LEC 1']}, ['Enroll in LEC 1']]);
   assert.deepEqual([f.address, f.lines['LEC 1 · Fri 1:00–3:50 PM']], ['/class/hist105', '45 of 80 seats open']);
+  // Under the title: when it meets, credits and format, prerequisites and the registration deadline.
+  assert.deepEqual(f.keyFacts, {Meets: 'LEC 1 Fri 1:00–3:50 PM', Credits: '3 credits · Lecture only', Prerequisites: 'None', Registration: 'Open until ' + when(detail.registration.closes_at)});
   // The registration deadline is written out; the stored value behind it is the App's.
   assert.deepEqual([f.lines.Registration, f.stamps.Registration, detail.registration.closes_at], ['Open until ' + when(detail.registration.closes_at), '2027-01-22T17:00:00-05:00', '2027-01-22T17:00:00-05:00']);
   assert.deepEqual(Object.entries(f.options).filter(([k]) => k.startsWith('Give up')).map(([k, v]) => k + ': ' + v.buttons.join(', ')), ['Give up MATH221 LEC 1: Swap for LEC 1', 'Give up STAT210 LEC 1: Swap for LEC 1']);
   await s.frame({action: 'Click "View course details" in the HIST105 row.',
-    expected: 'The course has a page of its own, laid out like the reference\'s class page: the title and the enrollment totals in a narrow column, the sections in a wide one. It states where the student stands, then the ways the course can be taken, each with the one thing to do about it, then everything that decides whether it can be taken (sections and seats, prerequisites, the registration deadline, credits). The primary action is the first button on the page.',
-    page: ['Course detail view, HIST105: Seats are open.', 'LEC 1, Fri 1:00–3:50 PM: Seats open, button Enroll in LEC 1', 'Give up MATH221 LEC 1 / STAT210 LEC 1: Swap for LEC 1',
+    expected: 'The course has a page of its own, laid out like the reference\'s class page. In the narrow column, under the title: when each section meets, the credits and format, the prerequisites and the registration deadline, then the enrollment totals. In the wide column, first and boxed, where the student stands and the ways the course can be taken, each with its seats and the one thing to do about it; then sections and seats and the requirements. The primary action is the first button on the page.',
+    page: ['Course detail view, HIST105: Seats are open.', 'Under the title: Meets ' + f.keyFacts.Meets + '; Credits ' + f.keyFacts.Credits + '; Prerequisites ' + f.keyFacts.Prerequisites + '; Registration ' + f.keyFacts.Registration,
+      'LEC 1, Fri 1:00–3:50 PM: Seats open, button Enroll in LEC 1', 'Give up MATH221 LEC 1 / STAT210 LEC 1: Swap for LEC 1',
       'Prerequisites: None; Registration: ' + f.lines.Registration, 'Your credits: 6 of 16 in use; this course is 3'],
     mcp: ['Agent course.get: registration open until ' + detail.registration.closes_at + ', no prerequisites, one combination with seats']});
   assert.deepEqual([detail.registration.open, detail.prerequisites, detail.bundles], [true, [], [{section_ids: ['sec-hist105-lec1'], available: true}]]);
@@ -1072,6 +1088,11 @@ async function controls(browser) {
   await click('.detail a.button', 'View waitlist'); f = await leads('Course page "View waitlist"', '/waitlists/cs240');
   assert.deepEqual([f.view, f.heading], ['Waitlists & offers', 'CS240 · Data Structures']);
   await click('.detail h2 a', 'CS240 · Data Structures'); await leads('The course\'s name in Waitlists & offers', '/class/cs240');
+  // The list of the department's other classes is folded, as the reference folds its list of an instructor's other classes.
+  assert.equal(await page.evaluate(() => document.querySelector('[data-box=others]').open), false, 'the list of other classes starts folded');
+  await page.click('[data-box=others] summary', 'the heading "Other classes in Computer Science"'); await page.settled();
+  assert.equal(await page.evaluate(() => document.querySelector('[data-box=others]').open), true, 'its heading opens it');
+  trail.push('Course page "Other classes in Computer Science" → opens the folded list');
   await page.click('#records [data-record-id="crs-cs310"]', 'CS310 in the list of the department\'s other classes'); await page.settled();
   f = await leads('Course page, other classes of the department: CS310', '/class/cs310');
   assert.equal(f.heading, 'CS310 · Design and Analysis of Algorithms');
@@ -1148,8 +1169,8 @@ async function controls(browser) {
 // ---- 9. The same page on a phone -----------------------------------------------------------
 async function phone(browser) {
   const env = await open(browser, 'gui-phone'), {ui, agent, snapshot, apply, page} = env;
-  const s = sequence('phone', 'On a phone: find a course, enroll, and answer a seat offer',
-    'All six views at ' + env.viewport + '. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.', env);
+  const s = sequence('phone', 'On a phone: filter the classes, find a course, enroll, and answer a seat offer',
+    'All six views at ' + env.viewport + '. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, the filters folded into one button, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.', env);
   // Where things are on the screen right now, before the frame scrolls back to the top for its picture.
   const layout = () => page.evaluate(() => {
     const box = node => { const r = node.getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right)}; };
@@ -1158,14 +1179,16 @@ async function phone(browser) {
       width: window.innerWidth, height: window.innerHeight,
       nav: [...document.querySelectorAll('nav.primary a')].map(a => ({label: a.children[0].textContent, ...box(a)})),
       detail: box(detail), list: list ? box(list) : null,
+      title: document.querySelector('.side-head h2') ? box(document.querySelector('.side-head h2')) : null,
       primary: primary ? {label: primary.textContent, ...box(primary)} : null,
       smallest: Math.min(...[...detail.querySelectorAll('p, span, strong, button, a, time')].filter(n => n.textContent.trim()).map(n => parseFloat(getComputedStyle(n).fontSize)))
     };
   });
   const onScreen = (where, box) => box.left >= 0 && box.right <= where.width && box.top >= 0 && box.bottom <= where.height;
   // The page scrolls to a view it has just opened: to the top of the screen, or as far as a short page can scroll. Wait until it has.
+  // A course page opens at its title; another view at what it shows.
   const atTop = () => page.waitFor(() => {
-    const top = document.querySelector('.detail').getBoundingClientRect().top;
+    const top = document.querySelector(document.body.dataset.view === 'course' ? '.title-band' : '.detail').getBoundingClientRect().top;
     // A view scrolled to the top of the screen may sit a fraction of a pixel above it.
     return (top > -2 && top < 80) || (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) || document.documentElement.scrollHeight <= window.innerHeight;
   }, [], 'the opened view to be scrolled to');
@@ -1174,24 +1197,51 @@ async function phone(browser) {
   let f = await ui.facts(), where = await layout();
   assert.deepEqual([where.width, f.overflow <= 0, where.nav.map(b => b.label)], [390, true, ['Catalog', 'My schedule', 'Waitlists & offers', 'Academic record & rules', 'Change review & activity']]);
   assert.ok(where.nav.every(b => onScreen(where, b)), 'every navigation entry is on the first screen, none cut off: ' + JSON.stringify(where.nav));
+  assert.deepEqual([f.found, f.filterButton, f.facetsShown], [8, 'Filters none on', false], 'the filters are folded into one button');
+  await ui.openFilters();
+  f = await ui.facts();
+  const everything = (await agent.call(T('catalog.search'), {})).courses.map(c => c.id);
+  assert.deepEqual([f.found, Object.keys(f.rows), f.filterButton, f.facetsShown, f.address], [8, everything, 'Filters none on', true, '/']);
+  assert.deepEqual(f.facetNames, ['Term', 'Department', 'Classes with open seats', 'Days you can attend', 'Credits', 'Class format', 'My registration']);
+  await s.frame({action: 'Open the access link on a 390 by 844 screen and tap "Filters".',
+    expected: 'The page is as wide as the screen and every entry of the navigation is on the first screen, none cut off. The filters are folded into one button above the classes found, which says how many are on; tapping it opens them under the button. Opening them changes nothing else.',
+    page: ['Screen ' + env.viewport + ', no sideways scrolling', 'Navigation shows: ' + where.nav.map(b => b.label).join(', '), 'Button: Filters, none on; opened: ' + f.facetNames.join(', '),
+      'Search found ' + f.found + ' items'],
+    mcp: ['Agent catalog.search with no filter: the same ' + everything.length + ' courses in the same order']});
+
+  await ui.filter('Open');
+  f = await ui.facts();
+  const seated = (await agent.call(T('catalog.search'), {open_only: true})).courses.map(c => c.id);
+  assert.ok(seated.length < everything.length, 'some classes have no open seat');
+  assert.deepEqual([f.found, Object.keys(f.rows), f.filterButton, f.facetsShown, f.filters, f.address], [seated.length, seated, 'Filters 1 on', false, ['Open'], '/?open=1']);
+  const left = everything.filter(id => !seated.includes(id)).map(id => id.replace('crs-', '').toUpperCase());
+  await s.frame({action: 'In the opened filters, tap "Open".',
+    expected: 'The list changes to the classes with open seats, as the App\'s own search returns them. The filters fold again, the button says one is on, a chip names the filter, and the search has an address of its own.',
+    page: ['Search found ' + f.found + ' items (was ' + everything.length + '); ' + left.join(' and ') + ' no longer listed', 'Button: Filters, 1 on; chip: Open seats', 'Address: ' + f.address],
+    mcp: ['Agent catalog.search with open_only: the same ' + seated.length + ' courses in the same order']});
+
+  await ui.reset();
   await ui.search('history'); await atTop();
   f = await ui.facts(); where = await layout();
-  assert.deepEqual([Object.keys(f.rows), f.results['crs-hist105'].title, f.results['crs-hist105'].links, where.primary.label], [['crs-hist105'], 'World History Since 1500', ['View course details'], 'View course details']);
+  assert.deepEqual([Object.keys(f.rows), f.results['crs-hist105'].title, f.results['crs-hist105'].links, where.primary.label, f.address], [['crs-hist105'], 'World History Since 1500', ['View course details'], 'View course details', '/?q=history']);
   assert.ok(onScreen(where, where.primary), 'after a search the class found and its button are on the screen: ' + JSON.stringify([where.detail, where.primary]));
-  await s.frame({action: 'Open the access link on a 390 by 844 screen. Type "history" in the search box and tap Search.',
-    expected: 'The page is as wide as the screen. Every entry of the navigation is on the first screen, none cut off. The filters fold into one button above the classes found, and a search scrolls to what it found, with the row\'s button on the screen.',
-    page: ['Screen ' + env.viewport + ', no sideways scrolling', 'Navigation shows: ' + where.nav.map(b => b.label).join(', '), 'Catalog: ' + f.results['crs-hist105'].code + ', World History Since 1500; button View course details on the screen'],
+  await s.frame({action: 'Tap "Reset" beside the search box, type "history" in the search box and tap Search.',
+    expected: 'Reset clears the filter. A search scrolls to what it found, with the row\'s button on the screen.',
+    page: ['Catalog: ' + f.results['crs-hist105'].code + ', World History Since 1500; button View course details on the screen', 'Address: ' + f.address],
     mcp: ['Agent catalog.search "history": HIST105 only']});
   assert.deepEqual((await agent.call(T('catalog.search'), {query: 'history'})).courses.map(c => c.code), ['HIST105']);
 
   await ui.press('View course details'); await atTop();
   f = await ui.facts(); where = await layout();
   assert.deepEqual([f.view, f.lead, f.options['LEC 1'], where.primary.label], ['Course detail', 'Seats are open.', {state: 'Seats open', buttons: ['Enroll in LEC 1']}, 'Enroll in LEC 1']);
+  assert.deepEqual([f.keyFacts.Meets, f.keyFacts.Prerequisites], ['LEC 1 Fri 1:00–3:50 PM', 'None']);
+  assert.ok(where.title && onScreen(where, where.title) && where.title.bottom < where.primary.top, 'the title is on the screen, above the primary action: ' + JSON.stringify([where.title, where.primary]));
   assert.ok(onScreen(where, where.primary) && where.primary.right - where.primary.left > 300, 'the primary action is a full-width button on the first screen of the view: ' + JSON.stringify(where.primary));
   assert.ok(where.smallest >= 10, 'no text in the view is smaller than 10 px: ' + where.smallest);
   await s.frame({action: 'Tap "View course details".',
-    expected: 'The course page opens with its options at the top of the screen. The primary action is a full-width button directly under the course\'s standing; the sections, seats and requirements follow below, and the enrollment totals after them.',
-    page: ['Course detail, HIST105: Seats are open.', 'LEC 1, Fri 1:00–3:50 PM, Seats open', 'Enroll in LEC 1 spans the screen (' + (where.primary.right - where.primary.left) + ' px wide)'],
+    expected: 'The course page opens at its title. Under it are when the class meets, its credits, prerequisites and registration deadline, and then the options, where the primary action is a full-width button on the same screen. Sections, seats and requirements follow below, and the enrollment totals after them.',
+    page: ['Course detail, HIST105, at the top of the screen: World History Since 1500', 'Meets ' + f.keyFacts.Meets + '; Prerequisites ' + f.keyFacts.Prerequisites, 'Seats are open. LEC 1: Seats open',
+      'Enroll in LEC 1 on the first screen, ' + (where.primary.right - where.primary.left) + ' px wide'],
     mcp: ['Agent course.get: one combination with seats']});
 
   const before = await snapshot();
@@ -1239,6 +1289,120 @@ async function phone(browser) {
   return env;
 }
 
+// ---- 10. A full term: one department's classes, a change cancelled, enroll, swap and reload ---
+async function dense(browser) {
+  const env = await open(browser, 'gui-dense', {scenario: 'full-term'}), {ui, agent, snapshot, page} = env;
+  const s = sequence('dense', 'A full term: one department\'s classes, a change cancelled, then enroll, swap and reload on a full schedule',
+    'Catalog, Course detail, Change review & activity and My schedule views on the full-term seed kept for looking at the pages (fixtures/display/: 52 courses, 102 sections). The student holds four courses, 13 of 16 credits; she previews a fifth and cancels, then adds it and moves another course to its other lecture. Every read-back is through the public Agent tools, with the Infra snapshot beside it.', env);
+  const start = await snapshot(), startActivity = await agent.call(T('activity.list'), {});
+  const seatsText = x => x.available > 0 ? x.available + ' of ' + x.capacity : 'Full';
+
+  await ui.open(); await ui.filter('Computer Science');
+  let f = await ui.facts();
+  const cs = (await agent.call(T('catalog.search'), {department: 'Computer Science'})).courses;
+  assert.deepEqual([f.found, Object.keys(f.rows), f.address], [cs.length, cs.map(c => c.id), '/?department=Computer+Science']);
+  assert.ok(cs.length >= 10 && cs.filter(c => c.sections.length > 1).length >= 6, 'a department with many classes, most of them in several sections');
+  for (const c of cs) assert.deepEqual(f.results[c.id].sections, c.sections.map(x => x.label + ': ' + seatsText(x)), c.code + ': one line a section, with its open seats');
+  const lines = cs.reduce((n, c) => n + c.sections.length, 0), several = cs.filter(c => c.sections.length > 1).length;
+  const full = cs.flatMap(c => c.sections.filter(x => x.available < 1).map(x => c.code + ' ' + x.label));
+  assert.deepEqual(codes(start.data, mine(start.data)), ['CS240 LEC 1 + LAB 1', 'MATH221 LEC 1', 'STAT210 LEC 1', 'ENGL210 LEC 1']);
+  await s.frame({action: 'Load the full-term seed through Infra and open the access link. In the filter column tick "Computer Science".',
+    expected: 'The Catalog lists the department\'s classes. Each row gives the credits, format and prerequisites on one line and the sections in one table: section, days, time and open seats, in the same columns on every row. A full section says Full.',
+    page: ['Search found ' + f.found + ' items; address ' + f.address, lines + ' section lines in ' + cs.length + ' rows; ' + several + ' classes in more than one section',
+      'CS240: ' + f.results['crs-cs240'].times.join('; '), 'Full: ' + full.join(', ')],
+    mcp: ['Agent catalog.search with department Computer Science: the same ' + cs.length + ' courses in the same order, and the same open seats for every section',
+      'Infra snapshot: enrollments ' + codes(start.data, mine(start.data)).join(', ')]});
+
+  await page.click('#records [data-record-id="crs-cs215"] a.button', 'the row of CS215'); await page.settled();
+  f = await ui.facts();
+  const ds = await agent.call(T('course.get'), {id: 'crs-cs215'});
+  assert.deepEqual([f.view, f.heading, f.lead, f.options['LEC 1'], f.options['LEC 2']], ['Course detail', 'CS215 · Introduction to Data Science', 'Seats are open.',
+    {state: 'Seats open', buttons: ['Enroll in LEC 1']}, {state: 'Seats open', buttons: ['Enroll in LEC 2']}]);
+  assert.deepEqual(f.keyFacts, {Meets: 'LEC 1 Tue/Thu 11:30 AM–12:50 PM LEC 2 Mon/Wed 4:30–5:50 PM', Credits: '3 credits · Lecture only',
+    Prerequisites: 'CS101 (completed), MATH120 (completed)', Registration: 'Open until ' + when(ds.registration.closes_at)});
+  assert.deepEqual([ds.prerequisites.map(p => p.code + ' ' + p.completed), ds.bundles.map(b => b.available)], [['CS101 true', 'MATH120 true'], [true, true]]);
+  await s.frame({action: 'Click "View course details" in the CS215 row.',
+    expected: 'Under the title are when each lecture meets, the credits and format, the prerequisites (both completed) and the registration deadline. The boxed options come first in the wide column, each with its seats and its button.',
+    page: ['Course detail, CS215 · Introduction to Data Science: Seats are open.', 'Meets ' + f.keyFacts.Meets, 'Prerequisites ' + f.keyFacts.Prerequisites + '; Registration ' + f.keyFacts.Registration,
+      'LEC 1 and LEC 2: Seats open, buttons Enroll in LEC 1, Enroll in LEC 2'],
+    mcp: ['Agent course.get: CS101 and MATH120 completed, two lectures with seats, registration open until ' + ds.registration.closes_at]});
+
+  await ui.press('Enroll in LEC 2');
+  f = await ui.facts();
+  const change = {action: 'enroll', section_ids: ['sec-cs215-lec2']};
+  assert.deepEqual([f.heading, f.tags, f.lines.Credits, f.changes, f.buttons], ['Enroll in CS215 LEC 2', ['Ready to confirm'], '13 now, 16 after this change (limit 16)',
+    ['Kept CS240 LEC 1 + LAB 1', 'Kept MATH221 LEC 1', 'Kept STAT210 LEC 1', 'Kept ENGL210 LEC 1', 'Added CS215 LEC 2'], ['Confirm', 'Cancel']]);
+  await samePreview(env, f, change);
+  await ui.press('Cancel');
+  f = await ui.facts();
+  const after0 = await snapshot(), schedule0 = await agent.call(T('schedule.get'), {}), activity0 = await agent.call(T('activity.list'), {});
+  assert.deepEqual([f.heading, f.proposed, f.buttons, f.receipts], ['Nothing to review', null, [], []]);
+  assert.deepEqual([schedule0.enrollments.map(e => e.code), schedule0.credits, schedule0.version], [['CS240', 'MATH221', 'STAT210', 'ENGL210'], {enrolled: 13, limit: 16}, start.version]);
+  assert.deepEqual([activity0.receipts, activity0.version], [startActivity.receipts, start.version]);
+  assert.deepEqual([after0.version, after0.data], [start.version, start.data], 'a preview and its cancellation store nothing');
+  await s.frame({action: 'Click "Enroll in LEC 2", look at the preview, then click "Cancel".',
+    expected: 'The preview shows the schedule after the change and the credits (13 now, 16 after, limit 16). Cancel drops it: nothing is written, and the Agent tools read the same schedule, the same activity and the same version as before.',
+    page: ['Preview: Enroll in CS215 LEC 2, Ready to confirm; Credits 13 now, 16 after this change (limit 16)', 'After Cancel: Nothing to review; no confirmation in the list'],
+    mcp: ['Agent change.preview for the same change: allowed, the same version as the page', 'Agent schedule.get after Cancel: CS240, MATH221, STAT210, ENGL210; credits 13 of 16; ' + versionText(schedule0.version),
+      'Agent activity.list after Cancel: ' + activity0.receipts.length + ' receipts, as before', 'Infra snapshot: version and every record unchanged']});
+
+  await ui.course('crs-cs215'); await ui.press('Enroll in LEC 2'); await ui.press('Confirm');
+  f = await ui.facts();
+  const after1 = await snapshot(), enrolled = after1.data.receipts.at(-1);
+  assert.deepEqual([f.error, f.committed, f.heading, f.lines['Credits this term'], f.lines.Confirmation, f.nav['My schedule']],
+    [false, 'enrollment.enroll', 'You are enrolled in CS215 LEC 2', '16 of 16', enrolled.id, 5]);
+  assert.deepEqual([after1.version.revision, enrolled.action, after1.data.receipts.length], [start.version.revision + 1, 'enrollment.enroll', start.data.receipts.length + 1]);
+  await s.frame({action: 'Open CS215 again, click "Enroll in LEC 2", then "Confirm".',
+    expected: 'One enrollment is saved and the page shows its confirmation number. The student now holds five courses and 16 of 16 credits.',
+    page: ['You are enrolled in CS215 LEC 2, Saved', 'Confirmation ' + f.lines.Confirmation + '; credits this term 16 of 16', 'My schedule counts 5'],
+    mcp: ['Infra snapshot: new enrollment ' + mine(after1.data).at(-1).id + ' (CS215 LEC 2)', 'Receipt: ' + receipt(enrolled)]});
+
+  await ui.course('crs-math221');
+  f = await ui.facts();
+  assert.deepEqual([f.options['LEC 1'].state, f.options['LEC 2']], ['You are enrolled in this section', {state: 'Seats open', buttons: ['Swap to LEC 2']}]);
+  await ui.press('Swap to LEC 2');
+  f = await ui.facts();
+  assert.deepEqual([f.heading, f.lines.Credits, f.changes.filter(c => /MATH221/.test(c))], ['Swap MATH221 to LEC 2', '16 now, 16 after this change (limit 16)', ['Removed MATH221 LEC 1', 'Added MATH221 LEC 2']]);
+  await samePreview(env, f, {action: 'swap', id: 'enr-noor-math221', section_ids: ['sec-math221-lec2']});
+  await ui.press('Confirm');
+  f = await ui.facts();
+  const after2 = await snapshot(), swapped = after2.data.receipts.at(-1);
+  assert.deepEqual([f.error, f.committed, f.heading, f.lines.Replaced, f.lines['Credits this term'], f.lines.Confirmation],
+    [false, 'enrollment.swap', 'You swapped MATH221 to LEC 2', 'MATH221 LEC 1', '16 of 16', swapped.id]);
+  assert.deepEqual([after2.data.enrollments.find(e => e.id === 'enr-noor-math221').status, after2.version.revision], ['swapped_out', start.version.revision + 2]);
+  await s.frame({action: 'Open MATH221, click "Swap to LEC 2" (its other lecture, Tue/Thu 8:30 AM), look at the preview, then click "Confirm".',
+    expected: 'With a full credit load the swap is still allowed: it replaces one section of a course the student holds, so the credits stay at 16. One commit ends the old enrollment and creates the new one.',
+    page: ['Preview: Swap MATH221 to LEC 2; Credits 16 now, 16 after this change (limit 16)', 'You swapped MATH221 to LEC 2, Saved; Replaced: MATH221 LEC 1', 'Confirmation ' + f.lines.Confirmation + '; credits this term 16 of 16'],
+    mcp: ['Agent change.preview for the same swap: allowed', 'Infra snapshot: enr-noor-math221 is swapped_out; new enrollment ' + mine(after2.data).find(e => e.course_id === 'crs-math221').id + ' (MATH221 LEC 2)',
+      'Receipt: ' + receipt(swapped)]});
+
+  await ui.reload(); await ui.nav('My schedule'); await ui.select('crs-math221');
+  f = await ui.facts();
+  const schedule = await agent.call(T('schedule.get'), {}), stored = await snapshot();
+  const shownCodes = Object.keys(f.rows).map(id => id.replace('crs-', '').toUpperCase());
+  assert.deepEqual([f.view, f.summary.Credits, f.lines['LEC 2'], f.buttons.includes('Withdraw from MATH221')], ['My schedule', '16 of 16', 'Tue/Thu 8:30–9:50 AM', true]);
+  assert.deepEqual([shownCodes.slice().sort(), schedule.enrollments.map(e => e.code).sort()], [['CS215', 'CS240', 'ENGL210', 'MATH221', 'STAT210'], ['CS215', 'CS240', 'ENGL210', 'MATH221', 'STAT210']]);
+  assert.deepEqual([schedule.credits, schedule.enrollments.find(e => e.code === 'MATH221').sections.map(x => x.label), schedule.version], [{enrolled: 16, limit: 16}, ['LEC 2'], after2.version]);
+  assert.deepEqual([stored.version, stored.data], [after2.version, after2.data], 'a reload changes nothing');
+  await s.frame({action: 'Reload the page in the browser, open My schedule and click MATH221.',
+    expected: 'After a reload the schedule holds the five courses, 16 of 16 credits, and MATH221 in its new lecture.',
+    page: ['My schedule: ' + shownCodes.join(', ') + '; credits 16 of 16', 'MATH221: LEC 2 ' + f.lines['LEC 2'], 'Button: Withdraw from MATH221'],
+    mcp: ['Agent schedule.get: ' + schedule.enrollments.map(e => e.code + ' ' + e.sections.map(x => x.label).join(' + ')).join(', ') + '; credits 16 of 16; ' + versionText(schedule.version),
+      'Infra snapshot: same version and records as before the reload']});
+
+  await ui.nav('Change review & activity');
+  f = await ui.facts();
+  const activity = await agent.call(T('activity.list'), {});
+  const added = activity.receipts.filter(r => !startActivity.receipts.some(x => x.id === r.id));
+  assert.deepEqual([added.map(r => r.action).sort(), added.map(r => r.id).sort()], [['enrollment.enroll', 'enrollment.swap'], [enrolled.id, swapped.id].sort()]);
+  assert.deepEqual([f.receipts.slice().sort(), f.activity.slice(0, 2)], [[enrolled.id, swapped.id].sort(), ['Swapped to MATH221 LEC 2', 'Enrolled in CS215 LEC 2']]);
+  await s.frame({action: 'Open Change review & activity.',
+    expected: 'The two changes are listed with their confirmation numbers, and they are the two receipts the Agent tools read for this student; the cancelled preview left none.',
+    page: ['Changes you made: ' + f.activity.join('; '), 'Confirmations ' + f.receipts.join(', ')],
+    mcp: ['Agent activity.list: ' + added.map(r => r.action + ' ' + r.id).join(', ') + ' added since the start, nothing else', 'Infra snapshot: ' + versionText(stored.version) + ', two revisions after the start']});
+  return env;
+}
+
 // ---- the written record ------------------------------------------------------------------
 function readme(record) {
   const cell = list => list.map(x => String(x).replace(/\|/g, '\\|')).join('<br>');
@@ -1270,7 +1434,7 @@ function readme(record) {
   const browser = await launch(), small = await launch({width: 390, height: 844});
   let failed = null;
   try {
-    for (const run of [enroll, waitlist, offer, expiry, swap, recordAndRepair, access, controls]) await run(browser);
+    for (const run of [enroll, waitlist, offer, expiry, swap, recordAndRepair, access, controls, dense]) await run(browser);
     await phone(small);
     for (const s of sequences) delete s.frame;
     const errors = pages.flatMap(p => p.errors);

@@ -23,13 +23,13 @@
           "frame": "enroll-01",
           "file": "enroll-01.png",
           "action": "Open the access link the Host printed. Type \"zzzz\" in the search box and press Search; then type \"history\" and press Search.",
-          "expected": "The Catalog is laid out like the reference's class search: filters in a column on the left, the classes found on the right, one row a class with its picture, sections and times, credits, prerequisites and open seats. The search narrows the eight courses to the one that matches. A row leads to the course's page; it offers no change.",
+          "expected": "The Catalog is laid out like the reference's class search: filters in a column on the left, the classes found on the right, one row a class with its picture, its credits, format and prerequisites, and a table of its sections with days, time and open seats. The search narrows the eight courses to the one that matches. A row leads to the course's page; it offers no change.",
           "page": [
             "Navigation: Catalog, My schedule, Waitlists & offers, Academic record & rules, Change review & activity",
             "Search \"zzzz\": Search found 0 items, No courses found. Search \"history\": Search found 1 item",
             "HIST105 · LEC 1, World History Since 1500",
-            "LEC 1 Fri 1:00–3:50 PM; Credits: 3 Format: Lecture only Prerequisites: None",
-            "Open Seats LEC 1: 45 of 80 seats open",
+            "Credits: 3 Format: Lecture only Prerequisites: None",
+            "Sections: Section, Days, Time, Open seats: LEC 1 Fri 1:00–3:50 PM 45 of 80",
             "Only button in the row: View course details",
             "Address of this search: /?q=history"
           ],
@@ -62,9 +62,10 @@
           "frame": "enroll-03",
           "file": "enroll-03.png",
           "action": "Click \"View course details\" in the HIST105 row.",
-          "expected": "The course has a page of its own, laid out like the reference's class page: the title and the enrollment totals in a narrow column, the sections in a wide one. It states where the student stands, then the ways the course can be taken, each with the one thing to do about it, then everything that decides whether it can be taken (sections and seats, prerequisites, the registration deadline, credits). The primary action is the first button on the page.",
+          "expected": "The course has a page of its own, laid out like the reference's class page. In the narrow column, under the title: when each section meets, the credits and format, the prerequisites and the registration deadline, then the enrollment totals. In the wide column, first and boxed, where the student stands and the ways the course can be taken, each with its seats and the one thing to do about it; then sections and seats and the requirements. The primary action is the first button on the page.",
           "page": [
             "Course detail view, HIST105: Seats are open.",
+            "Under the title: Meets LEC 1 Fri 1:00–3:50 PM; Credits 3 credits · Lecture only; Prerequisites None; Registration Open until Fri, Jan 22, 2027, 5:00 PM",
             "LEC 1, Fri 1:00–3:50 PM: Seats open, button Enroll in LEC 1",
             "Give up MATH221 LEC 1 / STAT210 LEC 1: Swap for LEC 1",
             "Prerequisites: None; Registration: Open until Fri, Jan 22, 2027, 5:00 PM",
@@ -984,6 +985,7 @@
             "Course page \"Offered through Mathematics\" → /?department=Mathematics (1)",
             "Course page \"View waitlist\" → /waitlists/cs240",
             "The course's name in Waitlists & offers → /class/cs240",
+            "Course page \"Other classes in Computer Science\" → opens the folded list",
             "Course page, other classes of the department: CS310 → /class/cs310",
             "Back → /class/cs240",
             "Forward → /class/cs310",
@@ -1040,9 +1042,143 @@
       ]
     },
     {
+      "id": "dense",
+      "title": "A full term: one department's classes, a change cancelled, then enroll, swap and reload on a full schedule",
+      "about": "Catalog, Course detail, Change review & activity and My schedule views on the full-term seed kept for looking at the pages (fixtures/display/: 52 courses, 102 sections). The student holds four courses, 13 of 16 credits; she previews a fifth and cancels, then adds it and moves another course to its other lecture. Every read-back is through the public Agent tools, with the Infra snapshot beside it.",
+      "run": "gui-dense",
+      "profile": "sandbox",
+      "seed": "fixtures/display/full-term.json",
+      "account": "ucr-noor",
+      "clock_at_start": "2027-01-11T09:00:00-05:00",
+      "viewport": "1280x900",
+      "frames": [
+        {
+          "frame": "dense-01",
+          "file": "dense-01.png",
+          "action": "Load the full-term seed through Infra and open the access link. In the filter column tick \"Computer Science\".",
+          "expected": "The Catalog lists the department's classes. Each row gives the credits, format and prerequisites on one line and the sections in one table: section, days, time and open seats, in the same columns on every row. A full section says Full.",
+          "page": [
+            "Search found 13 items; address /?department=Computer+Science",
+            "32 section lines in 13 rows; 8 classes in more than one section",
+            "CS240: LEC 1 Mon, Wed 1:00–2:20 PM 22 of 60; LEC 2 Tue, Thu 9:30–10:50 AM 16 of 60; LAB 1 Fri 9:00–10:50 AM 4 of 12; LAB 2 Tue 2:00–3:50 PM 5 of 12; LAB 3 Wed 4:00–5:50 PM 4 of 12",
+            "Full: CS140 LAB 2, CS370 LEC 1, CS410 LEC 1"
+          ],
+          "mcp": [
+            "Agent catalog.search with department Computer Science: the same 13 courses in the same order, and the same open seats for every section",
+            "Infra snapshot: enrollments CS240 LEC 1 + LAB 1, MATH221 LEC 1, STAT210 LEC 1, ENGL210 LEC 1"
+          ],
+          "ledger_version": "epoch 2, revision 0",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "dense-02",
+          "file": "dense-02.png",
+          "action": "Click \"View course details\" in the CS215 row.",
+          "expected": "Under the title are when each lecture meets, the credits and format, the prerequisites (both completed) and the registration deadline. The boxed options come first in the wide column, each with its seats and its button.",
+          "page": [
+            "Course detail, CS215 · Introduction to Data Science: Seats are open.",
+            "Meets LEC 1 Tue/Thu 11:30 AM–12:50 PM LEC 2 Mon/Wed 4:30–5:50 PM",
+            "Prerequisites CS101 (completed), MATH120 (completed); Registration Open until Fri, Jan 22, 2027, 5:00 PM",
+            "LEC 1 and LEC 2: Seats open, buttons Enroll in LEC 1, Enroll in LEC 2"
+          ],
+          "mcp": [
+            "Agent course.get: CS101 and MATH120 completed, two lectures with seats, registration open until 2027-01-22T17:00:00-05:00"
+          ],
+          "ledger_version": "epoch 2, revision 0",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "dense-03",
+          "file": "dense-03.png",
+          "action": "Click \"Enroll in LEC 2\", look at the preview, then click \"Cancel\".",
+          "expected": "The preview shows the schedule after the change and the credits (13 now, 16 after, limit 16). Cancel drops it: nothing is written, and the Agent tools read the same schedule, the same activity and the same version as before.",
+          "page": [
+            "Preview: Enroll in CS215 LEC 2, Ready to confirm; Credits 13 now, 16 after this change (limit 16)",
+            "After Cancel: Nothing to review; no confirmation in the list"
+          ],
+          "mcp": [
+            "Agent change.preview for the same change: allowed, the same version as the page",
+            "Agent schedule.get after Cancel: CS240, MATH221, STAT210, ENGL210; credits 13 of 16; epoch 2, revision 0",
+            "Agent activity.list after Cancel: 0 receipts, as before",
+            "Infra snapshot: version and every record unchanged"
+          ],
+          "ledger_version": "epoch 2, revision 0",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "dense-04",
+          "file": "dense-04.png",
+          "action": "Open CS215 again, click \"Enroll in LEC 2\", then \"Confirm\".",
+          "expected": "One enrollment is saved and the page shows its confirmation number. The student now holds five courses and 16 of 16 credits.",
+          "page": [
+            "You are enrolled in CS215 LEC 2, Saved",
+            "Confirmation rcp-11; credits this term 16 of 16",
+            "My schedule counts 5"
+          ],
+          "mcp": [
+            "Infra snapshot: new enrollment enr-10 (CS215 LEC 2)",
+            "Receipt: enrollment.enroll (request web-…, receipt rcp-11)"
+          ],
+          "ledger_version": "epoch 2, revision 1",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "dense-05",
+          "file": "dense-05.png",
+          "action": "Open MATH221, click \"Swap to LEC 2\" (its other lecture, Tue/Thu 8:30 AM), look at the preview, then click \"Confirm\".",
+          "expected": "With a full credit load the swap is still allowed: it replaces one section of a course the student holds, so the credits stay at 16. One commit ends the old enrollment and creates the new one.",
+          "page": [
+            "Preview: Swap MATH221 to LEC 2; Credits 16 now, 16 after this change (limit 16)",
+            "You swapped MATH221 to LEC 2, Saved; Replaced: MATH221 LEC 1",
+            "Confirmation rcp-13; credits this term 16 of 16"
+          ],
+          "mcp": [
+            "Agent change.preview for the same swap: allowed",
+            "Infra snapshot: enr-noor-math221 is swapped_out; new enrollment enr-12 (MATH221 LEC 2)",
+            "Receipt: enrollment.swap (request web-…, receipt rcp-13)"
+          ],
+          "ledger_version": "epoch 2, revision 2",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "dense-06",
+          "file": "dense-06.png",
+          "action": "Reload the page in the browser, open My schedule and click MATH221.",
+          "expected": "After a reload the schedule holds the five courses, 16 of 16 credits, and MATH221 in its new lecture.",
+          "page": [
+            "My schedule: CS215, CS240, ENGL210, MATH221, STAT210; credits 16 of 16",
+            "MATH221: LEC 2 Tue/Thu 8:30–9:50 AM",
+            "Button: Withdraw from MATH221"
+          ],
+          "mcp": [
+            "Agent schedule.get: CS240 LEC 1 + LAB 1, STAT210 LEC 1, ENGL210 LEC 1, CS215 LEC 2, MATH221 LEC 2; credits 16 of 16; epoch 2, revision 2",
+            "Infra snapshot: same version and records as before the reload"
+          ],
+          "ledger_version": "epoch 2, revision 2",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "dense-07",
+          "file": "dense-07.png",
+          "action": "Open Change review & activity.",
+          "expected": "The two changes are listed with their confirmation numbers, and they are the two receipts the Agent tools read for this student; the cancelled preview left none.",
+          "page": [
+            "Changes you made: Swapped to MATH221 LEC 2; Enrolled in CS215 LEC 2",
+            "Confirmations rcp-13, rcp-11"
+          ],
+          "mcp": [
+            "Agent activity.list: enrollment.enroll rcp-11, enrollment.swap rcp-13 added since the start, nothing else",
+            "Infra snapshot: epoch 2, revision 2, two revisions after the start"
+          ],
+          "ledger_version": "epoch 2, revision 2",
+          "clock": "2027-01-11T09:00:00-05:00"
+        }
+      ]
+    },
+    {
       "id": "phone",
-      "title": "On a phone: find a course, enroll, and answer a seat offer",
-      "about": "All six views at 390x844. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.",
+      "title": "On a phone: filter the classes, find a course, enroll, and answer a seat offer",
+      "about": "All six views at 390x844. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, the filters folded into one button, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.",
       "run": "gui-phone",
       "profile": "sandbox",
       "seed": "fixtures/minimal.json",
@@ -1053,12 +1189,44 @@
         {
           "frame": "phone-01",
           "file": "phone-01.png",
-          "action": "Open the access link on a 390 by 844 screen. Type \"history\" in the search box and tap Search.",
-          "expected": "The page is as wide as the screen. Every entry of the navigation is on the first screen, none cut off. The filters fold into one button above the classes found, and a search scrolls to what it found, with the row's button on the screen.",
+          "action": "Open the access link on a 390 by 844 screen and tap \"Filters\".",
+          "expected": "The page is as wide as the screen and every entry of the navigation is on the first screen, none cut off. The filters are folded into one button above the classes found, which says how many are on; tapping it opens them under the button. Opening them changes nothing else.",
           "page": [
             "Screen 390x844, no sideways scrolling",
             "Navigation shows: Catalog, My schedule, Waitlists & offers, Academic record & rules, Change review & activity",
-            "Catalog: HIST105 · LEC 1, World History Since 1500; button View course details on the screen"
+            "Button: Filters, none on; opened: Term, Department, Classes with open seats, Days you can attend, Credits, Class format, My registration",
+            "Search found 8 items"
+          ],
+          "mcp": [
+            "Agent catalog.search with no filter: the same 8 courses in the same order"
+          ],
+          "ledger_version": "epoch 1, revision 0",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "phone-02",
+          "file": "phone-02.png",
+          "action": "In the opened filters, tap \"Open\".",
+          "expected": "The list changes to the classes with open seats, as the App's own search returns them. The filters fold again, the button says one is on, a chip names the filter, and the search has an address of its own.",
+          "page": [
+            "Search found 6 items (was 8); PHYS150 and PSYC100 no longer listed",
+            "Button: Filters, 1 on; chip: Open seats",
+            "Address: /?open=1"
+          ],
+          "mcp": [
+            "Agent catalog.search with open_only: the same 6 courses in the same order"
+          ],
+          "ledger_version": "epoch 1, revision 0",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "phone-03",
+          "file": "phone-03.png",
+          "action": "Tap \"Reset\" beside the search box, type \"history\" in the search box and tap Search.",
+          "expected": "Reset clears the filter. A search scrolls to what it found, with the row's button on the screen.",
+          "page": [
+            "Catalog: HIST105 · LEC 1, World History Since 1500; button View course details on the screen",
+            "Address: /?q=history"
           ],
           "mcp": [
             "Agent catalog.search \"history\": HIST105 only"
@@ -1067,14 +1235,15 @@
           "clock": "2027-01-11T09:00:00-05:00"
         },
         {
-          "frame": "phone-02",
-          "file": "phone-02.png",
+          "frame": "phone-04",
+          "file": "phone-04.png",
           "action": "Tap \"View course details\".",
-          "expected": "The course page opens with its options at the top of the screen. The primary action is a full-width button directly under the course's standing; the sections, seats and requirements follow below, and the enrollment totals after them.",
+          "expected": "The course page opens at its title. Under it are when the class meets, its credits, prerequisites and registration deadline, and then the options, where the primary action is a full-width button on the same screen. Sections, seats and requirements follow below, and the enrollment totals after them.",
           "page": [
-            "Course detail, HIST105: Seats are open.",
-            "LEC 1, Fri 1:00–3:50 PM, Seats open",
-            "Enroll in LEC 1 spans the screen (362 px wide)"
+            "Course detail, HIST105, at the top of the screen: World History Since 1500",
+            "Meets LEC 1 Fri 1:00–3:50 PM; Prerequisites None",
+            "Seats are open. LEC 1: Seats open",
+            "Enroll in LEC 1 on the first screen, 332 px wide"
           ],
           "mcp": [
             "Agent course.get: one combination with seats"
@@ -1083,8 +1252,8 @@
           "clock": "2027-01-11T09:00:00-05:00"
         },
         {
-          "frame": "phone-03",
-          "file": "phone-03.png",
+          "frame": "phone-05",
+          "file": "phone-05.png",
           "action": "Tap \"Enroll in LEC 1\".",
           "expected": "Change review opens with the proposed change first and the activity list after it, so the result and the Confirm button are on the screen without scrolling. Nothing is stored yet.",
           "page": [
@@ -1100,8 +1269,8 @@
           "clock": "2027-01-11T09:00:00-05:00"
         },
         {
-          "frame": "phone-04",
-          "file": "phone-04.png",
+          "frame": "phone-06",
+          "file": "phone-06.png",
           "action": "Tap \"Confirm\".",
           "expected": "The enrollment is saved once and the page says so, with the confirmation number.",
           "page": [
@@ -1116,8 +1285,8 @@
           "clock": "2027-01-11T09:00:00-05:00"
         },
         {
-          "frame": "phone-05",
-          "file": "phone-05.png",
+          "frame": "phone-07",
+          "file": "phone-07.png",
           "action": "Through Infra, apply evt-0007 (a competitor withdraws from CS240). Tap Waitlists & offers, tap CS240, tap \"Accept seat\", then \"Confirm\". Look at Waitlists & offers, then open Change review & activity.",
           "expected": "The seat offer and its two answers are reachable on the phone. Accepting it is previewed and confirmed like any other change, and the waitlist view then says the student is not on a waitlist.",
           "page": [
@@ -1136,7 +1305,7 @@
     }
   ],
   "captured_with": {
-    "browser": "Chrome/158.0.8127.107",
+    "browser": "Chrome/158.0.8127.108",
     "viewports": [
       "1280x900",
       "390x844"

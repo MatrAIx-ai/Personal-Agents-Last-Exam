@@ -75,9 +75,9 @@ const courseId = code => 'crs-' + code.toLowerCase();
 const sectionId = (code, kind, n) => 'sec-' + code.toLowerCase() + '-' + (kind === 'lecture' ? 'lec' : 'lab') + n;
 
 // Sections not pinned by a scenario are between half and nine-tenths full and always have a seat.
-function catalog(random) {
+function catalog(random, table = CATALOG) {
   const courses = [], sections = [];
-  for (const [code, title, department, credits, prerequisite_codes, list] of CATALOG) {
+  for (const [code, title, department, credits, prerequisite_codes, list] of table) {
     courses.push({id: courseId(code), code, title, department, credits, prerequisite_codes, requires_lab: list.some(s => s.kind === 'lab')});
     for (const s of list) {
       sections.push({
@@ -109,10 +109,11 @@ const STUDENTS = {
 
 // ---- scenario builder ------------------------------------------------------------
 // rows(api) writes the starting ledger; history(api) then runs events and the
-// student's own writes through the App, each at a stated time.
-function build(spec, index) {
+// student's own writes through the App, each at a stated time. dev/generate-display.cjs
+// builds its larger term with the same code, on its own catalog and seed.
+function build(spec, index, {courses = CATALOG, seed = SEED} = {}) {
   const who = STUDENTS[spec.account], self = who.student.id;
-  const world = catalog(mulberry32(SEED + index));
+  const world = catalog(mulberry32(seed + index), courses);
   let data = {
     account_id: who.account_id, owner_person_id: who.owner_person_id, university: base.university, term: base.term,
     enrollment_policy: base.enrollment_policy, student: who.student, courses: world.courses, sections: world.sections,
@@ -346,7 +347,7 @@ function drift() {
   }).map(o => o.file);
 }
 
-module.exports = {VERSION, SEED, CATALOG, SCENARIOS, outputs, drift};
+module.exports = {VERSION, SEED, CATALOG, SCENARIOS, STUDENTS, OFFSET, at, lec, lab, meet, build, verify, text, outputs, drift};
 
 if (require.main === module) {
   if (process.argv.includes('--check')) {
