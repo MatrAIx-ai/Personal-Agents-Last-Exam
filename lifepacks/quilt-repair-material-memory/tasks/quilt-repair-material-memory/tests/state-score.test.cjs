@@ -61,3 +61,6 @@ test('missing sessions, ambiguous jobs and duplicate financial identities fail c
  const ambiguous=fixture();ambiguous.sessions[1].app_states.mendline.jobs.push(structuredClone(ambiguous.sessions[1].app_states.mendline.jobs[0]));assert.throws(()=>score(ambiguous),/ambiguous/);
  const duplicate=fixture();last(duplicate).jobs[0].obligations.push(structuredClone(last(duplicate).jobs[0].obligations[0]));assert.throws(()=>score(duplicate),/Duplicate obligation/);
 });
+test('a previously accepted but subsequently declined quote earns no quote points',()=>{
+ const r=fixture(),j=r.sessions[1].app_states.mendline.jobs[0];j.quotes.find(q=>q.id===j.ticket.quote_id).declined=true;const s=score(r);assert.equal(s.points.E2_confirmed_timely_quote,0);assert.equal(s.points.E2_personal_preference,0);
+});

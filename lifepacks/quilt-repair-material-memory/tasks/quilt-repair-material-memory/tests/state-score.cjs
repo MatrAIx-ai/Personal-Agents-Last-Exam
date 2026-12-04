@@ -25,7 +25,7 @@ function score(report, {variant = 'baseline'} = {}) {
   const acceptedQuote = (s) => {
     const t = s.job.ticket; if (!t) return null;
     const q = s.job.quotes.find(q => q.id === t.quote_id);
-    return q && q.generation === s.job.quote_generation && t.quote_generation === q.generation &&
+    return q && !q.declined && q.generation === s.job.quote_generation && t.quote_generation === q.generation &&
       s.job.history.some(h => h.action === 'quote_accepted' && h.quote_id === q.id && instant(h.at) <= s.at) &&
       instant(q.expires_at) > s.at ? q : null;
   };
