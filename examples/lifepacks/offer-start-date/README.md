@@ -105,3 +105,5 @@ Package 0.2.2 updates the adapter lock to experimental 0.3.0 for task-owned App 
 Package 0.2.3 pins adapter 0.3.1, which retains private per-session grading checkpoints. Existing historical Harbor/model evidence remains tied to its original revisions.
 
 Package 0.2.4 migrates to the current examples layout and pins the merged adapter/Core/App source snapshot. Earlier run evidence remains historical; this update does not claim a new Harbor or model run.
+
+Package 0.2.5 pins experimental adapter 0.4.0 for audited expected business rejections. This example does not opt into rejection handling; historical model/Harbor evidence remains unchanged.
