@@ -61,7 +61,7 @@ The reference pages were saved as MHTML with CDP `Page.captureSnapshot` from the
 
 ## Benchline side
 
-- App: Benchline 1.0.0, the working tree of this pull request on top of `9918150`. The pages are served from a prepared copy of the package by `examples/web.cjs` (public Web Host `runtime/web/server.cjs`, runtime 1.6.0).
+- App: Benchline 1.0.0, commit `4d9bb58`, on top of `9918150`. The pages are served from a prepared copy of the package by `examples/web.cjs` (public Web Host `runtime/web/server.cjs`, runtime 1.6.0).
 - Run: a fresh `sandbox` run on the package fixture (`fixtures/minimal.json`), read at `2026-12-09T10:00:00-05:00`. Account `benchline-nadia` (Nadia Ferrante, synthetic). No write was made before measuring.
 - Browser: Google Chrome 158 (headless, `--browser chrome`), Playwright 1.56.0. Viewport 1440 x 900, device scale 1, settle time 1200 ms (the default). The Benchline pages measured in one session opened by `--first` with the access link.
 

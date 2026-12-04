@@ -6,7 +6,7 @@ This is the GUI evidence index that [`docs/submission-evidence.md`](../../../doc
 
 | Item | Value |
 | --- | --- |
-| App | Benchline 1.0.0, Core API 1.2.0, the working tree of this pull request on top of commit `9918150` |
+| App | Benchline 1.0.0, Core API 1.2.0, commit `4d9bb58`, on top of `9918150` |
 | Host | Public Web Host `runtime/web/server.cjs` (runtime 1.6.0), started by `examples/web.cjs` from a prepared copy of the package |
 | Browser | Google Chrome 158 (headless) through Playwright 1.56.1, the repository's pinned version |
 | Viewports | Desktop 1440 x 900 and mobile 390 x 844, both through the whole sequence |
