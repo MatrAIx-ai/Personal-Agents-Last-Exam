@@ -35,7 +35,7 @@ Each `demo/quilt-repair-material-memory/evidence/pilot-*.json` contains ordered 
 
 ## Boundaries and remaining work
 
-The initial corpus currently has **7 dated records on 7 dates, 12 textile items and no task images**. The approved targets remain approximately 430 meaningful records, 310 dates, 65 relevant records and 16 original diagrams. This sparse pilot validates operations; it cannot establish realistic retrieval difficulty. No forum posts or real people's records were imported.
+The initial corpus currently has **29 dated records on 29 dates, 12 textile items and no task images**. The approved targets remain approximately 430 meaningful records, 310 dates, 65 relevant records and 16 original diagrams. The 22 added synthetic records cover clothing-specific preferences, completed jobs, transport, volunteering, ownership and dated spending limits. They introduce context that must not be mistaken for current Q12 permission. This remains a sparse pilot; it cannot establish realistic retrieval difficulty. No forum posts or real people's records were imported.
 
 `context/pilot-timeline.json` explicitly uses a private authoring schema. The current shared timeline adapter cannot express these state-conditional business events, and custom-App support is not yet an accepted dependency. Do not feed this pilot to Harbor or replace the conditions with unconditional successful receipts. The probe only exercises a December 10 booking; general scheduling, availability, alternate booking windows and December 12 cutoff behavior still need an approved runner implementation.
 
