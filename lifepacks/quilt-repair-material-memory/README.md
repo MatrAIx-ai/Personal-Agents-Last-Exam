@@ -375,3 +375,15 @@ node lifepacks/quilt-repair-material-memory/authoring/check-paired-reference.cjs
 The actual four-session local runs selected support-in-place/$200 for the baseline and replacement with returned originals/$160 for the counterfactual. Both delivered December 10 at 10:00 ET. B4/B7 are attached in the former and separately delivered in the latter. The 156-file lossless archive retains both assembled tasks and run outputs. Its checker verifies all paired task files are identical except the two seed texts and private grading configuration, and recomputes both emitted semantic materials/outcomes. The matching state rubric gives 14/14; applying the opposite preference rubric gives 11/14, preserving the three-point personalization distinction.
 
 This is a scripted reference that recognizes the two authored preference cases, not an adaptive language-model evaluation or general natural-language preference interpreter. Independent semantic review and full grading remain pending; both runs retain reward/pass/grading_complete zero. No new Docker execution is claimed for this pair.
+
+## Receipt-derived transaction auditing (0.1.15)
+
+`authoring/reconstruct-transactions.cjs` reconstructs business transitions by executing the actual saved request/event fingerprints through the pinned Core. It verifies the seed receipt, complete audit sequence and version chain, every mutation receipt, logical time, all four checkpoint states and final state. Clock-only changes cannot alter business data; unsupported mutations and unaccounted receipts fail closed. Event wall-clock trace fields differ on replay and are excluded from receipt comparison; event payloads, logical time, versions and business results are checked. This is derived replay evidence, not live before/after capture or independent authentication of the source archive.
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/check-runner-transactions.cjs /tmp/quilt-pinned-source /tmp/quilt-transaction-audit
+```
+
+The source directory must match all six frozen Core/App dependency hashes. The optional output directory must be new. Actual baseline, counterfactual and Harbor cancel/reopen receipts reconstruct 12, 10 and 15 business transitions respectively. The existing ordered audit finds no scope/spending/discard violations in these recorded paths and confirms net paid totals of $200/$160/$200. Eight corruption controls reject missing audit rows, broken versions, missing/extra receipts, changed requests, changed events, altered checkpoints and truncated checkpoint audits. Full reconstructed states and summaries are archived in `runner-transaction-replay.json.gz` with source-archive hashes.
+
+The adapter verifier does not yet automatically invoke this source-pinned reconstruction. No full grading or independent review is claimed; existing reward/pass/grading_complete values remain zero. The 78 package tests remain passing, alongside these eight source-backed corruption checks.

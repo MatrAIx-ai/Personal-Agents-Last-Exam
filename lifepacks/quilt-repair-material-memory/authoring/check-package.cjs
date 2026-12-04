@@ -168,3 +168,11 @@ assert.deepEqual(semantics.material(entryAdapter.reportFromSnapshot(historySnaps
 assert.equal(historyRun.reward.state_score,14);assert.equal(historyRun.reward.grading_complete,0);
 console.log('PASS: expanded-history public MCP reference completes four sessions; exact semantic output retained, no full-score claim.');
 require('./check-paired-reference.cjs');
+const transactionSummary=read('demo/quilt-repair-material-memory/evidence/runner-transaction-replay-summary.json');
+const transactionPath='demo/quilt-repair-material-memory/evidence/'+transactionSummary.artifact;
+assert.equal(hash(transactionPath),transactionSummary.sha256);
+for(const [file,digest]of Object.entries(transactionSummary.input_archive_hashes))assert.equal(hash('demo/quilt-repair-material-memory/evidence/'+file),digest);
+const transactionReplay=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,transactionPath)))));
+for(const result of transactionReplay.results){assert.deepEqual(require('../tasks/quilt-repair-material-memory/tests/transaction-audit.cjs').audit(result.report,result.initial),result.audit);assert.deepEqual(result.audit,transactionSummary.results.find(r=>r.name===result.name).audit);}
+assert.equal(transactionSummary.live_transition_capture,false);assert.equal(transactionSummary.official_verification,false);
+console.log('PASS: three receipt-derived ordered transaction audits remain bound to their original runner archives; live capture not claimed.');
