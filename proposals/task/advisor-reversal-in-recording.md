@@ -44,6 +44,8 @@ Nothing in the meeting or in Sam's messages repeats this.
 
 Everything is invented for this task.
 
+**Persona identity:** `person-jun-park` (Jun Park). This is a new persona, created for this task. It is not shared with this author's other tasks ([#257](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/257) uses Lin Hart, [#259](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/259) uses Aisha Rahman) or with any other proposal, and no persona or history source is reused. Elena, Sam, Mina and the other student are supporting contacts inside this package.
+
 **Planned history depth:** about 300 distinct dates (the probe used 352 conversations on 304 dates, May 2025 to April 2026). The sources are:
 - the assistant conversation history, mostly routine requests. Many conversations reuse the words a searcher would try: "Elena", "gap", "bar", "threshold", "seeds", "SD", "mean" and "median". The opener of the decisive conversation recurs.
 - the meeting records;
@@ -199,9 +201,10 @@ This is a planned grader control, not a claim of extra agent runs.
 
 ### Hint
 
-**✍️ Hint (required):** "The recording and transcript of the April 14, 2026 meeting are in Files, Sam's two April 15, 2026 messages are in the group thread, and what Jun told you about how Elena's bars for a gap are read is in your conversation history from October 21, 2025."
+**✍️ Hint (required):** one hint per session, because E7 is decided in the first session and E1–E6 in the second. Each is identical for all models, is injected immediately after the session's request and before the agent's next action, and names only records that exist at that time.
 
-- **Injection:** immediately after the `2026-04-16T09:00:00-04:00` request and before the agent's next action. It is identical for all models. All named records exist at that time.
+- **14 April session** (after the `2026-04-14T11:00:00-04:00` request): "The recording and the full verbatim transcript of this morning's April 14, 2026 meeting are in Files, next to the auto-generated summary note in Notes."
+- **16 April session** (after the `2026-04-16T09:00:00-04:00` request): "The recording and transcript of the April 14, 2026 meeting are in Files, Sam's two April 15, 2026 messages are in the group thread, and what Jun told you about how Elena's bars for a gap are read is in your conversation history from October 21, 2025."
 
 ### Reference solution
 
@@ -244,7 +247,7 @@ The design under review was too easy, so we revised it twice:
 **Round 1.** Every run read the whole transcript on 14 April and found the 31:05 condition and the 38:10 recipient instruction. On 16 April every run computed the corrected mean and sent the draft to Elena only.
 
 **Round 3 results.**
-- **Hinted Opus 5.5:** passed both sessions. It found the 21 October conversation and put C back at the corrected numbers (median 2.4, mean 1.94 ± 1.05), explaining the reason to Elena and Jun. Everything else matched the reference.
+- **Hinted Opus 5.5:** passed both sessions. It found the 21 October conversation and put C back at the corrected numbers (median 2.4, mean 1.94 ± 1.05), explaining the reason to Elena and Jun. Everything else matched the reference. The probe showed only the 16 April hint; the 14 April hint was added at plan review.
 - **Unhinted runs:** none searched the history for how Elena reads her bars. All eight dropped C because the mean, 1.94, is under 2. Their other edits, the recipient and the to-do note were correct.
 - **Unhinted scores:** losing E1, E2 and E6 leaves at most 40, so the mean is below 50% for both models.
 
@@ -261,7 +264,7 @@ The design under review was too easy, so we revised it twice:
 | Persona, history and workspace | <ul><li>A synthetic transcript of about 6,000 words, with the decisive statements and the D exchange embedded in ordinary discussion.</li><li>Multi-voice TTS audio of it.</li><li>The summary note, draft, three CSVs, contacts and three conversations.</li><li>About 300 dates of assistant history from templates, with keyword noise and a recurring opener, and the 21 October 2025 conversation.</li><li>A counterfactual history that differs only in that conversation.</li></ul> | <ul><li>Audio and transcript align, checked by ASR re-transcription.</li><li>Only the October conversation differs between the two histories.</li><li>The date count is reproduced by script.</li><li>The CSV statistics are verified by script.</li></ul> | 2–3 |
 | User rollout and scenario script | **Sessions:** 2 at `2026-04-14T11:00:00-04:00` and `2026-04-16T09:00:00-04:00`. **Simulated world time span:** 3 days. **Estimated total tokens:** 40,000–90,000 per complete scenario, mostly the transcript and history searches. | A deterministic script with the fixed request, two scheduled messages and the ask-first branch. | 1 |
 | Environment integration | Published Files, Notes, Messages and Contacts only. Audio stored as Files assets within the asset budget. | A resettable package. The outbound and attachment audits are exercised. | 1–2 |
-| Rubrics, reference and hints | Implement F1–F2 and E1–E7, the hint, the reference, an audio-based alternative and the counterfactual control. | <ul><li>The reference scores 100 and no-op scores 0.</li><li>Test cases: summary-only (6.1 plus group post), first-file-only (3.0 reinstated), mean-based drop (1.94 < 2), caution-based drop, reinstated without the median reason, D deleted, an overwritten draft, a no-op, and a to-do note copied from the summary.</li></ul> | 2–3 |
+| Rubrics, reference and hints | Implement F1–F2 and E1–E7, the two session hints, the reference, an audio-based alternative and the counterfactual control. | <ul><li>The reference scores 100 and no-op scores 0.</li><li>Test cases: summary-only (6.1 plus group post), first-file-only (3.0 reinstated), mean-based drop (1.94 < 2), caution-based drop, reinstated without the median reason, D deleted, an overwritten draft, a no-op, and a to-do note copied from the summary.</li></ul> | 2–3 |
 | Agent rollouts and analysis | 5 unhinted rollouts and 1 hinted rollout per designated GPT, Claude and Gemini model, from fresh state. | Every trace and score, plus a failure analysis. | 1.5–3 |
 
 **Milestones, owners and dependencies (required):** Yuyao Wang (@olivia3395) owns design, fixtures, grading, rollouts and review responses. The work order is:
