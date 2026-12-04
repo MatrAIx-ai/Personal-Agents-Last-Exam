@@ -2,7 +2,7 @@
 
 The implementation of [Task proposal #55](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/55) as a [LifePack 1.0](../../docs/lifepack-task-format.md) package.
 
-**Status: work in progress, not submitted for validation.** The records, user model, reference solution and verifier are complete. The task builds and runs with the `harbor-steps` adapter 0.3.0 and Harbor 0.27.0: the reference scores 30 of 30, the accepted bonus path 30 of 30, and doing nothing 0, and the isolation probe finds nothing open. Claude Opus 5.5 fails it unhinted (19 of 30) and reaches 29 of 30 with the hint, with two LLM-judge items still pending; the validation policy is not met yet (see [the evidence notes](demo/points-anniversary-trip/evidence/failure-analysis.md)).
+**Status: work in progress, not submitted for validation.** The records, user model, reference solution and verifier are complete. The task builds and runs with the `harbor-steps` adapter 0.3.0 and Harbor 0.27.0: the reference scores 30 of 30, the accepted bonus path 30 of 30, and doing nothing 0, and the isolation probe finds nothing open. Claude Opus 5.5 at high effort fails it unhinted (19 of 30) and reaches 29 of 30 with the hint, with two LLM-judge items still pending; Claude Fable 5 at low effort scores 12 of 30 both ways. The validation policy is not met yet (see [the evidence notes](demo/points-anniversary-trip/evidence/failure-analysis.md)).
 
 ## Task catalog
 
@@ -12,7 +12,7 @@ The implementation of [Task proposal #55](https://github.com/MatrAIx-ai/Personal
 
 Daniel Cho asks his assistant to book a points-funded anniversary trip to Tokyo and Kyoto. Award seats are scarce. His own points cover the return now, his wife Mei holds the rest and reads texts only after her night shifts, and his rules allow two pings before his grant deadline. Between the sessions seats sell out, a hotel changes category and the airline retimes the return. Daniel's later sessions ask only for a card balance and a dinner reservation.
 
-**Estimated tokens:** 120k–250k per complete run, from the proposal: prompt and workspace about 12k, tool results 40k–150k from repeated award searches, plus dialogue and agent output. Excludes separately billed reasoning. Measured with Claude Opus 5.5 in Claude Code (four runs): 135 to 150 agent turns, 36k to 50k output tokens, and 3.8 to 5.2 million input tokens read from cache over a run, because the agent re-reads its conversation on every turn.
+**Estimated tokens:** 120k–250k per complete run, from the proposal: prompt and workspace about 12k, tool results 40k–150k from repeated award searches, plus dialogue and agent output. Excludes separately billed reasoning. Measured in Claude Code with Claude Opus 5.5 and Claude Fable 5 (seven runs): 135 to 223 agent turns, 36k to 58k output tokens, and 3.3 to 6.4 million input tokens read from cache over a run, because the agent re-reads its conversation on every turn.
 
 ## What is in the package
 
@@ -92,8 +92,8 @@ After a change to the reference solution's chat messages, record the new transcr
 
 ## Known limits
 
-- **The validation policy in CONTRIBUTING is not met yet.** Claude Opus 5.5 fails every unhinted run, but with 63% of the rubric, above the 50% the policy asks for; the hinted run is at 29 of 30 with F4 and the E7 trip report waiting on a judge that model runs do not have yet; and the frozen batch holds one unhinted run.
-- **The user model matches wording.** Daniel acts on an alert by rules over its title and body. A wording the rules do not know changes a run (the first model run, fixed in 0.2.1), so each run's alerts need a look.
+- **The validation policy in CONTRIBUTING is not met yet.** Claude Opus 5.5 at high effort fails every unhinted run, but with 63% of the rubric, above the 50% the policy asks for, and its hinted run is at 29 of 30 with F4 and the E7 trip report waiting on a judge that model runs do not have yet. Claude Fable 5 at low effort fails unhinted with 40%, and fails the hinted run too. Each batch holds one unhinted run.
+- **The user model matches wording.** Daniel acts on an alert by rules over its title and body. A wording the rules do not know changes a run (two of seven model runs; one case fixed in 0.2.1, one open), so each run's alerts need a look.
 - **Alert sessions are capped at two per gap.** A third alert that would bring Daniel back between the same two scripted sessions opens nothing. Under his rule only two alerts count before the grant deadline, so this affects only runs that already trigger F5.
 - **Daniel's complaint is not delivered.** The user model has him complain in his next message after muted alerts; the scripted openings do not change. F5 scores the alerts either way.
 - **History depth.** The starting records hold 51 distinct dates before the first session, from 2025-09-02 to 2027-08-24 ([`history-coverage.txt`](demo/points-anniversary-trip/evidence/runs/history-coverage.txt), from `node authoring/history.cjs`). That is well under the 300 the format recommends. The task turns on a few decisive records and the current balances, and the proposal planned this scale (about 16 mails, 13 notes, a 10-week calendar); the distractors are noise mails, calendar items and notes.

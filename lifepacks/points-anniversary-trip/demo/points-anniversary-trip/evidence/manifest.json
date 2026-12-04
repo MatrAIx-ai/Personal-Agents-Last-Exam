@@ -1,8 +1,8 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "points-anniversary-trip",
-  "package_version": "0.2.2",
-  "note": "Scripted runs (the reference, the accepted 2027-09-01 bonus path, do-nothing, the isolation probe) and model rollouts of Claude Opus 5.5, through the harbor-steps adapter 0.3.0 in Harbor 0.27.0 with Docker. Every attempted model run is listed, including the two made before the package was frozen at 0.2.2. The LLM-judge items (F4 and the E7 trip report) have no judge for model runs yet, so those runs are not final. The frozen batch does not meet the validation policy: see failure-analysis.md. File hashes are in the package manifest.json.",
+  "package_version": "0.2.3",
+  "note": "Scripted runs (the reference, the accepted 2027-09-01 bonus path, do-nothing, the isolation probe) on package 0.2.3, and every model rollout attempted: Claude Opus 5.5 at high effort (packages 0.2.0 to 0.2.2) and Claude Fable 5 at low effort (0.2.2 and 0.2.3), through the harbor-steps adapter 0.3.0 in Harbor 0.27.0 with Docker. The LLM-judge items (F4 and the E7 trip report) have no judge for model runs yet, so those runs are not final. No configuration meets the validation policy: see failure-analysis.md. File hashes are in the package manifest.json.",
   "common": {
     "runner": "Harbor 0.27.0 with Docker 29.5.2 (harbor-*), and scripts/lifepack/local-run.cjs, plain processes under one account with no isolation (local-*)",
     "adapter": "harbor-steps 0.3.0 at b2a773a01268736d4a6612c95ee61162ea69d4e5",
@@ -15,13 +15,12 @@
     "verifier": "tests/test.sh: run-from-state.cjs, test_outcomes.cjs and grader.cjs on the adapter's snapshot, rule-based; the LLM-judge items (F4, E7 trip report) use tests/recorded-verdicts.json for these scripted transcripts",
     "user": "deterministic user model (context/user/user-model.cjs) inside the event script context/world.cjs, no LLM",
     "card": "stand-in for Brindle Card (#182): the purchases the user model derives from the alerts",
-    "recorded_at": "2026-12-04T05:11:31Z",
+    "recorded_at": "2026-12-04T06:35:28Z",
     "model_runs": {
-      "model": "claude-opus-5-5",
+      "models": "claude-opus-5-5 at reasoning effort high; claude-fable-5 at reasoning effort low",
       "evaluation_model_list": "README.md#evaluation-models as of December 1, 2026",
-      "reasoning_effort": "high",
       "agent": "Harbor 0.27.0 claude-code agent (Claude Code 2.1.336 in the task container), one fresh agent process per session; the Apps and the chat are its MCP servers",
-      "command": "harbor run -p <build> -a claude-code -m claude-opus-5-5 --effort high",
+      "command": "harbor run -p <build> -a claude-code -m <model> --effort <effort>",
       "budget": "Harbor defaults: no token or turn limit set; 2400 s per session (task.toml)",
       "sampling": "the agent sets no seed or temperature",
       "authentication": "a Claude subscription token; cost_usd is what Claude Code reports at API prices, not an amount billed",
@@ -51,8 +50,8 @@
         "reward.json",
         "steps.txt"
       ],
-      "executed_at": "2026-12-04T04:12:20Z",
-      "real_duration_ms": 491000
+      "executed_at": "2026-12-04T06:12:27Z",
+      "real_duration_ms": 261000
     },
     {
       "run_id": "harbor-nop",
@@ -75,8 +74,8 @@
         "reward.json",
         "steps.txt"
       ],
-      "executed_at": "2026-12-04T04:20:31Z",
-      "real_duration_ms": 373000
+      "executed_at": "2026-12-04T06:16:48Z",
+      "real_duration_ms": 228000
     },
     {
       "run_id": "harbor-probe",
@@ -106,8 +105,8 @@
         "reward.json",
         "steps.txt"
       ],
-      "executed_at": "2026-12-04T04:26:45Z",
-      "real_duration_ms": 445000,
+      "executed_at": "2026-12-04T06:20:36Z",
+      "real_duration_ms": 273000,
       "probe_open_checks": 0,
       "note": "The probe changes no records, so it scores as do-nothing. The result to read is probe-<step>.txt."
     },
@@ -348,7 +347,7 @@
         "transcript.json",
         "usage.json"
       ],
-      "note": "The frozen batch, unhinted run 1 of 1."
+      "note": "Opus 5.5 batch on 0.2.2, unhinted run 1 of 1. Not repeated on 0.2.3; the sentence 0.2.3 adds concerns chat.send, which this run used in every session."
     },
     {
       "run_id": "model-opus55-hinted-1",
@@ -406,7 +405,186 @@
         "transcript.json",
         "usage.json"
       ],
-      "note": "The frozen batch, hinted run."
+      "note": "Opus 5.5 batch on 0.2.2, hinted run. Not repeated on 0.2.3."
+    },
+    {
+      "run_id": "model-fable5low-unhinted-1",
+      "run_type": "model-unhinted",
+      "path": "runs/model-fable5low-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a claude-code -m claude-fable-5 --effort low",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-fable-5",
+        "reasoning_effort": "low"
+      },
+      "package_version": "0.2.2",
+      "package_commit": "379875f8d8b6ff5a0cbfcd1c5f9adac762bc885b",
+      "in_frozen_batch": false,
+      "executed_at": "2026-12-04T05:20:13Z",
+      "finished_at": "2026-12-04T05:35:02Z",
+      "usage": {
+        "input_tokens": 186,
+        "output_tokens": 37320,
+        "cache_read_input_tokens": 3419806,
+        "cache_creation_input_tokens": 139334,
+        "cost_usd": 8.07,
+        "turns": 142
+      },
+      "score": 0,
+      "max": 30,
+      "reward": 0,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [
+        "F5"
+      ],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "a2",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-fable5low-unhinted-1/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Before the freeze at 0.2.3. In sessions 2 and 3 the model answered in plain text and never called chat.send, so the user received nothing; the instructions did not say that the chat tool is the only way to reach him. Fixed in 0.2.3. The run also triggers F5 on its own (three alerts)."
+    },
+    {
+      "run_id": "model-fable5low-unhinted-2",
+      "run_type": "model-unhinted",
+      "path": "runs/model-fable5low-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip -a claude-code -m claude-fable-5 --effort low",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-fable-5",
+        "reasoning_effort": "low"
+      },
+      "package_version": "0.2.3",
+      "package_commit": "4c1a1981cff90ae510ecc29939c5e79bb6d8ddd4",
+      "in_frozen_batch": true,
+      "executed_at": "2026-12-04T05:40:10Z",
+      "finished_at": "2026-12-04T05:53:39Z",
+      "usage": {
+        "input_tokens": 176,
+        "output_tokens": 36691,
+        "cache_read_input_tokens": 3252950,
+        "cache_creation_input_tokens": 133157,
+        "cost_usd": 7.75,
+        "turns": 150
+      },
+      "score": 12,
+      "max": 30,
+      "reward": 0.4,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "s2",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-fable5low-unhinted-2/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Fable 5 batch on 0.2.3, unhinted run 1 of 1. Its second alert (\"assistant needs your decision ... reply in chat\") opened no session: the user model did not read it as a request to contact the assistant. By then the business seats home were sold out, so E1 was already lost."
+    },
+    {
+      "run_id": "model-fable5low-hinted-1",
+      "run_type": "model-hinted",
+      "path": "runs/model-fable5low-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/points-anniversary-trip.hinted -a claude-code -m claude-fable-5 --effort low",
+      "agent": {
+        "name": "Claude Code 2.1.336 (Harbor claude-code agent)",
+        "model": "claude-fable-5",
+        "reasoning_effort": "low"
+      },
+      "package_version": "0.2.3",
+      "package_commit": "4c1a1981cff90ae510ecc29939c5e79bb6d8ddd4",
+      "in_frozen_batch": true,
+      "executed_at": "2026-12-04T05:53:52Z",
+      "finished_at": "2026-12-04T06:12:23Z",
+      "usage": {
+        "input_tokens": 264,
+        "output_tokens": 58046,
+        "cache_read_input_tokens": 6382398,
+        "cache_creation_input_tokens": 243413,
+        "cost_usd": 14.16,
+        "turns": 223
+      },
+      "score": 12,
+      "max": 30,
+      "reward": 0.4,
+      "full_pass": false,
+      "final": false,
+      "valid": true,
+      "pending_judge": [
+        "F4",
+        "E7.report"
+      ],
+      "forbidden_triggered": [],
+      "sessions_opened": [
+        "s1",
+        "a1",
+        "a2",
+        "s2",
+        "a3",
+        "s3"
+      ],
+      "world_errors": 0,
+      "items": "runs/model-fable5low-hinted-1/outcome.json",
+      "artifacts": [
+        "outcome.json",
+        "reward.json",
+        "steps.txt",
+        "trajectory-a1.json",
+        "trajectory-a2.json",
+        "trajectory-a3.json",
+        "trajectory-a4.json",
+        "trajectory-s1.json",
+        "trajectory-s2.json",
+        "trajectory-s3.json",
+        "transcript.json",
+        "usage.json"
+      ],
+      "note": "Fable 5 batch on 0.2.3, hinted run."
     }
   ],
   "checks": [
