@@ -90,20 +90,22 @@ async function main() {
     // (so the attend bar sits at the end of the page, not over it); otherwise
     // the viewport, scrolled to the element the step is about. `pairs` names
     // the reference screenshots the step is compared with.
-    const shotOn = async (p, file, step, {focus = null, full = false, pairs = []} = {}) => {
-      await p.screenshot({path: path.join(out, file)});
+    // Evidence pictures are JPEG (quality 85): the pages show photos, which PNG stores at several times the size.
+    const shotOn = async (p, png, step, {focus = null, full = false, pairs = []} = {}) => {
+      await p.screenshot({path: path.join(out, png)});
       if (!EVIDENCE) return;
+      const file = png.replace(/\.png$/, '.jpg'), jpeg = {type: 'jpeg', quality: 85};
       const size = p.viewportSize();
       if (full) {
         await p.evaluate(() => window.scrollTo(0, 0));
         const height = await p.evaluate(() => document.documentElement.scrollHeight);
         await p.setViewportSize({width: size.width, height: Math.max(size.height, height)});
         await p.waitForTimeout(120);
-        await p.screenshot({path: path.join(screens, file), fullPage: true});
+        await p.screenshot({path: path.join(screens, file), fullPage: true, ...jpeg});
         await p.setViewportSize(size);
       } else {
         if (focus) { await p.locator(focus).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(80); } else await p.evaluate(() => window.scrollTo(0, 0));
-        await p.screenshot({path: path.join(screens, file)});
+        await p.screenshot({path: path.join(screens, file), ...jpeg});
       }
       shots.push({file, step, route: await p.evaluate(() => location.pathname + location.search), width: size.width, full_page: full, pairs_with: pairs, after_check: checks.at(-1) || null});
     };
