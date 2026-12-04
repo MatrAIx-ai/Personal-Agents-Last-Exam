@@ -1,8 +1,8 @@
 {
   "schema": "dayline.browser-acceptance.v1",
   "app_id": "dayline",
-  "package_sha256": "7313adb6fa17a787b5f23ed7d0ff03fa36c7ecdf21f94450187da8e8d27770eb",
-  "package_commit": "c38fe6423990578c9c5357722ada2b90c37a9da6",
+  "package_sha256": "b999c04bc40f2382344e9c7538fd88a4b913b00b8c08c7e5a40014bdaedc6d07",
+  "package_commit": "84ba4a3bde6d9e28a49cccde922711a661b97de9",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -22,37 +22,42 @@
   "account_time_zone": "America/Los_Angeles",
   "dataset_clock": "2026-10-14T07:00:00-07:00",
   "reader_account": "dayline-ana",
-  "started_at": "2026-12-03T23:04:18.887Z",
+  "started_at": "2026-12-04T08:00:16.022Z",
   "runs": {
     "browser-dayline-a": {
       "profile": "sandbox",
       "data": "evaluation",
-      "state_dir": "dayline-web-1vnoU1"
+      "state_dir": "dayline-web-4SAVSl"
     },
     "browser-dayline-b": {
       "profile": "sandbox",
       "data": "evaluation",
-      "state_dir": "dayline-web-kQw7kh"
+      "state_dir": "dayline-web-U8BVV3"
     },
     "browser-dayline-new-reader": {
       "profile": "sandbox",
       "data": "evaluation",
-      "state_dir": "dayline-web-i5b9W5"
+      "state_dir": "dayline-web-EDqf95"
     },
     "browser-dayline-read-only": {
       "profile": "scenario",
       "data": "evaluation",
-      "state_dir": "dayline-web-msr7rV"
+      "state_dir": "dayline-web-ogAf5e"
     },
     "browser-dayline-controls": {
       "profile": "sandbox",
       "data": "evaluation",
-      "state_dir": "dayline-web-I3m0kL"
+      "state_dir": "dayline-web-IB4SEV"
     },
     "browser-dayline-real": {
       "profile": "sandbox",
       "data": "real-news",
-      "state_dir": "dayline-web-fCIt7R"
+      "state_dir": "dayline-web-2jeNQS"
+    },
+    "browser-dayline-revision": {
+      "profile": "sandbox",
+      "data": "real-news",
+      "state_dir": "dayline-web-2aDumy"
     }
   },
   "checks": [
@@ -184,19 +189,22 @@
     "M an opened edition is its own page on a phone: its headline is in the first screen, with no list above it",
     "M the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window, on every front page, a story group, search results, the reading list and History",
     "M the Remove dialog, its notice and the search Filters panel lie wholly inside the 390×844 window, or their last control scrolls into view",
+    "M at 761×900 every headline of a two-column full coverage is at least 200 px wide beside its picture and actions",
     "S8 at 1360×900, a first load with every read failing still shows the header and all section tabs, with the requested page's tab current as on a normal load",
     "S8 at 390×844, a first load with every read failing still shows the header and all section tabs, with the requested page's tab current as on a normal load",
     "S8 in the real-news run, a first load of an address naming one of its own sections with every read failing shows the real-news section tabs, with that section current",
     "R1 the run line names the snapshot's last refresh (the latest outlet refresh in MCP) in the account zone, and links to the sources and licences",
-    "R1 on every real front page, each card's publisher, material, Original link (new tab, noopener), published time or day, \"Updated\" mark and picture label match MCP",
+    "R1 on every real front page, each card's publisher, material, Original link (a clean https link, new tab, noopener), published time or day, \"Updated\" mark, picture label and Commons credit match MCP",
     "R1 an edition's Source block shows its original link, cited reports, licence link, attribution, notice and picture credit as MCP returns them",
+    "R1 setup: a run of the hand-written test snapshot holds one item and the revision its source made of it",
+    "R1 a revised edition says the source revised it and links to its first version, which says so and links back, after a reload too, as MCP reads them",
     "R1 a real edition saved on the page is first in MCP saved.list",
     "R1 an \"Original\" link opens the original item in a new tab",
     "R1 the real-news World front page: the same page and state after a reload and on a direct visit",
     "R1 the real-news Outlets page: the same page and state after a reload and on a direct visit",
     "R1 a real edition's page: the same page and state after a reload and on a direct visit",
     "R1 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window on every real-news front page",
-    "R1 the real-news World front page: every visible control responds (165 clicked of 165 visible, 29 kinds)",
+    "R1 the real-news World front page: every visible control responds (153 clicked of 153 visible, 27 kinds)",
     "R1 the real-news World front page: nothing that looks clickable but is not a control changes the page (1 found)",
     "R1 the real-news Outlets page: every visible control responds (25 clicked of 25 visible, 21 kinds)",
     "R1 the real-news Outlets page: nothing that looks clickable but is not a control changes the page (6 found)",
@@ -204,10 +212,12 @@
     "R1 a real edition's page: nothing that looks clickable but is not a control changes the page (1 found)",
     "R2 at 390×844 no real-news page is wider than the screen, and the Source block, Original link and picture credit are within the first two screens",
     "R2 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window on every real-news front page",
+    "R2 at 390×844 every Commons picture on the real-news front pages, reading list, History and search results carries its author and licence under it, inside the screen, with the author's name never broken inside a word, and no other picture does",
+    "R2 at 390×844 and 761×900 every headline in a real-news list (front pages, reading list, History, search results, full coverage) is at least 200 px wide beside its picture and actions, and no outlet name is broken inside a word",
     "R3 at 1360×900, every picture of the evaluation run carries a visible \"Illustration\" label, no run line shows, and Outlets says the run is fictional",
     "R3 at 390×844, every picture of the evaluation run carries a visible \"Illustration\" label, no run line shows, and Outlets says the run is fictional",
-    "Every page state (89 scanned, 1845 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
-    "No page state shows a Dayline ID (1433 IDs watched) in text, labels, placeholders, tooltips, options or inputs",
+    "Every page state (90 scanned, 1846 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows a Dayline ID (1435 IDs watched) in text, labels, placeholders, tooltips, options or inputs",
     "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses",
     "Every request the browser cancelled belonged to the page the test was leaving, and the page recovered",
     "No unexpected console errors, CSP warnings or page errors",
@@ -488,7 +498,7 @@
           "n": 3,
           "action": "Click \"Save to reading list\" again.",
           "expected": "The same request ID is resent; Dayline returns the original result; one save exists.",
-          "observed": "Request IDs web-e7970d1d-a744-4aee-a135-5dbac99a59b7 = web-e7970d1d-a744-4aee-a135-5dbac99a59b7; MCP saved.list still 20 entries",
+          "observed": "Request IDs web-8d20746b-041f-4f56-ac82-01d37fed9212 = web-8d20746b-041f-4f56-ac82-01d37fed9212; MCP saved.list still 20 entries",
           "screenshot": "s2-03.png",
           "url_route": "#/edition/library-1"
         },
@@ -520,7 +530,7 @@
           "n": 7,
           "action": "Open \"Burn ban stays in place in Valley County for another week\" and click \"Save to reading list\" while Dayline answers the first try that the App is locked.",
           "expected": "The page repeats the save as the same request; the edition is saved once.",
-          "observed": "Notice \"Saved to your reading list.\"; request IDs web-fa78c187-6a5c-43a8-b3d8-7d4c0bfd43f3 = web-fa78c187-6a5c-43a8-b3d8-7d4c0bfd43f3; MCP saved.list 20 → 21 entries",
+          "observed": "Notice \"Saved to your reading list.\"; request IDs web-abfea978-f756-4e46-8d96-c6375747f4f2 = web-abfea978-f756-4e46-8d96-c6375747f4f2; MCP saved.list 20 → 21 entries",
           "screenshot": null,
           "url_route": "#/edition/burnban-valley-1"
         },
@@ -885,6 +895,14 @@
           "observed": "the Remove dialog: 312–533 px × 16–374 px, inside; the notice \"Nothing was removed.\": 789–832 px × 12–183 px, inside; the search Filters panel: 307–650 px × 12–378 px, inside",
           "screenshot": null,
           "url_route": "#/search/rail"
+        },
+        {
+          "n": 6,
+          "action": "At 761×900, open the story group of the Gulls and the Owls, whose full coverage has two columns at that width.",
+          "expected": "Each tile's Save and More actions sit under its text, so every headline is at least 200 px wide.",
+          "observed": "4 tiles; narrowest headline 205 px",
+          "screenshot": "m1-06.png",
+          "url_route": "#/story/gulls-owls"
         }
       ]
     },
@@ -935,8 +953,8 @@
         {
           "n": 2,
           "action": "Open every front page of the real-news run in turn.",
-          "expected": "Every card shows its publisher, material, a new-tab \"Original\" link, its published time (or day) and picture label as MCP returns them.",
-          "observed": "49 cards on 6 front pages, each matching MCP",
+          "expected": "Every card shows its publisher, material, a clean new-tab \"Original\" link, its published time (or day), its picture label and, under a Commons picture, the picture's author and licence, as MCP returns them.",
+          "observed": "47 cards on 6 front pages, 5 with a Commons picture and its credit, each matching MCP",
           "screenshot": "r1-02.png",
           "url_route": "#/front/sports"
         },
@@ -950,11 +968,11 @@
         },
         {
           "n": 4,
-          "action": "Look for an edition the source revised.",
-          "expected": "This snapshot holds no revision.",
-          "observed": "This snapshot holds no revision: no source changed an item over its 2 refreshes. The revision path is covered by tests/refresh.test.cjs.",
+          "action": "In a run of a hand-written test snapshot whose one item its source revised, open the revised edition, then click \"First version\".",
+          "expected": "The revised edition says the source revised it and links to its first version; the first version opens, says the source revised it and links back, also after a reload; MCP reads both as stored.",
+          "observed": "Revised edition example-agency-lake-survey-r2 links to its first version example-agency-lake-survey, which links back",
           "screenshot": "r1-04.png",
-          "url_route": "#/edition/wikipedia-current-events-052165d60b"
+          "url_route": "#/edition/example-agency-lake-survey-r2"
         },
         {
           "n": 5,
@@ -976,7 +994,7 @@
           "n": 7,
           "action": "Open the real-news World front page, reload it, then visit it directly in a new tab.",
           "expected": "The same page in the same state each time.",
-          "observed": "front \"World\", 26 editions listed",
+          "observed": "front \"World\", 24 editions listed",
           "screenshot": null,
           "url_route": "#/front/world"
         },
@@ -1000,7 +1018,7 @@
           "n": 10,
           "action": "At 1360×900, on each real-news front page, click More actions (⋮) on the bottom-most edition of the first screen.",
           "expected": "Each menu, longer here (\"Open the original at …\"), opens wholly inside the window.",
-          "observed": "#/front/world: button at 687 px, menu 415–657 px, opened above; #/front/politics: button at 782 px, menu 489–752 px, opened above; #/front/business: button at 827 px, menu 534–797 px, opened above; #/front/science: button at 659 px, menu 659–880 px; #/front/health: button at 373 px, menu 373–636 px; #/front/sports: button at 401 px, menu 401–664 px",
+          "observed": "#/front/world: button at 767 px, menu 474–737 px, opened above; #/front/politics: button at 787 px, menu 494–757 px, opened above; #/front/business: button at 832 px, menu 539–802 px, opened above; #/front/science: button at 659 px, menu 659–880 px; #/front/health: button at 373 px, menu 373–636 px; #/front/sports: button at 401 px, menu 401–664 px",
           "screenshot": null,
           "url_route": "#/front/sports"
         },
@@ -1008,7 +1026,7 @@
           "n": 11,
           "action": "On those three pages, click every visible control, and everything that looks clickable but is not a control.",
           "expected": "Every control responds (an outside link by opening its address in a new tab); nothing else changes the page.",
-          "observed": "211 controls clicked on the real-news pages, each responding",
+          "observed": "199 controls clicked on the real-news pages, each responding",
           "screenshot": null,
           "url_route": "#/edition/wikipedia-current-events-052165d60b"
         }
@@ -1021,11 +1039,11 @@
       "steps": [
         {
           "n": 1,
-          "action": "At 390×844, open the real-news World front page, then the edition opened in R1.",
-          "expected": "No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page.",
-          "observed": "#/front/world: button at 839 px, menu 588–809 px, opened above; #/front/politics: no menu in the first screen; #/front/business: no menu in the first screen; #/front/science: button at 789 px, menu 538–759 px, opened above; #/front/health: no menu in the first screen; #/front/sports: no menu in the first screen. Widths 390 and 390 px; Source block at 1050 px, Original link at 1169 px, picture credit at 722 px",
+          "action": "At 390×844, open the real-news World front page and the edition opened in R1; then each real-news front page, opening the More actions menu of the bottom-most edition in its first screen; then each front page again, the reading list, History and the search results for all editions; then, at 390×844 and again at 761×900, each front page, the reading list, History, the search results for all editions and the full coverage of the R1 edition. The screenshot shows that full coverage, back at 390×844.",
+          "expected": "No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page; each menu opens inside the window; every Commons picture carries its author and licence under it, the author's name never broken inside a word; every list leaves its headlines the width of the text column, and outlet names whole.",
+          "observed": "#/front/world: no menu in the first screen; #/front/politics: no menu in the first screen; #/front/business: no menu in the first screen; #/front/science: button at 789 px, menu 538–759 px, opened above; #/front/health: no menu in the first screen; #/front/sports: no menu in the first screen. Widths 390 and 390 px; Source block at 1050 px, Original link at 1169 px, picture credit at 722 px; 16 Commons pictures credited under the picture",
           "screenshot": "r2-01.png",
-          "url_route": "#/front/sports"
+          "url_route": "#/story/wp-2026-iran-war-fuel-crisis"
         }
       ]
     },
@@ -1145,7 +1163,7 @@
       "sequence": "any",
       "provoked": "The test reloads or closes a tab while the old page still has requests in flight",
       "failure": "net::ERR_ABORTED: the browser cancels the old page's requests",
-      "count": 57,
+      "count": 52,
       "message_shown": "None: the old page is gone",
       "recovery": "The reloaded page rendered with 0 broken pictures; a closed tab needs none"
     }
@@ -1607,7 +1625,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796339089395,
+      "at": 1796371246505,
       "expected": true
     },
     {
@@ -1617,7 +1635,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796339090090,
+      "at": 1796371247153,
       "expected": true
     },
     {
@@ -1627,7 +1645,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796339090090,
+      "at": 1796371247153,
       "expected": true
     },
     {
@@ -1637,7 +1655,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796339090390,
+      "at": 1796371247458,
       "expected": true
     },
     {
@@ -1647,7 +1665,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796339090390,
+      "at": 1796371247458,
       "expected": true
     },
     {
@@ -1657,7 +1675,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796339091294,
+      "at": 1796371248371,
       "expected": true
     },
     {
@@ -1667,7 +1685,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796339091295,
+      "at": 1796371248372,
       "expected": true
     },
     {
@@ -1677,7 +1695,7 @@
       "status": 400,
       "body": "{\"error\":\"App is locked; retry later. No write was committed.\"}",
       "tool": "dayline.saved.add",
-      "at": 1796339092197,
+      "at": 1796371249572,
       "expected": true
     },
     {
@@ -1687,7 +1705,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796339093306,
+      "at": 1796371253035,
       "expected": true
     },
     {
@@ -1697,7 +1715,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796339093608,
+      "at": 1796371253339,
       "expected": true
     },
     {
@@ -1707,7 +1725,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796339094511,
+      "at": 1796371254243,
       "expected": true
     },
     {
@@ -1717,303 +1735,13 @@
       "status": 403,
       "body": "{\"error\":\"Business operation not permitted\"}",
       "tool": "dayline.saved.add",
-      "at": 1796339101481,
+      "at": 1796371265554,
       "expected": true
     },
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260802-wire.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/jobs-20260807.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-schedule-20260810.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/rail-20260811.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/fire-2026-2-update.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260802-recap.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/fire-2026-3.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260810-recap.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260811-recap.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260810-wire.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260523-wire.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/calder-jobs-20260619.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
       "path": "/img/e/gulls-20260701-recap.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260612-recap.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/rail-20260519.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260603-recap.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/calder-broadband-2026-3.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/calder-broadband-2026-3-tallywire.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260516-wire.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260615-preview.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260626-recap.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/schools-20260603.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260608-preview.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260710-preview.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/calder-minimum-wage-2026-3.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/schools-20260605.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260601-preview.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/calder-misc-20260626.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/burnban-2026-start.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/gulls-20260620-recap.svg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2033,27 +1761,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260525-preview.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/council-eastbank-20260707.svg",
-      "resource_type": "image",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s6",
-      "path": "/img/e/faro-20260616-viento.svg",
+      "path": "/img/e/gulls-20260603-recap.svg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2073,7 +1781,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/rail-20260616.svg",
+      "path": "/img/e/council-eastbank-20260707.svg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2083,7 +1791,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260527-recap.svg",
+      "path": "/img/e/gulls-20260620-recap.svg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2093,7 +1801,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/nat-20260701.svg",
+      "path": "/img/e/gulls-20260601-preview.svg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2103,7 +1811,47 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260610-recap.svg",
+      "path": "/img/e/calder-broadband-2026-3.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260626-recap.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260713-wire.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260711-recap.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/calder-broadband-2026-3-tallywire.svg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2123,7 +1871,87 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/council-millbrook-20260519.svg",
+      "path": "/img/e/gulls-20260612-recap.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/calder-minimum-wage-2026-3.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/nat-20260701.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/rail-20260616.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/schools-20260603.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-schedule-20260713.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260610-recap.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260608-preview.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260711-wire.svg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2143,7 +1971,147 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
+      "path": "/img/e/faro-20260616-viento.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260516-wire.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260713-preview.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/calder-misc-20260626.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
       "path": "/img/e/library-20260609.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260523-wire.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260525-preview.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260615-preview.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/burnban-2026-start.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260710-preview.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/schools-20260605.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/rail-20260519.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/gulls-20260527-recap.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/council-millbrook-20260519.svg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/calder-jobs-20260619.svg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2167,7 +2135,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339538873,
+      "at": 1796371639981,
       "expected": true
     },
     {
@@ -2177,7 +2145,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339539176,
+      "at": 1796371640282,
       "expected": true
     },
     {
@@ -2187,47 +2155,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339540081,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339541101,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339541403,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339542306,
+      "at": 1796371641186,
       "expected": true
     },
     {
@@ -2247,7 +2175,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339543013,
+      "at": 1796371641743,
       "expected": true
     },
     {
@@ -2257,7 +2185,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339543316,
+      "at": 1796371642047,
       "expected": true
     },
     {
@@ -2267,47 +2195,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339544221,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339544874,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339545177,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339546083,
+      "at": 1796371642948,
       "expected": true
     },
     {
@@ -2327,7 +2215,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339546577,
+      "at": 1796371643552,
       "expected": true
     },
     {
@@ -2337,7 +2225,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339546881,
+      "at": 1796371643855,
       "expected": true
     },
     {
@@ -2347,47 +2235,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339547792,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339549052,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339549354,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339550257,
+      "at": 1796371644761,
       "expected": true
     },
     {
@@ -2407,7 +2255,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339550933,
+      "at": 1796371645430,
       "expected": true
     },
     {
@@ -2417,7 +2265,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339551235,
+      "at": 1796371645733,
       "expected": true
     },
     {
@@ -2427,47 +2275,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339552140,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339552750,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339553051,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339553955,
+      "at": 1796371646640,
       "expected": true
     },
     {
@@ -2487,7 +2295,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339555072,
+      "at": 1796371648031,
       "expected": true
     },
     {
@@ -2497,7 +2305,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339555375,
+      "at": 1796371648333,
       "expected": true
     },
     {
@@ -2507,7 +2315,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339556281,
+      "at": 1796371649238,
       "expected": true
     },
     {
@@ -2527,7 +2335,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339557606,
+      "at": 1796371650352,
       "expected": true
     },
     {
@@ -2537,7 +2345,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339557939,
+      "at": 1796371650654,
       "expected": true
     },
     {
@@ -2547,7 +2355,167 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339558839,
+      "at": 1796371651557,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "resource_type": "fetch",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371652228,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371652531,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371653436,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "resource_type": "fetch",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371654000,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371654305,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371655209,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "resource_type": "fetch",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371655915,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371656219,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371657123,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "resource_type": "fetch",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371657525,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371657828,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371658731,
       "expected": true
     },
     {
@@ -2567,7 +2535,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339559465,
+      "at": 1796371659233,
       "expected": true
     },
     {
@@ -2577,7 +2545,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339559774,
+      "at": 1796371659536,
       "expected": true
     },
     {
@@ -2587,47 +2555,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339560674,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-real",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-real",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339560878,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-real",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339561181,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-real",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796339562084,
+      "at": 1796371660441,
       "expected": true
     },
     {
@@ -2647,7 +2575,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339562311,
+      "at": 1796371660684,
       "expected": true
     },
     {
@@ -2657,7 +2585,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339562614,
+      "at": 1796371660989,
       "expected": true
     },
     {
@@ -2667,7 +2595,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339563516,
+      "at": 1796371661894,
       "expected": true
     },
     {
@@ -2687,7 +2615,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339563683,
+      "at": 1796371662092,
       "expected": true
     },
     {
@@ -2697,7 +2625,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339563987,
+      "at": 1796371662394,
       "expected": true
     },
     {
@@ -2707,7 +2635,47 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796339564890,
+      "at": 1796371663299,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "resource_type": "fetch",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371663460,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371663763,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796371664666,
       "expected": true
     }
   ],
@@ -2880,8 +2848,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 31,
-          "max": 1655
+          "median": 30,
+          "max": 580
         }
       },
       {
@@ -2894,8 +2862,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 31,
-          "max": 615
+          "median": 32,
+          "max": 708
         }
       },
       {
@@ -2909,7 +2877,7 @@
         "gone": [],
         "response_ms": {
           "median": 32,
-          "max": 496
+          "max": 530
         }
       },
       {
@@ -2923,7 +2891,7 @@
         "gone": [],
         "response_ms": {
           "median": 31,
-          "max": 738
+          "max": 467
         }
       },
       {
@@ -2936,8 +2904,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 33,
-          "max": 1388
+          "median": 32,
+          "max": 1347
         }
       },
       {
@@ -2950,8 +2918,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 29,
-          "max": 621
+          "median": 28,
+          "max": 775
         }
       },
       {
@@ -2964,8 +2932,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 3,
-          "max": 537
+          "median": 4,
+          "max": 552
         }
       },
       {
@@ -2978,8 +2946,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 30,
-          "max": 775
+          "median": 27,
+          "max": 507
         }
       },
       {
@@ -2992,8 +2960,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 30,
-          "max": 30
+          "median": 551,
+          "max": 551
         }
       },
       {
@@ -3006,8 +2974,8 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 43,
-          "max": 4814
+          "median": 41,
+          "max": 1396
         }
       },
       {
@@ -3020,22 +2988,22 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 34,
-          "max": 676
+          "median": 42,
+          "max": 1192
         }
       },
       {
         "route": "#/front/world",
         "scope": "body",
         "what": "the real-news World front page",
-        "seen": 165,
-        "kinds": 29,
-        "clicked": 165,
+        "seen": 153,
+        "kinds": 27,
+        "clicked": 153,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 37,
-          "max": 397
+          "median": 35,
+          "max": 756
         }
       },
       {
@@ -3049,7 +3017,7 @@
         "gone": [],
         "response_ms": {
           "median": 35,
-          "max": 341
+          "max": 163
         }
       },
       {
@@ -3062,13 +3030,13 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 35,
-          "max": 378
+          "median": 33,
+          "max": 211
         }
       }
     ],
-    "clicked": 700,
-    "seen": 700,
+    "clicked": 688,
+    "seen": 688,
     "disabled": [],
     "lookalikes": [
       {
@@ -3285,20 +3253,15 @@
     ]
   },
   "visible_scan": {
-    "states": 89,
-    "ids_watched": 1433,
-    "times_seen": 1845,
+    "states": 90,
+    "ids_watched": 1435,
+    "times_seen": 1846,
     "verbatim_exempt": 0,
     "hits": []
   },
   "external_requests": [
     {
-      "url": "https://globalvoices.org/2026/12/03/albanias-recent-protests-sparked-misleading-claims-cross-borders-and-screens/",
-      "resource_type": "document",
-      "navigation": true
-    },
-    {
-      "url": "https://globalvoices.org/2026/12/03/albanias-recent-protests-sparked-misleading-claims-cross-borders-and-screens/",
+      "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
       "resource_type": "document",
       "navigation": true
     },
@@ -3344,11 +3307,6 @@
     },
     {
       "url": "https://globalvoices.org/2026/12/02/ugandan-fishing-communities-wait-for-accountability-over-a-conservation-project-that-led-to-violence-and-killings/",
-      "resource_type": "document",
-      "navigation": true
-    },
-    {
-      "url": "https://globalvoices.org/2026/12/02/is-latin-america-ready-to-grow-old/",
       "resource_type": "document",
       "navigation": true
     },
@@ -3731,7 +3689,7 @@
     "recorded": 55,
     "provoked_by_s2": 12,
     "repeated_successfully": 0,
-    "cancelled": 57
+    "cancelled": 52
   },
-  "finished_at": "2026-12-03T23:14:01.988Z"
+  "finished_at": "2026-12-04T08:08:51.214Z"
 }
