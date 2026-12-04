@@ -6,7 +6,9 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const assert = require('node:assert/strict');
 const appDir = path.resolve(__dirname, '..', '..');
-const FINAL = path.join(appDir, 'evidence', 'gui');
+let FINAL = null;
+let OPTS = { capturedOn: null, width: 1280 };
+const FOLDERS = { 1280: 'gui', 390: 'gui-390' };
 let OUT = null;
 let scratch = null;
 const { runWebAcceptance, root } = require('../../tests/web/harness.cjs');
@@ -16,13 +18,14 @@ const { runtimeDigest, hostRevision } = require('./digest.cjs');
 const { createRecorder } = require('./recorder.cjs');
 const { runProbes } = require('./probes.cjs');
 const { chromium } = require('playwright');
+const { options, WIDTHS, FIELDS } = require('./options.cjs');
 
 const APP = 'larkfield-health';
 const NAME = 'Larkfield';
 const COMMAND = 'node apps/larkfield-health/evidence/tools/gui.cjs';
+const command = () => COMMAND + (OPTS.width === 1280 ? '' : ' --width ' + OPTS.width);
 const RASTER = ['--disable-gpu', '--num-raster-threads=1', '--disable-partial-raster'];
 const TIMEZONE = 'Asia/Tokyo';
-const CAPTURED_ON = (() => { const i = process.argv.findIndex(a => a === '--captured-on' || a.startsWith('--captured-on=')); if (i < 0) return null; const v = process.argv[i].includes('=') ? process.argv[i].split('=')[1] : process.argv[i + 1]; if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) throw Error('--captured-on needs a date as YYYY-MM-DD'); return v; })();
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
 const TOOLS = read('tools.json');
 const WRITES = new Set(TOOLS.filter(x => (x.inputSchema.required || []).includes('request_id')).map(x => x.name));
@@ -81,22 +84,25 @@ function outlineShown(png, box, viewport) {
   return { sides: seen, full, ok: full.length > 0 };
 }
 
+const GUI = 'GUI added at the platform reviewer\'s request';
 const SCOPES = {
-  'w0-page': ['Business-only access and layout', 'The page: every section of the fixture at 1280 and 390 pixels; GUI added at the platform reviewer\'s request'],
-  'w2-claims-info': ['Information requests and EOB versions', 'Approved workflow W2, accident questions; GUI added at the platform reviewer\'s request'],
-  'w1-grants': ['Household and grants', 'Approved workflow W1; GUI added at the platform reviewer\'s request'],
-  'w3-pa': ['Prior authorizations with expedite', 'Approved workflow W3; GUI added at the platform reviewer\'s request'],
-  'w4-appeals': ['Appeals with statement and withdraw', 'Approved workflow W4; GUI added at the platform reviewer\'s request'],
-  'w5-visibility': ['Household and grants', 'Approved workflow W1, access lost or reduced while the page is open'],
-  'w6-resets': ['Shared state, reload and independent updates', 'Platform rules for the GUI: previews, drafts, retries and receipts stay bound to the run state they were made in'],
-  'w9-two-questions': ['Information requests and EOB versions', 'Approved workflow W2, two claims whose questions read the same'],
-  'w7-coverage': ['Attestations (other coverage, accident)', 'Approved workflow W2, other coverage for 2027'],
-  'w8-platform': ['Business-only access and layout', 'Platform rules for the GUI'],
-  'claims-lines': ['Claims with lines', 'Read-only claim view (evidence script only)'],
-  'eob-versions': ['Information requests and EOB versions', 'Read-only EOB versions (evidence script only)'],
-  'plan-accumulators': ['Plan accumulators', 'Read-only plan view (evidence script only)'],
-  restricted: ['Business-only access and layout', 'Platform rules for the GUI, on a separate fresh run with policies that drop tools']
+  'w0-page': ['Home, member cards and Menu', 'Every page of the fixture at the run\'s width, and the explanations a first-time user needs; ' + GUI],
+  'w2-claims-info': ['Claims and the plan\'s questions', 'Approved workflow W2, accident questions; ' + GUI],
+  'w1-grants': ['Family access and grants', 'Approved workflow W1; ' + GUI],
+  'w3-pa': ['Prior authorizations and expedite', 'Approved workflow W3; ' + GUI],
+  'w4-appeals': ['Appeals with statement and withdraw', 'Approved workflow W4; ' + GUI],
+  'w5-visibility': ['Family access and grants', 'Approved workflow W1, access lost or reduced while the page is open'],
+  'w6-resets': ['Every page: messages, routes and recovery', 'Platform rules for the GUI: previews, drafts, retries and receipts stay bound to the run state they were made in'],
+  'w9-two-questions': ['Claims and the plan\'s questions', 'Approved workflow W2, two claims whose questions read the same'],
+  'w7-coverage': ['Other coverage', 'Approved workflow W2, other coverage for 2027'],
+  'w8-platform': ['Every page: messages, routes and recovery', 'Platform rules for the GUI'],
+  'claims-lines': ['Claims and the plan\'s questions', 'Read-only claim page (evidence script only)'],
+  'eob-versions': ['Claims and the plan\'s questions', 'Read-only explanation-of-benefits versions (evidence script only)'],
+  'plan-accumulators': ['Plan & costs', 'Read-only plan page (evidence script only)'],
+  restricted: ['Every page: messages, routes and recovery', 'Platform rules for the GUI, on a separate fresh run with policies that drop tools']
 };
+const NAMES = { 'w1-grants': 'Family access' };
+const TOP_INTO_VIEW = e => { const bar = document.querySelector('nav'), cover = bar && ['fixed', 'sticky'].includes(getComputedStyle(bar).position) ? bar.offsetHeight : 0, room = innerHeight - cover, r = e.getBoundingClientRect(); if (r.height > room - 24) scrollTo(0, Math.max(0, r.top + scrollY - 12)); else if (r.top < 0 || r.bottom > room) scrollTo(0, Math.max(0, r.top + scrollY - (room - r.height) / 2)); };
 
 const KEYS = { members: 'member_id', providers: 'provider_id', services: 'service_id', claims: 'claim_id', info_requests: 'info_request_id', eobs: 'eob_id', pas: 'pa_id', appeals: 'appeal_id', grants: 'grant_id', approvals: 'approval_id', notices: 'notice_id' };
 const compact = v => { const s = JSON.stringify(v); return s !== undefined && s.length <= 160 ? v : '(changed, ' + (s === undefined ? 0 : s.length) + ' characters)'; };
@@ -191,14 +197,42 @@ function instrument(t, session) {
     return t.beforeForward(match, during, c.test);
   };
   et.failNextDiscovery = () => { R.induce(req => req.method() === 'GET' && new URL(req.url()).pathname === '/api/tools', 'the evidence harness dropped this tool discovery before it reached the Host'); return t.failNextDiscovery(); };
-  let previous = null, seq = null, n = 0;
+  let previous = null, seq = null, n = 0, frames = [], framing = null;
+  const named = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+  et.frame = async (title, focus) => {
+    if (!framing) throw Error('A frame (' + title + ') was taken outside a step');
+    const k = frames.length + 1, where = framing.title + ', step ' + framing.step + ', frame ' + k;
+    const file = path.join(framing.seq, String(framing.step).padStart(2, '0') + '-' + k + '-' + named(title) + '.png');
+    await t.idle();
+    await page.mouse.move(1, 1);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    await page.evaluate(() => scrollTo(0, 0));
+    const loc = page.locator(focus).first();
+    if (!problem(await loc.count(), where + ': the element the frame shows (' + focus + ') is not on the page')) return;
+    await loc.scrollIntoViewIfNeeded();
+    await loc.evaluate(TOP_INTO_VIEW);
+    await page.waitForTimeout(100);
+    const marked = await loc.elementHandle();
+    await marked.evaluate(e => { e.dataset.evidenceOutline = e.style.outline || ''; e.style.outline = '3px solid #d9480f'; e.style.outlineOffset = '-3px'; });
+    const vp = page.viewportSize();
+    let box = await loc.boundingBox();
+    if (!problem(box && await loc.isVisible() && box.y < vp.height && box.y + box.height > 0 && box.x < vp.width && box.x + box.width > 0, where + ': the element the frame shows (' + focus + ') is not on screen')) box = null;
+    const png = await page.screenshot({ path: path.join(OUT, file), animations: 'disabled' });
+    const shown = box ? outlineShown(png, box, vp) : { ok: false, sides: null, full: [] };
+    if (box) problem(shown.ok, where + ': the outline of the element the frame shows (' + focus + ') is not in the screenshot (' + JSON.stringify(shown.sides) + ')');
+    outlines.push({ screenshot: file, sides_drawn: shown.full });
+    await marked.evaluate(e => { e.style.outline = e.dataset.evidenceOutline; e.style.outlineOffset = ''; delete e.dataset.evidenceOutline; }).catch(() => {});
+    frames.push({ frame: k, title, checked_element: focus, after_check: stepChecks[stepChecks.length - 1] || null, screenshot: file, viewport: vp.width + 'x' + vp.height });
+  };
 
   const run = async (workflow, index, step, last) => {
     if (index === 0) {
       if (!previous) await stableIds(page.context());
       await R.begin(workflow.seq);
       const [name, scope] = SCOPES[workflow.id] || [workflow.title, 'GUI'];
-      seq = { id: workflow.seq, title: workflow.title.replace(/^W\d\s+/, ''), workflow: name, scope, run: t.host.run, summary: workflow.summary || '', evidence_only: !!workflow.evidenceOnly, steps: [] };
+      const plain = workflow.title.replace(/^W\d\s+/, '');
+      seq = { id: workflow.seq, title: NAMES[workflow.id] || plain, test_title: NAMES[workflow.id] ? workflow.title : undefined, workflow: name, scope, run: t.host.run, summary: workflow.summary || '', evidence_only: !!workflow.evidenceOnly, steps: [] };
       sequences.push(seq);
       n = 0;
       fs.mkdirSync(path.join(OUT, workflow.seq), { recursive: true });
@@ -209,12 +243,16 @@ function instrument(t, session) {
       }
     }
     stepChecks = [];
+    frames = [];
+    framing = { seq: workflow.seq, title: seq.title, step: n + 1 };
     const summary = String(await step.run(t) || '').split(t.stateDir).join('<the Web Host state directory>').split(os.tmpdir()).join('<temporary directory>');
+    framing = null;
+    const inside = frames.slice();
     await t.settled();
     n += 1;
     const file = path.join(workflow.seq, String(n).padStart(2, '0') + '-' + step.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '.png');
     const checks = stepChecks.slice();
-    let outlined = null, box = null;
+    let outlined = null, box = null, size = null;
     await R.step({
       check: async () => checks.length > 0,
       observe: data => { const c = changes(previous, data); previous = data; return c; },
@@ -224,9 +262,12 @@ function instrument(t, session) {
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(400);
         await page.evaluate(() => scrollTo(0, 0));
+        size = page.viewportSize();
         const loc = page.locator(step.focus).first();
         if (!problem(await loc.count(), seq.title + ', step ' + n + ': the element the step checks (' + step.focus + ') is not on the page')) return;
         await loc.scrollIntoViewIfNeeded();
+        await loc.evaluate(TOP_INTO_VIEW);
+        await page.waitForTimeout(100);
         outlined = await loc.elementHandle();
         await outlined.evaluate(e => { e.dataset.evidenceOutline = e.style.outline || ''; e.style.outline = '3px solid #d9480f'; e.style.outlineOffset = '-3px'; });
         box = await loc.boundingBox();
@@ -234,7 +275,7 @@ function instrument(t, session) {
         if (!problem(box && await loc.isVisible() && box.y < vp.height && box.y + box.height > 0 && box.x < vp.width && box.x + box.width > 0, seq.title + ', step ' + n + ': the element the step checks (' + step.focus + ') is not on screen')) box = null;
       },
       record: ({ version, snapshot: s, observed, calls }) => {
-        seq.steps.push({ step: n, title: step.title, action: step.action, expected: step.expected, result: 'as expected', submits: calls.some(c => (c.kind === 'write' || c.kind === 'forced call') && c.reached_host !== false), checked_element: step.focus, observed: { summary: summary || '', changes_since_previous_step: observed }, version: vstr(version), virtual_now: s.virtual_now, mcp_calls: calls, acceptance_checks: checks, screenshot: file });
+        seq.steps.push({ step: n, title: step.title, action: step.action, expected: step.expected, result: 'as expected', submits: calls.some(c => (c.kind === 'write' || c.kind === 'forced call') && c.reached_host !== false), checked_element: step.focus, observed: { summary: summary || '', changes_since_previous_step: observed }, version: vstr(version), virtual_now: s.virtual_now, mcp_calls: calls, acceptance_checks: checks, frames: inside.length ? inside : undefined, screenshot: file, viewport: size.width + 'x' + size.height });
       },
       capture: async () => {
         const png = await page.screenshot({ path: path.join(OUT, file), animations: 'disabled' });
@@ -254,15 +295,17 @@ function instrument(t, session) {
 function viewWorkflows(t) {
   const { page } = t;
   const $ = selector => page.locator(selector);
-  const nav = async name => { await page.locator('nav').getByRole('button', { name: new RegExp('^\\S*\\s*' + name) }).click(); await t.idle(); await t.settled(); };
-  const pick = async (kind, id) => { await $('[data-' + kind + '-id="' + id + '"]').click(); await $('[data-' + kind + '="' + id + '"]').waitFor(); await t.settled(); };
+  const nav = async section => { await $('nav [data-section=' + section + ']').click(); await t.idle(); await t.settled(); };
+  const pick = async (kind, id) => { if (await $('body[data-page=record]').count()) { await $('.back').click(); await t.idle(); } await $('[data-' + kind + '-id="' + id + '"]').click(); await $('[data-' + kind + '="' + id + '"]').waitFor(); await t.settled(); };
+  const vp = WIDTHS[OPTS.width];
+  const shows = (shown, older) => shown.some(x => x[0] === '1' && x[1] && x[2].endsWith('· replaced by version 2')) && shown.some(x => x[0] === '2' && !x[1]) && !!older;
   const ONLY = 'An evidence-only sequence, not part of tests/web.browser.cjs: ';
   return [
-    { id: 'claims-lines', evidenceOnly: true, title: 'Claims with lines', summary: ONLY + 'a processed claim with its service lines at desktop width, compared with claims.get.', steps: [
-      { title: 'A claim shows each service line with its outcome', action: 'Set the viewport to 1280 × 900; Claims → cl-14', expected: 'Every line of the claim in order, with its service and the amount the member owes on the current explanation of benefits', focus: '[data-claim=cl-14]',
+    { id: 'claims-lines', evidenceOnly: true, title: 'Claims with lines', summary: ONLY + 'a processed claim with its service lines at ' + vp.width + ' px, compared with claims.get.', steps: [
+      { title: 'A claim shows each service line with its outcome', action: 'Set the viewport back to ' + vp.width + ' × ' + vp.height + '; Claims → cl-14; the Services card', expected: 'Every line of the claim in order, with its service and its outcome on the current explanation of benefits: line 1 paid with its member cost, line 2 denied', focus: '[data-claim=cl-14] section.card:has([data-line])',
         run: async () => {
-          await page.setViewportSize({ width: 1280, height: 900 });
-          await nav('Claims');
+          await page.setViewportSize(vp);
+          await nav('claims');
           await pick('claim', 'cl-14');
           const claim = (await t.agent('claims.get', { claim_id: 'cl-14' })).claim;
           const shown = await $('[data-claim=cl-14] [data-line]').evaluateAll(n => n.map(e => [e.dataset.line, e.innerText]));
@@ -271,22 +314,29 @@ function viewWorkflows(t) {
           return 'claims.get cl-14: ' + claim.lines.length + ' lines (' + claim.lines.map(l => l.line_id + ' ' + l.service.service_id).join(', ') + '), EOB version ' + current.version + ', member cost ' + current.totals.member_cost_cents + ' cents';
         } }
     ] },
-    { id: 'eob-versions', evidenceOnly: true, title: 'EOB versions', summary: ONLY + 'a claim with two explanations of benefits, compared with claims.get.', steps: [
-      { title: 'Both explanations of benefits are listed, the newer one current', action: 'Claims → cl-8', expected: 'Version 2 (after an appeal) and version 1, which says it was replaced; the member cost of each version', focus: '[data-claim=cl-8]',
+    { id: 'eob-versions', evidenceOnly: true, title: 'EOB versions', summary: ONLY + 'a claim with two explanations of benefits, compared with claims.get: the newer one as the page opens it, then the older one opened.', steps: [
+      { title: 'The newer explanation of benefits is open first, marked current', action: 'Claims → cl-8; the Explanation of benefits card', expected: 'Version 2, issued after an appeal and marked current, is open first, with its lines and each line\'s member cost', focus: '[data-claim=cl-8] section.card:has([data-eob-version])',
         run: async () => {
           await pick('claim', 'cl-8');
-          const claim = (await t.agent('claims.get', { claim_id: 'cl-8' })).claim;
-          const shown = await $('[data-claim=cl-8] [data-eob-version]').evaluateAll(n => n.map(e => e.dataset.eobVersion).sort());
-          const costs = [];
-          for (const e of claim.eobs) costs.push(await $('[data-claim=cl-8] [data-eob-version="' + e.version + '"] [data-member-cost="' + e.totals.member_cost_cents + '"]').count() === 1);
-          t.check('Evidence script only: the claim shows every explanation of benefits claims.get returns, each with its own member cost', JSON.stringify(shown) === JSON.stringify(claim.eobs.map(e => String(e.version)).sort()) && claim.eobs.length >= 2 && costs.every(Boolean));
+          const claim = (await t.agent('claims.get', { claim_id: 'cl-8' })).claim, newer = claim.eobs.find(e => e.version === 2);
+          const shown = await $('[data-claim=cl-8] [data-eob-version]').evaluateAll(n => n.map(e => [e.dataset.eobVersion, e.open, e.querySelector('summary').textContent]));
+          t.check('Evidence script only: the claim shows every explanation of benefits claims.get returns, version 2 open and marked current, each with its own member cost', JSON.stringify(shown.map(x => x[0]).sort()) === JSON.stringify(claim.eobs.map(e => String(e.version)).sort()) && shown.some(x => x[0] === '2' && x[1] && x[2].endsWith('· current')) && shown.some(x => x[0] === '1' && !x[1]) && await $('[data-claim=cl-8] [data-eob-version="2"] [data-member-cost="' + newer.totals.member_cost_cents + '"]').count() === 1);
           return 'claims.get cl-8: ' + claim.eobs.map(e => 'version ' + e.version + ' (' + e.reason + ', member cost ' + e.totals.member_cost_cents + ' cents)').join(', ');
+        } },
+      { title: 'The older explanation of benefits opened, marked replaced', action: 'Close version 2; open version 1', expected: 'Both version headings, version 2 closed; version 1, first processing, opened: it says it was replaced by version 2, with its lines and its member cost', focus: '[data-claim=cl-8] section.card:has([data-eob-version])',
+        run: async () => {
+          await $('[data-claim=cl-8] [data-eob-version="2"] > summary').click();
+          await $('[data-claim=cl-8] [data-eob-version="1"] > summary').click();
+          const claim = (await t.agent('claims.get', { claim_id: 'cl-8' })).claim, older = claim.eobs.find(e => e.version === 1);
+          const shown = await $('[data-claim=cl-8] [data-eob-version]').evaluateAll(n => n.map(e => [e.dataset.eobVersion, e.open, e.querySelector('summary').textContent]));
+          t.check('Evidence script only: version 1 opens, says it was replaced by version 2 and shows the member cost claims.get returns for it', shows(shown, older) && await $('[data-claim=cl-8] [data-eob-version="1"] [data-member-cost="' + older.totals.member_cost_cents + '"]').isVisible());
+          return 'claims.get cl-8 version 1: ' + older.reason + ', member cost ' + older.totals.member_cost_cents + ' cents, ' + older.lines.length + ' lines';
         } }
     ] },
-    { id: 'plan-accumulators', evidenceOnly: true, title: 'Plan accumulators', summary: ONLY + 'the 2026 plan year at desktop width, compared with plan.get.', steps: [
+    { id: 'plan-accumulators', evidenceOnly: true, title: 'Plan accumulators', summary: ONLY + 'the 2026 plan year at ' + vp.width + ' px, compared with plan.get.', steps: [
       { title: 'Plan & costs shows each visible member\'s deductible and out-of-pocket amounts', action: 'Plan & costs → 2026', expected: 'For each member the account holder can see, the deductible and out-of-pocket amounts used in 2026, as plan.get returns them', focus: '[data-plan="2026"]',
         run: async () => {
-          await nav('Plan & costs');
+          await nav('plan');
           await $('[data-plan-year="2026"]').click();
           await $('[data-plan="2026"]').waitFor();
           await t.settled();
@@ -324,6 +374,16 @@ function publish(staging, final) {
 }
 
 async function main() {
+  OPTS = options(process.argv.slice(2), { flags: ['--readme', '--survey'], width: true });
+  FINAL = path.join(appDir, 'evidence', FOLDERS[OPTS.width]);
+  if (OPTS.readme) {
+    OUT = FINAL;
+    const run = JSON.parse(fs.readFileSync(path.join(FINAL, 'run.json'), 'utf8'));
+    if (run.width !== OPTS.width) throw Error(FOLDERS[OPTS.width] + '/run.json is not the capture at ' + OPTS.width + ' px');
+    fs.writeFileSync(path.join(FINAL, 'README.md'), markdown(run));
+    console.log('README.md written again from ' + FOLDERS[OPTS.width] + '/run.json and sequences.json; nothing captured');
+    return;
+  }
   OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'larkfield-gui-capture-'));
   try { if (await capture()) publish(OUT, FINAL); }
   finally { fs.rmSync(OUT, { recursive: true, force: true }); }
@@ -333,7 +393,7 @@ async function capture() {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'larkfield-gui-evidence-'));
   process.env.PALE_WEB_REPORT_DIR = scratch;
   extra.probes = await runProbes({ root, chromium, launchArgs: RASTER, writes: WRITES, previews: PREVIEWS });
-  try { await runWebAcceptance({ app: APP, appDir, workflows: mainWorkflows, restricted, timezoneId: TIMEZONE, strictChecks: true, launchArgs: RASTER }); }
+  try { await runWebAcceptance({ app: APP, appDir, workflows: mainWorkflows, restricted, timezoneId: TIMEZONE, strictChecks: true, launchArgs: RASTER, viewport: WIDTHS[OPTS.width] }); }
   finally { for (const r of recorders) await r.R.close().catch(() => {}); }
   const report = JSON.parse(fs.readFileSync(path.join(scratch, 'report.json'), 'utf8'));
   if (problems.length && !SURVEY) return false;
@@ -352,7 +412,7 @@ async function capture() {
   }
   assert.deepEqual(pending, [], 'Checks listed with a step that the acceptance report does not contain');
   const run = {
-    schema: 'larkfield.gui-evidence.v1', captured_on: CAPTURED_ON || report.checked_at.slice(0, 10), command: COMMAND,
+    schema: 'larkfield.gui-evidence.v1', captured_on: OPTS.capturedOn || report.checked_at.slice(0, 10), command: command(), width: OPTS.width,
     rendering: 'Chromium launched with ' + RASTER.join(' ') + ' so repeated captures rasterize the same pixels; screenshots are taken with animations disabled',
     request_ids: 'The page draws its request IDs from crypto.randomUUID; the capture replaces that function in each page of the browser context with a counter kept in a cookie of the page\'s origin (web-evidence-0001, …), so IDs are stable between runs and across reloads and tabs; the browser storage that tests/web.browser.cjs checks stays untouched. The GUI source is unchanged.',
     confirmations: 'Confirmations are applied with dev/confirm.cjs, as tests/web.browser.cjs does; that helper draws its Infra event ID at random, so the recorded call shows a note in place of the ID (it is not stored in the App\'s data).',
@@ -360,7 +420,7 @@ async function capture() {
     app: APP, app_version: report.app_version,
     app_load_digest: { sha256: digest.sha256, files: digest.files, includes: digest.includes, excludes: digest.excludes, algorithm: digest.algorithm, command: 'node apps/larkfield-health/evidence/tools/digest.cjs' },
     host: { ...hostRevision(root), server: 'runtime/web/server.cjs (shared public Web Host)', registry: 'apps.registry.json' }, core_api_version: report.core_api_version,
-    node: report.node, playwright: report.playwright, browser: report.browser, viewport: { desktop: '1280x900', phone: '390x844 in the steps that check the narrow layout' }, browser_timezone: report.browser_timezone, browser_locale: report.browser_locale,
+    node: report.node, playwright: report.playwright, browser: report.browser, viewport: OPTS.width === 1280 ? { run: '1280x900', note: 'Some steps narrow the window to 390 × 844 to check the phone layout and set the run\'s width again; each step records the viewport of its screenshot (viewport in sequences.json), and the table marks a screenshot taken at another size' } : { run: '390x844', note: 'Every step at 390 × 844, except where a step sets another size for one check; each step records the viewport of its screenshot (viewport in sequences.json), and the table marks a screenshot taken at another size' }, browser_timezone: report.browser_timezone, browser_locale: report.browser_locale,
     runs: [APP + '-web', APP + '-web-restricted'], profile: 'sandbox',
     account: { app_account: extra.start.account_id, owner_person: extra.start.owner_person_id, time_zone: extra.start.time_zone, seed_id: extra.start.seed_id, synthetic: true }, start_virtual_time: extra.start.virtual_now,
     steps_from: 'The steps are those of tests/web.browser.cjs, run unchanged inside the recorder: each step\'s action, expected result and checks come from that file, and every check it passes is listed with the step.',
@@ -370,7 +430,7 @@ async function capture() {
     trace: 'Every call is owned when it is sent, by the step open at that moment: page reads and tool discovery in every tab of the browser context, page writes and previews, forced calls, Agent reads and writes through the Host\'s business client, Infra events, clock moves, seed loads, confirmations applied by dev/confirm.cjs and the inspector\'s own snapshot reads. A step opens when the previous one is sealed or its sequence begins, and its action runs inside it. A call sent with no owner stops the script, and a reply never changes ownership. A step is frozen before anything is taken from it: the recorder reads the version, runs the check, waits until nothing the step owns is outstanding and reads the App\'s state, and stops if the version changed since before the check; observations, version and virtual time come from that frozen state, the wait and scrolling before the screenshot come after it, and a call sent after the freeze stops the script and cannot count toward submits. Each call has exactly one terminal outcome, the reply or a failure with its HTTP status and error; a failure or a second outcome stops the script, except a failure induced by the test: a connection the step declared beforehand as dropped on purpose by the evidence harness, or a request a route of the test aborted with Playwright route.abort, which the recorder sees when it happens; such a failure is listed with its cause and with reached_host (false when the call was dropped before it reached the Web Host, true when it was dropped after Larkfield committed it), and an induced failure that never happens is reported at teardown. A forced call carries a header token bound to the exact tool and arguments it was issued for; a token sent with any other call stops the script. Recorder errors are append-only, so a stop that a caller catches is still reported at teardown. Listed: page writes and previews with their raw arguments and raw reply (HTTP status and JSON body), unshortened; page reads answered with an HTTP status other than 200 or a status other than ok (a refusal, a record not visible to the account, a tool the policy omits), with their raw reply, which carries Larkfield\'s status and version; tool discoveries answered with an HTTP status other than 200; page reads and discoveries dropped on purpose; Agent writes and previews, Infra events, clock moves and forced calls raw, except the host wall-clock fields received_at and processed_at in Infra event receipts and the random event ID of dev/confirm.cjs, replaced by notes so repeated captures are identical; Agent reads summarized; seed loads by file name and the tools a policy omits. Not listed, but owned and waited for: page reads answered with HTTP 200 and status ok and tool discoveries answered with HTTP 200 (what the page loads at start, after each action and on Refresh), and the inspector\'s env.snapshot reads (their content is the step\'s observed state). A reply the test supplies or changes with Playwright (route.fulfill) is listed whatever its status and labelled: injected when the test built it and the call never reached the Web Host, so nothing in it was committed; relayed when it is the Web Host\'s own reply passed on unchanged; altered when the test changed it. A step counts as submitting only when it lists a write or forced call that reached the Web Host: an injected write, and a write dropped before it reached the Web Host (reached_host false), do not count. Before capturing, gui.cjs runs the recorder probes in evidence/tools/probes.cjs (recorder_probes); each makes the recorder stop with its exact expected message or shows the declared outcome.',
     console_errors: report.console_errors,
     outline_check: { rule: 'Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, drawn just inside the element\'s edge so that a scrolling parent cannot clip it), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view', screenshots_checked: outlines.length, all_four_sides_drawn: outlines.filter(o => o.sides_drawn.length === 4).length, fewer_sides_drawn: outlines.filter(o => o.sides_drawn.length < 4).map(o => o.screenshot + ' (' + o.sides_drawn.join(', ') + ')') },
-    screenshots: sequences.reduce((a, s) => a + s.steps.length, 0), sequences: sequences.length
+    screenshots: sequences.reduce((a, s) => a + s.steps.length, 0), frames: sequences.reduce((a, s) => a + s.steps.reduce((b, st) => b + (st.frames ? st.frames.length : 0), 0), 0), frames_in: sequences.flatMap(s => s.steps.filter(st => st.frames).map(st => s.id.slice(0, 2) + '.' + st.step + ' ' + st.title)), sequences: sequences.length
   };
   fs.writeFileSync(path.join(OUT, 'run.json'), JSON.stringify(run, null, 2) + '\n');
   fs.writeFileSync(path.join(OUT, 'sequences.json'), JSON.stringify({ schema: 'larkfield.gui-sequences.v1', runs: run.runs, account: run.account.app_account, sequences }, null, 2) + '\n');
@@ -391,22 +451,25 @@ function readers(run) {
   return with_.length + ' step' + (with_.length === 1 ? '' : 's') + (with_.length && with_.every(s => s.evidence_only) ? ' of the evidence-only sequences' : ' that return one');
 }
 
+const shotOf = (shot, viewport, run) => '[' + path.basename(shot, '.png') + '](' + shot + ')' + (viewport !== run.viewport.run ? ' (taken at ' + viewport.replace('x', ' × ') + ')' : '');
+const shotsOf = (st, run) => st.frames ? [...st.frames.map(f => f.frame + '. ' + shotOf(f.screenshot, f.viewport, run) + ', after: ' + cell(f.after_check)), (st.frames.length + 1) + '. ' + shotOf(st.screenshot, st.viewport, run) + ', the end of the step'].join('<br>') : shotOf(st.screenshot, st.viewport, run);
 function markdown(run) {
-  const lines = ['# Larkfield GUI workflow sequences', '',
-    'Generated by `' + run.command + '` (do not edit by hand). The steps are those of the browser acceptance `tests/web.browser.cjs`, run unchanged inside a recorder: each was performed with real controls in Chromium on the shared Web Host, and each step\'s action, expected result and checks come from that file. After each step the script read the App\'s persisted state through a separate Infra MCP client on the same run, then froze the step: it waited until no call the step made was outstanding, read the App\'s state and version, and stopped if the version had changed since before the check. The observations (every record that changed since the previous step, read from that frozen state, and, for the ' + readers(run) + ', the step\'s own reading of the App, shown as “Reading”), version and virtual time below come from that frozen state; the script then scrolled the checked element into view (outlined in orange), checked that it is on screen, and only then took the screenshot; it then decoded the PNG and checked that the outline is in it (`outline_check` in `run.json`). Each step ends at its last check, so the screenshot shows the state the step asserts; restoring state for later steps is a step of its own. A failed check stops the script, so every step below is observed as expected. Every call is owned when it is sent, by the step open at that moment: page reads and tool discovery in every tab, the page\'s own writes and previews (`POST /api/call`), forced calls from the page\'s business session, Agent reads and writes through the Web Host\'s business client, Infra events, clock moves, seed loads, confirmations applied by `dev/confirm.cjs` and the inspector\'s own snapshot reads. A call sent with no owner, or after a step is frozen, stops the script; a submitting step lists a write or forced call that reached the Web Host. Each call has exactly one terminal outcome; a failure stops the script unless the test induced it (a connection the step declared beforehand as dropped on purpose, or a request a route of the test aborted with Playwright `route.abort`, which the recorder sees when it happens), in which case it is listed with its cause and `reached_host`: `false` when the call was dropped before it reached the Web Host (it does not count as submitting), `true` when the reply was dropped after Larkfield committed it. Page writes and previews are listed with the raw arguments (tokens and versions included, unshortened) and the raw reply. Agent writes and previews, Infra events, clock moves and forced calls are listed raw, except that the host wall-clock fields `received_at` and `processed_at` in Infra event receipts and the random event ID that `dev/confirm.cjs` draws are replaced by notes so that repeated captures are identical; Agent reads are summarized; seed loads are named by file and by the tools a policy omits; page reads that Larkfield refuses or answers with an HTTP error, and tool discoveries that fail, are listed with their raw reply (Larkfield\'s status and version included). Not listed, but owned and waited for: page reads answered with HTTP 200 and status `ok` and tool discoveries answered with HTTP 200 (what the page loads at start, after each action and on Refresh), and the inspector\'s own `env.snapshot` reads, whose content is the step\'s observed state. A reply the test supplies or changes with Playwright\'s `route.fulfill` is listed whatever its status and labelled: **injected** when the test built it and the call never reached the Web Host, so nothing in it was committed and the step does not count as submitting; relayed when it is the Web Host\'s own reply passed on unchanged; **altered** when the test changed it. Before capturing, the script runs the ' + run.recorder_probes.length + ' recorder probes in `evidence/tools/probes.cjs`; each must make the recorder stop with its exact expected message or show the declared outcome, and the results are in `run.json` (`recorder_probes`). The capture runs Chromium with software rasterization on one thread and replaces the page\'s random request IDs with a counter, so two runs on the same machine give the same screenshots and step data; on another machine or Chromium build, anti-aliased edges can differ by a few pixels.', '',
+  const other = run.width === 1280 ? ['390', '../gui-390/README.md'] : ['1280', '../gui/README.md'];
+  const lines = ['# Larkfield GUI workflow sequences at ' + run.width + ' px', '', 'The same steps at ' + other[0] + ' px: [' + other[1].replace('../', '').replace('/README.md', '/') + '](' + other[1] + ').', '',
+    'Generated by `' + run.command + '` (do not edit by hand). The steps are those of the browser acceptance `tests/web.browser.cjs`, run unchanged inside a recorder: each was performed with real controls in Chromium on the shared Web Host, and each step\'s action, expected result and checks come from that file. After each step the script read the App\'s persisted state through a separate Infra MCP client on the same run, then froze the step: it waited until no call the step made was outstanding, read the App\'s state and version, and stopped if the version had changed since before the check. The observations (every record that changed since the previous step, read from that frozen state, and, for the ' + readers(run) + ', the step\'s own reading of the App, shown as “Reading”), version and virtual time below come from that frozen state; the script then scrolled the checked element into view (outlined in orange; when it is taller than the window above the tab bar, its top is shown), checked that it is on screen, and only then took the screenshot; it then decoded the PNG and checked that the outline is in it (`outline_check` in `run.json`). Each step ends at its last check, so the screenshot shows the state the step asserts; restoring state for later steps is a step of its own.' + (run.frames ? ' A step that passes through states it then leaves (' + run.frames_in.join('; ') + ') also has frames, each taken inside the step right after the check it follows, with the checked element outlined and the outline checked in the same way; its Screenshot cell links the frames in order, each with that check, then the screenshot at the end of the step. A frame is a picture only: the step\'s observations, calls, version and virtual time are those of its end.' : '') + ' A failed check stops the script, so every step below is observed as expected. Every call is owned when it is sent, by the step open at that moment: page reads and tool discovery in every tab, the page\'s own writes and previews (`POST /api/call`), forced calls from the page\'s business session, Agent reads and writes through the Web Host\'s business client, Infra events, clock moves, seed loads, confirmations applied by `dev/confirm.cjs` and the inspector\'s own snapshot reads. A call sent with no owner, or after a step is frozen, stops the script; a submitting step lists a write or forced call that reached the Web Host. Each call has exactly one terminal outcome; a failure stops the script unless the test induced it (a connection the step declared beforehand as dropped on purpose, or a request a route of the test aborted with Playwright `route.abort`, which the recorder sees when it happens), in which case it is listed with its cause and `reached_host`: `false` when the call was dropped before it reached the Web Host (it does not count as submitting), `true` when the reply was dropped after Larkfield committed it. Page writes and previews are listed with the raw arguments (tokens and versions included, unshortened) and the raw reply. Agent writes and previews, Infra events, clock moves and forced calls are listed raw, except that the host wall-clock fields `received_at` and `processed_at` in Infra event receipts and the random event ID that `dev/confirm.cjs` draws are replaced by notes so that repeated captures are identical; Agent reads are summarized; seed loads are named by file and by the tools a policy omits; page reads that Larkfield refuses or answers with an HTTP error, and tool discoveries that fail, are listed with their raw reply (Larkfield\'s status and version included). Not listed, but owned and waited for: page reads answered with HTTP 200 and status `ok` and tool discoveries answered with HTTP 200 (what the page loads at start, after each action and on Refresh), and the inspector\'s own `env.snapshot` reads, whose content is the step\'s observed state. A reply the test supplies or changes with Playwright\'s `route.fulfill` is listed whatever its status and labelled: **injected** when the test built it and the call never reached the Web Host, so nothing in it was committed and the step does not count as submitting; relayed when it is the Web Host\'s own reply passed on unchanged; **altered** when the test changed it. Before capturing, the script runs the ' + run.recorder_probes.length + ' recorder probes in `evidence/tools/probes.cjs`; each must make the recorder stop with its exact expected message or show the declared outcome, and the results are in `run.json` (`recorder_probes`). The capture runs Chromium with software rasterization on one thread and replaces the page\'s random request IDs with a counter, so that repeated captures can be compared; on another machine or Chromium build, anti-aliased edges can differ by a few pixels.', '',
     '| Item | Value |', '| --- | --- |',
     '| App | larkfield-health ' + run.app_version + '; App load digest `' + run.app_load_digest.sha256 + '` over ' + run.app_load_digest.files + ' files in ' + run.app_load_digest.includes.map(x => '`' + x + '`').join(', ') + ' (`' + run.app_load_digest.command + '`) |',
     '| Host | public runtime ' + run.host.runtime_version + ' (runtime tree `' + run.host.runtime_tree_sha256 + '`), Core API ' + run.core_api_version + ', ' + run.host.server + ', registry ' + run.host.registry + ' |',
-    '| Browser | ' + run.browser + ' (Playwright ' + run.playwright + '), viewport ' + run.viewport.desktop + ', then ' + run.viewport.phone + ', locale ' + run.browser_locale + ', browser time zone ' + run.browser_timezone + ' (the page shows the account\'s America/New_York) |',
+    '| Browser | ' + run.browser + ' (Playwright ' + run.playwright + '), viewport ' + run.viewport.run.replace('x', ' × ') + ' (' + run.viewport.note + '), locale ' + run.browser_locale + ' (' + FIELDS + '), browser time zone ' + run.browser_timezone + ' (the page shows the account\'s America/New_York) |',
     '| Node | ' + run.node + ' |',
     '| Runs and account | runs ' + run.runs.map(r => '`' + r + '`').join(' and ') + ', profile ' + run.profile + ', synthetic account `' + run.account.app_account + '` held by `' + run.account.owner_person + '`, seed `' + run.account.seed_id + '`, starting at ' + run.start_virtual_time + ' |',
-    '| Captured | ' + run.captured_on + ', ' + run.sequences + ' sequences, ' + run.screenshots + ' steps, ' + run.checks_passed + ' checks passed (' + (run.checks_passed - run.evidence_only_checks) + ' from tests/web.browser.cjs, ' + run.evidence_only_checks + ' evidence script only; ' + (run.checks_passed - run.run_level_checks.length) + ' listed with their steps and ' + run.run_level_checks.length + ' run-level, below), unexpected console errors: ' + run.console_errors.unexpected.length + ' |', '',
+    '| Captured | ' + run.captured_on + ', ' + run.sequences + ' sequences, ' + run.screenshots + ' steps' + (run.frames ? ' (and ' + run.frames + ' frames inside ' + run.frames_in.length + ' of them)' : '') + ', ' + run.checks_passed + ' checks passed (' + (run.checks_passed - run.evidence_only_checks) + ' from tests/web.browser.cjs, ' + run.evidence_only_checks + ' evidence script only; ' + (run.checks_passed - run.run_level_checks.length) + ' listed with their steps and ' + run.run_level_checks.length + ' run-level, below), unexpected console errors: ' + run.console_errors.unexpected.length + ' |', '',
     '## Run-level checks', '', 'Checked by `tests/web/harness.cjs` after the last step of each run, over the whole run, so they are listed here and not with a step.', '', '| Run | Check |', '| --- | --- |', ...run.run_level_checks.map(c => '| `' + c.run + '` | ' + cell(c.check) + ' |'), ''];
   for (const s of JSON.parse(fs.readFileSync(path.join(OUT, 'sequences.json'), 'utf8')).sequences) {
-    lines.push('## ' + s.title, '', 'Workflow: ' + s.workflow + '. Scope: ' + s.scope + '. Run `' + s.run + '`.', '');
+    lines.push('## ' + s.title, '', 'Workflow: ' + s.workflow + '. Scope: ' + s.scope + '. Run `' + s.run + '`.' + (s.test_title ? ' In `tests/web.browser.cjs` this sequence is called “' + s.test_title + '”; the page is called ' + s.title + '.' : ''), '');
     if (s.summary) lines.push(s.summary, '');
     lines.push('| Step | Action | Expected | Checked element | Observed in the App (Infra MCP) | MCP calls in this step | Version | Virtual time | Checks passed (from `tests/web.browser.cjs` unless marked evidence script only) | Screenshot |', '| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
-    for (const st of s.steps) lines.push('| ' + st.step + ' | ' + cell(st.action) + ' | ' + cell(st.expected) + ' | `' + cell(st.checked_element) + '` | ' + [st.observed.summary ? 'Reading: ' + cell(st.observed.summary) : null, Object.keys(st.observed.changes_since_previous_step).length ? 'Changed records: ' + json(st.observed.changes_since_previous_step) : 'No record changed.'].filter(Boolean).join('<br>') + ' | ' + (st.mcp_calls.length ? st.mcp_calls.map(callText).join('<br>') : 'none') + ' | ' + st.version + ' | ' + st.virtual_now + ' | ' + st.acceptance_checks.map(cell).join('<br>') + ' | [' + path.basename(st.screenshot, '.png') + '](' + st.screenshot + ') |');
+    for (const st of s.steps) lines.push('| ' + st.step + ' | ' + cell(st.action) + ' | ' + cell(st.expected) + ' | `' + cell(st.checked_element) + '` | ' + [st.observed.summary ? 'Reading: ' + cell(st.observed.summary) : null, Object.keys(st.observed.changes_since_previous_step).length ? 'Changed records: ' + json(st.observed.changes_since_previous_step) : 'No record changed.'].filter(Boolean).join('<br>') + ' | ' + (st.mcp_calls.length ? st.mcp_calls.map(callText).join('<br>') : 'none') + ' | ' + st.version + ' | ' + st.virtual_now + ' | ' + st.acceptance_checks.map(cell).join('<br>') + ' | ' + shotsOf(st, run) + ' |');
     lines.push('');
   }
   return lines.join('\n');

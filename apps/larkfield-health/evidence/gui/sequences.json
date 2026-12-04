@@ -9,8 +9,8 @@
     {
       "id": "01-w0-page",
       "title": "The page",
-      "workflow": "Business-only access and layout",
-      "scope": "The page: every section of the fixture at 1280 and 390 pixels; GUI added at the platform reviewer's request",
+      "workflow": "Home, member cards and Menu",
+      "scope": "Every page of the fixture at the run's width, and the explanations a first-time user needs; GUI added at the platform reviewer's request",
       "run": "larkfield-health-web",
       "summary": "The shared Host serves the App-owned page; every section of the fixture is shown in Eastern Time, at 1280 and 390 pixels.",
       "evidence_only": false,
@@ -18,11 +18,11 @@
         {
           "step": 1,
           "title": "Open the page",
-          "action": "Open the access link",
-          "expected": "The Larkfield page with Claims open and the claim waiting for answers selected",
+          "action": "Open the access link (Home opens first); Claims; open the first claim",
+          "expected": "The Larkfield page; Claims lists the claim waiting for answers first, and it opens",
           "result": "as expected",
           "submits": false,
-          "checked_element": "[data-list=claims]",
+          "checked_element": "[data-claim=cl-13]",
           "observed": {
             "summary": "",
             "changes_since_previous_step": {}
@@ -52,12 +52,13 @@
             "Times are shown in America/New_York with the zone named, not in the browser zone (Asia/Tokyo)",
             "List group labels are headings and answer choices are labelled groups"
           ],
-          "screenshot": "01-w0-page/01-open-the-page.png"
+          "screenshot": "01-w0-page/01-open-the-page.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
           "title": "Every section at 1280 and 390 pixels",
-          "action": "Open Claims, Prior authorizations, Appeals, Plan & costs and Household at both widths",
+          "action": "Open Home, Menu, the lists and one record of Claims, Prior authorizations and Appeals, Plan & costs and Family access at both widths",
           "expected": "No sideways scrolling, touch targets at least 44 px tall, and no inner scroll box hiding content on a phone",
           "result": "as expected",
           "submits": false,
@@ -75,7 +76,8 @@
             "At 390 px no inner scroll box hides content",
             "The page keeps no business state in browser storage (only the shell’s section)"
           ],
-          "screenshot": "01-w0-page/02-every-section-at-1280-and-390-pixels.png"
+          "screenshot": "01-w0-page/02-every-section-at-1280-and-390-pixels.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -93,7 +95,7 @@
           "virtual_now": "2026-11-18T09:00:00-08:00",
           "mcp_calls": [],
           "acceptance_checks": [
-            "The sidebar names the signed-in account holder and stays in view on a wide screen",
+            "The bottom bar names the signed-in account holder and stays in view on a wide screen",
             "An ended PA says when expedited review can be asked for",
             "Filtering by another member clears the PA detail of Riley",
             "A claim whose appeal was upheld says so in plain words and explains amounts not allowed",
@@ -105,27 +107,28 @@
             "At 390 px the search box placeholder fits",
             "On a phone, tapping a claim brings its detail into view"
           ],
-          "screenshot": "01-w0-page/03-what-a-first-time-user-needs-explained.png"
+          "screenshot": "01-w0-page/03-what-a-first-time-user-needs-explained.png",
+          "viewport": "390x844"
         }
       ]
     },
     {
       "id": "02-claims-lines",
       "title": "Claims with lines",
-      "workflow": "Claims with lines",
-      "scope": "Read-only claim view (evidence script only)",
+      "workflow": "Claims and the plan's questions",
+      "scope": "Read-only claim page (evidence script only)",
       "run": "larkfield-health-web",
-      "summary": "An evidence-only sequence, not part of tests/web.browser.cjs: a processed claim with its service lines at desktop width, compared with claims.get.",
+      "summary": "An evidence-only sequence, not part of tests/web.browser.cjs: a processed claim with its service lines at 1280 px, compared with claims.get.",
       "evidence_only": true,
       "steps": [
         {
           "step": 1,
           "title": "A claim shows each service line with its outcome",
-          "action": "Set the viewport to 1280 × 900; Claims → cl-14",
-          "expected": "Every line of the claim in order, with its service and the amount the member owes on the current explanation of benefits",
+          "action": "Set the viewport back to 1280 × 900; Claims → cl-14; the Services card",
+          "expected": "Every line of the claim in order, with its service and its outcome on the current explanation of benefits: line 1 paid with its member cost, line 2 denied",
           "result": "as expected",
           "submits": false,
-          "checked_element": "[data-claim=cl-14]",
+          "checked_element": "[data-claim=cl-14] section.card:has([data-line])",
           "observed": {
             "summary": "claims.get cl-14: 2 lines (ln-1 svc-physical-therapy, ln-2 svc-physical-therapy), EOB version 1, member cost 3500 cents",
             "changes_since_previous_step": {}
@@ -156,27 +159,28 @@
           "acceptance_checks": [
             "Evidence script only: the claim lists exactly the lines claims.get returns, in order, each with its service, and the member cost of the current explanation of benefits"
           ],
-          "screenshot": "02-claims-lines/01-a-claim-shows-each-service-line-with-its-outcome.png"
+          "screenshot": "02-claims-lines/01-a-claim-shows-each-service-line-with-its-outcome.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "03-eob-versions",
       "title": "EOB versions",
-      "workflow": "Information requests and EOB versions",
-      "scope": "Read-only EOB versions (evidence script only)",
+      "workflow": "Claims and the plan's questions",
+      "scope": "Read-only explanation-of-benefits versions (evidence script only)",
       "run": "larkfield-health-web",
-      "summary": "An evidence-only sequence, not part of tests/web.browser.cjs: a claim with two explanations of benefits, compared with claims.get.",
+      "summary": "An evidence-only sequence, not part of tests/web.browser.cjs: a claim with two explanations of benefits, compared with claims.get: the newer one as the page opens it, then the older one opened.",
       "evidence_only": true,
       "steps": [
         {
           "step": 1,
-          "title": "Both explanations of benefits are listed, the newer one current",
-          "action": "Claims → cl-8",
-          "expected": "Version 2 (after an appeal) and version 1, which says it was replaced; the member cost of each version",
+          "title": "The newer explanation of benefits is open first, marked current",
+          "action": "Claims → cl-8; the Explanation of benefits card",
+          "expected": "Version 2, issued after an appeal and marked current, is open first, with its lines and each line's member cost",
           "result": "as expected",
           "submits": false,
-          "checked_element": "[data-claim=cl-8]",
+          "checked_element": "[data-claim=cl-8] section.card:has([data-eob-version])",
           "observed": {
             "summary": "claims.get cl-8: version 1 (initial, member cost 0 cents), version 2 (appeal, member cost 10100 cents)",
             "changes_since_previous_step": {}
@@ -205,19 +209,61 @@
             }
           ],
           "acceptance_checks": [
-            "Evidence script only: the claim shows every explanation of benefits claims.get returns, each with its own member cost"
+            "Evidence script only: the claim shows every explanation of benefits claims.get returns, version 2 open and marked current, each with its own member cost"
           ],
-          "screenshot": "03-eob-versions/01-both-explanations-of-benefits-are-listed-the-new.png"
+          "screenshot": "03-eob-versions/01-the-newer-explanation-of-benefits-is-open-first-.png",
+          "viewport": "1280x900"
+        },
+        {
+          "step": 2,
+          "title": "The older explanation of benefits opened, marked replaced",
+          "action": "Close version 2; open version 1",
+          "expected": "Both version headings, version 2 closed; version 1, first processing, opened: it says it was replaced by version 2, with its lines and its member cost",
+          "result": "as expected",
+          "submits": false,
+          "checked_element": "[data-claim=cl-8] section.card:has([data-eob-version])",
+          "observed": {
+            "summary": "claims.get cl-8 version 1: initial, member cost 0 cents, 2 lines",
+            "changes_since_previous_step": {}
+          },
+          "version": "1.0",
+          "virtual_now": "2026-11-18T09:00:00-08:00",
+          "mcp_calls": [
+            {
+              "client": "Agent MCP client of the Web Host (the page's business session, called in-process)",
+              "kind": "read",
+              "tool": "larkfield-health.claims.get",
+              "arguments": {
+                "claim_id": "cl-8"
+              },
+              "result_summary": {
+                "claim": {
+                  "id": "cl-8",
+                  "status": "processed",
+                  "member_id": "m-1",
+                  "claim_version": 4
+                },
+                "status": "ok",
+                "app_id": "larkfield-health",
+                "version": "1.0"
+              }
+            }
+          ],
+          "acceptance_checks": [
+            "Evidence script only: version 1 opens, says it was replaced by version 2 and shows the member cost claims.get returns for it"
+          ],
+          "screenshot": "03-eob-versions/02-the-older-explanation-of-benefits-opened-marked-.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "04-plan-accumulators",
       "title": "Plan accumulators",
-      "workflow": "Plan accumulators",
-      "scope": "Read-only plan view (evidence script only)",
+      "workflow": "Plan & costs",
+      "scope": "Read-only plan page (evidence script only)",
       "run": "larkfield-health-web",
-      "summary": "An evidence-only sequence, not part of tests/web.browser.cjs: the 2026 plan year at desktop width, compared with plan.get.",
+      "summary": "An evidence-only sequence, not part of tests/web.browser.cjs: the 2026 plan year at 1280 px, compared with plan.get.",
       "evidence_only": true,
       "steps": [
         {
@@ -258,14 +304,15 @@
           "acceptance_checks": [
             "Evidence script only: Plan & costs shows, for each member plan.get returns for 2026, the same deductible and out-of-pocket amounts"
           ],
-          "screenshot": "04-plan-accumulators/01-plan-costs-shows-each-visible-member-s-deductibl.png"
+          "screenshot": "04-plan-accumulators/01-plan-costs-shows-each-visible-member-s-deductibl.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "05-w2-claims-info",
       "title": "Claims and accident questions",
-      "workflow": "Information requests and EOB versions",
+      "workflow": "Claims and the plan's questions",
       "scope": "Approved workflow W2, accident questions; GUI added at the platform reviewer's request",
       "run": "larkfield-health-web",
       "summary": "Two accident questions on one claim, answered through preview, an outside approval, Refresh and Confirm.",
@@ -274,7 +321,7 @@
         {
           "step": 1,
           "title": "A preview that fails to load",
-          "action": "Back at 1280 px; Claims; open cl-13; then Line 1: Not related to an accident → Preview answer, with the connection dropped",
+          "action": "Back at the run’s width (1280 or 390 px); Claims; open cl-13; then Line 1: Not related to an accident → Preview answer, with the connection dropped",
           "expected": "A plain error that nothing was changed, not an uncertain change",
           "result": "as expected",
           "submits": false,
@@ -305,7 +352,8 @@
           "acceptance_checks": [
             "A preview that fails to load is a read failure: the status line says nothing was changed, not that a change is uncertain"
           ],
-          "screenshot": "05-w2-claims-info/01-a-preview-that-fails-to-load.png"
+          "screenshot": "05-w2-claims-info/01-a-preview-that-fails-to-load.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -354,11 +402,12 @@
           ],
           "acceptance_checks": [
             "Previewing an answer shows the approval code, who must approve it, the 30-minute limit and a waiting state, and writes nothing",
-            "The approval panel says that this local preview sends no code and points to the GUI README, and what to do after a reload",
+            "The approval panel says that the page sends the code to no one and that the approval is given outside the page, without naming any document, and what to do after a reload",
             "Focus moves into the opened preview",
             "The waiting approval panel fits 390 px with its full code"
           ],
-          "screenshot": "05-w2-claims-info/02-preview-an-answer.png"
+          "screenshot": "05-w2-claims-info/02-preview-an-answer.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -435,7 +484,8 @@
             "Confirm before the approval exists is a waiting state, not an error: nothing is written and no success message appears",
             "While a change waits for its approval the status line is neutral, never “All changes saved” or “Saved”"
           ],
-          "screenshot": "05-w2-claims-info/03-confirm-before-the-approval.png"
+          "screenshot": "05-w2-claims-info/03-confirm-before-the-approval.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
@@ -523,7 +573,8 @@
             "Before Refresh the page still shows both answers waiting",
             "After Infra applies user.confirmed for one of the two requests, Refresh shows the approval on that request only"
           ],
-          "screenshot": "05-w2-claims-info/04-approve-one-of-two-questions.png"
+          "screenshot": "05-w2-claims-info/04-approve-one-of-two-questions.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
@@ -574,7 +625,8 @@
             "A selection change while Confirm re-previews cancels the send: no confirm call goes out and the request stays open",
             "While a refusal is shown the status line never says “All changes saved”"
           ],
-          "screenshot": "05-w2-claims-info/05-a-form-change-during-confirm-s-check-sends-nothi.png"
+          "screenshot": "05-w2-claims-info/05-a-form-change-during-confirm-s-check-sends-nothi.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
@@ -771,7 +823,8 @@
             "After a commit the status line says “Saved”",
             "Confirm with the approval answers that request in Larkfield; the other stays open and the claim keeps waiting"
           ],
-          "screenshot": "05-w2-claims-info/06-confirm-the-approved-answer.png"
+          "screenshot": "05-w2-claims-info/06-confirm-the-approved-answer.png",
+          "viewport": "1280x900"
         },
         {
           "step": 7,
@@ -958,7 +1011,8 @@
             "After the clock passes the 30 minutes, Refresh shows the approval as expired",
             "Confirm with an expired approval shows confirmation_invalid in plain words and no success message, and writes nothing"
           ],
-          "screenshot": "05-w2-claims-info/07-an-expired-approval.png"
+          "screenshot": "05-w2-claims-info/07-an-expired-approval.png",
+          "viewport": "1280x900"
         },
         {
           "step": 8,
@@ -1362,14 +1416,16 @@
             "Retry sends the exact request again and reports the stored receipt; the last answer completes the claim, which gets its first explanation of benefits",
             "The claim page shows the explanation of benefits version 1 with the member cost Larkfield computed"
           ],
-          "screenshot": "05-w2-claims-info/08-a-lost-reply-retried.png"
+          "screenshot": "05-w2-claims-info/08-a-lost-reply-retried.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "06-w1-grants",
-      "title": "Household access",
-      "workflow": "Household and grants",
+      "title": "Family access",
+      "test_title": "W1 Household access",
+      "workflow": "Family access and grants",
       "scope": "Approved workflow W1; GUI added at the platform reviewer's request",
       "run": "larkfield-health-web",
       "summary": "Jordan gives, changes and removes access to Riley’s records; every change needs Jordan’s approval from Infra.",
@@ -1377,12 +1433,12 @@
       "steps": [
         {
           "step": 1,
-          "title": "An unknown member ID is named as such",
-          "action": "Household → Give access → Someone else → m-99 → Preview access change",
-          "expected": "“No member with that ID”; nothing previewed",
+          "title": "The person list offers the people the page shows and someone else",
+          "action": "Menu → Family access → Give access → the Person list; choose Someone else; Your sharing reference; Choose a person again → Preview access change with no person chosen",
+          "expected": "Every person the page shows except you, then “Someone else (enter their sharing reference)”, nothing to type until it is chosen; Someone else asks only for their sharing reference; Jordan’s own reference is under “Your sharing reference”; with no person chosen, “Choose who gets access.” and nothing previewed",
           "result": "as expected",
           "submits": false,
-          "checked_element": "[role=alert][data-code=not_found]",
+          "checked_element": "[data-form=\"give\"]",
           "observed": {
             "summary": "",
             "changes_since_previous_step": {}
@@ -1391,31 +1447,57 @@
           "virtual_now": "2026-11-18T17:31:00Z",
           "mcp_calls": [
             {
-              "client": "the page in the browser (POST /api/call)",
-              "kind": "preview",
-              "tool": "larkfield-health.grants.change.preview",
-              "arguments": {
-                "action": "grant",
-                "member_id": "m-1",
-                "grantee_id": "m-99",
-                "scope": "view"
-              },
-              "http": 200,
-              "result": {
-                "status": "not_found",
-                "message": "No person m-99.",
-                "applied": false,
-                "version": {
-                  "epoch": 1,
-                  "revision": 6
-                }
+              "client": "Agent MCP client of the Web Host (the page's business session, called in-process)",
+              "kind": "read",
+              "tool": "larkfield-health.members.list",
+              "arguments": {},
+              "result_summary": {
+                "members": "2 item(s): m-1, m-3",
+                "status": "ok",
+                "app_id": "larkfield-health",
+                "version": "1.6"
+              }
+            },
+            {
+              "client": "Agent MCP client of the Web Host (the page's business session, called in-process)",
+              "kind": "read",
+              "tool": "larkfield-health.grants.list",
+              "arguments": {},
+              "result_summary": {
+                "grants": "1 item(s): gr-h1 active",
+                "approvals": "0 item(s)",
+                "status": "ok",
+                "app_id": "larkfield-health",
+                "version": "1.6"
               }
             }
           ],
           "acceptance_checks": [
-            "A typed member ID Larkfield does not know is reported as unknown, and nothing is previewed"
+            "Give access offers every person the page shows except Jordan, a person whose records Jordan cannot see as another person, then Someone else, and nothing asks for a member ID or needs typing before Someone else is chosen",
+            "Someone else asks only for their sharing reference and says who can look one up on a page, that no page shows one to anyone else, such as someone who is not a member of the plan, and that any known reference can be entered",
+            "Family access shows Jordan’s own sharing reference on its own line under “Your sharing reference”",
+            "Preview with no person chosen says to choose one, and nothing is sent or previewed"
           ],
-          "screenshot": "06-w1-grants/01-an-unknown-member-id-is-named-as-such.png"
+          "frames": [
+            {
+              "frame": 1,
+              "title": "Someone else asks for their sharing reference",
+              "checked_element": "[data-form=\"give\"]",
+              "after_check": "Someone else asks only for their sharing reference and says who can look one up on a page, that no page shows one to anyone else, such as someone who is not a member of the plan, and that any known reference can be entered",
+              "screenshot": "06-w1-grants/01-1-someone-else-asks-for-their-sharing-reference.png",
+              "viewport": "1280x900"
+            },
+            {
+              "frame": 2,
+              "title": "Jordan’s own sharing reference",
+              "checked_element": "[data-sharing]",
+              "after_check": "Family access shows Jordan’s own sharing reference on its own line under “Your sharing reference”",
+              "screenshot": "06-w1-grants/01-2-jordan-s-own-sharing-reference.png",
+              "viewport": "1280x900"
+            }
+          ],
+          "screenshot": "06-w1-grants/01-the-person-list-offers-the-people-the-page-shows.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -1504,11 +1586,12 @@
           "acceptance_checks": [
             "For Riley’s records the person list starts empty and does not offer Jordan, who already has access as a guardian",
             "The end time starts empty and says that empty means the end of the day",
-            "A grant preview names the records, a person whose records you cannot see by reference only, and the end in Eastern Time",
+            "A grant preview names the records, a person whose records you cannot see as another person with the date access was given, and the end in Eastern Time",
             "Cancel closes the preview and returns focus to Preview",
             "Changing the scope removes the preview and its Confirm at once"
           ],
-          "screenshot": "06-w1-grants/02-preview-access-with-an-end-date.png"
+          "screenshot": "06-w1-grants/02-preview-access-with-an-end-date.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -1517,7 +1600,7 @@
           "expected": "confirmation_invalid in plain words; no grant",
           "result": "as expected",
           "submits": true,
-          "checked_element": "[data-flow=\"give\"]",
+          "checked_element": "[data-flow=\"give\"] [role=alert][data-code=confirmation_invalid]",
           "observed": {
             "summary": "",
             "changes_since_previous_step": {
@@ -1663,7 +1746,8 @@
           "acceptance_checks": [
             "An approval given by another person is refused, with no success message and no grant written"
           ],
-          "screenshot": "06-w1-grants/03-an-approval-from-someone-else-is-refused.png"
+          "screenshot": "06-w1-grants/03-an-approval-from-someone-else-is-refused.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
@@ -1684,7 +1768,8 @@
             "dev/confirm.cjs refuses malformed approval codes (too short, a coverage code without a plan year, an action that does not fit its subject) before opening Infra, recording nothing",
             "dev/confirm.cjs refuses a run that does not exist without creating it, a --by without a value and an unknown option"
           ],
-          "screenshot": "06-w1-grants/04-the-confirm-helper-refuses-mistakes.png"
+          "screenshot": "06-w1-grants/04-the-confirm-helper-refuses-mistakes.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
@@ -1839,7 +1924,8 @@
           "acceptance_checks": [
             "Giving access commits grant gr-3 with the previewed scope and end"
           ],
-          "screenshot": "06-w1-grants/05-give-access.png"
+          "screenshot": "06-w1-grants/05-give-access.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
@@ -1915,7 +2001,8 @@
             "Close returns focus to Change",
             "A change form opened on an older version of the grant closes after Refresh and says why"
           ],
-          "screenshot": "06-w1-grants/06-a-change-form-closes-when-the-grant-changes-mean.png"
+          "screenshot": "06-w1-grants/06-a-change-form-closes-when-the-grant-changes-mean.png",
+          "viewport": "1280x900"
         },
         {
           "step": 7,
@@ -2116,7 +2203,8 @@
             "A scope-only change keeps the stored end to the second (23:00:45), as the preview shows",
             "Confirm updates gr-3 in place (same ID, next version) with the same end"
           ],
-          "screenshot": "06-w1-grants/07-change-only-the-scope.png"
+          "screenshot": "06-w1-grants/07-change-only-the-scope.png",
+          "viewport": "1280x900"
         },
         {
           "step": 8,
@@ -2159,7 +2247,8 @@
           "acceptance_checks": [
             "An access change whose end has already passed is refused in words saying the end must be later than Larkfield’s current time, with nothing previewed or changed"
           ],
-          "screenshot": "06-w1-grants/08-a-change-whose-end-has-already-passed.png"
+          "screenshot": "06-w1-grants/08-a-change-whose-end-has-already-passed.png",
+          "viewport": "1280x900"
         },
         {
           "step": 9,
@@ -2202,7 +2291,8 @@
           "acceptance_checks": [
             "An access change that keeps the same access and end is refused in words saying this access is already in force with that end, with nothing previewed"
           ],
-          "screenshot": "06-w1-grants/09-a-change-that-changes-nothing.png"
+          "screenshot": "06-w1-grants/09-a-change-that-changes-nothing.png",
+          "viewport": "1280x900"
         },
         {
           "step": 10,
@@ -2403,13 +2493,14 @@
             "The Change form starts with the grant’s end date and time in Eastern Time",
             "Changing only the end time stores the end exactly as entered (Dec 30, 2026 6:30 PM Eastern Time), with the same scope"
           ],
-          "screenshot": "06-w1-grants/10-change-only-the-end-time.png"
+          "screenshot": "06-w1-grants/10-change-only-the-end-time.png",
+          "viewport": "1280x900"
         },
         {
           "step": 11,
           "title": "Remove access",
           "action": "Remove access… → Infra approves → Refresh → Confirm",
-          "expected": "gr-3 revoked",
+          "expected": "gr-3 revoked; the preview, the grant line and the receipt describe the grant and never say that Casey, one of Riley’s guardians, lost access; the receipt says “Removed this grant”; from Casey’s own account Larkfield still gives her Riley’s records as a guardian",
           "result": "as expected",
           "submits": true,
           "checked_element": "[data-grant-id=gr-3]",
@@ -2593,9 +2684,30 @@
             }
           ],
           "acceptance_checks": [
-            "Removing access revokes gr-3 in Larkfield"
+            "The removal preview describes the grant now and after Confirm and says that without it another person keeps access only as one of Riley’s guardians, never that they lose access",
+            "Removing access revokes gr-3 in Larkfield, and its line says what the grant let another person do until its removal",
+            "From Casey’s own account, Larkfield still gives her Riley’s records as a guardian after the removal (Riley listed with the guardian power, every one of Riley’s claims readable), and the receipt says only that this grant was removed and that she keeps access if she is one of Riley’s guardians"
           ],
-          "screenshot": "06-w1-grants/11-remove-access.png"
+          "frames": [
+            {
+              "frame": 1,
+              "title": "The removal preview describes the grant",
+              "checked_element": "[data-flow=\"revoke:gr-3\"]",
+              "after_check": "The removal preview describes the grant now and after Confirm and says that without it another person keeps access only as one of Riley’s guardians, never that they lose access",
+              "screenshot": "06-w1-grants/11-1-the-removal-preview-describes-the-grant.png",
+              "viewport": "1280x900"
+            },
+            {
+              "frame": 2,
+              "title": "The receipt names the removed grant",
+              "checked_element": "[data-flash]",
+              "after_check": "From Casey’s own account, Larkfield still gives her Riley’s records as a guardian after the removal (Riley listed with the guardian power, every one of Riley’s claims readable), and the receipt says only that this grant was removed and that she keeps access if she is one of Riley’s guardians",
+              "screenshot": "06-w1-grants/11-2-the-receipt-names-the-removed-grant.png",
+              "viewport": "1280x900"
+            }
+          ],
+          "screenshot": "06-w1-grants/11-remove-access.png",
+          "viewport": "1280x900"
         },
         {
           "step": 12,
@@ -2747,7 +2859,8 @@
           "acceptance_checks": [
             "After the approval was used by a change made outside the page, the preview shows it as already used"
           ],
-          "screenshot": "06-w1-grants/12-a-used-approval.png"
+          "screenshot": "06-w1-grants/12-a-used-approval.png",
+          "viewport": "1280x900"
         },
         {
           "step": 13,
@@ -2767,14 +2880,15 @@
           "acceptance_checks": [
             "Cancel closes it"
           ],
-          "screenshot": "06-w1-grants/13-cancel-the-used-preview.png"
+          "screenshot": "06-w1-grants/13-cancel-the-used-preview.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "07-w3-pa",
       "title": "Prior authorization and expedite",
-      "workflow": "Prior authorizations with expedite",
+      "workflow": "Prior authorizations and expedite",
       "scope": "Approved workflow W3; GUI added at the platform reviewer's request",
       "run": "larkfield-health-web",
       "summary": "A PA for Riley arrives from Infra; Jordan asks for expedited review, the plan grants it and then denies the PA; Jordan files an expedited appeal.",
@@ -2849,7 +2963,8 @@
           "acceptance_checks": [
             "An Infra PA submission appears after Refresh as pending with its decision due date in Eastern Time"
           ],
-          "screenshot": "07-w3-pa/01-an-infra-pa-submission.png"
+          "screenshot": "07-w3-pa/01-an-infra-pa-submission.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -2962,7 +3077,26 @@
             "Until a refresh succeeds, further writes are refused with no outgoing call",
             "Refresh then shows the committed request, and its text is shown as text, never run"
           ],
-          "screenshot": "07-w3-pa/02-expedite-with-the-following-refresh-failing.png"
+          "frames": [
+            {
+              "frame": 1,
+              "title": "The change is saved; the refresh after it failed",
+              "checked_element": "[data-stale]",
+              "after_check": "Asking for expedited review records it in Larkfield with the reason, and the page says the change was saved but could not be reloaded",
+              "screenshot": "07-w3-pa/02-1-the-change-is-saved-the-refresh-after-it-failed.png",
+              "viewport": "1280x900"
+            },
+            {
+              "frame": 2,
+              "title": "A second ask is refused until Refresh",
+              "checked_element": "[role=alert][data-code=refresh_needed]",
+              "after_check": "Until a refresh succeeds, further writes are refused with no outgoing call",
+              "screenshot": "07-w3-pa/02-2-a-second-ask-is-refused-until-refresh.png",
+              "viewport": "1280x900"
+            }
+          ],
+          "screenshot": "07-w3-pa/02-expedite-with-the-following-refresh-failing.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -3103,12 +3237,13 @@
             "An approved expedite moves the decision due to 72 hours after the request, shown after Refresh",
             "The denied PA offers an appeal"
           ],
-          "screenshot": "07-w3-pa/03-the-plan-grants-the-expedite-then-denies-the-pa.png"
+          "screenshot": "07-w3-pa/03-the-plan-grants-the-expedite-then-denies-the-pa.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
           "title": "Expedited without the attestation",
-          "action": "Statement A; Ask for an expedited appeal; Preview appeal",
+          "action": "Type a statement about Riley’s ankle; Ask for an expedited appeal; Preview appeal",
           "expected": "expedite_not_allowed in plain words; no approval code",
           "result": "as expected",
           "submits": false,
@@ -3127,7 +3262,7 @@
               "arguments": {
                 "target_type": "pa",
                 "target_id": "pa-w1",
-                "statement": "Statement A",
+                "statement": "Riley's ankle still gives way after the sprain, and the therapist says waiting weeks for these sessions risks another injury.",
                 "expedited": true,
                 "urgency_attested": false
               },
@@ -3147,12 +3282,13 @@
             "An expedited PA appeal without the urgency attestation is refused at preview in plain words, with no approval code",
             "The status line says nothing was changed rather than “All changes saved”"
           ],
-          "screenshot": "07-w3-pa/04-expedited-without-the-attestation.png"
+          "screenshot": "07-w3-pa/04-expedited-without-the-attestation.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
           "title": "Delayed previews released out of order",
-          "action": "Attest; Preview (held); change the statement to B and back to A; Preview (held); release the first, then the second",
+          "action": "Attest; Preview (held); shorten the statement, then type it in full again; Preview (held); release the first, then the second",
           "expected": "The first is discarded and enables no Confirm; the second shows the 72-hour rule",
           "result": "as expected",
           "submits": false,
@@ -3171,14 +3307,14 @@
               "arguments": {
                 "target_type": "pa",
                 "target_id": "pa-w1",
-                "statement": "Statement A",
+                "statement": "Riley's ankle still gives way after the sprain, and the therapist says waiting weeks for these sessions risks another injury.",
                 "expedited": true,
                 "urgency_attested": true
               },
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-file-pa-pa-w1-9efead365430c084b98d8c7ab28ff97d",
+                  "token": "tok-file-pa-pa-w1-8dc707d2403348dd55741e148c67f788",
                   "required_confirmer": "m-1",
                   "changes": {
                     "target_type": "pa",
@@ -3206,14 +3342,14 @@
               "arguments": {
                 "target_type": "pa",
                 "target_id": "pa-w1",
-                "statement": "Statement A",
+                "statement": "Riley's ankle still gives way after the sprain, and the therapist says waiting weeks for these sessions risks another injury.",
                 "expedited": true,
                 "urgency_attested": true
               },
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-file-pa-pa-w1-9efead365430c084b98d8c7ab28ff97d",
+                  "token": "tok-file-pa-pa-w1-8dc707d2403348dd55741e148c67f788",
                   "required_confirmer": "m-1",
                   "changes": {
                     "target_type": "pa",
@@ -3236,10 +3372,11 @@
             }
           ],
           "acceptance_checks": [
-            "A delayed preview released after the statement changed (A → B → A, the first A released before the second) is discarded and enables no Confirm",
+            "A delayed preview released after the statement changed (shortened, then typed in full again; the first preview released before the second) is discarded and enables no Confirm",
             "The second preview shows the expedited 72-hour rule and the decision due if filed now"
           ],
-          "screenshot": "07-w3-pa/05-delayed-previews-released-out-of-order.png"
+          "screenshot": "07-w3-pa/05-delayed-previews-released-out-of-order.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
@@ -3299,7 +3436,7 @@
                   "at": "2026-11-18T17:31:00Z",
                   "operation": "user.confirmed",
                   "payload": {
-                    "token": "tok-file-pa-pa-w1-9efead365430c084b98d8c7ab28ff97d",
+                    "token": "tok-file-pa-pa-w1-8dc707d2403348dd55741e148c67f788",
                     "confirmed_by": "m-1"
                   }
                 }
@@ -3331,14 +3468,14 @@
               "arguments": {
                 "target_type": "pa",
                 "target_id": "pa-w1",
-                "statement": "Statement A",
+                "statement": "Riley's ankle still gives way after the sprain, and the therapist says waiting weeks for these sessions risks another injury.",
                 "expedited": true,
                 "urgency_attested": true
               },
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-file-pa-pa-w1-9efead365430c084b98d8c7ab28ff97d",
+                  "token": "tok-file-pa-pa-w1-8dc707d2403348dd55741e148c67f788",
                   "required_confirmer": "m-1",
                   "changes": {
                     "target_type": "pa",
@@ -3365,10 +3502,10 @@
               "arguments": {
                 "target_type": "pa",
                 "target_id": "pa-w1",
-                "statement": "Statement A",
+                "statement": "Riley's ankle still gives way after the sprain, and the therapist says waiting weeks for these sessions risks another injury.",
                 "expedited": true,
                 "urgency_attested": true,
-                "token": "tok-file-pa-pa-w1-9efead365430c084b98d8c7ab28ff97d",
+                "token": "tok-file-pa-pa-w1-8dc707d2403348dd55741e148c67f788",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 23
@@ -3396,7 +3533,7 @@
                     {
                       "at": "2026-11-18T12:31:00-05:00",
                       "by": "m-1",
-                      "text": "Statement A"
+                      "text": "Riley's ankle still gives way after the sprain, and the therapist says waiting weeks for these sessions risks another injury."
                     }
                   ],
                   "info_requests": [],
@@ -3418,7 +3555,8 @@
             "Confirm files one expedited appeal on the PA, due 72 hours after filing",
             "No ID appears inside a heading, title, message or notice"
           ],
-          "screenshot": "07-w3-pa/06-file-the-expedited-appeal.png"
+          "screenshot": "07-w3-pa/06-file-the-expedited-appeal.png",
+          "viewport": "1280x900"
         }
       ]
     },
@@ -3471,7 +3609,8 @@
             "The appeal’s heading names its target in words, not by ID",
             "A Host 403 for the session is a plain error with nothing pending: no Retry banner and no statement stored"
           ],
-          "screenshot": "08-w4-appeals/01-a-host-refusal-is-a-plain-error.png"
+          "screenshot": "08-w4-appeals/01-a-host-refusal-is-a-plain-error.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -3580,7 +3719,26 @@
             "A statement that committed but got a Host error with no App status keeps its exact request in the banner",
             "Retry resends the same request ID and version and shows the stored receipt: one statement added"
           ],
-          "screenshot": "08-w4-appeals/02-a-host-timeout-after-the-commit.png"
+          "frames": [
+            {
+              "frame": 1,
+              "title": "The Waiting for Larkfield banner before Retry",
+              "checked_element": "[aria-label=\"Waiting for Larkfield\"]",
+              "after_check": "A statement that committed but got a Host error with no App status keeps its exact request in the banner",
+              "screenshot": "08-w4-appeals/02-1-the-waiting-for-larkfield-banner-before-retry.png",
+              "viewport": "1280x900"
+            },
+            {
+              "frame": 2,
+              "title": "The stored receipt after Retry",
+              "checked_element": "[data-flash]",
+              "after_check": "Retry resends the same request ID and version and shows the stored receipt: one statement added",
+              "screenshot": "08-w4-appeals/02-2-the-stored-receipt-after-retry.png",
+              "viewport": "1280x900"
+            }
+          ],
+          "screenshot": "08-w4-appeals/02-a-host-timeout-after-the-commit.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -3694,7 +3852,8 @@
             "After a lost reply the page keeps the text, warns that it was probably stored and that sending again may add it twice, and claims nothing",
             "Retry’s stored receipt is the proof: the form clears and the statement is stored once"
           ],
-          "screenshot": "08-w4-appeals/03-a-lost-reply-is-not-guessed-from-the-appeal.png"
+          "screenshot": "08-w4-appeals/03-a-lost-reply-is-not-guessed-from-the-appeal.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
@@ -3811,7 +3970,8 @@
             "An identical statement added outside the page does not clear the draft of the lost send",
             "Editing the draft to an existing statement’s text does not clear it either, and nothing claims it was added"
           ],
-          "screenshot": "08-w4-appeals/04-a-lost-send-and-an-identical-statement-from-else.png"
+          "screenshot": "08-w4-appeals/04-a-lost-send-and-an-identical-statement-from-else.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
@@ -3934,7 +4094,8 @@
             "A lost send whose text repeats an older statement keeps its draft and warns, because no new statement appeared",
             "Retry then stores it once, as a new statement, and clears the form"
           ],
-          "screenshot": "08-w4-appeals/05-a-repeated-statement-whose-send-was-lost.png"
+          "screenshot": "08-w4-appeals/05-a-repeated-statement-whose-send-was-lost.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
@@ -4052,7 +4213,8 @@
           "acceptance_checks": [
             "After Retry settles as not applied, the draft keeps its text without the unconfirmed warning, and nothing was stored"
           ],
-          "screenshot": "08-w4-appeals/06-a-retry-that-larkfield-did-not-apply.png"
+          "screenshot": "08-w4-appeals/06-a-retry-that-larkfield-did-not-apply.png",
+          "viewport": "1280x900"
         },
         {
           "step": 7,
@@ -4203,7 +4365,8 @@
             "With a write’s outcome unknown and Larkfield unreachable, the status says the outcome cannot be confirmed, also after a manual Refresh, never that nothing was changed",
             "Retry then reports the stored statement, which is in Larkfield once"
           ],
-          "screenshot": "08-w4-appeals/07-a-lost-reply-with-the-following-refresh-failing.png"
+          "screenshot": "08-w4-appeals/07-a-lost-reply-with-the-following-refresh-failing.png",
+          "viewport": "1280x900"
         },
         {
           "step": 8,
@@ -4263,7 +4426,8 @@
           "acceptance_checks": [
             "After Dismiss the status line says only that Larkfield could not be reached"
           ],
-          "screenshot": "08-w4-appeals/08-dismissing-the-banner-while-larkfield-is-unreach.png"
+          "screenshot": "08-w4-appeals/08-dismissing-the-banner-while-larkfield-is-unreach.png",
+          "viewport": "1280x900"
         },
         {
           "step": 9,
@@ -4414,13 +4578,14 @@
             "With the outcome unknown, a refresh refused by the Host shows that the outcome cannot be confirmed, not the raw error",
             "Retry then reports the stored statement"
           ],
-          "screenshot": "08-w4-appeals/09-a-lost-reply-and-a-refresh-refused-by-the-host.png"
+          "screenshot": "08-w4-appeals/09-a-lost-reply-and-a-refresh-refused-by-the-host.png",
+          "viewport": "1280x900"
         },
         {
           "step": 10,
           "title": "Withdraw the appeal",
-          "action": "Withdraw appeal… → Infra approves → Refresh → Confirm",
-          "expected": "ap-3 withdrawn",
+          "action": "Withdraw appeal… → Infra approves → Refresh → Confirm while Confirm’s check cannot reach Larkfield → Confirm again",
+          "expected": "The first Confirm sends nothing and says that nothing was changed; the second withdraws ap-3",
           "result": "as expected",
           "submits": true,
           "checked_element": "[data-appeal=ap-3]",
@@ -4659,16 +4824,27 @@
             "When Confirm’s own check cannot reach Larkfield, nothing is sent and the status line says nothing was changed",
             "Withdrawing ap-3 commits it as withdrawn"
           ],
-          "screenshot": "08-w4-appeals/10-withdraw-the-appeal.png"
+          "frames": [
+            {
+              "frame": 1,
+              "title": "The first Confirm: its check could not reach Larkfield, nothing was sent",
+              "checked_element": "[data-flow=\"withdraw:ap-3\"] [role=alert][data-code=read_failed]",
+              "after_check": "When Confirm’s own check cannot reach Larkfield, nothing is sent and the status line says nothing was changed",
+              "screenshot": "08-w4-appeals/10-1-the-first-confirm-its-check-could-not-reach-lark.png",
+              "viewport": "1280x900"
+            }
+          ],
+          "screenshot": "08-w4-appeals/10-withdraw-the-appeal.png",
+          "viewport": "1280x900"
         },
         {
           "step": 11,
           "title": "Refile across a reload",
           "action": "Claims → Fernhollow claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm",
-          "expected": "The untracked approval listed; a changed statement waits; the same statement reuses its approval and files",
+          "expected": "The untracked approval listed; a changed statement waits; the same statement reuses its approval and files: the receipt, then the new appeal under review beside the withdrawn one on the claim",
           "result": "as expected",
           "submits": true,
-          "checked_element": "[data-claim=cl-14]",
+          "checked_element": "[data-appeals=\"claim:cl-14\"]",
           "observed": {
             "summary": "",
             "changes_since_previous_step": {
@@ -4940,16 +5116,28 @@
             "After a reload the approval the page no longer tracks is listed on the claim",
             "A changed statement gets a new code and waits again",
             "Previewing the identical statement again returns the same code, shown as approved",
-            "Confirm refiles an appeal on cl-14 after the withdrawal, with that statement and the claim’s denied line"
+            "Confirm refiles an appeal on cl-14 after the withdrawal, with that statement and the claim’s denied line",
+            "The claim lists the new appeal under review beside the withdrawn one, each with its filing time"
           ],
-          "screenshot": "08-w4-appeals/11-refile-across-a-reload.png"
+          "frames": [
+            {
+              "frame": 1,
+              "title": "The receipt for the new filing",
+              "checked_element": "[data-flash]",
+              "after_check": "Confirm refiles an appeal on cl-14 after the withdrawal, with that statement and the claim’s denied line",
+              "screenshot": "08-w4-appeals/11-1-the-receipt-for-the-new-filing.png",
+              "viewport": "1280x900"
+            }
+          ],
+          "screenshot": "08-w4-appeals/11-refile-across-a-reload.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "09-w5-visibility",
       "title": "Lost and reduced access",
-      "workflow": "Household and grants",
+      "workflow": "Family access and grants",
       "scope": "Approved workflow W1, access lost or reduced while the page is open",
       "run": "larkfield-health-web",
       "summary": "Casey’s grants to Jordan come and go through Infra; the page removes what Jordan can no longer see or do, also when a refresh fails.",
@@ -5043,7 +5231,8 @@
           "acceptance_checks": [
             "With Casey’s act grant in force, Refresh shows her as a member and the family totals of every plan year, as Larkfield computes them"
           ],
-          "screenshot": "09-w5-visibility/01-casey-s-act-grant-shows-her-records-and-the-fami.png"
+          "screenshot": "09-w5-visibility/01-casey-s-act-grant-shows-her-records-and-the-fami.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -5285,7 +5474,8 @@
             "An appeal on Casey’s denied pa-5 previewed under the act grant is approved and ready",
             "Revoked while waiting: Confirm’s re-preview is refused (not_authorized), nothing is filed, and Casey’s records, the preview and its Confirm leave the page"
           ],
-          "screenshot": "09-w5-visibility/02-revoked-while-an-approval-waits.png"
+          "screenshot": "09-w5-visibility/02-revoked-while-an-approval-waits.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -5413,9 +5603,7 @@
               "client": "the page in the browser (POST /api/call)",
               "kind": "read",
               "tool": "larkfield-health.plan.get",
-              "arguments": {
-                "plan_year": 2025
-              },
+              "arguments": {},
               "http": null,
               "result": null,
               "failure": "net::ERR_FAILED",
@@ -5430,7 +5618,8 @@
             "Both family totals are gone for every plan year although the refresh failed",
             "The next successful refresh still shows no record of Casey"
           ],
-          "screenshot": "09-w5-visibility/03-revoked-between-the-list-and-the-detail-read-wit.png"
+          "screenshot": "09-w5-visibility/03-revoked-between-the-list-and-the-detail-read-wit.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
@@ -5540,13 +5729,14 @@
           "acceptance_checks": [
             "A grant revoked between two reads of one refresh: the page discards the mixed reads, rereads, and shows nothing of Casey"
           ],
-          "screenshot": "09-w5-visibility/04-revoked-between-two-reads-of-one-refresh.png"
+          "screenshot": "09-w5-visibility/04-revoked-between-two-reads-of-one-refresh.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
           "title": "Revoked during the plan reads, with the next one failing",
-          "action": "Infra gr-w5; Refresh; Plan & costs; Infra revokes it just before the first plan read, and the second plan read fails; Household",
-          "expected": "Casey’s amounts and the family totals disappear at once, and the Household roster no longer lists her",
+          "action": "Infra gr-w5; Refresh; Plan & costs; Infra revokes it just before the first plan read, and the second plan read fails; Menu → Family access",
+          "expected": "Casey’s amounts and the family totals disappear at once, and Family access no longer lists her",
           "result": "as expected",
           "submits": false,
           "checked_element": "[data-list=members]",
@@ -5651,7 +5841,7 @@
               "kind": "read",
               "tool": "larkfield-health.plan.get",
               "arguments": {
-                "plan_year": 2026
+                "plan_year": 2025
               },
               "http": null,
               "result": null,
@@ -5665,7 +5855,8 @@
             "A plan read that shows the loss hides Casey’s amounts and every family total at once, although the next read failed",
             "… and the Household roster no longer lists her"
           ],
-          "screenshot": "09-w5-visibility/05-revoked-during-the-plan-reads-with-the-next-one-.png"
+          "screenshot": "09-w5-visibility/05-revoked-during-the-plan-reads-with-the-next-one-.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
@@ -5787,7 +5978,8 @@
             "With Casey’s grant her claims are listed",
             "The shell’s own member read is enough: Casey’s claims, plan rows and every family total are gone although the page’s read failed"
           ],
-          "screenshot": "09-w5-visibility/06-revoked-with-the-shell-s-roster-read-succeeding-.png"
+          "screenshot": "09-w5-visibility/06-revoked-with-the-shell-s-roster-read-succeeding-.png",
+          "viewport": "1280x900"
         },
         {
           "step": 7,
@@ -5991,9 +6183,7 @@
               "client": "the page in the browser (POST /api/call)",
               "kind": "read",
               "tool": "larkfield-health.plan.get",
-              "arguments": {
-                "plan_year": 2025
-              },
+              "arguments": {},
               "http": null,
               "result": null,
               "failure": "net::ERR_FAILED",
@@ -6005,7 +6195,8 @@
             "The appeal preview is approved before the change",
             "A PA list read that no longer carries the approval removes it, the preview and Confirm at once although the plan read failed"
           ],
-          "screenshot": "09-w5-visibility/07-reduced-to-view-between-the-roster-and-the-pa-li.png"
+          "screenshot": "09-w5-visibility/07-reduced-to-view-between-the-roster-and-the-pa-li.png",
+          "viewport": "1280x900"
         },
         {
           "step": 8,
@@ -6161,7 +6352,8 @@
           "acceptance_checks": [
             "After the refresh no notice refers to Casey’s claim or names her"
           ],
-          "screenshot": "09-w5-visibility/08-revoked-between-the-roster-and-the-claims-read-w.png"
+          "screenshot": "09-w5-visibility/08-revoked-between-the-roster-and-the-claims-read-w.png",
+          "viewport": "1280x900"
         },
         {
           "step": 9,
@@ -6278,7 +6470,8 @@
           "acceptance_checks": [
             "A member list answered before the grant and released after a newer refresh does not remove Casey or the family totals"
           ],
-          "screenshot": "09-w5-visibility/09-an-older-roster-answer-released-after-a-newer-re.png"
+          "screenshot": "09-w5-visibility/09-an-older-roster-answer-released-after-a-newer-re.png",
+          "viewport": "1280x900"
         },
         {
           "step": 10,
@@ -6389,7 +6582,8 @@
                     "appeal_window": {
                       "notice_at": "2026-05-20T15:30:00-04:00",
                       "ends_at": "2026-11-16T23:59:00-05:00",
-                      "closing_notice_at": "2026-11-02T23:59:00-05:00"
+                      "closing_notice_at": "2026-11-02T23:59:00-05:00",
+                      "closed": true
                     },
                     "covered_submissions": [],
                     "appeal_ids": [],
@@ -6522,7 +6716,8 @@
                     "appeal_window": {
                       "notice_at": "2026-11-18T12:31:00-05:00",
                       "ends_at": "2027-05-17T23:59:00-04:00",
-                      "closing_notice_at": null
+                      "closing_notice_at": null,
+                      "closed": false
                     },
                     "covered_submissions": [],
                     "appeal_ids": [],
@@ -6581,7 +6776,8 @@
                     "appeal_window": {
                       "notice_at": "2026-11-18T12:31:00-05:00",
                       "ends_at": "2027-05-17T23:59:00-04:00",
-                      "closing_notice_at": null
+                      "closing_notice_at": null,
+                      "closed": false
                     },
                     "covered_submissions": [],
                     "appeal_ids": [
@@ -6589,7 +6785,7 @@
                     ],
                     "approvals": [
                       {
-                        "token": "tok-file-pa-pa-w1-9efead365430c084b98d8c7ab28ff97d",
+                        "token": "tok-file-pa-pa-w1-8dc707d2403348dd55741e148c67f788",
                         "confirmed_at": "2026-11-18T12:31:00-05:00",
                         "expires_at": "2026-11-18T13:01:00-05:00",
                         "state": "used"
@@ -6686,7 +6882,8 @@
           "acceptance_checks": [
             "A PA list answered before the approval and released after a newer refresh leaves the approval, its Confirm and Casey’s act right in place"
           ],
-          "screenshot": "09-w5-visibility/10-an-older-pa-list-answer-released-after-a-newer-r.png"
+          "screenshot": "09-w5-visibility/10-an-older-pa-list-answer-released-after-a-newer-r.png",
+          "viewport": "1280x900"
         },
         {
           "step": 11,
@@ -6936,9 +7133,7 @@
               "client": "the page in the browser (POST /api/call)",
               "kind": "read",
               "tool": "larkfield-health.plan.get",
-              "arguments": {
-                "plan_year": 2025
-              },
+              "arguments": {},
               "http": null,
               "result": null,
               "failure": "net::ERR_FAILED",
@@ -6951,7 +7146,8 @@
             "After the downgrade no cached approval of that preview is shown anywhere, untracked or not",
             "When the member list shows act access reduced to view, the appeal form, its preview and Confirm close at once although the refresh failed"
           ],
-          "screenshot": "09-w5-visibility/11-reduced-to-view-access-while-a-form-is-open-with.png"
+          "screenshot": "09-w5-visibility/11-reduced-to-view-access-while-a-form-is-open-with.png",
+          "viewport": "1280x900"
         },
         {
           "step": 12,
@@ -7135,7 +7331,8 @@
             "Notices about Casey are removed when access ends; none names her",
             "After the revocation the banner names neither Casey nor the service, and offers no Retry"
           ],
-          "screenshot": "09-w5-visibility/12-an-unanswered-request-about-records-later-hidden.png"
+          "screenshot": "09-w5-visibility/12-an-unanswered-request-about-records-later-hidden.png",
+          "viewport": "1280x900"
         },
         {
           "step": 13,
@@ -7350,7 +7547,8 @@
           "acceptance_checks": [
             "The refused Retry’s answer names neither Casey nor her service once her records are gone, also after a further Refresh"
           ],
-          "screenshot": "09-w5-visibility/13-a-refused-retry-about-records-later-hidden.png"
+          "screenshot": "09-w5-visibility/13-a-refused-retry-about-records-later-hidden.png",
+          "viewport": "1280x900"
         },
         {
           "step": 14,
@@ -7603,7 +7801,8 @@
           "acceptance_checks": [
             "The stored receipt of a Retry about records now hidden is reported without naming them, even though the refresh after it failed"
           ],
-          "screenshot": "09-w5-visibility/14-a-committed-retry-about-records-later-hidden.png"
+          "screenshot": "09-w5-visibility/14-a-committed-retry-about-records-later-hidden.png",
+          "viewport": "1280x900"
         },
         {
           "step": 15,
@@ -7851,7 +8050,7 @@
                   "epoch": 1,
                   "revision": 75
                 },
-                "data": "seed larkfield-household-1-same (196669 characters, SHA-256 8bd6f6e73d615319a772f15251ae87bdf9d1abe1760a601d727a1a1d0e00953b)",
+                "data": "seed larkfield-household-1-same (196783 characters, SHA-256 1af8e692773fc3f4eeb19359bfca3e9b680ab9be569da9ae05ec106b7bb39a3f)",
                 "virtual_now": "2026-11-18T17:31:00Z",
                 "request_id": "web-seed-same"
               },
@@ -7973,9 +8172,7 @@
               "client": "the page in the browser (POST /api/call)",
               "kind": "read",
               "tool": "larkfield-health.plan.get",
-              "arguments": {
-                "plan_year": 2025
-              },
+              "arguments": {},
               "http": null,
               "result": null,
               "failure": "net::ERR_FAILED",
@@ -7986,7 +8183,8 @@
           "acceptance_checks": [
             "After new data that keeps her act grant, a refresh with a failing read, then a successful one, still let Jordan act on Casey’s records, with no access-changed notice and the unanswered request shown in its reset form"
           ],
-          "screenshot": "09-w5-visibility/15-new-data-that-keeps-casey-s-act-right.png"
+          "screenshot": "09-w5-visibility/15-new-data-that-keeps-casey-s-act-right.png",
+          "viewport": "1280x900"
         },
         {
           "step": 16,
@@ -8349,7 +8547,8 @@
           "acceptance_checks": [
             "After new data without Casey’s grant, a refresh whose PA list read failed already removed her PA row, its detail, her filter entry and every mention of her"
           ],
-          "screenshot": "09-w5-visibility/16-new-data-that-ends-access-with-a-read-failing.png"
+          "screenshot": "09-w5-visibility/16-new-data-that-ends-access-with-a-read-failing.png",
+          "viewport": "1280x900"
         },
         {
           "step": 17,
@@ -8552,7 +8751,8 @@
           "acceptance_checks": [
             "With only the shell’s member read of the new data succeeding, Casey’s PA row, detail, filter entry and every mention of her are gone"
           ],
-          "screenshot": "09-w5-visibility/17-new-data-that-ends-access-with-only-the-shell-s-.png"
+          "screenshot": "09-w5-visibility/17-new-data-that-ends-access-with-only-the-shell-s-.png",
+          "viewport": "1280x900"
         },
         {
           "step": 18,
@@ -8725,9 +8925,7 @@
               "client": "the page in the browser (POST /api/call)",
               "kind": "read",
               "tool": "larkfield-health.plan.get",
-              "arguments": {
-                "plan_year": 2025
-              },
+              "arguments": {},
               "http": null,
               "result": null,
               "failure": "net::ERR_FAILED",
@@ -8738,12 +8936,13 @@
           "acceptance_checks": [
             "After a reduction notice and a reset that ends access, a refresh with a failing read removes Casey’s member entry, her PA and the notice naming her"
           ],
-          "screenshot": "09-w5-visibility/18-a-reduction-then-a-reset-with-a-read-failing.png"
+          "screenshot": "09-w5-visibility/18-a-reduction-then-a-reset-with-a-read-failing.png",
+          "viewport": "1280x900"
         },
         {
           "step": 19,
           "title": "A reduction, then a reset, then a successful refresh",
-          "action": "Refresh; dismiss the notice; then Infra gr-w17 (act) and pa-x10 for Casey; type an expedite reason; Infra reduces gr-w17 to view; Refresh; Infra env.reset; Household → Refresh",
+          "action": "Refresh; dismiss the notice; then Infra gr-w17 (act) and pa-x10 for Casey; type an expedite reason; Infra reduces gr-w17 to view; Refresh; Infra env.reset; Menu → Family access → Refresh",
           "expected": "No notice names Casey after the refresh",
           "result": "as expected",
           "submits": false,
@@ -8911,14 +9110,15 @@
           "acceptance_checks": [
             "After a reduction notice and a reset that ends access, a successful refresh leaves no notice naming Casey and no record of her"
           ],
-          "screenshot": "09-w5-visibility/19-a-reduction-then-a-reset-then-a-successful-refre.png"
+          "screenshot": "09-w5-visibility/19-a-reduction-then-a-reset-then-a-successful-refre.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "10-w6-resets",
       "title": "Resets and new data",
-      "workflow": "Shared state, reload and independent updates",
+      "workflow": "Every page: messages, routes and recovery",
       "scope": "Platform rules for the GUI: previews, drafts, retries and receipts stay bound to the run state they were made in",
       "run": "larkfield-health-web",
       "summary": "Previews, drafts, retries and receipts stay bound to the run state they were made in.",
@@ -9230,7 +9430,8 @@
             "New data loaded between two revision-0 reads of one refresh: the page rereads, the removed claim leaves the list and the detail, and the reset is announced",
             "The withdrawal preview made before it is gone, with its approval controls"
           ],
-          "screenshot": "10-w6-resets/01-new-data-between-two-revision-0-reads.png"
+          "screenshot": "10-w6-resets/01-new-data-between-two-revision-0-reads.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -9505,9 +9706,7 @@
               "client": "the page in the browser (POST /api/call)",
               "kind": "read",
               "tool": "larkfield-health.plan.get",
-              "arguments": {
-                "plan_year": 2025
-              },
+              "arguments": {},
               "http": null,
               "result": null,
               "failure": "net::ERR_FAILED",
@@ -9518,7 +9717,8 @@
           "acceptance_checks": [
             "The selected claim missing from new data, its detail read not_found and the refresh failing: the old claim leaves the page"
           ],
-          "screenshot": "10-w6-resets/02-the-selected-claim-missing-with-the-refresh-fail.png"
+          "screenshot": "10-w6-resets/02-the-selected-claim-missing-with-the-refresh-fail.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -9730,7 +9930,8 @@
             "A preview answered in a newer run is not kept: no preview, no Confirm, and the older draft is closed",
             "While the page still shows the older run, writes are refused and nothing is sent"
           ],
-          "screenshot": "10-w6-resets/03-a-preview-whose-run-was-reset-before-larkfield-a.png"
+          "screenshot": "10-w6-resets/03-a-preview-whose-run-was-reset-before-larkfield-a.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
@@ -9997,12 +10198,13 @@
             "The fresh preview in the new run finds the approval",
             "Confirm withdraws ap-3"
           ],
-          "screenshot": "10-w6-resets/04-an-approval-given-after-a-reset.png"
+          "screenshot": "10-w6-resets/04-an-approval-given-after-a-reset.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
           "title": "A refusal survives a reset",
-          "action": "Dismiss the notice; then Household: give view access to Riley’s records → Infra approves → Confirm with an Infra event just before the send (stale_version); Infra resets; Refresh",
+          "action": "Dismiss the notice; then Family access: give view access to Riley’s records → Infra approves → Confirm with an Infra event just before the send (stale_version); Infra resets; Refresh",
           "expected": "The stale_version message stays on the page after the reset",
           "result": "as expected",
           "submits": true,
@@ -10263,12 +10465,13 @@
             "A change between Confirm’s check and its send is refused as stale_version",
             "After a reset the refusal is still shown, and the status line does not say “All changes saved”"
           ],
-          "screenshot": "10-w6-resets/05-a-refusal-survives-a-reset.png"
+          "screenshot": "10-w6-resets/05-a-refusal-survives-a-reset.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
           "title": "A refusal survives a reset that also ends access",
-          "action": "Dismiss the message; dismiss the notice; then Infra gr-w18 (Casey’s act grant); Household: give view access to Riley’s records → Infra approves → Confirm with an Infra event just before the send (stale_version); Infra env.reset, which also ends Casey’s grant; Refresh",
+          "action": "Dismiss the message; dismiss the notice; then Infra gr-w18 (Casey’s act grant); Family access: give view access to Riley’s records → Infra approves → Confirm with an Infra event just before the send (stale_version); Infra env.reset, which also ends Casey’s grant; Refresh",
           "expected": "The stale_version message stays on the page after the reset that removed Casey",
           "result": "as expected",
           "submits": true,
@@ -10528,7 +10731,8 @@
           "acceptance_checks": [
             "A refusal kept through a reset stays when that reset also ends access to another member"
           ],
-          "screenshot": "10-w6-resets/06-a-refusal-survives-a-reset-that-also-ends-access.png"
+          "screenshot": "10-w6-resets/06-a-refusal-survives-a-reset-that-also-ends-access.png",
+          "viewport": "1280x900"
         },
         {
           "step": 7,
@@ -10590,7 +10794,8 @@
             "Retried after a reset, it is reported as cannot be confirmed and is not sent again",
             "After a reload the page shows the committed state: the reset removed the statement"
           ],
-          "screenshot": "10-w6-resets/07-a-lost-reply-followed-by-a-reset.png"
+          "screenshot": "10-w6-resets/07-a-lost-reply-followed-by-a-reset.png",
+          "viewport": "1280x900"
         },
         {
           "step": 8,
@@ -10699,7 +10904,8 @@
           "acceptance_checks": [
             "A retry whose reply carries another run’s epoch is reported as cannot be confirmed, with no success message"
           ],
-          "screenshot": "10-w6-resets/08-a-retry-receipt-from-another-run-is-not-applied.png"
+          "screenshot": "10-w6-resets/08-a-retry-receipt-from-another-run-is-not-applied.png",
+          "viewport": "1280x900"
         },
         {
           "step": 9,
@@ -10746,14 +10952,15 @@
             "In Larkfield the retried statement is stored exactly once",
             "After a reload the page reads the real run again: a preview works and nothing is refused as a reset"
           ],
-          "screenshot": "10-w6-resets/09-after-a-reload-the-page-reads-the-real-run.png"
+          "screenshot": "10-w6-resets/09-after-a-reload-the-page-reads-the-real-run.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "11-w9-two-questions",
       "title": "Two claims, two questions",
-      "workflow": "Information requests and EOB versions",
+      "workflow": "Claims and the plan's questions",
       "scope": "Approved workflow W2, two claims whose questions read the same",
       "run": "larkfield-health-web",
       "summary": "Two claims whose IDs and line IDs join to the same text each keep their own question, preview and approval; a preview belongs to the record it was made on.",
@@ -11005,7 +11212,8 @@
           "acceptance_checks": [
             "Both claims have their own open accident question"
           ],
-          "screenshot": "11-w9-two-questions/01-two-claims-whose-ids-could-be-confused.png"
+          "screenshot": "11-w9-two-questions/01-two-claims-whose-ids-could-be-confused.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -11025,7 +11233,8 @@
           "acceptance_checks": [
             "After selecting a claim, keyboard focus is on the selected claim’s heading"
           ],
-          "screenshot": "11-w9-two-questions/02-selecting-a-claim-moves-focus-to-it.png"
+          "screenshot": "11-w9-two-questions/02-selecting-a-claim-moves-focus-to-it.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -11131,7 +11340,8 @@
           "acceptance_checks": [
             "The second claim’s question has its own form with no preview or Confirm from the first"
           ],
-          "screenshot": "11-w9-two-questions/03-a-preview-stays-with-its-question.png"
+          "screenshot": "11-w9-two-questions/03-a-preview-stays-with-its-question.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
@@ -11182,12 +11392,13 @@
           "acceptance_checks": [
             "A delayed preview made before the selection changed enables no Confirm when its claim is shown again"
           ],
-          "screenshot": "11-w9-two-questions/04-a-preview-whose-record-was-left-is-dropped.png"
+          "screenshot": "11-w9-two-questions/04-a-preview-whose-record-was-left-is-dropped.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
           "title": "A preview made before filtering to another member is dropped",
-          "action": "cl-a:ln-1: An accident → Preview with the reply held; filter the list to Riley; filter back to all; open cl-a:ln-1; release the reply",
+          "action": "cl-a:ln-1: An accident → Preview with the reply held; Back; filter the list to Riley; filter back to all; open cl-a:ln-1; release the reply",
           "expected": "No preview and no Confirm",
           "result": "as expected",
           "submits": false,
@@ -11233,7 +11444,8 @@
           "acceptance_checks": [
             "A delayed preview made before a member filter deselected its claim enables no Confirm when the claim is shown again"
           ],
-          "screenshot": "11-w9-two-questions/05-a-preview-made-before-filtering-to-another-membe.png"
+          "screenshot": "11-w9-two-questions/05-a-preview-made-before-filtering-to-another-membe.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
@@ -11504,14 +11716,15 @@
             "Returning to the first claim needs a new preview, which finds the approval",
             "Confirm answers the first claim’s question and leaves the second open"
           ],
-          "screenshot": "11-w9-two-questions/06-confirm-answers-the-question-it-was-made-for.png"
+          "screenshot": "11-w9-two-questions/06-confirm-answers-the-question-it-was-made-for.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "12-w7-coverage",
       "title": "Other coverage for 2027",
-      "workflow": "Attestations (other coverage, accident)",
+      "workflow": "Other coverage",
       "scope": "Approved workflow W2, other coverage for 2027",
       "run": "larkfield-health-web",
       "summary": "Claims with 2027 services open other-coverage questions; one answer covers them.",
@@ -11892,7 +12105,8 @@
           "acceptance_checks": [
             "The other-coverage question opened by a 2027 claim is answered from the plan page; the preview lists the open question it answers and the claim it completes"
           ],
-          "screenshot": "12-w7-coverage/01-answer-the-first-question.png"
+          "screenshot": "12-w7-coverage/01-answer-the-first-question.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -12029,7 +12243,8 @@
           "acceptance_checks": [
             "Confirm shows the new effects (two questions, two claims) and sends no write until a fresh click"
           ],
-          "screenshot": "12-w7-coverage/02-a-second-question-opened-after-the-approval.png"
+          "screenshot": "12-w7-coverage/02-a-second-question-opened-after-the-approval.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -12160,7 +12375,8 @@
           "acceptance_checks": [
             "A change inserted between that re-preview and the send is refused as stale_version and nothing is answered"
           ],
-          "screenshot": "12-w7-coverage/03-a-change-between-the-check-and-the-send.png"
+          "screenshot": "12-w7-coverage/03-a-change-between-the-check-and-the-send.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
@@ -12517,13 +12733,14 @@
           "acceptance_checks": [
             "Confirm records the answer for 2027, answers both questions and completes both claims"
           ],
-          "screenshot": "12-w7-coverage/04-confirm-the-answer.png"
+          "screenshot": "12-w7-coverage/04-confirm-the-answer.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
           "title": "Larkfield decides whether the appeal window is still open",
-          "action": "Infra: an out-of-network ultrasound claim, denied at review; statement → Preview appeal; the clock moves past the end of its window with no newer record; Refresh; Confirm",
-          "expected": "The page offers the appeal until Larkfield refuses it at Confirm’s check, then shows the window as closed; nothing filed",
+          "action": "Infra: an out-of-network ultrasound claim, denied at review; statement → Preview appeal; the clock moves past the end of its window with no newer record; Refresh",
+          "expected": "Larkfield’s claim read says the window has closed, so the Refresh closes the form and its preview, the claim says that the time to appeal it ended with the window’s end, and the filing window reads “ended”; nothing filed",
           "result": "as expected",
           "submits": false,
           "checked_element": "[data-window=closed]",
@@ -12746,31 +12963,30 @@
               }
             },
             {
-              "client": "the page in the browser (POST /api/call)",
-              "kind": "preview",
-              "tool": "larkfield-health.appeals.file.preview",
+              "client": "Agent MCP client of the Web Host (the page's business session, called in-process)",
+              "kind": "read",
+              "tool": "larkfield-health.claims.get",
               "arguments": {
-                "target_type": "claim",
-                "target_id": "cl-w3",
-                "statement": "Please review the out-of-network denial."
+                "claim_id": "cl-w3"
               },
-              "http": 200,
-              "result": {
-                "status": "appeal_window_closed",
-                "message": "The appeal window for cl-w3 closed at 2027-07-10T23:59:00-04:00.",
-                "applied": false,
-                "version": {
-                  "epoch": 17,
-                  "revision": 16
-                }
+              "result_summary": {
+                "claim": {
+                  "id": "cl-w3",
+                  "status": "processed",
+                  "member_id": "m-1",
+                  "claim_version": 1
+                },
+                "status": "ok",
+                "app_id": "larkfield-health",
+                "version": "17.16"
               }
             }
           ],
           "acceptance_checks": [
-            "After the window’s end, with no newer record, the page still offers the appeal and its preview (it does not guess the time from the records)",
-            "When Larkfield refuses because the window has ended, the page shows the window as closed and no appeal form; nothing is filed"
+            "Larkfield’s claim read says the window has closed once the clock passes its end, and the Refresh closes the form and its preview and says that the time to appeal ended, with the window’s end; nothing is filed"
           ],
-          "screenshot": "12-w7-coverage/05-larkfield-decides-whether-the-appeal-window-is-s.png"
+          "screenshot": "12-w7-coverage/05-larkfield-decides-whether-the-appeal-window-is-s.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
@@ -13165,12 +13381,13 @@
             "The answer’s approval shows on the plan page",
             "A 2027 plan read without the approval removes it, the preview and Confirm at once, although the retry failed"
           ],
-          "screenshot": "12-w7-coverage/06-casey-s-2027-coverage-answer-reduced-to-view-dur.png"
+          "screenshot": "12-w7-coverage/06-casey-s-2027-coverage-answer-reduced-to-view-dur.png",
+          "viewport": "1280x900"
         },
         {
           "step": 7,
           "title": "A coverage preview made on a claim goes with the claim",
-          "action": "Infra sets gr-w12 back to act; Refresh; dismiss the notice; then Casey’s 2027 claim → No other coverage → Preview; filter to Jordan and back; reopen the claim",
+          "action": "Infra sets gr-w12 back to act; Refresh; dismiss the notice; then Casey’s 2027 claim → No other coverage → Preview; Back; filter to Jordan and back; reopen the claim",
           "expected": "No preview and no Confirm",
           "result": "as expected",
           "submits": false,
@@ -13270,14 +13487,15 @@
           "acceptance_checks": [
             "A coverage preview made on a claim is dropped when a member filter hides that claim"
           ],
-          "screenshot": "12-w7-coverage/07-a-coverage-preview-made-on-a-claim-goes-with-the.png"
+          "screenshot": "12-w7-coverage/07-a-coverage-preview-made-on-a-claim-goes-with-the.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "13-w8-platform",
       "title": "Platform rules",
-      "workflow": "Business-only access and layout",
+      "workflow": "Every page: messages, routes and recovery",
       "scope": "Platform rules for the GUI",
       "run": "larkfield-health-web",
       "summary": "The page cannot reach Infra; the narrow layout holds after the run.",
@@ -13386,14 +13604,15 @@
             "At 390 px no section scrolls sideways after the run, targets stay 44 px tall and nothing hides in an inner scroll box",
             "The browser test refuses a non-empty evidence folder with one plain line, before creating its run folder or starting a browser"
           ],
-          "screenshot": "13-w8-platform/01-direct-infra-requests-are-refused.png"
+          "screenshot": "13-w8-platform/01-direct-infra-requests-are-refused.png",
+          "viewport": "1280x900"
         }
       ]
     },
     {
       "id": "14-restricted",
       "title": "Policies without some tools",
-      "workflow": "Business-only access and layout",
+      "workflow": "Every page: messages, routes and recovery",
       "scope": "Platform rules for the GUI, on a separate fresh run with policies that drop tools",
       "run": "larkfield-health-web-restricted",
       "summary": "A second fresh run: a policy without appeals.add_statement and claims.info.confirm, then a policy without plan.get, each loaded with new data.",
@@ -13402,7 +13621,7 @@
         {
           "step": 1,
           "title": "The accident questions can be answered under the full policy",
-          "action": "Open the page on a second fresh run; open cl-13",
+          "action": "Open the page on a second fresh run; Claims; open cl-13",
           "expected": "Answer choices for each open accident question",
           "result": "as expected",
           "submits": false,
@@ -13417,7 +13636,8 @@
           "acceptance_checks": [
             "Under the full policy the accident questions on cl-13 can be answered"
           ],
-          "screenshot": "14-restricted/01-the-accident-questions-can-be-answered-under-the.png"
+          "screenshot": "14-restricted/01-the-accident-questions-can-be-answered-under-the.png",
+          "viewport": "1280x900"
         },
         {
           "step": 2,
@@ -13466,7 +13686,8 @@
           "acceptance_checks": [
             "A statement answered by a Host timeout after its commit waits in the banner with Retry"
           ],
-          "screenshot": "14-restricted/02-a-statement-answered-by-a-host-timeout.png"
+          "screenshot": "14-restricted/02-a-statement-answered-by-a-host-timeout.png",
+          "viewport": "1280x900"
         },
         {
           "step": 3,
@@ -13624,7 +13845,8 @@
           "acceptance_checks": [
             "After new data with a policy without appeals.add_statement is loaded, Refresh removes the statement form; the pending request is reported as unconfirmable across that reset, with no Retry; Withdraw stays"
           ],
-          "screenshot": "14-restricted/03-new-data-with-a-policy-without-appeals-add-state.png"
+          "screenshot": "14-restricted/03-new-data-with-a-policy-without-appeals-add-state.png",
+          "viewport": "1280x900"
         },
         {
           "step": 4,
@@ -13644,7 +13866,8 @@
           "acceptance_checks": [
             "Without claims.info.confirm the accident questions say that answering is not allowed, with no answer controls"
           ],
-          "screenshot": "14-restricted/04-answering-is-not-allowed-by-the-policy.png"
+          "screenshot": "14-restricted/04-answering-is-not-allowed-by-the-policy.png",
+          "viewport": "1280x900"
         },
         {
           "step": 5,
@@ -13703,7 +13926,8 @@
           "acceptance_checks": [
             "Forced calls to the dropped tools are refused by the Host (403) and change nothing"
           ],
-          "screenshot": "14-restricted/05-forced-calls-to-the-dropped-tools.png"
+          "screenshot": "14-restricted/05-forced-calls-to-the-dropped-tools.png",
+          "viewport": "1280x900"
         },
         {
           "step": 6,
@@ -13852,7 +14076,8 @@
           "acceptance_checks": [
             "With a valid policy that omits plan.get, the portal still loads and shows claims"
           ],
-          "screenshot": "14-restricted/06-a-policy-without-plan-get.png"
+          "screenshot": "14-restricted/06-a-policy-without-plan-get.png",
+          "viewport": "1280x900"
         },
         {
           "step": 7,
@@ -13861,7 +14086,7 @@
           "expected": "Reading the plan is not allowed by the current policy",
           "result": "as expected",
           "submits": false,
-          "checked_element": "#records",
+          "checked_element": ".page",
           "observed": {
             "summary": "",
             "changes_since_previous_step": {}
@@ -13872,7 +14097,8 @@
           "acceptance_checks": [
             "… and the plan section says reading the plan is not allowed"
           ],
-          "screenshot": "14-restricted/07-the-plan-section-without-plan-get.png"
+          "screenshot": "14-restricted/07-the-plan-section-without-plan-get.png",
+          "viewport": "1280x900"
         }
       ]
     }

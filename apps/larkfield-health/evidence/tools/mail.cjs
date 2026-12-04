@@ -132,13 +132,13 @@ async function guiDemo(scratch) {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(400);
       await page.evaluate(() => scrollTo(0, 0));
-      if (focus) await page.locator(focus).first().scrollIntoViewIfNeeded();
+      if (focus) { const loc = page.locator(focus).first(); await loc.scrollIntoViewIfNeeded(); await loc.evaluate(e => { const bar = document.querySelector('nav'), cover = bar && ['fixed', 'sticky'].includes(getComputedStyle(bar).position) ? bar.offsetHeight : 0, room = innerHeight - cover, r = e.getBoundingClientRect(); if (r.height > room - 24) scrollTo(0, Math.max(0, r.top + scrollY - 12)); else if (r.top < 0 || r.bottom > room) scrollTo(0, Math.max(0, r.top + scrollY - (room - r.height) / 2)); }); await page.waitForTimeout(100); }
       await page.screenshot({ path: path.join(OUT, file), animations: 'disabled' });
       return file;
     };
-    const nav = async name => { await page.locator('nav').getByRole('button', { name: new RegExp('^\\S*\\s*' + name) }).click(); await idle(); await settled(); };
+    const nav = async section => { const row = { pas: 'menu' }[section]; await page.locator('nav [data-section=' + (row || section) + ']').click(); await idle(); if (row) { await page.locator('[data-goto=' + section + ']').click(); await idle(); } await settled(); };
     const refresh = async () => { await page.locator('.toolbar').getByRole('button', { name: 'Refresh', exact: true }).click(); await settled(); };
-    const pick = async (kind, id) => { await page.locator('[data-' + kind + '-id="' + id + '"]').click(); await page.locator('[data-' + kind + '="' + id + '"]').waitFor(); await settled(); };
+    const pick = async (kind, id) => { if (await page.locator('body[data-page=record]').count()) { await page.locator('.back').click(); await idle(); } await page.locator('[data-' + kind + '-id="' + id + '"]').click(); await page.locator('[data-' + kind + '="' + id + '"]').waitFor(); await settled(); };
     let n = 0;
     const event = async (e, label) => {
       const s = await snap();
@@ -154,15 +154,15 @@ async function guiDemo(scratch) {
     const paOf = async id => { const p = (await snap()).snapshot.data.pas.find(x => x.pa_id === id); return id + ' ' + p.status + (p.expedite ? ', expedite ' + p.expedite.status : ''); };
 
     await page.goto(larkfieldHost.accessUrl);
-    await page.locator('[data-claim-id]').first().waitFor();
+    await page.locator('[data-home]').first().waitFor();
     await settled();
 
     const s1 = [await advance('2026-12-01T09:00:00-05:00'), await event(walk('ev-1'), 'claim.received cl-7 (ev-1)'), await event(walk('ev-2'), 'pa.submitted pa-4 (ev-2)')];
-    await nav('Prior authorizations');
+    await nav('pas');
     await refresh();
     await pick('pa', 'pa-4');
     const v1 = await snap();
-    steps.push({ step: 1, app: 'Larkfield (Infra clock and events, then GUI Refresh)', action: 'Infra moves the clock to 1 December 09:00, past the reviews of cl-15, cl-16 and cl-17 and the expiry of cl-13\'s questions already scheduled in the fixture, and applies the proposal\'s example events ev-1 (claim.received cl-7) and ev-2 (pa.submitted pa-4 for Riley); Refresh; Prior authorizations → pa-4', expected: 'pa-4 pending with its decision due; explanation-of-benefits, information-request, claim-denied and decision-overdue entries in Larkfield\'s log', observed: { infra: s1, pa: await paOf('pa-4'), pending: await pendingNow() }, version: versionOf(v1.version), screenshot: await shot('01-larkfield-pa-submitted', '[data-pa="pa-4"]') });
+    steps.push({ step: 1, app: 'Larkfield (Infra clock and events, then GUI Refresh)', action: 'Infra moves the clock to 1 December 09:00, past the reviews of cl-15, cl-16 and cl-17 and the expiry of cl-13\'s questions already scheduled in the fixture, and applies the proposal\'s example events ev-1 (claim.received cl-7) and ev-2 (pa.submitted pa-4 for Riley); Refresh; Menu → Prior authorizations → pa-4', expected: 'pa-4 pending with its decision due; explanation-of-benefits, information-request, claim-denied and decision-overdue entries in Larkfield\'s log', observed: { infra: s1, pa: await paOf('pa-4'), pending: await pendingNow() }, version: versionOf(v1.version), screenshot: await shot('01-larkfield-pa-submitted', '[data-pa="pa-4"]') });
 
     const s2 = [await event(walk('ev-3'), 'pa.info_requested pa-4 (ev-3)'), await event(walk('ev-4'), 'pa.info_provided pa-4 (ev-4)'), await advance('2026-12-03T11:30:00-05:00')];
     await refresh();
@@ -196,7 +196,7 @@ async function guiDemo(scratch) {
     steps.push({ step: 3, app: 'Larkfield (Infra events, then GUI)', action: 'Infra applies ev-5 (expedite approved) and pa.decided denying pa-4; Refresh; pa-4 → statement → Preview appeal; Infra applies user.confirmed by Jordan; Refresh; Confirm', expected: 'pa-4 denied; the appeal on it filed from the page, with its decision due', observed: { infra: s3, pa: await paOf('pa-4'), appeal: filed.appeal_id + ' ' + filed.status + ', due ' + filed.due_at }, version: versionOf(v3.version), screenshot: await shot('03-larkfield-appeal-filed', '[data-flash]') });
 
     const s4 = [await event(walk('ev-8'), 'appeal.info_requested ap-3 (ev-8)'), await advance('2027-04-03T09:00:00-04:00'), await event({ ...walk('ev-9'), event_id: 'mail-demo-ap3-decided', at: '2027-04-05T09:00:00-04:00' }, 'appeal.decided ap-3 overturned (ev-9, at 5 April 2027)')];
-    await nav('Appeals');
+    await nav('appeals');
     await refresh();
     await pick('appeal', 'ap-3');
     const v4 = await snap();
@@ -333,9 +333,10 @@ const code = v => '`' + (typeof v === 'string' ? v : JSON.stringify(v)).replace(
 function markdown(d) {
   const p = d.participants, g = d.gui, f = d.refusal;
   const L = ['# Larkfield → Mail demonstration', '',
-    'Generated by `' + d.command + '` (do not edit by hand). Larkfield publishes its notices to the real pinned Mail App through the public Messaging Router, one Router session per recipient Mail account. Part 1 starts from Larkfield\'s GUI and Infra events, produces each of the nine notice kinds the App sends and ends on Mail\'s own page; part 2 shows a refusal before dispatch leaving both Apps unchanged; part 3 is the result of `tests/mail.integration.cjs` (' + d.integration.checks.length + ' checks passed), run by this script. Captured ' + d.captured_on + '.', '',
-    'The capture runs Chromium with software rasterization on one thread, so two runs on the same machine give the same screenshots and data; on another machine or Chromium build, anti-aliased edges can differ by a few pixels.', '',
+    'Generated by `' + d.command + '` (do not edit by hand). Larkfield publishes its notices to the real pinned Mail App through the public Messaging Router, one Router session per recipient Mail account. Part 1 starts from Larkfield\'s GUI and Infra events, produces each of the nine notice kinds the App sends and ends on Mail\'s own page; part 2 shows one recipient refused before dispatch, which leaves Larkfield and that recipient\'s inbox unchanged, while the message for the other recipient is delivered; part 3 is the result of `tests/mail.integration.cjs` (' + d.integration.checks.length + ' checks passed), run by this script. Captured ' + d.captured_on + '.', '',
+    'The capture runs Chromium with software rasterization on one thread, so that repeated captures can be compared; on another machine or Chromium build, anti-aliased edges can differ by a few pixels.', '',
     'Three stages are kept apart throughout: **local commit** (Larkfield commits the change and appends a notice to its own log), **receiver commit** (the Router returns Mail\'s committed receipt and the record exists in the recipient\'s Mail account) and **business confirmation** (the person read or acted on the message). The last one is **not claimed**: Mail has no read receipt, and a committed record proves delivery only.', '',
+    '**Notice text.** Each body is the text Larkfield writes into its notice log, which names the record and the member by Larkfield\'s own IDs; the same IDs are also in the message\'s structured fields (`source_object`, `recipient`). This wording follows the approved proposal, whose example wire message for `notice.pa_decision` (“Example notice as a full wire message (`notice.pa_decision`; it validates against Mail\'s `urn:pale:email-message:2` schema at `61b6371`)”) carries exactly the text “Prior authorization pa-4 for member m-3 was approved: 12 units, valid 2026-12-01 to 2027-02-28.”; the business test T11b rebuilds that message byte for byte, and the other eight notice kinds use the same form. The proposal lists notice wording among the items left to the maintainers\' manual review (“remaining manual review listed (expected: benefit and fee-schedule realism, notice wording, …)”), so the bodies are not reworded here. Larkfield\'s own pages never show these IDs.', '',
     '## Participants and contracts', '', '| Item | Value |', '| --- | --- |',
     '| Source | Larkfield ' + p.larkfield.version + ', App load digest ' + code(d.larkfield_load_digest) + ' (`node apps/larkfield-health/evidence/tools/digest.cjs`), publishes ' + code(p.larkfield.publishes.map(x => x.channel + ' ' + x.schema_id + ' ' + x.event_type + ' ' + x.payload_schema_id).join('; ')) + ', sender `' + p.sender + '` |',
     '| Destination | Mail ' + p.mail.version + ' (`examples/apps/mail`, package SHA-256 ' + code(p.mail.package_sha256) + '), receives ' + code(p.mail.receives.map(x => x.channel + ' ' + x.schema_id + ' via ' + x.mcp_tool + ' ' + x.operation).join('; ')) + ' |',

@@ -71,7 +71,7 @@ test('T06 a PA denied straight from info_requested opens its appeal window and s
   f.setNow(at('2026-11-20'));
   ev(f, 'pa.decided', { pa_id: 'pa-8', decision: 'denied' });
   const p = get(f, 'pa-8').pa;
-  assert.deepEqual([p.status, p.decided_at, p.denial_notice_at, p.approved, p.appeal_window], ['denied', at('2026-11-20'), at('2026-11-20'), null, { notice_at: at('2026-11-20'), ends_at: '2027-05-19T23:59:00-04:00', closing_notice_at: null }]);
+  assert.deepEqual([p.status, p.decided_at, p.denial_notice_at, p.approved, p.appeal_window], ['denied', at('2026-11-20'), at('2026-11-20'), null, { notice_at: at('2026-11-20'), ends_at: '2027-05-19T23:59:00-04:00', closing_notice_at: null, closed: false }]);
   assert.deepEqual(f.data().windows.map(w => [w.target, w.closing.due_at]), [[{ type: 'pa', id: 'pa-8' }, '2027-05-05T23:59:00-04:00']]);
   assert.deepEqual(noticesOf(f, 'pa-8').map(x => [x.recipient_id, x.body, x.fields.status, x.fields.units]), ['m-1', 'm-2'].map(r => [r, 'Prior authorization pa-8 for member m-2 was denied. An appeal can be filed before 23:59 Eastern Time on 2027-05-19.', 'denied', null]));
   reopen(f);

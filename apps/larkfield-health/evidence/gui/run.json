@@ -1,7 +1,8 @@
 {
   "schema": "larkfield.gui-evidence.v1",
-  "captured_on": "2026-11-28",
+  "captured_on": "2026-12-04",
   "command": "node apps/larkfield-health/evidence/tools/gui.cjs",
+  "width": 1280,
   "rendering": "Chromium launched with --disable-gpu --num-raster-threads=1 --disable-partial-raster so repeated captures rasterize the same pixels; screenshots are taken with animations disabled",
   "request_ids": "The page draws its request IDs from crypto.randomUUID; the capture replaces that function in each page of the browser context with a counter kept in a cookie of the page's origin (web-evidence-0001, …), so IDs are stable between runs and across reloads and tabs; the browser storage that tests/web.browser.cjs checks stays untouched. The GUI source is unchanged.",
   "confirmations": "Confirmations are applied with dev/confirm.cjs, as tests/web.browser.cjs does; that helper draws its Infra event ID at random, so the recorded call shows a note in place of the ID (it is not stored in the App's data).",
@@ -9,8 +10,8 @@
   "app": "larkfield-health",
   "app_version": "1.0.0",
   "app_load_digest": {
-    "sha256": "db75f49f9d2ea12b684a61936484aba4000c61756e42595db80cf137d54d9445",
-    "files": 47,
+    "sha256": "4e47bd9591e86f92848983ff44493df7ba6948a48ba2604a9e86903af3f970c8",
+    "files": 48,
     "includes": [
       "app.json",
       "contribution",
@@ -42,7 +43,7 @@
       },
       {
         "name": "dev",
-        "why": "fixture and history generators, fixture checker and the confirmation helper"
+        "why": "fixture and history generators, fixture checker, the confirmation helper and the dataset loader"
       },
       {
         "name": "evidence",
@@ -57,14 +58,14 @@
         "why": "tests"
       }
     ],
-    "algorithm": "SHA-256 over each file's package-relative path, a NUL byte and its bytes, in path order (the verifier's digestTree applied to the included files)",
+    "algorithm": "SHA-256 over each included file's package-relative path, a NUL byte and its bytes, the paths sorted as whole strings with JavaScript's localeCompare",
     "command": "node apps/larkfield-health/evidence/tools/digest.cjs"
   },
   "host": {
     "runtime_version": "1.6.0",
-    "runtime_tree_sha256": "a1325458390f5a1b474a8598c663c35160a53ac30dce7afac4646587a3e889a3",
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
     "files": {
-      "runtime/web/server.cjs": "cf8f3b0469509aaf23591437b7c9e320813556ad22527f54f160964354e60572",
+      "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
       "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
       "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
       "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
@@ -78,8 +79,8 @@
   "playwright": "1.56.1",
   "browser": "chromium 141.0.7390.37",
   "viewport": {
-    "desktop": "1280x900",
-    "phone": "390x844 in the steps that check the narrow layout"
+    "run": "1280x900",
+    "note": "Some steps narrow the window to 390 × 844 to check the phone layout and set the run's width again; each step records the viewport of its screenshot (viewport in sequences.json), and the table marks a screenshot taken at another size"
   },
   "browser_timezone": "Asia/Tokyo",
   "browser_locale": "en-US",
@@ -99,8 +100,8 @@
   "steps_from": "The steps are those of tests/web.browser.cjs, run unchanged inside the recorder: each step's action, expected result and checks come from that file, and every check it passes is listed with the step.",
   "inspector": "Infra MCP client on the same run (env.snapshot), as in tests/web.browser.cjs",
   "agent_reads_and_writes": "Agent calls of the test go through the Web Host's own business client (the session the page uses), called in-process; reads are summarized to identifiers, states and the fields the checks use, writes are listed raw",
-  "checks_passed": 178,
-  "evidence_only_checks": 3,
+  "checks_passed": 184,
+  "evidence_only_checks": 4,
   "run_level_checks": [
     {
       "run": "larkfield-health-web",
@@ -318,40 +319,50 @@
   },
   "outline_check": {
     "rule": "Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, drawn just inside the element's edge so that a scrolling parent cannot clip it), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view",
-    "screenshots_checked": 93,
-    "all_four_sides_drawn": 64,
+    "screenshots_checked": 104,
+    "all_four_sides_drawn": 74,
     "fewer_sides_drawn": [
       "01-w0-page/01-open-the-page.png (top, left, right)",
-      "01-w0-page/02-every-section-at-1280-and-390-pixels.png (top, right)",
+      "01-w0-page/02-every-section-at-1280-and-390-pixels.png (top, left, right)",
       "01-w0-page/03-what-a-first-time-user-needs-explained.png (top, left, right)",
-      "02-claims-lines/01-a-claim-shows-each-service-line-with-its-outcome.png (top, left, right)",
-      "03-eob-versions/01-both-explanations-of-benefits-are-listed-the-new.png (top, left, right)",
+      "03-eob-versions/01-the-newer-explanation-of-benefits-is-open-first-.png (top, left, right)",
+      "04-plan-accumulators/01-plan-costs-shows-each-visible-member-s-deductibl.png (top, left, right)",
       "05-w2-claims-info/08-a-lost-reply-retried.png (top, left, right)",
-      "06-w1-grants/01-an-unknown-member-id-is-named-as-such.png (top, bottom)",
       "06-w1-grants/09-a-change-that-changes-nothing.png (top, bottom)",
       "07-w3-pa/03-the-plan-grants-the-expedite-then-denies-the-pa.png (top, left, right)",
-      "07-w3-pa/06-file-the-expedited-appeal.png (top, bottom)",
       "08-w4-appeals/02-a-host-timeout-after-the-commit.png (top, left, right)",
       "08-w4-appeals/07-a-lost-reply-with-the-following-refresh-failing.png (top, bottom)",
       "08-w4-appeals/08-dismissing-the-banner-while-larkfield-is-unreach.png (top, bottom)",
       "08-w4-appeals/09-a-lost-reply-and-a-refresh-refused-by-the-host.png (top, bottom)",
       "08-w4-appeals/10-withdraw-the-appeal.png (top, left, right)",
-      "08-w4-appeals/11-refile-across-a-reload.png (top, left, right)",
-      "09-w5-visibility/03-revoked-between-the-list-and-the-detail-read-wit.png (top, bottom)",
       "09-w5-visibility/04-revoked-between-two-reads-of-one-refresh.png (top, left, right)",
       "09-w5-visibility/06-revoked-with-the-shell-s-roster-read-succeeding-.png (top, left, right)",
       "09-w5-visibility/08-revoked-between-the-roster-and-the-claims-read-w.png (top, left, right)",
       "09-w5-visibility/10-an-older-pa-list-answer-released-after-a-newer-r.png (top, left, right)",
-      "09-w5-visibility/14-a-committed-retry-about-records-later-hidden.png (top, bottom)",
+      "09-w5-visibility/13-a-refused-retry-about-records-later-hidden.png (top, bottom)",
+      "09-w5-visibility/16-new-data-that-ends-access-with-a-read-failing.png (top, left, right)",
+      "09-w5-visibility/19-a-reduction-then-a-reset-then-a-successful-refre.png (top, left, right)",
+      "10-w6-resets/05-a-refusal-survives-a-reset.png (top, bottom)",
+      "10-w6-resets/06-a-refusal-survives-a-reset-that-also-ends-access.png (top, bottom)",
+      "10-w6-resets/07-a-lost-reply-followed-by-a-reset.png (top, left, right)",
       "11-w9-two-questions/01-two-claims-whose-ids-could-be-confused.png (top, left, right)",
-      "11-w9-two-questions/06-confirm-answers-the-question-it-was-made-for.png (top, bottom)",
-      "12-w7-coverage/04-confirm-the-answer.png (top, bottom)",
+      "12-w7-coverage/01-answer-the-first-question.png (top, left, right)",
       "12-w7-coverage/05-larkfield-decides-whether-the-appeal-window-is-s.png (top, bottom)",
       "12-w7-coverage/06-casey-s-2027-coverage-answer-reduced-to-view-dur.png (top, left, right)",
-      "13-w8-platform/01-direct-infra-requests-are-refused.png (top, right)",
+      "12-w7-coverage/07-a-coverage-preview-made-on-a-claim-goes-with-the.png (top, left, right)",
+      "13-w8-platform/01-direct-infra-requests-are-refused.png (top, left, right)",
       "14-restricted/06-a-policy-without-plan-get.png (top, left, right)"
     ]
   },
-  "screenshots": 93,
+  "screenshots": 94,
+  "frames": 10,
+  "frames_in": [
+    "06.1 The person list offers the people the page shows and someone else",
+    "06.11 Remove access",
+    "07.2 Expedite, with the following refresh failing",
+    "08.2 A Host timeout after the commit",
+    "08.10 Withdraw the appeal",
+    "08.11 Refile across a reload"
+  ],
   "sequences": 14
 }

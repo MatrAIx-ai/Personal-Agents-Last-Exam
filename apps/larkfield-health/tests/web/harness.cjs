@@ -23,13 +23,13 @@ async function session(browser, options) {
   catch (e) { await undo(); throw e; }
 }
 
-async function open(browser, { app, appDir, stateDir, run, profile, timezoneId, locale, registry, report }, cleanup, undo) {
+async function open(browser, { app, appDir, stateDir, run, profile, timezoneId, locale, registry, report, viewport }, cleanup, undo) {
   const host = await start({ app, stateDir, run, profile, registry });
   cleanup.push(() => host.close());
   const infra = new Client(app, 'infra', host.run, stateDir, 'web-acceptance-inspector', { registry: host.registry });
   cleanup.push(() => infra.close());
   await infra.initialize();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId, locale });
+  const context = await browser.newContext({ viewport, timezoneId, locale });
   cleanup.push(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
@@ -179,7 +179,7 @@ function writeEvidence(evidence, report, sequences) {
     '| Host | `' + report.host + '` (sha256 `' + report.host_sha256.slice(0, 16) + '…`), shared client sha256 `' + report.client_sha256.slice(0, 16) + '…` |',
     '| Runtime / Core API | ' + report.runtime_version + ' / ' + report.core_api_version + ' |',
     '| Browser | ' + report.browser + ', Playwright ' + report.playwright + ', Node ' + report.node + ' |',
-    '| Viewport | 1280 × 900 (narrow checks at 390 × 844) |',
+    '| Viewport | ' + report.viewport.width + ' × ' + report.viewport.height + (report.viewport.width === 1280 ? ' (narrow checks at 390 × 844)' : ' (wide-screen checks at 1280 × 900)') + ' |',
     '| Browser time zone | ' + report.browser_timezone + ' (the page shows America/New_York) |',
     '| Run / account | `' + report.run + '`, ' + evidence.account + ' |',
     '| Registry | `' + report.registry + '` |',
@@ -195,7 +195,7 @@ function writeEvidence(evidence, report, sequences) {
   fs.writeFileSync(path.join(evidence.dir, 'README.md'), lines.join('\n'));
 }
 
-async function runWebAcceptance({ app, appDir, workflows, restricted, timezoneId = 'UTC', locale = 'en-US', launchArgs = [], registry = path.join(root, 'apps.registry.json'), evidence = null, strictChecks = false }) {
+async function runWebAcceptance({ app, appDir, workflows, restricted, timezoneId = 'UTC', locale = 'en-US', launchArgs = [], registry = path.join(root, 'apps.registry.json'), evidence = null, strictChecks = false, pages = null, viewport = { width: 1280, height: 900 } }) {
   if (evidence && fs.existsSync(evidence.dir) && (!fs.statSync(evidence.dir).isDirectory() || fs.readdirSync(evidence.dir).length)) {
     console.error('Evidence folder ' + evidence.dir + ' is not an empty folder; pass --evidence with an empty or new folder. Nothing was run and nothing was removed.');
     process.exitCode = 1;
@@ -211,20 +211,20 @@ async function runWebAcceptance({ app, appDir, workflows, restricted, timezoneId
     checked_at: new Date().toISOString(), node: process.version, browser: null,
     playwright: require('playwright/package.json').version, runtime_version: require(path.join(root, 'runtime/package.json')).version,
     core_api_version: null, host: 'runtime/web/server.cjs', registry: path.relative(root, registry), run: app + '-web',
-    command: 'node ' + path.relative(root, require.main.filename) + (evidence ? ' --evidence <empty-dir>' : ''), browser_timezone: timezoneId, browser_locale: locale,
-    checks: [], receipts: [], screenshots: [], workflows: [], restricted: null, passed: false, out
+    command: 'node ' + path.relative(root, require.main.filename) + (evidence ? ' --evidence <empty-dir>' : '') + (viewport.width === 1280 ? '' : ' --width ' + viewport.width), viewport, browser_timezone: timezoneId, browser_locale: locale,
+    checks: [], receipts: [], screenshots: [], workflows: [], restricted: null, pages: null, passed: false, out
   };
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-' + app + '-web-'));
   const check = list => (name, condition) => {
     if (strictChecks && typeof condition !== 'boolean') throw Error('Check "' + name + '" has no true/false condition');
     assert.ok(condition === undefined ? true : condition, name); list.push(name); console.log('  ✓ ' + name);
   };
-  let s, r, browser;
+  let s, r, p, browser;
   try {
     report.core_api_version = createRuntime({ registryFile: registry }).registry.api;
     browser = await chromium.launch({ headless: true, args: ['--lang=' + locale, ...launchArgs], env: { ...process.env, LANG: locale.replace('-', '_') + '.UTF-8' } });
     report.browser = 'chromium ' + browser.version();
-    s = await session(browser, { app, appDir, stateDir, run: app + '-web', profile: 'sandbox', timezoneId, locale, registry, report });
+    s = await session(browser, { app, appDir, stateDir, run: app + '-web', profile: 'sandbox', timezoneId, locale, registry, report, viewport });
     const t = { ...s, check: check(report.checks), report };
     try { report.workflows = await runWorkflows(t, workflows(t), evidence); }
     catch (e) { await s.shot('failed').catch(() => {}); throw e; }
@@ -232,11 +232,19 @@ async function runWebAcceptance({ app, appDir, workflows, restricted, timezoneId
     report.console_errors = { seen: s.consoleErrors.length, unexpected: s.unexpectedConsole(), page_errors: s.errors };
     if (restricted) {
       const checks = [];
-      r = await session(browser, { app, appDir, stateDir, run: app + '-web-restricted', profile: 'sandbox', timezoneId, locale, registry, report });
+      r = await session(browser, { app, appDir, stateDir, run: app + '-web-restricted', profile: 'sandbox', timezoneId, locale, registry, report, viewport });
       try { await restricted({ ...r, check: check(checks), report }); }
       catch (e) { await r.shot('restricted-failed').catch(() => {}); throw e; }
       check(checks)('No JavaScript errors and no console or CSP errors beyond the induced refusals', r.errors.length === 0 && r.unexpectedConsole().length === 0);
       report.restricted = { passed: true, checks };
+    }
+    if (pages) {
+      const checks = [];
+      p = await session(browser, { app, appDir, stateDir, run: app + '-web-pages', profile: 'sandbox', timezoneId, locale, registry, report, viewport });
+      try { await pages({ ...p, check: check(checks), report }); }
+      catch (e) { await p.shot('pages-failed').catch(() => {}); throw e; }
+      check(checks)('No JavaScript errors and no console or CSP errors in the pages run beyond the induced failures and refusals', p.errors.length === 0 && p.unexpectedConsole().length === 0);
+      report.pages = { passed: true, checks };
     }
     report.passed = true;
     if (evidence) writeEvidence(evidence, report, report.workflows);
@@ -247,11 +255,12 @@ async function runWebAcceptance({ app, appDir, workflows, restricted, timezoneId
   } finally {
     await s?.close().catch(() => {});
     await r?.close().catch(() => {});
+    await p?.close().catch(() => {});
     await browser?.close().catch(() => {});
     fs.rmSync(stateDir, { recursive: true, force: true });
     report.out = path.relative(root, out);
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-    console.log((report.passed ? 'passed' : 'FAILED') + ': ' + report.checks.length + ' checks' + (report.restricted ? ' + ' + report.restricted.checks.length + ' restricted' : '') + '; report ' + report.out + '/report.json');
+    console.log((report.passed ? 'passed' : 'FAILED') + ': ' + report.checks.length + ' checks' + (report.restricted ? ' + ' + report.restricted.checks.length + ' restricted' : '') + (report.pages ? ' + ' + report.pages.checks.length + ' pages' : '') + '; report ' + report.out + '/report.json');
   }
 }
 

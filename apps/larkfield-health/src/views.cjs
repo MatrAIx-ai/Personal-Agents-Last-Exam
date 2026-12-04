@@ -1,6 +1,6 @@
 'use strict';
 const { byId, sortBy } = require('./util.cjs');
-const { planYear } = require('./time.cjs');
+const { ms, planYear } = require('./time.cjs');
 const { inForceAt } = require('./authority.cjs');
 
 const providerView = p => ({ provider_id: p.provider_id, name: p.name, kind: p.kind, in_network: p.in_network });
@@ -21,12 +21,12 @@ function requestView(r, approvals) {
     status: r.status, answer: r.answer, answered_at: r.answered_at, approvals };
 }
 
-function windowView(data, type, id) {
+function windowView(data, type, id, now) {
   const w = data.windows.find(x => x.target.type === type && x.target.id === id);
-  return w ? { notice_at: w.notice_at, ends_at: w.ends_at, closing_notice_at: w.closing.notice_at } : null;
+  return w ? { notice_at: w.notice_at, ends_at: w.ends_at, closing_notice_at: w.closing.notice_at, closed: now >= ms(w.ends_at) } : null;
 }
 
-function claimView(data, c, approvalsFor) {
+function claimView(data, c, approvalsFor, now) {
   const eobs = data.eobs.filter(e => e.claim_id === c.claim_id).sort((a, b) => a.version - b.version);
   const current = eobs.length ? eobs[eobs.length - 1] : null;
   const requests = data.info_requests.filter(r => r.claim_id === c.claim_id).sort(sortBy('info_request_id'));
@@ -36,16 +36,16 @@ function claimView(data, c, approvalsFor) {
       billed_cents: l.billed_cents, emergency: l.emergency, possible_accident: l.possible_accident, outcome: outcome ? eobLine(outcome) : null };
   });
   return { claim_id: c.claim_id, claim_version: c.claim_version, member_id: c.member_id, provider: providerView(byId(data.providers, 'provider_id', c.provider_id)), received_at: c.received_at, review_at: c.review_at,
-    status: c.status, lines, info_requests: requests.map(r => requestView(r, approvalsFor([['request', r.info_request_id]]))), eobs: eobs.map(e => eobView(data, e)), appeal_window: windowView(data, 'claim', c.claim_id),
+    status: c.status, lines, info_requests: requests.map(r => requestView(r, approvalsFor([['request', r.info_request_id]]))), eobs: eobs.map(e => eobView(data, e)), appeal_window: windowView(data, 'claim', c.claim_id, now),
     appeal_ids: data.appeals.filter(a => a.target.type === 'claim' && a.target.id === c.claim_id).map(a => a.appeal_id).sort(),
     approvals: approvalsFor([['claim', c.claim_id], ...requests.map(r => ['request', r.info_request_id])]) };
 }
 
-function paView(data, p, approvalsFor) {
+function paView(data, p, approvalsFor, now) {
   return { pa_id: p.pa_id, pa_version: p.pa_version, member_id: p.member_id, provider: providerView(byId(data.providers, 'provider_id', p.provider_id)), service: serviceView(byId(data.services, 'service_id', p.service_id)),
     status: p.status, submitted_at: p.submitted_at, requested: { ...p.requested }, approved: p.approved === null ? null : { ...p.approved }, units_used: p.units_used, info_requests: p.info_requests.map(r => ({ at: r.at, text: r.text })),
     expedite: p.expedite === null ? null : { requested_at: p.expedite.requested_at, reason: p.expedite.reason, status: p.expedite.status, decided_at: p.expedite.decided_at },
-    due_at: p.due_at, overdue: p.overdue, overdue_at: p.overdue_at, decided_at: p.decided_at, expired_at: p.expired_at, denial_notice_at: p.denial_notice_at, appeal_window: windowView(data, 'pa', p.pa_id),
+    due_at: p.due_at, overdue: p.overdue, overdue_at: p.overdue_at, decided_at: p.decided_at, expired_at: p.expired_at, denial_notice_at: p.denial_notice_at, appeal_window: windowView(data, 'pa', p.pa_id, now),
     covered_submissions: p.covered_submissions.map(s => ({ pa_id: s.pa_id, provider_id: s.provider_id, units: s.units, valid_from: s.valid_from, valid_until: s.valid_until, at: s.at })),
     appeal_ids: data.appeals.filter(a => a.target.type === 'pa' && a.target.id === p.pa_id).map(a => a.appeal_id).sort(), approvals: approvalsFor([['pa', p.pa_id]]) };
 }

@@ -629,7 +629,7 @@ test('T03 a claim view carries only its own EOBs, requests in ID order, window a
   const view = id => f.call(P + 'claims.get', { claim_id: id }).claim;
   const c1 = view('cl-1'), c3 = view('cl-3'), c6 = view('cl-6');
   assert.deepEqual([c1.eobs.map(e => e.eob_id), c1.appeal_window, c1.appeal_ids, c1.info_requests], [['eob-1'], null, [], []]);
-  assert.deepEqual([c3.eobs.map(e => e.eob_id), c3.appeal_window, c3.appeal_ids], [['eob-2'], { notice_at: '2026-11-15T23:59:00-05:00', ends_at: '2027-05-14T23:59:00-04:00', closing_notice_at: null }, ['ap-1']]);
+  assert.deepEqual([c3.eobs.map(e => e.eob_id), c3.appeal_window, c3.appeal_ids], [['eob-2'], { notice_at: '2026-11-15T23:59:00-05:00', ends_at: '2027-05-14T23:59:00-04:00', closing_notice_at: null, closed: false }, ['ap-1']]);
   assert.deepEqual(c6.info_requests.map(r => [r.info_request_id, r.type]), [['ir-10', 'accident'], ['ir-2', 'other_coverage']]);
   assert.deepEqual(view('cl-4').info_requests.map(r => r.info_request_id), ['ir-1']);
 });

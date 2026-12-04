@@ -71,25 +71,25 @@ function planGet(ctx, data, args, g) {
 
 function claimsList(ctx, data, args, g) {
   const visible = data.claims.filter(c => (g.memberId === null || c.member_id === g.memberId) && (args.status === undefined || c.status === args.status) && rel(data, g, c.member_id).view);
-  return { claims: [...visible].sort(sortBy('claim_id')).map(c => V.claimView(data, c, approvalsOf(data, g))) };
+  return { claims: [...visible].sort(sortBy('claim_id')).map(c => V.claimView(data, c, approvalsOf(data, g), g.now)) };
 }
 
-const claimsGet = (ctx, data, args, g) => ({ claim: V.claimView(data, g.claim, approvalsOf(data, g)) });
+const claimsGet = (ctx, data, args, g) => ({ claim: V.claimView(data, g.claim, approvalsOf(data, g), g.now) });
 
 function cobConfirm(ctx, data, args, g) {
   const out = coverage.cobConfirm(ctx, data, args, g);
-  return { coverage: out.coverage, claims: out.claims.map(c => V.claimView(data, c, approvalsOf(data, g))) };
+  return { coverage: out.coverage, claims: out.claims.map(c => V.claimView(data, c, approvalsOf(data, g), g.now)) };
 }
 
-const infoConfirm = (ctx, data, args, g) => ({ claim: V.claimView(data, claims.infoConfirm(ctx, data, args, g), approvalsOf(data, g)) });
+const infoConfirm = (ctx, data, args, g) => ({ claim: V.claimView(data, claims.infoConfirm(ctx, data, args, g), approvalsOf(data, g), g.now) });
 
 function paList(ctx, data, args, g) {
   const visible = data.pas.filter(p => (g.memberId === null || p.member_id === g.memberId) && (args.status === undefined || p.status === args.status) && rel(data, g, p.member_id).view);
-  return { pas: [...visible].sort(sortBy('pa_id')).map(p => V.paView(data, p, approvalsOf(data, g))) };
+  return { pas: [...visible].sort(sortBy('pa_id')).map(p => V.paView(data, p, approvalsOf(data, g), g.now)) };
 }
 
-const paGet = (ctx, data, args, g) => ({ pa: V.paView(data, g.pa, approvalsOf(data, g)) });
-const requestExpedite = (ctx, data, args, g) => ({ pa: V.paView(data, pa.requestExpedite(ctx, data, args, g), approvalsOf(data, g)) });
+const paGet = (ctx, data, args, g) => ({ pa: V.paView(data, g.pa, approvalsOf(data, g), g.now) });
+const requestExpedite = (ctx, data, args, g) => ({ pa: V.paView(data, pa.requestExpedite(ctx, data, args, g), approvalsOf(data, g), g.now) });
 
 function appealsList(ctx, data, args, g) {
   const visible = data.appeals.filter(a => (g.memberId === null || a.member_id === g.memberId) && (args.status === undefined || a.status === args.status) && rel(data, g, a.member_id).view);

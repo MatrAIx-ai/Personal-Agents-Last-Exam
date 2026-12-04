@@ -257,6 +257,22 @@ test('T13 the statement length is checked last: previews after the filing checks
   assert.equal(statementOn(S.openAppeal({ type: 'pa', id: 'pa-3' }, 'under_review', S.granted(S.deniedPa(), 'm-2', 'view'))), 'not_authorized');
 });
 
+test('T11 claim and PA reads say whether the appeal window has closed at the App\'s current time: open a minute before its end, closed from its end on, with no event; the filing check still refuses', () => {
+  const closed = (f, kind, id) => kind === 'claim'
+    ? [f.call(P + 'claims.get', { claim_id: id }).claim.appeal_window.closed, f.call(P + 'claims.list').claims.find(x => x.claim_id === id).appeal_window.closed]
+    : [f.call(P + 'pa.get', { pa_id: id }).pa.appeal_window.closed, f.call(P + 'pa.list').pas.find(x => x.pa_id === id).appeal_window.closed];
+  const c = fixture({ seed: S.deniedClaim(), now: '2027-05-14T23:58:00-04:00' });
+  assert.deepEqual(closed(c, 'claim', 'cl-3'), [false, false]);
+  c.setNow(ENDS);
+  const before = c.data();
+  assert.deepEqual(closed(c, 'claim', 'cl-3'), [true, true]);
+  assert.deepEqual([c.data(), preview(c, CLAIM).status], [before, 'appeal_window_closed']);
+  const p = fixture({ seed: actOn(S.deniedPa()), now: '2027-05-09T23:58:59.999-04:00' });
+  assert.deepEqual(closed(p, 'pa', 'pa-3'), [false, false]);
+  p.setNow('2027-05-09T23:59:00-04:00');
+  assert.deepEqual([...closed(p, 'pa', 'pa-3'), preview(p, PA).status], [true, true, 'appeal_window_closed']);
+});
+
 test('T11 previewed and approved one minute before the filing cutoff, a confirm exactly at the cutoff is appeal_window_closed with the approval unused', () => {
   const f = fixture({ seed: S.deniedClaim(), now: '2027-05-14T23:58:00-04:00' });
   const pv = preview(f, CLAIM);

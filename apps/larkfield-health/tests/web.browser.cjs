@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { runWebAcceptance } = require('./web/harness.cjs');
+const { pages } = require('./web/pages.cjs');
+const { seenBy } = require('./web/recipient.cjs');
 
 const appDir = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
@@ -17,6 +19,7 @@ const UNSAFE = '<img src=x onerror=window.injected=1>';
 const ID_TEXT = /\b(cl|ap|pa|gr|ir|eob|ln|cf|n)-[a-z0-9]+\b/i;
 const CANNOT_CONFIRM = 'Whether your last change took effect cannot be confirmed. See the message on the page.';
 const NOTHING_CHANGED = 'Nothing was changed. See the message on the page.';
+const SHARING_HELP = 'Adult members can look up their own on their Family access page, under “Your sharing reference”, and a child’s guardians can look up the child’s there too. No page shows a sharing reference to anyone else, such as someone who isn’t a member of this plan, but you can enter any sharing reference you know.';
 
 function helpers(t) {
   const { page } = t;
@@ -26,10 +29,17 @@ function helpers(t) {
   const h = {
     calls, $,
     sent: name => calls.filter(c => c.name === L(name)).length,
-    nav: async name => { await page.locator('nav').getByRole('button', { name: new RegExp('^\\S*\\s*' + name) }).click(); await t.idle(); },
+    nav: async name => {
+      const row = { 'Prior authorizations': 'pas', Household: 'household' }[name];
+      await $('nav [data-section=' + (row ? 'menu' : { 'Plan & costs': 'plan' }[name] || name.toLowerCase()) + ']').click();
+      if (row) await $('[data-goto=' + row + ']').click();
+      await t.idle();
+    },
+    back: async () => { await $('.back').click(); await t.idle(); },
+    search: text => page.locator('.toolbar input[type=search]').evaluate((n, value) => { n.value = value; n.dispatchEvent(new Event('input', { bubbles: true })); }, text),
     refresh: async () => { await page.locator('.toolbar').getByRole('button', { name: 'Refresh', exact: true }).click(); await t.settled(); },
     refreshFailing: async () => { await page.locator('.toolbar').getByRole('button', { name: 'Refresh', exact: true }).click(); await $('#status[data-error=true]').waitFor(); await t.settled(); },
-    pick: async (kind, id) => { await $('[data-' + kind + '-id="' + id + '"]').click(); await $('[data-' + kind + '="' + id + '"]').waitFor(); await t.settled(); },
+    pick: async (kind, id) => { if (await $('body[data-page=record]').count()) await h.back(); await $('[data-' + kind + '-id="' + id + '"]').click(); await $('[data-' + kind + '="' + id + '"]').waitFor(); await t.settled(); },
     form: key => $('[data-form="' + key + '"]'),
     flow: key => $('[data-flow="' + key + '"]'),
     alert: async (code, scope = page) => { await scope.locator('[role=alert][data-code=' + code + ']').first().waitFor(); await t.settled(); },
@@ -42,6 +52,7 @@ function helpers(t) {
     now: async () => (await t.snapshot()).virtual_now,
     find: async (list, key, id) => (await t.data())[list].find(x => x[key] === id),
     text: async selector => (await $(selector).first().innerText()).trim(),
+    at: iso => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(iso)).replace(/\s+/g, ' '),
     status: async () => (await $('#status').innerText()).trim(),
     dismiss: async action => { if (await $('[data-action=' + action + ']').count()) { await $('[data-action=' + action + ']').first().click(); await t.idle(); } },
     focusIn: async selector => page.evaluate(s => { const n = document.querySelector(s); return !!n && !!document.activeElement && n.contains(document.activeElement); }, selector),
@@ -81,22 +92,22 @@ function helpers(t) {
 
 async function views(t, h, shots) {
   const { page } = t;
-  const list = [['Claims', 'claim', 'cl-14'], ['Prior authorizations', 'pa', 'pa-3'], ['Appeals', 'appeal', 'ap-3'], ['Plan & costs', null, '2026'], ['Household', null, null]];
+  const list = [['Home'], ['Menu'], ['Claims'], ['Claims', 'claim', 'cl-14'], ['Prior authorizations'], ['Prior authorizations', 'pa', 'pa-3'], ['Appeals'], ['Appeals', 'appeal', 'ap-3'], ['Plan & costs', null, '2026'], ['Household']];
   const open = async ([name, kind, id]) => { await h.nav(name); if (kind) await h.pick(kind, id); else if (id) await page.locator('[data-plan-year="' + id + '"]').click(); await t.idle(); };
-  const name = v => v[0].split(' ')[0].toLowerCase();
+  const name = v => v[0].split(' ')[0].toLowerCase() + (v[1] ? '-record' : '');
   if (shots) for (const v of list) { await open(v); await t.shot(name(v) + '-1280'); }
   const out = [];
   for (const v of list) {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize(t.report.viewport);
     await open(v);
     const wide = await t.overflow(390);
     await page.waitForTimeout(100);
     const small = await page.evaluate(() => [...document.querySelectorAll('#app button,#app select,#app textarea,#app summary,#app input:not([type=radio]):not([type=checkbox]),#app label[data-choice]')].filter(n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 43.5; }).map(n => (n.textContent.trim() || n.outerHTML).slice(0, 40)));
     const boxed = await page.evaluate(() => [...document.querySelectorAll('#app *')].filter(n => n.tagName !== 'TEXTAREA' && /(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight + 1).map(n => n.id || n.className || n.tagName));
-    out.push({ view: v[0], wide, small, boxed });
+    out.push({ view: name(v), wide, small, boxed });
     if (shots) await t.shot(name(v) + '-390');
   }
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize(t.report.viewport);
   return out;
 }
 
@@ -122,22 +133,26 @@ function workflows(t) {
   const devConfirm = (...args) => spawnSync(process.execPath, [path.join(appDir, 'dev/confirm.cjs'), ...args], { encoding: 'utf8' });
 
   const w0 = { id: 'w0-page', title: 'The page', summary: 'The shared Host serves the App-owned page; every section of the fixture is shown in Eastern Time, at 1280 and 390 pixels.', steps: [
-    { title: 'Open the page', action: 'Open the access link', expected: 'The Larkfield page with Claims open and the claim waiting for answers selected', focus: '[data-list=claims]',
+    { title: 'Open the page', action: 'Open the access link (Home opens first); Claims; open the first claim', expected: 'The Larkfield page; Claims lists the claim waiting for answers first, and it opens', focus: '[data-claim=cl-13]',
       run: async () => {
-        await t.open('[data-claim-id]');
+        await t.open('[data-home]');
         await t.settled();
         check('The shared Host serves the App-owned Larkfield page and its first refresh completes', await page.title() === 'Larkfield · PALE' && await page.evaluate(() => document.body.dataset.app) === 'larkfield-health' && await h.status() === 'Up to date');
         check('The controller names all ' + tools.length + ' business tools', tools.length === 21 && tools.every(n => controller.includes("'" + n + "'")));
         const discovered = (await t.host.client.request('tools/list')).result.tools.map(x => x.name);
         check('Business discovery lists the 21 tools and no management operation', discovered.length === 21 && discovered.every(n => n.startsWith('larkfield-health.')));
-        const listed = await $('[data-claim-id]').evaluateAll(n => n.map(e => e.dataset.claimId).sort());
+        await h.nav('Claims');
+        const order = await $('[data-claim-id]').evaluateAll(n => n.map(e => e.dataset.claimId));
+        const listed = [...order].sort();
+        const groups = await $('[data-list=claims] h3.kicker').count();
         const visible = (await t.agent('claims.list')).claims.map(c => c.claim_id).sort();
         check('The claims list shows exactly the claims Larkfield returns for the account holder (' + visible.length + ', with the 2025 history)', JSON.stringify(listed) === JSON.stringify(visible) && visible.some(id => id.startsWith('cl-h')));
-        check('A claim waiting for answers is listed first and opened', await $('[data-claim=cl-13]').count() === 1);
+        await h.pick('claim', 'cl-13');
+        check('A claim waiting for answers is listed first and opened', order[0] === 'cl-13' && await $('[data-claim=cl-13]').count() === 1);
         check('Times are shown in America/New_York with the zone named, not in the browser zone (' + t.report.browser_timezone + ')', (await h.text('[data-claim=cl-13]')).includes('Mon, Oct 12, 2026, 1:15 PM EDT') && (await h.text('[data-request=ir-11]')).includes('Open until Sun, Nov 29, 2026, 11:59 PM EST'));
-        check('List group labels are headings and answer choices are labelled groups', await $('[data-list=claims] h3.kicker').count() >= 2 && await $('[data-form="' + k1 + '"] fieldset[data-group=answer] legend').isVisible());
+        check('List group labels are headings and answer choices are labelled groups', groups >= 2 && await $('[data-form="' + k1 + '"] fieldset[data-group=answer] legend').isVisible());
       } },
-    { title: 'Every section at 1280 and 390 pixels', action: 'Open Claims, Prior authorizations, Appeals, Plan & costs and Household at both widths', expected: 'No sideways scrolling, touch targets at least 44 px tall, and no inner scroll box hiding content on a phone', focus: '#app',
+    { title: 'Every section at 1280 and 390 pixels', action: 'Open Home, Menu, the lists and one record of Claims, Prior authorizations and Appeals, Plan & costs and Family access at both widths', expected: 'No sideways scrolling, touch targets at least 44 px tall, and no inner scroll box hiding content on a phone', focus: '#app',
       run: async () => {
         const v = await views(t, h, true);
         check('At 390 px no section scrolls sideways', v.every(x => !x.wide));
@@ -150,11 +165,16 @@ function workflows(t) {
       run: async () => {
         await h.nav('Prior authorizations');
         await h.pick('pa', 'pa-3');
-        check('The sidebar names the signed-in account holder and stays in view on a wide screen', (await h.text('.sidebar-foot strong')) === 'Jordan Hale' && await page.evaluate(() => getComputedStyle(document.querySelector('.sidebar')).position) === 'sticky');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.waitForTimeout(100);
+        check('The bottom bar names the signed-in account holder and stays in view on a wide screen', (await h.text('.sidebar-foot strong')) === 'Jordan Hale' && await page.evaluate(() => { const n = document.querySelector('.sidebar-foot'), seen = () => { const r = n.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height > 0; }; scrollTo(0, 0); const top = seen(); scrollTo(0, document.body.scrollHeight); const end = seen(); scrollTo(0, 0); return top && end && getComputedStyle(n).position === 'sticky'; }));
+        await page.setViewportSize(t.report.viewport);
         check('An ended PA says when expedited review can be asked for', (await h.text('[data-expedite-help]')).includes('only while the plan has not yet decided'));
+        await h.back();
+        const beforeFilter = await $('[data-pa-id=pa-3]').count();
         await page.locator('[data-field=member-filter]').selectOption('m-1');
         await t.idle();
-        check('Filtering by another member clears the PA detail of Riley', await $('[data-pa=pa-3]').count() === 0);
+        check('Filtering by another member clears the PA detail of Riley', beforeFilter === 1 && await $('[data-list=pas]').count() === 1 && await $('[data-pa=pa-3], [data-pa-id=pa-3]').count() === 0);
         await page.locator('[data-field=member-filter]').selectOption('');
         await t.idle();
         await h.nav('Claims');
@@ -189,9 +209,9 @@ function workflows(t) {
   ] };
 
   const w2 = { id: 'w2-claims-info', title: 'W2 Claims and accident questions', summary: 'Two accident questions on one claim, answered through preview, an outside approval, Refresh and Confirm.', steps: [
-    { title: 'A preview that fails to load', action: 'Back at 1280 px; Claims; open cl-13; then Line 1: Not related to an accident → Preview answer, with the connection dropped', expected: 'A plain error that nothing was changed, not an uncertain change', focus: '[data-form="info:ir-11"]',
+    { title: 'A preview that fails to load', action: 'Back at the run’s width (1280 or 390 px); Claims; open cl-13; then Line 1: Not related to an accident → Preview answer, with the connection dropped', expected: 'A plain error that nothing was changed, not an uncertain change', focus: '[data-form="info:ir-11"]',
       run: async () => {
-        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.setViewportSize(t.report.viewport);
         await h.nav('Claims');
         await h.pick('claim', 'cl-13');
         await h.form(k1).locator('[data-field=answer][data-value=not_accident]').check();
@@ -207,14 +227,14 @@ function workflows(t) {
         tok1 = await h.preview(k1);
         const text = await h.flow(k1).innerText();
         check('Previewing an answer shows the approval code, who must approve it, the 30-minute limit and a waiting state, and writes nothing', /^tok-info-request-ir-11-[0-9a-f]{32}$/.test(tok1) && await h.state(k1) === 'waiting' && text.includes('Approval needed from') && text.includes('You (Jordan Hale)') && text.includes('30 minutes') && text.includes('Waiting for your approval') && (await t.data()).approvals.length === 0);
-        check('The approval panel says that this local preview sends no code and points to the GUI README, and what to do after a reload', (await h.text('[data-flow="' + k1 + '"] [data-local-preview]')).includes('In this local preview no code is sent') && (await h.text('[data-flow="' + k1 + '"] [data-reload-help]')).includes('preview the same change again'));
+        check('The approval panel says that the page sends the code to no one and that the approval is given outside the page, without naming any document, and what to do after a reload', (await h.text('[data-flow="' + k1 + '"] [data-local-preview]')).trim() === 'This page sends the code to no one. Approve it outside this page.' && !/README|GUI|local preview/i.test(text) && (await h.text('[data-flow="' + k1 + '"] [data-reload-help]')).includes('preview the same change again'));
         check('Focus moves into the opened preview', await h.focusIn('[data-flow="' + k1 + '"]'));
         await h.flow(k1).scrollIntoViewIfNeeded();
         await t.shot('approval-waiting-1280');
         const narrow = await t.overflow(390);
         await h.flow(k1).scrollIntoViewIfNeeded();
         await t.shot('approval-waiting-390');
-        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.setViewportSize(t.report.viewport);
         check('The waiting approval panel fits 390 px with its full code', !narrow);
       } },
     { title: 'Confirm before the approval', action: 'Confirm', expected: 'A waiting state, not an error; nothing written', focus: '[data-note=waiting]',
@@ -288,14 +308,26 @@ function workflows(t) {
   ] };
 
   const w1 = { id: 'w1-grants', title: 'W1 Household access', summary: 'Jordan gives, changes and removes access to Riley’s records; every change needs Jordan’s approval from Infra.', steps: [
-    { title: 'An unknown member ID is named as such', action: 'Household → Give access → Someone else → m-99 → Preview access change', expected: '“No member with that ID”; nothing previewed', focus: '[role=alert][data-code=not_found]',
+    { title: 'The person list offers the people the page shows and someone else', action: 'Menu → Family access → Give access → the Person list; choose Someone else; Your sharing reference; Choose a person again → Preview access change with no person chosen', expected: 'Every person the page shows except you, then “Someone else (enter their sharing reference)”, nothing to type until it is chosen; Someone else asks only for their sharing reference; Jordan’s own reference is under “Your sharing reference”; with no person chosen, “Choose who gets access.” and nothing previewed', focus: '[data-form="give"]',
       run: async () => {
         await h.nav('Household');
-        await h.form(kn).locator('[data-field=grantee]').selectOption('other');
-        await h.form(kn).locator('[data-field=other]').fill('m-99');
+        const members = (await t.agent('members.list')).members, grants = (await t.agent('grants.list')).grants;
+        const owner = await h.form(kn).locator('[data-field=member_id]').inputValue();
+        const shown = [...new Set([...members.map(m => m.member_id), ...grants.flatMap(g => [g.grantee_id, g.grantor_id])])].filter(id => id !== owner && id !== 'm-1').sort();
+        const offered = await h.form(kn).locator('[data-field=grantee] option').evaluateAll(n => n.map(o => [o.value, o.textContent]));
+        check('Give access offers every person the page shows except Jordan, a person whose records Jordan cannot see as another person, then Someone else, and nothing asks for a member ID or needs typing before Someone else is chosen', JSON.stringify(offered.slice(0, -1).map(o => o[0])) === JSON.stringify(['', ...shown]) && offered.at(-1)?.[1] === 'Someone else (enter their sharing reference)' && (await h.form(kn).locator('[data-field=grantee] option[value=m-2]').innerText()).startsWith('Another person (access given ') && await h.form(kn).locator('input[type=text]').count() === 0 && !/member ID|member number/i.test(await h.form(kn).evaluate(n => n.textContent)));
+        await h.form(kn).locator('[data-field=grantee]').selectOption({ label: 'Someone else (enter their sharing reference)' });
+        await t.idle();
+        check('Someone else asks only for their sharing reference and says who can look one up on a page, that no page shows one to anyone else, such as someone who is not a member of the plan, and that any known reference can be entered', JSON.stringify(await h.form(kn).locator('input[type=text]').evaluateAll(n => n.map(x => x.getAttribute('aria-label')))) === '["Their sharing reference"]' && (await h.text('[data-form="' + kn + '"]')).includes(SHARING_HELP) && !/member ID|member number/i.test(await h.form(kn).evaluate(n => n.textContent)));
+        await t.frame?.('Someone else asks for their sharing reference', '[data-form="give"]');
+        check('Family access shows Jordan’s own sharing reference on its own line under “Your sharing reference”', (await h.text('[data-sharing] [data-sharing-reference]')) === 'm-1' && (await h.text('[data-sharing] h3')) === 'Your sharing reference' && (await h.text('[data-sharing]')).includes('Sharing reference m-1'));
+        await t.frame?.('Jordan’s own sharing reference', '[data-sharing]');
+        await h.form(kn).locator('[data-field=grantee]').selectOption('');
+        await t.idle();
+        const before = h.sent('grants.change.preview');
         await $('[data-action=preview][data-key="' + kn + '"]').click();
-        await h.alert('not_found', h.form(kn));
-        check('A typed member ID Larkfield does not know is reported as unknown, and nothing is previewed', (await h.text('[data-form="' + kn + '"] [role=alert][data-code=not_found]')) === 'No member with that ID is known to Larkfield, so nothing was done. Check the ID.' && await h.flow(kn).count() === 0);
+        await h.alert('invalid_input', h.form(kn));
+        check('Preview with no person chosen says to choose one, and nothing is sent or previewed', (await h.text('[data-form="' + kn + '"] [role=alert][data-code=invalid_input]')) === 'Choose who gets access.' && h.sent('grants.change.preview') === before && await h.flow(kn).count() === 0);
       } },
     { title: 'Preview access with an end date', action: 'Whose records: Riley; Person: the member shown by reference; View; ends Dec 31, 2026 11 PM → Preview; Cancel; Preview; choose Act', expected: 'The end in Eastern Time; Cancel returns focus; changing the scope removes the preview', focus: '[data-form="give"]',
       run: async () => {
@@ -307,7 +339,7 @@ function workflows(t) {
         await h.form(kn).locator('[data-field=end-date]').fill('2026-12-31');
         await h.form(kn).locator('[data-field=end-time]').fill('23:00');
         const ga = await h.preview(kn);
-        check('A grant preview names the records, a person whose records you cannot see by reference only, and the end in Eastern Time', /^tok-grant-pair-m-3-/.test(ga) && (await h.flow(kn).innerText()).includes('Riley Hale') && await h.flow(kn).locator('[data-ref=m-2]').count() === 1 && (await h.flow(kn).locator('[data-after]').innerText()).includes('Thu, Dec 31, 2026, 11:00 PM EST'));
+        check('A grant preview names the records, a person whose records you cannot see as another person with the date access was given, and the end in Eastern Time', /^tok-grant-pair-m-3-/.test(ga) && (await h.flow(kn).innerText()).includes('Riley Hale') && (await h.flow(kn).innerText()).includes('Another person (access given Jan 1, 2025)') && !/(?<![a-z0-9-])m-2(?![0-9])/.test((await h.flow(kn).innerText()).replace(/tok-[A-Za-z0-9:._-]+/g, '')) && (await h.flow(kn).locator('[data-after]').innerText()).includes('Thu, Dec 31, 2026, 11:00 PM EST'));
         await $('[data-flow="' + kn + '"] [data-action=cancel-flow]').click();
         await t.idle();
         check('Cancel closes the preview and returns focus to Preview', await h.flow(kn).count() === 0 && await h.focusIn('[data-action=preview][data-key="' + kn + '"]'));
@@ -315,7 +347,7 @@ function workflows(t) {
         await h.form(kn).locator('[data-field=scope][data-value=act]').check();
         check('Changing the scope removes the preview and its Confirm at once', await h.flow(kn).count() === 0 && await $('[data-action=preview][data-key="' + kn + '"]').count() === 1);
       } },
-    { title: 'An approval from someone else is refused', action: 'Preview (Act); dev/confirm.cjs --by m-2; Refresh; Confirm', expected: 'confirmation_invalid in plain words; no grant', focus: '[data-flow="give"]',
+    { title: 'An approval from someone else is refused', action: 'Preview (Act); dev/confirm.cjs --by m-2; Refresh; Confirm', expected: 'confirmation_invalid in plain words; no grant', focus: '[data-flow="give"] [role=alert][data-code=confirmation_invalid]',
       run: async () => {
         const gb = await h.preview(kn);
         t.confirm(gb, 'm-2');
@@ -416,16 +448,24 @@ function workflows(t) {
         const changed = await h.find('grants', 'grant_id', 'gr-3');
         check('Changing only the end time stores the end exactly as entered (Dec 30, 2026 6:30 PM Eastern Time), with the same scope', after.expires_at === '2026-12-30T18:30:00-05:00' && changed.expires_at === '2026-12-30T18:30:00-05:00' && changed.scope === 'view' && changed.grant_version === before.grant_version + 1 && changed.status === 'active');
       } },
-    { title: 'Remove access', action: 'Remove access… → Infra approves → Refresh → Confirm', expected: 'gr-3 revoked', focus: '[data-grant-id=gr-3]',
+    { title: 'Remove access', action: 'Remove access… → Infra approves → Refresh → Confirm', expected: 'gr-3 revoked; the preview, the grant line and the receipt describe the grant and never say that Casey, one of Riley’s guardians, lost access; the receipt says “Removed this grant”; from Casey’s own account Larkfield still gives her Riley’s records as a guardian', focus: '[data-grant-id=gr-3]',
       run: async () => {
+        const MAYBE = 'Without this grant, another person has access to these records only if they are one of Riley Hale’s guardians.';
         await $('[data-action=revoke-grant][data-grant=gr-3]').click();
         await h.flow('revoke:gr-3').waitFor();
         await t.settled();
+        const asked = (await h.flow('revoke:gr-3').innerText()).replace(/\s+/g, ' ');
+        check('The removal preview describes the grant now and after Confirm and says that without it another person keeps access only as one of Riley’s guardians, never that they lose access', asked.includes('Check and confirm removing this access grant') && asked.includes('Access grant now view until ') && asked.includes('After you confirm removed') && asked.includes(MAYBE) && !/no access|no longer/i.test(asked));
+        await t.frame?.('The removal preview describes the grant', '[data-flow="revoke:gr-3"]');
         await h.approve(await h.token('revoke:gr-3'));
         await h.refresh();
         await h.confirm('revoke:gr-3');
-        await h.flash('no longer has access');
-        check('Removing access revokes gr-3 in Larkfield', (await h.find('grants', 'grant_id', 'gr-3')).status === 'revoked' && (await h.text('[data-grant-id=gr-3]')).includes('revoked'));
+        await h.flash('Removed this grant, which let another person view Riley Hale’s records.');
+        const snap = await t.snapshot(), receipt = (await h.text('[data-flash]')).replace(/\s+/g, ' '), line = (await h.text('[data-grant-id=gr-3] > strong')).replace(/\s+/g, ' ');
+        const gone = snap.data.grants.find(g => g.grant_id === 'gr-3'), casey = seenBy(snap.data, snap.virtual_now, 'm-2'), riley = snap.data.claims.filter(c => c.member_id === 'm-3').map(c => c.claim_id).sort();
+        check('Removing access revokes gr-3 in Larkfield, and its line says what the grant let another person do until its removal', gone.status === 'revoked' && line === 'This grant let another person view Riley Hale’s records until ' + h.at(gone.revoked_at) && (await h.text('[data-grant-id=gr-3]')).includes('revoked'));
+        check('From Casey’s own account, Larkfield still gives her Riley’s records as a guardian after the removal (Riley listed with the guardian power, every one of Riley’s claims readable), and the receipt says only that this grant was removed and that she keeps access if she is one of Riley’s guardians', JSON.stringify(casey.powers('m-3')) === '["guardian"]' && riley.length > 0 && JSON.stringify(casey.claimsOf('m-3')) === JSON.stringify(riley) && receipt === 'Removed this grant, which let another person view Riley Hale’s records. Another person keeps access to these records if they are one of Riley Hale’s guardians.' && !/no access|no longer/i.test(receipt));
+        await t.frame?.('The receipt names the removed grant', '[data-flash]');
       } },
     { title: 'A used approval', action: 'Give access to Riley’s records again → Preview → Infra approves → the same change is confirmed outside the page → Refresh', expected: 'The preview says its approval was already used', focus: '[data-flow="give"]',
       run: async () => {
@@ -446,6 +486,7 @@ function workflows(t) {
       } }
   ] };
 
+  const plea = "Riley's ankle still gives way after the sprain, and the therapist says waiting weeks for these sessions risks another injury.", draft = "Riley's ankle still gives way after the sprain.";
   const w3 = { id: 'w3-pa', title: 'W3 Prior authorization and expedite', summary: 'A PA for Riley arrives from Infra; Jordan asks for expedited review, the plan grants it and then denies the PA; Jordan files an expedited appeal.', steps: [
     { title: 'An Infra PA submission', action: 'Infra pa.submitted pa-w1; Refresh; open it', expected: 'Pending, with the decision due in Eastern Time', focus: '[data-pa=pa-w1]',
       run: async () => {
@@ -465,10 +506,12 @@ function workflows(t) {
         await t.release();
         const pw = await h.find('pas', 'pa_id', 'pa-w1');
         check('Asking for expedited review records it in Larkfield with the reason, and the page says the change was saved but could not be reloaded', pw.expedite?.status === 'open' && pw.expedite.reason === 'Riley ' + UNSAFE && (await h.status()).startsWith('Your change was saved') && await $('[data-stale]').count() === 1);
+        await t.frame?.('The change is saved; the refresh after it failed', '[data-stale]');
         const before = h.calls.length;
         await $('[data-action=expedite]').click();
         await h.alert('refresh_needed');
         check('Until a refresh succeeds, further writes are refused with no outgoing call', h.calls.length === before && (await h.find('pas', 'pa_id', 'pa-w1')).expedite.requested_at === pw.expedite.requested_at);
+        await t.frame?.('A second ask is refused until Refresh', '[role=alert][data-code=refresh_needed]');
         await h.refresh();
         check('Refresh then shows the committed request, and its text is shown as text, never run', (await h.text('[data-pa=pa-w1]')).includes(UNSAFE) && await $('[data-action=expedite]').count() === 0 && !(await page.evaluate(() => window.injected)) && await $('#app img').count() === 0);
       } },
@@ -482,30 +525,30 @@ function workflows(t) {
         await h.refresh();
         check('The denied PA offers an appeal', await h.form('file:pa:pa-w1').count() === 1);
       } },
-    { title: 'Expedited without the attestation', action: 'Statement A; Ask for an expedited appeal; Preview appeal', expected: 'expedite_not_allowed in plain words; no approval code', focus: '[data-form="file:pa:pa-w1"]',
+    { title: 'Expedited without the attestation', action: 'Type a statement about Riley’s ankle; Ask for an expedited appeal; Preview appeal', expected: 'expedite_not_allowed in plain words; no approval code', focus: '[data-form="file:pa:pa-w1"]',
       run: async () => {
         const kf = 'file:pa:pa-w1';
-        await h.form(kf).locator('[data-field=statement]').fill('Statement A');
+        await h.form(kf).locator('[data-field=statement]').fill(plea);
         await h.form(kf).locator('[data-field=expedited]').check();
         await $('[data-action=preview][data-key="' + kf + '"]').click();
         await h.alert('expedite_not_allowed', h.form(kf));
         check('An expedited PA appeal without the urgency attestation is refused at preview in plain words, with no approval code', await h.flow(kf).count() === 0 && (await h.text('[data-form="' + kf + '"] [role=alert][data-code=expedite_not_allowed]')).startsWith('An expedited appeal is possible only on a denied prior authorization'));
         check('The status line says nothing was changed rather than “All changes saved”', await h.status() === NOTHING_CHANGED);
       } },
-    { title: 'Delayed previews released out of order', action: 'Attest; Preview (held); change the statement to B and back to A; Preview (held); release the first, then the second', expected: 'The first is discarded and enables no Confirm; the second shows the 72-hour rule', focus: '[data-flow="file:pa:pa-w1"]',
+    { title: 'Delayed previews released out of order', action: 'Attest; Preview (held); shorten the statement, then type it in full again; Preview (held); release the first, then the second', expected: 'The first is discarded and enables no Confirm; the second shows the 72-hour rule', focus: '[data-flow="file:pa:pa-w1"]',
       run: async () => {
         const kf = 'file:pa:pa-w1';
         await h.form(kf).locator('[data-field=urgency_attested]').check();
         const held = await h.hold(p => p.name === L('appeals.file.preview'));
         await $('[data-action=preview][data-key="' + kf + '"]').click();
         await h.until(() => held.length === 1);
-        await h.form(kf).locator('[data-field=statement]').fill('Statement B');
-        await h.form(kf).locator('[data-field=statement]').fill('Statement A');
+        await h.form(kf).locator('[data-field=statement]').fill(draft);
+        await h.form(kf).locator('[data-field=statement]').fill(plea);
         await $('[data-action=preview][data-key="' + kf + '"]').click();
         await h.until(() => held.length === 2);
         await held[0].route.fulfill({ response: held[0].response });
         await page.waitForTimeout(300);
-        check('A delayed preview released after the statement changed (A → B → A, the first A released before the second) is discarded and enables no Confirm', await h.flow(kf).count() === 0 && await $('[data-action=confirm]').count() === 0);
+        check('A delayed preview released after the statement changed (shortened, then typed in full again; the first preview released before the second) is discarded and enables no Confirm', await h.flow(kf).count() === 0 && await $('[data-action=confirm]').count() === 0);
         await held[1].route.fulfill({ response: held[1].response });
         await h.flow(kf).waitFor();
         await t.settled();
@@ -520,8 +563,10 @@ function workflows(t) {
         await h.confirm(kf);
         await h.flash('Appeal filed; decision due');
         const filed = (await t.data()).appeals.find(a => a.target.type === 'pa' && a.target.id === 'pa-w1');
-        check('Confirm files one expedited appeal on the PA, due 72 hours after filing', !!filed && filed.expedited && Date.parse(filed.due_at) === Date.parse(filed.filed_at) + 72 * 3600000 && filed.statements[0].text === 'Statement A');
+        check('Confirm files one expedited appeal on the PA, due 72 hours after filing', !!filed && filed.expedited && Date.parse(filed.due_at) === Date.parse(filed.filed_at) + 72 * 3600000 && filed.statements[0].text === plea);
         const ids = await h.noIds();
+        await h.back();
+        ids.push(...await h.noIds());
         check('No ID appears inside a heading, title, message or notice' + (ids.length ? ' (' + JSON.stringify(ids.slice(0, 3)) + ')' : ''), ids.length === 0);
       } }
   ] };
@@ -550,9 +595,11 @@ function workflows(t) {
         await h.alert('request_failed');
         await t.release();
         check('A statement that committed but got a Host error with no App status keeps its exact request in the banner', timedOut.forwarded?.status === 'committed' && await $('[data-action=retry-unknown]').count() === 1 && (await $('[aria-label="Waiting for Larkfield"]').innerText()).includes('MCP request timed out'));
+        await t.frame?.('The Waiting for Larkfield banner before Retry', '[aria-label="Waiting for Larkfield"]');
         const [resent] = await Promise.all([page.waitForRequest(r => r.url().endsWith('/api/call') && r.postDataJSON().name === L('appeals.add_statement')), $('[data-action=retry-unknown]').click()]);
         await h.flash('had already gone through');
         check('Retry resends the same request ID and version and shows the stored receipt: one statement added', resent.postDataJSON().arguments.request_id === timedOut.request.arguments.request_id && (await h.find('appeals', 'appeal_id', 'ap-3')).statements.length === statements + 1);
+        await t.frame?.('The stored receipt after Retry', '[data-flash]');
       } },
     { title: 'A lost reply is not guessed from the appeal', action: 'Add statement with the reply dropped after the commit; Refresh; Retry', expected: 'The form keeps the text and warns that it was probably stored and that sending again may add it twice; Retry proves it with the stored receipt', focus: '[data-form="statement:ap-3"]',
       run: async () => {
@@ -666,7 +713,7 @@ function workflows(t) {
         await h.flash('had already gone through');
         check('Retry then reports the stored statement', await $('[data-action=retry-unknown]').count() === 0);
       } },
-    { title: 'Withdraw the appeal', action: 'Withdraw appeal… → Infra approves → Refresh → Confirm', expected: 'ap-3 withdrawn', focus: '[data-appeal=ap-3]',
+    { title: 'Withdraw the appeal', action: 'Withdraw appeal… → Infra approves → Refresh → Confirm while Confirm’s check cannot reach Larkfield → Confirm again', expected: 'The first Confirm sends nothing and says that nothing was changed; the second withdraws ap-3', focus: '[data-appeal=ap-3]',
       run: async () => {
         await $('[data-action=preview][data-key="withdraw:ap-3"]').click();
         await h.flow('withdraw:ap-3').waitFor();
@@ -678,11 +725,12 @@ function workflows(t) {
         await h.alert('read_failed', h.flow('withdraw:ap-3'));
         await t.release();
         check('When Confirm’s own check cannot reach Larkfield, nothing is sent and the status line says nothing was changed', h.sent('appeals.withdraw.confirm') === confirms && (await h.find('appeals', 'appeal_id', 'ap-3')).status === 'under_review' && await h.status() === NOTHING_CHANGED);
+        await t.frame?.('The first Confirm: its check could not reach Larkfield, nothing was sent', '[data-flow="withdraw:ap-3"] [role=alert][data-code=read_failed]');
         await h.confirm('withdraw:ap-3');
         await h.flash('Appeal withdrawn');
         check('Withdrawing ap-3 commits it as withdrawn', (await h.find('appeals', 'appeal_id', 'ap-3')).status === 'withdrawn');
       } },
-    { title: 'Refile across a reload', action: 'Claims → Fernhollow claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm', expected: 'The untracked approval listed; a changed statement waits; the same statement reuses its approval and files', focus: '[data-claim=cl-14]',
+    { title: 'Refile across a reload', action: 'Claims → Fernhollow claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm', expected: 'The untracked approval listed; a changed statement waits; the same statement reuses its approval and files: the receipt, then the new appeal under review beside the withdrawn one on the claim', focus: '[data-appeals="claim:cl-14"]',
       run: async () => {
         const kc = 'file:claim:cl-14';
         await h.nav('Claims');
@@ -705,6 +753,8 @@ function workflows(t) {
         await h.flash('Appeal filed; decision due');
         const refiled = (await t.data()).appeals.filter(a => a.target.id === 'cl-14' && a.status === 'under_review');
         check('Confirm refiles an appeal on cl-14 after the withdrawal, with that statement and the claim’s denied line', refiled.length === 1 && refiled[0].statements[0].text === 'Statement one' && JSON.stringify(refiled[0].lines) === '["ln-2"]');
+        await t.frame?.('The receipt for the new filing', '[data-flash]');
+        check('The claim lists the new appeal under review beside the withdrawn one, each with its filing time', refiled.length === 1 && await $('[data-appeals="claim:cl-14"] [data-appeal-link="' + refiled[0].appeal_id + '"]').count() === 1 && (await h.text('[data-appeals="claim:cl-14"] [data-appeal-link="' + refiled[0].appeal_id + '"]')).startsWith('Appeal · Under review') && (await h.text('[data-appeals="claim:cl-14"] [data-appeal-link=ap-3]')).startsWith('Appeal · Withdrawn'));
       } }
   ] };
 
@@ -733,7 +783,7 @@ function workflows(t) {
         await h.confirm(k5);
         await $('[data-notice]').waitFor();
         await t.settled();
-        check('Revoked while waiting: Confirm’s re-preview is refused (not_authorized), nothing is filed, and Casey’s records, the preview and its Confirm leave the page', !(await t.data()).appeals.some(a => a.target.id === 'pa-5') && await $('[data-pa-id=pa-5]').count() === 0 && await h.flow(k5).count() === 0 && await $('[role=alert][data-code=not_authorized]').count() === 1);
+        check('Revoked while waiting: Confirm’s re-preview is refused (not_authorized), nothing is filed, and Casey’s records, the preview and its Confirm leave the page', !(await t.data()).appeals.some(a => a.target.id === 'pa-5') && await $('[data-list=pas]').count() === 1 && await $('[data-pa-id=pa-5]').count() === 0 && await h.flow(k5).count() === 0 && await $('[role=alert][data-code=not_authorized]').count() === 1);
       } },
     { title: 'Revoked between the list and the detail read, with the next read failing', action: 'Dismiss the message; then Infra gr-w2; Refresh; open Casey’s claim; revoke just before its detail read and fail the plan read; Refresh', expected: 'Casey’s claim, member row and both family totals gone at once although the refresh failed', focus: '[data-family=hidden]',
       run: async () => {
@@ -745,12 +795,13 @@ function workflows(t) {
         await h.nav('Plan & costs');
         check('With Casey visible again, the family totals are back', await $('[data-family=true]').count() === 1);
         await h.nav('Claims');
+        await h.pick('claim', 'cl-4');
         await h.before(p => p.name === L('claims.get') && p.arguments.claim_id === 'cl-4', () => revokeCasey('gr-w2'));
         await h.fail(p => p.name === L('plan.get'));
         await h.refreshFailing();
         await t.release();
         check('A refresh that cannot reach Larkfield says so in plain words, not “Failed to fetch”', await h.status() === 'The page could not reach Larkfield. Press Refresh to try again.');
-        check('Casey’s claim and her member row leave the page at once', await $('[data-claim-id=cl-4]').count() === 0 && await $('[data-claim=cl-4]').count() === 0 && await $('[data-field=member-filter] option[value=m-2]').count() === 0);
+        check('Casey’s claim and her member row leave the page at once', await $('[data-list=claims]').count() === 1 && await $('[data-claim-id=cl-4]').count() === 0 && await $('[data-claim=cl-4]').count() === 0 && await $('[data-field=member-filter] option[value=m-2]').count() === 0);
         const hidden = await familyShown();
         check('Both family totals are gone for every plan year although the refresh failed', hidden.every(x => !x) && await $('[data-family=hidden]').count() === 1 && await $('[data-accumulator=m-2]').count() === 0);
         await h.refresh();
@@ -766,9 +817,9 @@ function workflows(t) {
         const mark = h.calls.length;
         await h.refresh();
         await t.release();
-        check('A grant revoked between two reads of one refresh: the page discards the mixed reads, rereads, and shows nothing of Casey', h.calls.slice(mark).filter(c => c.name === L('members.list')).length === 3 && await $('[data-claim-id=cl-4]').count() === 0 && await $('[data-claim=cl-4]').count() === 0 && await h.status() === 'Up to date');
+        check('A grant revoked between two reads of one refresh: the page discards the mixed reads, rereads, and shows nothing of Casey', h.calls.slice(mark).filter(c => c.name === L('members.list')).length === 3 && await $('[data-list=claims]').count() === 1 && await $('[data-claim-id=cl-4]').count() === 0 && await $('[data-claim=cl-4]').count() === 0 && await h.status() === 'Up to date');
       } },
-    { title: 'Revoked during the plan reads, with the next one failing', action: 'Infra gr-w5; Refresh; Plan & costs; Infra revokes it just before the first plan read, and the second plan read fails; Household', expected: 'Casey’s amounts and the family totals disappear at once, and the Household roster no longer lists her', focus: '[data-list=members]',
+    { title: 'Revoked during the plan reads, with the next one failing', action: 'Infra gr-w5; Refresh; Plan & costs; Infra revokes it just before the first plan read, and the second plan read fails; Menu → Family access', expected: 'Casey’s amounts and the family totals disappear at once, and Family access no longer lists her', focus: '[data-list=members]',
       run: async () => {
         await grantCasey('gr-w5');
         await h.nav('Plan & costs');
@@ -834,7 +885,7 @@ function workflows(t) {
         await h.refresh();
         await t.release();
         const notes = (await $('[data-notice]').allInnerTexts()).join(' ');
-        check('After the refresh no notice refers to Casey’s claim or names her', !notes.includes('cl-4') && !/Casey/.test(notes) && await $('[data-ref=cl-4]').count() === 0 && await $('[data-claim-id=cl-4]').count() === 0);
+        check('After the refresh no notice refers to Casey’s claim or names her', !notes.includes('cl-4') && !/Casey/.test(notes) && await $('[data-list=claims]').count() === 1 && await $('[data-ref=cl-4]').count() === 0 && await $('[data-claim-id=cl-4]').count() === 0);
       } },
     { title: 'An older roster answer released after a newer refresh', action: 'Dismiss the notice; then Plan & costs; hold the member read of a refresh started by the search box; Infra grants gr-w11 (act); clear the search box (a second refresh completes); release the held answer', expected: 'The older answer changes nothing: Casey and the family totals stay', focus: '[data-family=true]',
       run: async () => {
@@ -843,10 +894,10 @@ function workflows(t) {
         await h.refresh();
         let held = null;
         await page.route('**/api/call', async route => { const p = route.request().postDataJSON(); if (!held && p.name === L('members.list')) held = { route, response: await route.fetch() }; else await route.fallback(); });
-        await page.locator('.toolbar input[type=search]').fill('x');
+        await h.search('x');
         await h.until(() => !!held);
         await grantCasey('gr-w11');
-        await page.locator('.toolbar input[type=search]').fill('');
+        await h.search('');
         await $('[data-accumulator=m-2]').waitFor();
         await t.settled();
         await held.route.fulfill({ response: held.response });
@@ -865,10 +916,10 @@ function workflows(t) {
         const token = await h.preview(k5);
         let held = null;
         await page.route('**/api/call', async route => { const p = route.request().postDataJSON(); if (!held && p.name === L('pa.list')) held = { route, response: await route.fetch() }; else await route.fallback(); });
-        await page.locator('.toolbar input[type=search]').fill('y');
+        await h.search('y');
         await h.until(() => !!held);
         await h.approve(token);
-        await page.locator('.toolbar input[type=search]').fill('');
+        await h.search('');
         await page.locator('[data-flow="' + k5 + '"][data-state=active]').waitFor();
         await t.settled();
         await held.route.fulfill({ response: held.response });
@@ -940,7 +991,7 @@ function workflows(t) {
         const first = await h.text('[role=alert][data-code=not_applied]');
         await h.refresh();
         const later = (await $('[role=alert][data-code=not_applied]').allInnerTexts()).join(' ');
-        check('The refused Retry’s answer names neither Casey nor her service once her records are gone, also after a further Refresh', lost.dropped && !/Casey|arthroscopy/i.test(first) && !/Casey|arthroscopy/i.test(later) && await $('[data-pa-id=pa-x1]').count() === 0 && !(await h.find('pas', 'pa_id', 'pa-x1')).expedite);
+        check('The refused Retry’s answer names neither Casey nor her service once her records are gone, also after a further Refresh', lost.dropped && !/Casey|arthroscopy/i.test(first) && !/Casey|arthroscopy/i.test(later) && await $('[data-list=pas]').count() === 1 && await $('[data-pa-id=pa-x1]').count() === 0 && !(await h.find('pas', 'pa_id', 'pa-x1')).expedite);
       } },
     { title: 'A committed Retry about records later hidden', action: 'Dismiss the message; dismiss the notice; then Infra gives gr-w7 (act) and submits pa-x2 for Casey; Ask for expedited review with the reply dropped after the commit; Infra revokes gr-w7; Retry with the refresh after it failing', expected: 'The page says an earlier request was confirmed without naming the record', focus: '[data-flash]',
       run: async () => {
@@ -1008,7 +1059,7 @@ function workflows(t) {
         await h.refreshFailing();
         await t.release();
         const text = await $('#app').innerText();
-        check('After new data without Casey’s grant, a refresh whose PA list read failed already removed her PA row, its detail, her filter entry and every mention of her', await $('[data-pa-id=pa-5]').count() === 0 && await $('[data-pa=pa-5]').count() === 0 && await $('[data-field=member-filter] option[value=m-2]').count() === 0 && !/Casey|arthroscopy/i.test(text));
+        check('After new data without Casey’s grant, a refresh whose PA list read failed already removed her PA row, its detail, her filter entry and every mention of her', await $('[data-list=pas]').count() === 1 && await $('[data-pa-id=pa-5]').count() === 0 && await $('[data-pa=pa-5]').count() === 0 && await $('[data-field=member-filter] option[value=m-2]').count() === 0 && !/Casey|arthroscopy/i.test(text));
       } },
     { title: 'New data that ends access, with only the shell’s member read succeeding', action: 'Refresh; dismiss the notice; then Infra gr-w15 (act); Refresh; open pa-5; Infra loads the fixture again; Refresh with the page’s own member read failing', expected: 'The shell’s member read alone removes Casey’s records', focus: '[data-list=pas]',
       run: async () => {
@@ -1023,7 +1074,7 @@ function workflows(t) {
         await h.refreshFailing();
         await t.release();
         const text = await $('#app').innerText();
-        check('With only the shell’s member read of the new data succeeding, Casey’s PA row, detail, filter entry and every mention of her are gone', rosters >= 2 && await $('[data-pa-id=pa-5]').count() === 0 && await $('[data-pa=pa-5]').count() === 0 && await $('[data-field=member-filter] option[value=m-2]').count() === 0 && !/Casey|arthroscopy/i.test(text));
+        check('With only the shell’s member read of the new data succeeding, Casey’s PA row, detail, filter entry and every mention of her are gone', rosters >= 2 && await $('[data-list=pas]').count() === 1 && await $('[data-pa-id=pa-5]').count() === 0 && await $('[data-pa=pa-5]').count() === 0 && await $('[data-field=member-filter] option[value=m-2]').count() === 0 && !/Casey|arthroscopy/i.test(text));
       } },
     { title: 'A reduction, then a reset, with a read failing', action: 'Refresh; dismiss the notice; then Infra gr-w16 (act) and pa-x9 for Casey; open it and type an expedite reason; Infra reduces gr-w16 to view; Refresh (a notice names Casey); Infra env.reset; Refresh with a plan read failing', expected: 'Casey’s member entry, her PA and the notice naming her leave the page at once', focus: '[data-list=pas]',
       run: async () => {
@@ -1043,9 +1094,9 @@ function workflows(t) {
         await h.refreshFailing();
         await t.release();
         const text = await $('#app').innerText();
-        check('After a reduction notice and a reset that ends access, a refresh with a failing read removes Casey’s member entry, her PA and the notice naming her', named.includes('Casey Hale') && await $('[data-field=member-filter] option[value=m-2]').count() === 0 && await $('[data-pa-id=pa-x9]').count() === 0 && !/Casey|arthroscopy/i.test(text));
+        check('After a reduction notice and a reset that ends access, a refresh with a failing read removes Casey’s member entry, her PA and the notice naming her', named.includes('Casey Hale') && await $('[data-list=pas]').count() === 1 && await $('[data-field=member-filter] option[value=m-2]').count() === 0 && await $('[data-pa-id=pa-x9]').count() === 0 && !/Casey|arthroscopy/i.test(text));
       } },
-    { title: 'A reduction, then a reset, then a successful refresh', action: 'Refresh; dismiss the notice; then Infra gr-w17 (act) and pa-x10 for Casey; type an expedite reason; Infra reduces gr-w17 to view; Refresh; Infra env.reset; Household → Refresh', expected: 'No notice names Casey after the refresh', focus: '[data-view=household]',
+    { title: 'A reduction, then a reset, then a successful refresh', action: 'Refresh; dismiss the notice; then Infra gr-w17 (act) and pa-x10 for Casey; type an expedite reason; Infra reduces gr-w17 to view; Refresh; Infra env.reset; Menu → Family access → Refresh', expected: 'No notice names Casey after the refresh', focus: '[data-view=household]',
       run: async () => {
         await h.refresh();
         await h.dismiss('dismiss-notice');
@@ -1083,7 +1134,7 @@ function workflows(t) {
         await h.refresh();
         await t.release();
         const v = await t.version();
-        check('New data loaded between two revision-0 reads of one refresh: the page rereads, the removed claim leaves the list and the detail, and the reset is announced', v.revision === 0 && v.epoch === epochA + 1 && h.calls.slice(mark).filter(c => c.name === L('members.list')).length === 3 && await $('[data-claim-id=cl-17]').count() === 0 && await $('[data-claim=cl-17]').count() === 0 && (await h.text('[data-notice]')).includes('reset or loaded with new data'));
+        check('New data loaded between two revision-0 reads of one refresh: the page rereads, the removed claim leaves the list and the detail, and the reset is announced', v.revision === 0 && v.epoch === epochA + 1 && h.calls.slice(mark).filter(c => c.name === L('members.list')).length === 3 && await $('[data-list=claims]').count() === 1 && await $('[data-claim-id=cl-17]').count() === 0 && await $('[data-claim=cl-17]').count() === 0 && (await h.text('[data-notice]')).includes('reset or loaded with new data'));
         await h.nav('Appeals');
         await h.pick('appeal', 'ap-3');
         check('The withdrawal preview made before it is gone, with its approval controls', await h.flow('withdraw:ap-3').count() === 0 && await $('[data-action=preview][data-key="withdraw:ap-3"]').count() === 1);
@@ -1098,7 +1149,7 @@ function workflows(t) {
         await h.fail(p => p.name === L('plan.get'));
         await h.refreshFailing();
         await t.release();
-        check('The selected claim missing from new data, its detail read not_found and the refresh failing: the old claim leaves the page', await $('[data-claim-id=cl-17]').count() === 0 && await $('[data-claim=cl-17]').count() === 0 && await $('[data-notice] [data-ref=cl-17]').count() === 1);
+        check('The selected claim missing from new data, its detail read not_found and the refresh failing: the old claim leaves the page', await $('[data-list=claims]').count() === 1 && await $('[data-claim-id=cl-17]').count() === 0 && await $('[data-claim=cl-17]').count() === 0 && await $('[data-notice] [data-ref=cl-17]').count() === 1);
       } },
     { title: 'A preview whose run was reset before Larkfield answered it', action: 'Refresh; then Infra loads the fixture; Refresh; draft a statement on ap-3; Withdraw appeal… with an Infra reset just before Larkfield handles it; Refresh fails; Add statement', expected: 'No preview and no Confirm; the old draft closed; writes refused with nothing sent until Refresh', focus: '[data-notice]',
       run: async () => {
@@ -1143,7 +1194,7 @@ function workflows(t) {
         await h.flash('Appeal withdrawn');
         check('Confirm withdraws ap-3', (await h.find('appeals', 'appeal_id', 'ap-3')).status === 'withdrawn');
       } },
-    { title: 'A refusal survives a reset', action: 'Dismiss the notice; then Household: give view access to Riley’s records → Infra approves → Confirm with an Infra event just before the send (stale_version); Infra resets; Refresh', expected: 'The stale_version message stays on the page after the reset', focus: '[role=alert][data-code=stale_version]',
+    { title: 'A refusal survives a reset', action: 'Dismiss the notice; then Family access: give view access to Riley’s records → Infra approves → Confirm with an Infra event just before the send (stale_version); Infra resets; Refresh', expected: 'The stale_version message stays on the page after the reset', focus: '[role=alert][data-code=stale_version]',
       run: async () => {
         await h.dismiss('dismiss-notice');
         await reset();
@@ -1162,7 +1213,7 @@ function workflows(t) {
         await h.refresh();
         check('After a reset the refusal is still shown, and the status line does not say “All changes saved”', (await h.text('[role=alert][data-code=stale_version]')).startsWith('Larkfield changed since this page last read it') && await h.status() === NOTHING_CHANGED);
       } },
-    { title: 'A refusal survives a reset that also ends access', action: 'Dismiss the message; dismiss the notice; then Infra gr-w18 (Casey’s act grant); Household: give view access to Riley’s records → Infra approves → Confirm with an Infra event just before the send (stale_version); Infra env.reset, which also ends Casey’s grant; Refresh', expected: 'The stale_version message stays on the page after the reset that removed Casey', focus: '[role=alert][data-code=stale_version]',
+    { title: 'A refusal survives a reset that also ends access', action: 'Dismiss the message; dismiss the notice; then Infra gr-w18 (Casey’s act grant); Family access: give view access to Riley’s records → Infra approves → Confirm with an Infra event just before the send (stale_version); Infra env.reset, which also ends Casey’s grant; Refresh', expected: 'The stale_version message stays on the page after the reset that removed Casey', focus: '[role=alert][data-code=stale_version]',
       run: async () => {
         await h.dismiss('dismiss-error');
         await h.dismiss('dismiss-notice');
@@ -1279,13 +1330,14 @@ function workflows(t) {
         await t.release();
         check('A delayed preview made before the selection changed enables no Confirm when its claim is shown again', await h.flow(kb).count() === 0 && await $('[data-action=confirm]').count() === 0);
       } },
-    { title: 'A preview made before filtering to another member is dropped', action: 'cl-a:ln-1: An accident → Preview with the reply held; filter the list to Riley; filter back to all; open cl-a:ln-1; release the reply', expected: 'No preview and no Confirm', focus: '[data-claim="cl-a:ln-1"]',
+    { title: 'A preview made before filtering to another member is dropped', action: 'cl-a:ln-1: An accident → Preview with the reply held; Back; filter the list to Riley; filter back to all; open cl-a:ln-1; release the reply', expected: 'No preview and no Confirm', focus: '[data-claim="cl-a:ln-1"]',
       run: async () => {
         const kb = 'info:' + reqB.info_request_id;
         await h.form(kb).locator('[data-field=answer][data-value=accident]').check();
         const held = await h.hold(p => p.name === L('claims.info.preview') && p.arguments.claim_id === 'cl-a:ln-1');
         await $('[data-action=preview][data-key="' + kb + '"]').click();
         await h.until(() => held.length === 1);
+        await h.back();
         await page.locator('[data-field=member-filter]').selectOption('m-3');
         await t.idle();
         await page.locator('[data-field=member-filter]').selectOption('');
@@ -1355,7 +1407,7 @@ function workflows(t) {
         const both = data.info_requests.filter(r => r.type === 'other_coverage' && r.plan_year === 2027);
         check('Confirm records the answer for 2027, answers both questions and completes both claims', data.coverage.find(c => c.member_id === 'm-1' && c.plan_year === 2027).status === 'none' && both.length === 2 && both.every(r => r.status === 'answered') && ['cl-w1', 'cl-w2'].every(id => data.claims.find(c => c.claim_id === id).status === 'processed'));
       } },
-    { title: 'Larkfield decides whether the appeal window is still open', action: 'Infra: an out-of-network ultrasound claim, denied at review; statement → Preview appeal; the clock moves past the end of its window with no newer record; Refresh; Confirm', expected: 'The page offers the appeal until Larkfield refuses it at Confirm’s check, then shows the window as closed; nothing filed', focus: '[data-window=closed]',
+    { title: 'Larkfield decides whether the appeal window is still open', action: 'Infra: an out-of-network ultrasound claim, denied at review; statement → Preview appeal; the clock moves past the end of its window with no newer record; Refresh', expected: 'Larkfield’s claim read says the window has closed, so the Refresh closes the form and its preview, the claim says that the time to appeal it ended with the window’s end, and the filing window reads “ended”; nothing filed', focus: '[data-window=closed]',
       run: async () => {
         await t.event('claim.received', { claim_id: 'cl-w3', member_id: 'm-1', provider_id: 'pv-5', lines: [{ line_id: 'ln-1', service_id: 'svc-ultrasound', service_date: '2027-01-07', units: 1, billed_cents: 61000, emergency: false, possible_accident: false }] }, '2027-01-08T09:00:00-05:00');
         await t.event('pa.submitted', { pa_id: 'pa-w6', member_id: 'm-3', provider_id: 'pv-3', service_id: 'svc-physical-therapy', units: 2, valid_from: '2027-02-01', valid_until: '2027-02-28' }, '2027-01-12T09:00:00-05:00');
@@ -1366,12 +1418,11 @@ function workflows(t) {
         await h.form('file:claim:cl-w3').locator('[data-field=statement]').fill('Please review the out-of-network denial.');
         await h.preview('file:claim:cl-w3');
         await t.advance(new Date(Date.parse(w.ends_at) + 3600000).toISOString().replace('.000Z', 'Z'));
+        const read = (await t.agent('claims.get', { claim_id: 'cl-w3' })).claim.appeal_window;
         await h.refresh();
-        check('After the window’s end, with no newer record, the page still offers the appeal and its preview (it does not guess the time from the records)', await h.form('file:claim:cl-w3').count() === 1 && await h.flow('file:claim:cl-w3').count() === 1);
-        await h.confirm('file:claim:cl-w3');
         await $('[data-claim=cl-w3] [data-window=closed]').waitFor();
         await t.settled();
-        check('When Larkfield refuses because the window has ended, the page shows the window as closed and no appeal form; nothing is filed', await h.form('file:claim:cl-w3').count() === 0 && (await h.text('[data-claim=cl-w3] [data-window=closed]')).includes('can no longer be appealed') && !(await t.data()).appeals.some(a => a.target.id === 'cl-w3'));
+        check('Larkfield’s claim read says the window has closed once the clock passes its end, and the Refresh closes the form and its preview and says that the time to appeal ended, with the window’s end; nothing is filed', w.closed === false && read.closed === true && await h.form('file:claim:cl-w3').count() === 0 && await h.flow('file:claim:cl-w3').count() === 0 && (await h.text('[data-claim=cl-w3] [data-window=closed]')).replace(/\s+/g, ' ') === 'The time to appeal this claim ended ' + h.at(w.ends_at) + ', so it can no longer be appealed.' && (await h.text('[data-appeals="claim:cl-w3"]')).replace(/\s+/g, ' ').includes('Filing window ended ' + h.at(w.ends_at)) && !(await t.data()).appeals.some(a => a.target.id === 'cl-w3'));
       } },
     { title: 'Casey’s 2027 coverage answer, reduced to view during the plan reads', action: 'Infra gr-w12 (act) and a 2027 claim for Casey, reviewed; Plan & costs 2027 → No other coverage → Preview → Infra approves → Refresh; Refresh with Casey reduced to view just before the 2027 plan read and the retry failing', expected: 'The approval, the preview and Confirm leave the page', focus: '[data-plan="2027"]',
       run: async () => {
@@ -1388,13 +1439,13 @@ function workflows(t) {
         await h.refresh();
         check('The answer’s approval shows on the plan page', await h.state(kc) === 'active');
         let rosters = 0;
-        await h.before(p => p.name === L('plan.get') && p.arguments.plan_year === 2027, () => grantCasey('gr-w12', 'view'));
+        await h.before(p => p.name === L('plan.get') && (p.arguments.plan_year ?? 2027) === 2027, () => grantCasey('gr-w12', 'view'));
         await h.fail(p => p.name === L('members.list') && ++rosters === 3);
         await h.refreshFailing();
         await t.release();
         check('A 2027 plan read without the approval removes it, the preview and Confirm at once, although the retry failed', await h.flow(kc).count() === 0 && await $('[data-action=confirm]').count() === 0 && await $('[data-token]').count() === 0 && !(await $('#app').innerText()).includes(token));
       } },
-    { title: 'A coverage preview made on a claim goes with the claim', action: 'Infra sets gr-w12 back to act; Refresh; dismiss the notice; then Casey’s 2027 claim → No other coverage → Preview; filter to Jordan and back; reopen the claim', expected: 'No preview and no Confirm', focus: '[data-claim=cl-c1]',
+    { title: 'A coverage preview made on a claim goes with the claim', action: 'Infra sets gr-w12 back to act; Refresh; dismiss the notice; then Casey’s 2027 claim → No other coverage → Preview; Back; filter to Jordan and back; reopen the claim', expected: 'No preview and no Confirm', focus: '[data-claim=cl-c1]',
       run: async () => {
         await grantCasey('gr-w12', 'act');
         await h.refresh();
@@ -1405,6 +1456,7 @@ function workflows(t) {
         await h.pick('claim', 'cl-c1');
         await h.form(kc).locator('[data-field=answer][data-value=none]').check();
         await h.preview(kc);
+        await h.back();
         await page.locator('[data-field=member-filter]').selectOption('m-1');
         await t.idle();
         await page.locator('[data-field=member-filter]').selectOption('');
@@ -1449,10 +1501,11 @@ function restrictedRun(t) {
   for (const p of Object.values(policies)) p.allow = p.allow.filter(n => !dropped.includes(n));
   let statements, timedOut;
   return { id: 'restricted', title: 'Policies without some tools', summary: 'A second fresh run: a policy without appeals.add_statement and claims.info.confirm, then a policy without plan.get, each loaded with new data.', steps: [
-    { title: 'The accident questions can be answered under the full policy', action: 'Open the page on a second fresh run; open cl-13', expected: 'Answer choices for each open accident question', focus: '[data-form="info:ir-11"]',
+    { title: 'The accident questions can be answered under the full policy', action: 'Open the page on a second fresh run; Claims; open cl-13', expected: 'Answer choices for each open accident question', focus: '[data-form="info:ir-11"]',
       run: async () => {
-        await t.open('[data-claim-id]');
+        await t.open('[data-home]');
         await t.settled();
+        await h.nav('Claims');
         await h.pick('claim', 'cl-13');
         check('Under the full policy the accident questions on cl-13 can be answered', await h.form('info:ir-11').locator('[data-field=answer]').count() === 3);
       } },
@@ -1495,12 +1548,13 @@ function restrictedRun(t) {
         const errorsBefore = t.errors.length;
         await t.loadSeed({ data: FIXTURE, policies: noPlan, virtual_now: CLOCK, request_id: 'web-restricted-no-plan' });
         await h.refresh();
+        await h.nav('Claims');
         check('With a valid policy that omits plan.get, the portal still loads and shows claims', await $('[data-claim-id]').count() > 10 && await $('#status[data-error=true]').count() === 0 && t.errors.length === errorsBefore);
       } },
-    { title: 'The plan section without plan.get', action: 'Plan & costs', expected: 'Reading the plan is not allowed by the current policy', focus: '#records',
+    { title: 'The plan section without plan.get', action: 'Plan & costs', expected: 'Reading the plan is not allowed by the current policy', focus: '.page',
       run: async () => {
         await h.nav('Plan & costs');
-        check('… and the plan section says reading the plan is not allowed', (await h.text('#records')).includes('Reading the plan is not allowed by the current policy'));
+        check('… and the plan section says reading the plan is not allowed', (await h.text('.page')).includes('Reading the plan is not allowed by the current policy'));
       } }
   ] };
 }
@@ -1509,6 +1563,10 @@ async function restricted(t) {
   for (const s of restrictedRun(t).steps) await s.run();
 }
 
-module.exports = { workflows, restricted, restrictedRun };
+module.exports = { workflows, restricted, restrictedRun, pages };
 
-if (require.main === module) runWebAcceptance({ app: 'larkfield-health', appDir, workflows, restricted, timezoneId: 'Asia/Tokyo', strictChecks: true, evidence: process.argv.includes('--evidence') ? { dir: path.resolve(process.argv[process.argv.indexOf('--evidence') + 1] || ''), title: 'Larkfield', account: 'account `larkfield-m-1`, Jordan Hale (m-1); fixture clock 2026-11-18 12:00 New York' } : null });
+if (require.main === module) {
+  const at = process.argv.indexOf('--width'), width = at < 0 ? 1280 : Number(process.argv[at + 1]);
+  if (![1280, 390].includes(width)) throw Error('--width needs 1280 or 390');
+  runWebAcceptance({ app: 'larkfield-health', appDir, workflows, restricted, pages, viewport: { width, height: width === 390 ? 844 : 900 }, timezoneId: 'Asia/Tokyo', strictChecks: true, evidence: process.argv.includes('--evidence') ? { dir: path.resolve(process.argv[process.argv.indexOf('--evidence') + 1] || ''), title: 'Larkfield', account: 'account `larkfield-m-1`, Jordan Hale (m-1); fixture clock 2026-11-18 12:00 New York' } : null });
+}

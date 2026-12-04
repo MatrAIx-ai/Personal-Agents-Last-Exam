@@ -1,21 +1,21 @@
 {
   "schema": "larkfield-health.validation.v1",
-  "checked_on": "2026-11-28",
+  "checked_on": "2026-12-04",
   "app": {
     "app_id": "larkfield-health",
     "version": "1.0.0",
-    "package_sha256": "128bc1f74064070d8ff1e3c77d7ba55a34020cb502fafd4bf3ad1387e07f81ce",
-    "package_sha256_note": "The verifier's digest of apps/larkfield-health; identical on Node 18.20.8, 22.23.5 and 25.8.1 and in the isolated copy. This validation report is outside the package and does not change it."
+    "package_sha256": "54a3c99148d949c556ac0670a83ba37b9d50b69325b7dee43df8d21173af4eff",
+    "package_sha256_note": "The verifier's digest of apps/larkfield-health (runtime/verify.cjs digestTree: each folder's entries in JavaScript localeCompare order of their names, depth first; for each file its package-relative path with '/', a NUL byte and its bytes), on Node 25.8.1, after the final regeneration of the evidence; recompute it from the repository root with node -e \"console.log(require('./runtime/verify.cjs').digestTree('apps/larkfield-health'))\". This validation report is outside the package and does not change it."
   },
   "base": {
     "repository": "MatrAIx-ai/Personal-Agents-Last-Exam",
     "branch": "main",
-    "commit": "25d559778696dff849bb88fcca03f325185f2599",
-    "subject": "Merge pull request #288: preserve Mail identity across source resets",
+    "commit": "4d815e7",
+    "commit_note": "Short hash; it adds docs/gui-standard.md and one line in docs/app-contribution.md to a53babc, whose Web Host serves an App's own stylesheet and icon; runtime/ is the same at both commits",
     "taken_from_base": "runtime/, examples/, docs/ (except the Larkfield validation documents), scripts/, tests/ and the root files",
-    "submission_files": "apps/larkfield-health, the Larkfield entry in apps.registry.json, the App count in runtime/tests/clock.test.cjs and docs/validation/larkfield-health-v1.0.0.md and .json",
-    "runtime_tree_sha256": "a1325458390f5a1b474a8598c663c35160a53ac30dce7afac4646587a3e889a3",
-    "runtime_tree_note": "node apps/larkfield-health/evidence/tools/digest.cjs over runtime/, which includes the App count edit in runtime/tests/clock.test.cjs (seven to eight existing App packages); the same tree at the base commit, before that edit, is 9849b59da9ff9dfd312000904cc7070cd9b9f620a9845f82ee5692e0f63d80c1",
+    "submission_files": "apps/larkfield-health, the Larkfield entry in apps.registry.json, the App count in runtime/tests/clock.test.cjs and docs/validation/larkfield-health-v1.0.0.md and .json; the proposal proposals/environment/larkfield-health.md is the PR's own file",
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
+    "runtime_tree_note": "node apps/larkfield-health/evidence/tools/digest.cjs over runtime/, which includes the App count edit in runtime/tests/clock.test.cjs (seven to eight existing App packages); the same tree at the base commit, before that edit, is 0236311b4a674095917b518bc0514e25369efcb0741a87d02a8ed071169550ef",
     "mail_package_sha256": "ba9112331a30880cc6e679447f6dfe17936a59d9c26eea02610e6c3abf696ebd"
   },
   "runtime_version": "1.6.0",
@@ -55,109 +55,11 @@
   },
   "runs": [
     {
-      "node": "v18.20.8",
-      "npm_test": {
-        "total": 347,
-        "passed": 347,
-        "business_tests": 291,
-        "fixture_check_tests": 4,
-        "dataset_tests": 52
-      },
-      "example": "passed",
-      "fixture_check": "passed",
-      "history_generator_check": "passed",
-      "dataset_generate_check": "passed",
-      "dataset_coverage_check": "passed",
-      "public_verifier": {
-        "passed": true,
-        "checks": 55,
-        "stages": [
-          {
-            "name": "business",
-            "status": "passed"
-          },
-          {
-            "name": "event-example",
-            "status": "passed"
-          }
-        ]
-      },
-      "mcp_integration": {
-        "passed": true,
-        "checks": 85
-      },
-      "mail_integration": {
-        "passed": true,
-        "checks": 118
-      },
-      "browser_acceptance": {
-        "checks": 167,
-        "restricted_checks": 8,
-        "browser": "chromium 141.0.7390.37",
-        "browser_timezone": "Asia/Tokyo",
-        "unexpected_console_errors": 0
-      },
-      "root_suite": "22/22 stages",
-      "host_tests": "4/4",
-      "shared_browser_job": "passed (seven personal Apps)",
-      "isolated_copy": "not run on this version (run on v25.8.1)",
-      "binary": "official darwin-arm64 binary from nodejs.org, archive SHA-256 checked against the release's SHASUMS256.txt"
-    },
-    {
-      "node": "v22.23.5",
-      "npm_test": {
-        "total": 347,
-        "passed": 347,
-        "business_tests": 291,
-        "fixture_check_tests": 4,
-        "dataset_tests": 52
-      },
-      "example": "passed",
-      "fixture_check": "passed",
-      "history_generator_check": "passed",
-      "dataset_generate_check": "passed",
-      "dataset_coverage_check": "passed",
-      "public_verifier": {
-        "passed": true,
-        "checks": 55,
-        "stages": [
-          {
-            "name": "business",
-            "status": "passed"
-          },
-          {
-            "name": "event-example",
-            "status": "passed"
-          }
-        ]
-      },
-      "mcp_integration": {
-        "passed": true,
-        "checks": 85
-      },
-      "mail_integration": {
-        "passed": true,
-        "checks": 118
-      },
-      "browser_acceptance": {
-        "checks": 167,
-        "restricted_checks": 8,
-        "browser": "chromium 141.0.7390.37",
-        "browser_timezone": "Asia/Tokyo",
-        "unexpected_console_errors": 0
-      },
-      "root_suite": "22/22 stages",
-      "host_tests": "4/4",
-      "shared_browser_job": "passed (seven personal Apps)",
-      "isolated_copy": "not run on this version (run on v25.8.1)",
-      "binary": "official darwin-arm64 binary from nodejs.org, archive SHA-256 checked against the release's SHASUMS256.txt"
-    },
-    {
       "node": "v25.8.1",
       "npm_test": {
-        "total": 347,
-        "passed": 347,
-        "business_tests": 291,
+        "total": 348,
+        "passed": 348,
+        "business_tests": 292,
         "fixture_check_tests": 4,
         "dataset_tests": 52
       },
@@ -169,6 +71,7 @@
       "public_verifier": {
         "passed": true,
         "checks": 55,
+        "package_sha256": "54a3c99148d949c556ac0670a83ba37b9d50b69325b7dee43df8d21173af4eff",
         "stages": [
           {
             "name": "business",
@@ -189,19 +92,46 @@
         "checks": 118
       },
       "browser_acceptance": {
-        "checks": 167,
-        "restricted_checks": 8,
-        "browser": "chromium 141.0.7390.37",
-        "browser_timezone": "Asia/Tokyo",
-        "unexpected_console_errors": 0
+        "390": {
+          "viewport": "390x844",
+          "workflows": 172,
+          "restricted": 8,
+          "pages": 51,
+          "browser": "chromium 141.0.7390.37",
+          "browser_timezone": "Asia/Tokyo",
+          "unexpected_console_errors": 0,
+          "controller_sha256": "e9567915ffa8eb8c3ed471c6eeaa8d74c1ad56d865ebb2f6ee7faba15602edb8"
+        },
+        "1280": {
+          "viewport": "1280x900",
+          "workflows": 172,
+          "restricted": 8,
+          "pages": 51,
+          "browser": "chromium 141.0.7390.37",
+          "browser_timezone": "Asia/Tokyo",
+          "unexpected_console_errors": 0,
+          "controller_sha256": "e9567915ffa8eb8c3ed471c6eeaa8d74c1ad56d865ebb2f6ee7faba15602edb8"
+        }
       },
       "root_suite": "22/22 stages",
-      "host_tests": "4/4",
-      "shared_browser_job": "passed (seven personal Apps)",
-      "isolated_copy": "passed"
+      "host_tests": "5/5",
+      "shared_browser_job": "not run on this version",
+      "isolated_copy": "passed on Node 25.8.1 (December 4, 2026): a directory holding only apps/larkfield-health, runtime/, examples/apps/mail and package.json; node runtime/cli.cjs verify --app apps/larkfield-health passed (55 checks, package digest 54a3c99148d949c556ac0670a83ba37b9d50b69325b7dee43df8d21173af4eff), and in the package npm test 348/348, npm run example, MCP 85 and Mail 118 passed",
+      "independent_base_validator": {
+        "validator": "runtime/ci/verify-submissions.cjs of main 4d815e7 (from a local copy of main a53babc plus the two documents 4d815e7 adds; runtime/ is the same at both commits, tree 0236311b4a674095917b518bc0514e25369efcb0741a87d02a8ed071169550ef)",
+        "command": "node trusted-base/runtime/ci/verify-submissions.cjs candidate evidence (no base SHA, so every App is selected)",
+        "node": "v25.8.1",
+        "result": "calendar, contacts, files, larkfield-health, lyra, mail, messages, notes and tasks: PASS",
+        "larkfield_health": {
+          "passed": true,
+          "checks": 55,
+          "package_sha256": "54a3c99148d949c556ac0670a83ba37b9d50b69325b7dee43df8d21173af4eff"
+        },
+        "note": "Run locally the way the PR check base-runtime-compatibility runs it; not the PR check itself, which runs on Node 22"
+      }
     }
   ],
-  "standalone_copy": "passed (apps/larkfield-health, runtime/, examples/apps/mail, package.json): verifier (same package digest), npm test, fixture and history generator checks, delivery dataset checks with the coverage report and its MCP loading, MCP and Mail scripts",
+  "standalone_copy": "passed on Node 25.8.1 (December 4, 2026): a directory holding only apps/larkfield-health, runtime/, examples/apps/mail and package.json; node runtime/cli.cjs verify --app apps/larkfield-health passed (55 checks, package digest 54a3c99148d949c556ac0670a83ba37b9d50b69325b7dee43df8d21173af4eff), and in the package npm test 348/348, npm run example, MCP 85 and Mail 118 passed",
   "public_verifier_checks": [
     "Manifest, schemas, seed, references, media and declarations load",
     "business standalone command succeeds",
@@ -483,7 +413,7 @@
     "At 390 px every button, field, choice and summary is at least 44 px tall",
     "At 390 px no inner scroll box hides content",
     "The page keeps no business state in browser storage (only the shell’s section)",
-    "The sidebar names the signed-in account holder and stays in view on a wide screen",
+    "The bottom bar names the signed-in account holder and stays in view on a wide screen",
     "An ended PA says when expedited review can be asked for",
     "Filtering by another member clears the PA detail of Riley",
     "A claim whose appeal was upheld says so in plain words and explains amounts not allowed",
@@ -496,7 +426,7 @@
     "On a phone, tapping a claim brings its detail into view",
     "A preview that fails to load is a read failure: the status line says nothing was changed, not that a change is uncertain",
     "Previewing an answer shows the approval code, who must approve it, the 30-minute limit and a waiting state, and writes nothing",
-    "The approval panel says that this local preview sends no code and points to the GUI README, and what to do after a reload",
+    "The approval panel says that the page sends the code to no one and that the approval is given outside the page, without naming any document, and what to do after a reload",
     "Focus moves into the opened preview",
     "The waiting approval panel fits 390 px with its full code",
     "Confirm before the approval exists is a waiting state, not an error: nothing is written and no success message appears",
@@ -514,10 +444,13 @@
     "A manual Refresh with Retry outstanding does not report “All changes saved”",
     "Retry sends the exact request again and reports the stored receipt; the last answer completes the claim, which gets its first explanation of benefits",
     "The claim page shows the explanation of benefits version 1 with the member cost Larkfield computed",
-    "A typed member ID Larkfield does not know is reported as unknown, and nothing is previewed",
+    "Give access offers every person the page shows except Jordan, a person whose records Jordan cannot see as another person, then Someone else, and nothing asks for a member ID or needs typing before Someone else is chosen",
+    "Someone else asks only for their sharing reference and says who can look one up on a page, that no page shows one to anyone else, such as someone who is not a member of the plan, and that any known reference can be entered",
+    "Family access shows Jordan’s own sharing reference on its own line under “Your sharing reference”",
+    "Preview with no person chosen says to choose one, and nothing is sent or previewed",
     "For Riley’s records the person list starts empty and does not offer Jordan, who already has access as a guardian",
     "The end time starts empty and says that empty means the end of the day",
-    "A grant preview names the records, a person whose records you cannot see by reference only, and the end in Eastern Time",
+    "A grant preview names the records, a person whose records you cannot see as another person with the date access was given, and the end in Eastern Time",
     "Cancel closes the preview and returns focus to Preview",
     "Changing the scope removes the preview and its Confirm at once",
     "An approval given by another person is refused, with no success message and no grant written",
@@ -533,7 +466,9 @@
     "An access change that keeps the same access and end is refused in words saying this access is already in force with that end, with nothing previewed",
     "The Change form starts with the grant’s end date and time in Eastern Time",
     "Changing only the end time stores the end exactly as entered (Dec 30, 2026 6:30 PM Eastern Time), with the same scope",
-    "Removing access revokes gr-3 in Larkfield",
+    "The removal preview describes the grant now and after Confirm and says that without it another person keeps access only as one of Riley’s guardians, never that they lose access",
+    "Removing access revokes gr-3 in Larkfield, and its line says what the grant let another person do until its removal",
+    "From Casey’s own account, Larkfield still gives her Riley’s records as a guardian after the removal (Riley listed with the guardian power, every one of Riley’s claims readable), and the receipt says only that this grant was removed and that she keeps access if she is one of Riley’s guardians",
     "After the approval was used by a change made outside the page, the preview shows it as already used",
     "Cancel closes it",
     "An Infra PA submission appears after Refresh as pending with its decision due date in Eastern Time",
@@ -544,7 +479,7 @@
     "The denied PA offers an appeal",
     "An expedited PA appeal without the urgency attestation is refused at preview in plain words, with no approval code",
     "The status line says nothing was changed rather than “All changes saved”",
-    "A delayed preview released after the statement changed (A → B → A, the first A released before the second) is discarded and enables no Confirm",
+    "A delayed preview released after the statement changed (shortened, then typed in full again; the first preview released before the second) is discarded and enables no Confirm",
     "The second preview shows the expedited 72-hour rule and the decision due if filed now",
     "Confirm files one expedited appeal on the PA, due 72 hours after filing",
     "No ID appears inside a heading, title, message or notice",
@@ -570,6 +505,7 @@
     "A changed statement gets a new code and waits again",
     "Previewing the identical statement again returns the same code, shown as approved",
     "Confirm refiles an appeal on cl-14 after the withdrawal, with that statement and the claim’s denied line",
+    "The claim lists the new appeal under review beside the withdrawn one, each with its filing time",
     "With Casey’s act grant in force, Refresh shows her as a member and the family totals of every plan year, as Larkfield computes them",
     "An appeal on Casey’s denied pa-5 previewed under the act grant is approved and ready",
     "Revoked while waiting: Confirm’s re-preview is refused (not_authorized), nothing is filed, and Casey’s records, the preview and its Confirm leave the page",
@@ -630,8 +566,7 @@
     "Confirm shows the new effects (two questions, two claims) and sends no write until a fresh click",
     "A change inserted between that re-preview and the send is refused as stale_version and nothing is answered",
     "Confirm records the answer for 2027, answers both questions and completes both claims",
-    "After the window’s end, with no newer record, the page still offers the appeal and its preview (it does not guess the time from the records)",
-    "When Larkfield refuses because the window has ended, the page shows the window as closed and no appeal form; nothing is filed",
+    "Larkfield’s claim read says the window has closed once the clock passes its end, and the Refresh closes the form and its preview and says that the time to appeal ended, with the window’s end; nothing is filed",
     "The answer’s approval shows on the plan page",
     "A 2027 plan read without the approval removes it, the preview and Confirm at once, although the retry failed",
     "A coverage preview made on a claim is dropped when a member filter hides that claim",
@@ -650,11 +585,65 @@
     "… and the plan section says reading the plan is not allowed",
     "No JavaScript errors and no console or CSP errors beyond the induced refusals"
   ],
+  "browser_pages_checks": [
+    "frame: only the App’s own styles; Home opens first with its counts; a band, a centred column, a bar with five tabs, one open page, a title and a way back everywhere; list buttons never stay disabled; focus outlines on the band have a contrast of 3:1",
+    "back-access: Back keeps only a section and an ID, and for a list its tab, member and search, returns the focus, and opens the list if the record’s access ended, also if it was given back; after a reload of a record, Back returns to its list with the tab, member and search, and drops a member whose access ended",
+    "leave-preview: Back, a tab, a row, another record and a filter end shown and waiting previews and stop Confirm’s check, also on Plan & costs and Family access; drafts stay, and so does a preview when the year changes",
+    "reset-preview: a reset ends the previews, codes and drafts of a page that stays open",
+    "narrow-text: at 390, 360 and 320 px and with the browser’s text size at 100% and 200%, nothing is cut off, split or covered, no control covers a heading, also with the keyboard; a click or tap just above the bar is never lost",
+    "access-ended: records, counts, totals, previews, approvals, drafts and copied facts go at once when their member or read tool ends, by a successful list, a denial, expiry, a reset or new data; a removed write tool removes only its actions; a failed first read removes nothing and says that access may have changed",
+    "message-access: a message and its code go when its record, power, tool or a member it names ends, also for your own records; not_authorized, and stale_version after a reset, stay and name nothing; a full message shows only on its own page or list, other pages show one line without names until it has been seen, and the status never says “Up to date” before that",
+    "late-answer: the results of all seven writes and of their checks wait for the next successful refresh, and stay neutral if access, the policy or the run changed, even if access returns",
+    "one-change: no second change starts before the refresh of the first one has ended, from no button, key, page or Retry; its result is never lost, shown twice or shown for another change, and every text is true, also after failed, older or overtaken refreshes; a result seen only as the line on another page stops previews and changes until it is opened or dismissed; the lock always ends",
+    "list-unknown: until a tool list succeeds after a refusal by the Host, a late preview shows nothing of itself, and neither Confirm nor Retry sends anything, also after a second click",
+    "retry-access: a banner and the result of Retry name nothing after access has ended, also after a failed refresh, and Retry sends the same request; its result belongs to the page of the first request, also when Retry is pressed elsewhere, and a refusal keeps its text",
+    "retry-words: the banner says only what Retry does",
+    "draft-access: a lost power or tool removes its drafts for good; after a refusal by the Host, a draft goes only if the next successful tool list lacks the tool, and nothing new is sent until a list succeeds",
+    "late-record: a late reply for one record is never shown after access ended, also after new access, a reopened record and without plan.get",
+    "home-layout: Home has the band with the name, the plan and the member filter, a card over its edge with the dark Member cards tile, the pale Claims tile and two rows, then Requests & costs with two tiles and the used amounts with bars; “used” is on the number’s line and nothing says “remaining”; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and focus outlines have a contrast of 3:1",
+    "card-fields: one member card for each visible member, with only its name, relationship, plan and years, as Larkfield gives them, and no member number; the cards follow access, the member read and the plan read",
+    "menu-links: Menu has two groups of rows, and each opens its own page with Menu or its tab current and a way back; nothing links outside the App",
+    "search-home: on Home, a search shows only the visible claims, authorizations and appeals that match it, also with a member filter and after access ended; each opens its record, and Back returns to the results",
+    "count-match: Home’s counts, the badge, the claims count, the groups and every tab match Larkfield’s visible records, also with a member filter, a search, access ended and a list tool ended",
+    "amounts-source: every used amount, limit and bar on Home, and every amount on a claim card, is a value that Larkfield’s tools give, for the plan year shown",
+    "family-access: Home shows family totals only from the tool’s family and only for all members; they go when a member’s access ends, also with a failed refresh, and without plan.get",
+    "claims-layout: the claims list has its tabs in the band, the count and member filter, and cards with a status strip, provider, person, date and amounts; at 390, 360 and 320 px with text at 100% and 200%, each tab is completely in view when focused or selected, also when opened from Home or Back",
+    "owes-label: a card whose current explanation of benefits has a denied line says which lines were denied and never “You owe”; others say “You owe” or “Member owes” as Larkfield’s powers give, also after an overturned appeal, for another adult and without an explanation",
+    "away-focus: “Open its page” keeps the focus through a Refresh and other redraws, and a click elsewhere ends that",
+    "away-opened: “Open its page” with a failing Refresh still shows the full message or the line until the page has loaded",
+    "reset-block: after a reset, a click blocked by a hidden result says why once, as an alert; the result comes back with its record, goes without it, and stays blocked after a failed load until Dismiss",
+    "claim-page: one claim has the band with the provider, the person and the network, then the denied lines and the amount not allowed, or the member’s amount, or “Not processed yet”; the summary, questions, services, every explanation version and the appeal window, all as Larkfield’s claim gives them; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and focus outlines have a contrast of 3:1",
+    "pa-page: the authorization list has tabs, the count, the member filter and cards with a status strip; one authorization has the band, the summary, its requests, expedited review, covered requests and appeals, all as Larkfield gives them; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered",
+    "appeal-page: the appeal list has tabs, the count, the member filter and cards with a status strip; one appeal has the band with its due date or outcome, the summary, a link to its claim or authorization, its statements and its forms, all as Larkfield gives them; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered",
+    "record-actions: on the claim, authorization and appeal pages, every form works with the keyboard alone and sends exactly one request with the details previewed; a refusal shows in its own form and keeps the other draft",
+    "reload-code: after a reload, the same change previewed again gets the same code and its approval only while its record is unchanged, the approval is unused and recent, and Larkfield was neither reset nor loaded with new data; the preview and the untracked approval say exactly that",
+    "appeal-state: every claim and authorization with an appeal window shows its end and says whether an appeal is possible: a form, view access, no tool, an ended window, an appeal under review or waiting for information, upheld, overturned, partly overturned or withdrawn; a withdrawal never promises a new appeal, before or after the window’s end, and Larkfield then refuses one",
+    "plan-page: Plan & costs has the year switch and the plan’s name in the band, then the used amounts with bars for each visible member and, only from the tool, the family, then a box for each copay and the benefits, all as Larkfield gives them for the year shown and only for its years; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and “used” is on the number’s line",
+    "family-page: Family access lists each visible member and exactly the grants that Larkfield shows this account, with a hidden person shown as another person, without a member ID; Give access offers the people the page shows and “Someone else”, who is given access by the sharing reference that person finds on their own Family access page, and never asks for a member ID; giving, changing and removing access keep their preview, code, outside approval, reload texts and one request each; ended access and missing tools remove what they protected; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered",
+    "first-grant: from the delivery dataset’s base, its first replay step, the subscriber giving the spouse act access, is made through Give access with the spouse’s sharing reference, read from “Your sharing reference” on the spouse’s own Family access page (the base opened on the spouse’s account), not from the replay; one preview, an outside approval and one Confirm write exactly that grant, the page never shows the spouse’s name, and a malformed or unknown reference is refused in the form with nothing written",
+    "revoke-access: removing an access grant through the page says what changed on the grant, in the preview, the grant’s line and the receipt, and what Larkfield’s authority then gives the recipient, read from the recipient’s own account: in the preview, no access to an adult’s records without the grant, access as a guardian when the page can know it (the account holder, or a person who gave a grant on the child’s records), and otherwise that a child’s guardians keep access; the receipt says “Removed this grant” with the guardian wording and stays true after an independent grant replaces the removed one; never that a recipient lost access Larkfield still gives them",
+    "sharing-reference: a guardian’s Family access shows each child’s sharing reference on its own line, a child’s own account (no member record of its own) says it has none to show and where a child’s is shown, the reference help says who can look one up on a page and that any known reference can be entered, Larkfield refuses an account for someone who is not a member of the plan, and the known reference of such a person entered in Give access gives them access, shown as another person",
+    "child-labels: a child’s own account given act access to an adult’s records says “You” for the grant that names the child and for the approval Larkfield needs from the child, and the child’s approval and Confirm record the answer",
+    "window-refused: when the clock passes a window’s end after the page last read it, Larkfield’s refusal of an appeal preview, by Preview (the focus then moves to Larkfield’s answer) or by Confirm’s check, closes the form and gives Larkfield’s answer with the window’s end; nothing else is sent or filed, and a Refresh keeps it",
+    "window-clock: Larkfield’s claim and authorization reads say when the appeal window has closed at its clock, so after the clock passes the end with no newer record, a Refresh and a reload close the form and its preview and say that the time to appeal ended, with the window’s end; nothing is sent or filed",
+    "grant-headline: each access grant on Family access says “can” only while Larkfield’s authority gives that power through it now, and “This grant let … until” the end or removal otherwise, on the delivery dataset at its clock (its expired grant) and as of its documented instant, on the fixture, on a stage with a removed and two ended grants, and for a grant whose end passes while the page is open",
+    "empty-refused: every page says what is true when there is nothing to show, a filter or search matches nothing, a read is not offered or denied, the first load or a later one fails, Larkfield was reset, or access ended",
+    "routes: every page and record has an address of its own, which the page’s own controls set, and a direct visit of #example, the entrypoint contribution/gui.json declares, opens Home at #/home; a list tab and a plan year chosen with the switch add a history entry, and the plan year of Larkfield’s clock has none in the address; a reload, Back and Forward and a direct visit of each address return the same page and state, with the focus on the page’s heading after Back and Forward",
+    "route-hidden: the address of a record that does not exist, is not visible to this account or whose access ended shows only that there is no such record, with a way back, also after Back, Forward and a reload, and the page never asks Larkfield for it; once access is given again, Refresh opens it; an address that names no page changes nothing",
+    "clean-load: one icon link, to a same-origin image without text, links or brand; a clean pass through every page and record, a reload, Back and Forward and a direct visit has no failed request, no error response, no console error and no script error",
+    "access-link: once the session is back, Refresh brings back the original texts; an access link opened in the same tab reloads the page once and leaves no trace of its token; a fresh start from the access link then works with addresses",
+    "plan-year: Home and Plan & costs open on the plan year of Larkfield’s clock, as plan.get without a year gives it, on the delivery dataset at January 1 of 2025, 2026 and 2027 and at its documented instant, and on the fixture; the address of that default names no year, so the default follows the clock past midnight on New Year’s Eve, also after a reload or a direct visit before midnight; a year the member chose stays, also after a reload, and also when it is the clock’s year and Back and Forward return to it before midnight and a Refresh follows after midnight",
+    "member-route: the member filter on Home and the lists is in the address and replaces it, as the search does, while a list tab and a plan year add an entry; a reload, Back and Forward and a direct visit keep it, and a member this account cannot see, or no longer sees, falls back to all members and leaves no trace",
+    "search-route: a search on Claims or Home is in the address and replaces it; a reload, a direct visit, Back and Forward and the page’s own Back keep it, together with a tab and the member filter, also when the record left was reloaded, a page whose address has no search shows none, and a long or marked-up search in an address is harmless",
+    "no-ids: no page, record, form, preview, form error or message shows an internal ID or names a platform document; an approval code appears only on its own “Approval code” line, where the member needs it to approve outside the page, and the account holder’s own sharing reference, and a child’s to their guardian, only on its line on Family access, where another member needs it to give them access; on the stage and on the fixture, also with a hidden person and after a reload; IDs stay in attributes and addresses",
+    "No JavaScript errors and no console or CSP errors in the pages run beyond the induced failures and refusals"
+  ],
   "not_run": [
-    "Independent base validator selected by maintainers (PR check base-runtime-compatibility)",
+    "The PR's own base-runtime-compatibility check (the same validator was run locally from main at 4d815e7, see runs[0].independent_base_validator)",
     "Maintainers' human review of realism and provenance",
     "Trial runs with an Agent",
-    "Browser acceptance in CI: the shared browser job is fixed to the seven personal Apps; run locally with node apps/larkfield-health/tests/web.browser.cjs"
+    "Browser acceptance in CI: the shared browser job is fixed to the seven personal Apps; run locally with node apps/larkfield-health/tests/web.browser.cjs and with --width 390",
+    "The shared browser job and Node 18 and 22 of CI's app-validation matrix: only Node 25.8.1 is installed where this version was checked"
   ],
   "delivery_evidence": {
     "index": "apps/larkfield-health/evidence/README.md",
@@ -666,356 +655,103 @@
       "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/6933c430942c64f94874083815829e4a4b20920a/docs/submission-evidence.md",
       "applied_as": "delivery work added to the approved scope"
     },
-    "gui_scope": "The approved proposal planned no GUI; the business GUI on the shared Web Host was added at the platform reviewer's request to every Environment (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/111#issuecomment-7123353250).",
-    "captured_on": "2026-11-28",
-    "reference_screenshots": {
-      "count": 14,
-      "source": "public pages and documents of the reference product opened without signing in, because its member portal is behind sign-in; reviewer agreement pending",
-      "index": "apps/larkfield-health/evidence/README.md#reference-comparison",
+    "gui_scope": "The approved proposal planned no GUI; the business GUI on the shared Web Host was added at the platform reviewer's request on the proposal's own PR (comment of November 24, 2026 on PR #64, https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/64: “Environments now need a GUI/Website. The App owns the pages and they are served through the shared Web Host”). contribution/gui.json declares the pages as the implemented GUI (surface larkfield-health-web; entrypoint #example, the only location the shared runtime accepts for an implemented GUI, which the page opens as Home at #/home); its outer audience stays reviewer, the only value the shared runtime accepts there, and the business audience is in its pale.web extension.",
+    "captured_on": "2026-12-04",
+    "app_load_digest": "4e47bd9591e86f92848983ff44493df7ba6948a48ba2604a9e86903af3f970c8",
+    "gui_sequences": {
+      "width_1280": {
+        "folder": "apps/larkfield-health/evidence/gui/",
+        "sequences": 14,
+        "steps": 94,
+        "checks": 184,
+        "frames": 10,
+        "frames_in": [
+          "06.1 The person list offers the people the page shows and someone else",
+          "06.11 Remove access",
+          "07.2 Expedite, with the following refresh failing",
+          "08.2 A Host timeout after the commit",
+          "08.10 Withdraw the appeal",
+          "08.11 Refile across a reload"
+        ]
+      },
+      "width_390": {
+        "folder": "apps/larkfield-health/evidence/gui-390/",
+        "sequences": 14,
+        "steps": 94,
+        "checks": 184,
+        "frames": 10,
+        "frames_in": [
+          "06.1 The person list offers the people the page shows and someone else",
+          "06.11 Remove access",
+          "07.2 Expedite, with the following refresh failing",
+          "08.2 A Host timeout after the commit",
+          "08.10 Withdraw the appeal",
+          "08.11 Refile across a reload"
+        ]
+      },
+      "recorder_probes": 28
+    },
+    "page_states": {
+      "folder": "apps/larkfield-health/evidence/states/",
+      "states": 38,
+      "pictures": 76,
+      "checks": 39,
+      "command": "node apps/larkfield-health/evidence/tools/states.cjs"
+    },
+    "store_images": {
+      "folder": "apps/larkfield-health/evidence/store-images/",
+      "manifest": "apps/larkfield-health/evidence/store-images/references.json",
+      "count": 12,
+      "covered_boxes": 56,
+      "saved_on": "2026-12-01",
+      "note": "Covered copies of the publisher's promotional images from its public store listings; phone and tablet screens; no capture tool writes this folder"
+    },
+    "help_pages": {
+      "folder": "apps/larkfield-health/evidence/reference/",
       "manifest": "apps/larkfield-health/evidence/reference/references.json",
+      "count": 14,
+      "captured_on": "2026-11-27",
       "command": "node apps/larkfield-health/evidence/tools/reference.cjs",
+      "note": "Public pages and documents of the reference product, read as text and not compared with the pages",
       "labels": {
         "public consumer article from the reference product, not a product page; reviewer agreement pending": [
           "04-requests-review-reasons.png",
           "05-requests-claim-letters.png"
         ]
-      },
-      "workflows": [
-        {
-          "workflow": "Household and grants",
-          "status": "Alternative proposed, reviewer agreement pending",
-          "files": [
-            "01-household-authorization-form.png"
-          ]
-        },
-        {
-          "workflow": "Claims with lines",
-          "status": "Screenshots of the publisher's sample statement",
-          "files": [
-            "02-claims-sample-eob-detail.png",
-            "03-claims-eob-contents.png"
-          ]
-        },
-        {
-          "workflow": "Information requests and EOB versions",
-          "status": "Alternative proposed; 04 and 05 are public consumer articles from the reference product, not product pages; reviewer agreement pending",
-          "files": [
-            "04-requests-review-reasons.png",
-            "05-requests-claim-letters.png",
-            "06-requests-eob-error.png"
-          ]
-        },
-        {
-          "workflow": "Attestations (other coverage, accident)",
-          "status": "Alternative proposed, reviewer agreement pending",
-          "files": [
-            "07-attest-claim-form-questions.png",
-            "08-attest-other-coverage-notice.png"
-          ]
-        },
-        {
-          "workflow": "Prior authorizations with expedite",
-          "status": "Alternative proposed, reviewer agreement pending",
-          "files": [
-            "09-pa-how-it-works.png",
-            "10-pa-expedited-faq.png"
-          ]
-        },
-        {
-          "workflow": "Appeals with statement and withdraw",
-          "status": "Alternative proposed, reviewer agreement pending",
-          "files": [
-            "11-appeals-request-form.png",
-            "12-appeals-rights-statement.png"
-          ]
-        },
-        {
-          "workflow": "Plan accumulators",
-          "status": "Screenshots of the publisher's sample statement",
-          "files": [
-            "13-accumulators-sample-eob-balances.png",
-            "14-accumulators-family-limit.png"
-          ]
-        }
-      ],
-      "pdf_renderer": {
-        "library": "pdf.js 3.11.174",
-        "files": [
-          {
-            "file": "pdf.min.js",
-            "url": "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
-            "sha256": "5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946"
-          },
-          {
-            "file": "pdf.worker.min.js",
-            "url": "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
-            "sha256": "feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b"
-          }
-        ],
-        "check": "Before rendering any PDF the tool downloads both files, compares their SHA-256 with these pinned values and stops on a mismatch; the checked bytes are the ones loaded into the page (the worker from a blob URL). The pinned files equal build/pdf.min.js and build/pdf.worker.min.js of the npm release pdfjs-dist 3.11.174.",
-        "rechecked": "The PDF captures 02, 07, 12 and 13, made on 2026-11-27 with pdf.js loaded from the same URLs before this check existed, were rendered again with the checked files on 2026-11-28 and matched the committed screenshots byte for byte."
-      },
-      "dimensions": "read from the saved PNG",
-      "reproducibility": "depends on the reference product's pages and documents still answering as they did; reference.cjs refuses a capture whose rendering mode, scale or size differs from the committed manifest and replaces nothing without --update, keeps captured_at while the bytes are unchanged, and --self-check exercises this offline with stubbed captures"
+      }
     },
-    "gui_sequences": {
-      "sequences": 14,
-      "steps": 93,
-      "checks_passed": 178,
-      "evidence_only_checks": 3,
-      "evidence_only_sequences": [
-        "02-claims-lines",
-        "03-eob-versions",
-        "04-plan-accumulators"
-      ],
-      "sequence_workflows": [
-        {
-          "sequence": "01-w0-page",
-          "title": "The page",
-          "workflow": "Business-only access and layout"
-        },
-        {
-          "sequence": "02-claims-lines",
-          "title": "Claims with lines",
-          "workflow": "Claims with lines"
-        },
-        {
-          "sequence": "03-eob-versions",
-          "title": "EOB versions",
-          "workflow": "Information requests and EOB versions"
-        },
-        {
-          "sequence": "04-plan-accumulators",
-          "title": "Plan accumulators",
-          "workflow": "Plan accumulators"
-        },
-        {
-          "sequence": "05-w2-claims-info",
-          "title": "Claims and accident questions",
-          "workflow": "Information requests and EOB versions"
-        },
-        {
-          "sequence": "06-w1-grants",
-          "title": "Household access",
-          "workflow": "Household and grants"
-        },
-        {
-          "sequence": "07-w3-pa",
-          "title": "Prior authorization and expedite",
-          "workflow": "Prior authorizations with expedite"
-        },
-        {
-          "sequence": "08-w4-appeals",
-          "title": "Appeals",
-          "workflow": "Appeals with statement and withdraw"
-        },
-        {
-          "sequence": "09-w5-visibility",
-          "title": "Lost and reduced access",
-          "workflow": "Household and grants"
-        },
-        {
-          "sequence": "10-w6-resets",
-          "title": "Resets and new data",
-          "workflow": "Shared state, reload and independent updates"
-        },
-        {
-          "sequence": "11-w9-two-questions",
-          "title": "Two claims, two questions",
-          "workflow": "Information requests and EOB versions"
-        },
-        {
-          "sequence": "12-w7-coverage",
-          "title": "Other coverage for 2027",
-          "workflow": "Attestations (other coverage, accident)"
-        },
-        {
-          "sequence": "13-w8-platform",
-          "title": "Platform rules",
-          "workflow": "Business-only access and layout"
-        },
-        {
-          "sequence": "14-restricted",
-          "title": "Policies without some tools",
-          "workflow": "Business-only access and layout"
-        }
-      ],
-      "index": "apps/larkfield-health/evidence/gui/README.md",
-      "data": "apps/larkfield-health/evidence/gui/sequences.json",
-      "account": "larkfield-m-1",
-      "browser": "chromium 141.0.7390.37",
-      "playwright": "1.56.1",
-      "browser_timezone": "Asia/Tokyo",
-      "command": "node apps/larkfield-health/evidence/tools/gui.cjs",
-      "runs": [
-        "larkfield-health-web",
-        "larkfield-health-web-restricted"
-      ],
-      "steps_from": "The steps are those of tests/web.browser.cjs, run unchanged inside the recorder: each step's action, expected result and checks come from that file, and every check it passes is listed with the step.",
-      "reached_host": "calls that failed on purpose carry reached_host: false when dropped before they reached the Web Host, true when the reply was dropped after Larkfield committed; steps_that_submit_writes counts only steps with a write or forced call whose reached_host is not false",
-      "writes_not_reaching_host": [
-        "08.1",
-        "08.4",
-        "08.5",
-        "08.6",
-        "09.13"
-      ],
-      "supplied_replies": "replies the test supplied or changed with Playwright route.fulfill are labelled injected, relayed or altered; an injected reply carries reached_host false",
-      "injected_replies": [
-        "08.1",
-        "08.9"
-      ],
-      "steps_that_submit_writes": 37,
-      "recorder_probes": 28,
-      "run_level_checks": [
-        {
-          "run": "larkfield-health-web",
-          "check": "No JavaScript errors and no console or CSP errors beyond the induced network failures and refusals"
-        },
-        {
-          "run": "larkfield-health-web-restricted",
-          "check": "No JavaScript errors and no console or CSP errors beyond the induced refusals"
-        }
-      ],
-      "checks_listed_with_steps": 176,
-      "outline_check": {
-        "rule": "Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, drawn just inside the element's edge so that a scrolling parent cannot clip it), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view",
-        "screenshots_checked": 93,
-        "all_four_sides_drawn": 64
-      },
-      "capture_point": "each step ends at its last check; restoring state for later steps is part of the next step, so the screenshot shows the state the step asserts",
-      "reproducibility": "software rasterization on one thread, screenshots with animations disabled, request IDs from a counter kept in a cookie, capture date only (the date of the run, or --captured-on YYYY-MM-DD); two consecutive runs gave byte-identical files in gui/"
+    "comparison": {
+      "index_section": "apps/larkfield-health/evidence/README.md#references-and-pages-by-workflow",
+      "rows": 128,
+      "rows_compared_with_a_store_image": 10,
+      "status": "reviewer agreement pending"
     },
-    "files_and_content": {
-      "files": "N/A: Larkfield stores and serves no files; none of its tools takes or returns file bytes, and the approved proposal has no uploads or attachments",
-      "untrusted_text": "step 07.2: an expedite reason holding an HTML image tag with an onerror handler is committed and shown as text, never run, after Refresh"
+    "layout": {
+      "readme": "apps/larkfield-health/evidence/layout/README.md",
+      "status": "N/A for every pair: the original pages are pages of a member account (a private record), and no such account was used; an alternative is proposed for each workflow, reviewer agreement pending"
     },
-    "mail_demonstration": {
-      "index": "apps/larkfield-health/evidence/mail/README.md",
-      "data": "apps/larkfield-health/evidence/mail/demo.json",
-      "command": "node apps/larkfield-health/evidence/tools/mail.cjs",
+    "mail": {
+      "folder": "apps/larkfield-health/evidence/mail/",
+      "captured_on": "2026-12-04",
       "gui_steps": 7,
-      "deliveries": 36,
-      "notice_kinds": [
-        "notice.appeal_decision",
-        "notice.appeal_info_requested",
-        "notice.appeal_received",
-        "notice.appeal_window_closing",
-        "notice.claim_denied",
-        "notice.decision_overdue",
-        "notice.eob_available",
-        "notice.info_requested",
-        "notice.pa_decision"
-      ],
-      "held": 19,
-      "held_by_reason": {
-        "no_mail_account": [
-          "n-3 to m-3",
-          "n-6 to m-3",
-          "n-9 to m-3",
-          "n-19 to m-3",
-          "n-22 to m-3",
-          "n-25 to m-3",
-          "n-28 to m-3",
-          "n-31 to m-3",
-          "n-34 to m-3",
-          "n-37 to m-3",
-          "n-40 to m-3",
-          "n-43 to m-3",
-          "n-46 to m-3",
-          "n-49 to m-3",
-          "n-52 to m-3",
-          "n-55 to m-3"
-        ],
-        "access_changed": [
-          "n-11 to m-2",
-          "n-13 to m-2",
-          "n-15 to m-2"
-        ]
-      },
-      "refusal": {
-        "status": "partial",
-        "refused": [
-          {
-            "notice_id": "n-1",
-            "account_id": "mail-m-1",
-            "code": "recipient_not_authorized"
-          }
-        ],
-        "larkfield_unchanged": true
-      },
-      "integration_checks": 118,
-      "stages": {
-        "local_commit": "Larkfield commits and appends a notice to its own log",
-        "receiver_commit": "committed Router receipt and the record in the recipient's Mail account",
-        "business_confirmation": "not claimed"
-      },
-      "repeatable": "two consecutive runs gave byte-identical files in mail/, and a third run with the final tools matched them; capture date as for the GUI (--captured-on)"
+      "deliveries": 36
     },
-    "app_load_digest": {
-      "sha256": "db75f49f9d2ea12b684a61936484aba4000c61756e42595db80cf137d54d9445",
-      "files": 47,
-      "includes": [
-        "app.json",
-        "contribution",
-        "fixtures",
-        "gui",
-        "infra",
-        "plugin.cjs",
-        "schemas",
-        "service.cjs",
-        "src",
-        "tools.json"
+    "dataset_pages": {
+      "folder": "apps/larkfield-health/evidence/dataset/",
+      "command": "node apps/larkfield-health/evidence/tools/dataset.cjs",
+      "loader": "node apps/larkfield-health/dev/load-dataset.cjs <run> [--at INSTANT]",
+      "selections": [
+        "full",
+        "as-of-2026-11-18"
       ],
-      "excludes": [
-        {
-          "name": "README.md",
-          "why": "documentation"
-        },
-        {
-          "name": "LICENSE",
-          "why": "licence text"
-        },
-        {
-          "name": "package.json",
-          "why": "npm scripts for the tests"
-        },
-        {
-          "name": "dataset",
-          "why": "the delivery dataset, reaching Core only as an env.load_seed selection"
-        },
-        {
-          "name": "dev",
-          "why": "fixture and history generators, fixture checker and the confirmation helper"
-        },
-        {
-          "name": "evidence",
-          "why": "this evidence"
-        },
-        {
-          "name": "examples",
-          "why": "the standalone event example"
-        },
-        {
-          "name": "tests",
-          "why": "tests"
-        }
-      ],
-      "algorithm": "SHA-256 over each file's package-relative path, a NUL byte and its bytes, in path order (the verifier's digestTree applied to the included files)",
-      "command": "node apps/larkfield-health/evidence/tools/digest.cjs"
+      "pages": 16,
+      "pictures": 32,
+      "checks": 19
     },
-    "host": {
-      "runtime_version": "1.6.0",
-      "runtime_tree_sha256": "a1325458390f5a1b474a8598c663c35160a53ac30dce7afac4646587a3e889a3",
-      "files": {
-        "runtime/web/server.cjs": "cf8f3b0469509aaf23591437b7c9e320813556ad22527f54f160964354e60572",
-        "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
-        "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
-        "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
-        "apps.registry.json": "ee01e14d13c2a089d9da7152cec5fb19736e72278ca74aa94e2f458e1810db13"
-      },
-      "server": "runtime/web/server.cjs (shared public Web Host)",
-      "registry": "apps.registry.json"
+    "gui_standard": {
+      "path": "docs/gui-standard.md",
+      "commit": "4d815e7",
+      "pointer": "apps/larkfield-health/evidence/README.md"
     }
   },
   "delivery_dataset": {

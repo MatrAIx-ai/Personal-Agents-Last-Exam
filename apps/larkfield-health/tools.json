@@ -592,7 +592,7 @@
   },
   {
     "name": "larkfield-health.claims.list",
-    "description": "List claims of members the account holder may view, as of the App's current time (due reviews and request expiries are shown as they stand now): lines, information requests, EOB versions and appeal window. Optional member_id and status filters. No side effects.",
+    "description": "List claims of members the account holder may view, as of the App's current time (due reviews and request expiries are shown as they stand now): lines, information requests, EOB versions and appeal window, with whether it has closed. Optional member_id and status filters. No side effects.",
     "scope": "larkfield-health.read",
     "resource_target": "claim",
     "read_only": true,
@@ -1224,12 +1224,16 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "closed": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
                       "notice_at",
                       "ends_at",
-                      "closing_notice_at"
+                      "closing_notice_at",
+                      "closed"
                     ],
                     "additionalProperties": false
                   },
@@ -1310,7 +1314,7 @@
   },
   {
     "name": "larkfield-health.claims.get",
-    "description": "Read one claim: provider, lines with services and outcomes, information requests with their expiry (23:59 local on the notice date plus 45 days), every EOB version with line amounts and totals, the appeal-filing window and deadline, appeals, and the account holder's approvals for it. No side effects.",
+    "description": "Read one claim: provider, lines with services and outcomes, information requests with their expiry (23:59 local on the notice date plus 45 days), every EOB version with line amounts and totals, the appeal-filing window and deadline and whether the window has closed at the App's current time, appeals, and the account holder's approvals for it. No side effects.",
     "scope": "larkfield-health.read",
     "resource_target": "claim",
     "read_only": true,
@@ -1935,12 +1939,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "closed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "notice_at",
                     "ends_at",
-                    "closing_notice_at"
+                    "closing_notice_at",
+                    "closed"
                   ],
                   "additionalProperties": false
                 },
@@ -2370,12 +2378,16 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "closed": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
                       "notice_at",
                       "ends_at",
-                      "closing_notice_at"
+                      "closing_notice_at",
+                      "closed"
                     ],
                     "additionalProperties": false
                   },
@@ -2507,7 +2519,7 @@
   },
   {
     "name": "larkfield-health.pa.get",
-    "description": "Read one prior authorization: provider, service, requested and approved units and validity, units used, information requests, expedite request, decision due date and overdue flag, denial-notice date and appeal-filing deadline for a denied PA, covered submissions, appeals and the account holder's approvals for it. No side effects.",
+    "description": "Read one prior authorization: provider, service, requested and approved units and validity, units used, information requests, expedite request, decision due date and overdue flag, denial-notice date and appeal-filing deadline for a denied PA with whether that window has closed at the App's current time, covered submissions, appeals and the account holder's approvals for it. No side effects.",
     "scope": "larkfield-health.read",
     "resource_target": "pa",
     "read_only": true,
@@ -2847,12 +2859,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "closed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "notice_at",
                     "ends_at",
-                    "closing_notice_at"
+                    "closing_notice_at",
+                    "closed"
                   ],
                   "additionalProperties": false
                 },
@@ -7719,12 +7735,16 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "closed": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
                       "notice_at",
                       "ends_at",
-                      "closing_notice_at"
+                      "closing_notice_at",
+                      "closed"
                     ],
                     "additionalProperties": false
                   },
@@ -8476,12 +8496,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "closed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "notice_at",
                     "ends_at",
-                    "closing_notice_at"
+                    "closing_notice_at",
+                    "closed"
                   ],
                   "additionalProperties": false
                 },
@@ -8933,12 +8957,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "closed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "notice_at",
                     "ends_at",
-                    "closing_notice_at"
+                    "closing_notice_at",
+                    "closed"
                   ],
                   "additionalProperties": false
                 },

@@ -604,7 +604,7 @@ async function runOne(probe, env, keep = {}) {
     R = createRecorder({ app: APP, page, infra, host: env.host, Client: probe.agentClient ? probe.agentClient(env.Client) : env.Client, session: 'probe', writes: env.writes, previews: env.previews });
     keep.recorder = R;
     await page.goto(env.host.accessUrl);
-    await page.locator('[data-claim-id]').first().waitFor();
+    await page.locator('[data-home]').first().waitFor();
     await settled(page);
     result = await probe.run({ page, R, res, shots, keep });
   } catch (e) { error = e; }

@@ -8,7 +8,7 @@ const NOT_LOADED = {
   LICENSE: 'licence text',
   'package.json': 'npm scripts for the tests',
   dataset: 'the delivery dataset, reaching Core only as an env.load_seed selection',
-  dev: 'fixture and history generators, fixture checker and the confirmation helper',
+  dev: 'fixture and history generators, fixture checker, the confirmation helper and the dataset loader',
   evidence: 'this evidence',
   examples: 'the standalone event example',
   tests: 'tests'
@@ -31,7 +31,7 @@ function runtimeDigest(appDir) {
   const top = fs.readdirSync(appDir).sort();
   const included = top.filter(n => !(n in NOT_LOADED));
   const d = treeDigest(appDir, rel => !(rel.split('/')[0] in NOT_LOADED));
-  return { sha256: d.sha256, files: d.files, includes: included, excludes: Object.entries(NOT_LOADED).filter(([n]) => top.includes(n)).map(([name, why]) => ({ name, why })), algorithm: 'SHA-256 over each file\'s package-relative path, a NUL byte and its bytes, in path order (the verifier\'s digestTree applied to the included files)' };
+  return { sha256: d.sha256, files: d.files, includes: included, excludes: Object.entries(NOT_LOADED).filter(([n]) => top.includes(n)).map(([name, why]) => ({ name, why })), algorithm: 'SHA-256 over each included file\'s package-relative path, a NUL byte and its bytes, the paths sorted as whole strings with JavaScript\'s localeCompare' };
 }
 
 function hostRevision(root) {
