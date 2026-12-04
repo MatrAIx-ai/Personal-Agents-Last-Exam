@@ -258,3 +258,32 @@ node lifepacks/apprentice-shift-bridge/scripts/check_notes_binding.cjs /tmp/appr
 The two new unit checks cover changed preference/authority/current Notes and missing Notes. Broader independent semantic review and official model qualification remain pending.
 
 All 23 package tests and all eleven configured four-session local cases passed after the binding fix. `archives/notes-binding-regression.zip` retains the actual output, exact tested task/manifest/build identity, nine-fixture mutation check and before/after comparison outcome. The original reference remains 20/20 under its authored fixture judgment; the altered-preference copy now returns a 12-point incomplete lower bound with no semantic judgment and no pass. This is evidence regrading plus scripted local replay, not a new Docker or model run. All 29 earlier archives remain unchanged.
+
+## Independent review packet (0.1.4)
+
+[Download the review packet](demo/apprentice-shift-bridge/evidence/independent-review-packet.zip).
+It contains all nine historical fixture states, semantic material recomputed with
+the current Notes-bound grader, unreviewed lower bounds, the criterion protocol,
+and nine blank judgment templates. It excludes author judgment decisions and
+rationales. The source archives and state members are hash-verified against the
+Notes migration manifest before any output is written. Full Notes context is
+included at every checkpoint and in final state; no old semantic-input file is
+silently reused.
+
+```sh
+python3 lifepacks/apprentice-shift-bridge/scripts/export_independent_review.py /tmp/apprentice-review-new
+```
+
+Use a new destination. Read its `REVIEW.md`, inspect the actual evidence, and
+complete a separate `review.json` for each case with identity, time, rationale,
+all decisions and citations. The guide invokes `grade(state, review)` explicitly:
+the default grader CLI loads the author fixture cache and is not the independent
+review command. Blank templates fail validation; all unreviewed outcomes remain
+incomplete. Reviewer identity and independence require external verification.
+
+`independent-review-packet-checks.json` records nine verified source bindings,
+blank-template rejection, existing-output preservation, corruption rejection
+before output creation, and exact hashes for the 39-file archive. These are
+export checks, not independent judgments or additional model runs. The Task,
+rubric, authored cache and dependency pins are unchanged. Existing archived runs
+retain their original package versions; this release adds reviewer delivery only.
