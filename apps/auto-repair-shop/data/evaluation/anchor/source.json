@@ -1,0 +1,38 @@
+{
+  "schema": "auto-repair-shop.price-anchor.v1",
+  "publisher": "U.S. Bureau of Labor Statistics",
+  "dataset": "Consumer Price Index for All Urban Consumers (CPI-U), U.S. city average, not seasonally adjusted, 1982-84=100",
+  "collected": {
+    "method": "One HTTP GET per series of the Bureau's public data API, version 2, without a registration key. Each response body is stored as received, byte for byte.",
+    "by": "The App's author, with Claude Code",
+    "years_requested": "2024 through 2026"
+  },
+  "reuse": "The Bureau states that everything it publishes is in the public domain and may be used without specific permission, and asks to be cited as the source.",
+  "reuse_statement": "https://www.bls.gov/bls/linksite.htm",
+  "reference_month": "2026-10",
+  "series": [
+    {
+      "id": "CUUR0000SETD",
+      "title": "Motor vehicle maintenance and repair in U.S. city average, all urban consumers, not seasonally adjusted",
+      "used_for": "The hourly labor rate and the price of sublet work",
+      "request": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SETD?startyear=2024&endyear=2026",
+      "page": "https://data.bls.gov/timeseries/CUUR0000SETD",
+      "file": "CUUR0000SETD.json",
+      "retrieved_at": "2026-11-30T17:55:57-05:00",
+      "sha256": "81145636e659c4bce749c075ed925e5f19c8daddaf9a5d3829a854eca6c463d6"
+    },
+    {
+      "id": "CUUR0000SETC",
+      "title": "Motor vehicle parts and equipment in U.S. city average, all urban consumers, not seasonally adjusted",
+      "used_for": "The price of parts",
+      "request": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SETC?startyear=2024&endyear=2026",
+      "page": "https://data.bls.gov/timeseries/CUUR0000SETC",
+      "file": "CUUR0000SETC.json",
+      "retrieved_at": "2026-11-30T17:56:52-05:00",
+      "sha256": "7a9200c233a3f4feb919b0fe543e296307b121c67ee79139f9a10701bb1e604e"
+    }
+  ],
+  "not_published": [
+    {"month": "2025-10", "reason": "The response carries no value for October 2025, with the footnote \"Data unavailable due to the 2025 lapse in appropriations\". No value is filled in for it, and no price list is set from it."}
+  ]
+}

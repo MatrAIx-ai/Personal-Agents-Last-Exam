@@ -1,0 +1,47 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "auto-repair-shop-scenarios",
+  "version": "1.0.0",
+  "description": "Scenario seeds for the Auto Repair Shop Portal: 7 seeds for the six situations of the approved plan (the collision repair with a supplement as two seeds that differ in the insurer's answer), each an account of the evaluation history at a moment in 2026, with one reference walkthrough (Agent calls and Infra events as JSONL) and the records it ends with. Files and how to replay them: data/scenarios/README.md.",
+  "record_source_ids": [
+    "generated-scenarios"
+  ],
+  "sources": [
+    {
+      "source_id": "generated-scenarios",
+      "kind": "synthetic",
+      "description": "Written by dev/scenarios.cjs from the evaluation history and hand-authored scenario steps, replayed through the App's own handlers. Fictional; no real record. Line amounts come from the shop's own price list, as in the evaluation history.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "dev/scenarios.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "scenarios": 7,
+          "time_zone": "America/New_York"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Every record of a seed and of an ending is produced by the App's own handlers; IDs of requests and events made by a walkthrough start with the scenario ID."
+  ],
+  "expected_counts": {
+    "records": 3404,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "expected_counts.records is the total over all seed files; each is loaded on its own. Automated checks do not replace human review."
+  }
+}
