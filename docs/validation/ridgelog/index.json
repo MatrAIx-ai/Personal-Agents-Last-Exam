@@ -1,6 +1,6 @@
 {
   "schema": "ridgelog.v1-evidence-index",
-  "recorded_at": "2026-12-04T10:25:38Z",
+  "recorded_at": "2026-12-04T12:19:42Z",
   "app_id": "ridgelog",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -26,10 +26,10 @@
     "gui": "required: the original product's page for each workflow beside the implemented view, \"the same information in the same places, read the way a real user of that product would read it; pixel-matching and copied branding are explicitly not wanted\""
   },
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "09042d060546f07047b64bb37f9cd61b2fd3bfbd",
-  "app_package_sha256": "de62ac635001a34032f983415837548cfd5fcfa798ab1b207d6c7a1c5575d0bc",
-  "app_package_git_tree": "729764b37018d3f01c2d8e4a8c1acc1dfd3dec41",
-  "app_package_bytes": 9054960,
+  "app_package_commit": "eef0881b00e4f46291a7f502eef0bdd8822e20d0",
+  "app_package_sha256": "9f31d5df8f3779268b02a3c1566a667e40a2d0e990d708d67bbe22d53211178e",
+  "app_package_git_tree": "c950eeac5667e54121e13d92263aeca8bb4ef045",
+  "app_package_bytes": 9064981,
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -232,15 +232,15 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 160,
-        "steps": 130,
+        "checks": 166,
+        "steps": 133,
         "sequences": 25,
         "passed": true,
         "unexpected_console": 0
       },
       "node18": {
-        "checks": 160,
-        "steps": 130,
+        "checks": 166,
+        "steps": 133,
         "sequences": 25,
         "passed": true,
         "unexpected_console": 0
@@ -250,12 +250,12 @@
       "account_time_zone": "America/Los_Angeles",
       "visible_scan": {
         "node22": {
-          "states": 130,
+          "states": 133,
           "times_seen": 405,
           "hits": []
         },
         "node18": {
-          "states": 130,
+          "states": 133,
           "times_seen": 405,
           "hits": []
         }
@@ -266,8 +266,8 @@
         "playwright": "1.56.1",
         "command": "node apps/ridgelog/tests/browser.cjs --out <out> --channel chrome",
         "report": "evidence/report-chrome.json",
-        "checks": 160,
-        "steps": 130,
+        "checks": 166,
+        "steps": 133,
         "sequences": 25,
         "passed": true,
         "unexpected_console": 0
@@ -331,14 +331,14 @@
       "conditions_and_reviews": "scored pairs: AllTrails shows both publicly as anchors of the trail page, so the skill's N/A rule (no real purchase or sign-in) does not apply; without them the other seven pairs average 0.81 (0.75 at 1f2e112, 0.61 at 5ae7fa8)",
       "alltrails_reference": "two pages saved by hand as MHTML in the contributor's Brave browser (Chromium), signed in to a free AllTrails account, on 2026-12-02 at 00:49 UTC; not published",
       "not_applicable": {
-        "w3_lists": "AllTrails' Saved lists screen exists only behind sign-in",
+        "w3_lists": "N/A this round: the contributor has a free AllTrails account, so the Saved lists screen can be captured; the reviewer's suggestion to measure it as a tenth pair is part of the open point-1 question (comment 7395167556), and the pair follows that answer",
         "w3_plans": "no matching reference page",
         "w4_reservation": "needs a signed-in account and a real booking",
         "w4_change_cancel": "needs a signed-in account and an existing reservation; its policy text is measured as fees",
         "w4_lottery_application": "needs a signed-in account and an application",
         "a1": "no matching reference page"
       },
-      "measured_on": "package 9af9717 (candidate facts measured on its working tree), measured again on commit 09042d0: byte-identical, Host ports normalised; step 3 rerun byte-identical",
+      "measured_on": "package 9af9717 (candidate facts measured on its working tree), measured again on commit eef0881: byte-identical, Host ports normalised; step 3 rerun byte-identical",
       "references_measured_again": {
         "at": "2026-12-04T09:25Z",
         "playwright": "1.56.0",
@@ -454,7 +454,7 @@
           "plan_edit": 27,
           "other_pages": "3 to 6"
         },
-        "package_09042d0": {
+        "package_eef0881": {
           "#/explore": 3,
           "#/trail/trail-larkspur-lakes-loop": 10,
           "#/trail/trail-larkspur-lakes-loop/conditions": 11,
@@ -494,6 +494,17 @@
       "failed_check": "the page is kept and the status line says the check failed (never \"Up to date.\") until a check succeeds",
       "read_retries": "a read that times out, finds Ridgelog busy or loses its connection is sent twice more, after 0.4 s and 1.2 s; writes are sent once",
       "browser_checks": "R1 (an MCP rename shown with no click, scroll and focus kept; failed checks; a read failed once and sent again) and W4-CHANGE step 3 (an agency alert shown with no click)"
+    },
+    "checked_again": {
+      "since": "eef0881",
+      "changes": [
+        "a day-use lottery application names its entry hour, and no line built with separators leaves an empty slot; an answered award says when it was accepted or declined instead of \"Accept by\" (N1 step 4, W4-LOTTERY step 7)",
+        "the browser test scans every step for an empty slot between separators (\"· ·\", a leading or trailing \"·\", \": ,\", \", ,\", \"()\")",
+        "the change form names the household's permit that holds a night (duplicate_party), checked against Ridgelog's own refusal of the change (W4-BOOK step 7)",
+        "an address with no record ID shows Not found (S3 step 4)",
+        "L1 step 6 reports the status line during the failure",
+        "capture/ridgelog-hosts.cjs resolves a relative repository root, so the layout README's command runs as written"
+      ]
     },
     "pictures": {
       "generator": "apps/ridgelog/dev/build-pictures.cjs",
@@ -559,8 +570,8 @@
       "note": "packages eaaf5f1, 9319755 and 1f2e112, after the assigned Track reviewer's note of 2026-12-02 on the web interface: eaaf5f1 lays out the trail, Conditions and Current Conditions pages like AllTrails and NPS (one-row header, a drawn band of an illustration, the elevation profile and a route sketch, Along the trail, three Conditions cards, the area band and a schematic alert map) and fixes an Overview crash on trails with no high-point junction that predates this round; 9319755 adds the layout comparison in apps/ridgelog/evidence/layout/ (pale-env:gui-layout-compare: 0.73 over 9 pairs, pass; 0.56 at 5ae7fa8); 1f2e112 says in the limitations that the page's pictures are drawn and not to scale. The merge test against main a53babc, which changes runtime/web/server.cjs, adds the browser test on the merged tree. The AllTrails sign-in wording is corrected: the contributor's browser is signed in to a free AllTrails account as of 2026-12-01, and W3's Saved lists pair is N/A because that screen exists only behind sign-in"
     },
     {
-      "package": "09042d060546f07047b64bb37f9cd61b2fd3bfbd",
-      "note": "package 09042d0, after the assigned Track reviewer's check of 2026-12-03 (points 2 to 6; point 1 awaits the reviewer's answer): d0dc07d makes each page read only the places it names, with a loading state and an in-page load error with Retry, requires a list name, and names the permit that blocks a duplicate_party refusal; 5336917 merges main at 4d815e7 for the Web Host's file routes; 9af9717 adds original SVG pictures drawn from the records (dev/build-pictures.cjs) wherever the reference pages show photos, the page's icon, the blur of third-party photos, maps and artwork in every published reference picture (capture/blur.py), and states point 6 as a limitation; 8aeb65e makes an open page follow changes made elsewhere (a 3-second re-read while idle, redrawn in place), retries reads that time out and scans every browser-test step for empty values; 09042d0 cuts the screenshots under the permit pages' band of pictures to the part that holds their claim, with a check that the claim lies inside, and measures the reference pages again through Playwright 1.56.0 (the same scores, 0.77 over 9 pairs)"
+      "package": "eef0881b00e4f46291a7f502eef0bdd8822e20d0",
+      "note": "package eef0881, after the assigned Track reviewer's check of 2026-12-03 (points 2 to 6; point 1 awaits the reviewer's answer): d0dc07d makes each page read only the places it names, with a loading state and an in-page load error with Retry, requires a list name, and names the permit that blocks a duplicate_party refusal; 5336917 merges main at 4d815e7 for the Web Host's file routes; 9af9717 adds original SVG pictures drawn from the records (dev/build-pictures.cjs) wherever the reference pages show photos, the page's icon, the blur of third-party photos, maps and artwork in every published reference picture (capture/blur.py), and states point 6 as a limitation; 8aeb65e makes an open page follow changes made elsewhere (a 3-second re-read while idle, redrawn in place), retries reads that time out and scans every browser-test step for empty values; 09042d0 cuts the screenshots under the permit pages' band of pictures to the part that holds their claim and measures the reference pages again through Playwright 1.56.0; eef0881 names a day-use lottery application's entry hour and an answered award's date, builds lines from the parts that exist, scans every step for empty slots between separators, names the permit that holds a night in the change form, shows Not found for an address with no record ID, and lets capture/ridgelog-hosts.cjs take a relative root. W3's Saved lists pair stays N/A this round for its true reason, which replaces the sign-in wording of the earlier revision: the contributor has a free AllTrails account, and measuring it as a tenth pair is part of the open point-1 question. The scores are the same, 0.77 over 9 pairs"
     }
   ],
   "previous_submission": {

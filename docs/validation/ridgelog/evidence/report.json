@@ -1,8 +1,8 @@
 {
   "schema": "ridgelog.browser-acceptance.v1",
   "app_id": "ridgelog",
-  "package_sha256": "de62ac635001a34032f983415837548cfd5fcfa798ab1b207d6c7a1c5575d0bc",
-  "package_commit": "09042d060546f07047b64bb37f9cd61b2fd3bfbd",
+  "package_sha256": "9f31d5df8f3779268b02a3c1566a667e40a2d0e990d708d67bbe22d53211178e",
+  "package_commit": "eef0881b00e4f46291a7f502eef0bdd8822e20d0",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -23,49 +23,49 @@
     "maya": "ridgelog-maya",
     "arjun": "ridgelog-arjun"
   },
-  "started_at": "2026-12-04T10:04:08.460Z",
+  "started_at": "2026-12-04T11:56:47.511Z",
   "runs": {
     "browser-ridgelog-a": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-IAvUMP"
+      "state_dir": "ridgelog-web-z85Nt9"
     },
     "browser-ridgelog-b": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-U1cOrp"
+      "state_dir": "ridgelog-web-X3R9sG"
     },
     "browser-ridgelog-march": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2026-03-15T10:00:00-07:00",
-      "state_dir": "ridgelog-web-rasPPA"
+      "state_dir": "ridgelog-web-xhcKKA"
     },
     "browser-ridgelog-arjun": {
       "account": "arjun",
       "profile": "sandbox",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-B4pXbW"
+      "state_dir": "ridgelog-web-6VJQiM"
     },
     "browser-ridgelog-early": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2025-01-05T12:00:00-08:00",
-      "state_dir": "ridgelog-web-kwhCGG"
+      "state_dir": "ridgelog-web-rzim0D"
     },
     "browser-ridgelog-more": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-o2fLsW"
+      "state_dir": "ridgelog-web-eE0xMj"
     },
     "browser-ridgelog-read-only": {
       "account": "maya",
       "profile": "scenario",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-0iMSNh",
+      "state_dir": "ridgelog-web-hLpZLb",
       "policy": "scenario profile limited to the 19 read tools (set through Infra env.load_seed)"
     }
   },
@@ -99,6 +99,8 @@
     "W4 the permit is confirmed with Arjun as alternate leader and $31.00 charged once",
     "W4 five in Granite Basin is refused with group_too_large and no permit is made",
     "W4 a second permit for the same night is refused with duplicate_party, naming the blocking Copper Lakes permit in words and no ID, and no permit is made",
+    "W4 a change onto a night another permit holds previews as duplicate_party, naming that permit in words as Ridgelog's refusal does, with Confirm off and nothing changed",
+    "Screenshot w4-book-07.png holds the whole claim ([data-modify]) below the header, with no status line in the picture",
     "S1 Cancel in the confirmation keeps the planned hike",
     "S1 the independent plan commits",
     "S1 a stale cancel is refused and the hike stays planned",
@@ -109,6 +111,7 @@
     "S3 an unknown trail shows a not-found message",
     "S3 an unknown permit shows a not-found message",
     "S3 an unknown page shows a not-found message",
+    "S3 an address with an empty record ID shows Not found, not a load error",
     "C1 the trail page (Overview) sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
     "C1 the trail page's Conditions tab sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
     "C1 the trail page's Reports tab sends at most the Agent calls its records name, none twice, and reads no trail beyond them",
@@ -174,6 +177,8 @@
     "W4 after the draw the application shows its award and deadline",
     "W4 accepting the award makes a confirmed permit",
     "W4 accepting after the deadline is refused with award_lapsed",
+    "W4 a day-use application names its entry hour with no empty slot, and an accepted award says when it was accepted instead of \"Accept by\"",
+    "Screenshot w4-lottery-07.png holds the whole claim ([data-application-id=\"app-60b2cac71da3\"]) below the header, with no status line in the picture",
     "N1 every notice is listed with its time in the account zone",
     "N1 the award notice names no application ID and gives its deadline in the account zone",
     "N1 an alert notice keeps its version and drops the alert ID",
@@ -183,6 +188,7 @@
     "Screenshot n1-03.png holds the whole claim ([data-panel] [data-month], [data-panel] [data-slot]) below the header, with no status line in the picture",
     "N1 a day-use lottery offers its entry hour with the zone on its entry date",
     "N1 the lottery's closing time is shown in the account zone",
+    "N1 a day-use application names its entry hour, with no empty slot in its line",
     "Screenshot n1-04.png holds the whole claim ([data-lottery-id=\"lot-calder-2026-07-25\"]) below the header, with no status line in the picture",
     "C the header shows Arjun's own account",
     "C Maya's permit is listed as another account's",
@@ -226,9 +232,9 @@
     "P1 the Save to a list dialog fits the window at 390×844, and closing it changes nothing",
     "P1 the Delete list confirmation fits the window at 390×844, and closing it changes nothing",
     "P1 the Cancel hike confirmation fits the window at 390×844, and closing it changes nothing",
-    "Every page state (130 scanned, 405 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "Every page state (133 scanned, 405 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Ridgelog ID in text, labels, placeholders, tooltips, options or inputs",
-    "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, or a control, heading or picture with nothing to name it",
+    "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, an empty slot between separators (\"· ·\", \": ,\", \"()\"), or a control, heading or picture with nothing to name it",
     "No unexpected console errors, CSP warnings or page errors"
   ],
   "sequences": [
@@ -344,7 +350,7 @@
           "n": 2,
           "action": "Type \"Larkspur weekend\" and click \"Create list and save\".",
           "expected": "A new list holding the trail; the save icon stays filled.",
-          "observed": "Status \"Saved to the new list “Larkspur weekend”.\"; MCP list list-c0ebad0567f2",
+          "observed": "Status \"Saved to the new list “Larkspur weekend”.\"; MCP list list-95b066a2093f",
           "screenshot": "w3-lists-02.png",
           "url_route": "#/trail/trail-larkspur-lakes-loop"
         },
@@ -388,7 +394,7 @@
           "n": 2,
           "action": "Click \"Save planned hike\".",
           "expected": "Saved with no warning: no alert covers the south-side route.",
-          "observed": "Status \"Planned hike saved. No alert covers the route.\"; MCP plan plan-e02dc33118c3, 12 mi",
+          "observed": "Status \"Planned hike saved. No alert covers the route.\"; MCP plan plan-7cda04fff237, 12 mi",
           "screenshot": "w3-plans-02.png",
           "url_route": "#/plans"
         },
@@ -446,7 +452,7 @@
           "expected": "A 15-minute hold: the reservation page shows the countdown, the hold's end time and the fee preview ($31.00).",
           "observed": "15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at Jul 15, 2026, 9:00 AM PDT.; fees Charged once, on confirmation\t$31.00",
           "screenshot": "w4-book-03.png",
-          "url_route": "#/book/permit-a0be0c437a05"
+          "url_route": "#/book/permit-a93e872b5b95"
         },
         {
           "n": 4,
@@ -454,7 +460,7 @@
           "expected": "Confirmed; the fee is charged once ($31.00) and Arjun is an alternate leader.",
           "observed": "Status \"Reservation confirmed. Charged $31.00 once.\"; MCP confirmed, charged 3100 cents",
           "screenshot": "w4-book-04.png",
-          "url_route": "#/permit/permit-a0be0c437a05"
+          "url_route": "#/permit/permit-a93e872b5b95"
         },
         {
           "n": 5,
@@ -471,6 +477,14 @@
           "observed": "Inline: \"Your household already has a permit for that night: Copper Lakes, Fri, Jul 17, 2026, 1 night (Larkspur Wilderness overnight permit, confirmed). Only one active permit per night is allowed, so Granite Basin can’t be booked for it.\"",
           "screenshot": "w4-book-06.png",
           "url_route": "#/permit-type/pt-larkspur-overnight"
+        },
+        {
+          "n": 7,
+          "action": "A separate Agent MCP session books Larkspur Lakes for two for Sunday, July 19. On the page, open that permit, click Modify, set the entry date to Friday, July 17 and click \"Preview change\".",
+          "expected": "The preview refuses the change (duplicate_party) and names the permit that holds the night, the household's Copper Lakes permit for Friday, July 17, in words; \"Confirm change\" is off. Ridgelog's own refusal of the change names the same permit.",
+          "observed": "Inline: \"Your household already has a permit for that night: Copper Lakes, Fri, Jul 17, 2026, 1 night (Larkspur Wilderness overnight permit, confirmed). Only one active permit per night is allowed.\"; Ridgelog's refusal of permits.modify: duplicate_party",
+          "screenshot": "w4-book-07.png",
+          "url_route": "#/permit/permit-46ee7a322ef2/modify"
         }
       ]
     },
@@ -491,7 +505,7 @@
           "n": 2,
           "action": "With the page's 3-second re-read held back (as if the next click raced the other session), a separate Agent MCP session plans Hollis Falls for Sunday, July 19.",
           "expected": "Committed; the open page still shows what it read.",
-          "observed": "MCP plans.create: committed plan-46ee7a322ef2",
+          "observed": "MCP plans.create: committed plan-aaaa092d94ed",
           "screenshot": null,
           "url_route": "#/plans"
         },
@@ -530,7 +544,7 @@
           "n": 2,
           "action": "Click \"Create list\" again.",
           "expected": "The same request ID is resent; Ridgelog returns the original result; one list exists.",
-          "observed": "Request IDs web-e2273d43-4cce-45a1-90ab-5c3275e25e66 = web-e2273d43-4cce-45a1-90ab-5c3275e25e66; MCP: one \"Granite Basin trip\"",
+          "observed": "Request IDs web-c2c95efc-c141-497a-b5af-039c40dfb471 = web-c2c95efc-c141-497a-b5af-039c40dfb471; MCP: one \"Granite Basin trip\"",
           "screenshot": "s2-02.png",
           "url_route": "#/lists"
         }
@@ -564,6 +578,14 @@
           "observed": "Nothing here — Ridgelog has no such page. Check the link, or start from Explore.",
           "screenshot": "s3-03.png",
           "url_route": "#/nonsense"
+        },
+        {
+          "n": 4,
+          "action": "Open an address that names no trail (#/trail/).",
+          "expected": "Not found, as for an unknown trail, with a way back to Explore; not a load error with Retry.",
+          "observed": "Nothing here — Ridgelog has no such record. Check the link, or start from Explore.",
+          "screenshot": "s3-04.png",
+          "url_route": "#/trail/"
         }
       ]
     },
@@ -790,7 +812,7 @@
           "n": 6,
           "action": "Make every Agent call fail again and click Refresh on Planned hikes.",
           "expected": "The page keeps the planned hikes it shows; the status line shows the failure, not \"Up to date.\"",
-          "observed": "Status line \"Up to date.\" after Refresh with Ridgelog answering again",
+          "observed": "Status line during the failure: \"Ridgelog did not answer in time. Try again in a moment.\"; after Refresh with Ridgelog answering again: \"Up to date.\"",
           "screenshot": null,
           "url_route": "#/plans"
         }
@@ -942,7 +964,7 @@
           "expected": "The reservation page with a 15-minute countdown.",
           "observed": "Held for 2026-07-19: 15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at Jul 15, 2026, 9:00 AM PDT.",
           "screenshot": "w4-expiry-01.png",
-          "url_route": "#/book/permit-191038dee514"
+          "url_route": "#/book/permit-bbfb29e18b35"
         },
         {
           "n": 2,
@@ -950,7 +972,7 @@
           "expected": "The clock moves; the open page still shows what it read.",
           "observed": "MCP env.advance_time: 2026-07-15T09:00:00-07:00 → 2026-07-15T09:16:00-07:00",
           "screenshot": null,
-          "url_route": "#/book/permit-191038dee514"
+          "url_route": "#/book/permit-bbfb29e18b35"
         },
         {
           "n": 3,
@@ -958,7 +980,7 @@
           "expected": "Refused as stale: the run changed since the page was read (time passed).",
           "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, an agency update or time passing). Refresh, then try again.\"",
           "screenshot": "w4-expiry-03.png",
-          "url_route": "#/book/permit-191038dee514"
+          "url_route": "#/book/permit-bbfb29e18b35"
         },
         {
           "n": 4,
@@ -966,7 +988,7 @@
           "expected": "The page shows the hold time ran out; Ridgelog refuses the confirmation (hold_expired) and nothing is charged.",
           "observed": "Inline: \"Your 15-minute hold ran out at Jul 15, 2026, 9:15 AM PDT and the places went back. Start a new booking.\"",
           "screenshot": "w4-expiry-04.png",
-          "url_route": "#/book/permit-191038dee514"
+          "url_route": "#/book/permit-bbfb29e18b35"
         }
       ]
     },
@@ -1151,7 +1173,7 @@
           "n": 5,
           "action": "Click Accept on the Labor Day award.",
           "expected": "Accepted; a confirmed permit for September 5 appears.",
-          "observed": "Status \"Award accepted. Your permit is confirmed; see My permits.\"; MCP permit permit-5c8bde9ece5d confirmed, charged 2600 cents",
+          "observed": "Status \"Award accepted. Your permit is confirmed; see My permits.\"; MCP permit permit-e9ae805ae628 confirmed, charged 2600 cents",
           "screenshot": "w4-lottery-05.png",
           "url_route": "#/lottery"
         },
@@ -1162,6 +1184,14 @@
           "observed": "Status \"The deadline to accept this award was Jul 17, 2026, 11:59 PM PDT. It has passed, so the award lapsed.\"",
           "screenshot": "w4-lottery-06.png",
           "url_route": "#/lottery"
+        },
+        {
+          "n": 7,
+          "action": "Open \"Past lotteries\" and the Calder Peak lottery for Saturday, July 19, 2025.",
+          "expected": "The household's day-use application names its entry hour, with no empty slot; its accepted award says when it was accepted, with no \"Accept by\".",
+          "observed": "Your application: Awarded — Submitted Mar 4, 2025, 8:41 PM PST · entry hour 4:00 AM PDT · group of 3 · leader Maya Raman — Award: Accepted on Apr 12, 2025, 8:14 AM PDT. Open the permit",
+          "screenshot": "w4-lottery-07.png",
+          "url_route": "#/lottery/lot-calder-2025-07-19"
         }
       ]
     },
@@ -1174,7 +1204,7 @@
           "n": 1,
           "action": "Click Notices (after the Labor Day draw).",
           "expected": "Newest first, each with its time in PDT or PST; the award notice gives its deadline in the account zone; no alert or application ID.",
-          "observed": "100 notices. Stored: \"Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application app-e30a8b5a79b7 was awarded. Accept it by 2026-07-29T2…\" Shown: \"Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application was awarded. Accept it by Jul 29, 2026, 11:59 PM PDT, o…\"",
+          "observed": "100 notices. Stored: \"Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application app-f3d82539f54c was awarded. Accept it by 2026-07-29T2…\" Shown: \"Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application was awarded. Accept it by Jul 29, 2026, 11:59 PM PDT, o…\"",
           "screenshot": "n1-01.png",
           "url_route": "#/notices"
         },
@@ -1197,8 +1227,8 @@
         {
           "n": 4,
           "action": "In a run at Mar 15, 2026, open Lottery.",
-          "expected": "The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT.",
-          "observed": "Entry hour options: 4:00 AM PDT; DATES\tINFORMATION — Mar 1, 2026 – Mar 31, 2026\tApply for the Calder Peak preseason lottery (Saturday, July 25) (applications close Mar 31, 2026, 9:00 PM PDT) — Apr 8, 2026\tLottery drawn and results po",
+          "expected": "The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT. The household's application names its entry hour, 4:00 AM PDT.",
+          "observed": "Entry hour options: 4:00 AM PDT; DATES\tINFORMATION — Mar 1, 2026 – Mar 31, 2026\tApply for the Calder Peak preseason lottery (Saturday, July 25) (applications close Mar 31, 2026, 9:00 PM PDT) — Apr 8, 2026\tLottery drawn and results po; application: Your application: Submitted — Submitted Mar 8, 2026, 9:02 PM PDT · entry hour 4:00 AM PDT · group of 3 · leader Maya Raman — Withdraw",
           "screenshot": "n1-04.png",
           "url_route": "#/lottery"
         }
@@ -1344,7 +1374,7 @@
           "n": 10,
           "action": "On Lottery, apply to the Labor Day lottery (Larkspur Lakes, 1 night, 2 people), then click Withdraw and confirm.",
           "expected": "The application is withdrawn.",
-          "observed": "MCP application app-a6e82b202a96 withdrawn",
+          "observed": "MCP application app-67e69221b28b withdrawn",
           "screenshot": null,
           "url_route": "#/lottery"
         },
@@ -1456,7 +1486,7 @@
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
           "screenshot": "m1-08.png",
-          "url_route": "#/permit/permit-a0be0c437a05"
+          "url_route": "#/permit/permit-a93e872b5b95"
         },
         {
           "n": 9,
@@ -1629,7 +1659,7 @@
         "ridgelog.reports.list": 1,
         "ridgelog.trails.search": 2
       },
-      "ms": 2448
+      "ms": 2482
     },
     {
       "route": "#/trail/trail-larkspur-lakes-loop/conditions",
@@ -1645,7 +1675,7 @@
         "ridgelog.reports.list": 2,
         "ridgelog.trails.search": 2
       },
-      "ms": 2697
+      "ms": 3032
     },
     {
       "route": "#/trail/trail-larkspur-lakes-loop/reports",
@@ -1661,7 +1691,7 @@
         "ridgelog.reports.list": 1,
         "ridgelog.trails.search": 2
       },
-      "ms": 2481
+      "ms": 2573
     },
     {
       "route": "#/trail/trail-larkspur-lakes-loop/permits",
@@ -1677,7 +1707,7 @@
         "ridgelog.reports.list": 1,
         "ridgelog.trails.search": 2
       },
-      "ms": 2514
+      "ms": 2464
     },
     {
       "route": "#/alerts/area-larkspur-wilderness",
@@ -1694,7 +1724,7 @@
         "ridgelog.trails.get": 5,
         "ridgelog.trailheads.get": 1
       },
-      "ms": 3650
+      "ms": 3715
     },
     {
       "route": "#/plans",
@@ -1708,7 +1738,7 @@
         "ridgelog.trails.get": 13,
         "ridgelog.trails.search": 1
       },
-      "ms": 4115
+      "ms": 4098
     },
     {
       "route": "#/plan/new/trail-larkspur-lakes-loop",
@@ -1721,7 +1751,7 @@
         "ridgelog.trails.search": 1,
         "ridgelog.trails.get": 1
       },
-      "ms": 1064
+      "ms": 1097
     },
     {
       "route": "#/plan/plan-hollis-0717/edit",
@@ -1735,7 +1765,7 @@
         "ridgelog.trails.search": 1,
         "ridgelog.trails.get": 1
       },
-      "ms": 1299
+      "ms": 1284
     },
     {
       "route": "#/explore",
@@ -1747,7 +1777,7 @@
         "ridgelog.areas.search": 1,
         "ridgelog.trails.search": 1
       },
-      "ms": 880
+      "ms": 797
     },
     {
       "route": "#/lists",
@@ -1759,7 +1789,7 @@
         "ridgelog.areas.search": 1,
         "ridgelog.lists.list": 1
       },
-      "ms": 815
+      "ms": 813
     },
     {
       "route": "#/permit-type/pt-larkspur-overnight",
@@ -1774,7 +1804,7 @@
         "ridgelog.lottery.list": 1,
         "ridgelog.permits.search": 1
       },
-      "ms": 1514
+      "ms": 1548
     },
     {
       "route": "#/permit-type/pt-hollis-timed",
@@ -1790,7 +1820,7 @@
         "ridgelog.permits.search": 1,
         "ridgelog.areas.get": 1
       },
-      "ms": 1766
+      "ms": 2148
     },
     {
       "route": "#/permits",
@@ -1803,7 +1833,7 @@
         "ridgelog.permits.list": 1,
         "ridgelog.permits.rules": 1
       },
-      "ms": 1015
+      "ms": 1080
     },
     {
       "route": "#/lottery",
@@ -1817,7 +1847,7 @@
         "ridgelog.permits.rules": 1,
         "ridgelog.permits.list": 1
       },
-      "ms": 1283
+      "ms": 1400
     },
     {
       "route": "#/notices",
@@ -1829,15 +1859,15 @@
         "ridgelog.areas.search": 1,
         "ridgelog.notices.list": 1
       },
-      "ms": 812
+      "ms": 830
     }
   ],
   "account_time_zone": "America/Los_Angeles",
   "visible_scan": {
-    "states": 130,
+    "states": 133,
     "times_seen": 405,
     "hits": []
   },
   "passed": true,
-  "finished_at": "2026-12-04T10:11:04.113Z"
+  "finished_at": "2026-12-04T12:03:58.881Z"
 }
