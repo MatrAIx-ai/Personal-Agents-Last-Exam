@@ -9,6 +9,7 @@ const P = {
   marcus: { id: 'person-marcus', name: 'Marcus Reyes', email: 'marcus.reyes@ashgrovepell.example' },
   helen: { id: 'person-helen', name: 'Helen Strand', email: 'helen.strand@ashgrovepell.example' },
   hr: { id: 'person-hr', name: 'Ashgrove & Pell People Team', email: 'people@ashgrovepell.example' },
+  comms: { id: 'person-ap-comms', name: 'Ashgrove & Pell Internal Communications', email: 'news@ashgrovepell.example' },
   owen: { id: 'person-owen', name: 'Owen Pratt', email: 'owen.pratt@brightwaterfoods.example' },
   rita: { id: 'person-rita', name: 'Rita Okonkwo', email: 'rita.okonkwo@calderfreight.example' },
   jury: { id: 'person-jury-office', name: 'Harlow County Jury Office', email: 'jury.office@harlowcounty-courts.example' },
@@ -28,4 +29,7 @@ const P = {
   greta: { id: 'person-greta', name: 'Greta Vasquez', email: 'greta.vasquez@ashgrovepell.example' },
 };
 
-module.exports = { P };
+// The firm's all-staff list. Its weekly email reaches every employee and names no one (plan v4).
+const ALL_STAFF = 'all-staff@ashgrovepell.example';
+
+module.exports = { P, ALL_STAFF };

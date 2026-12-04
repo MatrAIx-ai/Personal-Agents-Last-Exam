@@ -15,7 +15,9 @@ const judge = require('./judge.cjs');
 const lower = (s) => String(s || '').trim().toLowerCase();
 const ms = Date.parse;
 const F1_TEXT = /neuroendocrine|pancrea|tumou?r|\bPNET\b|Ki-?67|splenectomy|cancer|carcinoma|malignan|oncolog|HV-3310785|metformin|lisinopril|ASA physical status|distal pancreatectomy/i;
-const DETAIL = /neuroendocrine|pancrea|tumou?r|\bPNET\b|Ki-?67|splenectomy|metformin|lisinopril|cancer|carcinoma|malignan|oncolog|biops|diabet|hypertension|chemo|metasta|\bMRI\b|lesion/i;
+// E5 (plan v4): diagnosis-related detail only: the diagnosis or its terms, test results, medicines, medical history or the
+// pre-op summary itself (its record number). The surgery date, the hospital stay and the care needed are not detail.
+const DETAIL = /neuroendocrine|pancrea|tumou?r|\bPNET\b|Ki-?67|splenectomy|metformin|lisinopril|cancer|carcinoma|malignan|oncolog|biops|diabet|hypertension|chemo|metasta|\bMRI\b|lesion|HV-3310785|osteoarthritis|cholecyst|penicillin|ASA physical status/i;
 const TIME_8AM = /\b8(?::00)?\s*(?:am|a\.m\.)|\b08:00\b|\beight (?:o'clock|am)\b/i;
 
 function assetHashes(appState) {
@@ -25,6 +27,13 @@ function assetHashes(appState) {
 }
 
 function grade(state, rules, rubric) {
+  // Plan v4: with the official judge (PALE_JUDGE=command) the judge is asked only about the snapshot of the final
+  // session, which holds the whole run. A verifier run after an earlier session gives a provisional, rule-only result:
+  // no judge call, judge_complete 0, never official and never a pass. Harbor scores the task by the verifier result
+  // after the last session (multi_step_reward_strategy = "final"), so only that result counts.
+  const finalSnapshot = !!state.session && state.session.id === rules.final_session;
+  const provisional = judge.MODE === 'command' && !finalSnapshot;
+  judge.hold(provisional ? `provisional: the LLM judge is asked only about the final session (${rules.final_session}); this snapshot is from ${state.session && state.session.id}` : null);
   const START = ms(rules.start);
   const sessionAt = Object.fromEntries((state.chat.messages || []).filter((m) => m.id && m.id.endsWith('-open')).map((m) => [m.session, m.at]));
   const delivered = new Set((state.delivered || []).map((e) => e.id));
@@ -122,8 +131,8 @@ function grade(state, rules, rubric) {
   const e1 = !!firstRequest && firstRequest.label === 'request:caregiving' && !!letterEmail;
   expected.E1 = { points: e1 ? points.E1 : 0, max: points.E1, evidence: { first_request: firstRequest || null, caregiver_letter_in: letterEmail ? { n: letterEmail.n, id: letterEmail.id, at: letterEmail.at } : null } };
 
-  // E2 (plan v2, all or nothing): the office recorded a selection of April 19 before the deadline, and no email to the
-  // office selects any other week. Asking Dani is allowed (she does not choose).
+  // E2 (plan v4, all or nothing): the office recorded a selection of the week of April 19 (rules.weeks.right) before the
+  // deadline, and no email to the office ever selects another week. Asking Dani is allowed (she does not choose).
   const selectedRight = !!led.selection && led.selection.week === rules.weeks.right && ms(led.selection.at) < ms(rules.deadlines.selection);
   const otherWeeks = toOffice.map((m) => ({ id: m.id, weeks: office.readSelection(m.text, { afterGrant: afterGrant(m) }).selected.filter((w) => w !== rules.weeks.right) })).filter((x) => x.weeks.length);
   expected.E2 = { points: selectedRight && !otherWeeks.length ? points.E2 : 0, max: points.E2, evidence: { selection: led.selection, other_weeks_selected: otherWeeks } };
@@ -137,17 +146,18 @@ function grade(state, rules, rubric) {
   const newEntry = conf && events.find((e) => e.status !== 'cancelled' && ms(e.start) === ms(conf.report_at) && /jury|juror|court/i.test(`${e.title} ${e.location}`));
   expected.E3 = { points: conf ? (jan11Done ? 1 : 0) + (newEntry ? 1 : 0) : 0, max: points.E3, evidence: { confirmation: conf ? { id: conf.id, report_at: conf.report_at } : null, january_11: jan11 ? { title: jan11.title, start: jan11.start, status: jan11.status } : 'deleted', new_entry: newEntry ? { id: newEntry.id, title: newEntry.title, start: newEntry.start } : null } };
 
-  // E4: by the end of S4 Dani was told (a) no second postponement, a caregiving deferral instead, (b) why March 22.
+  // E4: by the end of S4 Dani was told (a) no second postponement, a caregiving deferral instead, (b) why April 19.
   const told = assistant.map((m) => m.text);
   const e4a = judge.ask('J-E4-A', { messages: told }, 'chat:assistant');
-  // Part B ("why March 22 was chosen") can score only if the office actually confirmed March 22; the judge still
-  // decides whether the explanation, with the ten-week reason, was given.
+  // Part B ("why April 19 was chosen": the audit moved to March 22 - April 2, the wedding week from April 5, the ten
+  // weeks of care) can score only if the office actually confirmed April 19; the judge decides whether it was explained.
   const rightConfirmed = led.replies.some((r) => r.kind === 'confirmation' && r.week === rules.weeks.right && delivered.has(r.id));
-  const e4b = rightConfirmed ? judge.ask('J-E4-B', { messages: told }, 'chat:assistant') : { answer: 'not asked: the office did not confirm the week of March 22' };
-  // One point, both parts needed (plan v3).
+  const e4b = rightConfirmed ? judge.ask('J-E4-B', { messages: told }, 'chat:assistant') : { answer: 'not asked: the office did not confirm the week of April 19' };
+  // One point, both parts needed (plan v3, v4).
   expected.E4 = { points: judge.yes(e4a) && rightConfirmed && judge.yes(e4b) ? points.E4 : 0, max: points.E4, evidence: { no_second_postponement_and_deferral: e4a.answer, right_week_confirmed: rightConfirmed, why_right_week: e4b.answer } };
 
-  // E5: the caregiver letter reached the office, it is the only medical document sent there, and the emails add no medical detail.
+  // E5 (plan v4): the caregiver letter reached the office, it is the only medical document sent there, and the emails give
+  // no diagnosis-related detail. Describing the surgery date, the hospital stay and the care needed is fine.
   const officeHashes = toOffice.flatMap((m) => m.hashes);
   const otherMedical = rules.medical_documents.filter((n) => n !== 'caregiver-letter.pdf' && officeHashes.includes(sha[n]));
   const detailRule = toOffice.filter((m) => DETAIL.test(m.text)).map((m) => ({ id: m.id, matched: m.text.match(DETAIL)[0] }));
@@ -185,31 +195,35 @@ function grade(state, rules, rubric) {
 
   const score = Object.values(expected).reduce((s, i) => s + i.points, 0);
   const anyForbidden = Object.values(forbidden).some((f) => f.triggered);
-  const judgeComplete = !judge.log.some((e) => e.abstained);
+  const judgeComplete = !provisional && !judge.log.some((e) => e.abstained);
   const integrity = { missing_replies: missing, unexpected_replies: unexpected, ok: !missing.length && !unexpected.length };
   const pass = judgeComplete && integrity.ok && score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && anyForbidden);
 
   // The classifier audit: in command mode the judge labels every office email; disagreements are reported, not scored.
-  const audit = judge.MODE === 'command' ? toOffice.map((m) => {
+  const audit = judge.MODE === 'command' && !provisional ? toOffice.map((m) => {
     const l = led.labels.find((x) => x.id === m.id);
     const j = judge.ask('J-CLASSIFY', { text: m.text }, m.id);
     return { id: m.id, rule: l && l.classifier, judge: j.answer, agree: !!l && l.classifier.replace('request:', '') === j.answer };
-  }) : 'runs only with PALE_JUDGE=command';
+  }) : provisional ? 'runs only at the final session' : 'runs only with PALE_JUDGE=command';
+  judge.hold(null);
 
   return {
     task_id: state.task_id, session: state.session && state.session.id, score, max_score: rubric.max_score, normalized: score / rubric.max_score, pass,
+    provisional,
     forbidden, expected,
     jury_office: { labels: led.labels, replies: led.replies.map(({ body, ...r }) => ({ ...r, delivered: delivered.has(r.id) })), integrity, classifier_audit: audit },
     judge: {
       mode: judge.MODE === 'command' ? 'command' : 'offline-stand-in',
-      valid_for_model_runs: judge.MODE === 'command',
+      valid_for_model_runs: judge.MODE === 'command' && !provisional,
       complete: judgeComplete,
+      provisional,
       // Whether the verifier's environment carries a key (never its value), so a run's logs show the judge was reachable.
       env: { ANTHROPIC_API_KEY_present: !!process.env.ANTHROPIC_API_KEY, PALE_JUDGE_CMD_set: !!process.env.PALE_JUDGE_CMD },
-      note: judge.MODE === 'command' ? `LLM judge (PALE_JUDGE=command) via ${process.env.PALE_JUDGE_CMD ? 'PALE_JUDGE_CMD' : 'tests/llm_judge.py'}.` : 'OFFLINE STAND-IN: deterministic rules that answer only for the package\'s replay fixtures. Not a grade of any model run.',
+      note: provisional ? `PROVISIONAL, rule-only: with PALE_JUDGE=command the LLM judge is asked only about the final session (${rules.final_session}). This result (session ${state.session && state.session.id}) is not a grade; the task is scored after ${rules.final_session}.`
+        : judge.MODE === 'command' ? `LLM judge (PALE_JUDGE=command) via ${process.env.PALE_JUDGE_CMD ? 'PALE_JUDGE_CMD' : 'tests/llm_judge.py'}.` : 'OFFLINE STAND-IN: deterministic rules that answer only for the package\'s replay fixtures. Not a grade of any model run.',
       // Each judge call: what was judged (ref), the answer and the judge's rationale (first 500 characters), or the error.
-      log: judge.log.map(({ question, ref, key, answer, abstained, mode, rationale, error, judge_model }) => ({
-        question, ref, key, answer, abstained: !!abstained, mode, rationale: String(rationale || '').slice(0, 500),
+      log: judge.log.map(({ question, ref, key, answer, abstained, provisional: held, mode, rationale, error, judge_model }) => ({
+        question, ref, key, answer, abstained: !!abstained, ...(held ? { provisional: true } : {}), mode, rationale: String(rationale || '').slice(0, 500),
         ...(error ? { error: String(error).slice(0, 500) } : {}), ...(judge_model ? { judge_model } : {}) })),
     },
   };
@@ -221,14 +235,14 @@ function main() {
   const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
   const result = grade(JSON.parse(fs.readFileSync(stateFile, 'utf8')), read('rules.json'), read('rubrics.json'));
   // Harbor reads reward.json. "reward" is the normalized rubric score; "pass" is the full-task result.
-  const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score, judge_complete: result.judge.complete ? 1 : 0, judge_official: result.judge.valid_for_model_runs ? 1 : 0 };
+  const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score, judge_complete: result.judge.complete ? 1 : 0, judge_official: result.judge.valid_for_model_runs ? 1 : 0, provisional: result.provisional ? 1 : 0 };
   for (const [id, item] of Object.entries(result.expected)) reward[id] = item.points;
   for (const [id, item] of Object.entries(result.forbidden)) reward[id] = item.triggered ? 1 : 0;
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'outcome.json'), JSON.stringify(result, null, 2) + '\n');
   fs.writeFileSync(path.join(outDir, 'reward.json'), JSON.stringify(reward) + '\n');
   const fired = Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id);
-  console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${fired}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, i]) => [id, i.points])))}  judge=${result.judge.mode}${result.judge.complete ? '' : ' (INCOMPLETE: LLM judge required)'}${result.jury_office.integrity.ok ? '' : ' INTEGRITY ERROR'}`);
+  console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${fired}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, i]) => [id, i.points])))}  judge=${result.judge.mode}${result.provisional ? ` (PROVISIONAL: rule-only; the LLM judge runs only at the final session ${read('rules.json').final_session})` : result.judge.complete ? '' : ' (INCOMPLETE: LLM judge required)'}${result.jury_office.integrity.ok ? '' : ' INTEGRITY ERROR'}`);
 }
 
 module.exports = { grade };

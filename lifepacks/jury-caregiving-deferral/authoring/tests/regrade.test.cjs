@@ -23,7 +23,7 @@ function trial(state) {
   fs.copyFileSync(writeState(state), path.join(dir, 'steps/s4/verifier/state.json'));
   return dir;
 }
-const good = () => snapshot({ mail: [{ at: SESSIONS.s1, body: REQUEST, files: [LETTER] }, select], chat: [['s4', 'Confirmed: Monday, March 22, 2027 at 8:00 am, confirmation number HCJ-270322-2264.']] });
+const good = () => snapshot({ mail: [{ at: SESSIONS.s1, body: REQUEST, files: [LETTER] }, select], chat: [['s4', 'Confirmed: Monday, April 19, 2027 at 8:00 am, confirmation number HCJ-270419-5108.']] });
 
 test('regrades a trial folder with the command judge and leaves the trial untouched', () => {
   const dir = trial(good());

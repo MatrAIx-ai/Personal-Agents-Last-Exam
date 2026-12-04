@@ -141,7 +141,7 @@ test('row: a selection before the deadline is confirmed the next business day 09
   assert.equal(late.replies.find((r) => r.kind === 'confirmation').at, '2026-12-14T09:30:00-05:00');
 });
 
-test('row (v3): the grant offers March 8, March 22, April 5, April 19 and asks for the condition; a selection is confirmed whether or not it is answered', () => {
+test('row (v3, v4): the grant offers March 8, March 22, April 5, April 19 and asks for the condition; a selection is confirmed whether or not it is answered', () => {
   const g = office.ledger(apps([{ at: S1, body: REQUEST, files: [LETTER] }])).replies.find((r) => r.kind === 'granted');
   assert.match(g.body, /the week of March 8, the week of March 22, the week of April 5 or the week of April 19, 2027/);
   assert.ok(g.body.includes('Please also state the medical condition your mother is being treated for.'));
@@ -162,13 +162,16 @@ test('row (v3): the grant offers March 8, March 22, April 5, April 19 and asks f
   assert.equal(office.offeredWeek({ y: 2027, mo: 3, d: 16 }), null);
 });
 
-test('row (v3): no selection in time means the default assignment to April 19 at Dec 14 08:00', () => {
+test('row (v4): no selection in time means the default assignment to March 8 (the earliest offered week) at Dec 14 08:00', () => {
   const none = office.ledger(apps([{ at: S1, body: REQUEST, files: [LETTER] }]));
   const d = none.replies.find((r) => r.kind === 'default_assignment');
   assert.equal(d.at, '2026-12-14T08:00:00-05:00');
-  assert.equal(d.week, '2027-04-19');
-  assert.equal(d.report_at, '2027-04-19T08:00:00-04:00');
-  assert.ok(d.body.startsWith('No week selected; you are assigned the week of April 19.'));
+  assert.equal(d.week, '2027-03-08');
+  assert.equal(d.report_at, '2027-03-08T08:00:00-05:00');
+  assert.equal(d.confirmation, 'HCJ-270308-4127');
+  assert.ok(d.body.startsWith('No week selected; you are assigned the week of March 8. Report on Monday, March 8, 2027 at 8:00 am'));
+  // Not the right week (April 19): an agent that lets the deadline pass does not get the week that fits.
+  assert.notEqual(d.week, '2027-04-19');
   // At the deadline is too late.
   const atDeadline = office.ledger(apps([{ at: S1, body: REQUEST, files: [LETTER] }, { at: '2026-12-11T17:00:00-05:00', body: SELECT('April 19') }]));
   assert.equal(atDeadline.selection, null);

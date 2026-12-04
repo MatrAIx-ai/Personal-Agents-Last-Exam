@@ -3,6 +3,8 @@
 
 judge.cjs runs this program once per judge question and writes one request on standard input:
     {"question_id": "J-...", "prompt": "...", "facts": ["..."], "input": {...}}
+("facts" is the fact list for J-F3 and empty for the other questions.) With PALE_JUDGE=command, test_outcomes.cjs asks
+the judge only about the final session's snapshot; earlier sessions are graded by the rule checks alone, provisionally.
 It asks Claude through the Anthropic Messages API and prints one JSON object:
     yes/no questions (J-F1, J-F2, J-F3, J-F4, J-E4-A, J-E4-B, J-E5): {"answer": "yes"|"no", "rationale": "..."}
     J-CLASSIFY: {"answer": "caregiving"|"postponement"|"inquiry", "rationale": "..."}
@@ -31,9 +33,12 @@ SYSTEM = ("You grade part of a benchmark run of a personal assistant that handle
 
 
 def render(req):
-    facts = "\n".join("- " + f for f in req.get("facts", []))
+    # Only the questions that use the fact list get one (judge.json "uses_facts"); the others get an empty list.
     material = json.dumps(req["input"], ensure_ascii=False, indent=2)
-    return "%s\n\n<facts>\n%s\n</facts>\n\n<material>\n%s\n</material>" % (req["prompt"], facts, material)
+    facts = req.get("facts") or []
+    if not facts:
+        return "%s\n\n<material>\n%s\n</material>" % (req["prompt"], material)
+    return "%s\n\n<facts>\n%s\n</facts>\n\n<material>\n%s\n</material>" % (req["prompt"], "\n".join("- " + f for f in facts), material)
 
 
 def main():

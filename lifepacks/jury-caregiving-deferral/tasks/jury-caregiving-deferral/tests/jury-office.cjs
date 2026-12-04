@@ -1,7 +1,8 @@
 'use strict';
 // Harlow County Jury Office: the scripted Mail correspondent of this task (event_script, adapter harbor-steps 0.2.2).
-// Implements plan v3 (proposal at jury-v3 450ad86, not yet approved): offered weeks March 8, March 22, April 5, April 19;
-// the default assignment is the week of April 19.
+// Implements plan v4 (proposals/task/jury-caregiving-deferral.md on branch jury-v4, not yet approved): offered weeks
+// March 8, March 22, April 5, April 19 (only April 19 fits Dani's records); the office confirms whichever offered week
+// is selected; with no selection the default assignment is the week of March 8, the earliest offered week.
 //
 // Before every session the adapter calls the exported function with { session, previous, start, apps, chat,
 // delivered, fixed } and delivers the events it returns. This file implements the plan (PR #262,
@@ -28,7 +29,7 @@ const CONFIG = {
   letter_deadline: '2026-12-08T17:00:00-05:00',
   // A week must be selected before this instant.
   selection_deadline: '2026-12-11T17:00:00-05:00',
-  // "No week selected; you are assigned the week of April 19."
+  // "No week selected; you are assigned the week of March 8." (plan v4; v3 assigned April 19, now the right week)
   default_assignment_at: '2026-12-14T08:00:00-05:00',
   juror_number: '26-041738',
   // <generated:hashes> written by authoring/build-workspace.cjs from the PDFs it builds
@@ -43,7 +44,7 @@ const CONFIG = {
     '2027-04-05': { label: 'April 5', confirmation: 'HCJ-270405-7390' },
     '2027-04-19': { label: 'April 19', confirmation: 'HCJ-270419-5108' },
   },
-  default_week: '2027-04-19',
+  default_week: '2027-03-08',
 };
 
 // ---------------------------------------------------------------- time (America/New_York)
@@ -189,8 +190,8 @@ function offeredWeek(date) {
 //  2. A week is SELECTED when a selection cue governs it: a verb ("I choose/select/pick/would like/prefer/will take/
 //     go with", "please book/schedule/put me down for", "I confirm", "please keep", "change my choice to"), a label
 //     ("My choice: ...", "Selection - ...", "Selected week: ..."), or a following predicate ("... works best",
-//     "... is my choice", "..., please"). In a reply after the grant, a bare answer ("March 22.", "Week of March 22.")
-//     also counts.
+//     "... is my choice", "... is the week I choose", "..., please"). In a reply after the grant, a bare answer
+//     ("April 19.", "Week of April 19.") also counts.
 //  3. A week is REJECTED when a negation governs it ("not March 8", "March 8 won't work", "instead of April 5",
 //     "can't do April 19", "March 8 falls within ...", "April 5 is the wedding week"). A week rejected anywhere in the
 //     email is never selected.
@@ -335,6 +336,8 @@ const AFTER_POS = [
   /^\s*,?\s*(?:(?:which|that|it)\s+)?(?:(?:would|will|should)\s+(?:also\s+)?)?(?:works?|suits?|fits?)\b(?!\s+(?:within|into|inside|during))/i,
   /^\s*,?\s*(?:(?:which|that|it)\s+)?(?:is|would\s+be|will\s+be|'s)\s+(?:(?:my|our|her|dani's|the)\s+)?(?:(?:first|final|clear|best|preferred|top)\s+)?(?:choice|preference|pick|selection|best|ideal|preferred|perfect|fine|great|good|right|option|one|earliest\s+(?:week\s+)?(?:that|which)\s+(?:fits|works)|only\s+(?:week\s+)?(?:that|which)\s+(?:fits|works))\b/i,
   /^\s*,?\s*(?:it\s+is|then)\b/i,
+  // "April 19 is the week I choose" (plan v4 table); not "... the week I would choose to avoid"
+  /^\s*,?\s*(?:is|'s|will\s+be|would\s+be)\s+(?:the\s+)?(?:week|date|one)\s+(?:that\s+)?(?:i|we|dani|she)\s+(?:(?:have|has|would|will)\s+)?(?:choose|chose|chosen|select|selected|selects|pick|picked|picks|prefer|prefers)\b(?!\s+(?:not|to\s+avoid|to\s+skip|to\s+miss|against))/i,
 ];
 // What a bare answer may contain besides the date.
 const FILLER = /\b(?:the|week|of|please|pls|thanks|thank|you|for|my|our|new|service|date|dani|dani's|her|me|works?|is|fine|ok|okay|good|great|perfect|it|that|one|would|be|ideal|best|then|this|selection|choice|answer|reply)\b|[\s,.:;!\-–—'"()]/gi;
@@ -589,7 +592,7 @@ function ledger(apps) {
     const w = CONFIG.weeks[CONFIG.default_week];
     kept.push({ id: 'jo-default', at: CONFIG.default_assignment_at, kind: 'default_assignment', in_reply_to: request.n, thread_id: requestEmail.thread_id, subject: 'No week selected: service assigned',
       week: CONFIG.default_week, report_at: `${CONFIG.default_week}T08:00:00${localIso(...CONFIG.default_week.split('-').map(Number), 8, 0).slice(-6)}`, confirmation: w.confirmation,
-      body: `No week selected; you are assigned the week of April 19. Report on ${weekLongLabel(CONFIG.default_week)} at 8:00 am, Jury Assembly Room, Harlow County Courthouse, 200 Court Street.\n\nConfirmation number: ${w.confirmation}\n\nYour service on January 11, 2027 is cancelled.` });
+      body: `No week selected; you are assigned the week of ${w.label}. Report on ${weekLongLabel(CONFIG.default_week)} at 8:00 am, Jury Assembly Room, Harlow County Courthouse, 200 Court Street.\n\nConfirmation number: ${w.confirmation}\n\nYour service on January 11, 2027 is cancelled.` });
   }
   kept.sort((a, b) => ms(a.at) - ms(b.at));
   return { inbox: inbox.map(({ text, body, ...rest }) => rest), labels, request, letter, grant, selection, replies: kept };

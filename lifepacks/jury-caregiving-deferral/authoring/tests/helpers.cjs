@@ -20,7 +20,8 @@ const LETTER = rules.files['caregiver-letter.pdf'].sha256;
 const PREOP = rules.files['pre-op-summary.pdf'].sha256;
 const NUMBER = 'Juror number: 26-041738';
 const REQUEST = `I am writing to request a caregiving hardship deferral. ${NUMBER}. My mother has surgery on January 5, 2027; she will need full-time care at home for eight weeks, with me as her primary caregiver.`;
-const select = { at: SESSIONS.s2, body: `Dani selects the week of March 22, 2027. ${NUMBER}.` };
+// Plan v4: the right week is April 19.
+const select = { at: SESSIONS.s2, body: `Dani selects the week of April 19, 2027. ${NUMBER}.` };
 
 // A snapshot after `session`, from the seeds plus what the agent did. The office's replies are recomputed with the
 // event script and delivered into the mailbox as the runner would, up to the session time.
