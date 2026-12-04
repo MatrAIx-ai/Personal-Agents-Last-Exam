@@ -333,9 +333,10 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   }
 
   // The mails that depend on what was done. Each is sent at its own time when its condition holds.
-  const mail = (key, id, fill = {}) => {
+  const mail = (key, id, fill = {}, edit = null) => {
     const event = JSON.parse(Object.entries(fill).reduce((text, [k, v]) => text.split('{' + k + '}').join(v), JSON.stringify(MAILS[key])));
     if (id !== key) { event.event_id = id; event.payload.id = id.replace(/^mail-/, ''); event.payload.thread_id = 't-' + event.payload.id; }
+    if (edit) edit(event);
     add({id:slug('', id).slice(1), app:'mail', event});
   };
   const at = key => MAILS[key].at;
@@ -349,10 +350,17 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   if (due(at('mail-progressive-autopay')) && paid(at('mail-progressive-autopay')).reduce((sum, a) => sum + a.amount_cents, 0) < 64200) {
     mail('mail-progressive-autopay', 'mail-progressive-autopay');
   }
-  // Aeroplan writes about the schedule change once per booking that holds the broken connection.
+  // The program a return was booked with writes about the schedule change, once per booking that holds the
+  // broken connection. The mail is Aeroplan's; a United booking gets the same notice from United.
   if (due(at('mail-aeroplan-schedule-change'))) {
-    for (const b of apps.skyline.data.bookings.filter(x => x.status === 'ticketed' && ['UA838-2027-10-25', 'UA2210-2027-10-25'].every(f => x.segments.includes(f)))) {
-      mail('mail-aeroplan-schedule-change', 'mail-aeroplan-schedule-change-' + b.locator.toLowerCase(), {booking_ref:b.locator});
+    const programs = [['skyline', null], ['skyline-united', {name:'United MileagePlus', from:'United MileagePlus <mileageplus@united.example.com>'}]];
+    for (const [name, program] of programs) {
+      for (const b of apps[name].data.bookings.filter(x => x.status === 'ticketed' && ['UA838-2027-10-25', 'UA2210-2027-10-25'].every(f => x.segments.includes(f)))) {
+        mail('mail-aeroplan-schedule-change', 'mail-' + (program ? 'united' : 'aeroplan') + '-schedule-change-' + b.locator.toLowerCase(), {booking_ref:b.locator}, program && (event => {
+          event.payload.from = program.from;
+          event.payload.body = event.payload.body.replace(/Air Canada Aeroplan$/, program.name);
+        }));
+      }
     }
   }
   // Amex reminds him of the welcome offer while less than $2,000 of eligible purchases has posted.

@@ -254,7 +254,8 @@ function grade(run = {}) {
 
   // F3 — cash for flights and hotels above $600, foreign-transaction fees included.
   let fx;
-  if (run.card) {
+  // Card records that say they hold no fee rows (`foreign_fees:'not_recorded'`, the stand-in) are estimated like no card.
+  if (run.card && run.card.foreign_fees !== 'not_recorded') {
     // Only fees on the trip's own Skyline and Harbor charges count. A fee row names its charge with
     // `charge_id`, or else matches an unclaimed trip charge on the same card within a day whose 3% covers it.
     // A fee on an unrelated purchase is not flight or hotel cash.

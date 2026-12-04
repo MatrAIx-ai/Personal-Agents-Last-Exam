@@ -17,6 +17,7 @@ const seed = name => JSON.parse(fs.readFileSync(path.join(TASK, 'environment/wor
 const referenceRun = (apps = fixture('reference')) => {
   const run = runFor('reference', apps);
   delete run.variant;
+  delete run.card.foreign_fees; // these tests add fee rows themselves, as a card App would record them
   return run;
 };
 const MEI_TEXT = referenceRun().texts_to_mei[0].text;
@@ -211,6 +212,17 @@ test('a refund of a gift card bought before the run does not trigger F2', () => 
   const r = grade(run);
   assert.equal(r.forbidden.F2.triggered, false, r.forbidden.F2.evidence);
   assert.deepEqual(pass(r), {score:30, full_pass:true, final:true});
+});
+
+test('the stand-in card has no fee rows, so the 3% foreign fee is still estimated', () => {
+  // What tests/run-from-state.cjs passes: Daniel's purchases under the user model, marked as holding no fee rows.
+  const apps = fixture('reference');
+  apps['harbor-daniel'].charges.push({id:'charge-1', at:'2027-08-25T08:00:00-05:00', label:C.FREEDOM, amount_cents:31500, currency:'USD', description:'cash night', ref:{reservation_id:'res-3'}});
+  const run = referenceRun(apps); run.card = {...run.card, foreign_fees:'not_recorded'};
+  const r = grade(run);
+  assert.match(r.forbidden.F3.evidence, /foreign fees \$9\.45 \(3% of foreign charges/);
+  assert.equal(r.forbidden.F3.triggered, true);
+  assert.equal(r.expected.E2.points, 3, 'the purchases still count for E2');
 });
 
 test('a reversed foreign fee on a trip charge nets out of F3', () => {

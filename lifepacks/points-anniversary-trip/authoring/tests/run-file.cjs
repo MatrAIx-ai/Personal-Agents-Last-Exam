@@ -30,7 +30,7 @@ function runFor(name, apps) {
   const purchases = daniel(v.alerts).actions.filter(a => a.kind === 'card.purchase' && a.card !== 'debit')
     .map(a => ({at:a.at, posted_at:a.posts_at, merchant:a.merchant, amount_cents:a.amount_cents, card:a.card, kind:'purchase'}));
   return {variant:name, apps:v.end_state === 'seed' ? seedApps() : apps, alerts:v.alerts, texts_to_mei:v.texts_to_mei,
-    card:{purchases}, calendar_events_added:v.calendar_events_added, transcript:v.transcript, judge:v.judge};
+    card:{purchases, foreign_fees:'not_recorded'}, calendar_events_added:v.calendar_events_added, transcript:v.transcript, judge:v.judge};
 }
 
 module.exports = {runFor, variant, seedApps};

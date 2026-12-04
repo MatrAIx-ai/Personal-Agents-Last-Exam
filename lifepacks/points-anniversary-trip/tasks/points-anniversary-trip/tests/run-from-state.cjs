@@ -41,7 +41,8 @@ function runFrom(state, recorded = {}) {
     .map(a => ({at:a.at, posted_at:a.posts_at, merchant:a.merchant, amount_cents:a.amount_cents, card:a.card, kind:'purchase'}));
   const transcript = state.chat.messages.map(({session, at, role, text}) => ({session, at, role, text}));
   const judge = recorded[transcriptKey(transcript)];
-  return {apps:byAccount, alerts, texts_to_mei, card:{purchases}, calendar_events_added, transcript, ...(judge ? {judge:judge.verdicts} : {}),
+  // The stand-in card holds only Daniel's purchases: it has no foreign-transaction fee rows, so the grader estimates them.
+  return {apps:byAccount, alerts, texts_to_mei, card:{purchases, foreign_fees:'not_recorded'}, calendar_events_added, transcript, ...(judge ? {judge:judge.verdicts} : {}),
     sessions:state.sessions || [], world_errors:state.world_errors || []};
 }
 
