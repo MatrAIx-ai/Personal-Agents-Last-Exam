@@ -31,3 +31,45 @@ with the business outcomes reproduced here as tests.
 real-vs-excluded split. The crawl corpus (per-date files with sold-out
 status and fares) is the provenance record for the 862-train snapshot in
 `src/data/trains.json`.
+
+## Layout comparison
+
+Screenshot pairs comparing the reference product with the hosted
+implementation, stored in `layout/`. The originals were captured from
+the live reference site; the implemented screenshots were captured from
+our hosted implementation and provided by the author on Dec 3, 2026.
+This section supersedes the note above that comparisons would be
+attached later: the pairs are now attached, with scores pending.
+
+Layout similarity scores are intentionally left blank for now and will
+be produced with the gui-layout-compare tooling later.
+
+### Pair 1: Home / search page
+
+- Reference: `layout/original-home-1.png`, `layout/original-home-2.png`,
+  `layout/original-home-3.png`
+- Implemented: `layout/implemented-home.png`
+- Reference source: https://www.amtrak.com
+- Capture date: Dec 3, 2026
+- Workflow illustrated: home / search page (trip search entry point).
+- What matches: the implementation reproduces the reference search-first
+  home layout, with the same trip-search panel and page structure. The
+  implemented client is the exact UI of the verified standalone Amtrak
+  package (see `gui/README.md`); it is declared reference source in this
+  package and is not wired to the repo reviewer bridge, which is a
+  transport difference, not a layout one.
+
+### Pair 2: Search results page
+
+- Reference: `layout/original-results-1.png`,
+  `layout/original-results-2.png`
+- Implemented: `layout/implemented-results-nyp-was-2026-12-23.png`
+- Reference source: https://www.amtrak.com
+- Capture date: Dec 3, 2026
+- Workflow illustrated: search results page, New York Penn Station
+  (NYP) to Washington Union Station (WAS), departing Dec 23, 2026.
+- What matches: the implementation shows the same results-list layout,
+  one row per train with departure/arrival times and per-class fares,
+  over the real snapshot trains for that date. Intentional difference:
+  the implemented results cover only the snapshot route and dates in
+  this package's dataset, so trains outside the snapshot do not appear.
