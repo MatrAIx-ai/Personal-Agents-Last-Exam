@@ -87,6 +87,8 @@ function serverArgs(name, role, task = taskConfig()) {
 }
 // The Messaging router for one publishing instance, delivering into the state directory of the receiving instance.
 // Its configuration names packages and the registry relative to the runtime root, so it starts there.
+// The Messaging configuration the build stored for a publishing instance.
+const messagingConfig = (publisher) => readJson(path.join(PRIVATE_DIR, 'messaging', `${publisher.name}.json`));
 function routerArgs(publisher, receiver) {
   return [path.join(PALE_ROOT, 'runtime/messaging/service.cjs'), '--config', path.join(PRIVATE_DIR, 'messaging', `${publisher.name}.json`),
     '--publisher', publisher.app_id, '--run', RUN_ID, '--state-dir', stateDirOf(receiver)];
@@ -221,4 +223,4 @@ async function withConns(role, clientName, fn) {
 }
 
 module.exports = { PALE_ROOT, TASK_DIR, PRIVATE_DIR, STATE_DIR, RUN_ID, REGISTRY, CONVERSATION_FILE, ROUTER_SOCKET, readJson, writeJson, taskConfig, instance, stateDirOf, humanTime,
-  withChatLock, withWorldLock, updateConversation, serverArgs, routerArgs, publish, Conn, withConns };
+  withChatLock, withWorldLock, updateConversation, serverArgs, routerArgs, messagingConfig, publish, Conn, withConns };

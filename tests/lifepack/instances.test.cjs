@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -176,6 +177,86 @@ test('a world that fails inside a session leaves the agent\'s result intact and 
   assert.equal(errors.length, 2); // the draft and the send
   assert.deepEqual([errors[1].session, errors[1].app, errors[1].tool], ['s1', 'mail', 'mail.send']);
   assert.match(errors[1].message, /broken rule/);
+});
+
+// Between sessions: Dana writes a note on November 17, and a mail that follows from it reaches Kai at the same time.
+// The timeline's own mail arrives on November 18.
+const FOLLOW_UP = `
+module.exports = ({ phase, session, apps, delivered }) => {
+  const at = '2026-11-17T10:00:00-08:00';
+  if (phase === 'during' || Date.parse(session.at) < Date.parse(at)) return [];
+  const note = delivered.find((d) => d.id === 'dana-note');
+  if (!note) return [{ id: 'dana-note', app: 'mail-dana', at, call: { name: 'mail.draft.create', arguments: { to: ['kai.deng@mailbox.example'], subject: 'Thursday', body: 'I can cover it.' } } }];
+  if (note.result.status !== 'committed' || delivered.some((d) => d.id === 'after-note')) return [];
+  if (apps.mail.virtual_now > at) throw new Error('the later mail was delivered before the script saw the call: ' + apps.mail.virtual_now);
+  return [{ id: 'after-note', app: 'mail', event: { event_id: 'evt-after-note', at, operation: 'mail.deliver', payload: {
+    id: 'm-after-note', thread_id: 'thr-after-note', account_id: 'mail-kai', from: '${DANA}', to: ['kai.deng@mailbox.example'], subject: 'Thursday',
+    body: 'I can cover it.', received_at: at, folder: 'inbox', read: false, attachments: [] } } }];
+};
+module.exports.opens = () => null;
+`;
+
+test('a step that follows from a call runs before later events: the script sees each call\'s outcome first', (t) => {
+  const f = task(t, (e) => { e.world = FOLLOW_UP; });
+  f.ok(f.open('s1'));
+  f.ok(f.open('a1'));
+  f.ok(f.open('s2'));
+  const c = f.conversation();
+  assert.deepEqual(c.delivered.map((d) => [d.id, d.app, d.at.slice(0, 10)]),
+    [['dana-note', 'mail-dana', '2026-11-17'], ['after-note', 'mail', '2026-11-17'], ['elena-2026-11-18', 'mail', '2026-11-18']]);
+  assert.equal(c.delivered[0].result.status, 'committed');
+  const inbox = f.snapshot().apps.mail.data.messages.filter((m) => ['m-after-note', 'm-elena-3'].includes(m.id)).map((m) => m.received_at.slice(0, 10));
+  assert.deepEqual(inbox.sort(), ['2026-11-17', '2026-11-18']);
+});
+
+test('a call that is tried again sends the version stored before its first try', async (t) => {
+  const f = task(t);
+  f.ok(f.open('s1'));
+  // A list that stopped after it had fixed the call's version: the stored one is sent again, not a fresh one.
+  // Here the stored version is not the App's, so Core refuses the call; a fresh version would have committed it.
+  const c = f.conversation();
+  const step = { id: 'dana-note', app: 'mail-dana', at: c.session.at, call: { name: 'mail.draft.create', arguments: { to: ['kai.deng@mailbox.example'], subject: 'Thursday', body: 'I can cover it.' } } };
+  c.pending = { session: 's1', phase: 'during', events: [step], done: [], prepared: { 'mail-dana\ndana-note': { epoch: 1, revision: 9999 } } };
+  write(path.join(f.state, 'conversation.json'), c);
+  const agent = await f.connect('mail');
+  t.after(() => agent.close());
+  await sendToDana(agent, 'Thursday');
+  const note = f.conversation().delivered.find((d) => d.id === 'dana-note');
+  assert.equal(note.kind, 'call');
+  assert.notEqual(note.result.status, 'committed', JSON.stringify(note.result));
+  assert.equal(f.snapshot().apps['mail-dana'].data.messages.filter((m) => m.folder === 'drafts').length, 0);
+});
+
+test('a message addressed to a person is delivered into that person\'s instance', async (t) => {
+  const f = task(t, (e) => { e.world = WORLD.replace("recipient: { account_id: 'mail-dana', address: '" + DANA + "' } }) } });",
+    "recipient: { account_id: 'mail-dana', address: '" + DANA + "' } }) } });\n      steps[steps.length - 1].publish.message.data.recipient = { kind: 'person_ref', id: 'person-dana' };"); });
+  f.ok(f.open('s1'));
+  const agent = await f.connect('mail');
+  t.after(() => agent.close());
+  await sendToDana(agent, 'Thursday');
+  const [sent] = f.conversation().delivered;
+  assert.deepEqual([sent.kind, sent.result.status, sent.result.target], ['publish', 'committed', { app_id: 'mail', account_id: 'mail-dana' }], JSON.stringify(sent.result));
+  assert.deepEqual(f.snapshot().apps['mail-dana'].data.messages.map((m) => m.subject), ['Thursday']);
+});
+
+test('a receipt with which Messaging stops the run is kept and ends the world\'s work with an error', async (t) => {
+  const f = task(t);
+  f.ok(f.open('s1'));
+  // A router that answers as Messaging does when the receiver refuses a delivery: rejected, and the run must stop.
+  const router = net.createServer((socket) => {
+    socket.setEncoding('utf8');
+    socket.once('data', () => socket.end(JSON.stringify({ receipt: { status: 'rejected', code: 'receiver_rejected', stop_run: true, event_id: 'router-test', reason: 'invalid_seed' } })));
+  });
+  await new Promise((resolve) => router.listen(path.join(f.state, 'router.sock'), resolve));
+  t.after(() => router.close());
+  const agent = await f.connect('mail');
+  t.after(() => agent.close());
+  await sendToDana(agent, 'Thursday');
+  const snap = f.snapshot();
+  assert.deepEqual(snap.delivered.map((d) => [d.kind, d.result]),
+    [['publish', { status: 'rejected', code: 'receiver_rejected', reason: 'invalid_seed', event_id: 'router-test', stop_run: true }]]);
+  assert.equal(snap.world_errors.length, 1, JSON.stringify(snap.world_errors));
+  assert.match(snap.world_errors[0].message, /Messaging stopped the run \(receiver_rejected\)/);
 });
 
 test('an optional session opens at the time the script gives and takes the events due by then', (t) => {
