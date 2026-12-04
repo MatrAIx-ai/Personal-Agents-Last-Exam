@@ -66,7 +66,7 @@ evidence index as image pairs for a manual look. No help article stands in for a
 
 | Item | Value |
 | --- | --- |
-| App commit | `e95e33f` (branch `proposal/env-stoopside`); the measured pages are the ones in that commit |
+| App commit | `9ad3ca5` (branch `proposal/env-stoopside`); the measured pages are the ones in that commit. The first measurement, at `e95e33f`, gave the same facts and scores; the commits since then change only tests and photos |
 | Host | public runtime 1.6.0, business Web Host `runtime/web/server.cjs` (last change `0456db5`), started by `apps/stoopside/scripts/web-fixture.cjs hillcrest` |
 | Browser | Google Chrome 158.0.8127.107 (`--browser chrome`), driven by Playwright 1.56.0 (Python), headless |
 | Viewport and settle | 1280 x 900 CSS px, settle 4000 ms after load, on both sides |
@@ -74,7 +74,7 @@ evidence index as image pairs for a manual look. No help article stands in for a
 | Reference capture | live pages, measured on 2026-12-03 (11:30 UTC) from this machine, no sign-in, no cookies set (Meetup's cookie notice is open on its pages, as for any first visit) |
 | Raw material | reference and App pictures, the before-redesign facts and report, and the downloaded original photos are kept outside the repository in `~/dev/PersonalAgentEval/gui-raw/stoopside/` |
 
-| Pair | Stoopside URL (origin `http://127.0.0.1:49963`) | Reference URL |
+| Pair | Stoopside URL (origin `http://127.0.0.1:50548`) | Reference URL |
 | --- | --- | --- |
 | home | `/` | https://www.meetup.com/ |
 | find-events | `/find?source=EVENTS` | https://www.meetup.com/find/?source=EVENTS&location=us--ny--New%20York |
