@@ -1,6 +1,6 @@
 {
   "schema": "ridgelog.v1-evidence-index",
-  "recorded_at": "2026-12-02T04:17:49Z",
+  "recorded_at": "2026-12-04T10:25:38Z",
   "app_id": "ridgelog",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -26,10 +26,10 @@
     "gui": "required: the original product's page for each workflow beside the implemented view, \"the same information in the same places, read the way a real user of that product would read it; pixel-matching and copied branding are explicitly not wanted\""
   },
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "1f2e11258f3aa291f9b4d89cf43b574191a7016a",
-  "app_package_sha256": "250d14a2a1bf9e704a7f21a32152e1756e1bbb6818a815f594db00849c48962e",
-  "app_package_git_tree": "2712b717d95d60520211467c6c3cdf22d1ae6c21",
-  "app_package_bytes": 8349633,
+  "app_package_commit": "09042d060546f07047b64bb37f9cd61b2fd3bfbd",
+  "app_package_sha256": "de62ac635001a34032f983415837548cfd5fcfa798ab1b207d6c7a1c5575d0bc",
+  "app_package_git_tree": "729764b37018d3f01c2d8e4a8c1acc1dfd3dec41",
+  "app_package_bytes": 9054960,
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -38,7 +38,9 @@
     "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
     "dataset-demo.node18.json",
-    "evidence/report.json"
+    "evidence/report.json",
+    "evidence/report-chrome.json",
+    "browser report, Node 18 (run outside the repository)"
   ],
   "tested_node": {
     "18": "v18.20.8",
@@ -54,8 +56,9 @@
       "page": "gui/index.html",
       "controller": "gui/src/app.js",
       "declaration": "contribution/gui.json",
-      "host": "runtime/web/server.cjs (public, unchanged by this submission; main at a53babc changes it, and the browser test passes on the merged tree)",
-      "tools": "Agent tools only, filtered by the run policy"
+      "host": "runtime/web/server.cjs of main at 4d815e7, merged into this branch (merge commit 53369178); it serves the page's pictures (gui/public, \"root\") and icon (gui/favicon.svg, \"icon\")",
+      "tools": "Agent tools only, filtered by the run policy",
+      "pictures": "gui/public/pictures: original SVG drawings made from the records by dev/build-pictures.cjs"
     }
   },
   "checks": {
@@ -74,14 +77,14 @@
       }
     },
     "standalone_event_example": "examples/run.cjs passed from a copy of apps/ridgelog alone, with only PATH and LANG set, on both Node versions",
-    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs and dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs, dev/build-dataset.cjs and dev/build-pictures.cjs, run in a copy, left every committed file byte-identical on both Node versions",
     "public_app_verifier": {
       "node22": 53,
       "node18": 53,
       "passed": true
     },
     "ci_submission_verifier": {
-      "command": "node runtime/ci/verify-submissions.cjs . <out> a4bce023953061483c41de5a287ba5e43f4a5648",
+      "command": "node runtime/ci/verify-submissions.cjs . <out> 4d815e7c733d100a6783b1d59048c7eb0e450af6",
       "selection": {
         "full": false,
         "ids": [
@@ -136,7 +139,8 @@
         "ids": [
           "ridgelog"
         ]
-      }
+      },
+      "base": "4d815e7c733d100a6783b1d59048c7eb0e450af6"
     },
     "evaluation_dataset": {
       "path": "apps/ridgelog/data/evaluation/seed.json",
@@ -202,12 +206,12 @@
       "real_mcp_demo": {
         "node22": {
           "checks": 39,
-          "load_request_bytes": 1565905,
+          "load_request_bytes": 1566316,
           "mcp_line_limit_bytes": 2097152
         },
         "node18": {
           "checks": 39,
-          "load_request_bytes": 1565905,
+          "load_request_bytes": 1566316,
           "mcp_line_limit_bytes": 2097152
         }
       }
@@ -228,16 +232,16 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 99,
-        "steps": 79,
-        "sequences": 19,
+        "checks": 160,
+        "steps": 130,
+        "sequences": 25,
         "passed": true,
         "unexpected_console": 0
       },
       "node18": {
-        "checks": 99,
-        "steps": 79,
-        "sequences": 19,
+        "checks": 160,
+        "steps": 130,
+        "sequences": 25,
         "passed": true,
         "unexpected_console": 0
       },
@@ -246,45 +250,40 @@
       "account_time_zone": "America/Los_Angeles",
       "visible_scan": {
         "node22": {
-          "states": 79,
-          "times_seen": 223,
+          "states": 130,
+          "times_seen": 405,
           "hits": []
         },
         "node18": {
-          "states": 79,
-          "times_seen": 223,
+          "states": 130,
+          "times_seen": 405,
           "hits": []
         }
-      }
-    },
-    "local_merge_with_main": {
-      "main": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-      "package_commit": "1f2e11258f3aa291f9b4d89cf43b574191a7016a",
-      "node": "v22.23.2",
-      "note": "merged locally in a scratch clone of the repository; the merge commit was not kept",
-      "business_tests": {
-        "pass": 61,
-        "fail": 0
       },
-      "walkthrough_checks": 69,
-      "dataset_demo_checks": 39,
-      "public_verifier_checks": 53,
-      "package_sha256": "250d14a2a1bf9e704a7f21a32152e1756e1bbb6818a815f594db00849c48962e",
-      "ci_job": {
-        "full": true,
-        "apps": 9,
-        "passed": 9
-      },
-      "reference_suite": "22/22 stages passed.",
-      "runtime_web_server_changed": true,
-      "browser_acceptance": {
-        "checks": 99,
-        "steps": 79,
-        "sequences": 19,
-        "passed": true,
-        "unexpected_console": 0,
+      "installed_chrome": {
+        "browser": "Google Chrome 158.0.8127.108",
         "node": "v22.23.2",
-        "package_sha256": "250d14a2a1bf9e704a7f21a32152e1756e1bbb6818a815f594db00849c48962e"
+        "playwright": "1.56.1",
+        "command": "node apps/ridgelog/tests/browser.cjs --out <out> --channel chrome",
+        "report": "evidence/report-chrome.json",
+        "checks": 160,
+        "steps": 130,
+        "sequences": 25,
+        "passed": true,
+        "unexpected_console": 0
+      },
+      "clipped_screenshots": {
+        "since": "09042d0",
+        "steps": [
+          "w4-book-01",
+          "n1-02",
+          "n1-03",
+          "n1-04",
+          "s4-03",
+          "s5-02",
+          "w-more-11"
+        ],
+        "how": "the page scrolls the element that holds the claim between the sticky header and the floating status line; the picture runs from the top of the window to the claim's lower edge; each step checks that the claim lies inside the picture and that no status line is in it"
       }
     },
     "gui_layout_comparison": {
@@ -293,23 +292,23 @@
       "report": "apps/ridgelog/evidence/layout/report/index.html",
       "viewport": "1360x900",
       "settle_ms": 1200,
-      "browser": "Google Chrome 158.0.8127.107, headless, Playwright 1.65.2 (Python 3.13.7)",
+      "browser": "both sides: Google Chrome 158.0.8127.108, headless, Playwright 1.56.0 (Python 3.13.7); the references were first measured through Playwright 1.65.2 with Google Chrome 158.0.8127.107",
       "result": {
-        "average": 0.73,
+        "average": 0.77,
         "pairs": 9,
         "pass_mark": 0.5,
         "status": "pass"
       },
       "scores": {
-        "alerts-dialog": 0.82,
+        "alerts-dialog": 0.86,
         "conditions": 0.8,
-        "fees": 0.52,
-        "lottery": 0.8,
+        "fees": 0.58,
+        "lottery": 0.91,
         "nps": 0.78,
-        "permit": 0.75,
-        "permit-availability": 0.75,
+        "permit": 0.82,
+        "permit-availability": 0.83,
         "reviews": 0.52,
-        "trail": 0.82
+        "trail": 0.86
       },
       "before": {
         "package_commit": "5ae7fa89a00b5b1dafdc125439c3e9f6a225005d",
@@ -329,8 +328,8 @@
           "trail": 0.48
         }
       },
-      "conditions_and_reviews": "scored pairs: AllTrails shows both publicly as anchors of the trail page, so the skill's N/A rule (no real purchase or sign-in) does not apply; without them the other seven pairs average 0.75 (0.61 before)",
-      "alltrails_reference": "two pages saved as MHTML from the contributor's Chrome, signed in to a free AllTrails account, on 2026-12-02 at 00:49 UTC; not published; the account area and any person's name or photo are blurred in the report pictures",
+      "conditions_and_reviews": "scored pairs: AllTrails shows both publicly as anchors of the trail page, so the skill's N/A rule (no real purchase or sign-in) does not apply; without them the other seven pairs average 0.81 (0.75 at 1f2e112, 0.61 at 5ae7fa8)",
+      "alltrails_reference": "two pages saved by hand as MHTML in the contributor's Brave browser (Chromium), signed in to a free AllTrails account, on 2026-12-02 at 00:49 UTC; not published",
       "not_applicable": {
         "w3_lists": "AllTrails' Saved lists screen exists only behind sign-in",
         "w3_plans": "no matching reference page",
@@ -338,7 +337,181 @@
         "w4_change_cancel": "needs a signed-in account and an existing reservation; its policy text is measured as fees",
         "w4_lottery_application": "needs a signed-in account and an application",
         "a1": "no matching reference page"
+      },
+      "measured_on": "package 9af9717 (candidate facts measured on its working tree), measured again on commit 09042d0: byte-identical, Host ports normalised; step 3 rerun byte-identical",
+      "references_measured_again": {
+        "at": "2026-12-04T09:25Z",
+        "playwright": "1.56.0",
+        "result": "AllTrails and NPS facts byte-identical; the four live Recreation.gov states differ only in page height (scroll_h: permit 4391 to 4398, permit-availability 4392 to 4399, fees 3400 to 3407, lottery 5062 to 5063), which no score uses; layout-compare.txt and before/layout-compare.txt byte-identical; reference.json holds the 1.56.0 facts"
+      },
+      "earlier": {
+        "package_commit": "1f2e11258f3aa291f9b4d89cf43b574191a7016a",
+        "average": 0.73,
+        "pairs": 9,
+        "pass_mark": 0.5,
+        "status": "pass",
+        "scores": {
+          "alerts-dialog": 0.82,
+          "conditions": 0.8,
+          "fees": 0.52,
+          "lottery": 0.8,
+          "nps": 0.78,
+          "permit": 0.75,
+          "permit-availability": 0.75,
+          "reviews": 0.52,
+          "trail": 0.82
+        }
+      },
+      "blur": "every third-party photo, map and illustration in the report's reference pictures and in the evidence's reference screenshots is blurred by apps/ridgelog/evidence/layout/capture/blur.py (Gaussian, radius 24 px, listed boxes); the account area and people's names and photos were blurred when taken"
+    },
+    "agent_calls_per_page": {
+      "source": "browser report, sequence C1 (Node 22)",
+      "dataset": "evaluation dataset, Maya Raman's household, dataset clock",
+      "pages": [
+        {
+          "page": "the trail page (Overview)",
+          "calls": 10,
+          "bound": 10
+        },
+        {
+          "page": "the trail page's Conditions tab",
+          "calls": 11,
+          "bound": 11
+        },
+        {
+          "page": "the trail page's Reports tab",
+          "calls": 10,
+          "bound": 10
+        },
+        {
+          "page": "the trail page's Permits tab",
+          "calls": 10,
+          "bound": 10
+        },
+        {
+          "page": "Current Conditions for Larkspur Wilderness",
+          "calls": 15,
+          "bound": 17
+        },
+        {
+          "page": "Planned hikes",
+          "calls": 17,
+          "bound": 19
+        },
+        {
+          "page": "Plan a hike",
+          "calls": 4,
+          "bound": 4
+        },
+        {
+          "page": "a planned hike being edited",
+          "calls": 5,
+          "bound": 5
+        },
+        {
+          "page": "Explore",
+          "calls": 3,
+          "bound": 6
+        },
+        {
+          "page": "Lists",
+          "calls": 3,
+          "bound": 6
+        },
+        {
+          "page": "the permit page",
+          "calls": 6,
+          "bound": 6
+        },
+        {
+          "page": "a day-use permit page (its band names its trails, from one areas.get)",
+          "calls": 7,
+          "bound": 7
+        },
+        {
+          "page": "My permits",
+          "calls": 4,
+          "bound": 6
+        },
+        {
+          "page": "Lottery",
+          "calls": 5,
+          "bound": 6
+        },
+        {
+          "page": "Notices",
+          "calls": 3,
+          "bound": 6
+        }
+      ],
+      "probe": {
+        "note": "a probe in installed Chrome that opens each page in turn on a fresh run at the dataset clock (C1 counts within the test run, after its writes, so Planned hikes differs); from 8aeb65e the page's own 3-second re-read is not counted",
+        "package_1f2e112": {
+          "trail_page": "29 to 31",
+          "current_conditions": 26,
+          "planned_hikes": 40,
+          "plan_new": 26,
+          "plan_edit": 27,
+          "other_pages": "3 to 6"
+        },
+        "package_09042d0": {
+          "#/explore": 3,
+          "#/trail/trail-larkspur-lakes-loop": 10,
+          "#/trail/trail-larkspur-lakes-loop/conditions": 11,
+          "#/trail/trail-larkspur-lakes-loop/reports": 10,
+          "#/trail/trail-larkspur-lakes-loop/permits": 10,
+          "#/alerts/area-larkspur-wilderness": 15,
+          "#/lists": 3,
+          "#/plans": 14,
+          "#/plan/new": 4,
+          "#/plan/<plan>/edit": 5,
+          "#/permit-type/pt-larkspur-overnight": 6,
+          "#/permits": 4,
+          "#/permit/<permit>": 4,
+          "#/lottery": 5,
+          "#/notices": 3,
+          "#/report/new/trail-larkspur-lakes-loop": 3
+        }
       }
+    },
+    "merged_main": {
+      "main": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "merge_commit": "53369178f7a80525974e13872451e642f9579676",
+      "core_changed": false,
+      "runtime_files_changed": [
+        "runtime/tests/mail-source-reset.cjs",
+        "runtime/tests/mail-to-mail.cjs",
+        "runtime/web/host.test.cjs",
+        "runtime/web/server.cjs"
+      ],
+      "note": "the branch merges main at 4d815e7 (a merge commit, no rebase); every result in this index ran on the merged tree"
+    },
+    "changes_made_elsewhere": {
+      "since": "8aeb65e",
+      "read": "ridgelog.notices.list with limit 1, every 3 s while the page is idle and when the window regains focus; its version is compared with the version the page was drawn from",
+      "redraw": "in place, keeping the scroll position, the focused control and open disclosures; counted in #app[data-redraws]",
+      "waits_while": "a dialog is open, a form field has focus or has been changed, a write or load runs, or a load error offers Retry",
+      "failed_check": "the page is kept and the status line says the check failed (never \"Up to date.\") until a check succeeds",
+      "read_retries": "a read that times out, finds Ridgelog busy or loses its connection is sent twice more, after 0.4 s and 1.2 s; writes are sent once",
+      "browser_checks": "R1 (an MCP rename shown with no click, scroll and focus kept; failed checks; a read failed once and sent again) and W4-CHANGE step 3 (an agency alert shown with no click)"
+    },
+    "pictures": {
+      "generator": "apps/ridgelog/dev/build-pictures.cjs",
+      "folder": "apps/ridgelog/gui/public/pictures",
+      "format": "image/svg+xml",
+      "counts": {
+        "trails": 42,
+        "views": 42,
+        "profiles": 42,
+        "areas": 3,
+        "zones": 5,
+        "avatars": 125
+      },
+      "files": 259,
+      "byte_identical_on_rerun": true,
+      "provenance": "Original drawings made by the generator from Ridgelog's synthetic records, under the App licence (MIT). Nothing is downloaded or copied.",
+      "catalog": "contribution/assets.catalog.json, extension ridgelog.pictures",
+      "icon": "apps/ridgelog/gui/favicon.svg"
     }
   },
   "reports": [
@@ -347,6 +520,7 @@
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
     "evidence/README.md",
+    "evidence/report-chrome.json",
     "evidence/report.json",
     "mcp-walkthrough.node18.json",
     "mcp-walkthrough.node22.json",
@@ -355,7 +529,7 @@
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
-  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. In apps/ridgelog/evidence/layout/, reference.json names the two AllTrails MHTML pages by file name instead of their local path, and the report page's pictures have the AllTrails account area, the reviewers' names on the Recreation.gov Fees page and a photo of two hikers blurred; no measured fact was changed. No other report was edited.",
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. In apps/ridgelog/evidence/layout/, reference.json names the two AllTrails MHTML pages by file name instead of their local path, and the report page's pictures are blurred (the AllTrails account area, the reviewers' names on the Recreation.gov Fees page, and every third-party photo, map and illustration, by capture/blur.py); no measured fact was changed. The seven reference screenshots in evidence/ that show photos, maps or illustrations are blurred by the same script. No other report was edited.",
   "not_claimed": [
     "agent or model trials",
     "layout acceptance: the layout score measures page structure only",
@@ -368,7 +542,8 @@
   "additions_to_proposal_wording": [
     "clock rules C1-C3 and the strict exceptions for records made after the clock (README \"State and time\")",
     "tests/consistency.cjs and tests/realism.cjs (26 rules) run by the dataset generator and the business tests",
-    "business web page and browser acceptance, which the approval note requires of every Environment in the track"
+    "business web page and browser acceptance, which the approval note requires of every Environment in the track",
+    "original pictures for the web page, SVG drawings made from the records by dev/build-pictures.cjs, since Ridgelog's data has no photos or maps"
   ],
   "revisions": [
     {
@@ -382,11 +557,17 @@
     {
       "package": "1f2e11258f3aa291f9b4d89cf43b574191a7016a",
       "note": "packages eaaf5f1, 9319755 and 1f2e112, after the assigned Track reviewer's note of 2026-12-02 on the web interface: eaaf5f1 lays out the trail, Conditions and Current Conditions pages like AllTrails and NPS (one-row header, a drawn band of an illustration, the elevation profile and a route sketch, Along the trail, three Conditions cards, the area band and a schematic alert map) and fixes an Overview crash on trails with no high-point junction that predates this round; 9319755 adds the layout comparison in apps/ridgelog/evidence/layout/ (pale-env:gui-layout-compare: 0.73 over 9 pairs, pass; 0.56 at 5ae7fa8); 1f2e112 says in the limitations that the page's pictures are drawn and not to scale. The merge test against main a53babc, which changes runtime/web/server.cjs, adds the browser test on the merged tree. The AllTrails sign-in wording is corrected: the contributor's browser is signed in to a free AllTrails account as of 2026-12-01, and W3's Saved lists pair is N/A because that screen exists only behind sign-in"
+    },
+    {
+      "package": "09042d060546f07047b64bb37f9cd61b2fd3bfbd",
+      "note": "package 09042d0, after the assigned Track reviewer's check of 2026-12-03 (points 2 to 6; point 1 awaits the reviewer's answer): d0dc07d makes each page read only the places it names, with a loading state and an in-page load error with Retry, requires a list name, and names the permit that blocks a duplicate_party refusal; 5336917 merges main at 4d815e7 for the Web Host's file routes; 9af9717 adds original SVG pictures drawn from the records (dev/build-pictures.cjs) wherever the reference pages show photos, the page's icon, the blur of third-party photos, maps and artwork in every published reference picture (capture/blur.py), and states point 6 as a limitation; 8aeb65e makes an open page follow changes made elsewhere (a 3-second re-read while idle, redrawn in place), retries reads that time out and scans every browser-test step for empty values; 09042d0 cuts the screenshots under the permit pages' band of pictures to the part that holds their claim, with a check that the claim lies inside, and measures the reference pages again through Playwright 1.56.0 (the same scores, 0.77 over 9 pairs)"
     }
   ],
   "previous_submission": {
-    "head": "ede3e39750ff38cd488fc354582909fe700c53d0",
-    "app_package_commit": "5ae7fa89a00b5b1dafdc125439c3e9f6a225005d",
-    "app_package_sha256": "8aae62cda6b38b47bcbefaf582551138bf574e09ccb802257224a156d3a7d7b6"
-  }
+    "head": "8e588a4e3e3f1461368d7100d93170dc023f06e9",
+    "app_package_commit": "1f2e11258f3aa291f9b4d89cf43b574191a7016a",
+    "app_package_sha256": "250d14a2a1bf9e704a7f21a32152e1756e1bbb6818a815f594db00849c48962e"
+  },
+  "app_package_files": 367,
+  "pr_merge_base": "4d815e7c733d100a6783b1d59048c7eb0e450af6"
 }
