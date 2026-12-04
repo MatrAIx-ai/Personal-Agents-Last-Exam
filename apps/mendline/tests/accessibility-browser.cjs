@@ -48,9 +48,9 @@ async function run() {
         await focus(page.getByLabel('What would you like repaired?', { exact: true }));
         await page.keyboard.insertText('Keep the worn original cuff and pocket in use.');
         await activate('Create repair'); assert.equal((await snapshot()).snapshot.data.jobs.length, 1); checks.push('keyboard intake persists');
-        await activate('View original-part map'); await page.waitForFunction(() => document.querySelector('figure img')?.naturalWidth === 720);
-        assert.ok(await page.locator('figure img').getAttribute('alt')); await noOverflow('part diagram');
-        const imageSize = await page.locator('figure img').evaluate(e => ({ width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height }));
+        await activate('View original-part map'); await page.waitForFunction(() => document.querySelector('img[alt^="Locator schematic"]')?.naturalWidth === 720);
+        assert.ok(await page.locator('img[alt^="Locator schematic"]').getAttribute('alt')); await noOverflow('part diagram');
+        const imageSize = await page.locator('img[alt^="Locator schematic"]').evaluate(e => ({ width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height }));
         assert.ok(Math.abs(imageSize.width / imageSize.height - 720 / 440) < 0.01, 'Diagram aspect ratio preserved');
         if (process.env.PALE_MENDLINE_ACCESSIBILITY_SCREENSHOTS) {
           fs.mkdirSync(process.env.PALE_MENDLINE_ACCESSIBILITY_SCREENSHOTS, { recursive: true });

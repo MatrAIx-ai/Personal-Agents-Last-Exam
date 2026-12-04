@@ -105,3 +105,5 @@ Cancellation before any handover may close without booking a return, provided
 settlement and material-claim gates are satisfied.
 
 Historical repair navigation now shows stable repair references and Eastern request dates in the sidebar, list cards and detail headings. Sidebar search and status filters retain their values while opening a repair; results are newest first. The main list also supports reference search. See [navigation evidence](../evidence/repair-navigation/README.md) for browser checks and responsive screenshots.
+
+Quotes now show their actual line-item prices and historical state in comparison cards. The separate work-ticket summary identifies the exact scope, version and approval timestamp. [Presentation and consent evidence](../evidence/quote-presentation/README.md) separates read-only historical screenshots from active keyboard/business flows.

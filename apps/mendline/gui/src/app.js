@@ -74,6 +74,18 @@ function options(label,name,choices,value){const select=el('select',{name,'aria-
 function form(title,fields,label,submit){const f=el('form',{},el('h3',{},title),el('div',{class:'fields'},fields),el('button',{type:'submit',class:'primary'},label));f.addEventListener('submit',e=>{e.preventDefault();action(()=>submit(Object.fromEntries(new FormData(f))));});return f;}
 function section(title,...children){return el('section',{class:'people'},el('h2',{},title),...children);}
 const text=s=>el('p',{},s);
+function facts(entries){return el('dl',{class:'scope-facts'},...entries.map(([label,value])=>el('div',{},el('dt',{},label),el('dd',{},value))));}
+function priceTable(costs){return el('table',{class:'price-breakdown'},el('caption',{},'Quoted price breakdown'),el('thead',{},el('tr',{},el('th',{scope:'col'},'Included charge'),el('th',{scope:'col'},'Amount'))),el('tbody',{},...costs.map(c=>el('tr',{},el('td',{},c.label),el('td',{},money([c]))))),el('tfoot',{},el('tr',{},el('th',{scope:'row'},'Quoted total'),el('td',{},money(costs)))));}
+function quoteState(job,quote,available){
+ if((job.production_history||[]).some(p=>p.quote_id===quote.id))return 'Earlier work — superseded';
+ if(job.production?.quote_id===quote.id)return job.production.completed_at?'Used for completed work':'Work started';
+ if(quote.declined)return 'Declined';
+ if(job.ticket?.quote_id===quote.id)return job.ticket.status==='approved'?'Accepted · ticket approved':'Accepted · '+human(job.ticket.status)+' ticket';
+ if(quote.generation!==job.quote_generation)return 'Superseded offer';
+ if(available)return 'Available for acceptance';
+ return Date.parse(quote.expires_at)<=Date.parse(clock)?'Expired offer':'Historical offer';
+}
+
 function diagrams(item){
   const area=el('div',{class:'item-media'});
   for(const a of item.attachments||[]){
@@ -154,19 +166,27 @@ function render(){
   if(Object.keys(j.requirements||{}).length)brief.append(section('Saved quote conditions',text(j.requirements.max_total_cents!==undefined?'Maximum quoted total: '+money([{amount_cents:j.requirements.max_total_cents}]):'No price filter'),text(j.requirements.part_ids?'Exact repair parts: '+partNames(j.requirements.part_ids):'No exact-part filter'),text(j.requirements.disposition?'Removed material: '+human(j.requirements.disposition):'No removed-material filter')));
   if(active)brief.append(form('Update your request',[input('Repair request','brief',j.brief)],'Update request',a=>write('intake.update',{job_id:j.id,requirements:j.requirements||{},...a})));
   const quotes=section('3. Quotes',text('Accepting a quote creates a draft work ticket. Production requires a separate approval.'));
+  const quoteGrid=el('div',{class:'quote-grid'});quotes.append(quoteGrid);
   for(const q of j.quotes){
     const valid=q.generation===j.quote_generation&&!q.declined&&Date.parse(q.expires_at)>Date.parse(clock);
-    const card=el('section',{},el('h3',{},human(q.method)+' · '+money(q.costs)),text(`Parts: ${partNames(q.part_ids)} · Material action: ${human(q.part_action)}`),text(`Cancellation after work starts: ${money([{amount_cents:q.cancellation_fee_cents||0}])}`),text(`Completion: ${when(q.completion_window.start)} – ${when(q.completion_window.end)}`),text(`Expires ${when(q.expires_at)}${valid?'':' · Unavailable'}`));
+    const card=el('section',{class:'quote-card','data-quote-id':q.id},el('header',{class:'quote-heading'},el('span',{class:'badge'},quoteState(j,q,active&&valid)),el('h3',{},human(q.method)),el('strong',{class:'quote-total'},money(q.costs)),text(`Offer ${j.quotes.indexOf(q)+1} · Assessment version ${q.generation}`)),facts([
+      ['Repair parts',partNames(q.part_ids)],['Material treatment',human(q.part_action)],
+      ['Estimated completion',`${when(q.completion_window.start)} – ${when(q.completion_window.end)}`],
+      ['Acceptance deadline',when(q.expires_at)]
+    ]),priceTable(q.costs),text(`Cancellation after work starts: ${money([{amount_cents:q.cancellation_fee_cents||0}])}`));
+    const accepted=j.history.filter(h=>h.action==='quote_accepted'&&h.quote_id===q.id).at(-1);
+    if(accepted)card.append(text('Last accepted '+when(accepted.at)+'. Quote acceptance alone does not authorize production.'));
+    if(!valid)card.append(text('This offer is unavailable for new acceptance. Any earlier acceptance and work remain in the repair history.'));
     if(active&&valid)card.append(form('Original-material instructions',[options('Removed originals','disposition',q.dispositions.map(d=>[d,human(d)]),'return')],'Accept '+human(q.method),a=>write('quote.accept',{job_id:j.id,quote_id:q.id,...a})),button('Decline '+human(q.method),()=>write('quote.decline',{job_id:j.id,quote_id:q.id})));
     card.append(text(`Measurement and pattern preparation: ${money([{amount_cents:q.preparation_fee_cents||0}])}, included in the repair total. If completed before cancellation, this amount is due in addition to the cancellation fee.`));
     if(q.remaining_work)card.append(text('This quote prices remaining work only. Previously earned work is retained separately in invoices below.'));
     card.append(partIdentities(i,q.part_ids));
     for(const c of q.part_costs||[])card.append(text(`Treatment of ${partNames([c.part_id])}: ${money([c])}, included in the quoted total and earned only when performed.`));
-    quotes.append(card);
+    quoteGrid.append(card);
   }
   if(active&&j.assessment_spec_id)quotes.append(button('Request available alternatives',()=>write('quote.request',{job_id:j.id,criteria:{}})));
   const ticket=section('4. Work authorization');
-  if(j.ticket){const t=j.ticket;ticket.append(partIdentities(i,t.part_ids),text(`${human(t.method)} · ${money(t.costs)} · ${human(t.status)}`),text(`Parts: ${partNames(t.part_ids)} · Removed originals: ${human(t.disposition)}`),text(`Ticket revision ${t.revision}. Approval applies only to this exact scope.`));
+  if(j.ticket){const t=j.ticket;ticket.append(el('div',{class:'ticket-summary'},el('header',{class:'quote-heading'},el('span',{class:'badge'},human(t.status)),el('h3',{},human(t.method)),el('strong',{class:'quote-total'},money(t.costs))),facts([['Repair parts',partNames(t.part_ids)],['Material treatment',human(t.part_action)],['Removed originals',human(t.disposition)],['Work-ticket version',String(t.revision)],['Approval',t.approval?'Approved '+when(t.approval.at):'No approval recorded for this version']])),partIdentities(i,t.part_ids),text(`Ticket revision ${t.revision}. Approval applies only to this exact scope.`));
     if(active){
       if(t.provider_ticket_spec_id){const accepted=j.quotes.find(q=>q.id===t.quote_id);ticket.append(text('The workshop has issued a production draft. Review the listed parts before authorizing this version.'),text('Accepted quote parts: '+partNames(accepted.part_ids)),button('Use accepted quote parts',()=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:{part_ids:accepted.part_ids}})));}
       if(['draft','held'].includes(t.status)){
