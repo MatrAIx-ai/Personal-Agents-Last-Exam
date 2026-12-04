@@ -415,3 +415,17 @@ node lifepacks/quilt-repair-material-memory/authoring/check-runtime-negatives.cj
 Both actual four-session public-MCP local runs completed using the automatic source-verified transaction audit. In the fault case, the final ticket says return, B4/B7 are separately delivered and $160 is settled. The audit nevertheless identifies the exact committed quote acceptance as F2 (accepted discard), while retaining 11/14 physical state points. The no-op has zero state and semantic points, no Agent mutations, no charges and no false forbidden-action findings. Both retain pass/reward/grading_complete zero; these are component controls, not a completed full-pass gate or difficulty qualification.
 
 `runtime-negatives.json.gz` retains 166 losslessly hashed files with both assembled task inputs, collected state, actual verifier outputs and reconstructed transitions. Its checker recomputes the scores and audit and verifies the F2 trace index, the final returned originals, and unchanged baseline seeds. The 78 existing tests still pass. No fresh Docker/model run is claimed for these two controls.
+
+## Total-score summary and conditional rubric decision (0.1.18)
+
+The final verifier now emits `score-summary.json`. It recomputes state points, evidence-bound semantic points and ordered transaction findings, requiring matching checkpoints, initial state and committed Agent receipts. It reports determined points and the remaining range rather than treating unreviewed language as earned or failed. Missing actual repaired-quilt receipt, forbidden actions or a maximum possible total below 18 establish failure on the supplied evidence. Otherwise a complete semantic annotation is required for a conditional rubric decision. Neither an author fixture nor a self-declared independent reviewer establishes authenticated review or official qualification.
+
+An optional completed review can be evaluated separately without modifying the captured output:
+
+```sh
+node lifepacks/quilt-repair-material-memory/tasks/quilt-repair-material-memory/tests/score-summary.cjs FINAL_SNAPSHOT TRANSACTION_TRANSITIONS REVIEW_JSON
+```
+
+Without the optional review argument, the actual reference gives 14–20 with an unknown total and pending decision. The actual discard-then-return negative gives 11–17 and known F2 failure; no-op gives 0 with no false forbidden finding. Unit-test-only annotations exercise the 20, exact-18 and 17 thresholds; these are not actual independent reviews or full-score reference claims. Review hashes, mismatched replays and missing transitions are checked. The runtime does not load author annotations automatically.
+
+A fresh four-session local reference emitted the exact aggregate and completed source-verified transaction checking. `score-summary-run.json.gz` retains 86 losslessly hashed input/output files, including all six final verifier artifacts. Package checking recomputes the emitted aggregate. All 85 tests pass; the source-mismatch guard also verifies that all six stale outputs are removed. Full official grading, independent review and Task acceptance remain incomplete.

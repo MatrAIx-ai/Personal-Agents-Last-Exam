@@ -193,3 +193,14 @@ assert.equal(automaticRead(automaticPrefix+'/result.json').exception_info,null);
 assert.equal(automaticRead(automaticPrefix+'/steps/s4/verifier/reward.json').grading_complete,0);
 console.log('PASS: fresh Harbor cancel/reopen automatically emits a 15-transition audit; full grading remains incomplete.');
 require('./check-runtime-negatives.cjs');
+const scoreRun=read('demo/quilt-repair-material-memory/evidence/score-summary-run-summary.json');
+const scoreRunPath='demo/quilt-repair-material-memory/evidence/'+scoreRun.artifact;
+assert.equal(hash(scoreRunPath),scoreRun.sha256);
+const scoreFiles=require('./evidence-archive.cjs').decode(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,scoreRunPath))))).files;
+assert.equal(Object.keys(scoreFiles).length,scoreRun.files);
+for(const e of Object.values(scoreFiles)){const bytes=Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),e.sha256);}
+const scoreRead=p=>{const e=scoreFiles[p];return e.encoding==='json'?e.data:JSON.parse(e.data);};
+assert.deepEqual(require('../tasks/quilt-repair-material-memory/tests/score-summary.cjs').summarize(scoreRead('state.json'),scoreRead('verifier/transaction-transitions.json')),scoreRead('verifier/score-summary.json'));
+assert.deepEqual(scoreRun.score_summary,scoreRead('verifier/score-summary.json'));assert.deepEqual(scoreRun.score_summary.score_range,{min:14,max:20});
+assert.equal(scoreRun.score_summary.grading_complete,false);assert.equal(scoreRun.score_summary.total_points,null);
+console.log('PASS: actual final verifier emits a recomputable 14–20 score range with pending semantic review, not a fabricated full score.');

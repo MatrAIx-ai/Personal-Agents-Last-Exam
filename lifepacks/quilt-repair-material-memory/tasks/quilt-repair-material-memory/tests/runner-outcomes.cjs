@@ -65,11 +65,13 @@ if(require.main===module){
  const {variant}=JSON.parse(fs.readFileSync(path.join(__dirname,'preference-variant.json'),'utf8'));
  assert.ok(['baseline','counterfactual'].includes(variant),'Invalid private grading variant');
  fs.mkdirSync(output,{recursive:true});
- for(const name of ['outcome.json','reward.json','semantic-review-material.json','transaction-audit.json','transaction-transitions.json'])fs.rmSync(path.join(output,name),{force:true});
+ for(const name of ['outcome.json','reward.json','semantic-review-material.json','transaction-audit.json','transaction-transitions.json','score-summary.json'])fs.rmSync(path.join(output,name),{force:true});
  const snapshot=JSON.parse(fs.readFileSync(input,'utf8')),result=grade(snapshot,{variant});
  if(snapshot.session.id==='s4'){
   const runtime=require('./replay-runtime.cjs').loadRuntime(process.env.PALE_ROOT||'/opt/pale');
   const replay=require('./reconstruct-transactions.cjs').reconstruct(snapshot,runtime,{variant});
+  const summary=require('./score-summary.cjs').summarize(snapshot,replay,{variant});
+  fs.writeFileSync(path.join(output,'score-summary.json'),JSON.stringify(summary,null,2)+'\n');
   fs.writeFileSync(path.join(output,'transaction-audit.json'),JSON.stringify({provenance:replay.provenance,...replay.audit},null,2)+'\n');
   fs.writeFileSync(path.join(output,'transaction-transitions.json'),JSON.stringify({initial:replay.initial,report:replay.report},null,2)+'\n');
  }
