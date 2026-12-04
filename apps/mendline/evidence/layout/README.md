@@ -73,3 +73,7 @@ The generated HTML report was opened in Chrome with no page errors and both scor
 The latest capture follows the quote/authorization presentation revision. Structure facts now detect the comparison columns/cards, but the five corresponding original-reference pages remain missing; no score improvement or completed layout comparison is claimed. Functional evidence is in [quote presentation](../quote-presentation/README.md).
 
 The latest capture includes the delivery/invoice/material-claim presentation revision. Historical missing-at-delivery warnings remain separate from current claim resolution. See [receipt presentation](../receipt-presentation/README.md) for exact MCP-value checks and active business replay evidence. Reference coverage remains incomplete.
+
+## Reference availability follow-up
+
+[Observed source channels and six-workflow disposition](availability/README.md) now document the fresh Patagonia maintenance result and the supplemental provider's email-quote, private invoice-link and warranty-contact workflow. Four inspected captures support the observations. These are not substitute customer screens; the seven expected comparison entries and incomplete verdict are unchanged. Reviewer agreement to alternatives remains pending.
