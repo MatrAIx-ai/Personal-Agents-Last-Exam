@@ -159,9 +159,23 @@
       "revisions": 32
     }
   ],
-  "checks": 17,
+  "real_sample": {
+    "dataset_id": "belltower-real-sample",
+    "version": "1.0.0",
+    "records": 13,
+    "clock": "2026-03-27T09:00:00-04:00",
+    "revisions_read": 9,
+    "photos": 3,
+    "early_start": {
+      "clock": "2026-03-26T06:00:00-04:00",
+      "held_events": [
+        "rs-wn-2026-musique-libre-femmes-3"
+      ]
+    }
+  },
+  "checks": 32,
   "passed": true,
-  "duration_ms": 11078,
+  "duration_ms": 19036,
   "names": [
     "coverage.json counts this seed.json (same SHA-256 and size)",
     "the env.load_seed request (1097977 bytes) fits in one MCP message (2097152 bytes)",
@@ -179,6 +193,21 @@
     "the preferences are the dataset's",
     "reset to the sandbox profile keeps the loaded data and clock",
     "Dana marks a December 2026 item as read through MCP: committed, one revision later, stored",
-    "reset returns to the loaded dataset and clock"
+    "reset returns to the loaded dataset and clock",
+    "Infra loads the real sample with its clock: every record",
+    "a notice of the real sample has no photo: fr-2021-15986 revision 1",
+    "a notice of the real sample has no photo: fr-2021-15986 revision 2",
+    "a notice of the real sample has no photo: fr-2013-23383 revision 1",
+    "a notice of the real sample has no photo: fr-2013-23383 revision 2",
+    "every revision of the real sample reads back with the collected headline, text, address, type and date",
+    "every photo of the real sample is a package file whose bytes match its catalog entry, about its item, with the collected author and licence",
+    "the real sample shows 3 photos, as the dataset declares",
+    "each source of the real sample names the licence of its text",
+    "nothing of the real sample was received after its clock",
+    "Infra loads the early start with its clock",
+    "at the early start no held revision can be read (wn-2026-musique-libre-femmes@3), and the item shows its earlier latest revision",
+    "at the early start nothing was received after its clock, and the held corrections come after it",
+    "after Infra applies the held event the correction reads back as collected",
+    "reset returns the early start to its baseline, before the correction"
   ]
 }
