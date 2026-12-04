@@ -1,6 +1,6 @@
 # Quilt repair: implementation in progress
 
-This is the first executable **author-side pilot**, on the unchanged design approved in PR #275. It uses Mendline from PR #274 and the real Notes, Mail, Messages and Calendar public MCP interfaces. It is **not a complete LifePack delivery, Harbor integration, model rollout, scored reference, or final acceptance submission**.
+This is the first executable **author-side pilot**, on the unchanged design approved in PR #275. It uses Mendline from PR #274 and the real Notes, Mail, Messages and Calendar public MCP interfaces. It remains an **incomplete LifePack delivery**, with version-bound local and Harbor execution evidence described below; model qualification, full grading and final acceptance are still pending.
 
 ## Reproduce
 
@@ -351,3 +351,11 @@ node lifepacks/quilt-repair-material-memory/authoring/export-semantic-review.cjs
 This reprocesses existing Harbor reference/cancel-reopen evidence and the local no-op, rather than claiming a new rollout. Both Harbor paths retain 14 state points with all four semantic criteria pending. The no-op has zero semantic points and remains incomplete. The package has 78 passing tests, including actual-run text extraction, changed-text hash binding, and missing/duplicate/wrong-time/inconsistent chat rejection.
 
 A fresh Harbor 0.26.0 / Docker reference run of package 0.1.11 at `cff67d9` completed all four sessions with zero exceptions. The final verifier actually emitted the semantic material, rather than only deriving it later on the host. `harbor-semantic-run.json.gz` retains 118 losslessly hashed files, including the assembled task and actual verifier outputs. Package checking recomputes the material and outcome from the archived final snapshot and requires exact equality. State points remain 14/14, all four semantic judgments remain pending, and overall reward/pass/grading_complete remain zero. Package 0.1.12 adds this evidence and verification without changing the approved design or environment pins.
+
+## Expanded household history (0.1.13)
+
+The current workspace contains 65 dated records on 65 distinct local dates, including 35 newly authored records in real Mail, Notes and Messages. New history follows the display stand purchase/trial/return, the repair-sample appointment, cloth provenance and photograph orientation, household delegation, and different preferences for the jacket, curtain, shopping bag and guest blanket. These are original fictional records, not scraped forum posts or real personal messages. The two decisive preference records, existing records, all prices and all Mendline/Calendar state remain unchanged; new records are identical in both preference variants.
+
+`history-migration.json` and `before-history-ae122a7.json.gz` retain the exact prior inputs. Earlier Harbor/MCP runs apply to those prior inputs, not this expanded workspace. A fresh four-session local public-MCP reference run is preserved in `history-local-run.json.gz` with its assembled task, inputs, chat, final App snapshots and exact verifier outputs. It records 14 state points with semantic judgments still pending and no full pass. All 78 tests and package-integrity checks pass. No new Docker or model run is claimed for the expanded history.
+
+The approved approximately 430 records/310 dates, 65 relevant records and 16 diagrams remain unfinished. The 65 total dated records here are not a claim of 65 independently audited relevant records. Inventory remains 12 textiles and 5 original diagrams.
