@@ -1,0 +1,125 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "dayline-real-news",
+  "version": "1.0.0",
+  "description": "A dated snapshot of real, recent news from public sources whose terms permit reuse (Wikipedia's Current events portal, U.S. federal agencies, Global Voices), collected 2026-12-03T20:57:12Z by dev/refresh-real-news.cjs. Loaded only by examples/web.cjs --data real-news; never part of an evaluation dataset. The reader's reads and saves are synthetic.",
+  "record_source_ids": [
+    "wikipedia-current-events",
+    "nasa",
+    "usgs",
+    "federal-reserve",
+    "global-voices",
+    "reader-state"
+  ],
+  "sources": [
+    {
+      "source_id": "wikipedia-current-events",
+      "kind": "collected",
+      "description": "Wikipedia's Current events portal: one-sentence summaries written by Wikipedia contributors, each citing the news reports it rests on.",
+      "uri": "https://en.wikipedia.org/w/api.php",
+      "license": "CC-BY-SA-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "MediaWiki API (action=parse), day pages of the last 3 days",
+        "collected_at": "2026-12-03T20:57:12Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nasa",
+      "kind": "collected",
+      "description": "NASA news releases. Works of the U.S. government; NASA is credited, and its insignia is not used.",
+      "uri": "https://www.nasa.gov/news-release/feed/",
+      "license": "LicenseRef-US-Gov-PD",
+      "usage": "permitted",
+      "collection": {
+        "method": "RSS feed",
+        "collected_at": "2026-12-03T20:57:12Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "usgs",
+      "kind": "collected",
+      "description": "USGS news releases. Works of the U.S. government, credited to the USGS.",
+      "uri": "https://www.usgs.gov/news/all/feed",
+      "license": "LicenseRef-US-Gov-PD",
+      "usage": "permitted",
+      "collection": {
+        "method": "RSS feed",
+        "collected_at": "2026-12-03T20:57:12Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "federal-reserve",
+      "kind": "collected",
+      "description": "Press releases of the Board of Governors of the Federal Reserve System. Works of the U.S. government.",
+      "uri": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "license": "LicenseRef-US-Gov-PD",
+      "usage": "permitted",
+      "collection": {
+        "method": "RSS feed",
+        "collected_at": "2026-12-03T20:57:12Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "global-voices",
+      "kind": "collected",
+      "description": "Global Voices reporting, by its named authors, under CC BY 3.0. Each item's page is read for its authors and for a republication note; partner content is not taken. Pictures are not taken: their licences vary.",
+      "uri": "https://globalvoices.org/feed/",
+      "license": "CC-BY-3.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "RSS feed",
+        "collected_at": "2026-12-03T20:57:12Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reader-state",
+      "kind": "synthetic",
+      "description": "Three reads and two saves for reader Ana Torres, picked with a fixed seed from the snapshot date and timed between the refresh and the run clock.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "template",
+        "tool": "dev/refresh-real-news.cjs",
+        "tool_version": "1.0.0",
+        "seed": "2026-12-03",
+        "parameters": {
+          "clock": "2026-12-03T21:27:12Z",
+          "outputs": {
+            "seed.json": {
+              "bytes": 94517,
+              "sha256": "3469717f6cc5eefea80303c7d97f0920029bcf875083c5d3f15eb9805df5ca50"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "HTML and wiki markup removed from every text; nothing summarised, translated or rewritten.",
+    "Wikipedia items: the item's first sentence is used as the headline; citation links are kept as the item's cited reports.",
+    "A changed item becomes a new edition that names the earlier one in source.update_of; the earlier edition is kept unchanged.",
+    "Pictures: agency photos credited to the agency, and Wikimedia Commons files under a free licence, each with a licence sidecar in gui/public/real/; every other edition has a labelled Dayline illustration."
+  ],
+  "expected_counts": {
+    "records": 47,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "The maintainer reads data/real-news/refresh-report.json and every picture sidecar before committing a refresh."
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "schema": "dayline.real-news-sources.v1",
+  "note": "Sources, limits and licence rules for dev/refresh-real-news.cjs, checked live on 2026-12-03; the fixtures in tests/fixtures/real-news/ are hand-written in each feed's format. blocked_commons_files lists Commons files declined in review, never taken again; global-voices.own_bylines are Global Voices' own bylines and projects, and partner_bylines outside organisations whose items are not taken unless the item states CC BY.",
+  "limits": {
+    "editions": 60,
+    "retention_days": 7,
+    "images": 25,
+    "image_bytes": 307200,
+    "images_bytes_total": 4194304,
+    "image_side": 1280,
+    "request_interval_ms": 1000,
+    "timeout_ms": 20000,
+    "retries": 2,
+    "clock_after_refresh_minutes": 30
+  },
+  "blocked_commons_files": [
+    {"file": "Pakistani forces - Flickr - Al Jazeera English.jpg", "reason": "declined at the image review of 2026-12-03: a photo of a soldier from 2009, shown with a 2026 attack"},
+    {"file": "Destructions in Kharkiv after missile strike, 2023-10-06 (20).jpg", "reason": "declined at the image review of 2026-12-03: war damage from 2023, shown with a 2026 strike, with an agency emblem"},
+    {"file": "Sabrina I cropped.jpg", "reason": "declined at the review of 2026-12-04: a photograph of the named ship SABRINA I, shown with the sinking of an unnamed bulk carrier"},
+    {"file": "Església de Sant Baldiri.JPG", "reason": "declined at the review of 2026-12-04: a photograph of a church in Sant Boi, shown with a fatal apartment fire there"},
+    {"file": "ดอนเจดีย์ 001.jpg", "reason": "declined at the review of 2026-12-04: a photograph of a monument in Suphan Buri, shown with a mall shooting"},
+    {"file": "Sirens-2023.pdf", "reason": "declined at the review of 2026-12-04: a 2023 graphic of Kyiv's air-raid sirens, shown with a 2026 strike"}
+  ],
+  "commons_licences": ["CC0", "Public domain", "CC BY 2.0", "CC BY 2.5", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 2.0", "CC BY-SA 2.5", "CC BY-SA 3.0", "CC BY-SA 4.0"],
+  "fronts": [
+    {"front_page_id": "world", "title": "World"},
+    {"front_page_id": "politics", "title": "Politics"},
+    {"front_page_id": "business", "title": "Business"},
+    {"front_page_id": "science", "title": "Science"},
+    {"front_page_id": "health", "title": "Health"},
+    {"front_page_id": "sports", "title": "Sports"}
+  ],
+  "sources": [
+    {
+      "id": "wikipedia-current-events", "kind": "mediawiki-portal", "name": "Wikipedia Current events", "outlet_kind": "international",
+      "homepage_url": "https://en.wikipedia.org/wiki/Portal:Current_events",
+      "feed_url": "https://en.wikipedia.org/w/api.php",
+      "day_page": "Portal:Current events/{year} {month} {day}",
+      "days": 3, "limit": 30, "material": "encyclopedia_summary", "geography": "world",
+      "licence": "CC BY-SA 4.0", "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "byline": "Wikipedia contributors", "images": "commons", "notice": null,
+      "headings": {
+        "armed conflicts and attacks": "world", "international relations": "world", "disasters and accidents": "world",
+        "politics and elections": "politics", "law and crime": "politics",
+        "business and economy": "business",
+        "science and technology": "science",
+        "health and environment": "health",
+        "sports": "sports"
+      },
+      "description": "Wikipedia's Current events portal: one-sentence summaries written by Wikipedia contributors, each citing the news reports it rests on."
+    },
+    {
+      "id": "nasa", "kind": "rss", "name": "NASA", "outlet_kind": "national",
+      "homepage_url": "https://www.nasa.gov/news/",
+      "feed_url": "https://www.nasa.gov/news-release/feed/",
+      "limit": 5, "material": "press_release", "section": "science", "front": "science", "geography": "united-states",
+      "licence": "Public domain (17 U.S.C. §105)", "licence_url": null,
+      "byline": "NASA", "byline_from": "dc:creator", "images": "agency", "image_credit": "NASA", "notice": null,
+      "description": "NASA news releases. Works of the U.S. government; NASA is credited, and its insignia is not used."
+    },
+    {
+      "id": "usgs", "kind": "rss", "name": "U.S. Geological Survey", "outlet_kind": "national",
+      "homepage_url": "https://www.usgs.gov/news",
+      "feed_url": "https://www.usgs.gov/news/all/feed",
+      "limit": 5, "material": "press_release", "section": "science", "front": "science", "geography": "united-states",
+      "licence": "Public domain (17 U.S.C. §105)", "licence_url": null,
+      "byline": "U.S. Geological Survey", "byline_from": null, "images": "agency", "image_credit": "USGS", "notice": null,
+      "description": "USGS news releases. Works of the U.S. government, credited to the USGS."
+    },
+    {
+      "id": "federal-reserve", "kind": "rss", "name": "Federal Reserve Board", "outlet_kind": "national",
+      "homepage_url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
+      "feed_url": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "limit": 5, "material": "press_release", "section": "business", "front": "business", "geography": "united-states",
+      "licence": "Public domain (17 U.S.C. §105)", "licence_url": null,
+      "byline": "Federal Reserve Board", "byline_from": null, "images": "none", "image_credit": null, "notice": null,
+      "description": "Press releases of the Board of Governors of the Federal Reserve System. Works of the U.S. government."
+    },
+    {
+      "id": "bls", "kind": "rss", "name": "U.S. Bureau of Labor Statistics", "outlet_kind": "national",
+      "homepage_url": "https://www.bls.gov/bls/newsrels.htm",
+      "feed_url": "https://www.bls.gov/feed/bls_latest.rss",
+      "limit": 5, "material": "press_release", "section": "business", "front": "business", "geography": "united-states",
+      "licence": "Public domain (17 U.S.C. §105)", "licence_url": null,
+      "byline": "U.S. Bureau of Labor Statistics", "byline_from": null, "images": "none", "image_credit": null, "notice": null,
+      "unavailable": "www.bls.gov answers scripted requests with an Access Denied page, even with a contact in the User-Agent (checked 2026-12-03); not worked around",
+      "description": "BLS news releases. Works of the U.S. government."
+    },
+    {
+      "id": "cdc", "kind": "rss", "name": "CDC", "outlet_kind": "national",
+      "homepage_url": "https://www.cdc.gov/media/",
+      "feed_url": "https://tools.cdc.gov/api/v2/resources/media/132608.rss",
+      "limit": 5, "material": "press_release", "section": "health", "front": "health", "geography": "united-states",
+      "licence": "Public domain (17 U.S.C. §105)", "licence_url": null,
+      "byline": "CDC", "byline_from": null, "images": "none", "image_credit": null,
+      "notice": "Reference to CDC material does not imply endorsement by CDC or the U.S. government.",
+      "description": "CDC newsroom releases, text only. Works of the U.S. government; CDC is credited and does not endorse Dayline."
+    },
+    {
+      "id": "global-voices", "kind": "rss", "name": "Global Voices", "outlet_kind": "international",
+      "homepage_url": "https://globalvoices.org/",
+      "feed_url": "https://globalvoices.org/feed/",
+      "limit": 8, "material": "reporting", "section": "world", "front": "world", "geography": "world",
+      "licence": "CC BY 3.0", "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+      "byline": null, "byline_from": "dc:creator", "images": "none", "image_credit": null, "notice": null,
+      "item_pages": true,
+      "own_bylines": ["Global Voices", "Guest Contributor", "Civic Media Observatory", "Rising Voices", "Advox", "Global Voices Lingua", "Global Voices Announcements"],
+      "partner_bylines": ["Connectas", "Faktoje Center", "Dialogue Earth"],
+      "description": "Global Voices reporting, by its named authors, under CC BY 3.0. Each item's page is read for its authors and for a republication note; partner content is not taken. Pictures are not taken: their licences vary."
+    }
+  ]
+}
