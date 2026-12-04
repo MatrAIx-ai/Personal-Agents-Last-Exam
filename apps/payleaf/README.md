@@ -18,11 +18,30 @@ node apps/payleaf/dev/check-fixture.cjs
 node apps/payleaf/dev/generate-evaluation-data.cjs --check
 node apps/payleaf/dev/coverage.cjs --check
 node apps/payleaf/tests/evaluation.integration.cjs --runtime runtime
+node apps/payleaf/tests/browser.cjs
 ```
 
 The business tests carry the plan's names `T01` to `T20`. A letter after the number marks one more test for that number, for example `T06b`. Five `PKG` tests check the package itself, and five `DATA` tests check the evaluation dataset. That is 62 tests. On Node 18 and 22, 59 pass and 3 are skipped. With `PALE_RUNTIME_ROOT=runtime`, all 62 pass. The real MCP script passes 128 of 128 checks, the Mail script passes 52 of 52, and the evaluation data script passes 18 of 18. The three scripts take `--report FILE` to write their checks as JSON.
 
 With only this App folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` from inside it. Three tests need the public runtime and are skipped there: `T19i` runs `tests/mail.integration.cjs`, `T20` runs `tests/mcp.integration.cjs`, and the last `DATA` test runs `tests/evaluation.integration.cjs`. Set `PALE_RUNTIME_ROOT` to the public `runtime/` directory to run them. `T19i` also needs the public checkout that holds this package as `apps/payleaf` and Mail as `examples/apps/mail`, so in a copy outside the checkout it stays skipped. A script that cannot run prints `SKIP` with the reason and exits with code 77, and its test is then reported as skipped, not as passed. `service.cjs` uses that runtime; it does not embed a second server.
+
+## GUI
+
+Payleaf has a web page for the employee, added after the MCP delivery as the GUI scope posted on pull request #183. It follows the employee side of BambooHR, with Payleaf's own name, look and synthetic data. It runs on the public Web Host and calls only the App's existing Agent tools, so the page and MCP read and write the same run. Start it from the repository root and open the printed access link:
+
+```sh
+node apps/payleaf/examples/web.cjs                     # fixture, read at 4 November 2026, 10:00
+node apps/payleaf/examples/web.cjs --data evaluation   # the delivered 2025 to 2026 dataset
+node apps/payleaf/examples/web.cjs --profile scenario  # read-only run
+```
+
+| Core workflow | Pages | Reference (BambooHR screen; measured stand-in) |
+| --- | --- | --- |
+| Employee dashboard | `/home` | Home and its Time Off widget; OrangeHRM Dashboard |
+| Ask for leave, then cancel it | `/time-off`, `/time-off/request`, `/time-off/requests/:request_id` | Request Time Off, Update or Cancel a Time Off Request; OrangeHRM My Leave, Apply Leave, Leave Request Details |
+| Read a pay statement, then change the direct deposit | `/pay`, `/pay/stubs/:statement_id`, `/pay/deposit`, `/pay/deposit/edit` | View a Paystub, Direct Deposit Information; OrangeHRM My Info, Salary (no stand-in for the pay stub) |
+
+The pay calendar, the employment record, leave history, benefits and pay questions have read-only pages. Tax withholding, retirement, pay question actions, benefits choices and preferences stay MCP-only. [`gui/README.md`](gui/README.md) lists every route, the tools it calls and how writes keep the version. `tests/browser.cjs` runs each workflow in a real browser at 1440 x 900 and at 390 x 844, with reload and an MCP readback, the error and empty states of the scope, a separate MCP write and a scenario event, a read-only `scenario` run and a check of every link and control. It needs the repository's pinned Playwright (`npm ci`) and a Chromium (or `PAYLEAF_BROWSER_CHANNEL=chrome`); without them it prints `SKIP` and exits with code 77. The evidence index with the reference screenshots, the ordered screenshots and the layout comparison (BambooHR N/A with no account; OrangeHRM stand-in, desktop 6 of 6 pairs, average 0.75, pass; mobile 6 of 6 pairs, average 0.64, pass) is [`evidence/README.md`](evidence/README.md).
 
 ## Workflows and operations
 
@@ -250,14 +269,17 @@ service.cjs                  Public MCP launcher (platform-provided entry)
 plugin.cjs                   Standard hooks delegating to src/
 src/                         Rules, views, operations, events, the pay run, notification text and day arithmetic
 schemas/                     Seed, state and event rules, Mail's wire schema and copied public contracts
-contribution/                Capabilities, the publish declaration, empty media catalog and provenance
+contribution/                Capabilities, the publish declaration, the GUI declaration, empty media catalog and provenance
 infra/                       Infra-run Mail sender and an example Router grant
 fixtures/                    Initial records, account bindings, policy and clock
 examples/run.cjs             Runnable event example without a host
+examples/web.cjs             Starts the web page on the public Web Host, with the fixture or the evaluation dataset
 examples/scenario.json       Input to an Infra event injection, not an automatic scheduler
 examples/task-data/          Replaceable task seed, binding and policy examples
 data/evaluation/             Synthetic evaluation dataset of 2025 to 2026, its provenance and its coverage report
-tests/                       App-only tests and harness, schema validator, plan examples and three real-runtime scripts
+tests/                       App-only tests and harness, schema validator, plan examples, three real-runtime scripts and the browser test
+gui/                         The employee's web page: HTML, CSS and JavaScript modules, no build step
+evidence/                    GUI evidence: reference and ordered screenshots, MCP readbacks, the browser report and the layout comparison
 dev/                         Builders for schemas, tools, the fixture and the evaluation data, the consistency check, the coverage report and the plan example check
 LICENSE                      MIT for this implementation and synthetic fixtures
 ```
