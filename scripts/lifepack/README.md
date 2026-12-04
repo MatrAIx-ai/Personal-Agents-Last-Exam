@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.3.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.4.0.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -243,3 +243,22 @@ One build problem is worth knowing. Docker's build cache compares a file's size 
 - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
 - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
 - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
+
+## Expected business rejections (experimental 0.4.0)
+
+A fixed between-session event may declare `allow_rejections: [no_match, invalid_state]`
+in its timeline entry. Omit this field to require a committed event, as before.
+Only these two business statuses are supported; duplicates and other statuses fail
+at build time. The field is authenticated with the rest of the private step data.
+The event is always delivered unchanged through Core. The App decides whether its
+business preconditions hold; this adapter does not evaluate predicates or manufacture success.
+A declared rejection continues only with `applied: false`, unchanged version, and
+an unchanged full Core snapshot excluding its audit log. Errors involving schema,
+permissions, stale versions, or any unexpected status still stop the session.
+
+Every returned event decision, including fatal failures and duplicate deliveries,
+is stored in private `event-attempts.json`; verifier snapshots and session checkpoints
+include `event_attempts`. Rejected events remain rejected, with their original result,
+event payload, declared statuses and observation time. Retries retain separate attempts.
+This is not arbitrary conditional scheduling, a mid-session event hook, or a resolution
+of all capabilities requested in #135. It has no independent project approval yet.

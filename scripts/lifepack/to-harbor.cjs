@@ -27,7 +27,9 @@ const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 const { resolveTaskApps } = require('./task-apps.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.3.1', status: 'experimental' };
+const { validateRejections } = require('./image/event-delivery.cjs');
+
+const ADAPTER = { name: 'harbor-steps', version: '0.4.0', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -148,6 +150,7 @@ function plan(task) {
     const where = `context/timeline.yaml: event ${e && e.id}`;
     if (!need(e && isId(e.id) && isTime(e.at), `${where}: id and at are required`)) continue;
     need(!('when' in e) && !('condition' in e), `${where}: conditional events are not supported by this adapter`);
+    try { validateRejections(e.allow_rejections); } catch (error) { problems.push(`${where}: ${error.message}`); }
     need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
     const payloadFile = confined(path.join(task.dir, 'context'), e.payload || '');
     if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
@@ -158,7 +161,7 @@ function plan(task) {
     const before = out[out.indexOf(target) - 1];
     need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
-    target.events.push({ id: e.id, app: e.app, order: i, event });
+    target.events.push({ id: e.id, app: e.app, order: i, event, ...(e.allow_rejections !== undefined ? { allow_rejections: e.allow_rejections } : {}) });
   }
   for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
 

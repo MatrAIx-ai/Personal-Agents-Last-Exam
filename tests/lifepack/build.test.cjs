@@ -213,3 +213,42 @@ test('source lock rejects symlinks and placeholder revisions', (t) => {
   assert.throws(() => sourceHash(root, ['link']), /symlinks are not supported/);
   assert.throws(() => verifyDependencies(root, { dependencies: [{ id: 'lifepack-harbor-steps', revision: 'the commit' }] }), /exact source commit/);
 });
+
+test('declared business rejections survive authenticated build and runner evidence capture', (t) => {
+  const { root, task, out } = fixture(t);
+  const timeline = path.join(task, 'context/timeline.yaml');
+  fs.appendFileSync(timeline, '\n');
+  fs.writeFileSync(timeline, fs.readFileSync(timeline, 'utf8').replace('    app: mail', '    app: mail\n    allow_rejections: [no_match, invalid_state]'));
+  refresh(root);
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const env = { ...process.env, PALE_ROOT: path.join(out, 'environment/pale'),
+    PALE_TASK_DIR: path.join(out, 'environment/pale-task'), PALE_STATE_DIR: path.join(root, '../state') };
+  const runner = path.join(env.PALE_TASK_DIR, 'pale-task.cjs');
+  function run(args) {
+    const r = spawnSync(process.execPath, [runner, ...args], { env, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  }
+  run(['init']);
+  for (const session of ['s1', 's2']) run(['session', path.join(out, 'steps', session, 'workdir/.pale-step.json')]);
+  const snapshot = path.join(root, '../snapshot.json');
+  run(['snapshot', snapshot]);
+  const evidence = read(snapshot);
+  assert.equal(evidence.event_attempts.length, 1);
+  assert.deepEqual(evidence.event_attempts[0].allow_rejections, ['no_match', 'invalid_state']);
+  assert.equal(evidence.event_attempts[0].result.status, 'committed');
+  assert.deepEqual(evidence.checkpoints.s1.event_attempts, []);
+  assert.deepEqual(evidence.checkpoints.s2.event_attempts, evidence.event_attempts);
+});
+test('builder rejects attempts to allow infrastructure failures', (t) => {
+  const { root, task, out } = fixture(t);
+  const timeline = path.join(task, 'context/timeline.yaml');
+  const original = fs.readFileSync(timeline, 'utf8');
+  for (const value of ['[permission_denied]', '[stale_version]', '[invalid_event]', '[no_match, no_match]', 'no_match']) {
+    fs.writeFileSync(timeline, original.replace('    app: mail', `    app: mail\n    allow_rejections: ${value}`));
+    refresh(root);
+    const result = build(task, out);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /allow_rejections/);
+  }
+});

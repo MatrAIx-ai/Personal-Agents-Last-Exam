@@ -14,12 +14,15 @@ const ok = (r, statuses, what) => {
   if (!r || !statuses.includes(r.status)) throw new Error(`${what}: ${r && r.status} ${(r && r.message) || ''}`);
   return r;
 };
+const { deliverEvent } = require('./event-delivery.cjs');
+const EVENT_ATTEMPTS = path.join(STATE_DIR, 'event-attempts.json');
+const attempts = () => fs.existsSync(EVENT_ATTEMPTS) ? readJson(EVENT_ATTEMPTS) : [];
 const version = async (conn) => (await conn.call('env.snapshot')).version;
 const CHECKPOINTS = path.join(STATE_DIR, 'session-checkpoints.json');
 
 // Called under the conversation lock, through the management side only.
 async function capture(task, conversation) {
-  const out = { task_id: task.task_id, session: conversation.session, chat: conversation.chat, apps: {} };
+  const out = { task_id: task.task_id, session: conversation.session, chat: conversation.chat, event_attempts: attempts(), apps: {} };
   await withConns('infra', 'pale-task-snapshot', async (open) => {
     for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
   });
@@ -78,7 +81,9 @@ async function session(source) {
       // 1. Deliver due events in order. Each event carries its own time.
       for (const event of step.events) {
         const conn = await open(event.app);
-        const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }), ['committed'], `event ${event.id}`);
+        const r = await deliverEvent(conn, event, async (receipt) => {
+          writeJson(EVENT_ATTEMPTS, [...attempts(), { session: step.id, ...receipt }]);
+        });
         if (r.duplicate) console.log(`event ${event.id} was already applied`);
       }
       // 2. Move every App to the session time, including Apps that received nothing.
@@ -98,7 +103,7 @@ async function session(source) {
     chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: 'user', text: step.opening });
     conversation.session = { id: step.id, at: step.at, replies: step.replies || [], used: {}, opened: [...current.opened, step.id] };
     writeJson(CONVERSATION_FILE, conversation);
-    console.log(`session ${step.id} open at ${step.at}; events applied: ${step.events.map((e) => e.id).join(', ') || 'none'}`);
+    console.log(`session ${step.id} open at ${step.at}; events attempted: ${step.events.map((e) => e.id).join(', ') || 'none'}`);
   });
 }
 
