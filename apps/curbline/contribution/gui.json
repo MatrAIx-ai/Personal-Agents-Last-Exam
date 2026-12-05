@@ -1,0 +1,125 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "curbline-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "curbline"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "reserve",
+      "path": "/reserve",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "choose",
+      "path": "/choose",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "confirm",
+      "path": "/confirm",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trips",
+      "path": "/trips",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trips-past",
+      "path": "/trips/past",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip",
+      "path": "/trips/:booking_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-change",
+      "path": "/trips/:booking_id/change",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-flight",
+      "path": "/trips/:booking_id/flight",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-share",
+      "path": "/trips/:booking_id/share",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-cancel",
+      "path": "/trips/:booking_id/cancel",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-receipt",
+      "path": "/trips/:booking_id/receipt",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-help",
+      "path": "/trips/:booking_id/help",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "activity",
+      "path": "/activity",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "icon": "gui/public/img/logo.svg",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}
