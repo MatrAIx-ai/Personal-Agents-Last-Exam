@@ -8,8 +8,7 @@ const OUT = path.resolve(__dirname, '..', 'reference');
 const LIMIT = 400 * 1024;
 const MAX_HEIGHT = 1500;
 const CUTOFF = '20261117235959';
-const LABEL = 'archived copy of the public page, cvs.com refuses requests from outside the United States; reviewer agreement pending';
-const REFUSAL = 'CVS.com® is not available to customers or patients who are located outside of the United States or U.S. territories.';
+const LABEL = 'archived copy of the public help page (text only, not a picture of the pages it describes); reviewer agreement pending';
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const help = slug => 'https://www.cvs.com/retail/help/' + slug;
 const archive = (stamp, url) => 'https://web.archive.org/web/' + stamp + '/' + url;
@@ -55,14 +54,14 @@ const SOURCES = [
 ];
 
 const WORKFLOWS = [
-  { workflow: W.household, gap: 'Help and caregiver pages only; the screens for linking a child or authorizing an adult caregiver are behind sign-in.' },
-  { workflow: W.rx, gap: 'Help text only; the prescription list and a renewal request are behind sign-in.' },
-  { workflow: W.refill, gap: 'Help text and questions only; the refill screens are behind sign-in.' },
+  { workflow: W.household, gap: 'Help and caregiver pages only, in words; no help page shows the screens for linking a child or authorizing an adult caregiver.' },
+  { workflow: W.rx, gap: 'Help text only, in words; no help page shows the prescription list or a renewal request.' },
+  { workflow: W.refill, gap: 'Help text and questions only, in words; no help page shows the refill screens.' },
   { workflow: W.claims, gap: 'No archived page in the set describes an early refill or a prior authorization request to the plan; the closest are the insurance billing text and the too-soon refill rule.' },
   { workflow: W.holds, gap: 'No archived page in the set describes a pharmacist\'s hold on a fill; only changing the pickup store is covered.' },
   { workflow: W.prepay, gap: 'No archived page in the set describes paying ahead for a pickup order; the page says pickup orders are paid at the pharmacy when picked up.' },
   { workflow: W.pickup, gap: 'The page on caregivers picking up prescriptions (caregivers-pharmacy) has no usable snapshot: the archive holds only a capture on which cvs.com answered HTTP 403. Cancelling is covered only as changes made by phone with the store.' },
-  { workflow: W.account, gap: 'Help text and questions only; the account pages are behind sign-in and store pages are not used.' }
+  { workflow: W.account, gap: 'Help text and questions only, in words; no help page shows an account page, a store\'s page or its hours.' }
 ];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -219,7 +218,7 @@ async function capture(browser, src, page, scale) {
   } finally { await context.close(); }
 }
 
-const refusal = p => ({ http_status: 403, message: REFUSAL, checked_at: p.refused });
+const refusal = p => ({ http_status: 403, checked_at: p.refused });
 const PRESENTATION = 'The archived page keeps its main content at opacity 0 because the script that fades it in does not run in the archive; the capture sets the opacity to 1. Question lists on such pages then show every answer as plain text, as in the archived HTML.';
 
 const rendering = presentation => presentation ? 'content revealed by the capture (opacity set to 1)' : 'the page as it renders';
@@ -292,7 +291,7 @@ async function run({ argv = [], out = OUT, cdxIndex = cdx, captureShot = capture
     snapshot_choice: 'For each page, the most recent snapshot before 2026-11-18 that the archive index lists with HTTP 200 and an HTML page; the tool checks this against the index before capturing and stops if a later one has appeared.',
     browser: 'chromium ' + version, viewport: '1280x1700', locale: 'en-US',
     command: 'node apps/mendwell-pharmacy/evidence/tools/reference.cjs',
-    note: 'cvs.com refused every page of the set on 2026-11-27, in two checks at 21:02 and 21:34 UTC (HTTP 403, "' + REFUSAL + '"). Each screenshot is therefore taken from the Internet Archive\'s copy of the same public page. This tool does not contact cvs.com: it blocks every request outside archive.org, and the capture stops if a page tries one (none did). The archive\'s toolbar and the archived pages\' floating cookie notices are hidden before capture. On help pages whose fade-in script does not run in the archive, the main content is set back to full opacity, as each entry states. Phone numbers and email addresses in a captured region are covered by grey boxes and listed per entry; the captured regions show no names, addresses, prescription, member or card numbers, dates of birth or free text. Width and height are read from the saved PNG. The App copies no branding, text or images from these pages.',
+    note: 'cvs.com refused every page of the set to the capture browser on 2026-11-27, in two checks at 21:02 and 21:34 UTC (HTTP 403). Each screenshot is therefore taken from the Internet Archive\'s copy of the same public page. This tool does not contact cvs.com: it blocks every request outside archive.org, and the capture stops if a page tries one (none did). The archive\'s toolbar and the archived pages\' floating cookie notices are hidden before capture. On help pages whose fade-in script does not run in the archive, the main content is set back to full opacity, as each entry states. Phone numbers and email addresses in a captured region are covered by grey boxes and listed per entry; the captured regions show no names, addresses, prescription, member or card numbers, dates of birth or free text. Width and height are read from the saved PNG. The App copies no branding, text or images from these pages.',
     workflows: WORKFLOWS.map(w => ({ workflow: w.workflow, status: LABEL, files: entries.filter(e => e.workflow === w.workflow || e.also_for.includes(w.workflow)).map(e => e.file), gap: w.gap })),
     pages,
     references: entries

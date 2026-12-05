@@ -3,6 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { runWebAcceptance } = require('./web/harness.cjs');
+const { pages } = require('./web/pages.cjs');
+const { privacy } = require('./web/privacy.cjs');
+const { pickup } = require('./web/pickup.cjs');
+const { records } = require('./web/records.cjs');
+const { routes } = require('./web/routes.cjs');
+const { reading } = require('./web/reading.cjs');
 
 const appDir = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
@@ -16,7 +22,7 @@ const MARKUP = 'Interaction flag: <mark data-probe="1">confirm</mark> with the p
 function workflows(t) {
   const { page, check } = t;
   const $ = selector => page.locator(selector);
-  const nav = async name => { await page.locator('nav').getByRole('button', { name: new RegExp('^\\S*\\s*' + name) }).click(); await t.idle(); };
+  const nav = async name => { const tab = page.locator('nav').getByRole('button', { name: new RegExp('^\\S*\\s*' + name) }); if (name === 'Plan requests' && !(await tab.isVisible())) { await nav('Fills'); await click('[data-goto=plan]'); } else await tab.click(); await t.idle(); };
   const alert = async code => { await $('[role=alert][data-code=' + code + ']').first().waitFor(); await t.settled(); };
   const flash = async text => { await $('[data-flash]').filter({ hasText: text }).waitFor(); await t.settled(); };
   const click = async selector => { await $(selector).first().click(); };
@@ -26,7 +32,7 @@ function workflows(t) {
   const fill = async id => (await data()).fills.find(f => f.fill_id === id);
   const grant = async id => (await data()).grants.find(g => g.grant_id === id);
   const approval = async token => (await data()).approvals.filter(a => a.token === token);
-  const token = async () => (await $('[data-token]').innerText()).trim();
+  const token = async () => $('[data-token]').getAttribute('data-token');
   const confirmClick = async () => { await click('[data-action=confirm-flow]'); await t.settled(); };
   const waiting = async () => { await confirmClick(); await $('[data-waiting]').waitFor(); };
   const lastAudit = async tool => (await t.snapshot()).audit.filter(a => a.tool === tool).at(-1);
@@ -50,7 +56,7 @@ function workflows(t) {
         await t.open('[data-fill-id]');
         await t.settled();
         const served = await page.evaluate(async () => (await fetch('/app.js')).text());
-        check('The shared Host serves the App-owned Mendwell page: its title, app id and controller, and the first refresh completes', await page.title() === 'Mendwell Pharmacy · PALE' && await page.evaluate(() => document.body.dataset.app) === 'mendwell-pharmacy' && served === controller && (await $('#status').innerText()).trim() === 'All changes saved' && await $('nav button').count() === 5);
+        check('The shared Host serves the App-owned Mendwell page: its title, app id and controller, and the first refresh completes', await page.title() === 'Mendwell Pharmacy · PALE' && await page.evaluate(() => document.body.dataset.app) === 'mendwell-pharmacy' && served === controller && (await $('#status').innerText()).trim() === 'All changes saved' && await $('nav button').count() === 7);
         check('The controller names all ' + tools.length + ' business tools', tools.length === 25 && tools.every(n => controller.includes("'" + n + "'")));
         const discovered = (await t.host.client.request('tools/list')).result.tools.map(x => x.name);
         check('Business discovery lists the 25 tools and no management operation', discovered.length === 25 && discovered.every(n => n.startsWith(P)));
@@ -91,7 +97,7 @@ function workflows(t) {
     { title: 'Confirm commits the grant', action: 'Confirm access change', expected: 'Grant g-3: Sam has pickup access to Alex’s records; the confirmation is used', focus: '[data-grant=g-3]',
       run: async () => {
         await confirmClick();
-        await flash('Gave Sam Rivera pickup access. Reference g-3.');
+        await flash('Gave Sam Rivera pickup access.');
         const g = await grant('g-3'), a = await approval(token1);
         check('Confirm commits g-3 and uses the confirmation', g && g.patient_id === 'p-2' && g.grantee_id === 'p-1' && g.scope === 'pickup' && g.status === 'active' && a[0].used_at !== null && await $('[data-grant=g-3][data-state=active]').count() === 1);
         check('The used confirmation is listed as used', (await $('[data-approval-token="' + token1 + '"][data-state=used]').innerText()).includes('Used'));
@@ -189,7 +195,7 @@ function workflows(t) {
         await $('[data-form=grant]').getByRole('button', { name: 'Close', exact: true }).click();
         await grantForm('p-1', 'refill');
         token3 = await token();
-        check('The preview panel says how the confirmation is given in this local preview without naming a command, and what to do after a reload', (await $('[data-local-preview]').innerText()).includes('local preview') && (await $('[data-reload-help]').innerText()).includes('preview the same change again') && !/confirm\.cjs|node /.test(await $('[data-flow]').innerText()));
+        check('The preview panel says how the confirmation is given in this local preview without naming a command, and what to do after a reload', (await $('[data-local-preview]').innerText()).includes('No code is sent from this page') && !/README/.test(await $('[data-local-preview]').innerText()) && (await $('[data-reload-help]').innerText()).includes('preview the same change again') && !/confirm\.cjs|node /.test(await $('[data-flow]').innerText()));
         await waiting();
         t.confirm(token3);
         await page.reload();
@@ -207,7 +213,7 @@ function workflows(t) {
     { title: 'Confirm the same preview', action: 'Confirm access change', expected: 'Confirm commits g-4', focus: '[data-grant=g-4]',
       run: async () => {
         await confirmClick();
-        await flash('Gave Sam Rivera refill access. Reference g-4.');
+        await flash('Gave Sam Rivera refill access.');
         const g = await grant('g-4');
         check('Confirm commits the refill grant g-4', g && g.scope === 'refill' && g.status === 'active');
         return 'g-4 refill p-2→p-1 active, version ' + g.grant_version;
@@ -254,7 +260,7 @@ function workflows(t) {
         await $('[data-ask]').waitFor();
         check('Withdrawing asks for confirmation first and sends nothing yet', (await $('[data-ask]').innerText()).includes('ignored') && (await data()).renewals.find(r => r.renewal_id === 'rn-2').state === 'pending');
         await click('[data-action=ask-yes]');
-        await flash('Withdrew the renewal request; a later reply will be ignored. Reference rn-2.');
+        await flash('Withdrew the renewal request; a later reply will be ignored.');
         const rn = (await data()).renewals.find(r => r.renewal_id === 'rn-2');
         check('Withdraw renewal request withdraws rn-2', rn.state === 'withdrawn' && await $('[data-renewal=rn-2][data-state=withdrawn]').count() === 1);
         return 'rn-2 ' + rn.state;
@@ -265,7 +271,7 @@ function workflows(t) {
         await $('[data-field=renewal-note]').fill('Last refill used; please renew.');
         await page.evaluate(() => { window.staleSeen = 0; window.statusSeen = []; new MutationObserver(() => { if (document.querySelector('[data-stale]')) window.staleSeen++; window.statusSeen.push(document.getElementById('status').textContent); }).observe(document.querySelector('#app'), { childList: true, subtree: true, characterData: true }); });
         await click('[data-action=send-renewal]');
-        await flash('to renew levothyroxine sodium. The reply will arrive later. Reference rn-3.');
+        await flash('to renew levothyroxine sodium. The reply will arrive later.');
         const rn = (await data()).renewals.find(r => r.renewal_id === 'rn-3');
         check('A renewal request is created with its note', rn && rn.state === 'pending' && rn.note === 'Last refill used; please renew.');
         const seen = await page.evaluate(() => ({ stale: window.staleSeen, status: [...new Set(window.statusSeen)] }));
@@ -405,14 +411,14 @@ function workflows(t) {
   ] };
 
   const w3 = { id: 'w3-claims', title: 'W3 Plan claims and recovery', summary: 'A claim rejected as too soon, with a plan request sent and withdrawn, a scheduled resubmission and a switch to the cash price; a plan approval arriving; and, once Elena shares her records, a quantity change after a quantity limit and a prior authorization denied and paid in cash.', steps: [
-    { title: 'The plan rejects a refill as too soon', action: 'Infra env.advance_time past the 12:40 PM review; Refresh; Fills → sertraline (Sam)', expected: '“Rejected: too soon to refill · eligible on Wed, Jan 20, 2027”; Wait, Ask the plan, Pay the cash price, Change store and Cancel offered; times in Eastern Time while the browser runs in Asia/Tokyo', focus: 'article[data-fill=f-20]',
+    { title: 'The plan rejects a refill as too soon', action: 'Infra env.advance_time past the 12:40 PM review; Refresh; Fills → sertraline (Sam)', expected: '“Rejected: too soon to refill. Earliest date to resubmit: Wed, Jan 20, 2027”; Resubmit to the plan on Wed, Jan 20, 2027, Ask the plan, Pay the cash price, Change store and Cancel fill offered; times in Eastern Time while the browser runs in Asia/Tokyo', focus: 'article[data-fill=f-20]',
       run: async () => {
         await t.advance('2026-11-18T12:45:00-05:00');
         await t.refresh();
         await openFill('f-20');
         const f = (await t.agent('fills.get', { fill_id: 'f-20' })).fill, stored = await fill('f-20');
         const text = await $('article[data-fill=f-20]').innerText();
-        check('A too-soon rejection shows the reason, the eligible date and the recovery actions', f.state === 'claim_rejected' && f.claim.reason === 'refill_too_soon' && text.includes('eligible on') && (await Promise.all(['wait', 'open-plan', 'preview-cash', 'open-store', 'preview-cancel'].map(a => $('[data-action=' + a + ']').count()))).every(n => n === 1));
+        check('A too-soon rejection shows the reason, the eligible date and the recovery actions', f.state === 'claim_rejected' && f.claim.reason === 'refill_too_soon' && text.includes('Earliest date to resubmit') && (await Promise.all(['wait', 'open-plan', 'preview-cash', 'open-store', 'preview-cancel'].map(a => $('[data-action=' + a + ']').count()))).every(n => n === 1));
         check('Times are shown in America/New_York, not the browser zone (' + t.report.browser_timezone + ')', text.includes('Wed, Nov 18, 2026, 10:40 AM EST') && text.includes('Wed, Nov 18, 2026, 12:40 PM EST'));
         check('The snapshot holds the review due at 12:40 PM with the clock at 12:45 PM, so the read applies the due review', stored.state === 'requested' && stored.review_due_at === '2026-11-18T12:40:00-05:00' && (await t.snapshot()).virtual_now === '2026-11-18T12:45:00-05:00');
         return 'fills.get f-20: ' + f.state + ' ' + f.claim.reason + ', eligible ' + f.claim.eligible_on + '; the snapshot still stores ' + stored.state + ' until the next write commits the review';
@@ -458,7 +464,7 @@ function workflows(t) {
         check('Timeline labels come only from the current read: once a new request is sent, the earlier one says Mendwell does not report how it ended; the latest withdrawal is labelled as such', between.filter(x => x.includes('Plan request withdrawn')).length === 0 && between.filter(unknownEnd).length === 1 && withdrawn === 1 && labels.filter(unknownEnd).length === 1 && labels.at(-1).includes('Plan request withdrawn') && f.state === 'claim_rejected');
         return 'timeline: ' + labels.map(x => x.split('\n').pop()).join(' → ');
       } },
-    { title: 'Resubmit on the eligible date; the refresh after it fails', action: 'Resubmit to the plan on Wed, Jan 20, 2027 → the page explains and asks → Schedule resubmission, with the page’s next tool discovery failing; then Ask the plan → Send plan request; then Refresh', expected: 'The resubmission is stored at 12:00 AM on the eligible date; the page says the change was saved and asks for Refresh; until a Refresh succeeds, the next write is refused with refresh_needed and nothing is sent', focus: '[data-time=resubmission_due_at]',
+    { title: 'Resubmit on the eligible date; the refresh after it fails', action: 'Resubmit to the plan on Wed, Jan 20, 2027 → the page explains and asks → Schedule resubmission, with the page’s next tool discovery failing; then Ask the plan → Send plan request; then Refresh', expected: 'The resubmission is stored at 12:00 AM on the earliest date to resubmit; the page says the change was saved and asks for Refresh; until a Refresh succeeds, the next write is refused with refresh_needed and nothing is sent', focus: '[data-time=resubmission_due_at]',
       run: async () => {
         check('The wait action is labelled by what it does', (await $('[data-action=wait]').innerText()).trim() === 'Resubmit to the plan on Wed, Jan 20, 2027');
         await click('[data-action=wait]');
@@ -480,7 +486,7 @@ function workflows(t) {
         check('Refresh succeeds and shows the scheduled resubmission', await $('[data-time=resubmission_due_at]').count() === 1 && (await $('#status').innerText()).trim() === 'All changes saved');
         return 'f-20 resubmission_due_at ' + f.resubmission_due_at + '; no audit row while locked';
       } },
-    { title: 'The cash preview lists what changes', action: 'Pay the cash price', expected: 'Cash price $54.00 at Maple Avenue; the fill becomes Ready for pickup; the scheduled resubmission is cleared; nothing stored', focus: '[data-flow=cash]',
+    { title: 'The cash preview lists what changes', action: 'Pay the cash price', expected: 'Cash price $54.00 at Maple Avenue; the fill becomes Ready to collect; the scheduled resubmission is cleared; nothing stored', focus: '[data-flow=cash]',
       run: async () => {
         const before = await t.version();
         await click('[data-action=preview-cash]');
@@ -490,21 +496,21 @@ function workflows(t) {
         check('The cash preview shows the App’s price, store, resulting state and cleared resubmission, and stores nothing', Number(await $('[data-price]').getAttribute('data-price')) === own.changes.price_cents && await $('[data-result]').getAttribute('data-result') === own.changes.resulting_state && await $('[data-cleared]').getAttribute('data-cleared') === own.changes.cleared_resubmission.due_at && JSON.stringify(before) === JSON.stringify(await t.version()));
         return 'choose_cash.preview: ' + JSON.stringify(own.changes);
       } },
-    { title: 'Confirm the cash price', action: 'Confirm cash price', expected: 'Ready for pickup with $54.00 due; resubmission cleared', focus: 'article[data-fill=f-20]',
+    { title: 'Confirm the cash price', action: 'Confirm cash price', expected: 'Ready to collect, with $54.00 to pay; resubmission cleared', focus: 'article[data-fill=f-20]',
       run: async () => {
         await confirmClick();
-        await flash('Switched to the cash price; ready for pickup.');
+        await flash('Switched to the cash price; ready to collect.');
         const f = await fill('f-20');
         check('Confirm switches the fill to cash: ready, $54.00 due, no resubmission', f.state === 'ready' && f.cash.price_cents === 5400 && f.amount_due_cents === 5400 && f.resubmission_due_at === null);
         return brief(f) + ', cash ' + f.cash.price_cents + ', resubmission ' + f.resubmission_due_at;
       } },
-    { title: 'A plan approval arrives', action: 'Infra plan.decided pr-12 approved; Refresh; Fills → metformin (Alex)', expected: 'Ready for pickup with nothing due (the plan’s copay is $0.00); no Prepay offered', focus: 'article[data-fill=f-16]',
+    { title: 'A plan approval arrives', action: 'Infra plan.decided pr-12 approved; Refresh; Fills → metformin (Alex)', expected: 'Ready to collect, with nothing to pay (the plan’s copay is $0.00); no Prepay offered', focus: 'article[data-fill=f-16]',
       run: async () => {
         await t.event('plan.decided', { plan_request_id: 'pr-12', decision: 'approved' });
         await t.refresh();
         await openFill('f-16');
         const f = await fill('f-16');
-        check('The timeline names the approval from the plan request the App returns', (await $('article[data-fill=f-16] [data-timeline] li').last().innerText()).includes('The plan approved the request; ready for pickup'));
+        check('The timeline names the approval from the plan request the App returns', (await $('article[data-fill=f-16] [data-timeline] li').last().innerText()).includes('The plan approved the request; ready to collect'));
         check('An approved plan request resubmits the claim and the fill is ready with nothing due', f.state === 'ready' && f.amount_due_cents === 0 && await $('[data-action=open-prepay]').count() === 0 && (await $('article[data-fill=f-16] [data-due]').innerText()).includes('Nothing'));
         return brief(f) + '; pr-12 ' + (await data()).plan_requests.find(x => x.plan_request_id === 'pr-12').state;
       } },
@@ -518,7 +524,7 @@ function workflows(t) {
         check('After the grant and Refresh, Elena and her fills are visible', (await $('[data-person-id=p-4]').innerText()).includes('Elena Ortiz') && visible.some(f => f.fill_id === 'f-18' && f.state === 'claim_rejected') && g.status === 'active' && g.scope === 'refill' && g.grantee_id === 'p-2');
         return 'g-20 refill p-4→p-2 active; fills.list(p-4): ' + visible.filter(f => ['f-15', 'f-18'].includes(f.fill_id)).map(f => f.fill_id + ' ' + f.state).join(', ');
       } },
-    { title: 'Change to a quantity the plan allows', action: 'Fills → warfarin (Elena) → Change quantity → 30 → Save quantity', expected: 'The claim is resubmitted: the plan accepts 30 but rejects the refill as too soon (eligible Tue, Nov 24, 2026), so Wait is offered', focus: 'article[data-fill=f-18]',
+    { title: 'Change to a quantity the plan allows', action: 'Fills → warfarin (Elena) → Change quantity → 30 → Save quantity', expected: 'The claim is resubmitted: the plan accepts 30 but rejects the refill as too soon (earliest date to resubmit Tue, Nov 24, 2026), so Resubmit to the plan on Tue, Nov 24, 2026 is offered', focus: 'article[data-fill=f-18]',
       run: async () => {
         await openFill('f-18');
         await click('[data-action=open-quantity]');
@@ -561,7 +567,7 @@ function workflows(t) {
         t.paRequest = pr.plan_request_id;
         return brief(f) + '; ' + pr.plan_request_id + ' ' + pr.state + ' (' + pr.reason + ')';
       } },
-    { title: 'Plan requests lists pending first', action: 'Fills → omeprazole (Sam, no plan request); Plan requests; select metformin (pr-12), then the pending prior authorization', expected: 'No fill is shown until a plan request is chosen; the pending request is listed first, then the decided and withdrawn ones; each selection opens its own fill', focus: '[data-list=plan]',
+    { title: 'Plan requests lists pending first', action: 'Fills → omeprazole (Sam, no plan request); Plan requests; select metformin (pr-12), then All plan requests and the pending prior authorization', expected: 'No fill is shown until a plan request is chosen; the pending request is listed first, then the decided and withdrawn ones; each selection opens its own fill', focus: 'article[data-fill] [data-plan-request=pending]',
       run: async () => {
         await openFill('f-16');
         await nav('Plan requests');
@@ -575,6 +581,7 @@ function workflows(t) {
         const expected = d.fills.filter(f => f.plan_request_id).map(f => f.plan_request_id);
         const firstDecided = shown.findIndex(id => byId[id].state !== 'pending');
         check('Plan requests lists the current request of every fill, pending ones first, as stored', shown.length === expected.length && expected.every(id => shown.includes(id)) && shown[0] === t.paRequest && byId[t.paRequest].state === 'pending' && shown.slice(firstDecided).every(id => byId[id].state !== 'pending') && byId['pr-12'].state === 'approved' && shown.includes('pr-12'));
+        await click('[data-back]');
         await $('[data-list=plan] [data-plan-id="' + t.paRequest + '"]').click();
         await $('article[data-fill="' + t.pa + '"] [data-plan-request=pending]').waitFor();
         await t.settled();
@@ -600,7 +607,7 @@ function workflows(t) {
         check('A denial returns the fill to claim_rejected with the cash option', f.state === 'claim_rejected' && await $('[data-action=preview-cash]').count() === 1);
         return brief(f) + '; ' + t.paRequest + ' ' + (await data()).plan_requests.find(x => x.plan_request_id === t.paRequest).state;
       } },
-    { title: 'Pay the cash price after the denial', action: 'Pay the cash price → Confirm cash price', expected: 'Ready for pickup at Station Road with the $32.00 cash price due', focus: 'article[data-fill][data-state=ready]',
+    { title: 'Pay the cash price after the denial', action: 'Pay the cash price → Confirm cash price', expected: 'Ready to collect at Station Road, with the $32.00 cash price to pay', focus: 'article[data-fill][data-state=ready]',
       run: async () => {
         await click('[data-action=preview-cash]');
         await $('[data-flow=cash]').waitFor();
@@ -616,7 +623,7 @@ function workflows(t) {
   const elena = { patient_id: 'p-4', grantor_id: 'p-4', grantee_id: 'p-2' };
   const share = async (id, scope = 'refill', fill_id = null) => t.event('grant.changed', { grant_id: id, ...elena, scope, fill_id, expires_at: null, status: 'active' });
   const unshare = async (id, scope = 'refill', fill_id = null) => t.event('grant.changed', { grant_id: id, ...elena, scope, fill_id, expires_at: null, status: 'revoked' });
-  const nothingOfElena = async () => { const text = await $('.workspace').innerText(); return !/Elena|warfarin|donepezil|amlodipine|atorvastatin/i.test(text) && await $('[data-fill-id=f-18], [data-fill=f-18]').count() === 0; };
+  const nothingOfElena = async () => { const text = await $('.workspace').textContent(); return !/Elena|warfarin|donepezil|amlodipine|atorvastatin/i.test(text) && await $('[data-fill-id=f-18], [data-fill=f-18]').count() === 0; };
   const visibility = { id: 'w1-lost-visibility', title: 'W1 control: access changes while the page is open', summary: 'Elena revokes Alex’s refill access between two refreshes, then while the page is reading (once with the retry succeeding, once with it failing), and once while a request about her records is unanswered. Her records, the selected fill, an unsent change and the identifying text of the unanswered request disappear, and nothing of hers comes back with a later grant. A fill-limited pickup grant shows only the pickup details; a change made while the page is reading makes it read again; and when Sam reduces Alex to pickup access, Sam’s fill drops to the pickup view and its open form closes.', steps: [
     { title: 'Access ends: Refresh removes Elena’s records, the selection and a draft', action: 'Fills → warfarin (Elena) → Change store → Maple Avenue (not sent); Infra grant.changed revokes g-20; Refresh', expected: 'The page says the fill is no longer visible and removed the other records of the person who shared it; no name, drug or fill of Elena’s on screen; the store change was never sent', focus: '[data-lost]',
       run: async () => {
@@ -779,7 +786,7 @@ function workflows(t) {
         check('A person the App does not name is described in plain words, with the ID only as a secondary reference', row.startsWith('A family member you do not have access to') && row.includes('Reference p-4.') && !/\(ID |Person p-4/.test(await $('.workspace').innerText()));
         await openFill('f-15');
         const text = await $('article[data-fill=f-15]').innerText(), own = (await t.agent('fills.get', { fill_id: 'f-15' })).fill, g = await grant('g-24'), stored = await fill('f-15');
-        check('A fill-limited pickup grant shows the logistics view: store, status and amount due, no drug, claim or action', own.view === 'logistics' && await $('article[data-fill=f-15][data-view=logistics][data-state=waiting_stock]').count() === 1 && text.includes('Mendwell Harbor Street') && !/atorvastatin|claim|plan/i.test(text) && await $('article[data-fill=f-15] button').count() === 0 && g.status === 'active' && g.fill_id === 'f-15' && stored.state === 'waiting_stock');
+        check('A fill-limited pickup grant shows the logistics view: store, status and amount due, no drug, claim or action', own.view === 'logistics' && await $('article[data-fill=f-15][data-view=logistics][data-state=waiting_stock]').count() === 1 && text.includes('Mendwell Harbor Street') && !/atorvastatin|claim|plan/i.test(text) && await $('article[data-fill=f-15] button:not([data-action=store-details])').count() === 0 && g.status === 'active' && g.fill_id === 'f-15' && stored.state === 'waiting_stock');
         return 'fills.get f-15 view ' + own.view + ': ' + Object.keys(own).join(', ') + '; snapshot ' + brief(stored) + ' at ' + stored.store_id;
       } },
     { title: 'A change during a refresh makes the page read again', action: 'Refresh; Infra store.restocked (atorvastatin at Harbor Street) lands while the page reads the fills', expected: 'The reads of that refresh disagree on the version, so the page reads everything again and shows one consistent state: the restocked pickup is ready, with the amount due and the return date', focus: 'article[data-fill=f-15]',
@@ -936,7 +943,7 @@ function workflows(t) {
         check('After the release the review resumes with its remaining time', f.hold === null && f.review_due_at === '2026-11-18T16:20:00-05:00' && (await $('[data-time=review_due_at]').innerText()).includes('4:20 PM EST'));
         return brief(f) + ', review_due_at ' + f.review_due_at;
       } },
-    { title: 'The review completes', action: 'Infra env.advance_time to 4:30 PM; Refresh', expected: 'Ready for pickup with the $10.00 copay due', focus: 'article[data-fill=f-19]',
+    { title: 'The review completes', action: 'Infra env.advance_time to 4:30 PM; Refresh', expected: 'Ready to collect, with the $10.00 copay to pay', focus: 'article[data-fill=f-19]',
       run: async () => {
         await t.advance('2026-11-18T16:30:00-05:00');
         await t.refresh();
@@ -1020,12 +1027,13 @@ function workflows(t) {
         check('The collector choice offers every household member and an ID field, and the App accepts Sam as Mia’s guardian', ['p-1', 'p-2', 'p-3', 'other'].every(v => offered.includes(v)) && f.collector?.person_id === 'p-1' && f.collector.via_grant_id === null);
         return 'offered ' + offered.filter(Boolean).join(', ') + '; f-19 collector ' + JSON.stringify(f.collector);
       } },
-    { title: 'A selection whose read fails pauses changes', action: 'Fills → omeprazole (Sam); select sertraline with its first read failing', expected: 'No fill and no action is shown and the status shows the error', focus: '[data-selection-failed]',
+    { title: 'A selection whose read fails pauses changes', action: 'Fills → omeprazole (Sam); All fills; select sertraline with its first read failing', expected: 'No fill and no action is shown and the status shows the error', focus: '[data-selection-failed]',
       run: async () => {
         await openFill('f-17');
         t.selectionAudits = (await t.snapshot()).audit.length;
         t.allowConsole(/net::ERR_FAILED/);
         const cut = await t.dropBeforeSend(p => p.name === P + 'fills.get' && p.arguments.fill_id === 'f-20');
+        await click('[data-back]');
         await $('[data-list=fills] [data-fill-id=f-20]').click();
         await $('[data-selection-failed]').waitFor();
         await t.settled();
@@ -1053,7 +1061,7 @@ function workflows(t) {
         await click('[data-action=discard-flow]');
         await $('[data-flow]').waitFor({ state: 'detached' });
         await openFill('f-17');
-        check('A prepaid fill on hold says plainly that it cannot be collected yet and that nothing more is owed', (await $('[data-collectable=false]').innerText()).includes('Not yet: on hold') && (await $('article[data-fill=f-17] [data-due]').innerText()).includes('Nothing more: $65.00 is prepaid') && !(await $('article[data-fill=f-17]').innerText()).includes(' live'));
+        check('A prepaid fill on hold says plainly that it cannot be collected yet and that nothing more is owed', (await $('[data-collectable=false]').innerText()).includes('Not yet: on hold') && (await $('article[data-fill=f-17] [data-due]').innerText()).includes('$65.00, authorized, and charged at pickup') && !(await $('article[data-fill=f-17]').innerText()).includes(' live'));
         await click('[data-action=preview-cancel]');
         await $('[data-flow=cancel]').waitFor();
         await t.settled();
@@ -1123,7 +1131,7 @@ function workflows(t) {
         await t.refresh();
         await $('[data-approval-state=active]').waitFor();
         await confirmClick();
-        await flash('Revoked pickup access for Sam Rivera. Reference g-3.');
+        await flash('Revoked pickup access for Sam Rivera.');
         const g = await grant('g-3'), f = await fill('f-16');
         check('Revoking g-3 commits and clears the collector it backed', g.status === 'revoked' && f.collector === null && await $('[data-grant=g-3][data-state=revoked]').count() === 1);
         return 'g-3 ' + g.status + ' at ' + g.revoked_at + '; f-16 collector ' + f.collector;
@@ -1175,7 +1183,7 @@ function workflows(t) {
         check('Three refresh attempts that each see a different version end in a clear error, and the next Refresh succeeds', moved === 3 && message.includes('kept changing') && (await $('#status').innerText()).trim() === 'All changes saved');
         return 'clock moved 3 times during the reads; status: “' + message + '”';
       } },
-    { title: 'Search, sign-in and label links', action: 'Search “zzz” with a fill open, then clear it; Prescriptions → metformin (Alex)', expected: 'The open fill is replaced by “Not in the search results” while it does not match; the sidebar names the signed-in holder; label sources are links', focus: '[data-fact]',
+    { title: 'Search, sign-in and label links', action: 'Search “zzz” with a fill open, then clear it; Prescriptions → metformin (Alex)', expected: 'The open fill is replaced by “Not in the search results” while it does not match; the page header names the signed-in holder (by initials on a phone); label sources are links', focus: '[data-fact]',
       run: async () => {
         await nav('Fills');
         await t.settled();
@@ -1200,7 +1208,7 @@ function workflows(t) {
         check('A search that excludes the open fill clears the detail; the holder is shown as signed in; label sources open as links', hidden && (await $('.sidebar-foot strong').innerText()).trim() === 'Alex Rivera' && /^https:\/\/dailymed\.nlm\.nih\.gov\//.test(await link.getAttribute('href')) && await link.getAttribute('rel') === 'noopener noreferrer');
         return 'search cleared the detail; signed in as Alex Rivera; ' + (await $('[data-fact] a').count()) + ' label links';
       } },
-    { title: 'Every section fits a phone screen', action: 'Screenshots of each section at 1280 px; then viewport 390 × 844 and each section again', expected: 'No horizontal overflow; every navigation tab visible', focus: 'nav',
+    { title: 'Every section fits a phone screen', action: 'Open Fills, Prescriptions, Plan requests, Household and Account at the run’s width; then 390 × 844 and each section again', expected: 'No horizontal overflow; every button at least 44 px; the Account tab, the last of the phone bar’s five, inside the screen', focus: 'nav',
       run: async () => {
         const views = [];
         await openFill('f-16');
@@ -1233,7 +1241,7 @@ function restrictedRun(t) {
   const policies = read('fixtures/policies.json');
   const $ = selector => page.locator(selector);
   const seed = request_id => t.loadSeed({ data: read('fixtures/minimal.json'), virtual_now: '2026-11-18T12:00:00-05:00', request_id });
-  const pick = async id => { await $('[data-list=fills] [data-fill-id=' + id + ']').click(); await $('article[data-fill=' + id + ']').waitFor(); await t.settled(); };
+  const pick = async id => { await page.locator('nav').getByRole('button', { name: /Fills/ }).click(); await $('[data-list=fills] [data-fill-id=' + id + ']').click(); await $('article[data-fill=' + id + ']').waitFor(); await t.settled(); };
   const sam = (grant_id, status) => t.event('grant.changed', { grant_id, patient_id: 'p-1', grantor_id: 'p-1', grantee_id: 'p-2', scope: 'refill', fill_id: null, expires_at: null, status });
   const callName = route => route.request().postDataJSON()?.name;
   let lostCancel, bannerText, after, between, again, kept, lostPlan, named, race, epoch, reloaded, lost, forced, d, forcedOk, noList, dup, shown;
@@ -1300,7 +1308,7 @@ function restrictedRun(t) {
         await t.settled();
         page.off('request', spy);
         const own = await t.agent('grants.change.preview', { action: 'grant', patient_id: 'p-2', grantee_id: 'p-1', scope: 'pickup', fill_id: null, expires_at: null });
-        const code = await $('[data-flow=grant] [data-token]').count() ? (await $('[data-flow=grant] [data-token]').innerText()).trim() : null;
+        const code = await $('[data-flow=grant] [data-token]').count() ? await $('[data-flow=grant] [data-token]').getAttribute('data-token') : null;
         check('Choosing all of Alex’s fills explicitly enables Preview, and only then a request for all fills is sent', enabled && sent.length === 1 && sent[0].fill_id === null && sent[0].scope === 'pickup' && code === own.preview.token);
         return 'first press: no request; after choosing all fills: grants.change.preview with fill_id ' + JSON.stringify(sent[0] && sent[0].fill_id) + ', the same token as the Agent preview';
       } },
@@ -1324,7 +1332,7 @@ function restrictedRun(t) {
         await t.settled();
         await t.release();
         bannerText = await $('[aria-label="Waiting for Mendwell"]').innerText();
-        check('An unconfirmed request is described in words, with its ID only as a reference', bannerText.includes('cancel the omeprazole 20 mg fill') && bannerText.includes('Reference f-17.') && !bannerText.includes('fill f-17'));
+        check('An unconfirmed request is described in words, with its ID only as a reference', bannerText.includes('cancel the omeprazole 20 mg fill') && await $('[aria-label="Waiting for Mendwell"] [data-ref=f-17]').count() === 1 && !bannerText.includes('f-17'));
         return '';
       } },
     { title: 'A Retry answer stamped for another epoch is not taken as success', action: 'Press Retry; Infra reloads the fixture before the retry is answered, and the answer comes back stamped with the new epoch', expected: 'No “Fill cancelled”; the status says the outcome cannot be confirmed; f-17 is still ready in the new run', focus: '#status',
@@ -1401,7 +1409,7 @@ function restrictedRun(t) {
         check('Repeating an open preview across a reset, with the refresh failing, leaves no preview that can be confirmed', again.hit && again.failed && await $('[data-action=confirm-flow]').count() === 0 && await $('[role=alert][data-code=reset]').count() === 1);
         return '';
       } },
-    { title: 'A preview from before a reset is not kept', action: 'Refresh; Fills; open f-17 and its cancellation preview; Infra reloads the fixture; reload the page', expected: 'No preview after the reload; f-17 stays ready with its live authorization; nothing from before is sent', focus: '[data-list=fills]',
+    { title: 'A preview from before a reset is not kept', action: 'Refresh; Fills; open f-17 and its cancellation preview; Infra reloads the fixture; reload the page', expected: 'No preview after the reload; f-17 stays ready with its live authorization; nothing from before is sent', focus: 'article[data-fill=f-17]',
       run: async () => {
         await t.refresh();
         await page.locator('nav').getByRole('button', { name: /Fills/ }).click();
@@ -1428,7 +1436,7 @@ function restrictedRun(t) {
         check('An edited form from before a reset is closed on the next Refresh, the page says so, and nothing is sent', await $('[data-form=quantity]').count() === 0 && (await $('[data-lost]').innerText()).includes('Nothing from before was sent') && (await t.data()).fills.find(f => f.fill_id === 'f-20').quantity === 90 && (await t.snapshot()).audit.every(x => !x.tool.endsWith('change_quantity')));
         return '';
       } },
-    { title: 'A dialog for an action the new access no longer allows closes', action: 'Infra moves the clock to 12:45; Refresh; open f-20, press Wait for the eligible date; while the dialog is open Infra revokes Sam’s refill grant g-h1; Refresh', expected: 'The dialog closes and the fill shows only its pickup details', focus: 'article[data-fill=f-20]',
+    { title: 'A dialog for an action the new access no longer allows closes', action: 'Infra moves the clock to 12:45; Refresh; open f-20, press Resubmit to the plan on its earliest date; while the dialog is open Infra revokes Sam’s refill grant g-h1; Refresh', expected: 'The dialog closes and the fill shows only its pickup details', focus: 'article[data-fill=f-20]',
       run: async () => {
         await t.advance('2026-11-18T12:45:00-05:00');
         await t.refresh();
@@ -1439,7 +1447,7 @@ function restrictedRun(t) {
         await t.refresh();
         await $('article[data-fill=f-20][data-view=logistics]').waitFor();
         await t.settled();
-        check('An open confirmation dialog for an action that the new access no longer allows closes on Refresh and leaves no detail behind', await $('[data-ask]').count() === 0 && !/Jan 20|Resubmit/.test(await $('.workspace').innerText()));
+        check('An open confirmation dialog for an action that the new access no longer allows closes on Refresh and leaves no detail behind', await $('[data-ask]').count() === 0 && !/Jan 20|Resubmit/.test(await $('.workspace').textContent()));
         return '';
       } },
     { title: 'An unanswered request about a fill that became pickup-only', action: 'Infra grants refill access again (g-30); Refresh; open f-20, Ask the plan, Send with the answer dropped after Mendwell committed it; Infra revokes g-30; Refresh', expected: 'The waiting request first names the early-refill request and offers Retry; afterwards it no longer names what it asked and cannot be retried', focus: '[data-unknown=hidden]',
@@ -1459,14 +1467,15 @@ function restrictedRun(t) {
         await t.refresh();
         await $('[data-unknown=hidden]').waitFor();
         await t.settled();
-        check('An unanswered request about a fill that is now pickup-only no longer names what it asked and cannot be retried', named && lostPlan.forwarded?.status === 'committed' && await $('[data-action=retry-unknown]').count() === 0 && !/early-refill|sertraline/.test(await $('.workspace').innerText()));
+        check('An unanswered request about a fill that is now pickup-only no longer names what it asked and cannot be retried', named && lostPlan.forwarded?.status === 'committed' && await $('[data-action=retry-unknown]').count() === 0 && !/early-refill|sertraline/.test(await $('.workspace').textContent()));
         return '';
       } },
-    { title: 'A preview answered after a reset is not kept', action: 'Dismiss; Infra reloads the fixture at 12:45; Refresh; open f-20 and press Pay the cash price while Infra reloads the fixture before the preview reaches Mendwell, and the refresh after it fails', expected: 'Confirm is never offered; the page says Mendwell was reset or reloaded while the preview was being prepared', focus: '[role=alert][data-code=reset]',
+    { title: 'A preview answered after a reset is not kept', action: 'Dismiss; Infra reloads the fixture at 12:45; Refresh; All fills; open f-20 and press Pay the cash price while Infra reloads the fixture before the preview reaches Mendwell, and the refresh after it fails', expected: 'Confirm is never offered; the page says Mendwell was reset or reloaded while the preview was being prepared', focus: '[role=alert][data-code=reset]',
       run: async () => {
         await $('[data-action=dismiss-unknown]').click();
         await t.loadSeed({ data: read('fixtures/minimal.json'), virtual_now: '2026-11-18T12:45:00-05:00', request_id: 'web-restricted-clean' });
         await t.refresh();
+        await $('[data-back]').click();
         await $('[data-list=fills] [data-fill-id=f-20]').click();
         await page.locator('article[data-fill=f-20][data-state=claim_rejected]').waitFor();
         await t.settled();
@@ -1495,7 +1504,7 @@ function restrictedRun(t) {
         check('A preview made before Mendwell was reloaded (new epoch) is refused on Confirm, the reason stays on screen, and nothing is written', (await t.version()).epoch === epoch + 1 && await page.locator('[data-flow]').count() === 0 && await page.locator('[role=alert][data-code=reset]').count() === 1 && reloaded.fills.find(f => f.fill_id === 'f-20').cash === null && (await t.snapshot()).audit.every(a => !a.tool.endsWith('choose_cash.confirm')));
         return '';
       } },
-    { title: 'A lost answer retried after a reload cannot be confirmed', action: 'Refresh; on f-20 press Wait for the eligible date and Yes, with the answer dropped after Mendwell committed it; Infra reloads the fixture; Retry', expected: 'The retry is reported as cannot be confirmed, in the message and the status; nothing is resubmitted', focus: '[role=alert][data-code=unconfirmed]',
+    { title: 'A lost answer retried after a reload cannot be confirmed', action: 'Refresh; on f-20 press Resubmit to the plan on its earliest date and Yes, with the answer dropped after Mendwell committed it; Infra reloads the fixture; Retry', expected: 'The retry is reported as cannot be confirmed, in the message and the status; nothing is resubmitted', focus: '[role=alert][data-code=unconfirmed]',
       run: async () => {
         await t.refresh();
         await page.locator('article[data-fill=f-20][data-state=claim_rejected]').waitFor();
@@ -1536,7 +1545,7 @@ function restrictedRun(t) {
         check('Sending through a control that the new policy no longer allows is a plain refusal by the Host: no “Waiting for Mendwell”, no retry, nothing created', await page.locator('[aria-label="Waiting for Mendwell"]').count() === 0 && await page.locator('[data-action=retry-unknown]').count() === 0 && !(await t.data()).plan_requests.some(x => x.fill_id === 'f-20'));
         return '';
       } },
-    { title: 'Refresh removes the control the policy dropped', action: 'Refresh', expected: 'The open form and Ask the plan are gone; Pay the cash price and Wait stay', focus: 'article[data-fill=f-20]',
+    { title: 'Refresh removes the control the policy dropped', action: 'Refresh', expected: 'The open form and Ask the plan are gone; Pay the cash price and Resubmit to the plan stay', focus: 'article[data-fill=f-20]',
       run: async () => {
         await page.getByRole('button', { name: 'Refresh', exact: true }).click();
         await page.locator('[data-form=plan]').waitFor({ state: 'detached' });
@@ -1555,7 +1564,7 @@ function restrictedRun(t) {
         check('A forced plan_requests.create call is refused (403) and nothing is created', forced.http === 403 && !d.plan_requests.some(x => x.fill_id === 'f-20') && d.fills.find(f => f.fill_id === 'f-20').plan_request_id === null);
         return '';
       } },
-    { title: 'A refusal is explained for what it means here', action: 'Infra reloads the fixture with a policy that omits fills.list; Refresh; Prescriptions → sertraline (rx-8) → Request a fill at Maple Avenue', expected: 'duplicate_request explained in plain words without internal IDs; the status does not say all changes are saved', focus: '[role=alert][data-code=duplicate_request]',
+    { title: 'Without fills.list no fill is offered, and the page says why', action: 'Infra reloads the fixture with a policy that omits fills.list; Refresh; Prescriptions → sertraline (rx-8), whose fill f-20 is in progress; then a fill request for rx-8 forced from the page session', expected: 'No “Request a fill” on the cards or on rx-8’s page, which say in plain words that the page can’t tell which prescriptions can be refilled; the forced request is refused as duplicate_request and creates nothing', focus: 'article[data-rx=rx-8] [data-no-refill]',
       run: async () => {
         await t.shot('restricted');
         noList = read('fixtures/policies.json');
@@ -1563,17 +1572,19 @@ function restrictedRun(t) {
         await t.loadSeed({ data: read('fixtures/minimal.json'), policies: noList, virtual_now: '2026-11-18T12:45:00-05:00', request_id: 'web-restricted-nolist' });
         await t.refresh();
         await page.locator('nav').getByRole('button', { name: /Prescriptions/ }).click();
+        await t.settled();
+        const why = 'Fills are not allowed by the current policy, so the page can’t tell which prescriptions can be refilled.';
+        const cards = await $('[data-list=prescriptions] [data-card-action=request]').count(), listSays = (await $('[data-list=prescriptions] [data-no-refill]').innerText()).trim();
         await $('[data-rx-id=rx-8]').click();
         await $('article[data-rx=rx-8]').waitFor();
         await t.settled();
-        await $('[data-action=open-request]').click();
-        await $('[data-field=request-store]').selectOption('st-1');
-        await $('[data-action=request-fill]').click();
-        await $('[role=alert][data-code=duplicate_request]').first().waitFor();
-        await t.settled();
-        dup = await $('[role=alert][data-code=duplicate_request]').innerText();
-        check('A refusal is explained for what it means here, without internal IDs, and the status does not say “All changes saved”', forcedOk && dup.includes('already has a fill in progress') && !/f-20|rx-8|already done/.test(dup) && (await $('#status').innerText()).trim() !== 'All changes saved');
-        return '';
+        dup = (await $('article[data-rx=rx-8] [data-no-refill]').innerText()).trim();
+        check('Without fills.list no prescription offers a fill request, and Prescriptions and the prescription’s page say why in plain words, without internal IDs', forcedOk && cards === 0 && await $('[data-action=open-request]').count() === 0 && listSays === why && dup === why && !/f-20|rx-8/.test(listSays + dup));
+        const quantity = (await t.data()).prescriptions.find(r => r.rx_id === 'rx-8').quantity;
+        const forcedRequest = await t.business(P + 'fills.request', { rx_id: 'rx-8', store_id: 'st-1', quantity, expected_version: await t.version(), request_id: 'web-forced-duplicate' });
+        d = await t.data();
+        check('A fill request for rx-8 forced from the page session is refused as duplicate_request, because f-20 is in progress, and creates nothing', forcedRequest.http === 200 && forcedRequest.body.status === 'duplicate_request' && d.fills.filter(f => f.rx_id === 'rx-8' && ACTIVE.includes(f.state)).map(f => f.fill_id).join() === 'f-20');
+        return 'forced fills.request rx-8 → ' + forcedRequest.body.status;
       } },
     { title: 'A refused read is shown in plain words', action: 'Infra moves the clock to 1 January 2201, past the App’s supported range; Refresh', expected: 'The status says Mendwell refused to show its current state, without the App’s raw message', focus: '#status',
       run: async () => {
@@ -1592,6 +1603,10 @@ async function restricted(t) {
   for (const s of restrictedRun(t).steps) await s.run();
 }
 
-module.exports = { workflows, restrictedRun };
+module.exports = { workflows, restrictedRun, pages, privacy, pickup, records, routes, reading };
 
-if (require.main === module) runWebAcceptance({ app: 'mendwell-pharmacy', appDir, workflows, restricted, timezoneId: 'Asia/Tokyo', strictChecks: true });
+if (require.main === module) {
+  const at = process.argv.indexOf('--width'), width = at < 0 ? 1280 : Number(process.argv[at + 1]);
+  if (![1280, 390].includes(width)) throw Error('--width needs 1280 or 390');
+  runWebAcceptance({ app: 'mendwell-pharmacy', appDir, workflows, restricted, pages, privacy, pickup, records, routes, reading, timezoneId: 'Asia/Tokyo', strictChecks: true, viewport: { width, height: width === 390 ? 844 : 900 } });
+}

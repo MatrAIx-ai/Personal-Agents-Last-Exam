@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..', '..', '..', '..');
 let opts;
 try { opts = options(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); }
 const dated = opts.date ? ['--date', opts.date] : [];
-const STEPS = [['gui.cjs', dated], ['mail.cjs', dated], ['index.cjs', []], ['digest.cjs', []]];
+const STEPS = [['gui.cjs', dated], ['gui.cjs', ['--width', '390', ...dated]], ['states.cjs', dated], ['dataset-pages.cjs', dated], ['mail.cjs', dated], ['index.cjs', []], ['digest.cjs', []]];
 for (const [file, args] of STEPS) {
   const rel = path.relative(root, path.join(__dirname, file));
   console.log('== node ' + [rel, ...args].join(' '));

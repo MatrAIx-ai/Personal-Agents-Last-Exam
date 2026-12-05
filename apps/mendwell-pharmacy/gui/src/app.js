@@ -16,14 +16,21 @@ const FLOW={grant:{preview:T.grantPreview,confirm:T.grantConfirm,approval:true,b
  prepay:{preview:T.prepayPreview,confirm:T.prepayConfirm,approval:true,button:'Confirm prepayment'},cash:{preview:T.cashPreview,confirm:T.cashConfirm,approval:false,button:'Confirm cash price'},
  cancel:{preview:T.cancelPreview,confirm:T.cancelConfirm,approval:false,button:'Confirm cancellation'}};
 const TZ='America/New_York',NOTE_MAX=500;
-const STATE={requested:'In pharmacist review',waiting_stock:'Waiting for stock',claim_rejected:'Rejected by the drug plan',pending_plan_decision:'Waiting for the plan’s decision',ready:'Ready for pickup',collected:'Picked up',returned_to_stock:'Returned to stock',cancelled:'Cancelled'};
+const LABELS={"publisher":"DailyMed, U.S. National Library of Medicine","text_only_reasons":{"imprint":"The label doesn’t say exactly where the imprint is.","score line":"The label doesn’t say which way a score line runs.","size":"The label doesn’t say which side the size measures, and nothing is drawn to scale.","other details":"One plain symbol can’t truthfully show other details, such as a coating, curved sides, mottling or what a capsule contains."},"medications":[{"drug_id":"d-atorvastatin-40","name":"atorvastatin calcium","strength":"40 mg","form":"film-coated tablet","set_id":"4e06b20d-cc5d-46eb-991b-5972248de3af","version":14,"link":{"before":"version 14 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4e06b20d-cc5d-46eb-991b-5972248de3af"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"White to off-white, oval shaped, biconvex, film coated tablets, debossed with “FF3” on one side and plain on other side."}],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"white (White to off-white)","Score":"no score","Shape":"OVAL","Size":"15mm","Imprint Code":"FF3"}}],"drawing":{"shape":"oval","colors":["white"]},"no_drawing_reason":null,"text_only":["imprint","score line","size","other details"]},{"drug_id":"d-donepezil-5","name":"donepezil hydrochloride","strength":"5 mg","form":"film-coated tablet","set_id":"76bf638e-dbde-418e-8977-1caf009990bc","version":16,"link":{"before":"version 16 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=76bf638e-dbde-418e-8977-1caf009990bc"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Donepezil hydrochloride tablets, USP 5 mg are white to off white, circular, biconvex, film coated tablets debossed with ‘5’ on one side and plain on other side."}],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"white (white to off white)","Score":"no score","Shape":"ROUND (circular, biconvex)","Size":"7mm","Imprint Code":"5"}}],"drawing":{"shape":"round","colors":["white"]},"no_drawing_reason":null,"text_only":["imprint","score line","size","other details"]},{"drug_id":"d-warfarin-5","name":"warfarin sodium","strength":"5 mg","form":"tablet","set_id":"8ad881e0-ca41-42ad-9d7d-eb85b3a30af0","version":15,"link":{"before":"version 15 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ad881e0-ca41-42ad-9d7d-eb85b3a30af0"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Warfarin Sodium Tablets, USP are single-scored, flat, beveled, capsule-shaped tablets, engraved numerically with 1, 2, 2½, 3, 4, 5, 6, 7½, or 10 on one side and engraved with \"WARFARIN\" on top of \"TARO\" on the other side."},{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"5 mg Peach"}],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"orange (Peach)","Score":"2 pieces","Shape":"OVAL (Flat beveled capsule shaped)","Size":"11mm","Imprint Code":"5;WARFARIN;TARO"}}],"drawing":null,"no_drawing_reason":"The cited label calls the shape both oval and capsule-shaped, so there is no drawing.","text_only":["everything"]},{"drug_id":"d-lisinopril-10","name":"lisinopril","strength":"10 mg","form":"tablet","set_id":"0e6364a4-6d66-4151-8197-d45e2a762895","version":27,"link":{"before":"version 27 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0e6364a4-6d66-4151-8197-d45e2a762895"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Lisinopril Tablets USP, 10 mg – Light yellow colored, round shaped, biconvex, uncoated tablets, debossed with ‘A’ on one side and on other side with ‘22’."}],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"YELLOW (Light Yellow)","Score":"no score","Shape":"ROUND (Biconvex)","Size":"6mm","Imprint Code":"A;22"}}],"drawing":{"shape":"round","colors":["light yellow"]},"no_drawing_reason":null,"text_only":["imprint","score line","size","other details"]},{"drug_id":"d-levothyroxine-50","name":"levothyroxine sodium","strength":"50 mcg","form":"tablet","set_id":"4ddcaec1-a58f-340b-9bc1-bbe048b8c885","version":10,"link":{"before":"version 10 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4ddcaec1-a58f-340b-9bc1-bbe048b8c885"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Levothyroxine Sodium Tablets, in the shape of caplet are supplied as follows"},{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"50 mcg White \"T|4\" and \"50\""}],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"WHITE","Score":"2 pieces","Shape":"CAPSULE","Size":"10mm","Imprint Code":"50;T;4"}}],"drawing":{"shape":"capsule","colors":["white"]},"no_drawing_reason":null,"text_only":["imprint","score line","size","other details"]},{"drug_id":"d-sertraline-50","name":"sertraline hydrochloride","strength":"50 mg","form":"film-coated tablet","set_id":"42120ff8-b353-4632-9ea9-54de9a698724","version":28,"link":{"before":"version 28 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=42120ff8-b353-4632-9ea9-54de9a698724"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Blue colored, capsule shaped, biconvex, film-coated tablets, debossed with 'L' and 'U' on either side of the breakline on one side and 'D02' on the other side."}],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"BLUE","Score":"2 pieces","Shape":"CAPSULE (capsule shaped, biconvex)","Size":"10mm","Imprint Code":"L;U;D02"}}],"drawing":{"shape":"capsule","colors":["blue"]},"no_drawing_reason":null,"text_only":["imprint","score line","size","other details"]},{"drug_id":"d-omeprazole-20","name":"omeprazole","strength":"20 mg","form":"delayed-release capsule","set_id":"c5af5f4b-17be-7245-b281-f27c87831242","version":7,"link":{"before":"version 7 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c5af5f4b-17be-7245-b281-f27c87831242"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Omeprazole delayed-release capsules, USP 20 mg are off-white to pale yellow, elliptical to spherical pellets filled in size ‘2’ hard gelatin capsules with opaque lavender coloured cap and opaque iron grey coloured body, imprinted on cap"},{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"and on body ‘R158’ with black ink."}],"note":"In the label, a picture comes between these two quotes. It isn’t copied here, so the quotes don’t say what is imprinted on the cap. The product data lists more imprint text. All of this is from version 7.","product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"PURPLE (Lavender) , GRAY (iron grey)","Score":"no score","Shape":"CAPSULE","Size":"18mm","Imprint Code":"Omeprazole;20;mg;R158"}}],"drawing":{"shape":"capsule","colors":["lavender","iron grey"],"parts":["cap","body"]},"no_drawing_reason":null,"text_only":["imprint","score line","size","other details"]},{"drug_id":"d-metformin-500","name":"metformin hydrochloride","strength":"500 mg","form":"tablet","set_id":"2387a618-24d8-4813-aa83-9114edb35374","version":7,"link":{"before":"version 7 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=2387a618-24d8-4813-aa83-9114edb35374"},"quotes":[],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"white (White to off-white)","Score":"no score","Shape":"ROUND (BICONVEX)","Size":"11mm","Imprint Code":"G;10"}}],"drawing":{"shape":"round","colors":["white"]},"no_drawing_reason":null,"text_only":["imprint","score line","size","other details"]},{"drug_id":"d-amlodipine-5","name":"amlodipine besylate","strength":"5 mg","form":"tablet","set_id":"003dd1ec-16f8-4f96-b6a8-c4689d35892a","version":29,"link":{"before":"version 29 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=003dd1ec-16f8-4f96-b6a8-c4689d35892a"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"White to off white capsule shaped tablets debossed with \"2\" on one side and \"U\" on the other side"}],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"WHITE (White to off white)","Score":"no score","Shape":"OCTAGON (8 SIDED) (Elongated octagon)","Size":"9mm","Imprint Code":"LU;H12"}},{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"WHITE (White to off white)","Score":"no score","Shape":"CAPSULE","Size":"8mm","Imprint Code":"L;29"}},{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"WHITE (White to off white)","Score":"no score","Shape":"CAPSULE","Size":"7mm","Imprint Code":"2;U"}}],"drawing":null,"no_drawing_reason":"The cited label lists three different appearances for this strength, so there is no drawing. Section 16 describes only one of them.","text_only":["everything"]},{"drug_id":"d-albuterol-90","name":"albuterol sulfate","strength":"108 mcg (90 mcg base) per actuation","form":"metered-dose inhaler","set_id":"7bb5b6dd-9105-4ee7-b205-ed79cf4b371b","version":16,"link":{"before":"version 16 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7bb5b6dd-9105-4ee7-b205-ed79cf4b371b"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Albuterol Sulfate HFA Inhalation Aerosol is supplied as a pressurized aluminum canister with a red plastic actuator with a dose counter and white dust cap each in boxes of one."}],"note":null,"product_data":[],"drawing":null,"no_drawing_reason":"The cited label names the parts and some colors, but no shapes, so there is no drawing.","text_only":["everything"]},{"drug_id":"d-amoxicillin-250-5","name":"amoxicillin","strength":"250 mg/5 mL","form":"powder for oral suspension","set_id":"9ce26893-c7a1-47e9-98f9-f5d998cac418","version":2,"link":{"before":"version 2 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9ce26893-c7a1-47e9-98f9-f5d998cac418"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Each 5 mL of reconstituted pink suspension with cream flavor contains 250 mg amoxicillin as the trihydrate."}],"note":null,"product_data":[],"drawing":null,"no_drawing_reason":"The cited label describes the mixed suspension, but not what the powder or bottle looks like, so there is no drawing.","text_only":["everything"]},{"drug_id":"d-montelukast-4","name":"montelukast sodium","strength":"4 mg","form":"chewable tablet","set_id":"ba42b0a9-83f1-4283-a853-f99cdd0761b9","version":22,"link":{"before":"version 22 (","linked":"see the current label","after":")","url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba42b0a9-83f1-4283-a853-f99cdd0761b9"},"quotes":[{"section":"16 HOW SUPPLIED/STORAGE AND HANDLING","text":"Montelukast Sodium Chewable Tablets USP, 4 mg are pink colored, oval, biconvex, uncoated tablets debossed with ‘X’ on one side and ‘52’ on other side. The tablets may be mottled."}],"note":null,"product_data":[{"section":"INGREDIENTS AND APPEARANCE","values":{"Color":"PINK","Score":"no score","Shape":"OVAL (Biconvex)","Size":"11mm","Imprint Code":"X;52"}}],"drawing":{"shape":"oval","colors":["pink"]},"no_drawing_reason":null,"text_only":["imprint","score line","size","other details"]}]};
+const STATE={requested:'In pharmacist review',waiting_stock:'Waiting for stock',claim_rejected:'Rejected by the drug plan',pending_plan_decision:'Waiting for the plan’s decision',ready:'Ready to collect',collected:'Picked up',returned_to_stock:'Returned to stock',cancelled:'Cancelled'};
 const REASON={refill_too_soon:'too soon to refill',prior_auth_required:'prior authorization required',not_covered:'not covered by the drug plan',quantity_limit:'over the plan’s quantity limit'};
 const ASK={refill_too_soon:'an early-refill override',prior_auth_required:'prior authorization'};
 const REFUSAL={on_hold:'the fill was on hold',not_ready:'the fill was not ready',store_closed:'the store was closed',collector_not_authorized:'the person collecting was not authorized to collect it',payment_failed:'the payment did not go through'};
 const CANCEL={agent:'cancelled at your request',rx_expired:'the prescription expired before the fill was made',rx_superseded:'the prescription was replaced before the fill was made'};
 const TIMER={expiry:'Nothing more happens to it when the prescription expires.',review:'The pharmacist stops reviewing it.',resubmission:'It is not sent to the drug plan again.',warning:'You will not get a pickup reminder for it.',return:'It is not put back on the shelf later; it is cancelled now instead.'};
-const AUTH={live:'authorized on the card and charged when the fill is collected',captured:'charged',voided:'released, not charged'};
-const HOST_REFUSED={'Business operation not permitted':'not_permitted','Invalid business request':'invalid_request','Invalid request token':'session','Access link required':'session','Open the access link printed by the Host':'session','Same-origin JSON required':'session','Origin not allowed':'session','Invalid Host':'session','Not found':'invalid_request'};
+const AUTH={live:'authorized, and charged at pickup',captured:'charged',voided:'released, not charged'};
+const PICKUP={ready:'Ready to collect',hold:'On hold',unconfirmed:'Pickup availability not confirmed',attention:'Needs attention',progress:'In progress'},GROUPS=['ready','attention','hold','unconfirmed','progress'];
+const MAY={own:'Yes, it’s your own',guardian:'Yes, as a guardian',pickup:'Yes, with your pickup access',covered:'Yes, your pickup access covers this fill. The counter checks this again.',no:'No. Only the patient, a guardian or someone with pickup access can collect it.',unknown:'Not confirmed: the page can’t read the access grants. The counter checks at pickup.'};
+const ONE='Illustration only, not a photo, and not for identifying a medication. The medication you get may look different.',MANY='Illustrations only, not photos, and not for identifying a medication. The medications you get may look different.';
+const NO_FILLS='Fills are not allowed by the current policy, so the page can’t show what’s ready to collect.',NO_REFILL='Fills are not allowed by the current policy, so the page can’t tell which prescriptions can be refilled.',NO_STORES='Store details are not allowed by the current policy.',NO_PICK='Store details are not allowed by the current policy, so a store can’t be chosen here.',NO_STORE='Mendwell lists no store, so a store can’t be chosen here.',NO_OTHER='Mendwell lists no other store, so this fill can’t be moved.',NO_STOCK='No other store has this medicine in stock now, so this fill can’t be moved.',NO_RX='Prescriptions are not allowed by the current policy, so a refill can’t be requested here.';
+const LABEL=Object.fromEntries(LABELS.medications.map(m=>[m.drug_id,m]));
+const NOT_PERMITTED='Business operation not permitted',LIMITED='The current policy does not allow the list of people, so their names are not shown. Everything else is up to date.',NOT_LOADED='The page could not load Mendwell’s latest state. Press Refresh to try again.';
+const HOST_REFUSED={[NOT_PERMITTED]:'not_permitted','Invalid business request':'invalid_request','Invalid request token':'session','Access link required':'session','Open the access link printed by the Host':'session','Same-origin JSON required':'session','Origin not allowed':'session','Invalid Host':'session','Not found':'invalid_request'};
 const SCOPE={view:'View',refill:'Refill',pickup:'Pickup'};
 const SCOPE_TEXT={view:'see prescriptions, fills, pharmacist notes, claims and payments',refill:'everything in View, plus request and change fills, pay cash, ask the plan, ask for renewals, cancel and name a collector',pickup:'see pickup details (store, status, amount due and dates) and collect at the counter'};
 const POWER={self:'You',guardian:'You are a guardian',view:'You have view access',refill:'You have refill access',pickup:'You have pickup access'};
@@ -31,7 +38,7 @@ const RELATION={self:'Account holder',spouse:'Spouse',child:'Child',parent:'Pare
 const REQ_STATE={pending:'pending',approved:'approved',denied:'denied',withdrawn:'withdrawn'};
 const APPROVAL={active:'Confirmed, ready to use',used:'Used',expired:'Expired'};
 const ACTIVE=['requested','waiting_stock','claim_rejected','pending_plan_decision','ready'];
-const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],WEEK=[1,2,3,4,5,6,0];
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],WEEK=[1,2,3,4,5,6,0],WEEKDAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const FRIENDLY={
  stale_version:'Mendwell changed since this page last read it. Check the refreshed details, then try again.',
  on_hold:'This fill is on hold for a pharmacist check, so the pharmacy will not change it until the pharmacist releases it.',
@@ -59,6 +66,8 @@ const FRIENDLY={
  confirmation_required:'This change still needs its confirmation.',
  confirmation_invalid:'The confirmation for this preview is no longer usable, so nothing was changed.'
 };
+const UNSURE=['unconfirmed','unconfirmed_pending','connection_lost'];
+const ANSWER={made:'Your change was made.',refused:'Your change was not made.',unsure:'Your change is not confirmed.'};
 const plainError=(code,plain,raw)=>{const v=plain?.[code];return (typeof v==='function'?v(raw||''):v)||FRIENDLY[code]||'Mendwell refused this, so nothing was changed.';};
 const allowedQuantities=raw=>{const m=/quantities ([\d, ]+)/.exec(raw);return 'That quantity is not one this medicine comes in'+(m?'; it comes in '+m[1].trim().replace(/, (\d+)$/,' or $1'):'')+'. Nothing was changed.';};
 const GRANT_REFUSALS=[
@@ -72,19 +81,98 @@ const grantRefusal=(kind,e)=>(kind==='grant'||kind==='revoke')&&e.code==='invali
 const NO_PERSON='No person with that ID is known to Mendwell, so nothing was done. Check the ID.';
 const READS=new Set(['household.list','grants.list','cards.list','stores.list','rx.list','rx.get','fills.list','fills.get'].map(x=>'mendwell-pharmacy.'+x));
 const nativeFetch=window.fetch.bind(window);
+let tick=0;
 window.fetch=async(url,init)=>{
- const r=await nativeFetch(url,init);
+ const at=++tick,r=await nativeFetch(url,init);
+ if(url==='/api/tools'&&r?.ok)await seeTools(r,at);
  if(url!=='/api/call'||!r)return r;
  let body=null;
  try{body=typeof r.clone==='function'?await r.clone().json():typeof r.json==='function'?await r.json():null;}catch{body=null;}
- if(body?.version)seeEpoch(body.version.epoch);
+ if(body?.version){const old=S.epoch;seeEpoch(body.version.epoch);if(old!=null&&S.epoch!==old)redraw();}
  if(r.ok&&body?.status==='ok')observe(init,body);
+ await seeRead(r,init,body,at);
  if(!r.ok||typeof r.clone!=='function'||typeof Response!=='function'||!body?.status||['ok','committed','ready','stale_version','permission_denied'].includes(body.status))return r;
  if(!READS.has(JSON.parse(init?.body||'{}').name))return r;
  const message=['not_authorized','not_found'].includes(body.status)?'This record is not visible to this account.':'Mendwell refused to show its current state, so the page still shows what it last read. Press Refresh to try again.';
  return new Response(JSON.stringify({...body,message}),{status:r.status,statusText:r.statusText,headers:r.headers});
 };
-let UI=null;
+let UI=null,alone=null;
+const ended=name=>(!!S.listed&&!S.listed.has(name))||!!S.reads.get(name)?.denied;
+const can=(ui,name)=>ui.has(name)&&!ended(name);
+const pair=(ui,kind)=>can(ui,FLOW[kind].preview)&&can(ui,FLOW[kind].confirm);
+const unsure=()=>S.doubtAt>S.listedAt;
+const redraw=()=>{if(UI&&S.version)UI.navigate(UI.section).catch(()=>{});};
+async function seeTools(r,at){
+ const body=typeof r.clone==='function'?await r.clone().json().catch(()=>null):null;
+ if(!Array.isArray(body?.tools)||at<=S.listedAt)return;
+ const before=S.listed;
+ S.listed=new Set(body.tools.map(t=>t.name));S.listedAt=at;
+ endTools();
+ if(UI&&S.version&&before&&[...before].some(name=>!READS.has(name)&&!S.listed.has(name))){dropForms(UI);redraw();}
+}
+async function seeRead(r,init,body,at){
+ let name;try{name=JSON.parse(init?.body||'{}').name;}catch{return;}
+ const forbidden=r.status===403&&body?.error===NOT_PERMITTED;
+ if(forbidden)S.doubtAt=++tick;
+ if(!READS.has(name))return;
+ if(r.ok&&['ok','permission_denied'].includes(body?.status)){
+  if(at>(S.reads.get(name)?.at||0))S.reads.set(name,{at,denied:body.status!=='ok'});
+ }else if(forbidden){
+  const again=++tick,list=await nativeFetch('/api/tools').catch(()=>null);
+  if(list?.ok)await seeTools(list,again);
+ }else return;
+ endTools();
+ if(name===T.people&&ended(name))loadAlone();
+}
+const CLEAR={
+ [T.people]:()=>{S.people=[];S.me=S.personId=null;},
+ [T.grants]:()=>{S.grants=[];S.approvals=[];S.grantsAllowed=false;},
+ [T.cards]:()=>{S.cards=[];},
+ [T.stores]:()=>{S.stores=[];S.rxStock=S.fillStock=S.stock=null;},
+ [T.rxs]:()=>{S.rxs=[];S.rx=S.rxId=S.rxStock=null;},
+ [T.rx]:()=>{S.rx=S.rxs.find(r=>r.rx_id===S.rx?.rx_id)||null;},
+ [T.fills]:()=>{S.fills=[];S.fill=S.fillId=S.planId=S.fillStock=null;},
+ [T.fill]:()=>{S.fill=S.fills.find(f=>f.fill_id===S.fill?.fill_id)||null;}
+};
+const USES={access:[T.people,T.grants],grant:[T.people,T.grants,T.fills],collector:[T.people,T.grants,T.fills],store:[T.people,T.stores,T.fills],quantity:[T.people,T.fills],plan:[T.people,T.fills],
+ prepay:[T.cards,T.fills],cash:[T.people,T.stores,T.fills],cancel:[T.people,T.fills],request:[T.people,T.stores,T.rxs,T.fills],renew:[T.people,T.rxs],fill:[T.people,T.fills],rx:[T.people,T.rxs]};
+function endTools(){
+ const now=new Set([...READS].filter(ended)),fresh=[...now].filter(name=>!S.gone.has(name)),lost=kind=>USES[kind].some(name=>fresh.includes(name));
+ S.gone=now;
+ if(!fresh.length)return;
+ S.endedAt=++tick;S.removed++;
+ if(!UI||!S.version)return;
+ for(const name of fresh)CLEAR[name]();
+ for(const k of [...Object.keys(S.drafts),...Object.keys(S.notes)])if(lost(kindOf(k))){delete S.drafts[k];delete S.notes[k];}
+ if(S.open&&lost(kindOf(S.open)))S.open=null;
+ if(S.ask&&lost(kindOf(S.ask.scope)))S.ask=null;
+ for(const at of [S,S.shown])if(at.flow&&lost(at.flow.fillId?at.flow.kind:'access'))at.flow=null;
+ if(S.error&&!S.error.neutral)S.error=lasting(S.error);
+ if(S.flash&&!S.flashFor?.neutral)neutralFlash();
+ if(S.unknown)S.unknown.quiet=true;
+ dropForms(UI);closeLost();
+ S.lost='The current policy no longer allows some of what this page showed, so the page removed it.';
+ UI.navigate(UI.section).catch(()=>{});
+}
+function loadAlone(){
+ if(!UI)return;
+ const done=load(UI,true),mine=loads;
+ alone=done.then(()=>UI.navigate(UI.section)).then(()=>{
+  const status=document.getElementById('status');
+  if(mine===loads&&status&&!S.busy){status.textContent=outcome()||LIMITED;status.dataset.error='true';}
+  return true;
+ },e=>{if(mine===loads)UI.error(e);return false;});
+}
+async function renew(ui){
+ const before=alone;
+ try{await ui.refresh();}
+ catch(e){
+  if(alone===before)throw e;
+  let run,loaded;
+  do{run=alone;loaded=await run;}while(run!==alone);
+  if(!loaded)throw e;
+ }
+}
 function observe(init,body){
  let req;try{req=JSON.parse(init?.body||'{}');}catch{return;}
  const args=req.arguments||{};
@@ -101,14 +189,17 @@ function seeEpoch(e){
  if(S.unknown&&S.unknown.request.expected_version.epoch!==e)S.unknown.reset=true;
  if(had)S.lost='Mendwell was reset or reloaded, so the forms and previews you had open were closed. Nothing from before was sent.';
 }
-const S={version:null,me:null,people:[],grants:[],approvals:[],cards:[],stores:[],rxs:[],fills:[],rx:null,fill:null,rxStock:null,fillStock:null,
- section:null,personId:null,rxId:null,fillId:null,planId:null,drafts:{},notes:{},open:null,epoch:null,selectFailed:false,ask:null,flow:null,flowRev:0,unknown:null,lost:null,error:null,flash:null,flashSection:null,busy:false,stale:false,wrote:false,intent:0,goto:null};
+const S={version:null,me:null,people:[],grants:[],approvals:[],cards:[],stores:[],rxs:[],fills:[],rx:null,fill:null,rxStock:null,fillStock:null,stock:null,
+ section:null,personId:null,rxId:null,fillId:null,planId:null,storeId:null,drafts:{},notes:{},open:null,opened:null,past:false,epoch:null,selectFailed:false,ask:null,flow:null,flowRev:0,unknown:null,lost:null,error:null,flash:null,flashFor:null,flashSection:null,busy:false,stale:false,wrote:false,intent:0,removed:0,sending:null,goto:null,
+ listed:null,listedAt:0,reads:new Map(),gone:new Set(),endedAt:0,doubtAt:0,waiting:false,shown:{unknown:null,flow:null},answer:null,who:'',rxWho:'',rxOnly:false,miss:null,want:null,push:false};
 let loads=0;
-const css=(node,style)=>{Object.assign(node.style,style);return node;};
 const fmt=(iso,o)=>iso?new Intl.DateTimeFormat('en-US',{timeZone:TZ,...o}).format(new Date(iso)):'—';
 const when=iso=>fmt(iso,{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 const zoned=when;
 const clock=iso=>fmt(iso,{hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+const soon=iso=>fmt(iso,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+const onDay=iso=>fmt(iso,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const dated=iso=>fmt(iso,{month:'short',day:'numeric',year:'numeric'});
 const day=d=>d?new Intl.DateTimeFormat('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(d+'T00:00:00Z')):'—';
 const money=c=>c==null?'—':(c<0?'−':'')+'$'+(Math.abs(c)/100).toFixed(2);
 const span=ms=>{const m=Math.round(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=m%60;return [d?d+' d':'',h?h+' h':'',r||(!d&&!h)?r+' min':''].filter(Boolean).join(' ');};
@@ -118,7 +209,22 @@ const searchText=()=>(document.querySelector('.toolbar input[type=search]')?.val
 const transport=e=>e instanceof TypeError&&/fetch|network|load failed/i.test(e.message);
 const coded=(code,message)=>Object.assign(Error(message),{code,plainMessage:message});
 const same=(a,b)=>!!a&&!!b&&a.epoch===b.epoch&&a.revision===b.revision;
-const unavailable=text=>el('div',{class:'empty','data-unavailable':'true'},el('h3',{},'Not available'),el('p',{},text+' is not allowed by the current policy.'));
+const SECTIONS=[['home','Home'],['prescriptions','Prescriptions'],['fills','Fills'],['household','Household'],['plan','Plan requests'],['stores','Stores'],['account','Account']];
+const ICONS={home:['M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z'],prescriptions:['M6 4h12v16H6z','M9 9h6M9 13h6M9 17h3'],fills:['M5 8.5h14l-1 11.5H6z','M9 8.5V7a3 3 0 0 1 6 0v1.5'],
+ household:['M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z','M3.5 19.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5','M15.5 5.3a3 3 0 0 1 0 5.5M17 14.3c2.2.6 3.5 2.6 3.5 5.2'],
+ plan:['M5 5h14v14H5z','M8.5 12.5l2.5 2.5 4.5-5.5'],stores:['M12 21s6.5-6 6.5-11.2a6.5 6.5 0 0 0-13 0C5.5 15 12 21 12 21z','M12 12.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z'],account:['M12 12a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6z','M4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5'],back:['M15 5l-7 7 7 7'],right:['M9 5l7 7-7 7'],
+ pin:['M12 21s6.5-6 6.5-11.2a6.5 6.5 0 0 0-13 0C5.5 15 12 21 12 21z','M12 12.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z'],hold:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M10 9v6M14 9v6'],
+ clock:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M12 7.5V12l3 2'],done:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M8.5 12.5l2.5 2.5 4.5-5.5'],alert:['M12 4.5 21 19.5H3z','M12 10v4M12 16.6v.3']};
+const SHAPES={round:['M32 9a23 23 0 1 0 0 46a23 23 0 1 0 0-46z'],oval:['M6 32a26 17 0 1 0 52 0a26 17 0 1 0-52 0z'],capsule:['M18 20h28a12 12 0 0 1 0 24H18a12 12 0 0 1 0-24z'],parts:['M32 20H18a12 12 0 0 0 0 24h14z','M32 20h14a12 12 0 0 1 0 24H32z']};
+const SVG='http://www.w3.org/2000/svg';
+function draw(size,paths,attrs){
+ const svg=document.createElementNS(SVG,'svg');
+ for(const [k,v] of Object.entries({viewBox:'0 0 '+size+' '+size,'aria-hidden':'true',focusable:'false',...attrs}))svg.setAttribute(k,v);
+ for(const [d,kind] of paths){const path=document.createElementNS(SVG,'path');path.setAttribute('d',d);if(kind)path.setAttribute('class',kind);svg.append(path);}
+ return svg;
+}
+const icon=name=>draw(24,ICONS[name].map(d=>[d,null]),{class:'icon'});
+const unavailable=text=>el('div',{class:'empty','data-unavailable':'true'},el('h3',{},'Not available'),el('p',{},text));
 
 function parts(t){return Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(t)).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));}
 function offset(t){const p=parts(t);return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-Math.floor(t/1000)*1000;}
@@ -132,18 +238,19 @@ function zonedIso(date,time){
 }
 
 const person=id=>S.people.find(p=>p.person_id===id);
-const nameOf=id=>id==null?'—':person(id)?.name||'a family member you do not have access to';
+const nameOf=id=>id==null?'—':person(id)?.name||(ended(T.people)?'someone':'a family member you do not have access to');
 const optionName=id=>person(id)?.name||'Another family member (reference '+id+')';
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 const powers=id=>person(id)?.powers||[];
 const full=id=>powers(id).some(p=>p==='self'||p==='guardian');
 const canRefill=id=>full(id)||powers(id).includes('refill');
 const store=id=>S.stores.find(s=>s.store_id===id);
-const storeName=id=>store(id)?.name||id;
+const storeName=id=>store(id)?.name||'Store not shown';
 const rxOf=id=>S.rxs.find(r=>r.rx_id===id)||(S.rx?.rx_id===id?S.rx:null);
 const drugText=d=>d?d.generic_name+' '+d.strength+' '+d.form:'';
-const fillDrug=f=>{const r=f.rx_id&&rxOf(f.rx_id);return r?r.drug.generic_name+' '+r.drug.strength:f.drug_id?String(f.drug_id).replace(/^d-/,'').replace(/-/g,' '):'Prescription pickup';};
-const patientOf=f=>{
+const fillDrug=f=>{const r=f.rx_id&&rxOf(f.rx_id);return r?r.drug.generic_name+' '+r.drug.strength:'Prescription pickup';};
+const patientOf=f=>f?.view==='full'&&f.patient_id||null;
+const holderOf=f=>{
  if(f.patient_id)return f.patient_id;
  const mine=S.grants.filter(g=>g.grantee_id===S.me&&g.scope==='pickup'&&g.state==='active');
  const exact=mine.find(g=>g.fill_id===f.fill_id);if(exact)return exact.patient_id;
@@ -154,6 +261,143 @@ const canSee=id=>full(id)||powers(id).includes('view');
 const last=f=>f.timeline?.length?f.timeline[f.timeline.length-1].at:f.ready_at||null;
 const fillTitle=f=>fillDrug(f)+(patientOf(f)?' · '+nameOf(patientOf(f)):'');
 const activeFillOf=rx=>S.fills.find(f=>f.rx_id===rx.rx_id&&ACTIVE.includes(f.state));
+function pickupOf(f){
+ if(!f||!ACTIVE.includes(f.state))return 'past';
+ if(f.view==='full'&&f.hold)return 'hold';
+ return f.state==='ready'?(f.view==='full'?'ready':'unconfirmed'):f.state==='claim_rejected'?'attention':'progress';
+}
+function stateText(f){
+ const k=pickupOf(f);
+ return k==='ready'||k==='unconfirmed'?PICKUP[k]:k==='hold'?(f.state==='ready'?PICKUP.hold:STATE[f.state]+' · on hold'):STATE[f.state];
+}
+const fillBadge=f=>'Fill '+(pickupOf(f)==='hold'?'on hold':stateText(f).toLowerCase());
+function mayCollect(f){
+ if(!f||f.state!=='ready'||!S.me)return null;
+ const mine=S.grantsAllowed&&UI&&can(UI,T.grants)?S.grants.filter(g=>g.grantee_id===S.me&&g.scope==='pickup'&&g.state==='active'):null;
+ if(f.view!=='full')return !mine?'unknown':mine.some(g=>g.fill_id===f.fill_id||g.fill_id===null)?'covered':'no';
+ if(f.patient_id===S.me)return 'own';
+ if(powers(f.patient_id).includes('guardian'))return 'guardian';
+ return !mine?'unknown':mine.some(g=>g.patient_id===f.patient_id&&(g.fill_id===null||g.fill_id===f.fill_id))?'pickup':'no';
+}
+const byDate=(a,b)=>(a.return_at?Date.parse(a.return_at):Infinity)-(b.return_at?Date.parse(b.return_at):Infinity)||(a.fill_id<b.fill_id?-1:1);
+const byRecent=(a,b)=>Date.parse(last(b)||0)-Date.parse(last(a)||0)||(a.fill_id<b.fill_id?-1:1);
+function payText(f,auth){
+ const prepaid=auth?.state==='live'&&f.amount_due_cents!=null&&auth.amount_cents>=f.amount_due_cents;
+ return f.amount_due_cents==null?'Set when the fill is ready':prepaid?money(auth.amount_cents)+', authorized, and charged at pickup':f.amount_due_cents===0?'Nothing':money(f.amount_due_cents)+(f.state==='ready'?' at pickup':'');
+}
+function labelFor(drug,facts){
+ const l=drug&&Object.hasOwn(LABEL,drug.drug_id)?LABEL[drug.drug_id]:null;
+ if(!l||l.name!==drug.generic_name||l.strength!==drug.strength||l.form!==drug.form)return null;
+ if(facts&&(!facts.length||facts.some(x=>x.source.publisher!==LABELS.publisher||x.source.set_id!==l.set_id||x.source.version!==l.version||x.source.url!==l.link.url)))return null;
+ return l;
+}
+function labelOfFill(f){
+ if(f?.view!=='full'||!UI||!can(UI,T.rxs))return null;
+ const r=rxOf(f.rx_id);
+ return r&&r.drug.drug_id===f.drug_id?labelFor(r.drug):null;
+}
+const drawable=l=>!!l?.drawing&&!!SHAPES[l.drawing.shape]&&l.drawing.colors.length===(l.drawing.parts?.length===2&&l.drawing.shape==='capsule'?2:1);
+function drawing(l,attrs={}){
+ if(!drawable(l))return null;
+ const two=l.drawing.colors.length===2,paths=two?SHAPES.parts:SHAPES[l.drawing.shape];
+ return el('span',{class:'drawn-pic',...attrs},el('span',{class:'pic','data-drawing':l.drug_id},draw(64,paths.map((d,i)=>[d,'shape tone-'+l.drawing.colors[i].replace(/ /g,'-')]),{})),el('span',{},'Illustration only'));
+}
+const labelLink=(l,text,spoken)=>el('a',{href:l.link.url,target:'_blank',rel:'noopener noreferrer','aria-label':spoken||'See the current label for '+l.name},text);
+const drawingNote=(l,id)=>el('p',{class:'pic-note',id,'data-drawing-note':l.drug_id},'Drawn from the cited label, '+l.link.before,labelLink(l,l.link.linked),l.link.after+'. '+ONE);
+function sources(note,ls){
+ const word=l=>l.name.split(' ')[0],many=ls.length>1;
+ note.hidden=!ls.length;
+ note.replaceChildren(...(ls.length?[many?'Drawn from the cited labels: ':'Drawn from the cited label: ',...ls.flatMap((l,i)=>[i?', ':'',labelLink(l,word(l),word(l)+': see the current label'),' version '+l.version]),many?'. Links open the current labels. '+MANY:'. The link opens the current label. '+ONE]:[]));
+}
+function appearance(l){
+ if(!l)return null;
+ return el('section',{class:'appearance','data-appearance':l.drug_id},heading('Appearance in the cited label'),
+  l.no_drawing_reason?el('p',{'data-no-drawing':''},l.no_drawing_reason):null,
+  ...l.quotes.map(q=>el('blockquote',{'data-quote':''},el('p',{},q.text),el('small',{},'Section '+q.section))),
+  l.note?el('p',{'data-label-note':''},l.note):null,
+  ...l.product_data.map((x,i,all)=>el('blockquote',{'data-product':''},el('p',{},Object.entries(x.values).map(([k,v])=>k+': '+v).join(' · ')),el('small',{},'Product data'+(all.length>1?' '+(i+1)+' of '+all.length:'')))),
+  drawable(l)?el('div',{class:'text-only','data-text-only':''},el('p',{},'Only in words, not in the drawing:'),el('ul',{},...l.text_only.map(k=>el('li',{},LABELS.text_only_reasons[k])))):null,
+  el('p',{},LABELS.publisher+'. Quoted from version '+l.version+'. ',labelLink(l,'See the current label')),
+  muted('Mendwell doesn’t record which manufacturer’s product a fill contains. The medication you get may look different. Don’t use this to identify a medication.'));
+}
+const placeOf=id=>store(id)?store(id).name+' — '+store(id).address:'Store details not shown';
+function weekRows(s){
+ const text=d=>{const h=s.hours.filter(x=>x.day===d);return h.length?h.map(x=>twelve(x.open)+'–'+twelve(x.close)).join(', '):'Closed';},out=[];
+ for(const d of WEEK){const t=text(d),prev=out[out.length-1];if(prev&&prev.text===t){prev.last=d;}else out.push({first:d,last:d,text:t});}
+ return out.map(x=>[DAYS[x.first]+(x.last!==x.first?'–'+DAYS[x.last]:''),x.text]);
+}
+function storeCard(ui,id,kicker){
+ const s=store(id),head=(...rest)=>el('div',{class:'store-head'},icon('pin'),el('small',{},kicker),...rest);
+ if(!s)return el('section',{class:'card store','data-store-card':id,id:'store-'+id,tabindex:'-1','aria-label':kicker},head(el('h3',{},'Store details not shown')),el('p',{class:'muted','data-store-unavailable':''},can(ui,T.stores)?'Store details are not available.':NO_STORES));
+ return el('section',{class:'card store','data-store-card':id,'data-store':id,id:'store-'+id,tabindex:'-1','aria-label':kicker+': '+s.name},head(el('h3',{},s.name),el('p',{},s.address),el('span',{class:'tag'+(s.open_now?' open':'')},s.open_now?'Open now':'Closed now')),
+  el('dl',{class:'hours'},...weekRows(s).flatMap(([d,h])=>[el('dt',{},d),el('dd',{},h)])),el('small',{},'Opening hours in Eastern Time'),
+  el('div',{class:'actions'},button('Store details',()=>openStore(ui,s.store_id),{class:'link','data-action':'store-details','data-store-id':s.store_id,'aria-label':'Store details: '+s.name})));
+}
+const openStore=(ui,id)=>choose(ui,{storeId:id},'stores');
+const storeTag=s=>el('span',{class:'tag'+(s.open_now?' open':'')},s.open_now?'Open now':'Closed now');
+function storesList(ui){
+ if(!can(ui,T.stores))return unavailable(NO_STORES);
+ const open=can(ui,T.fills)?S.fills.filter(f=>ACTIVE.includes(f.state)):[],n=S.stores.length,shown=S.stores.filter(matchStore),k=shown.length,text=searchText();
+ const box=el('div',{'data-list':'stores',class:'stores-results'},n&&!k?null:el('p',{class:'count','data-store-count':String(k)},!n?'No stores':(text?k+' of '+n:n)+(n===1?' store':' stores')+' · opening hours in Eastern Time'));
+ if(!n)box.append(el('div',{class:'empty'},el('h3',{},'No stores'),el('p',{},'Mendwell lists no store.')));
+ else if(!k)box.append(el('div',{class:'empty','data-stores-empty':''},el('h3',{},'No stores found'),el('p',{},'No store’s name, street, town or ZIP code matches the search. Try a different search.')));
+ shown.forEach((s,i)=>{
+  const here=open.filter(f=>f.store_id===s.store_id),ready=here.filter(f=>pickupOf(f)==='ready').length;
+  box.append(el('section',{class:'card store result','data-store-card':s.store_id,'data-store':s.store_id,'aria-label':s.name},
+   el('div',{class:'store-head'},el('span',{class:'marker','aria-hidden':'true'},String(i+1)),el('h3',{},s.name),el('p',{},s.address),storeTag(s)),
+   el('dl',{class:'hours'},...weekRows(s).flatMap(([d,h])=>[el('dt',{},d),el('dd',{},h)])),
+   here.length?el('p',{class:'store-fills','data-store-fills':String(here.length)},here.length+(here.length===1?' open fill':' open fills')+' here'+(ready?', '+ready+' ready to collect':'')):null,
+   el('div',{class:'actions'},button('Store details',()=>openStore(ui,s.store_id),{class:'primary','data-action':'store-details','data-store-id':s.store_id,'aria-label':'Store details: '+s.name}))));
+ });
+ return box;
+}
+function hereForm(ui,kind,id,storeId){
+ if(pageBusy())return;
+ const key=kind+':'+id,r=kind==='request'?S.rxs.find(x=>x.rx_id===id):null;
+ if(!formAllowed(ui,key))return;
+ S.drafts[key]={...(r?{quantity:S.drafts[key]?.quantity??String(r.quantity)}:{}),store:storeId,stamp:stampOf(key),dirty:true,conflict:false};delete S.notes[key];
+ choose(ui,r?{rxId:id}:{fillId:id},r?'prescriptions':'fills',key).then(()=>{if(S.open===key)focusForm(key,true);});
+}
+function requestHere(ui,s){
+ if(!can(ui,T.rxs))return [muted(NO_RX,{'data-here-none':'request'})];
+ if(!can(ui,T.fills))return [muted(NO_REFILL,{'data-here-none':'request'})];
+ if(!can(ui,T.request))return [muted('Requesting a fill is not allowed by the current policy.',{'data-here-none':'request'})];
+ const list=S.rxs.filter(r=>rxOffers(ui,r).has('request')).sort((a,b)=>a.drug.generic_name.localeCompare(b.drug.generic_name)||(a.rx_id<b.rx_id?-1:1));
+ if(!list.length)return [muted('No prescription can be requested now. A prescription needs fills left and no fill in progress.',{'data-here-none':'request'})];
+ return list.map(r=>el('div',{class:'record here','data-request-here':r.rx_id},el('span',{class:'record-title'},r.drug.generic_name+' '+r.drug.strength),el('span',{class:'record-subtitle'},nameOf(r.patient_id)+' · '+r.fills_remaining+' of '+r.fills_authorized+' fills left'),
+  el('div',{class:'actions'},button('Request a fill here',()=>hereForm(ui,'request',r.rx_id,s.store_id),{'data-action':'request-here','aria-label':'Request a fill of '+r.drug.generic_name+' for '+nameOf(r.patient_id)+' at '+s.name}))));
+}
+function moveHere(ui,s){
+ if(!can(ui,T.fills))return [muted('Fills are not allowed by the current policy.',{'data-here-none':'move'})];
+ if(!can(ui,T.store))return [muted('Moving a fill is not allowed by the current policy.',{'data-here-none':'move'})];
+ const list=S.fills.filter(f=>f.store_id!==s.store_id&&fillOffers(ui,f).has('store')&&(targets(f)||[]).some(x=>x.store_id===s.store_id)).sort(byRecent);
+ if(!list.length)return [muted('No fill can be moved here now. A fill can be moved while it is in pharmacist review, waiting for stock, rejected by the drug plan or waiting for the plan’s decision, unless it is on hold; a fill waiting for stock moves only to a store that has its medicine in stock.',{'data-here-none':'move'})];
+ return list.map(f=>el('div',{class:'record here','data-move-here':f.fill_id},el('span',{class:'record-title'},fillTitle(f)),el('span',{class:'record-subtitle'},stateText(f)+' · now at '+storeName(f.store_id)),
+  el('div',{class:'actions'},button('Move here',()=>hereForm(ui,'store',f.fill_id,s.store_id),{'data-action':'move-here','aria-label':'Move the '+fillDrug(f)+' fill to '+s.name}))));
+}
+function storeView(ui){
+ if(!can(ui,T.stores))return el('article',{},unavailable(NO_STORES));
+ const s=store(S.storeId);if(!s)return el('div',{class:'empty'},el('h3',{},'No store selected'),el('p',{},'Choose a store.'));
+ if(!matchStore(s))return el('div',{class:'empty','data-search-empty':'true'},el('h3',{},'Not in the search results'),el('p',{},'The store you had open does not match the search. Choose one from the list.'));
+ const days=WEEK.map(d=>{const h=s.hours.filter(x=>x.day===d);return el('div',{class:'metadata-line','data-day':String(d)},el('span',{},WEEKDAY[d]),el('strong',{},h.length?h.map(x=>twelve(x.open)+'–'+twelve(x.close)).join(', '):'Closed'));});
+ const here=can(ui,T.fills)?S.fills.filter(f=>f.store_id===s.store_id&&ACTIVE.includes(f.state)).sort(byRecent):[];
+ return el('article',{class:'record-grid no-band store-page','data-store-page':s.store_id},
+  el('div',{class:'card top'},el('div',{class:'store-head'},icon('pin'),el('span',{class:'kicker'},'Store'),title(s.name),el('p',{'data-store-address':''},s.address),storeTag(s)),
+   heading('Opening hours'),el('div',{class:'week','data-hours':''},...days),muted('Eastern Time. Pickups and pharmacist reviews follow these hours.')),
+  el('aside',{class:'card side','aria-label':'At this store'},heading('Request a fill here'),...requestHere(ui,s),heading('Move a fill here'),...moveHere(ui,s)),
+  el('div',{class:'card rest'},heading('Your open fills here'),!can(ui,T.fills)?muted('Fills are not allowed by the current policy.'):here.length?here.map(f=>row({'data-fill-id':f.fill_id,'data-state':f.state},()=>choose(ui,{fillId:f.fill_id},'fills'),fillTitle(f),stateText(f),last(f)?when(last(f)):null)):muted('No open fills at this store.')));
+}
+function toStore(id){const n=document.getElementById('store-'+id);if(!n)return;n.scrollIntoView({block:'start'});n.focus({preventScroll:true});}
+function bandOf(f){
+ const k=pickupOf(f),place=placeOf(f.store_id);
+ if(k==='ready')return ['ok','fills',PICKUP.ready,f.return_at?'Collect by '+soon(f.return_at):'Ready since '+soon(f.ready_at),place];
+ if(k==='unconfirmed')return ['info','fills','Pickup access doesn’t show holds',PICKUP.unconfirmed,place];
+ if(k==='hold')return ['hold','hold',f.state==='ready'?'Cannot be collected yet':STATE[f.state],'On hold for a pharmacist check',place];
+ if(k==='attention')return ['bad','alert',STATE.claim_rejected,f.view!=='full'?'Pickup access doesn’t show the reason':f.resubmission_due_at?'Resubmission to the plan scheduled for '+onDay(f.resubmission_due_at):f.claim?cap(REASON[f.claim.reason])+(f.claim.eligible_on?'. Earliest date to resubmit: '+day(f.claim.eligible_on):''):'See the details',place];
+ if(k==='progress')return ['wait','clock',PICKUP.progress,STATE[f.state]+(f.state==='requested'&&f.review_due_at?', due '+soon(f.review_due_at):''),place];
+ return ['past',f.state==='collected'?'done':'fills',STATE[f.state],last(f)?soon(last(f)):'Closed',place];
+}
+const bandBox=([tone,symbol,small,main,place])=>el('div',{class:'band '+tone,'data-band':''},icon(symbol),el('span',{class:'band-text'},el('small',{},small),el('strong',{},main),el('span',{},place)));
 const viewScope=()=>S.section==='household'?'person:'+S.personId:S.fill?'fill:'+S.fill.fill_id:null;
 const FILL_FORMS=['quantity','store','plan','prepay','collector'],RX_FORMS=['request','renew'],BOUND=['quantity','store','plan','collector','request','renew'];
 const FORM_NAME={grant:'grant',request:'request',renew:'renewal',quantity:'quantity',store:'store',plan:'plan',prepay:'prepay',collector:'collector'};
@@ -162,30 +406,30 @@ const liveAuth=f=>f.authorization?.state==='live'||f.own_authorization?.state===
 function fillOffers(ui,f){
  const o=new Set();if(!f||!ACTIVE.includes(f.state))return o;
  const write=f.view!=='logistics'&&canRefill(f.patient_id),reason=f.claim?.reason,held=!!f.hold;
- if(write&&!held&&(f.state==='requested'||(f.state==='claim_rejected'&&reason==='quantity_limit'))&&ui.has(T.quantity))o.add('quantity');
- if(write&&f.state==='claim_rejected'&&reason==='refill_too_soon'&&!f.resubmission_due_at&&ui.has(T.wait))o.add('wait');
- if(write&&f.state==='claim_rejected'&&ASK[reason]&&ui.has(T.planCreate))o.add('plan');
- if(write&&f.state==='pending_plan_decision'&&f.plan_request?.state==='pending'&&ui.has(T.planWithdraw))o.add('withdraw-plan');
- if(write&&!held&&f.state==='claim_rejected'&&ui.has(T.cashPreview))o.add('cash');
- if(write&&!held&&['requested','waiting_stock','claim_rejected','pending_plan_decision'].includes(f.state)&&ui.has(T.store))o.add('store');
- if(!held&&f.state==='ready'&&f.amount_due_cents>0&&!liveAuth(f)&&ui.has(T.prepayPreview)&&S.cards.length)o.add('prepay');
- if(write&&f.state==='ready'&&ui.has(T.collector))o.add('collector');
- if(write&&ui.has(T.cancelPreview))o.add('cancel');
+ if(write&&!held&&(f.state==='requested'||(f.state==='claim_rejected'&&reason==='quantity_limit'))&&can(ui,T.quantity))o.add('quantity');
+ if(write&&f.state==='claim_rejected'&&reason==='refill_too_soon'&&!f.resubmission_due_at&&can(ui,T.wait))o.add('wait');
+ if(write&&f.state==='claim_rejected'&&ASK[reason]&&can(ui,T.planCreate))o.add('plan');
+ if(write&&f.state==='pending_plan_decision'&&f.plan_request?.state==='pending'&&can(ui,T.planWithdraw))o.add('withdraw-plan');
+ if(write&&!held&&f.state==='claim_rejected'&&pair(ui,'cash'))o.add('cash');
+ if(write&&!held&&['requested','waiting_stock','claim_rejected','pending_plan_decision'].includes(f.state)&&can(ui,T.store))o.add('store');
+ if(!held&&f.state==='ready'&&f.amount_due_cents>0&&!liveAuth(f)&&pair(ui,'prepay')&&S.cards.length)o.add('prepay');
+ if(write&&f.state==='ready'&&can(ui,T.collector))o.add('collector');
+ if(write&&pair(ui,'cancel'))o.add('cancel');
  return o;
 }
 function rxOffers(ui,r){
  const o=new Set();if(!r||!canRefill(r.patient_id))return o;
  const pending=r.renewals.some(x=>x.state==='pending');
- if(r.state==='active'&&r.fills_remaining>0&&!activeFillOf(r)&&ui.has(T.request))o.add('request');
- if(r.state!=='superseded'&&(r.fills_remaining===0||r.state==='expired')&&!pending&&ui.has(T.renew))o.add('renew');
- if(pending&&ui.has(T.renewWithdraw))o.add('withdraw-renewal');
+ if(r.state==='active'&&r.fills_remaining>0&&can(ui,T.fills)&&!activeFillOf(r)&&can(ui,T.request))o.add('request');
+ if(r.state!=='superseded'&&(r.fills_remaining===0||r.state==='expired')&&!pending&&can(ui,T.renew))o.add('renew');
+ if(pending&&can(ui,T.renewWithdraw))o.add('withdraw-renewal');
  return o;
 }
 function formAllowed(ui,key){
  const kind=kindOf(key),id=keyId(key);
- if(FILL_FORMS.includes(kind))return fillOffers(ui,S.fills.find(x=>x.fill_id===id)).has(kind);
- if(RX_FORMS.includes(kind))return rxOffers(ui,S.rxs.find(x=>x.rx_id===id)).has(kind);
- if(kind==='grant')return full(id)&&!!S.grantsAllowed&&ui.has(T.grantPreview);
+ if(FILL_FORMS.includes(kind)){const f=S.fills.find(x=>x.fill_id===id);return fillOffers(ui,f).has(kind)&&(kind!=='store'||pickable(ui,f));}
+ if(RX_FORMS.includes(kind))return rxOffers(ui,S.rxs.find(x=>x.rx_id===id)).has(kind)&&(kind!=='request'||pickable(ui));
+ if(kind==='grant')return full(id)&&!!S.grantsAllowed&&pair(ui,'grant');
  return false;
 }
 function stampOf(key){
@@ -195,25 +439,87 @@ function stampOf(key){
  return '';
 }
 function visibleTarget(t){
- if(t.fillId){const f=S.fills.find(x=>x.fill_id===t.fillId);return !!f&&(t.need==='pickup'||(f.view==='full'&&canRefill(f.patient_id)));}
- if(t.rxId){const r=S.rxs.find(x=>x.rx_id===t.rxId);return !!r&&canRefill(r.patient_id);}
- return t.personId?full(t.personId):true;
+ if(t.fillId){const f=S.fills.find(x=>x.fill_id===t.fillId);return !!f&&(t.need==='pickup'||(f.view==='full'&&(ended(T.people)||canRefill(f.patient_id))));}
+ if(t.rxId){const r=S.rxs.find(x=>x.rx_id===t.rxId);return !!r&&(ended(T.people)||canRefill(r.patient_id));}
+ return t.personId?ended(T.people)||full(t.personId):true;
 }
 function guardUnknown(){
  const u=S.unknown;if(!u||u.hidden||!u.target)return;
- if(!visibleTarget(u.target)){u.hidden=true;u.label='records this account can no longer see or change';if(S.error?.scope==='unknown')S.error=null;}
+ if(!visibleTarget(u.target)){u.hidden=true;u.label='make a change to records this account can no longer see or change';if(S.error?.scope==='unknown'&&!S.error.neutral)S.error=null;}
 }
+const scopeOf=t=>t.fillId?'fill:'+t.fillId:t.rxId?'rx:'+t.rxId:'person:'+t.personId;
+function kept(ui,scope){
+ const id=keyId(scope);
+ if(scope.startsWith('fill:'))return can(ui,T.fills)&&S.fills.some(f=>f.fill_id===id);
+ if(scope.startsWith('rx:'))return can(ui,T.rxs)&&S.rxs.some(r=>r.rx_id===id);
+ return can(ui,T.grants)&&!!person(id);
+}
+function standing(ui,m){
+ if(m.neutral)return 'kept';
+ if(!m.about.every(scope=>kept(ui,scope)))return 'gone';
+ return m.epoch===S.epoch||S.version?.epoch===S.epoch?'kept':'unknown';
+}
+const lasting=e=>e.scope==='unknown'?neutralError(S.unknown||UNSURE.includes(e.code)?'unsure':'refused',e.code):null;
+const neutralError=(result,code)=>({scope:'unknown',code:UNSURE.includes(code)?code:'access_changed',message:ANSWER[result],neutral:true});
+function neutralFlash(){S.flash=ANSWER.made;S.flashFor={neutral:true};}
+function dropAnswer(){if(!S.error?.neutral)S.error=null;if(!S.flashFor?.neutral)S.flash=null;}
+function tidy(ui){
+ if(S.error&&standing(ui,S.error)==='gone')S.error=lasting(S.error);
+ if(S.flash&&standing(ui,S.flashFor)==='gone')neutralFlash();
+}
+function showNeutral(a,known){
+ S.flash=S.error=null;S.flashSection=a.origin;
+ if(a.result==='made')neutralFlash();
+ else S.error=a.code==='reset'&&!known?a.error:neutralError(a.result||'refused',a.result==='unsure'?a.code:null);
+}
+function reveal(ui,listedAt){
+ const u=S.unknown,a=S.answer,waiting=S.waiting;
+ if(u&&!u.checked&&listedAt>u.at){u.checked=true;u.quiet=u.quiet||accessEnded(ui,u.sent);}
+ if(!a||listedAt<=a.at||unsure())return;
+ S.answer=null;S.waiting=false;
+ if(accessEnded(ui,a.sent)){
+  S.flash=S.error=null;
+  if(a.result||!waiting||!S.flow)showNeutral(a,true);
+  return;
+ }
+ if(a.flow&&a.flow.epoch===S.epoch&&flowAllowed(ui,a.flow))S.flow=a.flow;
+ S.error=a.error;S.flash=a.flash;S.flashFor=a.flashFor;
+ S.goto=a.live&&a.goto&&kept(ui,'fill:'+a.goto)?a.goto:null;S.flashSection=S.goto?'fills':a.origin;
+}
+function unchecked(){
+ const a=S.answer,old=S.shown.flow;
+ S.waiting=false;
+ if(S.flow&&S.flow!==old){a.flow=S.flow;S.flow=old&&old.epoch===S.epoch&&flowAllowed(UI,old)?old:null;}
+ showNeutral(a,accessEnded(UI,a.sent));
+}
+function moveOn(){S.error=S.flash=S.answer=null;}
+const quiet=(ui,u)=>!!u.quiet||!u.checked||S.waiting||(!u.hidden&&!!u.target&&!kept(ui,scopeOf(u.target)));
+const unknownLabel=(ui,u)=>quiet(ui,u)?'make a change':labelOf(u.label);
+const retryable=(ui,u)=>!u.hidden&&!u.reset&&can(ui,u.name);
+const reach=ui=>new Set([...[...READS].filter(name=>can(ui,name)),...S.people.flatMap(p=>p.powers.map(x=>p.person_id+' '+x)),...S.grants.filter(g=>g.grantee_id===S.me&&g.state==='active').map(g=>g.grant_id),
+ ...S.rxs.map(r=>r.rx_id),...S.fills.map(f=>f.fill_id+' '+f.view),...S.stores.map(s=>s.store_id),...S.cards.map(c=>c.card_id)]);
+function accessEnded(ui,sent){
+ if(sent.quiet||S.removed!==sent.removed)return true;
+ const now=reach(ui);
+ return [...sent.reach].some(x=>!now.has(x));
+}
+function leaveUnanswered(ui,u){
+ S.unknown={...u,hidden:false,quiet:accessEnded(ui,S.sending),checked:false,at:++tick,sent:S.sending};
+ if(S.unknown.quiet)guardUnknown();
+}
+const flowAllowed=(ui,f)=>f.fillId?fillOffers(ui,S.fills.find(x=>x.fill_id===f.fillId)).has(f.kind):full(f.patientId)&&!!S.grantsAllowed&&pair(ui,'grant');
 
 async function read(ui,name,args){
- if(!ui.has(name))return {value:null,version:null,denied:'policy'};
+ if(!ui.has(name)||(S.listed&&!S.listed.has(name)))return {value:null,version:null,denied:'policy'};
  try{const r=await ui.call(name,args);return {value:r,version:r.version};}
- catch(e){if(['not_authorized','not_found'].includes(e.code))return {value:null,version:null,denied:e.code,message:e.message};throw e;}
+ catch(e){if(ended(name))return {value:null,version:null,denied:'policy'};if(['not_authorized','not_found'].includes(e.code))return {value:null,version:null,denied:e.code,message:e.message};throw e;}
 }
 const keyId=k=>k.slice(k.indexOf(':')+1);
 function forget(ui,kind,id,message){
+ S.removed++;
  const record=kind==='fill'?(S.fill?.fill_id===id?S.fill:S.fills.find(f=>f.fill_id===id)):(S.rx?.rx_id===id?S.rx:S.rxs.find(r=>r.rx_id===id));
- const pid=record?(record.patient_id||patientOf(record)):null,keep=pid&&full(pid);
- const gone=x=>(kind==='fill'?x.fill_id===id:x.rx_id===id)||(!keep&&pid&&patientOf(x)===pid);
+ const pid=record?holderOf(record):null,keep=pid&&full(pid);
+ const gone=x=>(kind==='fill'?x.fill_id===id:x.rx_id===id)||(!keep&&pid&&holderOf(x)===pid);
  const ids=new Set([id,...S.fills.filter(gone).map(f=>f.fill_id),...S.rxs.filter(gone).map(r=>r.rx_id),...(pid&&!keep?[pid]:[])]);
  S.fills=S.fills.filter(f=>!gone(f));S.rxs=S.rxs.filter(r=>!gone(r));
  if(!keep&&pid)S.people=S.people.filter(p=>p.person_id!==pid);
@@ -221,13 +527,14 @@ function forget(ui,kind,id,message){
  if(S.rx&&gone(S.rx)){S.rx=null;S.rxId=null;S.rxStock=null;}
  if(kind==='fill'&&S.fillId===id){S.fillId=null;S.fill=null;}
  if(S.planId&&ids.has(S.planId))S.planId=null;
+ if(S.opened&&ids.has(S.opened.id))S.opened=null;
  if(S.ask&&ids.has(keyId(S.ask.scope)))S.ask=null;
  if(kind==='rx'&&S.rxId===id){S.rxId=null;S.rx=null;}
  for(const k of Object.keys(S.drafts))if(ids.has(keyId(k)))delete S.drafts[k];
  if(S.flow&&(ids.has(S.flow.fillId)||(!keep&&pid&&S.flow.patientId===pid)))S.flow=null;
  if(S.open&&ids.has(keyId(S.open)))S.open=null;
  for(const k of Object.keys(S.notes))if(ids.has(keyId(k)))delete S.notes[k];
- if(pid&&!keep){S.flash=null;S.error=null;}
+ if(pid&&!keep)dropAnswer();
  guardUnknown();
  S.lost=(kind==='fill'?'That fill':'That prescription')+' is no longer visible to this account, so the page removed it'+(pid&&!keep?' together with the other records of the person who shared it':'')+'.';
  S.intent++;
@@ -241,12 +548,13 @@ function dropPickups(grants){
  if(!S.me)return;
  const live=list=>list.filter(g=>g.grantee_id===S.me&&g.scope==='pickup'&&g.state==='active'),mine=live(grants);
  const wideEnded=live(S.grants).some(g=>g.fill_id===null&&!mine.some(x=>x.grant_id===g.grant_id));
- const covered=f=>{const pid=patientOf(f);return mine.some(g=>g.fill_id===f.fill_id||(g.fill_id===null&&(pid===null?!wideEnded:g.patient_id===pid)));};
+ const covered=f=>{const pid=holderOf(f);return mine.some(g=>g.fill_id===f.fill_id||(g.fill_id===null&&(pid===null?!wideEnded:g.patient_id===pid)));};
  purge([],[...S.fills,...(S.fill?[S.fill]:[])].filter(f=>f.view==='logistics'&&!covered(f)).map(f=>f.fill_id));
 }
 function purge(lost,pickups){
  if(!lost.length&&!pickups.length)return;
- const gone=x=>lost.includes(patientOf(x))||pickups.includes(x.fill_id),ids=new Set([...lost,...pickups,...S.fills.filter(gone).map(f=>f.fill_id),...S.rxs.filter(gone).map(r=>r.rx_id)]);
+ S.removed++;
+ const gone=x=>lost.includes(holderOf(x))||pickups.includes(x.fill_id),ids=new Set([...lost,...pickups,...S.fills.filter(gone).map(f=>f.fill_id),...S.rxs.filter(gone).map(r=>r.rx_id)]);
  S.fills=S.fills.filter(f=>!gone(f));S.rxs=S.rxs.filter(r=>!gone(r));S.people=S.people.filter(p=>!lost.includes(p.person_id));
  if(S.fill&&ids.has(S.fill.fill_id)){S.fill=null;S.fillStock=null;}
  if(S.rx&&ids.has(S.rx.rx_id)){S.rx=null;S.rxStock=null;}
@@ -256,15 +564,18 @@ function purge(lost,pickups){
  if(S.open&&ids.has(keyId(S.open)))S.open=null;
  if(S.ask&&ids.has(keyId(S.ask.scope)))S.ask=null;
  if(S.flow&&(ids.has(S.flow.fillId)||lost.includes(S.flow.patientId)))S.flow=null;
- S.flash=null;S.error=null;
+ dropAnswer();
  if(S.unknown&&S.unknown.target?.need!=='pickup')guardUnknown();
  S.lost='Access to another person’s records ended, so the page removed what it showed of them.';
  if(UI)UI.navigate(UI.section).catch(()=>{});
 }
-async function readOnce(ui){
+async function readOnce(ui,own){
+ if(S.miss)aim(S.miss);
  const N={versions:[]},take=r=>{if(r.version)N.versions.push(r.version);return r.value;};
- const people=await ui.call(T.people,{});N.versions.push(people.version);N.people=people.people;
- dropLost(N.people);
+ const listed=own?{value:null,version:null,denied:'policy'}:await read(ui,T.people,{});
+ if(listed.denied&&listed.denied!=='policy')throw coded(listed.denied,listed.message);
+ N.people=take(listed)?.people||[];
+ if(listed.value)dropLost(N.people);
  const g=take(await read(ui,T.grants,{}));N.grants=g?.grants||[];N.approvals=g?.approvals||[];N.grantsAllowed=!!g;
  if(g)dropPickups(N.grants);
  N.cards=take(await read(ui,T.cards,{}))?.cards||[];
@@ -285,24 +596,29 @@ async function readOnce(ui){
  if(want){const r=await read(ui,T.fill,{fill_id:want});if(r.denied&&r.denied!=='policy'){forget(ui,'fill',want,r.message);N.denied=true;return N;}N.fill=take(r)?.fill||N.fills.find(x=>x.fill_id===want)||null;}
  if(N.rx&&N.rx.state==='active'){const s=take(await read(ui,T.stores,{drug_id:N.rx.drug.drug_id}));N.rxStock=s?.stores||null;}
  if(N.fill?.view==='full'&&['requested','waiting_stock','claim_rejected','pending_plan_decision'].includes(N.fill.state)){const s=take(await read(ui,T.stores,{drug_id:N.fill.drug_id}));N.fillStock=s?.stores||null;}
+ N.stock=null;
+ if(S.opened?.section==='stores'&&S.storeId){N.stock={};for(const d of waiting(N.fills)){const s=take(await read(ui,T.stores,{drug_id:d}));N.stock[d]=s?.stores||null;}}
  return N;
 }
-async function load(ui){
+async function load(ui,own=false){
  UI=ui;
- const seq=++loads,intent=S.intent;S.section=ui.section;
- for(let attempt=0;attempt<3;attempt++){
-  const N=await readOnce(ui);
-  if(seq!==loads)return {};
-  if(N.denied||!N.versions.every(v=>same(v,N.versions[0])))continue;
-  if(intent!==S.intent&&!S.lost)return {};
-  apply(N,ui);return {};
- }
- throw coded('inconsistent','Mendwell kept changing while the page was reading it. Press Refresh to see one consistent view.');
+ const seq=++loads,intent=S.intent,listedAt=S.listedAt;S.section=ui.section;
+ try{
+  for(let attempt=0;attempt<3;attempt++){
+   const began=++tick,N=await readOnce(ui,own);
+   if(seq!==loads)return {};
+   if(began<S.endedAt||N.denied||!N.versions.every(v=>same(v,N.versions[0])))continue;
+   if(intent!==S.intent&&!S.lost)return {};
+   apply(N,ui,listedAt);return {};
+  }
+  throw coded('inconsistent','Mendwell kept changing while the page was reading it. Press Refresh to see one consistent view.');
+ }finally{if(seq===loads)closeLost();}
 }
-function apply(N,ui){
- const version=N.versions[0],before=new Set(S.people.filter(p=>p.powers.some(x=>x!=='pickup')).map(p=>p.person_id));
+function apply(N,ui,listedAt){
+ const version=N.versions[0]||S.version,before=new Set(S.people.filter(p=>p.powers.some(x=>x!=='pickup')).map(p=>p.person_id));
  const reset=S.version&&S.version.epoch!==version.epoch;
  for(const k of ['people','grants','approvals','cards','stores','rxs','fills','rx','fill','rxStock','fillStock','rxId','fillId','planId','grantsAllowed'])S[k]=N[k];
+ S.stock=N.stock&&{version,map:N.stock};
  seeEpoch(version.epoch);
  if(reset&&S.unknown&&S.unknown.request.expected_version.epoch!==version.epoch)S.unknown.reset=true;
  if(['refresh_needed','selection_failed','preview_open','unanswered'].includes(S.error?.code))S.error=null;
@@ -310,20 +626,21 @@ function apply(N,ui){
  S.me=S.people.find(p=>p.powers.includes('self'))?.person_id||null;
  if(!S.people.some(p=>p.person_id===S.personId))S.personId=S.me;
  if(S.planId&&!S.fills.some(f=>f.fill_id===S.planId))S.planId=null;
- if([...before].some(id=>!S.people.some(p=>p.person_id===id&&p.powers.some(x=>x!=='pickup')))){S.flash=null;S.error=null;}
+ if([...before].some(id=>!S.people.some(p=>p.person_id===id&&p.powers.some(x=>x!=='pickup'))))dropAnswer();
  for(const k of Object.keys(S.drafts)){
   if(!formAllowed(ui,k)){delete S.drafts[k];delete S.notes[k];continue;}
   const d=S.drafts[k];
   if(BOUND.includes(kindOf(k))){const now=stampOf(k);if(now!==d.stamp){if(d.dirty){d.conflict=true;d.stamp=now;}else{delete S.drafts[k];S.notes[k]=true;}}}
  }
- for(const k of Object.keys(S.notes))if(!formAllowed(ui,k))delete S.notes[k];
+ dropForms(ui);
+ if(S.flow&&S.flow.epoch!==version.epoch)S.flow.reset=true;
+ reveal(ui,listedAt);
+ settleRoute();
+}
+function dropForms(ui){
+ for(const k of [...Object.keys(S.drafts),...Object.keys(S.notes)])if(!formAllowed(ui,k)){delete S.drafts[k];delete S.notes[k];}
  if(S.open&&!formAllowed(ui,S.open))S.open=null;
- const f=S.flow;
- if(f){
-  if(f.fillId){const x=S.fills.find(y=>y.fill_id===f.fillId);if(!x||!fillOffers(ui,x).has(f.kind))S.flow=null;}
-  else if(!full(f.patientId)||!S.grantsAllowed||!ui.has(T.grantPreview))S.flow=null;
-  if(S.flow&&f.epoch!==version.epoch)f.reset=true;
- }
+ if(S.flow&&!flowAllowed(ui,S.flow))S.flow=null;
  if(S.ask&&!askAllowed(ui,S.ask))S.ask=null;
  guardUnknown();
 }
@@ -343,19 +660,22 @@ function applied(r){if(r.version)S.version=r.version;S.wrote=true;}
 const hostRefusal=e=>!e.code&&HOST_REFUSED[e.message]?Object.assign(Error(e.message),{code:HOST_REFUSED[e.message]}):null;
 async function commit(ui,name,args,label,done,version=null,target=null,plain=null){
  const request={expected_version:version||S.version,request_id:'web-'+crypto.randomUUID()};let r;
+ if(unsure())throw coded('not_checked','The page could not check what Mendwell allows now, so nothing was sent. Press Refresh, then try again.');
+ S.sending.change=true;
  try{r=await ui.call(name,{...args,...request});}
- catch(e){if(e.code&&plain)e.plain=plain;const refused=hostRefusal(e);if(refused)throw refused;if(!e.code)S.unknown={name,args,request,label,done,target,hidden:false,reason:transport(e)?'the connection dropped':e.message};throw e;}
- if(!r.version||r.version.epoch!==request.expected_version.epoch){S.unknown={name,args,request,label,done,target,hidden:false,reset:true,reason:'Mendwell answered from a different run'};throw coded('unconfirmed','Mendwell answered from a different run than the one this change was made for, so whether it took effect cannot be confirmed. Check the records before trying again.');}
+ catch(e){if(e.code&&plain)e.plain=plain;const refused=hostRefusal(e);if(refused)throw refused;if(!e.code)leaveUnanswered(ui,{name,args,request,label,done,target,reason:transport(e)?'the connection dropped':e.message});throw e;}
+ if(!r.version||r.version.epoch!==request.expected_version.epoch){leaveUnanswered(ui,{name,args,request,label,done,target,reset:true,reason:'Mendwell answered from a different run'});throw coded('unconfirmed','Mendwell answered from a different run than the one this change was made for, so whether it took effect cannot be confirmed. Check the records before trying again.');}
  applied(r);done(r);return r;
 }
 async function retryUnknown(ui){
- const u=S.unknown;let r;
- const now=(await ui.call(T.people,{})).version;
+ const u=S.unknown,list=[T.people,T.grants,T.cards,T.stores,T.rxs,T.fills].find(name=>can(ui,name))||T.people;let r;
+ const now=(await ui.call(list,{})).version;
  if(u.reset||now.epoch!==u.request.expected_version.epoch){S.unknown=null;throw coded('unconfirmed','Mendwell was reset or reloaded after the earlier request to '+labelOf(u.label)+', so whether it took effect cannot be confirmed, and it was not sent again. Check the records before trying again.');}
+ if(unsure())throw coded('not_checked','The page could not check what Mendwell allows now, so the request was not sent again. Press Refresh, then Retry.');
  try{r=await ui.call(u.name,{...u.args,...u.request});}
  catch(e){
   if(!e.code||e.code==='permission_denied')throw e;
-  const now=(await ui.call(T.people,{}).catch(()=>null))?.version;
+  const now=(await ui.call(list,{}).catch(()=>null))?.version;
   if(!now)throw coded('unconfirmed_pending','Mendwell answered, but the page could not read its current state to tell whether the earlier request took effect. Retry again.');
   S.unknown=null;
   const sameEpoch=now.epoch===u.request.expected_version.epoch;
@@ -366,86 +686,141 @@ async function retryUnknown(ui){
 }
 const said=(r,text,label)=>r.duplicate?'Your earlier request to '+labelOf(label)+' had already gone through; it was not applied twice.':text;
 function lock(){
- for(const b of document.querySelectorAll('#records button,.detail button,.detail input,.detail select,.detail textarea'))b.disabled=true;
+ for(const b of document.querySelectorAll('#records button,.messages button,.detail button,.detail input,.detail select,.detail textarea'))b.disabled=true;
  const status=document.getElementById('status');if(status){status.textContent='Working…';delete status.dataset.error;}
 }
+function refuse(ui,scope,code,message,...also){
+ moveOn();S.error={scope,code,message,about:[scope,...also],epoch:S.epoch};
+ ui.navigate(ui.section).catch(ui.error);
+}
 async function act(ui,scope,run,resolving=false){
- if(S.busy)return;
- if(S.selectFailed&&!resolving){S.flash=null;S.error={scope,code:'selection_failed',message:'The page could not open what you chose. Press Refresh before changing anything.'};ui.navigate(ui.section).catch(ui.error);return;}
- if(S.stale&&!resolving){S.flash=null;S.error={scope,code:'refresh_needed',message:'The page could not load Mendwell’s latest state after the last change. Press Refresh before changing anything else.'};ui.navigate(ui.section).catch(ui.error);return;}
- const origin=ui.section;S.wrote=false;
- if(S.unknown&&!resolving){S.flash=null;S.error={scope,code:'unanswered',message:'Mendwell has not answered the earlier request to '+labelOf(S.unknown.label)+'. Retry or dismiss it first.'};ui.navigate(ui.section).catch(ui.error);return;}
- S.busy=true;S.error=null;S.flash=null;S.lost=null;lock();const pendingBefore=S.unknown;
+ if(S.busy||S.waiting)return;
+ S.goto=null;
+ if(S.selectFailed&&!resolving)return refuse(ui,scope,'selection_failed','The page could not open what you chose. Press Refresh before changing anything.');
+ if(S.stale&&!resolving)return refuse(ui,scope,'refresh_needed','The page could not load Mendwell’s latest state after the last change. Press Refresh before changing anything else.');
+ const origin=ui.section,pending=S.unknown;S.wrote=false;
+ if(pending&&!resolving){
+  const named=pending.target&&!pending.hidden&&!quiet(ui,pending)?[scopeOf(pending.target)]:[];
+  return refuse(ui,scope,'unanswered','Mendwell has not answered the earlier request to '+unknownLabel(ui,pending)+(retryable(ui,pending)?'. Retry or dismiss it first.':'. Dismiss it first.'),...named);
+ }
+ moveOn();S.lost=null;S.busy=S.waiting=true;S.shown={unknown:pending,flow:S.flow};lock();
+ const about=!resolving?[scope]:pending.target?[scopeOf(pending.target)]:[];
+ const sent=S.sending={reach:reach(ui),removed:S.removed,quiet:!!pending?.quiet,change:resolving};
+ let error=null;
  try{await run();}
  catch(e){
-  const refused=hostRefusal(e)||e;
-  S.error=refused.code?{scope,code:refused.code,message:refused.plainMessage||plainError(refused.code,refused.plain,refused.message)}:transport(e)?{scope,code:'connection_lost',message:'The connection dropped before Mendwell answered.'}:{scope,code:/not permitted/i.test(e.message)?'not_permitted':'request_failed',message:e.message};
-  if(S.unknown&&S.unknown!==pendingBefore)S.error.message='Mendwell did not confirm this request; see “Waiting for Mendwell”.';
+  let refused=hostRefusal(e)||e;
+  if(refused.code==='on_hold'&&S.fills.find(f=>'fill:'+f.fill_id===scope)?.view==='logistics')refused={code:'refused'};
+  error=refused.code?{code:refused.code,message:refused.plainMessage||plainError(refused.code,refused.plain,refused.message)}:transport(e)?sent.change?{code:'connection_lost',message:'The connection dropped before Mendwell answered.'}:{code:'not_sent',message:'The connection dropped before Mendwell answered. '+ANSWER.refused}:{code:/not permitted/i.test(e.message)?'not_permitted':'request_failed',message:e.message};
+  if(S.unknown&&S.unknown!==pending)error.message='Mendwell did not confirm this request; see “Waiting for Mendwell”.';
+  Object.assign(error,{scope,about,epoch:S.epoch});
  }
- finally{S.busy=false;S.intent++;S.flashSection=S.goto||origin;}
- const wrote=S.wrote,status=document.getElementById('status');
+ finally{S.busy=false;S.intent++;}
+ const wrote=S.wrote,code=error?.code,status=document.getElementById('status');
+ const answer=S.answer={at:++tick,sent,error,code,origin,flash:S.flash,flashFor:{about:S.goto?[...about,'fill:'+S.goto]:about,epoch:S.epoch},goto:S.goto,live:true,
+  result:wrote?'made':S.unknown||(sent.change&&UNSURE.includes(code))?'unsure':code?'refused':null};
+ if(S.unknown)Object.assign(S.unknown,{checked:false,at:answer.at,sent});
+ S.flash=S.goto=null;
  if(status){status.textContent=wrote?'Saved. Loading the latest state…':'Checking Mendwell…';delete status.dataset.error;}
- try{await ui.navigate(ui.section);}catch(e){ui.error(e);}
- try{await ui.refresh();if(S.goto){const target=S.goto;S.goto=null;await ui.navigate(target);}if(outcome()&&status){status.textContent=outcome();status.dataset.error='true';}}
- catch(e){if(wrote){S.stale=true;await ui.navigate(ui.section).catch(()=>{});ui.error(Error('Your change was saved, but the page could not load Mendwell’s latest state. Press Refresh.'));}else ui.error(e);}
- document.querySelector('.detail [role=alert]:not(:empty),.detail [data-flash],.detail [data-flow]')?.scrollIntoView({block:'nearest'});
+ await ui.navigate(ui.section).catch(()=>{});
+ let failed=null;
+ try{await renew(ui);}catch(e){failed=e;}
+ answer.live=false;
+ if(S.answer===answer&&S.waiting&&!appBusy())unchecked();
+ if(failed){
+  if(wrote)S.stale=true;
+  await ui.navigate(ui.section).catch(()=>{});
+  ui.error(wrote?Error('Your change was saved, but the page could not load Mendwell’s latest state. Press Refresh.'):failed);
+ }else{
+  if(S.goto){if(S.goto===S.fillId)S.opened={section:'fills',id:S.fillId};S.goto=null;S.miss=null;S.push=true;await ui.navigate('fills').catch(ui.error);scrollTo(0,0);land();}
+  else await ui.navigate(ui.section).catch(ui.error);
+  if(!S.waiting&&outcome()&&status){status.textContent=outcome();status.dataset.error='true';}
+ }
+ if(!showMessages())document.querySelector('.detail [data-flow]')?.scrollIntoView({block:'nearest'});
 }
-let picks=0;
+let picks=0,listAt={},told=[];
+const RECORD={prescriptions:()=>S.rxId,fills:()=>S.fillId,plan:()=>S.planId,stores:()=>S.storeId};
+const listed=(section,id)=>section==='prescriptions'?S.rxs.some(r=>r.rx_id===id):section==='stores'?S.stores.some(s=>s.store_id===id):S.fills.some(f=>f.fill_id===id);
+const onRecord=section=>S.opened?.section===section&&S.opened.id===RECORD[section]()&&listed(section,S.opened.id);
+const floor=()=>{const nav=document.querySelector('nav');return getComputedStyle(nav).position==='sticky'?nav.getBoundingClientRect().top:innerHeight;};
+function land(){
+ if(document.activeElement&&document.activeElement!==document.body)return;
+ (document.querySelector('.detail h2')||document.querySelector('[data-back]'))?.focus({preventScroll:true});
+}
+function leave(){picks++;picking=false;S.opened=null;S.rxOnly=false;S.miss=null;S.push=true;}
+function closeLost(){if(S.opened&&!onRecord(S.opened.section))S.opened=null;}
+function arrive(){scrollTo(0,0);document.querySelector('.section-title').focus({preventScroll:true});}
+function go(ui,section){if(pageBusy())return;leave();ui.navigate(section).then(arrive).catch(ui.error);}
+function back(ui){
+ if(pageBusy())return;
+ const {section,id}=S.opened,y=listAt.section===section?listAt.y:0;
+ leave();
+ ui.navigate(section).then(()=>{
+  scrollTo(0,y);
+  const row=[...document.querySelectorAll('#records [data-fill-id],#records [data-rx-id],#records [data-store-id]')].find(n=>(n.dataset.fillId||n.dataset.rxId||n.dataset.storeId)===id)||document.querySelector('.section-title');
+  row.focus({preventScroll:true});
+  const at=row.getBoundingClientRect();if(at.top<0||at.bottom>floor())row.scrollIntoView({block:'nearest'});
+ }).catch(ui.error);
+}
 const fillTarget=()=>S.section==='plan'?S.planId:S.fillId;
 let syncing=false,picking=false;
 async function sync(ui){
  if(syncing||picking||S.selectFailed||pageBusy())return;syncing=true;const seq=picks;
- try{const got=await pickRead(ui);if(seq!==picks)return;if(got)Object.assign(S,got);else await ui.refresh();}
+ try{const got=await pickRead(ui);if(seq!==picks)return;if(got)Object.assign(S,got);else await renew(ui);}
  catch(e){S.selectFailed=true;ui.error(e);}
  finally{syncing=false;}
  await ui.navigate(ui.section).catch(()=>{});
 }
 async function choose(ui,changes,section,openKey=null){
  if(pageBusy())return;
- const seq=++picks;
- Object.assign(S,changes);S.intent++;S.flowRev++;S.error=null;S.flash=null;S.lost=null;S.open=openKey;S.selectFailed=false;S.ask=null;
- if(section)S.section=section;
+ const seq=++picks,to=section||ui.section;
+ if(!onRecord(ui.section))listAt={section:ui.section,y:scrollY};
+ Object.assign(S,changes);S.intent++;S.flowRev++;if(!S.answer)S.flash=null;S.lost=null;S.open=openKey;S.selectFailed=false;S.ask=null;S.miss=null;S.push=true;
+ S.section=to;S.opened=RECORD[to]?{section:to,id:RECORD[to]()}:null;
  picking=true;
  try{
-  await ui.navigate(section||ui.section);
-  if(matchMedia('(max-width: 760px)').matches)document.querySelector('.detail')?.scrollIntoView({block:'start'});
+  await ui.navigate(to);
+  if(S.opened)scrollTo(0,0);
+  else if(matchMedia('(max-width: 760px)').matches)document.querySelector('.detail')?.scrollIntoView({block:'start'});
   const got=await pickRead(ui);
   if(seq!==picks)return;
   if(got){Object.assign(S,got);await ui.navigate(ui.section);}
-  else await ui.refresh();
+  else await renew(ui);
  }
  catch(e){if(seq!==picks)return;S.selectFailed=true;await ui.navigate(ui.section).catch(()=>{});ui.error(e);}
- finally{if(seq===picks)picking=false;}
+ finally{if(seq===picks){picking=false;land();}}
 }
 async function pickRead(ui){
- const out={},versions=[];
+ const out={},versions=[],began=++tick;
  const one=async(name,args,kind,id)=>{const r=await read(ui,name,args);if(r.denied&&r.denied!=='policy'){if(kind)forget(ui,kind,id,null);return null;}if(r.version)versions.push(r.version);return r.value;};
  if(S.rxId&&S.rx?.rx_id!==S.rxId){const id=S.rxId,r=await one(T.rx,{rx_id:id},'rx',id);if(!r)return null;out.rx=r.prescription;out.rxStock=null;if(out.rx.state==='active'){const st=await one(T.stores,{drug_id:out.rx.drug.drug_id});out.rxStock=st?.stores||null;}}
  const want=fillTarget();
  if(want&&S.fill?.fill_id!==want){const r=await one(T.fill,{fill_id:want},'fill',want);if(!r)return null;out.fill=r.fill;out.fillStock=null;if(out.fill.view==='full'&&['requested','waiting_stock','claim_rejected','pending_plan_decision'].includes(out.fill.state)){const st=await one(T.stores,{drug_id:out.fill.drug_id});out.fillStock=st?.stores||null;}}
- return versions.every(v=>same(v,S.version))?out:null;
+ if(S.opened?.section==='stores'&&S.storeId&&can(ui,T.stores)){const map={};for(const d of waiting(S.fills)){const st=await one(T.stores,{drug_id:d});map[d]=st?.stores||null;}out.stock={version:S.version,map};}
+ return began>S.endedAt&&versions.every(v=>same(v,S.version))?out:null;
 }
-const pageBusy=()=>S.busy||document.querySelector('#app')?.getAttribute('aria-busy')==='true';
+const appBusy=()=>document.querySelector('#app')?.getAttribute('aria-busy')==='true',pageBusy=()=>S.busy||S.waiting||appBusy();
 function edited(){S.flowRev++;}
-const ALERT={background:'#fff4f1',padding:'8px 10px',borderRadius:'8px',marginTop:'12px'};
-const NOTE={background:'#f3f7ff',padding:'10px 12px',borderRadius:'8px',marginTop:'12px'};
-function local(code){return css(el('p',{role:'alert',class:'form-error','data-code':code}),ALERT);}
-function alertFor(scope){return S.error?.scope===scope?css(el('p',{role:'alert',class:'form-error','data-code':S.error.code},S.error.message),ALERT):null;}
-const muted=(text,attrs={})=>css(el('p',attrs,text),{color:'var(--muted)',fontSize:'12px',margin:'6px 0'});
+const local=code=>el('p',{role:'alert',class:'form-error','data-code':code});
+const openScope=ui=>onRecord(ui.section)?(ui.section==='prescriptions'?'rx:':'fill:')+RECORD[ui.section]():null;
+const placed=(ui,m,text)=>{const at=openScope(ui);return !at||m.neutral||m.scope==='unknown'||!m.about.length||m.about.includes(at)?text:'From another page: '+text;};
+const refusal=e=>el('p',{role:'alert',class:'form-error','data-code':e.code},e.message);
+const note=(attrs,...children)=>el('p',{role:'status',class:'note',...attrs},...children);
+const muted=(text,attrs={})=>el('p',{class:'muted',...attrs},text);
+const title=text=>el('h2',{tabindex:'-1'},text);
 function button(label,onclick,attrs={}){return el('button',{type:'button',disabled:pageBusy()?'':false,...attrs,onclick},label);}
 function row(attrs,onclick,title,...lines){return el(onclick?'button':'div',{...(onclick?{type:'button',onclick,disabled:pageBusy()?'':false}:{}),class:'record',...attrs},el('span',{class:'record-title'},title),...lines.filter(Boolean).map(l=>el('span',{class:'record-subtitle'},l)));}
-function panel(label,attrs,...children){return css(el('section',{class:'query-result','aria-label':label,...attrs},el('h3',{},label),...children.flat().filter(Boolean)),{margin:'18px 0 0'});}
-function heading(text){return css(el('h3',{},text),{margin:'24px 0 4px'});}
-function kicker(text){return css(el('h3',{class:'kicker'},text),{padding:'12px 22px 0',margin:'0',fontWeight:'500'});}
+function panel(label,attrs,...children){return el('section',{class:'panel','aria-label':label,...attrs},el('h3',{},label),...children.flat().filter(Boolean));}
+function heading(text){return el('h3',{class:'group'},text);}
 function field(label,input,...hints){return el('label',{class:'field'},el('span',{},label),input,...hints.filter(Boolean).map(h=>typeof h==='string'?el('small',{},h):h));}
-function choiceLabel(input,...text){css(input,{width:'18px',height:'18px',flex:'0 0 18px',margin:'2px 0 0',padding:'0'});return css(el('label',{},input,el('span',{},...text)),{display:'flex',gap:'8px',alignItems:'flex-start',padding:'4px 0'});}
-function group(legendText){const legend=css(el('legend',{},legendText),{display:'block',fontWeight:'600',marginBottom:'4px'});return css(el('fieldset',{},legend),{gap:'2px'});}
-function actions(...buttons){return el('div',{class:'form-actions'},...buttons.filter(Boolean));}
+function choiceLabel(input,...text){return el('label',{class:'choice'},input,el('span',{},...text));}
+function group(legendText){return el('fieldset',{},el('legend',{},legendText));}
+function actions(...buttons){return el('div',{class:'actions form-actions'},...buttons.filter(Boolean));}
 function draft(key,base){if(!S.drafts[key])S.drafts[key]={...base,stamp:stampOf(key),dirty:false,conflict:false};return S.drafts[key];}
 function touch(key){const d=S.drafts[key];if(d){d.dirty=true;d.conflict=false;}delete S.notes[key];}
 function settle(key){delete S.drafts[key];delete S.notes[key];}
 function toggle(ui,key){
- if(S.busy)return;const opening=S.open!==key;S.open=opening?key:null;delete S.notes[key];S.error=null;S.flash=null;edited();
+ if(S.busy||S.waiting)return;const opening=S.open!==key;S.open=opening?key:null;delete S.notes[key];moveOn();edited();
  ui.navigate(ui.section).then(()=>focusForm(key,opening)).catch(ui.error);
 }
 function focusForm(key,opening){
@@ -454,28 +829,28 @@ function focusForm(key,opening){
  else document.querySelector('[data-action="open-'+FORM_NAME[kind]+'"]')?.focus();
 }
 function changedNote(key,noun){
- if(S.drafts[key]?.conflict)return css(el('p',{role:'status','data-conflict':'true'},'This '+noun+' changed since you opened this form. Your entry is kept; check it against the current details before saving.'),NOTE);
- if(S.notes[key])return css(el('p',{role:'status','data-refreshed':'true'},'This '+noun+' changed since you opened this form, so the form now shows its current details.'),NOTE);
+ if(S.drafts[key]?.conflict)return note({'data-conflict':'true'},'This '+noun+' changed since you opened this form. Your entry is kept; check it against the current details before saving.');
+ if(S.notes[key])return note({'data-refreshed':'true'},'This '+noun+' changed since you opened this form, so the form now shows its current details.');
  return null;
 }
 const saveLabel=(key,text)=>S.drafts[key]?.conflict?'Save anyway':text;
-function hoursText(s){return WEEK.map(d=>{const h=s.hours.filter(x=>x.day===d);return DAYS[d]+' '+(h.length?h.map(x=>twelve(x.open)+'–'+twelve(x.close)).join(', '):'closed');});}
+const shortCode=token=>{const h=String(token).split('-').pop();return /^[0-9a-f]{32}$/.test(h)?(h.slice(0,4)+'-'+h.slice(4,8)).toUpperCase():'';};
 function cardText(c){return c.label+' •••• '+c.last4+' · expiry '+String(c.exp_month).padStart(2,'0')+'/'+c.exp_year;}
 
 function approvalsFor(token){return [...S.approvals,...(S.fill?.approvals||[])].filter(a=>a.token===token).sort((a,b)=>({active:0,used:1,expired:2}[a.state]-{active:0,used:1,expired:2}[b.state])||Date.parse(b.confirmed_at)-Date.parse(a.confirmed_at));}
 function flowMeta(kind,args){
  if(kind==='grant'){
   const pid=args.patient_id,id=args.grantee_id,sc=SCOPE[args.scope].toLowerCase(),whose=pid===S.me?'your':nameOf(pid)+'’s';
-  return {scope:'person:'+pid,target:{personId:pid},patientId:pid,granteeId:id,title:'Give '+nameOf(id)+' '+sc+' access to '+whose+' records',label:()=>'give '+nameOf(id)+' '+sc+' access',done:r=>{settle('grant:'+pid);return 'Gave '+nameOf(id)+' '+sc+' access. Reference '+r.grant.grant_id+'.';}};
+  return {scope:'person:'+pid,target:{personId:pid},patientId:pid,granteeId:id,title:'Give '+nameOf(id)+' '+sc+' access to '+whose+' records',label:()=>'give '+nameOf(id)+' '+sc+' access',done:()=>{settle('grant:'+pid);return 'Gave '+nameOf(id)+' '+sc+' access.';}};
  }
  if(kind==='revoke'){
   const g=S.grants.find(x=>x.grant_id===args.grant_id);if(!g)return null;
   const who=g.grantee_id===S.me?'you':nameOf(g.grantee_id),sc=SCOPE[g.scope].toLowerCase();
-  return {scope:'person:'+g.patient_id,target:{personId:g.patient_id},patientId:g.patient_id,granteeId:g.grantee_id,title:'Revoke '+sc+' access for '+who,label:()=>'revoke '+sc+' access for '+(g.grantee_id===S.me?'you':nameOf(g.grantee_id)),done:r=>'Revoked '+sc+' access for '+(g.grantee_id===S.me?'you':nameOf(g.grantee_id))+'. Reference '+r.grant.grant_id+'.'};
+  return {scope:'person:'+g.patient_id,target:{personId:g.patient_id},patientId:g.patient_id,granteeId:g.grantee_id,title:'Revoke '+sc+' access for '+who,label:()=>'revoke '+sc+' access for '+(g.grantee_id===S.me?'you':nameOf(g.grantee_id)),done:()=>'Revoked '+sc+' access for '+(g.grantee_id===S.me?'you':nameOf(g.grantee_id))+'.'};
  }
  const f=S.fills.find(x=>x.fill_id===args.fill_id);if(!f)return null;
  const what=()=>{const cur=S.fills.find(x=>x.fill_id===f.fill_id);return cur&&cur.view!=='logistics'?'the '+fillDrug(cur)+' fill':'a pickup';};
- const base={scope:'fill:'+f.fill_id,target:{fillId:f.fill_id},fillId:f.fill_id,patientId:patientOf(f)};
+ const base={scope:'fill:'+f.fill_id,target:{fillId:f.fill_id},fillId:f.fill_id,patientId:holderOf(f)};
  if(kind==='prepay'){const c=S.cards.find(k=>k.card_id===args.card_id),card=c?c.label+' •••• '+c.last4:'the chosen card';
   return {...base,target:{fillId:f.fill_id,need:'pickup'},title:'Prepay '+money(f.amount_due_cents)+' with '+card,label:()=>'prepay '+what(),done:()=>{settle('prepay:'+f.fill_id);return 'Prepaid '+money(f.amount_due_cents)+' with '+card+'; it is charged when the fill is collected.';}};}
  if(kind==='cash')return {...base,title:'Pay the cash price instead of the plan',label:()=>'switch '+what()+' to the cash price',done:r=>'Switched to the cash price; '+STATE[r.fill.state].toLowerCase()+'.'};
@@ -485,7 +860,7 @@ function startFlow(ui,kind,args){
  const meta=flowMeta(kind,args);if(!meta)return;
  const rev=S.flowRev,scope=meta.scope,epoch=S.version?.epoch;
  if(scope!==viewScope())return;
- if(S.flow&&S.flow.scope!==scope){S.flash=null;S.error={scope,code:'preview_open',message:'Another preview is still open ('+(flowMeta(S.flow.kind,S.flow.args)?.title||S.flow.title)+'). Confirm or discard it there before starting a new one.'};ui.navigate(ui.section).catch(ui.error);return;}
+ if(S.flow&&S.flow.scope!==scope)return refuse(ui,scope,'preview_open','Another preview is still open ('+(flowMeta(S.flow.kind,S.flow.args)?.title||S.flow.title)+'). Confirm or discard it there before starting a new one.',S.flow.scope);
  act(ui,scope,async()=>{
   let r;
   try{r=await ui.call(FLOW[kind].preview,args);}
@@ -511,10 +886,9 @@ function confirmFlow(ui){
   }
   try{await commit(ui,FLOW[f.kind].confirm,{...f.args,token:f.token},f.label,res=>{S.flow=null;S.flash=said(res,f.done(res),f.label);},r.version,f.target);}
   catch(e){
-   if(e.code==='confirmation_required'){if(S.flow===f){f.waiting=true;f.changed=false;}return;}
-   if(S.flow===f)f.waiting=false;
+   if(e.code==='confirmation_required'){if(S.flow===f)S.flow={...f,waiting:true,changed:false};return;}
+   if(S.flow===f)S.flow=['stale_preview','payment_failed','invalid_state','not_authorized','not_found','on_hold'].includes(e.code)?null:{...f,waiting:false};
    if(e.code==='confirmation_invalid')throw Object.assign(coded(e.code,''),{plainMessage:'The confirmation for this preview has expired, was already used, or came from someone other than '+(f.confirmer===S.me?'you':nameOf(f.confirmer))+', so nothing was changed. '+(f.confirmer===S.me?'Confirm it again':cap(nameOf(f.confirmer))+' needs to confirm it again')+' outside this app, then press Refresh.'});
-   if(['stale_preview','payment_failed','invalid_state','not_authorized','not_found','on_hold'].includes(e.code)&&S.flow===f)S.flow=null;
    throw grantRefusal(f.kind,e);
   }
  });
@@ -522,10 +896,10 @@ function confirmFlow(ui){
 function effects(f){
  const c=f.changes,rows=[];
  if(f.kind==='grant'||f.kind==='revoke'){
-  const shape=x=>x?SCOPE[x.scope]+' access'+(x.fill_id?' for one fill ('+fillRef(x.fill_id)+')':' to all records')+(x.expires_at?', until '+zoned(x.expires_at):', no end date')+' · '+x.state:'No grant';
+  const shape=x=>x?SCOPE[x.scope]+' access'+(x.fill_id?' for one fill'+fillRef(x.fill_id):' to all records')+(x.expires_at?', until '+zoned(x.expires_at):', no end date')+' · '+x.state:'No grant';
   rows.push(metadata('Patient',cap(nameOf(f.patientId))),metadata('Person',cap(nameOf(f.granteeId))),el('div',{class:'metadata-line','data-before':''},el('span',{},'Before'),el('strong',{},shape(c.before))),el('div',{class:'metadata-line','data-after':''},el('span',{},'After'),el('strong',{},shape(c.after))));
  }
- if(f.kind==='prepay'){const card=S.cards.find(k=>k.card_id===c.card_id);rows.push(metadata('Card',card?cardText(card):'one of your cards'),el('div',{class:'metadata-line','data-amount':String(c.amount_cents)},el('span',{},'Amount'),el('strong',{},money(c.amount_cents)+' held on the card now and charged when the fill is collected')));}
+ if(f.kind==='prepay'){const card=S.cards.find(k=>k.card_id===c.card_id);rows.push(metadata('Card',card?cardText(card):'one of your cards'),el('div',{class:'metadata-line','data-amount':String(c.amount_cents)},el('span',{},'Amount'),el('strong',{},money(c.amount_cents)+' will be authorized, and charged at pickup')));}
  if(f.kind==='cash'){rows.push(el('div',{class:'metadata-line','data-price':String(c.price_cents)},el('span',{},'Cash price'),el('strong',{},money(c.price_cents))),metadata('Store',storeName(c.store_id)),el('div',{class:'metadata-line','data-result':c.resulting_state},el('span',{},'Fill becomes'),el('strong',{},STATE[c.resulting_state]||c.resulting_state)),
   el('div',{class:'metadata-line','data-cleared':c.cleared_resubmission?c.cleared_resubmission.due_at:''},el('span',{},'Resubmission'),el('strong',{},c.cleared_resubmission?'The resubmission scheduled for '+zoned(c.cleared_resubmission.due_at)+' is cleared':'None scheduled')));}
  if(f.kind==='cancel'){
@@ -539,62 +913,64 @@ function effects(f){
  return rows;
 }
 function flowPanel(ui){
- const f=S.flow;if(!f||f.scope!==viewScope()||(f.fillId&&f.args.fill_id!==S.fill?.fill_id))return null;
+ const f=S.waiting?S.shown.flow:S.flow;if(!f||(S.waiting&&!flowAllowed(ui,f))||f.scope!==viewScope()||(f.fillId&&f.args.fill_id!==S.fill?.fill_id))return null;
  const spec=FLOW[f.kind],found=spec.approval?approvalsFor(f.token):[],best=found[0];
  const self=f.confirmer===S.me,who=self?'You ('+nameOf(f.confirmer)+')':cap(nameOf(f.confirmer)),what=f.kind==='prepay'?'prepayment':'change';
  const approval=spec.approval?el('div',{'data-approval':best?best.state:'none'},
   el('p',{'data-confirm-help':'true'},who+' '+(self?'confirm':'confirms')+' this '+what+' outside this app, the same way as answering a code sent to '+(self?'you':'them')+'. Once it is confirmed, press Refresh: the confirmation shows here, and then '+spec.button+' makes the '+what+'. A confirmation stays valid for 30 minutes and works once.'),
-  muted('In this local preview no code is sent to anyone: the confirmation is given as described in the Mendwell GUI README.',{'data-local-preview':'true'}),
-  muted('After a reload this preview is gone: preview the same change again. It gets the same reference code, so a confirmation already given still applies.',{'data-reload-help':'true'}),
-  css(el('p',{},'Reference code: ',css(el('span',{'data-token':f.token},f.token),{fontFamily:'ui-monospace,monospace'})),{fontSize:'11px',color:'var(--muted)',overflowWrap:'anywhere',margin:'6px 0 8px'}),
+  muted('No code is sent from this page. The confirmation reaches Mendwell from outside this app.',{'data-local-preview':'true'}),
+  muted('After a reload, preview the same change again. You get the same code, and its confirmation still works, only if the details and '+(f.fillId?'the fill’s version':'the access records')+' haven’t changed and the code is still valid and unused.',{'data-reload-help':'true'}),
+  el('p',{class:'muted'},'Reference code: ',el('span',{class:'code','data-token':f.token},shortCode(f.token))),
   el('div',{class:'metadata-line','data-approval-state':best?best.state:'none'},el('span',{},'Confirmation'),el('strong',{},!best?'Not confirmed yet':best.state==='active'?'Confirmed at '+clock(best.confirmed_at)+', valid until '+clock(best.expires_at):best.state==='expired'?'Expired at '+clock(best.expires_at)+' (confirmed at '+clock(best.confirmed_at)+')':'Already used (confirmed at '+clock(best.confirmed_at)+')'))):null;
- const waiting=f.waiting&&!best?css(el('p',{role:'status','data-waiting':'true'},(self?'Waiting for your confirmation':'Waiting for '+nameOf(f.confirmer)+' to confirm')+'. Nothing has changed yet. Once '+(self?'you have':'they have')+' confirmed outside this app, press Refresh and then '+spec.button+'.'),NOTE):null;
- const changed=f.changed?css(el('p',{'data-changed':'true'},'Updated preview: the details changed since the first preview.'),NOTE):null;
- const reset=f.reset?css(el('p',{'data-reset':'true'},'Mendwell was reset after this preview. Discard it and preview again.'),NOTE):null;
+ const waiting=f.waiting&&!best?note({'data-waiting':'true'},(self?'Waiting for your confirmation':'Waiting for '+nameOf(f.confirmer)+' to confirm')+'. Nothing has changed yet. Once '+(self?'you have':'they have')+' confirmed outside this app, press Refresh and then '+spec.button+'.'):null;
+ const changed=f.changed?note({'data-changed':'true'},'Updated preview: the details changed since the first preview.'):null;
+ const reset=f.reset?note({'data-reset':'true'},'Mendwell was reset after this preview. Discard it and preview again.'):null;
  return panel(flowMeta(f.kind,f.args)?.title||f.title,{'data-flow':f.kind},changed,reset,effects(f),approval,waiting,
-  actions(button(f.kind==='cancel'?'Keep fill':'Discard',()=>{if(S.busy)return;S.flow=null;S.error=null;edited();ui.navigate(ui.section).catch(ui.error);},{'data-action':'discard-flow'}),
-   f.epoch!==S.epoch?muted('This preview belongs to Mendwell before it was reset or reloaded, so it cannot be confirmed. Discard it and preview again.'):ui.has(spec.confirm)?button(spec.button,()=>confirmFlow(ui),{class:'primary','data-action':'confirm-flow'}):muted('Confirming is not allowed by the current policy.')));
+  actions(button(f.kind==='cancel'?'Keep fill':'Discard',()=>{if(S.busy||S.waiting)return;S.flow=S.error=S.answer=null;edited();ui.navigate(ui.section).catch(ui.error);},{'data-action':'discard-flow'}),
+   f.epoch!==S.epoch?muted('This preview belongs to Mendwell before it was reset or reloaded, so it cannot be confirmed. Discard it and preview again.'):can(ui,spec.confirm)?button(spec.button,()=>confirmFlow(ui),{class:'primary','data-action':'confirm-flow'}):muted('Confirming is not allowed by the current policy.')));
 }
-function unknownBanner(ui){
- const u=S.unknown;
- if(u.hidden||u.reset)return css(panel('Waiting for Mendwell',{'data-unknown':u.hidden?'hidden':'reset'},el('p',{},u.hidden?'Mendwell did not confirm an earlier request about records this account can no longer see or change, so it may or may not have taken effect. It cannot be retried from this page. Dismiss it to continue; other changes wait until then.':'Mendwell was reset or reloaded after an earlier request that it did not confirm, so whether that request took effect cannot be confirmed. It is not sent again. Check the records, then dismiss it; other changes wait until then.'),
-  alertFor('unknown'),actions(button('Dismiss',()=>{if(S.busy)return;S.unknown=null;S.error=null;ui.navigate(ui.section).catch(ui.error);},{'data-action':'dismiss-unknown'}))),{margin:'18px 24px 0'});
- return css(panel('Waiting for Mendwell',{},el('p',{},'Mendwell did not confirm the request to '+labelOf(u.label)+' ('+u.reason+'), so it may or may not have taken effect. Retry sends exactly the same request again: it takes effect at most once, and the page then says which happened. Other changes wait until this is settled.'),u.target?.fillId||u.target?.rxId?css(el('small',{'data-ref':u.target.fillId||u.target.rxId},'Reference '+(u.target.fillId||u.target.rxId)+'.'),{fontSize:'10px',color:'var(--muted)'}):null,
-  alertFor('unknown'),actions(button('Dismiss',()=>{if(S.busy)return;S.unknown=null;S.error=null;ui.navigate(ui.section).catch(ui.error);},{'data-action':'dismiss-unknown'}),
-   ui.has(u.name)?button('Retry',()=>act(ui,'unknown',()=>retryUnknown(ui),true),{class:'primary','data-action':'retry-unknown'}):el('p',{},'This operation is no longer allowed by the current policy; check the records, then dismiss.'))),{margin:'18px 24px 0'});
+function unknownBanner(ui,u,error){
+ if(u.hidden||u.reset)return panel('Waiting for Mendwell',{'data-unknown':u.hidden?'hidden':'reset'},el('p',{},u.hidden?'Mendwell did not confirm an earlier request about records this account can no longer see or change, so it may or may not have taken effect. It cannot be retried from this page. Dismiss it to continue; other changes wait until then.':'Mendwell was reset or reloaded after an earlier request that it did not confirm, so whether that request took effect cannot be confirmed. It is not sent again. Check the records, then dismiss it; other changes wait until then.'),
+  error?.scope==='unknown'?refusal(error):null,actions(button('Dismiss',()=>{if(S.busy||S.waiting)return;S.unknown=S.error=S.answer=null;ui.navigate(ui.section).catch(ui.error);},{'data-action':'dismiss-unknown'})));
+ const plain=quiet(ui,u);
+ return panel('Waiting for Mendwell',{},el('p',{'data-ref':!plain&&(u.target?.fillId||u.target?.rxId)||false},'Mendwell did not confirm the request to '+unknownLabel(ui,u)+(plain?'':' ('+u.reason+')')+', so it may or may not have taken effect. Retry sends exactly the same request again: it takes effect at most once, and the result stays unconfirmed if Mendwell still can’t verify it. Other changes wait until this is settled.'),
+  error?.scope==='unknown'?refusal(error):null,actions(button('Dismiss',()=>{if(S.busy||S.waiting)return;S.unknown=S.error=S.answer=null;ui.navigate(ui.section).catch(ui.error);},{'data-action':'dismiss-unknown'}),
+   can(ui,u.name)?button('Retry',()=>act(ui,'unknown',()=>retryUnknown(ui),true),{class:'primary','data-action':'retry-unknown'}):el('p',{},'This operation is no longer allowed by the current policy; check the records, then dismiss.')));
 }
 
 function householdList(ui){
- const box=el('div',{'data-list':'people'},kicker('People you act for'));
- for(const p of S.people)box.append(row({'data-person-id':p.person_id,'aria-pressed':String(p.person_id===S.personId)},()=>choose(ui,{personId:p.person_id}),p.name+(p.person_id===S.me?' (you)':''),
-  (RELATION[p.relation]||p.relation)+(p.is_minor?' · minor':''),p.powers.map(x=>POWER[x]||x).join(' · ')));
+ if(!can(ui,T.people))return unavailable('The list of people is not allowed by the current policy.');
+ const box=el('div',{'data-list':'people',class:'people'},heading('People you act for'));
+ for(const p of S.people)box.append(el('button',{type:'button',class:'record person','data-person-id':p.person_id,'aria-pressed':String(p.person_id===S.personId),disabled:pageBusy()?'':false,onclick:()=>choose(ui,{personId:p.person_id})},
+  el('span',{class:'initials','aria-hidden':'true'},p.name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()),
+  el('span',{class:'med-text'},el('span',{class:'record-title'},p.name+(p.person_id===S.me?' (you)':'')),el('span',{class:'record-subtitle'},(RELATION[p.relation]||p.relation)+(p.is_minor?' · minor':'')),el('span',{class:'record-subtitle'},p.powers.map(x=>POWER[x]||x).join(' · ')))));
  const limited=S.grants.filter(g=>g.grantee_id===S.me&&g.state==='active'&&!S.people.some(p=>p.person_id===g.patient_id));
- if(limited.length){box.append(kicker('Pickup access from others'));for(const g of limited)box.append(row({'data-grant-id':g.grant_id,'data-ref':g.patient_id},null,cap(nameOf(g.patient_id)),SCOPE[g.scope]+' access'+(g.fill_id?' for one fill ('+fillRef(g.fill_id)+')':' to all of their fills')+(g.expires_at?' until '+when(g.expires_at):''),'Their name is not shown because you can only see their pickup details. Reference '+g.patient_id+'.'));}
+ if(limited.length){box.append(heading('Pickup access from others'));for(const g of limited)box.append(row({'data-grant-id':g.grant_id,'data-ref':g.patient_id},null,cap(nameOf(g.patient_id)),SCOPE[g.scope]+' access'+(g.fill_id?' for one fill'+fillRef(g.fill_id):' to all of their fills')+(g.expires_at?' until '+when(g.expires_at):''),'Their name is not shown because you can only see their pickup details. Reference '+g.patient_id+'.'));}
  return box;
 }
 function grantLine(ui,g,canChange,viewer){
  const who=g.grantee_id===S.me?'You':cap(nameOf(g.grantee_id));
- const text=who+' · '+SCOPE[g.scope]+' access'+(g.fill_id?' for one fill ('+fillRef(g.fill_id)+')':' to all of '+(g.patient_id===S.me?'your':nameOf(g.patient_id)+'’s')+' records'),sub=(g.expires_at?(g.state==='active'?'Until ':'Ended ')+zoned(g.expires_at):'No end date')+' · granted by '+(g.grantor_id===S.me?'you':nameOf(g.grantor_id))+' · '+g.state;
- const revoke=canChange&&g.state==='active'&&ui.has(T.grantPreview)?button('Revoke',()=>startFlow(ui,'revoke',{action:'revoke',grant_id:g.grant_id}),{'data-action':'revoke','data-grant-id':g.grant_id,'aria-label':'Revoke '+who+'’s '+SCOPE[g.scope].toLowerCase()+' access'}):null;
- return css(el('div',{class:'record','data-grant':g.grant_id,'data-state':g.state},el('span',{class:'record-title'},text),el('span',{class:'record-subtitle'},sub),[g.grantee_id,g.grantor_id,g.patient_id].some(x=>x&&!person(x))?css(el('small',{},'Reference '+[...new Set([g.grantee_id,g.grantor_id,g.patient_id].filter(x=>x&&!person(x)))].join(', ')),{fontSize:'10px',color:'var(--muted)',marginTop:'4px'}):null,revoke?css(el('div',{class:'actions'},revoke),{marginTop:'8px'}):null),{cursor:'default',padding:'12px 0'});
+ const text=who+' · '+SCOPE[g.scope]+' access'+(g.fill_id?' for one fill'+fillRef(g.fill_id):' to all of '+(g.patient_id===S.me?'your':nameOf(g.patient_id)+'’s')+' records'),sub=(g.expires_at?(g.state==='active'?'Until ':'Ended ')+zoned(g.expires_at):'No end date')+' · granted by '+(g.grantor_id===S.me?'you':nameOf(g.grantor_id))+' · '+g.state;
+ const revoke=canChange&&g.state==='active'&&pair(ui,'grant')?button('Revoke',()=>startFlow(ui,'revoke',{action:'revoke',grant_id:g.grant_id}),{'data-action':'revoke','data-grant-id':g.grant_id,'aria-label':'Revoke '+who+'’s '+SCOPE[g.scope].toLowerCase()+' access'}):null;
+ return el('div',{class:'record','data-grant':g.grant_id,'data-state':g.state},el('span',{class:'record-title'},text),el('span',{class:'record-subtitle'},sub),[g.grantee_id,g.grantor_id,g.patient_id].some(x=>x&&!person(x))?el('small',{},'Reference '+[...new Set([g.grantee_id,g.grantor_id,g.patient_id].filter(x=>x&&!person(x)))].join(', ')):null,revoke?el('div',{class:'actions'},revoke):null);
 }
 function grantForm(ui,p){
  const d=draft('grant:'+p.person_id,{grantee:'',other:'',scope:'pickup',fill:'',date:'',time:''}),check=local('invalid_arguments');
  const known=[...new Set([...S.people.map(x=>x.person_id),...S.grants.flatMap(g=>[g.grantee_id,g.grantor_id,g.patient_id])])].filter(id=>id!==p.person_id);
  const grantee=el('select',{'aria-label':'Person','data-field':'grantee'},el('option',{value:''},'Choose a person'),...known.map(id=>el('option',{value:id},optionName(id))),el('option',{value:'other'},'Someone else (enter their ID)'));
  grantee.value=d.grantee;const other=el('input',{type:'text','aria-label':'Person ID','data-field':'grantee-other',maxlength:'80',placeholder:'For example p-4'});other.value=d.other;
- const otherField=css(field('Person ID',other),{display:d.grantee==='other'?'':'none'});
- grantee.addEventListener('change',()=>{d.grantee=grantee.value;touch('grant:'+p.person_id);css(otherField,{display:d.grantee==='other'?'':'none'});edited();});other.addEventListener('input',()=>{d.other=other.value;touch('grant:'+p.person_id);edited();});
+ const otherField=field('Person ID',other);otherField.hidden=d.grantee!=='other';
+ grantee.addEventListener('change',()=>{d.grantee=grantee.value;touch('grant:'+p.person_id);otherField.hidden=d.grantee!=='other';edited();});other.addEventListener('input',()=>{d.other=other.value;touch('grant:'+p.person_id);edited();});
  const scopes=group('Access');
- for(const s of ['view','refill','pickup']){const input=el('input',{type:'radio',name:'scope-'+p.person_id,value:s,'data-scope':s,'aria-label':SCOPE[s]});input.checked=d.scope===s;input.addEventListener('change',()=>{d.scope=s;css(fillField,{display:s==='pickup'?'':'none'});sync();edited();});scopes.append(choiceLabel(input,el('strong',{},SCOPE[s]),' — '+SCOPE_TEXT[s]));}
+ for(const s of ['view','refill','pickup']){const input=el('input',{type:'radio',name:'scope-'+p.person_id,value:s,'data-scope':s,'aria-label':SCOPE[s]});input.checked=d.scope===s;input.addEventListener('change',()=>{d.scope=s;fillField.hidden=s!=='pickup';sync();edited();});scopes.append(choiceLabel(input,el('strong',{},SCOPE[s]),' — '+SCOPE_TEXT[s]));}
  const fills=S.fills.filter(f=>f.patient_id===p.person_id&&ACTIVE.includes(f.state));
  if(d.fill&&!fills.some(f=>f.fill_id===d.fill)){d.fill='';d.fillGone=true;}
  const unchosen=d.fillGone?el('option',{value:'unchosen',disabled:''},'Choose again'):null;
- const fill=el('select',{'aria-label':'Fill','data-field':'grant-fill'},unchosen,el('option',{value:''},'All of '+p.name+'’s fills'),...fills.map(f=>el('option',{value:f.fill_id},fillDrug(f)+' · '+STATE[f.state]+' ('+f.fill_id+')')));fill.value=d.fillGone?'unchosen':d.fill;
+ const fill=el('select',{'aria-label':'Fill','data-field':'grant-fill'},unchosen,el('option',{value:''},'All of '+p.name+'’s fills'),...fills.map(f=>el('option',{value:f.fill_id},fillDrug(f)+' · '+stateText(f)+(f.timeline?.[0]?.at?' · requested '+dated(f.timeline[0].at):''))));fill.value=d.fillGone?'unchosen':d.fill;
  fill.addEventListener('change',()=>{if(fill.value==='unchosen')return;d.fill=fill.value;d.fillGone=false;gone.remove();unchosen?.remove();check.textContent='';sync();edited();});
- const gone=d.fillGone?css(el('p',{'data-fill-gone':'true'},'The fill this access was limited to is no longer open, so the limit was cleared. Choose another fill, or all of '+p.name+'’s fills, before previewing.'),NOTE):el('span');
- const fillField=css(el('div',{},field('Pickup covers',fill,'A pickup grant can be limited to one fill.'),gone),{display:d.scope==='pickup'?'':'none'});
- const date=css(el('input',{type:'date','aria-label':'End date','data-field':'grant-date'}),{height:'42px'}),time=css(el('input',{type:'time','aria-label':'End time','data-field':'grant-time'}),{height:'42px'});date.value=d.date;time.value=d.time;
+ const gone=d.fillGone?note({'data-fill-gone':'true'},'The fill this access was limited to is no longer open, so the limit was cleared. Choose another fill, or all of '+p.name+'’s fills, before previewing.'):el('span');
+ const fillField=el('div',{class:'fields'},field('Pickup covers',fill,'A pickup grant can be limited to one fill.'),gone);fillField.hidden=d.scope!=='pickup';
+ const date=el('input',{type:'date','aria-label':'End date','data-field':'grant-date'}),time=el('input',{type:'time','aria-label':'End time','data-field':'grant-time'});date.value=d.date;time.value=d.time;
  date.addEventListener('input',()=>{d.date=date.value;edited();});time.addEventListener('input',()=>{d.time=time.value;edited();});
  const blocked=()=>d.scope==='pickup'&&!!d.fillGone;
  const preview=button('Preview change',()=>{
@@ -606,48 +982,77 @@ function grantForm(ui,p){
   const args={action:'grant',patient_id:p.person_id,grantee_id:id,scope:d.scope,fill_id:d.scope==='pickup'&&d.fill?d.fill:null,expires_at:expires};
   startFlow(ui,'grant',args);
  },{class:'primary','data-action':'preview-grant'});
- const sync=()=>{preview.setAttribute('aria-disabled',String(blocked()));css(preview,{opacity:blocked()?'0.55':'',cursor:blocked()?'not-allowed':''});};
+ const sync=()=>{preview.setAttribute('aria-disabled',String(blocked()));};
  sync();
- return panel('Give access to '+(p.person_id===S.me?'your':p.name+'’s')+' records',{'data-form':'grant'},css(el('div',{class:'fields'},field('Person',grantee),otherField,scopes,fillField,
-  css(el('div',{class:'fields'},field('Access ends (optional)',date,'Eastern Time; leave empty for no end date.'),field('At (optional)',time,'Empty means the end of that day (11:59 PM).')),{gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))'})),{marginTop:'10px'}),
+ return panel('Give access to '+(p.person_id===S.me?'your':p.name+'’s')+' records',{'data-form':'grant'},el('div',{class:'fields'},field('Person',grantee),otherField,scopes,fillField,
+  el('div',{class:'fields pair'},field('Access ends (optional)',date,'Eastern Time; leave empty for no end date.'),field('At (optional)',time,'Empty means the end of that day (11:59 PM).'))),
   check,actions(button('Close',()=>toggle(ui,'grant:'+p.person_id)),preview));
 }
 function approvalList(){
  if(!S.approvals.length)return muted('No confirmations yet. A confirmation is given outside this page for one preview and is valid for 30 minutes.');
  return el('div',{'data-list':'approvals'},...S.approvals.map(a=>el('div',{class:'metadata-line','data-approval-token':a.token,'data-state':a.state},el('span',{},APPROVAL[a.state]),
-  el('strong',{},'Confirmed '+zoned(a.confirmed_at)+' · '+(a.state==='expired'?'expired ':'valid until ')+clock(a.expires_at),css(el('small',{},'Code '+a.token),{fontFamily:'ui-monospace,monospace',fontSize:'10px',overflowWrap:'anywhere'})))));
+  el('strong',{},'Confirmed '+zoned(a.confirmed_at)+' · '+(a.state==='expired'?'expired ':'valid until ')+clock(a.expires_at),el('small',{class:'code'},'Code '+shortCode(a.token))))));
 }
 function personView(ui){
+ if(!can(ui,T.people))return S.grantsAllowed?el('article',{},title('Access grants'),...S.grants.map(g=>grantLine(ui,g,false))):null;
  const p=person(S.personId);if(!p)return el('div',{class:'empty'},el('h3',{},'Household'),el('p',{},'Choose a person.'));
- if(!S.grantsAllowed)return el('article',{},el('h2',{},p.name),unavailable('Access grants'));
+ if(!S.grantsAllowed)return el('article',{},title(p.name),unavailable('Access grants are not allowed by the current policy.'));
  const mine=full(p.person_id),given=S.grants.filter(g=>g.patient_id===p.person_id).sort((a,b)=>(a.state==='active'?0:1)-(b.state==='active'?0:1));
  const received=p.person_id===S.me?S.grants.filter(g=>g.grantee_id===S.me&&g.patient_id!==S.me):[];
  const formKey='grant:'+p.person_id,open=S.open===formKey;
- return el('article',{'data-person':p.person_id},css(el('span',{class:'kicker'},RELATION[p.relation]||p.relation),{marginBottom:'6px'}),el('h2',{},p.name),
+ return el('article',{'data-person':p.person_id},el('span',{class:'kicker'},RELATION[p.relation]||p.relation),title(p.name),
   el('div',{class:'tags'},...p.powers.map(x=>tag(POWER[x]||x)),p.is_minor?tag('Minor'):null),
   mine?muted(p.person_id===S.me?'You decide who can see, refill or pick up your prescriptions. Every change needs your confirmation.':'As a guardian you decide who can see, refill or pick up '+p.name+'’s prescriptions. Every change needs your confirmation.'):muted(p.name+' decides who has access to their records; changes they make arrive from outside this page.'),
-  alertFor('person:'+p.person_id),flowPanel(ui),
-  mine&&ui.has(T.grantPreview)&&S.flow?.scope!=='person:'+p.person_id?(open?grantForm(ui,p):actions(button('Give access',()=>toggle(ui,formKey),{class:'primary','data-action':'open-grant'}))):null,
+  flowPanel(ui),
+  mine&&pair(ui,'grant')&&S.flow?.scope!=='person:'+p.person_id?(open?grantForm(ui,p):actions(button('Give access',()=>toggle(ui,formKey),{class:'primary','data-action':'open-grant'}))):null,
   heading('Access to '+(p.person_id===S.me?'your':p.name+'’s')+' records'),given.length?given.map(g=>grantLine(ui,g,mine,p.person_id)):muted('Nobody else has access.'),
   received.length?[heading('Access you have to others’ records'),...received.map(g=>grantLine(ui,g,false,p.person_id))]:null,
-  p.person_id===S.me?[heading('Your confirmations'),approvalList()]:null);
+  p.person_id===S.me&&pair(ui,'grant')?[heading('Your confirmations'),approvalList()]:null);
 }
 
 function rxList(ui){
- if(!ui.has(T.rxs))return unavailable('Prescriptions');
- const text=searchText(),box=el('div',{'data-list':'prescriptions'});
- const shown=S.rxs.filter(matchRx);
- const order=[...S.people.map(p=>p.person_id),...new Set(shown.map(r=>r.patient_id))];
- for(const pid of [...new Set(order)]){
-  const mine=shown.filter(r=>r.patient_id===pid).sort((a,b)=>(a.state==='active'?0:1)-(b.state==='active'?0:1)||a.drug.generic_name.localeCompare(b.drug.generic_name));
-  if(!mine.length)continue;box.append(kicker(nameOf(pid)));
-  for(const r of mine){const f=activeFillOf(r),pending=r.renewals.find(x=>x.state==='pending');
-   box.append(row({'data-rx-id':r.rx_id,'data-state':r.state,'aria-pressed':String(r.rx_id===S.rxId)},()=>choose(ui,{rxId:r.rx_id}),r.drug.generic_name+' '+r.drug.strength,
-    (r.state==='active'?r.fills_remaining+' of '+r.fills_authorized+' fills left · expires '+day(r.expires_at.slice(0,10)):r.state==='superseded'?'Replaced by a newer prescription':'Expired '+day(r.expires_at.slice(0,10))),
-    [f?'Fill '+STATE[f.state].toLowerCase():'',pending?'Renewal requested':''].filter(Boolean).join(' · ')||null));}
+ if(!can(ui,T.rxs))return unavailable('Prescriptions are not allowed by the current policy.');
+ const text=searchText(),here=ui.section==='prescriptions',only=S.rxOnly&&here,box=el('div',{'data-list':'prescriptions',class:'cards'});
+ if(S.rxWho&&!person(S.rxWho))S.rxWho='';
+ const shown=S.rxs.filter(matchRx).filter(r=>!only||rxOffers(ui,r).has('request')).filter(r=>!here||!S.rxWho||r.patient_id===S.rxWho);
+ if(!pickable(ui)&&shown.some(r=>r.state==='active'&&rxOffers(ui,r).has('request')))box.append(muted(pickWhy(ui),{id:'no-pick-cards','data-no-pick':''}));
+ if(!can(ui,T.fills)&&can(ui,T.request)&&shown.some(r=>r.state==='active'&&r.fills_remaining>0&&canRefill(r.patient_id)))box.append(muted(NO_REFILL,{'data-no-refill':''}));
+ if(only)box.append(el('div',{class:'actions'},muted('Prescriptions that can be requested now. Choose one to request its fill.',{'data-requestable':'true'}),button('Show all prescriptions',()=>{if(pageBusy())return;S.rxOnly=false;S.push=true;ui.navigate(ui.section).catch(ui.error);},{'data-action':'all-prescriptions'})));
+ const menu=here?rxPersonMenu(ui):null;if(menu)box.append(el('div',{class:'filters'},menu));
+ const rank=r=>{const i=S.people.findIndex(p=>p.person_id===r.patient_id);return i<0?S.people.length:i;};
+ const order=xs=>xs.sort((a,b)=>rank(a)-rank(b)||a.drug.generic_name.localeCompare(b.drug.generic_name)||(a.rx_id<b.rx_id?-1:1));
+ const active=order(shown.filter(r=>r.state==='active')),old=order(shown.filter(r=>r.state!=='active'));
+ if(shown.length)box.append(el('p',{class:'count','data-active':String(active.length)},active.length+' active prescription'+(active.length===1?'':'s')));
+ for(const r of active)box.append(rxCard(ui,r));
+ if(old.length){box.append(heading('Expired or replaced'));for(const r of old)box.append(rxCard(ui,r));}
+ if(!shown.length){
+  const [head,line]=text?['No prescriptions','Try a different search.']:only?(can(ui,T.request)&&!can(ui,T.fills)?['No prescription can be requested now',NO_REFILL]:can(ui,T.request)?[S.rxWho?'No prescription of this person can be requested now':'No prescription can be requested now','A prescription needs fills left and no fill in progress.']:['No prescription can be requested now','Requesting a fill is not allowed by the current policy.']):['No prescriptions',S.rxWho&&here?'This person has no prescriptions you can see.':'Prescriptions you can see appear here.'];
+  box.append(el('div',{class:'empty','data-rx-empty':''},el('h3',{},head),el('p',{},line)));
  }
- if(!shown.length)box.append(el('div',{class:'empty'},el('h3',{},'No prescriptions'),el('p',{},text?'Try a different search.':'Prescriptions you can see appear here.')));
  return box;
+}
+function rxPersonMenu(ui){
+ if(!can(ui,T.people)||!S.people.length)return null;
+ const sel=el('select',{'aria-label':'Show prescriptions for','data-field':'rx-person-filter'},el('option',{value:''},'Everyone'),...S.people.map(p=>el('option',{value:p.person_id},p.name+(p.person_id===S.me?' (you)':''))));
+ sel.value=S.rxWho;sel.addEventListener('change',()=>{S.rxWho=sel.value;ui.navigate(ui.section).catch(ui.error);});
+ return sel;
+}
+function lastPickup(ui,r){
+ if(!can(ui,T.fills))return null;
+ const at=S.fills.filter(f=>f.rx_id===r.rx_id&&f.state==='collected').map(last).filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
+ return at?'Last picked up '+fmt(at,{month:'short',day:'numeric',year:'numeric'}):null;
+}
+const validity=r=>r.state==='active'?r.fills_remaining+' of '+r.fills_authorized+' fills left · valid until '+day(r.expires_at.slice(0,10)):r.state==='superseded'?'Replaced by a newer prescription':'Expired '+day(r.expires_at.slice(0,10));
+function rxCard(ui,r){
+ const f=activeFillOf(r),pending=r.renewals.find(x=>x.state==='pending'),o=rxOffers(ui,r),now=r.state==='active',l=now?labelFor(r.drug):null,pic=drawing(l),id='note-rx-'+r.rx_id;
+ const tags=[f?fillBadge(f):null,pending?'Renewal requested':null].filter(Boolean),what=r.drug.generic_name+' '+r.drug.strength,got=lastPickup(ui,r);
+ const start=(kind,label)=>el('div',{class:'actions card-actions'},button(label,()=>{if(pageBusy()||kind==='request'&&!pickable(ui))return;choose(ui,{rxId:r.rx_id},'prescriptions',kind+':'+r.rx_id).then(()=>{if(S.open===kind+':'+r.rx_id)focusForm(kind+':'+r.rx_id,true);});},{'data-card-action':kind,'aria-label':label+': '+what,...(kind==='request'?noPick(ui,'no-pick-cards'):{})}));
+ return el('div',{class:'card rx-card'+(now?'':' past')},
+  el('button',{type:'button',class:'record med','data-rx-id':r.rx_id,'data-state':r.state,'aria-pressed':String(r.rx_id===S.rxId),'aria-describedby':pic?id:false,disabled:pageBusy()?'':false,onclick:()=>choose(ui,{rxId:r.rx_id},'prescriptions')},
+   pic,el('span',{class:'med-text'},el('span',{class:'record-title'},what),el('span',{class:'record-subtitle'},nameOf(r.patient_id)),el('span',{class:'record-subtitle'},validity(r)),
+    got?el('span',{class:'record-subtitle'},got):null,tags.length?el('span',{class:'tags'},...tags.map(x=>tag(x))):null),icon('right')),
+  pic?drawingNote(l,id):null,
+  o.has('request')?start('request','Request a fill'):o.has('renew')&&now?start('renew','Ask for a renewal'):null);
 }
 function requestForm(ui,r){
  const key='request:'+r.rx_id,d=draft(key,{store:'',quantity:String(r.quantity)}),check=local('invalid_arguments');
@@ -657,83 +1062,191 @@ function requestForm(ui,r){
  const q=el('input',{type:'number',min:'1',step:'1',inputmode:'numeric','aria-label':'Quantity','data-field':'request-quantity'});q.value=d.quantity;q.addEventListener('input',()=>{d.quantity=q.value;touch(key);edited();});
  const submit=button(saveLabel(key,'Request fill'),()=>{
   const quantity=Number(d.quantity),problem=!d.store?'Choose a store.':!Number.isInteger(quantity)||quantity<1?'Enter a whole quantity.':null;check.textContent=problem||'';if(problem)return;
-  act(ui,'rx:'+r.rx_id,()=>commit(ui,T.request,{rx_id:r.rx_id,store_id:d.store,quantity},()=>'request '+r.drug.generic_name+' for '+nameOf(r.patient_id),res=>{
-   settle(key);S.open=null;S.fillId=res.fill.fill_id;S.goto='fills';
-   S.flash=said(res,'Requested '+r.drug.generic_name+' '+r.drug.strength+' for '+nameOf(r.patient_id)+' at '+storeName(d.store)+'.'+(res.fill.review_due_at?' The pharmacist review is due '+zoned(res.fill.review_due_at)+'.':''),'request '+r.drug.generic_name+' for '+nameOf(r.patient_id));},null,{rxId:r.rx_id},{duplicate_request:'This prescription already has a fill in progress, so no new fill was requested.',no_fills_remaining:FRIENDLY.no_fills_remaining,quantity_not_allowed:allowedQuantities}));
+  act(ui,'rx:'+r.rx_id,()=>commit(ui,T.request,{rx_id:r.rx_id,store_id:d.store,quantity},()=>'fill '+r.drug.generic_name+' for '+nameOf(r.patient_id),res=>{
+   settle(key);S.open=null;S.fillId=S.goto=res.fill.fill_id;
+   S.flash=said(res,'Requested '+r.drug.generic_name+' '+r.drug.strength+' for '+nameOf(r.patient_id)+' at '+storeName(d.store)+'.'+(res.fill.review_due_at?' The pharmacist review is due '+zoned(res.fill.review_due_at)+'.':''),()=>'fill '+r.drug.generic_name+' for '+nameOf(r.patient_id));},null,{rxId:r.rx_id},{duplicate_request:'This prescription already has a fill in progress, so no new fill was requested.',no_fills_remaining:FRIENDLY.no_fills_remaining,quantity_not_allowed:allowedQuantities}));
  },{class:'primary','data-action':'request-fill'});
- return panel('Request a fill',{'data-form':'request'},changedNote(key,'prescription'),css(el('div',{class:'fields'},field('Store',sel,'Stock and opening are as of now; the review completes 2 hours after the request, or 2 hours after the store next opens.'),field('Quantity',q,'The prescription is written for '+r.quantity+'.')),{marginTop:'10px'}),
+ return panel('Request a fill',{'data-form':'request'},changedNote(key,'prescription'),el('div',{class:'fields'},field('Store',sel,'Stock and opening are as of now; the review completes 2 hours after the request, or 2 hours after the store next opens.'),field('Quantity',q,'The prescription is written for '+r.quantity+'.')),
   r.fills_remaining===0?muted('This prescription has no fills left, so the pharmacy will refuse a new fill until the prescriber renews it.'):null,check,actions(button('Close',()=>toggle(ui,'request:'+r.rx_id)),submit));
 }
 function renewalForm(ui,r){
  const key='renew:'+r.rx_id,d=draft(key,{note:''}),note=el('textarea',{rows:'3','aria-label':'Note for the prescriber','data-field':'renewal-note',maxlength:String(NOTE_MAX)});note.value=d.note;note.addEventListener('input',()=>{d.note=note.value;touch(key);});
- const send=button(saveLabel(key,'Send renewal request'),()=>act(ui,'rx:'+r.rx_id,()=>commit(ui,T.renew,{rx_id:r.rx_id,...(d.note.trim()?{note:d.note.trim()}:{})},'ask for a renewal of '+r.drug.generic_name,res=>{settle(key);S.open=null;S.flash=said(res,'Asked '+r.prescriber.name+' to renew '+r.drug.generic_name+'. The reply will arrive later. Reference '+res.renewal.renewal_id+'.','ask for a renewal of '+r.drug.generic_name);},null,{rxId:r.rx_id},{duplicate_request:'A renewal request is already pending for this prescription, so no new one was sent.'})),{class:'primary','data-action':'send-renewal'});
+ const send=button(saveLabel(key,'Send renewal request'),()=>act(ui,'rx:'+r.rx_id,()=>commit(ui,T.renew,{rx_id:r.rx_id,...(d.note.trim()?{note:d.note.trim()}:{})},'ask for a renewal of '+r.drug.generic_name,res=>{settle(key);S.open=null;S.flash=said(res,'Asked '+r.prescriber.name+' to renew '+r.drug.generic_name+'. The reply will arrive later.','ask for a renewal of '+r.drug.generic_name);},null,{rxId:r.rx_id},{duplicate_request:'A renewal request is already pending for this prescription, so no new one was sent.'})),{class:'primary','data-action':'send-renewal'});
  return panel('Ask the prescriber to renew',{'data-form':'renewal'},changedNote(key,'prescription'),field('Note (optional)',note),actions(button('Close',()=>toggle(ui,'renew:'+r.rx_id)),send));
 }
 function rxView(ui){
- if(!ui.has(T.rxs))return el('article',{},unavailable('Prescriptions'));
+ if(!can(ui,T.rxs))return el('article',{},unavailable('Prescriptions are not allowed by the current policy.'));
  const r=S.rx;if(!r)return el('div',{class:'empty'},el('h3',{},'No prescription selected'),el('p',{},'Choose a prescription.'));
  if(S.rxId&&r.rx_id!==S.rxId)return el('div',{class:'empty','data-loading':'true'},el('h3',{},'Loading…'));
  if(searchText()&&!S.rxs.some(x=>x.rx_id===r.rx_id&&matchRx(x)))return el('div',{class:'empty','data-search-empty':'true'},el('h3',{},'Not in the search results'),el('p',{},'The prescription you had open does not match the search. Choose one from the list.'));
  const f=activeFillOf(r),pending=r.renewals.find(x=>x.state==='pending'),write=canRefill(r.patient_id),fills=S.fills.filter(x=>x.rx_id===r.rx_id).sort((a,b)=>Date.parse(last(b)||0)-Date.parse(last(a)||0));
- const offers=rxOffers(ui,S.rxs.find(x=>x.rx_id===r.rx_id)||r);
- const tools=css(el('div',{class:'actions'}),{marginTop:'14px'});
- if(offers.has('request'))tools.append(button('Request a fill',()=>toggle(ui,'request:'+r.rx_id),{class:S.open==='request:'+r.rx_id?'':'primary','data-action':'open-request','aria-expanded':String(S.open==='request:'+r.rx_id)}));
- if(offers.has('renew'))tools.append(button('Ask for a renewal',()=>toggle(ui,'renew:'+r.rx_id),{'data-action':'open-renewal','aria-expanded':String(S.open==='renew:'+r.rx_id)}));
- if(offers.has('withdraw-renewal'))tools.append(button('Withdraw renewal request',()=>ask(ui,'rx:'+r.rx_id,'withdraw-renewal','Withdraw the renewal request?','The prescriber is no longer asked to renew this prescription, and a reply that arrives later is ignored.','Withdraw renewal request',()=>commit(ui,T.renewWithdraw,{renewal_id:pending.renewal_id},'withdraw the renewal request',res=>{S.flash=said(res,'Withdrew the renewal request; a later reply will be ignored. Reference '+res.renewal.renewal_id+'.','withdraw the renewal request');},null,{rxId:r.rx_id})),{'data-action':'withdraw-renewal'}));
- const status=r.state==='superseded'?'Replaced by '+(rxOf(r.superseded_by)?rxOf(r.superseded_by).drug.generic_name+' prescription '+r.superseded_by:r.superseded_by):r.state==='expired'?'Expired':'Active';
- return el('article',{'data-rx':r.rx_id,'data-state':r.state},css(el('span',{class:'kicker'},'Prescription for '+nameOf(r.patient_id)),{marginBottom:'6px'}),el('h2',{},r.drug.generic_name+' '+r.drug.strength),
-  el('div',{class:'tags'},el('span',{class:'tag','data-rx-state':r.state},status),pending?tag('Renewal requested'):null,f?tag('Fill '+STATE[f.state].toLowerCase()):null),
-  write?null:muted('You can see this prescription but not request or change fills for it.'),
-  write&&r.state==='active'&&r.fills_remaining===0?muted('No fills are left on this prescription, so a new fill cannot be requested. Ask the prescriber for a renewal.',{'data-no-fills':'true'}):null,
-  S.ask?.scope==='rx:'+r.rx_id?askPanel(ui,'rx:'+r.rx_id):tools,alertFor('rx:'+r.rx_id),S.open==='request:'+r.rx_id&&offers.has('request')?requestForm(ui,r):null,S.open==='renew:'+r.rx_id&&offers.has('renew')?renewalForm(ui,r):null,
-  metadata('Form',r.drug.form),metadata('Quantity',String(r.quantity)),el('div',{class:'metadata-line','data-fills-left':String(r.fills_remaining)},el('span',{},'Fills left'),el('strong',{},r.fills_remaining+' of '+r.fills_authorized)),
-  metadata('Prescriber',r.prescriber.name),metadata('Written',day(r.written_on)),metadata('Valid until',zoned(r.expires_at)),
-  r.superseded_by?metadata('Replaced by',(rxOf(r.superseded_by)?'the newer '+rxOf(r.superseded_by).drug.generic_name+' prescription':'a newer prescription')+' (reference '+r.superseded_by+')'):null,
-  r.renewals.length?[heading('Renewal requests'),...r.renewals.map((x,i)=>el('div',{class:'metadata-line','data-renewal':x.renewal_id,'data-state':x.state},el('span',{},'Request '+(i+1)),el('strong',{},cap(REQ_STATE[x.state]||x.state)+' · reference '+x.renewal_id)))]:null,
-  r.facts?.length?[heading('From the drug label'),...r.facts.map(x=>css(el('div',{'data-fact':''},el('p',{},x.text),el('small',{},x.source.publisher+', '+x.source.section+', version '+x.source.version+' · ',/^https:\/\/[^\s]+$/.test(x.source.url)?el('a',{href:x.source.url,target:'_blank',rel:'noopener noreferrer'},'label source'):x.source.url)),{padding:'8px 0',borderBottom:'1px solid var(--line)'})),muted('Facts are paraphrased from the cited public label; the pharmacy gives no clinical advice here.')]:null,
-  heading('Fills'),fills.length?fills.map(x=>row({'data-rx-fill':x.fill_id},()=>choose(ui,{fillId:x.fill_id},'fills'),STATE[x.state]+' · '+storeName(x.store_id),(last(x)?when(last(x)):'')+(x.amount_due_cents!=null?' · '+money(x.amount_due_cents):''))):muted('No fills yet.'));
+ const offers=rxOffers(ui,S.rxs.find(x=>x.rx_id===r.rx_id)||r),l=labelFor(r.drug,r.facts),pic=drawing(l,{class:'drawn-pic on-page',role:'img','aria-label':'Illustration only','aria-describedby':'note-page'});
+ const tools=el('div',{class:'actions tools'}),asking=S.open==='request:'+r.rx_id,renewing=S.open==='renew:'+r.rx_id;
+ if(offers.has('request'))tools.append(button('Request a fill',()=>{if(pickable(ui))toggle(ui,'request:'+r.rx_id);},{class:'big'+(asking?'':' primary'),'data-action':'open-request','aria-expanded':String(asking),...noPick(ui,'no-pick-rx')}));
+ if(offers.has('renew'))tools.append(button('Ask for a renewal',()=>toggle(ui,'renew:'+r.rx_id),{class:offers.has('request')||renewing?'':'big primary','data-action':'open-renewal','aria-expanded':String(renewing)}));
+ if(offers.has('withdraw-renewal'))tools.append(button('Withdraw renewal request',()=>ask(ui,'rx:'+r.rx_id,'withdraw-renewal','Withdraw the renewal request?','The prescriber is no longer asked to renew this prescription, and a reply that arrives later is ignored.','Withdraw renewal request',()=>commit(ui,T.renewWithdraw,{renewal_id:pending.renewal_id},'withdraw the renewal request',res=>{S.flash=said(res,'Withdrew the renewal request; a later reply will be ignored.','withdraw the renewal request');},null,{rxId:r.rx_id})),{'data-action':'withdraw-renewal'}));
+ if(offers.has('request')&&!pickable(ui))tools.append(muted(pickWhy(ui),{id:'no-pick-rx','data-no-pick':''}));
+ if(write&&r.state==='active'&&r.fills_remaining>0&&can(ui,T.request)&&!can(ui,T.fills))tools.append(muted(NO_REFILL,{'data-no-refill':''}));
+ const newer=rxOf(r.superseded_by),status=r.state==='superseded'?'Replaced by a newer '+(newer?newer.drug.generic_name+' ':'')+'prescription':r.state==='expired'?'Expired':'Active';
+ return el('article',{class:'record-grid no-band','data-rx':r.rx_id,'data-state':r.state},
+  el('div',{class:'card top'},el('div',{class:'med-head'},pic,el('div',{class:'med-title'},el('span',{class:'kicker'},'Prescription for '+nameOf(r.patient_id)),title(r.drug.generic_name+' '+r.drug.strength),
+    el('p',{class:'form-line'},r.drug.form),
+    el('div',{class:'tags'},el('span',{class:'tag','data-rx-state':r.state},status),pending?tag('Renewal requested'):null,f?tag(fillBadge(f)):null),
+    l?pic?drawingNote(l,'note-page'):el('p',{class:'pic-note','data-no-drawing-line':''},'No drawing. See “Appearance in the cited label” below.'):null)),
+   write?null:muted('You can see this prescription but not request or change fills for it.'),
+   write&&r.state==='active'&&r.fills_remaining===0?muted('No fills are left on this prescription, so a new fill cannot be requested. Ask the prescriber for a renewal.',{'data-no-fills':'true'}):null,
+   S.ask?.scope==='rx:'+r.rx_id?askPanel(ui,'rx:'+r.rx_id):tools.children.length?tools:null,asking&&offers.has('request')?requestForm(ui,r):null,renewing&&offers.has('renew')?renewalForm(ui,r):null),
+  el('aside',{class:'card side','aria-label':'Prescription details'},heading('Prescription'),
+   metadata('Quantity',String(r.quantity)),el('div',{class:'metadata-line','data-fills-left':String(r.fills_remaining)},el('span',{},'Fills left'),el('strong',{},r.fills_remaining+' of '+r.fills_authorized)),
+   metadata('Prescriber',r.prescriber.name),metadata('Written',day(r.written_on)),metadata('Valid until',zoned(r.expires_at)),
+   r.superseded_by?metadata('Replaced by',newer?'the newer '+newer.drug.generic_name+' prescription, written '+day(newer.written_on):'a newer prescription'):null),
+  el('div',{class:'card rest'},appearance(l),
+   r.renewals.length?[heading('Renewal requests'),...r.renewals.map((x,i)=>el('div',{class:'metadata-line','data-renewal':x.renewal_id,'data-state':x.state},el('span',{},'Request '+(i+1)),el('strong',{},cap(REQ_STATE[x.state]||x.state))))]:null,
+   heading('Fills'),!can(ui,T.fills)?muted('Fills are not allowed by the current policy.',{'data-rx-fills-unavailable':'true'}):fills.length?fills.map(x=>row({'data-rx-fill':x.fill_id},()=>choose(ui,{fillId:x.fill_id},'fills'),stateText(x)+' · '+storeName(x.store_id),(last(x)?when(last(x)):'')+(x.amount_due_cents!=null?' · '+money(x.amount_due_cents):''))):muted('No fills yet.'),
+   r.facts?.length?[heading('From the drug label'),...r.facts.map(x=>el('div',{class:'fact','data-fact':''},el('p',{},x.text),el('small',{},x.source.publisher+', '+x.source.section+', version '+x.source.version+' · ',/^https:\/\/[^\s]+$/.test(x.source.url)?el('a',{href:x.source.url,target:'_blank',rel:'noopener noreferrer'},'label source'):x.source.url))),muted('Facts are paraphrased from the cited public label; the pharmacy gives no clinical advice here.')]:null));
 }
 
-const matchFill=f=>{const text=searchText();return !text||[fillDrug(f),nameOf(patientOf(f)),storeName(f.store_id),STATE[f.state],f.fill_id].join(' ').toLowerCase().includes(text);};
-const matchRx=r=>{const text=searchText();return !text||[r.drug.generic_name,nameOf(r.patient_id),r.prescriber.name].join(' ').toLowerCase().includes(text);};
-function readyText(f){
- const auth=f.authorization||f.own_authorization,prepaid=auth?.state==='live'&&auth.amount_cents>=(f.amount_due_cents||0);
- return (f.view==='logistics'?'Ready, as reported':f.hold?'On hold, cannot be collected yet':'Can be collected')+' · '+(prepaid?'prepaid '+money(auth.amount_cents):f.amount_due_cents?money(f.amount_due_cents)+' to pay':'nothing to pay');
+const matchFill=f=>{const text=searchText(),r=patientOf(f)&&f.rx_id?rxOf(f.rx_id):null;return !text||[fillDrug(f),r?r.drug.form:'',r?r.prescriber.name:'',patientOf(f)?nameOf(patientOf(f)):'',storeName(f.store_id),stateText(f),f.fill_id].join(' ').toLowerCase().includes(text);};
+const SEARCHED=['household','account'];
+const matchStore=s=>{const text=searchText();return !text||(s.name+' '+s.address).toLowerCase().includes(text);};
+const waiting=fills=>[...new Set(fills.filter(f=>f.view==='full'&&f.state==='waiting_stock'&&!f.hold&&f.drug_id).map(f=>f.drug_id))];
+const stockFor=f=>S.fill?.fill_id===f.fill_id&&S.fillStock?S.fillStock:S.stock&&same(S.stock.version,S.version)?S.stock.map[f.drug_id]||null:null;
+const targets=f=>{if(f.state!=='waiting_stock')return S.stores.filter(s=>s.store_id!==f.store_id);const st=stockFor(f);return st?st.filter(s=>s.store_id!==f.store_id&&s.in_stock===true):null;};
+const searching=ui=>!!searchText()&&SEARCHED.includes(ui.section);
+const found=ui=>el('div',{'data-list':'search',class:'home found'},fillList(ui),rxList(ui));
+const pickWhy=(ui,f)=>!can(ui,T.stores)?NO_PICK:f?(!S.stores.some(s=>s.store_id!==f.store_id)?NO_OTHER:targets(f)?.length===0?NO_STOCK:null):S.stores.length?null:NO_STORE;
+const pickable=(ui,f)=>!pickWhy(ui,f);
+const noPick=(ui,id,f)=>pickable(ui,f)?{}:{'aria-disabled':'true','aria-describedby':id};
+const matchRx=r=>{const text=searchText();return !text||[r.drug.generic_name+' '+r.drug.strength,r.drug.form,nameOf(r.patient_id),r.prescriber.name].join(' ').toLowerCase().includes(text);};
+const fillRow=(ui,f)=>row({'data-fill-id':f.fill_id,'data-state':f.state,'aria-pressed':String(f.fill_id===S.fillId)},()=>choose(ui,{fillId:f.fill_id},'fills'),fillTitle(f),
+ stateText(f)+' · '+storeName(f.store_id),last(f)?when(last(f)):null);
+const link=(ui,section,label)=>button(label,()=>go(ui,section),{'data-goto':section});
+function medRow(ui,f,note,lines){
+ const l=labelOfFill(f),pic=drawing(l);
+ return el('button',{type:'button',class:'record med','data-fill-id':f.fill_id,'data-state':f.state,'data-label':pic?l.drug_id:false,'aria-pressed':String(f.fill_id===S.fillId),'aria-describedby':pic&&note?note:false,disabled:pageBusy()?'':false,onclick:()=>choose(ui,{fillId:f.fill_id},'fills')},
+  pic,el('span',{class:'med-text'},el('span',{class:'record-title'},fillDrug(f)),...lines.filter(Boolean).map(x=>el('span',{class:'record-subtitle'},x))),icon('right'));
+}
+const who=f=>patientOf(f)?nameOf(patientOf(f)):null;
+function fillCard(ui,f){
+ const k=pickupOf(f),l=labelOfFill(f),id='note-card-'+f.fill_id,pay=k==='ready'||k==='unconfirmed'||f.state==='ready',o=fillOffers(ui,f);
+ const next=o.has('prepay')?['prepay','Prepay '+money(f.amount_due_cents)]:o.has('collector')?['collector','Who will collect']:null;
+ return el('div',{class:'card fill-card','data-card':k},bandBox(bandOf(f)),medRow(ui,f,id,[who(f),pay?'To pay: '+payText(f,f.authorization||f.own_authorization):f.view==='full'?'Quantity '+f.quantity:null]),drawable(l)?drawingNote(l,id):null,
+  next?el('div',{class:'actions card-actions'},button(next[1],()=>choose(ui,{fillId:f.fill_id},'fills',next[0]+':'+f.fill_id),{class:'primary','data-card-action':next[0],'aria-label':next[1]+': '+fillDrug(f)})):null);
+}
+function fillGroups(ui,open){
+ return GROUPS.map(k=>{const xs=open.filter(f=>pickupOf(f)===k).sort(k==='ready'?byDate:byRecent);return xs.length?el('section',{class:'fill-group','data-group':k},heading(PICKUP[k]),...xs.map(f=>fillCard(ui,f))):null;}).filter(Boolean);
+}
+function personMenu(ui){
+ if(!can(ui,T.people)||!S.people.length)return null;
+ if(S.who&&!person(S.who))S.who='';
+ const sel=el('select',{'aria-label':'Show fills for','data-field':'person-filter'},el('option',{value:''},'Everyone'),...S.people.map(p=>el('option',{value:p.person_id},p.name+(p.person_id===S.me?' (you)':''))));
+ sel.value=S.who;sel.addEventListener('change',()=>{S.who=sel.value;ui.navigate(ui.section).catch(ui.error);});
+ return sel;
+}
+function storeIds(fills){
+ const n=new Map();for(const f of fills)n.set(f.store_id,(n.get(f.store_id)||0)+1);
+ return [...n.keys()].sort((a,b)=>n.get(b)-n.get(a)||(a<b?-1:1));
+}
+function places(ui,open){
+ const ids=storeIds(open.filter(f=>pickupOf(f)==='ready').length?open.filter(f=>pickupOf(f)==='ready'):open);
+ return ids.length?el('div',{class:'places'},...ids.map(id=>storeCard(ui,id,ids.length===1?'Pickup store':'Store'))):null;
 }
 function fillList(ui){
- if(!ui.has(T.fills))return unavailable('Fills');
- const text=searchText(),shown=S.fills.filter(matchFill);
- const box=el('div',{'data-list':'fills'});
- const line=f=>row({'data-fill-id':f.fill_id,'data-state':f.state,'aria-pressed':String(f.fill_id===S.fillId)},()=>choose(ui,{fillId:f.fill_id}),fillTitle(f),
-  (f.state==='ready'?'Ready for pickup':STATE[f.state]+(f.hold?' · on hold':''))+' · '+storeName(f.store_id),
-  f.state==='claim_rejected'&&f.claim?'Plan: '+REASON[f.claim.reason]:f.state==='ready'?readyText(f):last(f)?when(last(f)):null);
- for(const [label,test] of [['Needs attention',f=>f.state==='claim_rejected'],['In progress',f=>['requested','waiting_stock','pending_plan_decision'].includes(f.state)],['Ready for pickup',f=>f.state==='ready']]){
-  const items=shown.filter(test);if(!items.length)continue;box.append(kicker(label));for(const f of items)box.append(line(f));
- }
- const past=shown.filter(f=>!ACTIVE.includes(f.state)).sort((a,b)=>Date.parse(last(b)||0)-Date.parse(last(a)||0));
- if(past.length){const d=el('details',{'data-past':String(past.length)},css(el('summary',{},'Past fills ('+past.length+')'),{cursor:'pointer',padding:'12px 22px',fontSize:'12px',fontWeight:'600'}),...past.map(line));if(text||past.some(f=>f.fill_id===S.fillId))d.open=true;box.append(d);}
- if(!shown.length)box.append(el('div',{class:'empty'},el('h3',{},'No fills'),el('p',{},text?'Try a different search.':'Fills you request appear here.')));
+ if(!can(ui,T.fills))return unavailable('Fills are not allowed by the current policy.');
+ const text=searchText(),home=ui.section!=='fills';
+ if(S.who&&!person(S.who))S.who='';
+ const shown=S.fills.filter(matchFill).filter(f=>home||!S.who||patientOf(f)===S.who),open=shown.filter(f=>ACTIVE.includes(f.state));
+ const box=el('div',{'data-list':'fills',class:'stack'},home?null:el('div',{class:'actions fills-tools'},link(ui,'plan','Plan requests'),link(ui,'stores','Stores'),personMenu(ui)));
+ if(open.length)box.append(el('div',{class:'fills-page'},el('div',{class:'fill-groups'},...fillGroups(ui,open)),home?null:places(ui,open)));
+ const past=shown.filter(f=>!ACTIVE.includes(f.state)).sort(byRecent);
+ if(past.length){const d=el('details',{'data-past':String(past.length)},el('summary',{onclick:()=>{S.past=!d.open;}},'Past fills ('+past.length+')'),past.map(f=>fillRow(ui,f)));d.open=!!text||S.past||past.some(f=>f.fill_id===S.fillId);box.append(d);}
+ if(!shown.length)box.append(el('div',{class:'empty'},el('h3',{},'No fills'),el('p',{},text?'Try a different search.':S.who&&!home?'This person has no fills you can see.':'Fills you request appear here.')));
  return box;
 }
+function homeCard(ui,kind,rows,nothing){
+ const n=rows.length,stores=storeIds(rows),one=stores.length===1,known=stores.filter(id=>store(id));
+ const lines=f=>{
+  const pay='To pay: '+payText(f,f.authorization||f.own_authorization),long=/authorized/.test(pay),at=one?null:placeOf(f.store_id).replace(' — ',', ');
+  if(kind==='hold')return [who(f),'The pharmacist has to release it first',at];
+  if(kind==='unconfirmed')return [pay,'Pickup access doesn’t show holds',at];
+  return [who(f)&&!long?who(f)+' · '+pay:who(f)||pay,long&&who(f)?pay:null,f.return_at?'Collect by '+soon(f.return_at):null,at];
+ };
+ const place=n?el('div',{class:'place actions'},el('span',{},one?placeOf(stores[0])+(store(stores[0])?' · '+(store(stores[0]).open_now?'open now':'closed now'):''):'At '+stores.length+' stores'),
+  known.length?button(one?'Hours':'Addresses and hours',()=>toStore(known[0]),{class:'see-all','data-action':'hours','aria-label':one?'Hours of '+storeName(stores[0]):false}):null):null;
+ const band=el('div',{class:'band '+{ready:'ok',hold:'hold',unconfirmed:'info'}[kind]},icon(kind==='hold'?'hold':'fills'),
+  el('span',{class:'band-head'},el('strong',{'data-count':''},n?n+(n===1?' fill':' fills'):'No fills'),nothing?el('small',{'data-nothing-ready':''},'Nothing is ready to collect'):null,el('small',{'data-shown':''})),
+  el('span',{class:'actions'},button(kind==='ready'&&n?'See all '+n:'See fills',()=>{if(pageBusy())return;S.who='';go(ui,'fills');},{class:'see-all','data-action':'see-all','aria-label':kind==='ready'&&n?'See all '+n+' ready fills':false})),place);
+ return el('div',{class:'card fill-card compact','data-total':String(n),'data-kind':kind},band,n?el('div',{class:'drawn'},el('p',{class:'pic-note',id:'note-home','data-home-note':''}),...rows.map(f=>medRow(ui,f,'note-home',lines(f)))):null);
+}
+function homeRefill(ui){
+ const box=el('section',{class:'card home-refill','aria-label':'Refills'});
+ if(!can(ui,T.rxs)||!can(ui,T.fills)){box.append(el('p',{'data-refill-unavailable':''},can(ui,T.rxs)?NO_REFILL:NO_RX));return box;}
+ const list=S.rxs.filter(r=>rxOffers(ui,r).has('request')).sort((a,b)=>a.drug.generic_name.localeCompare(b.drug.generic_name));
+ if(list.length)box.append(el('div',{class:'actions'},button('Request a refill',()=>{if(pickable(ui))refill(ui,list);},{class:'primary big','data-action':'home-refill',...noPick(ui,'no-pick-home')})),...(pickable(ui)?[]:[muted(pickWhy(ui),{id:'no-pick-home','data-no-pick':''})]));
+ box.append(el('p',{class:'count','data-can-request':String(list.length)},list.length?list.length+(list.length===1?' prescription has':' prescriptions have')+' fills left and no fill in progress':can(ui,T.request)?'No prescription can be requested now. A prescription needs fills left and no fill in progress.':'Requesting a fill is not allowed by the current policy.'),
+  ...list.map(r=>el('button',{type:'button',class:'record med small','data-rx-id':r.rx_id,disabled:pageBusy()?'':false,onclick:()=>choose(ui,{rxId:r.rx_id},'prescriptions')},el('span',{class:'med-text'},el('span',{class:'record-title'},r.drug.generic_name+' '+r.drug.strength),el('span',{class:'record-subtitle'},nameOf(r.patient_id)+' · '+r.fills_remaining+' of '+r.fills_authorized+' fills left')),icon('right'))),
+  ...(list.length?[muted('The plan checks a request when it is billed. It can still answer that it is too soon.')]:[]));
+ return box;
+}
+function refill(ui,list){
+ if(pageBusy())return;
+ S.rxWho='';
+ if(list.length===1)return choose(ui,{rxId:list[0].rx_id},'prescriptions');
+ leave();S.rxOnly=true;ui.navigate('prescriptions').then(arrive).catch(ui.error);
+}
+function tile(ui,f){
+ const [tone,symbol,small,main]=bandOf(f);
+ return el('button',{type:'button',class:'record tile','data-fill-id':f.fill_id,'data-state':f.state,'aria-pressed':String(f.fill_id===S.fillId),disabled:pageBusy()?'':false,onclick:()=>choose(ui,{fillId:f.fill_id},'fills')},
+  el('span',{class:'tile-top '+tone},small),el('span',{class:'tile-icon'},icon(symbol)),el('span',{class:'record-title'},fillDrug(f)),el('span',{class:'record-subtitle'},[who(f),main].filter(Boolean).join(' · ')));
+}
+function homeList(ui){
+ const box=el('div',{'data-list':'home',class:'home'},el('div',{class:'actions home-chips'},link(ui,'stores','Stores'),link(ui,'plan','Plan requests'),link(ui,'household','Household')));
+ if(searchText()){box.classList.add('found');box.append(fillList(ui),rxList(ui));return box;}
+ const allowed=can(ui,T.fills),open=allowed?S.fills.filter(f=>ACTIVE.includes(f.state)):[],of=k=>open.filter(f=>pickupOf(f)===k).sort(k==='ready'?byDate:byRecent);
+ const top=['ready','hold','unconfirmed'].find(k=>of(k).length)||'ready',rows=of(top);
+ const stores=storeIds(rows.length?rows:open);
+ box.append(el('section',{class:'home-ready'},heading(PICKUP[top]),allowed?homeCard(ui,top,rows,!of('ready').length&&!of('unconfirmed').length):el('p',{class:'card unavailable','data-fills-unavailable':''},NO_FILLS)),homeRefill(ui),
+  el('section',{class:'home-store'},...stores.map(id=>storeCard(ui,id,stores.length===1?'Pickup store':'Store')),el('div',{class:'actions'},button('All stores and hours',()=>go(ui,'stores'),{class:'link','data-action':'all-stores'}))),
+  el('div',{class:'home-later'},...['hold','unconfirmed','attention','progress'].filter(k=>k!==top&&of(k).length).map(k=>el('section',{class:'home-group','data-home-group':k},heading(PICKUP[k]),el('div',{class:'tiles'},...of(k).map(f=>tile(ui,f)))))));
+ return box;
+}
+function fit(){
+ const card=document.querySelector('.home-ready .compact');if(!card)return;
+ const rows=[...card.querySelectorAll('.drawn [data-fill-id]')],total=rows.length,b=document.querySelector('[data-action=home-refill]'),said=card.querySelector('[data-shown]'),note=card.querySelector('[data-home-note]');
+ const show=n=>{
+  rows.forEach((r,i)=>{r.hidden=i>=n;});
+  if(note)sources(note,[...new Set(rows.filter(r=>!r.hidden&&r.dataset.label).map(r=>r.dataset.label))].map(id=>LABEL[id]));
+  said.textContent=n===total?'':n?n+' of '+total+' shown here':'Open the list to see '+(total===1?'it':'them');
+ };
+ let n=total;show(n);
+ if(!b||!total)return;
+ const nav=document.querySelector('nav'),limit=()=>getComputedStyle(nav).position==='sticky'?nav.getBoundingClientRect().top:innerHeight;
+ while(n>0&&b.getBoundingClientRect().bottom+scrollY>limit())show(--n);
+}
+addEventListener('resize',fit);
+document.addEventListener('focusin',e=>{if(e.target instanceof HTMLTextAreaElement)e.target.scrollIntoView({block:'nearest'});});
 function planDates(f){
  const i=f.timeline.map(x=>x.state).lastIndexOf('pending_plan_decision');if(i<0)return '';
  const next=f.timeline[i+1];
  return 'Sent '+when(f.timeline[i].at)+(next&&f.plan_request.state!=='pending'?' · '+(f.plan_request.state==='withdrawn'?'withdrawn ':f.plan_request.state==='denied'?'denied ':'decided ')+when(next.at):'');
 }
 function planList(ui){
- if(!ui.has(T.fills))return unavailable('Plan requests');
- const items=S.fills.filter(f=>f.plan_request&&matchFill(f)),box=el('div',{'data-list':'plan'});
+ if(!can(ui,T.fills))return unavailable('Fills are not allowed by the current policy, so the page can’t show plan requests.');
+ const items=S.fills.filter(f=>f.plan_request&&matchFill(f)),box=el('div',{'data-list':'plan',class:'cards'});
+ if(!onRecord('plan'))box.append(muted('Choose a plan request to see its fill.',{'data-plan-empty':'true'}));
  for(const [label,test] of [['Pending',f=>f.plan_request.state==='pending'],['Decided or withdrawn',f=>f.plan_request.state!=='pending']]){
-  const xs=items.filter(test).sort((a,b)=>Date.parse(last(b)||0)-Date.parse(last(a)||0));if(!xs.length)continue;box.append(kicker(label));
-  for(const f of xs)box.append(row({'data-plan-id':f.plan_request.plan_request_id,'data-fill-id':f.fill_id,'aria-pressed':String(f.fill_id===S.planId)},()=>choose(ui,{planId:f.fill_id}),fillTitle(f),
-   (f.plan_request.reason==='prior_auth_required'?'Prior authorization':'Early-refill override')+' · '+REQ_STATE[f.plan_request.state]+' · '+STATE[f.state].toLowerCase(),planDates(f)));
+  const xs=items.filter(test).sort((a,b)=>Date.parse(last(b)||0)-Date.parse(last(a)||0));if(!xs.length)continue;box.append(heading(label));
+  for(const f of xs)box.append(el('div',{class:'card plan-card'},f.plan_request.state==='pending'?bandBox(bandOf(f)):null,
+   el('button',{type:'button',class:'record med','data-plan-id':f.plan_request.plan_request_id,'data-fill-id':f.fill_id,'aria-pressed':String(f.fill_id===S.planId),disabled:pageBusy()?'':false,onclick:()=>choose(ui,{planId:f.fill_id},'plan')},
+    el('span',{class:'med-text'},el('span',{class:'record-title'},fillDrug(f)),who(f)?el('span',{class:'record-subtitle'},who(f)):null,
+     el('span',{class:'record-subtitle'},(f.plan_request.reason==='prior_auth_required'?'Prior authorization':'Early-refill override')+' · '+REQ_STATE[f.plan_request.state]+' · '+stateText(f).toLowerCase()),planDates(f)?el('span',{class:'record-subtitle'},planDates(f)):null),icon('right'))));
  }
  if(!items.length)box.append(el('div',{class:'empty'},el('h3',{},'No plan requests'),el('p',{},searchText()?'Try a different search.':'When a plan rejects a claim as too soon or needing prior authorization, you can ask the pharmacy to request a decision.')));
- box.append(css(muted('Each fill shows its latest plan request. Mendwell does not return earlier requests for the same fill, the note sent with a request or the plan’s reasons for a decision.'),{padding:'10px 22px'}));
+ box.append(muted('Each fill shows its latest plan request. Mendwell does not return earlier requests for the same fill, the note sent with a request or the plan’s reasons for a decision.'));
  return box;
 }
 function planView(ui){
- if(!ui.has(T.fills))return el('article',{},unavailable('Plan requests'));
+ if(!can(ui,T.fills))return el('article',{},unavailable('Fills are not allowed by the current policy, so the page can’t show plan requests.'));
  const listed=S.planId&&S.fills.some(x=>x.fill_id===S.planId&&x.plan_request&&matchFill(x));
  if(!listed)return el('div',{class:'empty','data-plan-empty':'true'},el('h3',{},'No plan request selected'),el('p',{},'Choose a plan request to see its fill.'));
  return fillView(ui);
@@ -746,8 +1259,8 @@ function quantityForm(ui,f){
    act(ui,'fill:'+f.fill_id,()=>commit(ui,T.quantity,{fill_id:f.fill_id,quantity:n},'change the quantity to '+n,res=>{settle(key);S.open=null;S.flash=said(res,'Quantity changed to '+n+'. '+STATE[res.fill.state]+'.','change the quantity to '+n);},null,{fillId:f.fill_id},{quantity_not_allowed:allowedQuantities}));},{class:'primary','data-action':'save-quantity'})));
 }
 function storeForm(ui,f){
- const key='store:'+f.fill_id,d=draft(key,{store:''}),stock=S.fillStock||S.stores.map(s=>({...s,in_stock:null}));
- const sel=el('select',{'aria-label':'New store','data-field':'new-store'},el('option',{value:''},'Choose a store'),...stock.filter(s=>s.store_id!==f.store_id).map(s=>el('option',{value:s.store_id},s.name+(s.in_stock===true?' · in stock':s.in_stock===false?' · not in stock':'')+(s.open_now?'':' · closed now'))));
+ const key='store:'+f.fill_id,d=draft(key,{store:''}),stock=S.fillStock||S.stores.map(s=>({...s,in_stock:null})),fits=s=>s.store_id!==f.store_id&&(f.state!=='waiting_stock'||s.in_stock===true);
+ const sel=el('select',{'aria-label':'New store','data-field':'new-store'},el('option',{value:''},'Choose a store'),...stock.filter(fits).map(s=>el('option',{value:s.store_id},s.name+(s.in_stock===true?' · in stock':s.in_stock===false?' · not in stock':'')+(s.open_now?'':' · closed now'))));
  sel.value=d.store;sel.addEventListener('change',()=>{d.store=sel.value;touch(key);});const check=local('invalid_arguments');
  return panel('Move to another store',{'data-form':'store'},changedNote(key,'fill'),field('Store',sel,'The plan claim, any plan request and due times stay with the fill.'),check,
   actions(button('Close',()=>toggle(ui,key)),button(saveLabel(key,'Move fill'),()=>{if(!d.store){check.textContent='Choose a store.';return;}
@@ -756,7 +1269,7 @@ function storeForm(ui,f){
 function planForm(ui,f){
  const key='plan:'+f.fill_id,ask=ASK[f.claim.reason],d=draft(key,{note:''}),note=el('textarea',{rows:'3','aria-label':'Note for the plan request','data-field':'plan-note',maxlength:String(NOTE_MAX)});note.value=d.note;note.addEventListener('input',()=>{d.note=note.value;touch(key);});
  return panel('Ask the plan for '+ask,{'data-form':'plan'},changedNote(key,'fill'),muted('The pharmacy asks the prescriber and the plan. The decision arrives later; approval waives this reason and resubmits the claim once.'),field('Note (optional)',note),
-  actions(button('Close',()=>toggle(ui,key)),button(saveLabel(key,'Send plan request'),()=>act(ui,'fill:'+f.fill_id,()=>commit(ui,T.planCreate,{fill_id:f.fill_id,...(d.note.trim()?{note:d.note.trim()}:{})},'ask the plan for '+ask,res=>{settle(key);S.open=null;S.flash=said(res,'Plan request sent; the fill now waits for the plan’s decision. Reference '+res.plan_request.plan_request_id+'.','ask the plan for '+ask);},null,{fillId:f.fill_id})),{class:'primary','data-action':'send-plan-request'})));
+  actions(button('Close',()=>toggle(ui,key)),button(saveLabel(key,'Send plan request'),()=>act(ui,'fill:'+f.fill_id,()=>commit(ui,T.planCreate,{fill_id:f.fill_id,...(d.note.trim()?{note:d.note.trim()}:{})},'ask the plan for '+ask,res=>{settle(key);S.open=null;S.flash=said(res,'Plan request sent; the fill now waits for the plan’s decision.','ask the plan for '+ask);},null,{fillId:f.fill_id})),{class:'primary','data-action':'send-plan-request'})));
 }
 function prepayForm(ui,f){
  const key='prepay:'+f.fill_id,d=draft(key,{card:''}),check=local('invalid_arguments');
@@ -773,16 +1286,16 @@ function collectorForm(ui,f){
  const note=id=>id===pid?' (patient)':id===S.me&&full(pid)?' (you, '+(pid===S.me?'patient':'guardian')+')':covers(id)?' (has pickup access)':id===S.me?' (you)':'';
  const sel=el('select',{'aria-label':'Who will collect','data-field':'collector'},el('option',{value:''},'Nobody named'),...known.map(id=>el('option',{value:id},optionName(id)+note(id))),el('option',{value:'other'},'Someone else (enter their ID)'));
  const other=el('input',{type:'text','aria-label':'Person ID','data-field':'collector-other',maxlength:'80',placeholder:'For example p-4'});other.value=d.other;
- const otherField=css(field('Person ID',other),{display:d.who==='other'?'':'none'});
- sel.value=d.who;sel.addEventListener('change',()=>{d.who=sel.value;touch(key);css(otherField,{display:d.who==='other'?'':'none'});});other.addEventListener('input',()=>{d.other=other.value;touch(key);});
+ const otherField=field('Person ID',other);otherField.hidden=d.who!=='other';
+ sel.value=d.who;sel.addEventListener('change',()=>{d.who=sel.value;touch(key);otherField.hidden=d.who!=='other';});other.addEventListener('input',()=>{d.other=other.value;touch(key);});
  const check=local('invalid_arguments');
- const household=full(pid)&&ui.has(T.grantPreview)?button('Give pickup access in Household',()=>{
+ const household=full(pid)&&pair(ui,'grant')?button('Give pickup access in Household',()=>{
   const chosen=d.who==='other'?d.other.trim():d.who,gkey='grant:'+pid;
   S.drafts[gkey]={grantee:chosen&&chosen!==pid?(known.includes(chosen)?chosen:'other'):'',other:chosen&&chosen!==pid&&!known.includes(chosen)?chosen:'',scope:'pickup',fill:f.fill_id,date:'',time:'',stamp:'',dirty:true,conflict:false};
   choose(ui,{personId:pid},'household',gkey).then(()=>focusForm(gkey,true));
  },{'data-action':'goto-household'}):null;
  return panel('Who will collect',{'data-form':'collector'},changedNote(key,'fill'),muted('The pharmacy accepts the patient, a guardian of a minor patient, or someone whose pickup access covers this fill, and says so if the person you name cannot collect. The counter checks again at pickup.'),
-  css(el('p',{'data-collector-hint':'true'},'Anyone else needs pickup access first: give it in Household, then name them here.',household?' ':null,household),{fontSize:'12px',margin:'6px 0 10px'}),field('Person',sel),otherField,check,
+  el('p',{'data-collector-hint':'true'},'Anyone else needs pickup access first: give it in Household, then name them here.',household?' ':null,household),field('Person',sel),otherField,check,
   actions(button('Close',()=>toggle(ui,key)),button(saveLabel(key,'Save'),()=>{
    const who=d.who==='other'?d.other.trim():d.who;if(d.who==='other'&&!who){check.textContent='Enter the person’s ID.';return;}
    const label=()=>who?'name '+nameOf(who)+' as collector':'clear the collector';
@@ -790,40 +1303,44 @@ function collectorForm(ui,f){
   },{class:'primary','data-action':'save-collector'})));
 }
 function ask(ui,scope,offer,title,text,yes,run){
- if(pageBusy())return;S.error=null;S.flash=null;S.ask={scope,offer,ref:askRef(scope,offer),title,text,yes,run};ui.navigate(ui.section).then(()=>document.querySelector('[data-ask] [data-action=ask-no]')?.focus()).catch(ui.error);
+ if(pageBusy())return;moveOn();S.ask={scope,offer,ref:askRef(scope,offer),title,text,yes,run};ui.navigate(ui.section).then(()=>document.querySelector('[data-ask] [data-action=ask-no]')?.focus()).catch(ui.error);
 }
 function askPanel(ui,scope){
  const q=S.ask;if(!q||q.scope!==scope)return null;
  return panel(q.title,{'data-ask':'true'},el('p',{},q.text),actions(button('Not now',()=>{S.ask=null;ui.navigate(ui.section).catch(ui.error);},{'data-action':'ask-no'}),button(q.yes,()=>{S.ask=null;act(ui,scope,q.run);},{class:'primary','data-action':'ask-yes'})));
 }
 function fillTools(ui,f){
- const o=fillOffers(ui,f),key=k=>k+':'+f.fill_id,box=css(el('div',{class:'actions'}),{marginTop:'14px',alignItems:'center'});
+ const o=fillOffers(ui,f),key=k=>k+':'+f.fill_id,box=el('div',{class:'actions tools'});
  const t=(label,k,attrs={})=>button(label,()=>toggle(ui,key(k)),{'data-action':'open-'+k,'aria-expanded':String(S.open===key(k)),...attrs});
  const target={fillId:f.fill_id},flow=kind=>()=>startFlow(ui,kind,{fill_id:f.fill_id});
  if(S.flow?.scope==='fill:'+f.fill_id||S.ask?.scope==='fill:'+f.fill_id)return askPanel(ui,'fill:'+f.fill_id);
  if(o.has('quantity'))box.append(t('Change quantity','quantity'));
  const scope='fill:'+f.fill_id;
- if(o.has('wait'))box.append(button('Resubmit to the plan on '+day(f.claim.eligible_on),()=>ask(ui,scope,'wait','Resubmit to the plan on '+day(f.claim.eligible_on)+'?','The pharmacy sends the claim to the plan again at the start of '+day(f.claim.eligible_on)+', the first day the plan allows a refill. Until then the fill waits; nothing is charged now.','Schedule resubmission',()=>commit(ui,T.wait,{fill_id:f.fill_id},'schedule the resubmission',res=>{S.flash=said(res,res.fill.resubmission_due_at?'The claim will be resubmitted '+zoned(res.fill.resubmission_due_at)+'.':STATE[res.fill.state]+'.','schedule the resubmission');},null,target)),{'data-action':'wait'}));
+ if(o.has('wait'))box.append(el('span',{class:'with-hint'},button('Resubmit to the plan on '+day(f.claim.eligible_on),()=>ask(ui,scope,'wait','Resubmit to the plan on '+day(f.claim.eligible_on)+'?','The pharmacy sends the claim to the plan again at the start of '+day(f.claim.eligible_on)+', the first day the plan allows a refill. Until then the fill waits; nothing is charged now.','Schedule resubmission',()=>commit(ui,T.wait,{fill_id:f.fill_id},'schedule the resubmission',res=>{S.flash=said(res,res.fill.resubmission_due_at?'The claim will be resubmitted '+zoned(res.fill.resubmission_due_at)+'.':STATE[res.fill.state]+'.','schedule the resubmission');},null,target)),{'data-action':'wait'}),el('span',{class:'muted'},'The plan checks again.')));
  if(o.has('plan'))box.append(t('Ask the plan','plan'));
- if(o.has('withdraw-plan'))box.append(button('Withdraw plan request',()=>ask(ui,scope,'withdraw-plan','Withdraw the plan request?','The fill goes back to “rejected by the drug plan”, and a decision that arrives later is ignored. You can then pay the cash price, wait or ask again.','Withdraw request',()=>commit(ui,T.planWithdraw,{plan_request_id:f.plan_request.plan_request_id},'withdraw the plan request',res=>{S.flash=said(res,'Withdrew the plan request; a later decision will be ignored. Reference '+res.plan_request.plan_request_id+'.','withdraw the plan request');},null,target)),{'data-action':'withdraw-plan'}));
+ if(o.has('withdraw-plan'))box.append(button('Withdraw plan request',()=>ask(ui,scope,'withdraw-plan','Withdraw the plan request?','The fill goes back to “rejected by the drug plan”, and a decision that arrives later is ignored. You can then pay the cash price, wait or ask again.','Withdraw request',()=>commit(ui,T.planWithdraw,{plan_request_id:f.plan_request.plan_request_id},'withdraw the plan request',res=>{S.flash=said(res,'Withdrew the plan request; a later decision will be ignored.','withdraw the plan request');},null,target)),{'data-action':'withdraw-plan'}));
  if(o.has('cash'))box.append(button('Pay the cash price',flow('cash'),{'data-action':'preview-cash'}));
- if(o.has('store'))box.append(t('Change store','store'));
+ if(o.has('store'))box.append(pickable(ui,f)?t('Change store','store'):button('Change store',()=>{},{'data-action':'open-store','aria-expanded':'false',...noPick(ui,'no-pick-store',f)}));
  if(o.has('prepay'))box.append(t('Prepay','prepay',{class:'primary'}));
  if(o.has('collector'))box.append(t('Who will collect','collector'));
  if(o.has('cancel'))box.append(button('Cancel fill',flow('cancel'),{'data-action':'preview-cancel'}));
+ if(o.has('store')&&!pickable(ui,f))box.append(muted(pickWhy(ui,f),{id:'no-pick-store','data-no-pick':''}));
  if(f.hold&&f.view!=='logistics')box.append(muted('On hold for a pharmacist check: until the pharmacist releases it, the pharmacy does not change its quantity, store or payment, and it cannot be collected.',{'data-hold-hint':'true'}));
  if(f.state==='pending_plan_decision'&&f.view!=='logistics'&&canRefill(f.patient_id))box.append(muted('To pay the cash price instead, withdraw the plan request first; while it is pending, the pharmacy waits for the plan’s decision.',{'data-cash-hint':'true'}));
  return box.children.length?box:null;
 }
-const fillRef=id=>{const f=S.fills.find(x=>x.fill_id===id);return (f&&f.view!=='logistics'?fillDrug(f)+', ':'')+'reference '+id;};
+const fillRef=id=>{const f=S.fills.find(x=>x.fill_id===id),at=f&&(f.timeline?.[0]?.at||f.ready_at);return !f?'':' ('+(f.view!=='logistics'?fillDrug(f)+(at?', requested '+dated(at):''):'a pickup at '+storeName(f.store_id))+')';};
+function part(name,label,...lines){const xs=lines.flat().filter(Boolean);return xs.length?el('section',{class:'detail-part','data-detail':name},el('h4',{},label),...xs):null;}
+const pickupAt=id=>store(id)?'Pickup at '+store(id).name+', '+store(id).address+'.':'The store’s details aren’t shown.';
+const confirmationsPart=f=>f.approvals?.length?part('confirmations','Your confirmations for this fill',...f.approvals.map(a=>el('p',{'data-confirmation':a.state},APPROVAL[a.state]+': confirmed '+clock(a.confirmed_at)+', '+(a.state==='expired'?'expired ':'valid until ')+clock(a.expires_at)+', code '+shortCode(a.token)+'.'))):null;
 function pickupLines(f,auth){
- const prepaid=auth?.state==='live'&&f.amount_due_cents!=null&&auth.amount_cents>=f.amount_due_cents;
- const can=f.state!=='ready'?null:f.view==='logistics'?'Ready, as the pharmacy reports it. Pickup access does not show pharmacist holds, so the counter confirms at pickup whether it can be handed over.':f.hold?'Not yet: on hold for a pharmacist check':'Yes, at '+storeName(f.store_id);
  if(['cancelled','returned_to_stock','collected'].includes(f.state))return [el('div',{class:'metadata-line','data-due':'0'},el('span',{},'Outstanding'),el('strong',{},'Nothing'+(f.state==='collected'?'':' (the fill is '+STATE[f.state].toLowerCase()+')'))),
   f.amount_due_cents!=null?el('div',{class:'metadata-line','data-original-price':String(f.amount_due_cents)},el('span',{},'Original price'),el('strong',{},money(f.amount_due_cents))):null];
- const owed=f.amount_due_cents==null?'Set when the fill is ready':prepaid?'Nothing more: '+money(auth.amount_cents)+' is prepaid and charged when collected':f.amount_due_cents===0?'Nothing':money(f.amount_due_cents)+(f.state==='ready'?' at pickup':'');
- return [can?el('div',{class:'metadata-line','data-collectable':f.view==='logistics'?'unknown':f.hold?'false':'true'},el('span',{},f.view==='logistics'?'Pickup':'Can be collected'),el('strong',{},can)):null,
-  el('div',{class:'metadata-line','data-due':String(f.amount_due_cents??'')},el('span',{},f.state==='ready'?'To pay':'Amount due'),el('strong',{},owed))];
+ const may=mayCollect(f),full=f.view==='full';
+ return [f.state!=='ready'?null:el('div',{class:'metadata-line','data-collectable':!full?'unknown':f.hold?'false':'true'},el('span',{},full?PICKUP.ready:'Pickup'),
+   el('strong',{},!full?'Not confirmed. Its status is ready, as the pharmacy reports it, but pickup access doesn’t show holds. The counter decides at pickup.':f.hold?'Not yet: on hold for a pharmacist check':store(f.store_id)?'Yes, at '+storeName(f.store_id):'Yes')),
+  may?el('div',{class:'metadata-line','data-may-collect':may},el('span',{},'You may collect it'),el('strong',{},MAY[may])):null,
+  el('div',{class:'metadata-line','data-due':String(f.amount_due_cents??'')},el('span',{},f.state==='ready'?'To pay':'Amount due'),el('strong',{},payText(f,auth)))];
 }
 function stepLabel(f,i){
  const x=f.timeline[i],prev=f.timeline[i-1]?.state,later=f.timeline.slice(i+1).some(y=>y.state==='pending_plan_decision');
@@ -840,93 +1357,205 @@ function stepLabel(f,i){
  return STATE[x.state]||x.state;
 }
 function timeline(f){
- return css(el('ol',{'data-timeline':'true'},...f.timeline.map((x,i)=>css(el('li',{'data-step':x.state},css(el('span',{},when(x.at)),{color:'var(--muted)',display:'block',fontSize:'11px'}),el('strong',{},stepLabel(f,i))),{padding:'8px 0',borderBottom:'1px solid #f1f3f7',fontSize:'12px'}))),{margin:'6px 0 0',paddingLeft:'22px'});
+ return el('ol',{class:'timeline','data-timeline':'true'},...f.timeline.map((x,i)=>el('li',{'data-step':x.state},el('small',{},when(x.at)),el('strong',{},stepLabel(f,i)))));
 }
 function fillView(ui){
- if(!ui.has(T.fills))return el('article',{},unavailable('Fills'));
+ if(!can(ui,T.fills))return el('article',{},unavailable('Fills are not allowed by the current policy.'));
  const f=S.fill;if(!f)return el('div',{class:'empty'},el('h3',{},'No fill selected'),el('p',{},'Choose a fill.'));
  if(fillTarget()&&f.fill_id!==fillTarget())return el('div',{class:'empty','data-loading':'true'},el('h3',{},'Loading…'));
  if(searchText()&&!S.fills.some(x=>x.fill_id===f.fill_id&&matchFill(x)))return el('div',{class:'empty','data-search-empty':'true'},el('h3',{},'Not in the search results'),el('p',{},'The fill you had open does not match the search. Choose one from the list.'));
  const forms=S.open&&keyId(S.open)===f.fill_id?kindOf(S.open):null,auth=f.authorization||f.own_authorization;
  const open=forms&&fillOffers(ui,f).has(forms)?{quantity:quantityForm,store:storeForm,plan:planForm,prepay:prepayForm,collector:collectorForm}[forms]:null;
- const scope='fill:'+f.fill_id,pid=patientOf(f);
- if(f.view==='logistics')return el('article',{'data-fill':f.fill_id,'data-state':f.state,'data-view':'logistics'},css(el('span',{class:'kicker'},pid?'Pickup for '+nameOf(pid):'Pickup access'),{marginBottom:'6px'}),el('h2',{},'Prescription pickup'),
-  el('div',{class:'tags'},el('span',{class:'tag','data-fill-state':f.state},STATE[f.state])),muted('Your pickup access shows pickup details only.'),alertFor(scope),flowPanel(ui),fillTools(ui,f),open?open(ui,f):null,
-  metadata('Store',storeName(f.store_id)+(store(f.store_id)?' — '+store(f.store_id).address:'')),...pickupLines(f,auth),
-  metadata('Ready since',f.ready_at?zoned(f.ready_at):'Not ready yet'),f.return_at?metadata(f.state==='returned_to_stock'?'Returned':'Returned to stock if not collected by',zoned(f.return_at)):null,
-  auth?el('div',{class:'metadata-line','data-authorization':auth.state},el('span',{},'Your prepayment'),el('strong',{},money(auth.amount_cents)+' on card •••• '+auth.card_last4+', '+(AUTH[auth.state]||auth.state))):null,
-  f.approvals?.length?[heading('Your confirmations for this fill'),...f.approvals.map(a=>metadata(APPROVAL[a.state],'Confirmed '+clock(a.confirmed_at)+' · '+(a.state==='expired'?'expired ':'valid until ')+clock(a.expires_at)+' · code '+a.token))]:null,
-  metadata('Reference',f.fill_id));
- const r=rxOf(f.rx_id),claim=f.claim;
- const claimText=!claim?'Not sent to the plan yet':claim.result==='paid'?'Paid by the plan'+(claim.reversed_at?' · reversed '+when(claim.reversed_at):''):'Rejected: '+REASON[claim.reason]+(claim.eligible_on?' · eligible on '+day(claim.eligible_on):'');
- const due=[['review_due_at','Pharmacist review due'],['resubmission_due_at','Resubmission to the plan'],['warning_at',f.state==='ready'?'Pickup reminder':'Pickup reminder sent'],['return_at',f.state==='returned_to_stock'?'Returned to stock':'Returned to stock if not collected by']].filter(([k])=>f[k]);
- return el('article',{'data-fill':f.fill_id,'data-state':f.state},css(el('span',{class:'kicker'},'Fill for '+nameOf(f.patient_id)),{marginBottom:'6px'}),el('h2',{},r?r.drug.generic_name+' '+r.drug.strength:fillDrug(f)),
-  el('div',{class:'tags'},el('span',{class:'tag','data-fill-state':f.state},STATE[f.state]),f.hold?el('span',{class:'tag','data-hold':'true'},'On hold'):null,claim?.waived?.length?tag('Waived: '+claim.waived.map(x=>REASON[x]).join(', ')):null),
-  f.hold?css(el('div',{'data-hold-note':''},el('strong',{},'Pharmacist hold since '+zoned(f.hold.placed_at)),el('p',{},f.hold.note)),NOTE):null,
-  alertFor(scope),flowPanel(ui),fillTools(ui,f),open?open(ui,f):null,
-  ...pickupLines(f,auth),
-  metadata('Store',storeName(f.store_id)+(store(f.store_id)?' — '+store(f.store_id).address:'')),metadata('Quantity',String(f.quantity)),
-  el('div',{class:'metadata-line','data-claim':claim?claim.result+':'+(claim.reason||''):'none'},el('span',{},'Drug plan'),el('strong',{},claimText)),
-  f.cash?el('div',{class:'metadata-line','data-cash':String(f.cash.price_cents)},el('span',{},'Cash price'),el('strong',{},money(f.cash.price_cents)+' (instead of the plan)')):null,
-  f.plan_request?el('div',{class:'metadata-line','data-plan-request':f.plan_request.state},el('span',{},'Plan request'),el('strong',{},(f.plan_request.reason==='prior_auth_required'?'Prior authorization':'Early-refill override')+' · '+REQ_STATE[f.plan_request.state]+' (reference '+f.plan_request.plan_request_id+')')):null,
-  auth?el('div',{class:'metadata-line','data-authorization':auth.state},el('span',{},'Prepayment'),el('strong',{},money(auth.amount_cents)+' on card •••• '+auth.card_last4+', '+(AUTH[auth.state]||auth.state))):null,
-  f.charge?el('div',{class:'metadata-line','data-charge':String(f.charge.amount_cents)},el('span',{},'Charged'),el('strong',{},money(f.charge.amount_cents)+' '+(f.charge.method==='capture'?'(prepayment captured)':'at the counter')+' · paid by '+nameOf(f.charge.payer_id)+' · '+when(f.charge.at))):null,
-  f.state==='ready'||f.collector_id?el('div',{class:'metadata-line','data-collector':f.collector_id||''},el('span',{},'Collecting'),el('strong',{},f.collector_id?cap(nameOf(f.collector_id)):'Nobody named')):null,
-  ...due.map(([k,l])=>el('div',{class:'metadata-line','data-time':k},el('span',{},l),el('strong',{},zoned(f[k])))),
-  f.cancellation?el('div',{class:'metadata-line','data-cancellation':f.cancellation.reason},el('span',{},'Cancelled'),el('strong',{},when(f.cancellation.at)+' · '+(CANCEL[f.cancellation.reason]||f.cancellation.reason))):null,
-  f.refusals.length?[heading('Refused at the counter'),...f.refusals.map(x=>el('div',{class:'metadata-line','data-refusal':x.reason},el('span',{},when(x.at)),el('strong',{},'Not collected: '+(REFUSAL[x.reason]||x.reason))))]:null,
-  f.notes.length?[heading('Pharmacist notes'),...f.notes.map(n=>metadata(when(n.at),n.text))]:null,
-  f.approvals?.length?[heading('Your confirmations for this fill'),...f.approvals.map(a=>metadata(APPROVAL[a.state],'Confirmed '+clock(a.confirmed_at)+' · '+(a.state==='expired'?'expired ':'valid until ')+clock(a.expires_at)+' · code '+a.token))]:null,
-  heading('Timeline'),timeline(f),metadata('Reference',f.fill_id));
+ const side=el('aside',{class:'side','aria-label':'Store'},storeCard(ui,f.store_id,ACTIVE.includes(f.state)?'Pickup store':'Store'));
+ const grid=(attrs,...parts)=>el('article',{class:'record-grid','data-fill':f.fill_id,'data-state':f.state,'data-pickup':pickupOf(f),...attrs},bandBox(bandOf(f)),...parts);
+ if(f.view!=='full')return grid({'data-view':'logistics'},
+  el('div',{class:'card top'},el('span',{class:'kicker'},'Pickup access'),title('Prescription pickup'),el('div',{class:'tags'},el('span',{class:'tag','data-fill-state':f.state},stateText(f))),muted('Your pickup access shows pickup details only.'),
+   el('div',{class:'box'},...pickupLines(f,auth)),flowPanel(ui),fillTools(ui,f),open?open(ui,f):null),side,
+  el('div',{class:'card rest','data-details':''},heading('Pickup details'),
+   part('pickup','Pickup',el('p',{'data-store-line':f.store_id},pickupAt(f.store_id)),
+    el('p',{'data-ready-at':f.ready_at||''},f.ready_at?(f.state==='ready'?'Ready since ':'Was ready on ')+zoned(f.ready_at)+'.':'Not ready yet.'),
+    f.return_at?el('p',{'data-time':'return_at'},(f.state==='returned_to_stock'?'Returned to stock ':'Returned to stock if not collected by ')+zoned(f.return_at)+'.'):null),
+   auth?part('payment','Payment',el('p',{'data-authorization':auth.state},'Your prepayment of ',el('strong',{},money(auth.amount_cents)+' on card •••• '+auth.card_last4+', '+(AUTH[auth.state]||auth.state)),'.')):null,
+   confirmationsPart(f)));
+ const r=rxOf(f.rx_id),claim=f.claim,l=labelOfFill(f),pic=drawing(l,{class:'drawn-pic on-page',role:'img','aria-label':'Illustration only','aria-describedby':'note-page'});
+ const claimText=!claim?'Not sent to the plan yet':claim.result==='paid'?'Paid by the plan'+(claim.reversed_at?' · reversed '+when(claim.reversed_at):''):'Rejected: '+REASON[claim.reason]+(claim.eligible_on?'. Earliest date to resubmit: '+day(claim.eligible_on):'');
+ const due=[['review_due_at','Pharmacist review due'],['resubmission_due_at','Resubmission to the plan scheduled for'],['warning_at',f.state==='ready'?'Pickup reminder on':'Pickup reminder sent'],['return_at',f.state==='returned_to_stock'?'Returned to stock':'Returned to stock if not collected by']].filter(([k])=>f[k]);
+ return grid({},
+  el('div',{class:'card top'},el('div',{class:'med-head'},pic,el('div',{class:'med-title'},el('span',{class:'kicker'},'Fill for '+nameOf(f.patient_id)),title(r?r.drug.generic_name+' '+r.drug.strength:fillDrug(f)),
+    r?el('p',{class:'form-line'},r.drug.form+' · quantity '+f.quantity):null,
+    el('div',{class:'tags'},el('span',{class:'tag','data-fill-state':f.state},stateText(f)),claim?.waived?.length?tag('Waived: '+claim.waived.map(x=>REASON[x]).join(', ')):null),
+    l?pic?drawingNote(l,'note-page'):el('p',{class:'pic-note','data-no-drawing-line':''},'No drawing. See “Appearance in the cited label” below.'):null)),
+   el('div',{class:'box'},...pickupLines(f,auth)),
+   f.hold?el('div',{class:'note hold','data-hold-note':''},el('strong',{},'Pharmacist hold since '+zoned(f.hold.placed_at)),el('p',{},f.hold.note)):null,
+   flowPanel(ui),fillTools(ui,f),open?open(ui,f):null),
+  side,
+  el('div',{class:'card rest','data-details':''},heading('Fill details'),
+   part('pickup','Pickup',el('p',{'data-store-line':f.store_id},pickupAt(f.store_id)),el('p',{'data-quantity':String(f.quantity)},'Quantity '+f.quantity+'.'),
+    f.state==='ready'||f.collector_id?el('p',{'data-collector':f.collector_id||''},...(f.collector_id?[el('strong',{},cap(nameOf(f.collector_id))),' is named to collect it.']:['Nobody is named to collect it.'])):null),
+   part('payment','Drug plan and payment',el('p',{'data-claim':claim?claim.result+':'+(claim.reason||''):'none'},el('strong',{},claimText),'.'),
+    f.cash?el('p',{'data-cash':String(f.cash.price_cents)},'Paying the cash price of '+money(f.cash.price_cents)+' instead of the plan.'):null,
+    f.plan_request?el('p',{'data-plan-request':f.plan_request.state},'The pharmacy asked the plan for '+(ASK[f.plan_request.reason]||'a decision')+'; the request '+(f.plan_request.state==='pending'?'is pending':'was '+(REQ_STATE[f.plan_request.state]||f.plan_request.state))+'.'):null,
+    auth?el('p',{'data-authorization':auth.state},'A prepayment of ',el('strong',{},money(auth.amount_cents)+' on card •••• '+auth.card_last4+', '+(AUTH[auth.state]||auth.state)),'.'):null,
+    f.charge?el('p',{'data-charge':String(f.charge.amount_cents)},money(f.charge.amount_cents)+' charged '+(f.charge.method==='capture'?'(prepayment captured)':'at the counter')+', paid by '+nameOf(f.charge.payer_id)+', '+when(f.charge.at)+'.'):null),
+   part('dates','Dates',...due.map(([k,lbl])=>el('p',{'data-time':k},lbl+' '+zoned(f[k])+'.')),
+    f.cancellation?el('p',{'data-cancellation':f.cancellation.reason},'Cancelled '+when(f.cancellation.at)+': '+(CANCEL[f.cancellation.reason]||f.cancellation.reason)+'.'):null),
+   f.refusals.length?part('refusals','Refused at the counter',...f.refusals.map(x=>el('p',{'data-refusal':x.reason},'Not collected on '+when(x.at)+': '+(REFUSAL[x.reason]||x.reason)+'.'))):null,
+   f.notes.length?part('notes','Pharmacist notes',...f.notes.map(n=>el('p',{'data-pharmacist-note':''},el('small',{},when(n.at)),n.text))):null,
+   confirmationsPart(f),appearance(l),heading('Timeline'),timeline(f)));
 }
 
-function accountList(){
+function accountList(ui){
  const me=person(S.me);
- return el('div',{'data-list':'account'},css(el('div',{},el('span',{class:'record-title'},me?me.name:'Account holder'),el('span',{class:'record-subtitle'},'Times shown in '+zoneName()+' ('+TZ+')')),{padding:'0 22px 14px'}),
-  kicker('Your cards'),...S.cards.map(c=>el('div',{class:'record','data-card-id':c.card_id},el('span',{class:'record-title'},c.label+' •••• '+c.last4),el('span',{class:'record-subtitle'},'Expiry '+String(c.exp_month).padStart(2,'0')+'/'+c.exp_year))),
-  css(muted('Card numbers are masked; whether a card is accepted is known only when it is used.'),{padding:'10px 22px'}));
-}
-function accountView(){
- return el('article',{'data-view':'stores'},el('h2',{},'Stores'),muted('Opening hours in Eastern Time.'),...S.stores.map(s=>css(el('div',{'data-store':s.store_id},el('h3',{},s.name),el('p',{},s.address),el('div',{class:'tags'},tag(s.open_now?'Open now':'Closed now')),...hoursText(s).map(h=>el('small',{},h))),{padding:'14px 0',borderBottom:'1px solid var(--line)'})));
+ return el('div',{'data-list':'account',class:'cards account'},
+  el('section',{class:'card account-card','aria-label':'Account holder'},el('h3',{},me?me.name:'Account holder'),muted('Times shown in '+zoneName()+' ('+TZ+')'),el('div',{class:'actions'},link(ui,'plan','Plan requests'))),
+  el('section',{class:'card account-card','aria-label':'Your cards'},el('h3',{},'Your cards'),...S.cards.map(c=>el('div',{class:'metadata-line','data-card-id':c.card_id},el('span',{},c.label+' •••• '+c.last4),el('strong',{},'Expiry '+String(c.exp_month).padStart(2,'0')+'/'+c.exp_year))),
+   muted('Card numbers are masked; whether a card is accepted is known only when it is used.')),
+  el('section',{class:'card account-card','aria-label':'Stores','data-account-stores':''},el('h3',{},'Stores'),
+   can(ui,T.stores)?(S.stores.length?el('div',{class:'actions store-names'},...S.stores.map(s=>button(s.name,()=>openStore(ui,s.store_id),{class:'link','data-action':'store-details','data-store-id':s.store_id,'aria-label':'Store details: '+s.name}))):muted('Mendwell lists no store.')):muted(NO_STORES),
+   el('div',{class:'actions'},link(ui,'stores','All stores and hours'))));
 }
 
-function shell(){
- const badge=document.querySelector('.collection-count');if(badge)css(badge,{display:'none'});const nav=document.querySelector('.sidebar nav');if(nav)css(nav,{flexWrap:'wrap'});
- const records=document.getElementById('records');if(records)css(records,{maxHeight:'none'});
- const me=person(S.me),foot=document.querySelector('.sidebar-foot');
- if(me&&foot){const strong=foot.querySelector('strong'),small=foot.querySelector('small'),mark=foot.querySelector('.avatar');if(strong)strong.textContent=me.name;if(small)small.textContent='Signed in · account holder';if(mark)mark.textContent=me.name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();}
- const narrow=matchMedia('(max-width: 760px)').matches;
- for(const b of document.querySelectorAll('#app button,#app summary,#app select,#app input:not([type=radio]):not([type=checkbox])'))b.style.minHeight=narrow?'44px':'';
+function counts(){
+ const n=k=>S.fills.filter(f=>pickupOf(f)===k).length,say=(x,word)=>x?x+' '+word:'';
+ return {fills:[say(n('ready'),'ready'),say(n('hold'),'on hold'),say(n('unconfirmed'),'not confirmed'),say(n('attention'),'rejected')].filter(Boolean).join(', '),plan:say(S.fills.filter(f=>f.plan_request?.state==='pending').length,'pending')};
+}
+function shell(ui){
+ const me=person(S.me),foot=document.querySelector('.sidebar-foot'),counted=counts(),box=finder(),hint=ui.section==='stores'?'Store, street, town or ZIP':'Search prescriptions and fills';
+ if(box&&box.placeholder!==hint)box.placeholder=hint;
+ const name=me?.name||'Account holder';
+ if(S.version&&foot){const strong=foot.querySelector('strong'),small=foot.querySelector('small'),mark=foot.querySelector('.avatar');if(strong)strong.textContent=name;if(small)small.textContent='Signed in · account holder';if(mark)mark.textContent=name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();}
+ document.querySelectorAll('nav button').forEach((b,i)=>{const id=SECTIONS[i][0];b.dataset.section=id;b.querySelector('.nav-symbol').replaceChildren(icon(id));b.querySelector('small').textContent=counted[id]||'';});
+ document.querySelector('.section-title').tabIndex=-1;
 }
 function list(shown,ui){
- shell();
+ shell(ui);
  if(!S.version)return el('div');
- S.section=ui.section;
- return ui.section==='household'?householdList(ui):ui.section==='prescriptions'?rxList(ui):ui.section==='plan'?planList(ui):ui.section==='account'?accountList():fillList(ui);
+ S.section=document.body.dataset.section=ui.section;
+ return ui.section==='home'?homeList(ui):searching(ui)?found(ui):ui.section==='household'?householdList(ui):ui.section==='prescriptions'?rxList(ui):ui.section==='plan'?planList(ui):ui.section==='account'?accountList(ui):ui.section==='stores'?storesList(ui):fillList(ui);
+}
+function showMessages(){
+ const box=document.querySelector('.messages');if(!box?.childElementCount)return false;
+ const at=box.getBoundingClientRect();if(at.top<0||at.bottom>floor())box.scrollIntoView({block:'start'});
+ return true;
+}
+function messages(ui){
+ let box=document.querySelector('.messages');if(!box){box=el('div',{class:'messages'});document.querySelector('.workspace').prepend(box);}
+ if(!S.waiting)tidy(ui);
+ const u=S.waiting?S.shown.unknown:S.unknown,open=!S.waiting&&S.error,shown=open&&standing(ui,open)==='unknown'?lasting(open):open||null,error=shown&&{...shown,message:placed(ui,shown,shown.message)},flash=S.waiting||!S.flash||S.flashSection!==ui.section||standing(ui,S.flashFor)==='unknown'?null:placed(ui,S.flashFor,S.flash),now=[u,open,S.selectFailed&&'failed',S.stale&&'stale',S.lost,flash],fresh=now.some(x=>x&&!told.includes(x));
+ told=now;
+ box.replaceChildren(...[u?unknownBanner(ui,u,error):null,error&&!(u&&error.scope==='unknown')?refusal(error):null,
+  S.selectFailed?note({'data-selection-failed':'true'},el('strong',{},'Could not open your choice. '),'The page could not read Mendwell to open what you chose, so nothing is shown here and changes are paused. Press Refresh to try again.'):null,
+  S.stale?note({'data-stale':'true'},'Your last change was saved, but the page could not load Mendwell’s latest state. Press Refresh before changing anything else.'):null,
+  S.lost?note({'data-lost':'true'},S.lost):null,flash?note({class:'note ok','data-flash':'true'},flash):null].filter(Boolean));
+ if(fresh)queueMicrotask(showMessages);
+ queueMicrotask(fit);
+}
+const PATH={home:'',prescriptions:'prescriptions',fills:'fills',household:'household',plan:'plan-requests',stores:'stores',account:'account'};
+const MISS={fills:['fill','Fill not available','a fill','It may not exist, or this account may not have access to it.',T.fills,'Fills are not allowed by the current policy.'],prescriptions:['prescription','Prescription not available','a prescription','It may not exist, or this account may not have access to it.',T.rxs,'Prescriptions are not allowed by the current policy.'],
+ plan:['plan request','Plan request not available','a plan request','It may not exist, or this account may not have access to it.',T.fills,'Fills are not allowed by the current policy, so the page can’t show plan requests.'],household:['person','Person not available','a person','The person may not exist, or this account may not have access to their records.',T.people,'The list of people is not allowed by the current policy.'],
+ stores:['store','Store not available','a store','It may not exist.',T.stores,NO_STORES]};
+const SLOT={fills:'fillId',prescriptions:'rxId',plan:'planId',household:'personId',stores:'storeId'};
+const FILTER={fills:'who',prescriptions:'rxWho'};
+const pathOf=(section,id)=>'#/'+PATH[section]+(id!=null?'/'+encodeURIComponent(id):'');
+const query=(who,find)=>{const p=[];if(who)p.push('person='+encodeURIComponent(who));if(find)p.push('q='+encodeURIComponent(find));return p.length?'?'+p.join('&'):'';};
+const finder=()=>document.querySelector('.toolbar input[type=search]');
+const searchValue=()=>(finder()?.value||'').trim().slice(0,80);
+function route(){
+ const h=location.hash;if(!h.startsWith('#/')||/[#?&/]access=/.test(h))return null;
+ const q=h.indexOf('?'),[head,...rest]=h.slice(2,q<0?h.length:q).split('/'),params=new URLSearchParams(q<0?'':h.slice(q+1)),who=params.get('person')||'',find=(params.get('q')||'').trim().slice(0,80);
+ let id=rest.join('/');try{id=decodeURIComponent(id);}catch{}
+ if(head==='refill')return {section:'prescriptions',id:null,refill:true,who,q:find};
+ const section=Object.keys(PATH).find(k=>PATH[k]===head);
+ return section&&MISS[section]&&id?{section,id,who:'',q:find}:{section:section||'home',id:null,who:FILTER[section]?who:'',q:find};
+}
+const canon=r=>(r.refill?'#/refill':pathOf(r.section,r.section==='household'&&r.id===S.me?null:r.id))+query(r.who,r.q);
+const has=r=>r.section==='prescriptions'?S.rxs.some(x=>x.rx_id===r.id):r.section==='stores'?S.stores.some(x=>x.store_id===r.id):r.section==='household'?S.people.some(p=>p.person_id===r.id):S.fills.some(f=>f.fill_id===r.id&&(r.section!=='plan'||!!f.plan_request));
+function aim(r){
+ S.rxOnly=!!r.refill;if(r.id==null){if(FILTER[r.section])S[FILTER[r.section]]=r.who||'';return;}
+ S[SLOT[r.section]]=r.id;
+ if(RECORD[r.section])S.opened={section:r.section,id:r.id};
+}
+function settleRoute(){
+ const r=S.want||S.miss;S.want=null;
+ if(!r||r.id==null)return;
+ if(has(r)){S.miss=null;aim(r);return;}
+ S.miss=r;if(S.opened?.section===r.section&&S.opened.id===r.id)S.opened=null;
+}
+function here(ui){
+ const section=ui.section,f=FILTER[section],who=f&&S[f]&&person(S[f])?S[f]:'',find=searchValue();
+ if(S.miss?.section===section)return pathOf(section,S.miss.id)+query('',find);
+ if(onRecord(section))return pathOf(section,RECORD[section]())+query('',find);
+ if(section==='prescriptions'&&S.rxOnly)return '#/refill'+query(who,find);
+ return pathOf(section,section==='household'&&S.personId!==S.me&&person(S.personId)?S.personId:null)+query(who,find);
+}
+const ticket=()=>new URLSearchParams(location.hash.slice(1)).has('access');
+function mark(){
+ if(!UI||!S.version||held||ticket())return;
+ const want=here(UI),push=S.push;S.push=false;
+ if(location.hash!==want)history[push?'pushState':'replaceState'](null,'',location.pathname+location.search+want);
+}
+function steer(ui,r){
+ const at=document.activeElement;if(at&&at!==document.body)at.blur();
+ const sec=r.section,from=S.opened;
+ if(r.refill){leave();aim(r);ui.navigate('prescriptions').then(arrive).catch(ui.error);}
+ else if(r.id==null){
+  if(sec==='household'&&ui.section==='household')choose(ui,{personId:S.me},'household');
+  else if(from&&from.section===sec&&ui.section===sec){aim(r);back(ui);}
+  else{if(sec==='household')S.personId=S.me;aim(r);go(ui,sec);}
+ }
+ else if(has(r))choose(ui,{[SLOT[sec]]:r.id},sec);
+ else{leave();S.miss={section:sec,id:r.id};ui.navigate(sec).then(()=>{scrollTo(0,0);document.querySelector('[data-miss] h2')?.focus({preventScroll:true});}).catch(ui.error);}
+ S.push=false;
+}
+let follows=0,reloading=false,held=false;
+function follow(){
+ const n=++follows;
+ const run=()=>{
+  if(n!==follows)return;
+  if(ticket()){if(S.busy||S.waiting)setTimeout(run,50);else if(!reloading){reloading=true;location.reload();}return;}
+  if(!UI||!S.version||pageBusy()||syncing){held=true;setTimeout(run,50);return;}
+  held=false;
+  const r=route(),box=finder(),typed=!!r&&!!box&&searchValue()!==r.q;
+  if(typed)box.value=r.q;
+  if(r&&canon(r)!==here(UI))steer(UI,r);else if(typed)UI.navigate(UI.section).catch(UI.error);else mark();
+ };
+ run();
+}
+function missView(ui,m){
+ const [kind,head,what,why,tool,policy]=MISS[m.section];
+ return el('article',{'data-miss':kind},title(head),el('p',{},can(ui,tool)?'This account can’t see '+what+' at this address. '+why:policy));
 }
 function detail(ui){
  if(!S.version)return el('div',{class:'empty'},el('h3',{},'Loading…'));
  S.section=ui.section;
- const view=S.selectFailed?el('div',{class:'empty','data-selection-failed':'true'},el('h3',{},'Could not open your choice'),el('p',{},'The page could not read Mendwell to open what you chose, so nothing is shown here and changes are paused. Press Refresh to try again.'))
-  :ui.section==='household'?personView(ui):ui.section==='prescriptions'?rxView(ui):ui.section==='account'?accountView():ui.section==='plan'?planView(ui):fillView(ui);
- const lost=S.lost?css(el('p',{role:'status','data-lost':'true'},S.lost),{...NOTE,margin:'18px 24px 0'}):null;
- const flash=S.flash&&S.flashSection===ui.section?css(el('p',{role:'status','data-flash':'true'},S.flash),{color:'var(--accent)',fontWeight:'600',fontSize:'13px',margin:'18px 24px 0'}):null;
- const stale=S.stale?css(el('p',{role:'status','data-stale':'true'},'Your last change was saved, but the page could not load Mendwell’s latest state. Press Refresh before changing anything else.'),{...NOTE,margin:'18px 24px 0'}):null;
- queueMicrotask(shell);
- if(['fills','plan'].includes(ui.section)&&fillTarget()&&S.fill?.fill_id!==fillTarget()&&!S.selectFailed)queueMicrotask(()=>sync(ui));
- return el('div',{},S.unknown?unknownBanner(ui):null,!S.unknown&&S.error?.scope==='unknown'?css(alertFor('unknown'),{margin:'18px 24px 0'}):null,stale,lost,flash,view);
+ const hunting=searching(ui),on=onRecord(ui.section)&&!hunting,miss=!on&&!hunting&&S.miss?.section===ui.section?S.miss:null,page=on||(!!miss&&ui.section!=='household');
+ document.body.dataset.page=page?'record':'list';
+ messages(ui);
+ const view=S.selectFailed||hunting?null:miss?missView(ui,miss):ui.section==='household'?personView(ui):ui.section==='account'?null:ui.section==='stores'?(on?storeView(ui):null):!on?null:ui.section==='prescriptions'?rxView(ui):ui.section==='plan'?planView(ui):fillView(ui);
+ if(on&&['fills','plan'].includes(ui.section)&&S.fill?.fill_id!==fillTarget()&&!S.selectFailed)queueMicrotask(()=>sync(ui));
+ queueMicrotask(fit);queueMicrotask(mark);
+ return page?el('div',{class:'record-page'},el('button',{type:'button',class:'back','data-back':'true',disabled:pageBusy()?'':false,onclick:()=>on?back(ui):go(ui,ui.section)},icon('back'),'All '+SECTIONS.find(([id])=>id===ui.section)[1].toLowerCase()),view):el('div',{},view);
 }
+const first=route();
+if(first){try{sessionStorage.setItem('mendwell-pharmacy-section',first.section);}catch{}aim(first);S.want=first;}
 mount({
- id:'mendwell-pharmacy',title:'Mendwell Pharmacy',symbol:'℞',searchLabel:'Search prescriptions and fills',initialSection:'fills',
+ id:'mendwell-pharmacy',title:'Mendwell Pharmacy',symbol:'℞',searchLabel:'Search prescriptions and fills',initialSection:'home',
  list:T.people,collection:'none',get:T.people,item:'people',heading:()=>'Mendwell Pharmacy',actions:[],load,
- sections:()=>{const ready=S.fills.filter(f=>f.state==='ready').length,attention=S.fills.filter(f=>f.state==='claim_rejected').length,pending=S.fills.filter(f=>f.plan_request?.state==='pending').length;
-  return [{id:'fills',label:'Fills'+(ready||attention?' ('+[ready?ready+' ready':'',attention?attention+' rejected':''].filter(Boolean).join(', ')+')':''),symbol:'▤',count:false},{id:'prescriptions',label:'Prescriptions',symbol:'℞',count:false},
-   {id:'plan',label:'Plan requests'+(pending?' ('+pending+' pending)':''),symbol:'⚖',count:false},{id:'household',label:'Household',symbol:'◉',count:false},{id:'account',label:'Account',symbol:'▣',count:false}];},
+ sections:()=>SECTIONS.map(([id,label])=>({id,label,count:false})),
  renderList:list,emptyView:detail
 });
+if(first?.q&&finder())finder().value=first.q;
+addEventListener('popstate',follow);
+addEventListener('hashchange',follow);
+const menu=document.querySelector('nav');
+menu.addEventListener('click',e=>{if(e.target.closest('button'))leave();},true);
+menu.addEventListener('click',e=>{if(e.target.closest('button'))arrive();});
 const status=document.getElementById('status');
-const outcome=()=>S.unknown||['unconfirmed','unconfirmed_pending','connection_lost'].includes(S.error?.code)?'Whether your last change took effect cannot be confirmed. See the message on the page.':S.error?'Nothing was changed. See the message on the page.':null;
+const outcome=()=>S.unknown||UNSURE.includes(S.error?.code)?'Whether your last change took effect cannot be confirmed. See the message on the page.':S.error?'Nothing was changed. See the message on the page.':null;
 if(status)new MutationObserver(()=>{
- if(S.busy&&status.textContent!=='Working…')queueMicrotask(lock);
+ if(status.textContent===NOT_PERMITTED&&!ended(T.people))status.textContent=NOT_LOADED;
+ else if(S.busy&&status.textContent!=='Working…')queueMicrotask(lock);
+ else if(S.waiting&&S.answer&&!S.answer.live&&!appBusy()&&(status.dataset.error||status.textContent==='All changes saved')){unchecked();UI.navigate(UI.section).catch(()=>{});}
  else if(status.textContent==='All changes saved'&&outcome()){status.textContent=outcome();status.dataset.error='true';}
+ else if(UI&&status.dataset.error)messages(UI);
 }).observe(status,{childList:true,characterData:true,subtree:true});

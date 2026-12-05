@@ -22,7 +22,7 @@ function walk(dir, rel) {
 
 function treeDigest(dir, keep = () => true) {
   const hash = crypto.createHash('sha256');
-  const list = walk(dir, '').filter(keep).sort((a, b) => a.localeCompare(b));
+  const list = walk(dir, '').filter(keep);
   for (const rel of list) { hash.update(rel); hash.update('\0'); hash.update(fs.readFileSync(path.join(dir, rel))); }
   return { sha256: hash.digest('hex'), files: list.length };
 }
@@ -49,6 +49,8 @@ if (require.main === module) {
   const appDir = path.resolve(process.argv[2] || path.join(__dirname, '..', '..'));
   const d = runtimeDigest(appDir);
   console.log(d.sha256 + '  App load digest (' + d.files + ' files: ' + d.includes.join(', ') + '; excluded: ' + d.excludes.map(x => x.name).join(', ') + ')');
+  const all = treeDigest(appDir);
+  console.log(all.sha256 + '  whole package (' + all.files + ' files), the digest the verifier reports as package_sha256');
   const h = hostRevision(path.resolve(appDir, '..', '..'));
   console.log(h.runtime_tree_sha256 + '  runtime/ tree, runtime ' + h.runtime_version);
 }

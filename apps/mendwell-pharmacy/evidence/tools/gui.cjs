@@ -6,10 +6,12 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const assert = require('node:assert/strict');
 const appDir = path.resolve(__dirname, '..', '..');
-const FINAL = path.join(appDir, 'evidence', 'gui');
+let FINAL = null;
 let OUT = null;
 let scratch = null;
-let OPTS = { date: null };
+let OPTS = { date: null, width: 1280 };
+const VIEWPORTS = { 1280: { width: 1280, height: 900 }, 390: { width: 390, height: 844 } };
+const FOLDERS = { 1280: 'gui', 390: 'gui-390' };
 const { runWebAcceptance, root } = require('../../tests/web/harness.cjs');
 const { workflows, restrictedRun } = require('../../tests/web.browser.cjs');
 const { Client } = require(path.join(root, 'runtime/client.cjs'));
@@ -17,10 +19,12 @@ const { runtimeDigest, hostRevision } = require('./digest.cjs');
 const { createRecorder } = require('./recorder.cjs');
 const { runProbes } = require('./probes.cjs');
 const { options } = require('./options.cjs');
+const { STEP_WORDS } = require('./comparison.cjs');
 const { chromium } = require('playwright');
 
 const APP = 'mendwell-pharmacy';
 const COMMAND = 'node apps/mendwell-pharmacy/evidence/tools/gui.cjs';
+const command = () => COMMAND + (OPTS.width === 1280 ? '' : ' --width ' + OPTS.width);
 const RASTER = ['--disable-gpu', '--num-raster-threads=1', '--disable-partial-raster'];
 const TIMEZONE = 'Asia/Tokyo';
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
@@ -244,18 +248,40 @@ function instrument(t, session) {
 
 function accountWorkflow(t) {
   const { page } = t;
-  return { id: 'account', evidenceOnly: true, title: 'Account and stores', summary: 'An evidence-only step, not part of tests/web.browser.cjs: the read-only Account section at desktop width, compared with the App\'s own reads.', steps: [
-    { title: 'Account shows the holder, cards and stores', action: 'Set the viewport back to 1280 × 900 and open Account', expected: 'The holder and the time zone, each of the holder\'s cards masked with its expiry month, and the three stores with address, weekly hours and whether each is open now, as cards.list and stores.list return them', focus: '[data-list=account]',
+  const vp = VIEWPORTS[OPTS.width];
+  const days = s => [1, 2, 3, 4, 5, 6, 0].map(d => s.hours.filter(x => x.day === d).map(x => x.open + '-' + x.close).join(',') || 'closed').join(' ');
+  return { id: 'account', evidenceOnly: true, title: 'Account and stores', summary: 'Evidence-only steps, not part of tests/web.browser.cjs: the read-only Account section, Stores and one store’s page at ' + vp.width + ' px, compared with the App\'s own reads.', steps: [
+    { title: 'Account shows the holder, cards and stores', action: 'Set the viewport back to ' + vp.width + ' × ' + vp.height + ' and open Account', expected: 'The holder and the time zone, each of the holder\'s cards masked with its expiry month, and the names of the three stores, each opening its page, as cards.list and stores.list return them', focus: '[data-list=account]',
       run: async () => {
-        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.setViewportSize(vp);
         await page.locator('nav').getByRole('button', { name: /Account/ }).click();
         await t.idle();
         await t.settled();
         const cards = (await t.agent('cards.list')).cards, stores = (await t.agent('stores.list')).stores;
         const shownCards = await page.locator('[data-list=account] [data-card-id]').evaluateAll(n => n.map(e => e.dataset.cardId));
-        const shownStores = await page.locator('[data-store]').evaluateAll(n => n.map(e => [e.dataset.store, e.innerText.includes('Open now')]));
-        t.check('Evidence script only: Account names the holder and lists exactly the cards cards.list returns and the stores stores.list returns, each with its open-now state', (await page.locator('[data-list=account] .record-title').first().innerText()).trim() === 'Alex Rivera' && JSON.stringify(shownCards) === JSON.stringify(cards.map(c => c.card_id)) && JSON.stringify(shownStores) === JSON.stringify(stores.map(s => [s.store_id, s.open_now])));
-        return 'cards.list: ' + cards.map(c => c.card_id + ' •••• ' + c.last4 + ' ' + String(c.exp_month).padStart(2, '0') + '/' + c.exp_year).join(', ') + '; stores.list: ' + stores.map(s => s.store_id + (s.open_now ? ' open' : ' closed')).join(', ');
+        const shownStores = await page.locator('[data-list=account] [data-store-id]').evaluateAll(n => n.map(e => [e.dataset.storeId, e.textContent.trim()]));
+        t.check('Evidence script only: Account names the holder and lists exactly the cards cards.list returns and the names of the stores stores.list returns', (await page.locator('[data-list=account] .account-card h3').first().innerText()).trim() === 'Alex Rivera' && JSON.stringify(shownCards) === JSON.stringify(cards.map(c => c.card_id)) && JSON.stringify(shownStores) === JSON.stringify(stores.map(s => [s.store_id, s.name])));
+        return 'cards.list: ' + cards.map(c => c.card_id + ' •••• ' + c.last4 + ' ' + String(c.exp_month).padStart(2, '0') + '/' + c.exp_year).join(', ') + '; stores.list: ' + stores.map(s => s.store_id).join(', ');
+      } },
+    { title: 'Stores lists every store with its hours', action: 'Account → All stores and hours', expected: 'Stores: the three stores numbered in stores.list’s order, each with its address, whether it is open now, the week’s hours and its open fills, as stores.list and fills.list return them', focus: '[data-list=stores]',
+      run: async () => {
+        await page.locator('[data-list=account] [data-goto=stores]').click();
+        await t.idle();
+        await t.settled();
+        const stores = (await t.agent('stores.list')).stores;
+        const shown = await page.locator('[data-list=stores] [data-store-card]').evaluateAll(n => n.map(e => [e.dataset.storeCard, e.innerText.includes('Open now')]));
+        t.check('Evidence script only: Stores lists exactly the stores stores.list returns, in its order, each with its open-now state, at #/stores', await page.evaluate(() => location.hash) === '#/stores' && JSON.stringify(shown) === JSON.stringify(stores.map(s => [s.store_id, s.open_now])));
+        return 'stores.list: ' + stores.map(s => s.store_id + (s.open_now ? ' open' : ' closed')).join(', ');
+      } },
+    { title: 'One store’s page', action: 'Stores → Mendwell Harbor Street → Store details', expected: 'The store’s address, whether it is open now and each day’s hours as stores.list returns them; “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; its open fills', focus: 'article[data-store-page="st-2"]',
+      run: async () => {
+        await page.locator('[data-list=stores] [data-store-id="st-2"]').click();
+        await page.locator('article[data-store-page="st-2"]').waitFor();
+        await t.settled();
+        const s = (await t.agent('stores.list')).stores.find(x => x.store_id === 'st-2');
+        const shown = await page.evaluate(() => [...document.querySelectorAll('article[data-store-page] [data-day]')].map(n => n.dataset.day + ' ' + n.children[1].textContent));
+        t.check('Evidence script only: the store’s page at #/stores/st-2 names the store and lists the seven days, with its hours on each day stores.list gives hours for', await page.evaluate(() => location.hash) === '#/stores/st-2' && (await page.locator('article[data-store-page="st-2"] h2').innerText()).trim() === s.name && shown.length === 7 && shown.filter(x => !x.endsWith('Closed')).length === new Set(s.hours.map(x => x.day)).size);
+        return 'stores.list st-2: ' + days(s);
       } }
   ] };
 }
@@ -283,7 +309,16 @@ function publish(staging, final) {
 }
 
 async function main() {
-  OPTS = options(process.argv.slice(2));
+  OPTS = options(process.argv.slice(2), ['--readme'], [1280, 390]);
+  FINAL = path.join(appDir, 'evidence', FOLDERS[OPTS.width]);
+  if (OPTS.readme) {
+    OUT = FINAL;
+    const run = JSON.parse(fs.readFileSync(path.join(FINAL, 'run.json'), 'utf8'));
+    if (run.width !== OPTS.width) throw Error(FOLDERS[OPTS.width] + '/run.json is not the capture at ' + OPTS.width + ' px');
+    fs.writeFileSync(path.join(FINAL, 'README.md'), markdown(run));
+    console.log('README.md written again from ' + FOLDERS[OPTS.width] + '/run.json and sequences.json; nothing captured');
+    return;
+  }
   OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'mendwell-gui-capture-'));
   try { if (await capture()) publish(OUT, FINAL); }
   finally { fs.rmSync(OUT, { recursive: true, force: true }); }
@@ -293,7 +328,7 @@ async function capture() {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'mendwell-gui-evidence-'));
   process.env.PALE_WEB_REPORT_DIR = scratch;
   extra.probes = await runProbes({ root, chromium, launchArgs: RASTER, writes: WRITES, previews: PREVIEWS });
-  try { await runWebAcceptance({ app: APP, appDir, workflows: mainWorkflows, restricted, timezoneId: TIMEZONE, strictChecks: true, launchArgs: RASTER }); }
+  try { await runWebAcceptance({ app: APP, appDir, workflows: mainWorkflows, restricted, timezoneId: TIMEZONE, strictChecks: true, launchArgs: RASTER, viewport: VIEWPORTS[OPTS.width] }); }
   finally { for (const r of recorders) await r.R.close().catch(() => {}); }
   const report = JSON.parse(fs.readFileSync(path.join(scratch, 'report.json'), 'utf8'));
   const leftover = recorders.flatMap(r => r.R.leftovers().map(e => r.session + ': ' + e));
@@ -311,7 +346,7 @@ async function capture() {
   }
   assert.deepEqual(pending, [], 'Checks listed with a step that the acceptance report does not contain');
   const run = {
-    schema: 'mendwell.gui-evidence.v1', captured_on: OPTS.date || report.checked_at.slice(0, 10), command: COMMAND,
+    schema: 'mendwell.gui-evidence.v1', captured_on: OPTS.date || report.checked_at.slice(0, 10), command: command(), width: OPTS.width,
     rendering: 'Chromium launched with ' + RASTER.join(' ') + ' so repeated captures rasterize the same pixels; screenshots are taken with animations disabled',
     request_ids: 'The page draws its request IDs from crypto.randomUUID; the capture replaces that function in each page of the browser context with a counter kept in a cookie of the page\'s origin (web-evidence-0001, …), so IDs are stable between runs and across reloads and tabs; the browser storage that tests/web.browser.cjs checks stays untouched. The GUI source is unchanged.',
     confirmations: 'Confirmations are applied with dev/confirm.cjs, as tests/web.browser.cjs does; that helper draws its Infra event ID at random, so the recorded call shows a note in place of the ID (it is not stored in the App\'s data).',
@@ -319,7 +354,7 @@ async function capture() {
     app: APP, app_version: report.app_version,
     app_load_digest: { sha256: digest.sha256, files: digest.files, includes: digest.includes, excludes: digest.excludes, algorithm: digest.algorithm, command: 'node apps/mendwell-pharmacy/evidence/tools/digest.cjs' },
     host: { ...hostRevision(root), server: 'runtime/web/server.cjs (shared public Web Host)', registry: 'apps.registry.json' }, core_api_version: report.core_api_version,
-    node: report.node, playwright: report.playwright, browser: report.browser, viewport: { desktop: '1280x900', phone: '390x844 (the last step of the platform sequence)' }, browser_timezone: report.browser_timezone, browser_locale: report.browser_locale,
+    node: report.node, playwright: report.playwright, browser: report.browser, viewport: OPTS.width === 1280 ? { run: '1280x900', note: '390x844 during the last step of the platform sequence, which checks every section at that width; the Account step sets 1280x900 again' } : { run: '390x844', note: 'every step, including the Account step' }, browser_timezone: report.browser_timezone, browser_locale: report.browser_locale,
     runs: [APP + '-web', APP + '-web-restricted'], profile: 'sandbox',
     account: { app_account: extra.start.account_id, owner_person: extra.start.owner_person_id, time_zone: extra.start.time_zone, seed_id: extra.start.seed_id, synthetic: true }, start_virtual_time: extra.start.virtual_now,
     steps_from: 'The steps are those of tests/web.browser.cjs, run unchanged inside the recorder: each step\'s action, expected result and checks come from that file, and every check it passes is listed with the step.',
@@ -342,12 +377,13 @@ const cell = v => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const json = v => '`' + JSON.stringify(v).replace(/\|/g, '\\|').replace(/`/g, '\'') + '`';
 const callText = c => c.client + ', ' + c.kind + ' `' + c.tool + '` ' + json(c.arguments) + ' → ' + (c.http !== undefined && c.http !== null ? 'HTTP ' + c.http + ' ' : '') + (c.induced ? 'failed on purpose (' + c.failure + '): ' + c.induced : c.failure ? 'failed: ' + c.failure : c.result_summary !== undefined ? 'summary ' + json(c.result_summary) : (c.injected ? '**injected reply** (' + c.injected + '): ' : c.relayed ? 'relayed reply (' + c.relayed + '): ' : c.altered ? '**altered reply** (' + c.altered + '): ' : '') + json(c.result));
 function markdown(run) {
-  const lines = ['# Mendwell GUI workflow sequences', '',
+  const lines = ['# Mendwell GUI workflow sequences at ' + run.width + ' px', '',
     'Generated by `' + run.command + '` (do not edit by hand). The steps are those of the browser acceptance `tests/web.browser.cjs`, run unchanged inside a recorder: each was performed with real controls in Chromium on the shared Web Host, and each step\'s action, expected result and checks come from that file. After each step the script read the App\'s persisted state through a separate Infra MCP client on the same run, then froze the step: it waited until no call the step made was outstanding, read the App\'s state and version, and stopped if the version had changed since before the check. The observations (the test\'s own reading of the state, and every record that changed since the previous step), version and virtual time below come from that frozen state; the script then scrolled the checked element into view (outlined in orange), checked that it is on screen, and only then took the screenshot; it then decoded the PNG and checked that the outline is in it (`outline_check` in `run.json`). Each step ends at its last check, so the screenshot shows the state the step asserts; restoring state for later steps is a step of its own. A failed check stops the script, so every step below is observed as expected. Every call is owned when it is sent, by the step open at that moment: page reads and tool discovery in every tab, the page\'s own writes and previews (`POST /api/call`), forced calls from the page\'s business session, Agent reads and writes through the Web Host\'s business client, Infra events, clock moves, seed loads, confirmations applied by `dev/confirm.cjs` and the inspector\'s own snapshot reads. A call sent with no owner, or after a step is frozen, stops the script; a submitting step lists a write or forced call that reached the Web Host. Each call has exactly one terminal outcome; a failure stops the script unless the step declared it beforehand as induced by the test (a connection dropped on purpose), in which case it is listed with its cause and `reached_host`: `false` when the call was dropped before it reached the Web Host (it does not count as submitting), `true` when the reply was dropped after Mendwell committed it. Page writes and previews are listed with the raw arguments (tokens and versions included, unshortened) and the raw reply. Agent writes and previews, Infra events, clock moves and forced calls are listed raw, except that the host wall-clock fields `received_at` and `processed_at` in Infra event receipts and the random event ID that `dev/confirm.cjs` draws are replaced by notes so that repeated captures are identical; Agent reads are summarized; seed loads are named by file and by the tools a policy omits; page reads that Mendwell refuses or answers with an HTTP error, and tool discoveries that fail, are listed with their raw reply (Mendwell\'s status and version included). Not listed, but owned and waited for: page reads answered with HTTP 200 and status `ok` and tool discoveries answered with HTTP 200 (what the page loads at start, after each action and on Refresh), and the inspector\'s own `env.snapshot` reads, whose content is the step\'s observed state. A reply the test supplies or changes with Playwright\'s `route.fulfill` is listed whatever its status and labelled: **injected** when the test built it and the call never reached the Web Host, so nothing in it was committed and the step does not count as submitting; relayed when it is the Web Host\'s own reply passed on unchanged; **altered** when the test changed it. Before capturing, the script runs the ' + run.recorder_probes.length + ' recorder probes in `evidence/tools/probes.cjs`; each must make the recorder stop with its exact expected message or show the declared outcome, and the results are in `run.json` (`recorder_probes`). The capture runs Chromium with software rasterization on one thread and replaces the page\'s random request IDs with a counter, so two runs on the same machine give the same screenshots and step data; on another machine or Chromium build, anti-aliased edges can differ by a few pixels.', '',
+    'The action and expected texts of each step are copied from `tests/web.browser.cjs` unchanged, and ' + STEP_WORDS, '',
     '| Item | Value |', '| --- | --- |',
     '| App | mendwell-pharmacy ' + run.app_version + '; App load digest `' + run.app_load_digest.sha256 + '` over ' + run.app_load_digest.files + ' files in ' + run.app_load_digest.includes.map(x => '`' + x + '`').join(', ') + ' (`' + run.app_load_digest.command + '`) |',
     '| Host | public runtime ' + run.host.runtime_version + ' (runtime tree `' + run.host.runtime_tree_sha256 + '`), Core API ' + run.core_api_version + ', ' + run.host.server + ', registry ' + run.host.registry + ' |',
-    '| Browser | ' + run.browser + ' (Playwright ' + run.playwright + '), viewport ' + run.viewport.desktop + ', then ' + run.viewport.phone + ', locale ' + run.browser_locale + ', browser time zone ' + run.browser_timezone + ' (the page shows the account\'s America/New_York) |',
+    '| Browser | ' + run.browser + ' (Playwright ' + run.playwright + '), viewport ' + run.viewport.run + ' (' + run.viewport.note + '), locale ' + run.browser_locale + ', browser time zone ' + run.browser_timezone + ' (the page shows the account\'s America/New_York) |',
     '| Node | ' + run.node + ' |',
     '| Runs and account | runs ' + run.runs.map(r => '`' + r + '`').join(' and ') + ', profile ' + run.profile + ', synthetic account `' + run.account.app_account + '` held by `' + run.account.owner_person + '`, seed `' + run.account.seed_id + '`, starting at ' + run.start_virtual_time + ' |',
     '| Captured | ' + run.captured_on + ', ' + run.sequences + ' sequences, ' + run.screenshots + ' steps, ' + run.checks_passed + ' checks passed (' + (run.checks_passed - run.evidence_only_checks) + ' from tests/web.browser.cjs, ' + run.evidence_only_checks + ' evidence script only; ' + (run.checks_passed - run.run_level_checks.length) + ' listed with their steps and ' + run.run_level_checks.length + ' run-level, below), unexpected console errors: ' + run.console_errors.unexpected.length + ' |', '',

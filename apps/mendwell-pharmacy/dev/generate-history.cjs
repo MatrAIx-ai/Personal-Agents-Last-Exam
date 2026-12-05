@@ -54,16 +54,16 @@ const HISTORY_STEPS = [
   { at: '2025-01-01 10:00', do: 'grant', patient: 'p-1', grantor: 'p-1', grantee: 'p-2', scope: 'refill', fill: null, expires: null },
   { at: '2025-01-01 10:01', do: 'grant', patient: 'p-1', grantor: 'p-1', grantee: 'p-2', scope: 'pickup', fill: null, expires: null },
   { at: '2025-01-08 15:00', do: 'rx', start: true, patient: 'p-4', prescriber: 'dr-2', drug: 'd-atorvastatin-40', quantity: 30, fills: 13 },
-  { at: '2025-01-08 15:01', do: 'rx', start: true, patient: 'p-4', prescriber: 'dr-2', drug: 'd-warfarin-5', quantity: 30, fills: 13 },
+  { at: '2025-01-08 15:01', do: 'rx', start: true, patient: 'p-4', prescriber: 'dr-2', drug: 'd-warfarin-5', quantity: 30, fills: 13, written: '2025-01-07' },
   { at: '2025-01-08 15:02', do: 'rx', start: true, patient: 'p-4', prescriber: 'dr-2', drug: 'd-donepezil-5', quantity: 90, fills: 5 },
-  { at: '2025-01-08 15:03', do: 'rx', start: true, patient: 'p-4', prescriber: 'dr-2', drug: 'd-amlodipine-5', quantity: 90, fills: 5 },
+  { at: '2025-01-08 15:03', do: 'rx', start: true, patient: 'p-4', prescriber: 'dr-2', drug: 'd-amlodipine-5', quantity: 90, fills: 5, written: '2025-01-07' },
   { at: '2025-01-13 11:00', do: 'rx', start: true, patient: 'p-3', prescriber: 'dr-1', drug: 'd-montelukast-4', quantity: 30, fills: 13 },
   { at: '2025-01-13 11:01', do: 'rx', start: true, patient: 'p-3', prescriber: 'dr-1', drug: 'd-albuterol-90', quantity: 1, fills: 6 },
-  { at: '2025-01-20 17:00', do: 'rx', start: true, patient: 'p-2', prescriber: 'dr-3', drug: 'd-levothyroxine-50', quantity: 90, fills: 5 },
+  { at: '2025-01-20 17:00', do: 'rx', start: true, patient: 'p-2', prescriber: 'dr-3', drug: 'd-levothyroxine-50', quantity: 90, fills: 5, written: '2025-01-16' },
   { at: '2025-01-20 17:01', do: 'rx', start: true, patient: 'p-2', prescriber: 'dr-3', drug: 'd-lisinopril-10', quantity: 90, fills: 5 },
-  { at: '2025-01-20 17:02', do: 'rx', start: true, patient: 'p-2', prescriber: 'dr-3', drug: 'd-metformin-500', quantity: 180, fills: 5 },
-  { at: '2025-01-20 17:03', do: 'rx', start: true, patient: 'p-1', prescriber: 'dr-3', drug: 'd-sertraline-50', quantity: 90, fills: 5 },
-  { at: '2025-01-20 17:04', do: 'rx', start: true, patient: 'p-1', prescriber: 'dr-3', drug: 'd-omeprazole-20', quantity: 90, fills: 5 },
+  { at: '2025-01-20 17:02', do: 'rx', start: true, patient: 'p-2', prescriber: 'dr-3', drug: 'd-metformin-500', quantity: 180, fills: 5, written: '2025-01-17' },
+  { at: '2025-01-20 17:03', do: 'rx', start: true, patient: 'p-1', prescriber: 'dr-3', drug: 'd-sertraline-50', quantity: 90, fills: 5, written: '2025-01-15' },
+  { at: '2025-01-20 17:04', do: 'rx', start: true, patient: 'p-1', prescriber: 'dr-3', drug: 'd-omeprazole-20', quantity: 90, fills: 5, written: '2025-01-14' },
   { at: '2025-02-17 09:40', do: 'rx', label: 'amox-1', patient: 'p-3', prescriber: 'dr-1', drug: 'd-amoxicillin-250-5', quantity: 100, fills: 1 },
   { at: '2025-02-17 10:00', do: 'request', fill: 'amox-f1', rx: 'amox-1', store: 'st-1', quantity: 100, actor: 'p-2' },
   { at: '2025-02-17 18:15', do: 'collect', fill: 'amox-f1', collector: 'p-2', card: 'card-4' },
@@ -79,17 +79,17 @@ const HISTORY_STEPS = [
 const TIMELINE = [
   { at: '2026-01-01 10:00', do: 'grant', id: 'g-1', patient: 'p-4', grantor: 'p-4', grantee: 'p-1', scope: 'view', fill: null, expires: '2026-12-01T00:00:00-05:00' },
   { at: '2026-01-07 14:00', do: 'rx', id: 'rx-1', patient: 'p-4', prescriber: 'dr-2', drug: 'd-atorvastatin-40', quantity: 30, fills: 12 },
-  { at: '2026-01-07 14:01', do: 'rx', id: 'rx-2', patient: 'p-4', prescriber: 'dr-2', drug: 'd-warfarin-5', quantity: 30, fills: 12 },
-  { at: '2026-01-07 14:02', do: 'rx', id: 'rx-3', patient: 'p-4', prescriber: 'dr-2', drug: 'd-donepezil-5', quantity: 90, fills: 4 },
-  { at: '2026-01-07 14:03', do: 'rx', id: 'rx-4', patient: 'p-4', prescriber: 'dr-2', drug: 'd-amlodipine-5', quantity: 90, fills: 4 },
+  { at: '2026-01-07 14:01', do: 'rx', id: 'rx-2', patient: 'p-4', prescriber: 'dr-2', drug: 'd-warfarin-5', quantity: 30, fills: 12, written: '2026-01-05' },
+  { at: '2026-01-07 14:02', do: 'rx', id: 'rx-3', patient: 'p-4', prescriber: 'dr-2', drug: 'd-donepezil-5', quantity: 90, fills: 4, written: '2026-01-02' },
+  { at: '2026-01-07 14:03', do: 'rx', id: 'rx-4', patient: 'p-4', prescriber: 'dr-2', drug: 'd-amlodipine-5', quantity: 90, fills: 4, written: '2026-01-06' },
   { at: '2026-01-12 10:20', do: 'request', claim: 'p4-donepezil', fill: 'f-1', rx: 'rx-3', store: 'st-3', quantity: 90, actor: 'p-4' },
   { at: '2026-01-12 13:05', do: 'plan', fill: 'f-1', plan: 'pr-1', actor: 'p-4', reason: 'prior_auth_required', note: 'Prior authorization form sent by the prescriber' },
   { at: '2026-01-14 11:00', do: 'decide', plan: 'pr-1', decision: 'approved' },
   { at: '2026-01-14 16:00', do: 'rx', id: 'rx-5', patient: 'p-2', prescriber: 'dr-3', drug: 'd-levothyroxine-50', quantity: 90, fills: 3 },
-  { at: '2026-01-14 16:01', do: 'rx', id: 'rx-6', patient: 'p-2', prescriber: 'dr-3', drug: 'd-lisinopril-10', quantity: 90, fills: 5 },
-  { at: '2026-01-14 16:02', do: 'rx', id: 'rx-7', patient: 'p-2', prescriber: 'dr-3', drug: 'd-metformin-500', quantity: 180, fills: 5 },
-  { at: '2026-01-14 16:03', do: 'rx', id: 'rx-8', patient: 'p-1', prescriber: 'dr-3', drug: 'd-sertraline-50', quantity: 90, fills: 5 },
-  { at: '2026-01-14 16:04', do: 'rx', id: 'rx-11', patient: 'p-1', prescriber: 'dr-3', drug: 'd-omeprazole-20', quantity: 90, fills: 4 },
+  { at: '2026-01-14 16:01', do: 'rx', id: 'rx-6', patient: 'p-2', prescriber: 'dr-3', drug: 'd-lisinopril-10', quantity: 90, fills: 5, written: '2026-01-09' },
+  { at: '2026-01-14 16:02', do: 'rx', id: 'rx-7', patient: 'p-2', prescriber: 'dr-3', drug: 'd-metformin-500', quantity: 180, fills: 5, written: '2026-01-12' },
+  { at: '2026-01-14 16:03', do: 'rx', id: 'rx-8', patient: 'p-1', prescriber: 'dr-3', drug: 'd-sertraline-50', quantity: 90, fills: 5, written: '2026-01-08' },
+  { at: '2026-01-14 16:04', do: 'rx', id: 'rx-11', patient: 'p-1', prescriber: 'dr-3', drug: 'd-omeprazole-20', quantity: 90, fills: 4, written: '2026-01-13' },
   { at: '2026-01-15 11:30', do: 'collect', fill: 'f-1', collector: 'p-4', card: 'card-1', resume: true },
   { at: '2026-02-03 11:00', do: 'rx', id: 'rx-12', patient: 'p-3', prescriber: 'dr-1', drug: 'd-montelukast-4', quantity: 30, fills: 12 },
   { at: '2026-02-23 19:30', do: 'renew', claim: 'p3-albuterol', renewal: 'rn-1', reg: 'p3-albuterol', actor: 'p-2', note: 'The inhaler prescription has expired' },
@@ -417,7 +417,7 @@ function simulate(base, observe) {
     const actor = s.actor;
     if (s.do === 'rx') {
       const id = s.id || 'rx-h' + (++hRx);
-      event(t, 'rx.received', { rx_id: id, patient_id: s.patient, prescriber_id: s.prescriber, drug_id: s.drug, quantity: s.quantity, fills_authorized: s.fills, written_on: localDate(t) });
+      event(t, 'rx.received', { rx_id: id, patient_id: s.patient, prescriber_id: s.prescriber, drug_id: s.drug, quantity: s.quantity, fills_authorized: s.fills, written_on: s.written || localDate(t) });
       label(s.label || id, id);
       if (s.start) { const reg = regOf(s.patient, s.drug); planNext(reg, later(reg, t, 0, 1)); }
     } else if (s.do === 'grant') {

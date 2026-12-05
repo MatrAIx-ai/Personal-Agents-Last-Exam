@@ -64,9 +64,9 @@ const STORY = [
   ['2025-11-03 09:30', 'course', { quantity: 150, request: '10:00', grant: { at: '12:30', grantor: 'p-1', grantee: 'p-4', collectorAt: '12:35', revoke: '15:00', attempt: '15:40' }, collect: '18:30', collector: 'p-2' }],
   ['2025-12-02 09:20', 'course', { quantity: 150, request: '09:50', collect: '18:40', collector: 'p-2' }],
   ['2026-01-01 10:00', 'grant', { patient: 'p-4', grantor: 'p-4', grantee: 'p-1', scope: 'view', expires: '2026-12-01T00:00:00-05:00' }],
-  ['2026-01-07 14:00', 'annual', { patient: 'p-4', drugs: [['d-atorvastatin-40', 30, 12], ['d-warfarin-5', 30, 12], ['d-donepezil-5', 90, 4], ['d-amlodipine-5', 90, 4]] }],
-  ['2026-01-14 16:00', 'annual', { patient: 'p-2', drugs: [['d-levothyroxine-50', 90, 3], ['d-lisinopril-10', 90, 5], ['d-metformin-500', 180, 5]] }],
-  ['2026-01-14 16:03', 'annual', { patient: 'p-1', drugs: [['d-sertraline-50', 90, 5], ['d-omeprazole-20', 90, 4]] }],
+  ['2026-01-07 14:00', 'annual', { patient: 'p-4', drugs: [['d-atorvastatin-40', 30, 12], ['d-warfarin-5', 30, 12, '2026-01-06'], ['d-donepezil-5', 90, 4], ['d-amlodipine-5', 90, 4, '2026-01-06']] }],
+  ['2026-01-14 16:00', 'annual', { patient: 'p-2', drugs: [['d-levothyroxine-50', 90, 3], ['d-lisinopril-10', 90, 5, '2026-01-09'], ['d-metformin-500', 180, 5, '2026-01-12']] }],
+  ['2026-01-14 16:03', 'annual', { patient: 'p-1', drugs: [['d-sertraline-50', 90, 5, '2026-01-08'], ['d-omeprazole-20', 90, 4, '2026-01-13']] }],
   ['2026-01-27 11:15', 'course', { quantity: 100, request: '11:40', collect: '18:10', collector: 'p-2' }],
   ['2026-03-09 10:30', 'course', { quantity: 100, request: '11:00', grantTool: { at: '11:05', grantee: 'p-4', collectorAt: '13:35' }, collect: '16:10', collector: 'p-4' }],
   ['2026-04-27 20:00', 'grant_tool', { patient: 'p-2', grantee: 'p-1', scope: 'pickup', expires: '2026-09-01T00:00:00-04:00' }],
@@ -592,8 +592,8 @@ function simulate() {
   function storyStep(t, kind, a) {
     if (kind === 'grant') return grantEvent(t, a);
     if (kind === 'annual') {
-      a.drugs.forEach(([drug, quantity, fills], i) => schedule(t + i * MINUTE, u => {
-        event(u, 'rx.received', { rx_id: nextRx(), patient_id: a.patient, prescriber_id: PRESCRIBER[a.patient], drug_id: drug, quantity, fills_authorized: fills, written_on: localDate(u) });
+      a.drugs.forEach(([drug, quantity, fills, written], i) => schedule(t + i * MINUTE, u => {
+        event(u, 'rx.received', { rx_id: nextRx(), patient_id: a.patient, prescriber_id: PRESCRIBER[a.patient], drug_id: drug, quantity, fills_authorized: fills, written_on: written || localDate(u) });
         const reg = regOf(a.patient, drug), state = run.get(reg.key);
         if (!state.started) { state.started = true; planNext(reg, later(reg, u, 0, 1)); }
       }));
