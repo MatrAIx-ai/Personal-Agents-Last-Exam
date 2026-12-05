@@ -1,0 +1,419 @@
+{
+  "app_id": "questshelf",
+  "scope": "environment_evaluation_dataset",
+  "source_file": "datasets/eval-2025-2026/seed.json",
+  "source_sha256": "d7882cfbf8307192a1ea82d49f6fe79f53e62f9194e35d682a81a414ee253fd9",
+  "provenance": "Mixed: 36 real Steam Store games & official 2:3 covers (including 7 real Nov-Dec 2026 release anchors, collected 2026-12-04) + synthetic personal play logs, friend libraries, and co-op polls (MIT)",
+  "counting_time_zone": "America/Los_Angeles",
+  "coverage_window": {
+    "start": "2025-01-01",
+    "end": "2026-12-31"
+  },
+  "recommended_virtual_now": "2026-12-31T12:00:00-08:00",
+  "excluded_fields": [
+    {
+      "field": "polls[].closes_at",
+      "reason": "Planned deadline, not an observed occurrence/activity timestamp."
+    },
+    {
+      "field": "shelves[].updated_at (when equal to last play_history[].at)",
+      "count_skipped": 34,
+      "reason": "Already represented by the final play_history[].at entry; skipped to avoid double-counting."
+    }
+  ],
+  "out_of_window_or_invalid_records": 0,
+  "invalid_dates": 0,
+  "user_activity_summary": {
+    "total_events": 302,
+    "unique_timestamps": 302,
+    "global_deduplicated_distinct_dates": 209,
+    "earliest_date": "2025-01-02",
+    "latest_date": "2026-12-29",
+    "months_covered": 24,
+    "months_total": 24,
+    "gaps": []
+  },
+  "all_sources_summary": {
+    "total_events": 338,
+    "unique_timestamps": 338,
+    "global_deduplicated_distinct_dates": 227,
+    "earliest_date": "2025-01-02",
+    "latest_date": "2026-12-29",
+    "months_covered": 24,
+    "months_total": 24,
+    "gaps": []
+  },
+  "per_source": {
+    "shelves.play_history.at": {
+      "date_field": "shelves[].play_history[].at",
+      "category": "user_activity",
+      "event_count": 208,
+      "distinct_dates": 176
+    },
+    "shelves.updated_at": {
+      "date_field": "shelves[].updated_at (only when no play_history match)",
+      "category": "user_activity",
+      "event_count": 0,
+      "distinct_dates": 0
+    },
+    "friends.owned_games.added_at": {
+      "date_field": "friends[].owned_games[].added_at",
+      "category": "user_activity",
+      "event_count": 36,
+      "distinct_dates": 30
+    },
+    "polls.created_at": {
+      "date_field": "polls[].created_at",
+      "category": "user_activity",
+      "event_count": 13,
+      "distinct_dates": 13
+    },
+    "polls.votes.voted_at": {
+      "date_field": "polls[].votes[].voted_at",
+      "category": "user_activity",
+      "event_count": 32,
+      "distinct_dates": 13
+    },
+    "polls.closed_at": {
+      "date_field": "polls[].closed_at",
+      "category": "user_activity",
+      "event_count": 12,
+      "distinct_dates": 12
+    },
+    "preferences.updated_at": {
+      "date_field": "preferences.updated_at",
+      "category": "user_activity",
+      "event_count": 1,
+      "distinct_dates": 1
+    },
+    "games.updated_at": {
+      "date_field": "games[].updated_at",
+      "category": "catalog_metadata",
+      "event_count": 36,
+      "distinct_dates": 33
+    }
+  },
+  "monthly": [
+    {
+      "month": "2025-01",
+      "user_activity_events": 12,
+      "user_activity_distinct_dates": 8,
+      "catalog_records": 2,
+      "total_events": 14,
+      "total_distinct_dates": 9,
+      "real_events": 2,
+      "synthetic_events": 12
+    },
+    {
+      "month": "2025-02",
+      "user_activity_events": 13,
+      "user_activity_distinct_dates": 11,
+      "catalog_records": 1,
+      "total_events": 14,
+      "total_distinct_dates": 11,
+      "real_events": 1,
+      "synthetic_events": 13
+    },
+    {
+      "month": "2025-03",
+      "user_activity_events": 21,
+      "user_activity_distinct_dates": 15,
+      "catalog_records": 3,
+      "total_events": 24,
+      "total_distinct_dates": 16,
+      "real_events": 3,
+      "synthetic_events": 21
+    },
+    {
+      "month": "2025-04",
+      "user_activity_events": 21,
+      "user_activity_distinct_dates": 13,
+      "catalog_records": 2,
+      "total_events": 23,
+      "total_distinct_dates": 13,
+      "real_events": 2,
+      "synthetic_events": 21
+    },
+    {
+      "month": "2025-05",
+      "user_activity_events": 14,
+      "user_activity_distinct_dates": 9,
+      "catalog_records": 1,
+      "total_events": 15,
+      "total_distinct_dates": 10,
+      "real_events": 1,
+      "synthetic_events": 14
+    },
+    {
+      "month": "2025-06",
+      "user_activity_events": 13,
+      "user_activity_distinct_dates": 11,
+      "catalog_records": 0,
+      "total_events": 13,
+      "total_distinct_dates": 11,
+      "real_events": 0,
+      "synthetic_events": 13
+    },
+    {
+      "month": "2025-07",
+      "user_activity_events": 15,
+      "user_activity_distinct_dates": 9,
+      "catalog_records": 2,
+      "total_events": 17,
+      "total_distinct_dates": 11,
+      "real_events": 2,
+      "synthetic_events": 15
+    },
+    {
+      "month": "2025-08",
+      "user_activity_events": 16,
+      "user_activity_distinct_dates": 11,
+      "catalog_records": 0,
+      "total_events": 16,
+      "total_distinct_dates": 11,
+      "real_events": 0,
+      "synthetic_events": 16
+    },
+    {
+      "month": "2025-09",
+      "user_activity_events": 8,
+      "user_activity_distinct_dates": 8,
+      "catalog_records": 4,
+      "total_events": 12,
+      "total_distinct_dates": 10,
+      "real_events": 4,
+      "synthetic_events": 8
+    },
+    {
+      "month": "2025-10",
+      "user_activity_events": 16,
+      "user_activity_distinct_dates": 8,
+      "catalog_records": 2,
+      "total_events": 18,
+      "total_distinct_dates": 9,
+      "real_events": 2,
+      "synthetic_events": 16
+    },
+    {
+      "month": "2025-11",
+      "user_activity_events": 19,
+      "user_activity_distinct_dates": 12,
+      "catalog_records": 0,
+      "total_events": 19,
+      "total_distinct_dates": 12,
+      "real_events": 0,
+      "synthetic_events": 19
+    },
+    {
+      "month": "2025-12",
+      "user_activity_events": 10,
+      "user_activity_distinct_dates": 7,
+      "catalog_records": 0,
+      "total_events": 10,
+      "total_distinct_dates": 7,
+      "real_events": 0,
+      "synthetic_events": 10
+    },
+    {
+      "month": "2026-01",
+      "user_activity_events": 12,
+      "user_activity_distinct_dates": 8,
+      "catalog_records": 0,
+      "total_events": 12,
+      "total_distinct_dates": 8,
+      "real_events": 0,
+      "synthetic_events": 12
+    },
+    {
+      "month": "2026-02",
+      "user_activity_events": 6,
+      "user_activity_distinct_dates": 6,
+      "catalog_records": 2,
+      "total_events": 8,
+      "total_distinct_dates": 8,
+      "real_events": 2,
+      "synthetic_events": 6
+    },
+    {
+      "month": "2026-03",
+      "user_activity_events": 11,
+      "user_activity_distinct_dates": 7,
+      "catalog_records": 1,
+      "total_events": 12,
+      "total_distinct_dates": 7,
+      "real_events": 1,
+      "synthetic_events": 11
+    },
+    {
+      "month": "2026-04",
+      "user_activity_events": 10,
+      "user_activity_distinct_dates": 9,
+      "catalog_records": 1,
+      "total_events": 11,
+      "total_distinct_dates": 10,
+      "real_events": 1,
+      "synthetic_events": 10
+    },
+    {
+      "month": "2026-05",
+      "user_activity_events": 12,
+      "user_activity_distinct_dates": 7,
+      "catalog_records": 0,
+      "total_events": 12,
+      "total_distinct_dates": 7,
+      "real_events": 0,
+      "synthetic_events": 12
+    },
+    {
+      "month": "2026-06",
+      "user_activity_events": 5,
+      "user_activity_distinct_dates": 5,
+      "catalog_records": 2,
+      "total_events": 7,
+      "total_distinct_dates": 7,
+      "real_events": 2,
+      "synthetic_events": 5
+    },
+    {
+      "month": "2026-07",
+      "user_activity_events": 8,
+      "user_activity_distinct_dates": 5,
+      "catalog_records": 0,
+      "total_events": 8,
+      "total_distinct_dates": 5,
+      "real_events": 0,
+      "synthetic_events": 8
+    },
+    {
+      "month": "2026-08",
+      "user_activity_events": 10,
+      "user_activity_distinct_dates": 9,
+      "catalog_records": 2,
+      "total_events": 12,
+      "total_distinct_dates": 11,
+      "real_events": 2,
+      "synthetic_events": 10
+    },
+    {
+      "month": "2026-09",
+      "user_activity_events": 12,
+      "user_activity_distinct_dates": 6,
+      "catalog_records": 0,
+      "total_events": 12,
+      "total_distinct_dates": 6,
+      "real_events": 0,
+      "synthetic_events": 12
+    },
+    {
+      "month": "2026-10",
+      "user_activity_events": 3,
+      "user_activity_distinct_dates": 3,
+      "catalog_records": 2,
+      "total_events": 5,
+      "total_distinct_dates": 4,
+      "real_events": 2,
+      "synthetic_events": 3
+    },
+    {
+      "month": "2026-11",
+      "user_activity_events": 13,
+      "user_activity_distinct_dates": 7,
+      "catalog_records": 4,
+      "total_events": 17,
+      "total_distinct_dates": 8,
+      "real_events": 4,
+      "synthetic_events": 13
+    },
+    {
+      "month": "2026-12",
+      "user_activity_events": 22,
+      "user_activity_distinct_dates": 15,
+      "catalog_records": 5,
+      "total_events": 27,
+      "total_distinct_dates": 16,
+      "real_events": 5,
+      "synthetic_events": 22
+    }
+  ],
+  "representative_records": {
+    "earliest_user_activity": {
+      "at": "2025-01-02T10:02:03-08:00",
+      "status": "playing",
+      "hours_logged": 1.2,
+      "rating": null,
+      "drop_reasons": [],
+      "note": "Took a full page of scratch notes trying to untangle the latest clue chain."
+    },
+    "sample_drop_with_reasons": {
+      "at": "2025-07-28T11:43:29-07:00",
+      "status": "dropped",
+      "hours_logged": 0.9,
+      "rating": 4,
+      "drop_reasons": [
+        "first_person_motion_sickness",
+        "horror"
+      ],
+      "note": "HUD tooltips are way too cramped on handheld and the material grind wore me down."
+    },
+    "sample_completion": {
+      "at": "2025-01-26T21:58:06-08:00",
+      "status": "completed",
+      "hours_logged": 4.2,
+      "rating": 9.2,
+      "drop_reasons": [],
+      "note": "Wrapped the main story and stayed an extra evening for the epilogue scenes."
+    },
+    "sample_nov_2026_real_anchor": {
+      "id": "game-melvor-idle-2",
+      "title": "Melvor Idle 2: A RuneScape Adventure",
+      "genre": "rpg",
+      "platforms": [
+        "pc",
+        "handheld"
+      ],
+      "cross_play_platforms": [],
+      "offline_ok": true,
+      "coop_max_players": 1,
+      "typical_session_minutes": 20,
+      "playtime_hours": {
+        "main": 40,
+        "main_extra": 110,
+        "completionist": 300
+      },
+      "critic_rating": 8.2,
+      "hud_font_pt": 14,
+      "tags": [
+        "idle",
+        "crafting",
+        "rpg",
+        "handheld_friendly"
+      ],
+      "summary": "Embark on a brand-new RuneScape idle adventure with Melvor Idle 2. Master iconic RuneScape Skills, face powerful Combat challenges, or uncover the history of the world via Quests, all while enjoying zen-like progression.",
+      "asset_ids": [
+        "asset-cover-game-melvor-idle-2"
+      ],
+      "updated_at": "2026-11-17T11:54:03-08:00",
+      "provenance": {
+        "record_origin": "real_sourced",
+        "steam_appid": 3218350,
+        "release_date": "Nov 17, 2026",
+        "source_url": "https://store.steampowered.com/app/3218350/",
+        "cover_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3218350/library_600x900.jpg",
+        "collected_at": "2026-12-04T22:00:00-08:00",
+        "license": "Steam Store public metadata & publisher promotional cover art (bundled locally for offline evaluation)"
+      }
+    },
+    "sample_friend_library_addition": {
+      "game_id": "game-split-fiction",
+      "platform": "ps5",
+      "added_at": "2025-03-06T18:17:26-08:00"
+    },
+    "active_open_poll": {
+      "poll_id": "poll-2026-dec-holiday",
+      "title": "Holiday Co-Op Finale",
+      "created_at": "2026-12-22T14:17:03-08:00",
+      "closes_at": "2026-12-31T22:00:00-08:00",
+      "votes": 2
+    }
+  }
+}
