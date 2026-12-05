@@ -1,0 +1,94 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "shelfmark-library-full-window",
+  "version": "1.0.0",
+  "description": "As-of 2026-11-18T09:00:00+00:00 full-window patron history (2025-01 through 2026-11 completed activity plus pre-clock advance bookings for Dec 2026), generated from per-cardholder borrowing habits with causal hold->loan and late-loan->fine links and zero future-action leakage.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "100% synthetic municipal library records in fixtures/full-window.json (SHA-256 b65d81036fd844153dd5b199ad80f0bad06550aea424e3f1c2e5cb03b793b094) spanning 2025-01-03 through 2026-12-25; zero scraped catalogs or live ILS data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "ShelfMark full-window fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "fixture_ref": "fixtures/full-window.json",
+          "coverage_report_ref": "examples/coverage-report.cjs",
+          "timezone": "UTC",
+          "window": "2025-01-01..2026-12-31"
+        }
+      }
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original synthetic 64x64 ShelfMark emblem PNG.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "ShelfMark PNG generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    },
+    {
+      "source_id": "openlibrary-covers",
+      "kind": "collected",
+      "description": "Real bibliographic records and book cover JPEG thumbnails collected from Open Library (openlibrary.org / covers.openlibrary.org).",
+      "uri": "https://openlibrary.org",
+      "license": "CC0-1.0 / Open Library public catalog metadata",
+      "usage": "permitted",
+      "collection": {
+        "method": "Open Library Search & Covers API",
+        "collected_at": "2026-12-03T02:15:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons",
+      "kind": "collected",
+      "description": "Real public-domain / CC-licensed JPEG photographs from Wikimedia Commons for 2 museum passes and 3 Library of Things kits.",
+      "uri": "https://commons.wikimedia.org",
+      "license": "CC-BY-SA / Public Domain (Wikimedia Commons)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons MediaWiki API",
+        "collected_at": "2026-12-03T02:15:00+00:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Normalized offset-bearing ISO-8601 timestamps across 2025-01-01..2026-12-31 (UTC), shared person_ref/account_id bindings, and municipal fine-threshold policies; verified via examples/coverage-report.cjs."
+  ],
+  "expected_counts": {
+    "records": 238,
+    "assets": 26
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Strictly consistent with fixtures/clock.json (2026-11-18T09:00:00+00:00): zero post-clock checkouts, holds, fines, or bookings. Run `node apps/shelfmark-library/examples/coverage-report.cjs` for reproducible UTC monthly counts."
+  }
+}

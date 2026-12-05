@@ -1,0 +1,89 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "shelfmark-library-minimal",
+  "version": "1.0.0",
+  "description": "54-record smoke fixture (fixtures/minimal.json) for fast ShelfMark unit and runtime verification. For the full 2025-01-01..2026-12-31 synthetic evaluation corpus (198 records across all 24 months), see contribution/dataset.full-window.json, fixtures/full-window.json, and examples/coverage-report.cjs.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original synthetic municipal library records spanning 2026-01-05 through 2026-11-18; zero scraped catalogs or live ILS data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "ShelfMark fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original synthetic 64x64 ShelfMark emblem PNG.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "ShelfMark PNG generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    },
+    {
+      "source_id": "openlibrary-covers",
+      "kind": "collected",
+      "description": "Real bibliographic records and book cover JPEG thumbnails collected from Open Library (openlibrary.org / covers.openlibrary.org).",
+      "uri": "https://openlibrary.org",
+      "license": "CC0-1.0 / Open Library public catalog metadata",
+      "usage": "permitted",
+      "collection": {
+        "method": "Open Library Search & Covers API",
+        "collected_at": "2026-12-03T02:15:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons",
+      "kind": "collected",
+      "description": "Real public-domain / CC-licensed JPEG photographs from Wikimedia Commons for 2 museum passes and 3 Library of Things kits.",
+      "uri": "https://commons.wikimedia.org",
+      "license": "CC-BY-SA / Public Domain (Wikimedia Commons)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons MediaWiki API",
+        "collected_at": "2026-12-03T02:15:00+00:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Normalized offset-bearing ISO-8601 timestamps (>= 2026-01-01), shared person_ref/account_id bindings, and municipal fine-threshold policies."
+  ],
+  "expected_counts": {
+    "records": 54,
+    "assets": 26
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of library policy realism and provenance."
+  }
+}
