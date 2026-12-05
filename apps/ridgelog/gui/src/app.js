@@ -81,6 +81,7 @@ a{color:var(--pine-dark)}
 .title-l{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.2;margin-bottom:8px}
 .meta-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:#3d4842}
 .meta-line .dot{color:#9aa39d}
+.credit .dot{margin:0 6px;color:#9aa39d}
 .chip{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:4px 10px;font-size:13px;background:#f0f1ee;color:#36413b;border:0}
 .chip-link{background:transparent;padding:0;border:0;color:#2e3a33;text-decoration:underline;font-size:inherit}
 .chip.alert{background:var(--amber-soft);color:var(--amber);font-weight:600}
@@ -318,6 +319,7 @@ a.btn.danger{color:var(--red);border-color:#ecc9c6}
 .list-trails li{grid-template-columns:28px 72px minmax(0,1fr) auto}
 .list-trails .row-photo{display:block;width:72px;aspect-ratio:2/1;object-fit:cover;border-radius:8px;background:#dfe7e1}
 .profile-pic{display:block;width:100%;max-width:740px;height:auto;border:1px solid var(--line);border-radius:12px;background:#f7f8f3}
+.profile-pic canvas{display:block;width:100%;height:auto}
 .area-view{margin:8px 0 0}
 .area-view img{display:block;width:100%;height:auto;aspect-ratio:8/3;object-fit:cover;border-radius:4px;background:#dfe7e1}
 .area-view figcaption{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
@@ -1950,7 +1952,7 @@ async function showCredits() {
       return el('section', {'data-credits': heading}, el('h3', {}, heading + ' (' + rows.length + ')'),
         el('div', {class: 'list'}, ...rows.map(([f, c]) => el('div', {class: 'panel credit', 'data-credit': f},
           el('img', {src: '/img/' + f, alt: 'Photograph: ' + c.title, loading: 'lazy', decoding: 'async'}),
-          el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('span', {class: 'muted'}, ' · ' + c.author + ' · '),
+          el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('span', {class: 'dot'}, '·'), el('span', {class: 'muted'}, c.author), el('span', {class: 'dot'}, '·'),
           c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : el('span', {}, c.license)))));
     }));
 }

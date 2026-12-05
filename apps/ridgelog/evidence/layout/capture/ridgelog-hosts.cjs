@@ -1,4 +1,4 @@
-// node ridgelog-hosts.cjs <repository root> <out.json>
+// node ridgelog-hosts.cjs <repository root> <out.json> [port A] [port B]   (ports default to any free port)
 // Starts Ridgelog's business page twice on the public Web Host with the evaluation dataset (Maya's household, the
 // dataset clock), as apps/ridgelog/examples/web.cjs does: run A as shipped, and run B after Infra applies
 // examples/scenario.json (example 1's Mill Creek version 2), the state of the evidence's w2-alerts screens.
@@ -8,10 +8,11 @@
 const fs = require('fs'), path = require('path');
 // The repository root may be given relative to the current directory ("." in the layout README's command).
 const W = path.resolve(process.argv[2]), OUT = process.argv[3];
+const PA = Number(process.argv[4] || 0), PB = Number(process.argv[5] || 0);
 const {startRidgelog} = require(path.join(W, 'apps/ridgelog/examples/web.cjs'));
 const {Client} = require(path.join(W, 'runtime/client.cjs'));
 (async () => {
-  const a = await startRidgelog({run: 'layout-a'}), b = await startRidgelog({run: 'layout-b'});
+  const a = await startRidgelog({run: 'layout-a', port: PA}), b = await startRidgelog({run: 'layout-b', port: PB});
   const infra = new Client('ridgelog', 'infra', b.run, b.stateDir, 'layout-pilot-infra', {registry: b.registry});
   const agent = new Client('ridgelog', 'agent', b.run, b.stateDir, 'layout-pilot-agent', {registry: b.registry});
   await infra.initialize(); await agent.initialize();

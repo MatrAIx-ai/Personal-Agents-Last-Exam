@@ -72,7 +72,7 @@ async function candidates(phrase, pages = 2) {
       if (/\b(portrait|people|person|woman|man|boy|girl|crowd|persons|automobiles?|cars|vehicles|buildings|houses|churches|cemeteries|schools|streets|roads|villages|towns|interiors|maps|locator maps|diagrams|logos|paintings|artworks|oil paintings)\b/i.test(text(m.Categories?.value).replace(/\|/g, ' '))) continue;
       void blob;
       found.push({title: p.title, url: i.thumburl, w: i.thumbwidth, h: i.thumbheight, mime: i.mime, author: text(m.Artist?.value).slice(0, 160) || 'Unknown',
-        license, license_url: text(m.LicenseUrl?.value) || null, source: i.descriptionshorturl || i.descriptionurl});
+        license, license_url: (text(m.LicenseUrl?.value) || '').replace(/^http:\/\/creativecommons\.org/, 'https://creativecommons.org') || null, source: i.descriptionshorturl || i.descriptionurl});
     }
     if (!data.continue?.gsroffset) break;
     offset = data.continue.gsroffset;
