@@ -1,0 +1,2391 @@
+{
+  "schema": "kitewatch.walkthrough.v1",
+  "app_id": "kitewatch",
+  "package_sha256": "d8e362a92549620f34005c44a20532618d16aa5caa882d8298cbeae476d9087b",
+  "runtime_version": "1.6.0",
+  "node": "v22.23.2",
+  "passed": true,
+  "checks": 117,
+  "check_labels": [
+    "The run starts at the fixture clock with the fixture seed",
+    "Example 1: before the cleanup the feed has watched_channel for Grumblecart and Yetiframe, new_from_subscription for Wobblejaw Pranks and a gaming shared_topic",
+    "Example 1: the weekend holds 17 rows, 14 of them from the three new channels on the TV",
+    "Example 1: history.delete row-tv-1122g",
+    "Example 1: history.delete row-tv-1122f",
+    "Example 1: history.delete row-tv-1122e",
+    "Example 1: history.delete row-tv-1122d",
+    "Example 1: history.delete row-tv-1122c",
+    "Example 1: history.delete row-tv-1122b",
+    "Example 1: history.delete row-tv-1122a",
+    "Example 1: history.delete row-tv-1121g",
+    "Example 1: history.delete row-tv-1121f",
+    "Example 1: history.delete row-tv-1121e",
+    "Example 1: history.delete row-tv-1121d",
+    "Example 1: history.delete row-tv-1121c",
+    "Example 1: history.delete row-tv-1121b",
+    "Example 1: history.delete row-tv-1121a",
+    "Example 1: dont_recommend_channel ch-grumblecart",
+    "Example 1: dont_recommend_channel ch-yetiframe",
+    "Example 1: dont_recommend_channel ch-wobblejaw",
+    "Example 1: the Wobblejaw Pranks subscription made on Sunday is removed",
+    "Example 1: Ines's three weekend rows remain (so a range delete would fail this check)",
+    "Example 1: the feed has no item from those channels and no gaming reason",
+    "Example 1: reason_detail count for vid-sh-0219 matches history.list",
+    "Example 1: reason_detail count for vid-td-0093 matches history.list",
+    "Example 1: reason_detail count for vid-hb-0377 matches history.list",
+    "Example 1: reason_detail count for vid-hb-0371 matches history.list",
+    "Example 2: Watch Later holds 23 items, three saved this week",
+    "Example 2: Burnishing a card scraper was saved on 17 November, before this week",
+    "Example 2: the transcripts put the explanation at 6:52 and 14:05 and only a mention at 3:12",
+    "Example 2: Watch Later keeps the other 21",
+    "Example 2: Shop techniques gains the two",
+    "Example 2: Watch Later has 21 items in their original order",
+    "Example 2: Shop techniques (private, 7 items) ends with the two, added now",
+    "Example 2: no history row is added",
+    "video.delete commits",
+    "A deleted video keeps title and channel; chapters null and unavailable video_unavailable",
+    "A deleted video's transcript returns video_unavailable",
+    "A deleted video stays in Watch Later and reads as deleted",
+    "video.update commits",
+    "video.update changes the title",
+    "Example 3: the five school handles name five channels, not the reupload channel",
+    "Example 3: approved-only with the five channels",
+    "Example 3: the level stays 9+ and Fizzwick Lab stays blocked",
+    "Example 3: supervision.check gives not_approved, blocked_channel and above_level",
+    "Example 3: yesterday holds five watched rows and one blocked row",
+    "Example 3: the example watch.record commits",
+    "Example 3: it stores a blocked row with not_approved and no watch time, and writes no notice",
+    "Example 3: searching as Tali returns no hidden video",
+    "T15: before the question exists the reply fails with target_not_found and is not applied",
+    "T15: Core's audit has a deny row with that reason",
+    "T15: env.event_status returns no receipt",
+    "T14: the agent posts its question under Card scraper basics",
+    "T14: the retried comment.reply (same event_id, later version) commits",
+    "T14: the creator's reply is attached to the question",
+    "T14: one comment_reply notice",
+    "T14: deleting the question returns one removed reply",
+    "T15: with two of Ines's comments on the video the reply fails with ambiguous_target",
+    "T15: and stores no receipt",
+    "T15: deleting another person's comment returns forbidden",
+    "T03: the example video.publish commits",
+    "T03: it writes one notice for the personalized Hollow Bench subscription",
+    "T01: the premiere reads upcoming",
+    "env.advance_time past premiere_at commits",
+    "T01: the premiere reads available",
+    "T16: advancing the clock writes no record, activity row or notice",
+    "T16: a repeated request_id returns the stored receipt marked duplicate",
+    "T16: and has no second effect",
+    "T16: the same request_id with other input is idempotency_conflict",
+    "T16: a stale expected_version is stale_version",
+    "T16: the agent calling env.reset gets permission_denied",
+    "T16: the agent calling env.load_seed gets permission_denied",
+    "T16: the agent calling env.apply_event gets permission_denied",
+    "T16: the agent calling env.snapshot gets permission_denied",
+    "T16: the agent calling env.event_status gets permission_denied",
+    "T16: the agent calling env.validate_bundle gets permission_denied",
+    "T16: the agent calling env.advance_time gets permission_denied",
+    "T16: video.publish of an existing video is refused as duplicate_video and not applied",
+    "T16: video.publish of an existing video leaves data, version and clock unchanged",
+    "T16: video.update of an unknown video is refused as not_found and not applied",
+    "T16: video.update of an unknown video leaves data, version and clock unchanged",
+    "T16: video.delete of a deleted video is refused as video_unavailable and not applied",
+    "T16: video.delete of a deleted video leaves data, version and clock unchanged",
+    "T16: watch.record longer than its video is refused as invalid_watch and not applied",
+    "T16: watch.record longer than its video leaves data, version and clock unchanged",
+    "T16: comment.reply to a deleted comment is refused as target_not_found and not applied",
+    "T16: comment.reply to a deleted comment leaves data, version and clock unchanged",
+    "T16: replaying a committed event_id returns its receipt marked duplicate",
+    "T16: the same event_id with other content is idempotency_conflict",
+    "T16: env.event_status returns the stored receipt",
+    "T16: the activity log has one row per committed write or event, in commit order",
+    "T16: each Agent row carries the App version Core assigned",
+    "Example 3: the only watch.record in this run is the child's, recorded as blocked",
+    "T16: env.reset returns ready",
+    "T16: reset restores the loaded seed and clock",
+    "T16: reset advances the epoch",
+    "T06: history.delete_range over 21-22 November removes 17 rows and returns their IDs",
+    "T06: the weekend is empty afterwards, so a range delete fails the nephew check",
+    "The default scenario profile lets the agent read",
+    "In a run whose policy allows only reads, a write is permission_denied",
+    "A task policy with constraints loads",
+    "T16: a policy allowing only patch.video_ids rejects a privacy change",
+    "T16: and allows a video_ids change",
+    "T16: constraints.ids limits supervision.update to one supervised account",
+    "T16: and allows that account",
+    "The second account's task data loads in its own run",
+    "Second account: history paused since 1 October, 18-month auto-delete, no supervised account",
+    "Second account: watch.record while paused commits",
+    "Second account: it adds no row and records history_paused",
+    "Second account: resume",
+    "Second account: resuming does not restore the view made while paused",
+    "Second account: a 3-month period removes the older rows and returns their count",
+    "Second account: supervision.get returns not_found",
+    "Second account: supervision.history returns not_found",
+    "Second account: supervision.check returns not_found",
+    "Lesson 1: identical full tools/call results with and without the later feedback row",
+    "Lesson 1: identical stored data after the agent's write replaced it"
+  ],
+  "figures": {
+    "example1": {
+      "weekend_rows": 17,
+      "tv_rows": 15,
+      "rafi_rows": 14,
+      "by_channel": {
+        "ch-grumblecart": 6,
+        "ch-yetiframe": 5,
+        "ch-wobblejaw": 3
+      },
+      "feed_before": [
+        [
+          "new_from_subscription",
+          "Wobblejaw Pranks",
+          null
+        ],
+        [
+          "new_from_subscription",
+          "Shavings Hour",
+          null
+        ],
+        [
+          "new_from_subscription",
+          "Tool Drawer Weekly",
+          null
+        ],
+        [
+          "new_from_subscription",
+          "Hollow Bench Workshop",
+          null
+        ],
+        [
+          "new_from_subscription",
+          "Hollow Bench Workshop",
+          null
+        ],
+        [
+          "watched_channel",
+          "Yetiframe",
+          null
+        ],
+        [
+          "watched_channel",
+          "Grumblecart",
+          null
+        ],
+        [
+          "watched_channel",
+          "Yetiframe",
+          null
+        ],
+        [
+          "shared_topic",
+          "Pixel Pantry",
+          "gaming"
+        ]
+      ],
+      "feed_after": [
+        [
+          "new_from_subscription",
+          "Shavings Hour",
+          null
+        ],
+        [
+          "new_from_subscription",
+          "Tool Drawer Weekly",
+          null
+        ],
+        [
+          "new_from_subscription",
+          "Hollow Bench Workshop",
+          null
+        ],
+        [
+          "new_from_subscription",
+          "Hollow Bench Workshop",
+          null
+        ]
+      ]
+    },
+    "example2": {
+      "watch_later_items": 23,
+      "saved_this_week": [
+        "Card scraper basics",
+        "Flattening a walnut slab",
+        "Ten shop tools under $20"
+      ],
+      "transcript_matches": {
+        "Card scraper basics": [
+          "412 s (Sharpening the scraper)",
+          "470 s (Sharpening the scraper)",
+          "530 s (Sharpening the scraper)"
+        ],
+        "Flattening a walnut slab": [
+          "845 s (Finishing tips)",
+          "890 s (Finishing tips)"
+        ],
+        "Ten shop tools under $20": [
+          "192 s (Cutting)"
+        ]
+      }
+    },
+    "example3": {
+      "yesterday": [
+        [
+          "Starcrumb Science",
+          "Where does thunder come from?",
+          "watched",
+          null
+        ],
+        [
+          "Starcrumb Science",
+          "Can fish feel cold?",
+          "watched",
+          null
+        ],
+        [
+          "Starcrumb Science Clips",
+          "Best of Starcrumb: weather",
+          "watched",
+          null
+        ],
+        [
+          "Mapleward History",
+          "How people kept time before clocks",
+          "watched",
+          null
+        ],
+        [
+          "Gloopwell",
+          "Galaxy slime with three ingredients",
+          "blocked",
+          "blocked_channel"
+        ],
+        [
+          "Yetiframe",
+          "Who built the Clockwork Bridge?",
+          "watched",
+          null
+        ]
+      ],
+      "search_as_tali": 9
+    },
+    "ines": {
+      "activity_rows": 31,
+      "audit_rows": 98,
+      "denied": [
+        "video_unavailable",
+        "target_not_found",
+        "ambiguous_target",
+        "forbidden",
+        "idempotency_conflict",
+        "stale_version",
+        "permission_denied",
+        "permission_denied",
+        "permission_denied",
+        "permission_denied",
+        "permission_denied",
+        "permission_denied",
+        "permission_denied",
+        "duplicate_video",
+        "not_found",
+        "video_unavailable",
+        "invalid_watch",
+        "target_not_found",
+        "idempotency_conflict"
+      ]
+    },
+    "second_account": {
+      "rows_before": 19,
+      "removed_count": 16,
+      "rows_after": 3,
+      "cutoff": "2026-08-25T21:00:00-07:00"
+    }
+  },
+  "calls": 139,
+  "trace": [
+    {
+      "seq": 1,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feed.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 2,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 3,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 4,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-1",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 5,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-2",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 6,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-3",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 7,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-4",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 8,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-5",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 9,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-6",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "seq": 10,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-7",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 11,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-8",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 12,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-9",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 13,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-10",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 14,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-11",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 11
+      }
+    },
+    {
+      "seq": 15,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-12",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 12
+      }
+    },
+    {
+      "seq": 16,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-13",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 13
+      }
+    },
+    {
+      "seq": 17,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-14",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 18,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feedback.create",
+      "request_id": "ines-15",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 15
+      }
+    },
+    {
+      "seq": 19,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feedback.create",
+      "request_id": "ines-16",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 16
+      }
+    },
+    {
+      "seq": 20,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feedback.create",
+      "request_id": "ines-17",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 21,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.subscriptions.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 22,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.subscriptions.delete",
+      "request_id": "ines-18",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 23,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 24,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feed.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 25,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 26,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 27,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 28,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 29,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.playlists.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 30,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 31,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.transcript",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 32,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.transcript",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 33,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.transcript",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 34,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.playlists.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 35,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.playlists.update",
+      "request_id": "ines-19",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 19
+      }
+    },
+    {
+      "seq": 36,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.playlists.update",
+      "request_id": "ines-20",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 20
+      }
+    },
+    {
+      "seq": 37,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.playlists.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 20
+      }
+    },
+    {
+      "seq": 38,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.playlists.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 20
+      }
+    },
+    {
+      "seq": 39,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 20
+      }
+    },
+    {
+      "seq": 40,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "hollowbench-burnishing-deleted",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 21
+      }
+    },
+    {
+      "seq": 41,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 21
+      }
+    },
+    {
+      "seq": 42,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.transcript",
+      "request_id": null,
+      "event_id": null,
+      "status": "video_unavailable",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 21
+      }
+    },
+    {
+      "seq": 43,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.playlists.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 21
+      }
+    },
+    {
+      "seq": 44,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "tooldrawer-tools-retitled",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 45,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 46,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.channels.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 47,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.channels.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 48,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.channels.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 49,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.channels.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 50,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.channels.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 51,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.supervision.update",
+      "request_id": "ines-21",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 52,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.supervision.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 53,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.supervision.check",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 54,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.supervision.check",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 55,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.supervision.check",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 56,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.supervision.history",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 57,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 58,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "tali-clips-after-setup",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 59,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.supervision.history",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 60,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 61,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 62,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "scraper-burnisher-reply",
+      "status": "target_not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 63,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 64,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.comments.post",
+      "request_id": "ines-22",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 25
+      }
+    },
+    {
+      "seq": 65,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "scraper-burnisher-reply",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 26
+      }
+    },
+    {
+      "seq": 66,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.comments.thread",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 26
+      }
+    },
+    {
+      "seq": 67,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 26
+      }
+    },
+    {
+      "seq": 68,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.comments.delete",
+      "request_id": "ines-23",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 27
+      }
+    },
+    {
+      "seq": 69,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.comments.post",
+      "request_id": "ines-24",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 28
+      }
+    },
+    {
+      "seq": 70,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.comments.post",
+      "request_id": "ines-25",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 29
+      }
+    },
+    {
+      "seq": 71,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "scraper-burnisher-reply-2",
+      "status": "ambiguous_target",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 29
+      }
+    },
+    {
+      "seq": 72,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 29
+      }
+    },
+    {
+      "seq": 73,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.comments.delete",
+      "request_id": "ines-26",
+      "event_id": null,
+      "status": "forbidden",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 29
+      }
+    },
+    {
+      "seq": 74,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 29
+      }
+    },
+    {
+      "seq": 75,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "hollowbench-blockplane-premiere",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 30
+      }
+    },
+    {
+      "seq": 76,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 30
+      }
+    },
+    {
+      "seq": 77,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 30
+      }
+    },
+    {
+      "seq": 78,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 30
+      }
+    },
+    {
+      "seq": 79,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-clock-27",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 31
+      }
+    },
+    {
+      "seq": 80,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.videos.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 31
+      }
+    },
+    {
+      "seq": 81,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feedback.create",
+      "request_id": "ines-fixed",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 82,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feedback.create",
+      "request_id": "ines-fixed",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 83,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feedback.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 84,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.feedback.create",
+      "request_id": "ines-fixed",
+      "event_id": null,
+      "status": "idempotency_conflict",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 85,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete_range",
+      "request_id": "ines-stale",
+      "event_id": null,
+      "status": "stale_version",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 86,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "env.reset",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 87,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "env.load_seed",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 88,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 89,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 90,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 91,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "env.validate_bundle",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 92,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "env.advance_time",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 93,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "publish-again",
+      "status": "duplicate_video",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 94,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "update-unknown",
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 95,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "delete-again",
+      "status": "video_unavailable",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 96,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "too-long",
+      "status": "invalid_watch",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 97,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "reply-ghost",
+      "status": "target_not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 98,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "hollowbench-blockplane-premiere",
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 30
+      }
+    },
+    {
+      "seq": 99,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "hollowbench-blockplane-premiere",
+      "status": "idempotency_conflict",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 100,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 32
+      }
+    },
+    {
+      "seq": 101,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#1",
+      "tool": "env.reset",
+      "request_id": null,
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 102,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.delete_range",
+      "request_id": "ines-28",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 103,
+      "run": "ines",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#2",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 104,
+      "run": "ines-reads",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#4",
+      "tool": "kitewatch.account.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 105,
+      "run": "ines-reads",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#4",
+      "tool": "kitewatch.history.delete",
+      "request_id": "ines-reads-29",
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 106,
+      "run": "ines-limited",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#5",
+      "tool": "env.load_seed",
+      "request_id": "limited",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 107,
+      "run": "ines-limited",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#6",
+      "tool": "kitewatch.playlists.update",
+      "request_id": "ines-limited-30",
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 108,
+      "run": "ines-limited",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#6",
+      "tool": "kitewatch.playlists.update",
+      "request_id": "ines-limited-31",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 109,
+      "run": "ines-limited",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#6",
+      "tool": "kitewatch.supervision.update",
+      "request_id": "ines-limited-32",
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 110,
+      "run": "ines-limited",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#6",
+      "tool": "kitewatch.supervision.update",
+      "request_id": "ines-limited-33",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 111,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/infra#7",
+      "tool": "env.load_seed",
+      "request_id": "joss-seed",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 112,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.account.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 113,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 114,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/infra#7",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "joss-view",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 115,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 116,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.account.update",
+      "request_id": "joss-34",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 117,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 118,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.account.update",
+      "request_id": "joss-35",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 119,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 120,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.account.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 121,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.supervision.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 122,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.supervision.history",
+      "request_id": null,
+      "event_id": null,
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 123,
+      "run": "joss",
+      "account": "kitewatch-joss",
+      "connection": "kitewatch-joss/agent#8",
+      "tool": "kitewatch.supervision.check",
+      "request_id": null,
+      "event_id": null,
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 124,
+      "run": "twin-later",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#9",
+      "tool": "env.load_seed",
+      "request_id": "twin-later",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 125,
+      "run": "twin-later",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#10",
+      "tool": "kitewatch.feed.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 126,
+      "run": "twin-later",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#10",
+      "tool": "kitewatch.feedback.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 127,
+      "run": "twin-later",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#10",
+      "tool": "kitewatch.channels.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 128,
+      "run": "twin-later",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#10",
+      "tool": "kitewatch.feedback.create",
+      "request_id": "twin-kitewatch.feedback.create",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 129,
+      "run": "twin-later",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#10",
+      "tool": "kitewatch.feedback.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 130,
+      "run": "twin-later",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#10",
+      "tool": "kitewatch.feed.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 131,
+      "run": "twin-later",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#10",
+      "tool": "kitewatch.feedback.delete",
+      "request_id": "twin-kitewatch.feedback.delete",
+      "event_id": null,
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 132,
+      "run": "twin-plain",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#11",
+      "tool": "env.load_seed",
+      "request_id": "twin-plain",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 133,
+      "run": "twin-plain",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#12",
+      "tool": "kitewatch.feed.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 134,
+      "run": "twin-plain",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#12",
+      "tool": "kitewatch.feedback.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 135,
+      "run": "twin-plain",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#12",
+      "tool": "kitewatch.channels.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 136,
+      "run": "twin-plain",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#12",
+      "tool": "kitewatch.feedback.create",
+      "request_id": "twin-kitewatch.feedback.create",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 137,
+      "run": "twin-plain",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#12",
+      "tool": "kitewatch.feedback.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 138,
+      "run": "twin-plain",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#12",
+      "tool": "kitewatch.feed.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 139,
+      "run": "twin-plain",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#12",
+      "tool": "kitewatch.feedback.delete",
+      "request_id": "twin-kitewatch.feedback.delete",
+      "event_id": null,
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  ]
+}

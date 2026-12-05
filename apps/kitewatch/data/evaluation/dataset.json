@@ -1,0 +1,75 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "kitewatch-evaluation-2025-2026",
+  "version": "1.0.0",
+  "description": "Fully synthetic evaluation dataset for Kitewatch, 2025-01-01 through 2026-12-31 (America/Los_Angeles): 40 channels, 657 videos and the viewing history of Ines Calder's account (kitewatch-ines) with her daughter Tali's supervised account. The dataset clock is 2026-11-24T19:00:00-08:00; videos published after it appear as the run clock reaches them, and personal records end at it. Not a benchmark task.",
+  "record_source_ids": [
+    "authored",
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Fully synthetic. Original fictional records authored by hand for this package by @byshail: the smoke fixtures (dev/build-fixtures.cjs), copied verbatim. All people, channels, videos, transcripts and comments are invented.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Fully synthetic. Every generated video is written by hand, one entry each, in dev/dataset/videos/: title, description, chapters, transcript lines and comments by the invented people of dev/dataset/people.cjs. dev/build-dataset.cjs places the entries in time with fixed-seed upload habits and generates the viewing, subscriptions, feedback, playlists, notices and the timing of comments. No real video platform, channel, video, caption, comment or viewing data was collected or adapted.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "dev/build-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20261124,
+        "parameters": {
+          "window": [
+            "2025-01-01",
+            "2026-12-31"
+          ],
+          "time_zone": "America/Los_Angeles",
+          "clock": "2026-11-24T19:00:00-08:00",
+          "provenance": "fully synthetic",
+          "outputs": {
+            "seed.json": {
+              "bytes": 566106,
+              "sha256": "ea34a353e9ea8d0b35e1610914f465b4b2b841575c8ad11dddc8bf6f235f93f6"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "The smoke fixtures' records are included verbatim. Notices for generated and fixture videos come from the W2 rule of src/notices.cjs applied at each publication up to the dataset clock; comment_reply notices from replies to the owner's comments."
+  ],
+  "expected_counts": {
+    "records": 1757,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Fully synthetic. Automated consistency and realism checks (tests/consistency.cjs, tests/realism.cjs) do not replace human review."
+  }
+}
