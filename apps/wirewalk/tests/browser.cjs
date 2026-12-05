@@ -823,7 +823,7 @@ function atOffset(iso, minutes) {
     const pageQ = await open(q);
     await pageQ.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     const ROUTES = [['Home', '#/feed'], ['a post page opened from Home', '#/feed//p10'], ['a post page', '#/post/p05'], ['a profile', '#/account/tessa-lu'],
-      ['search results', '#/search/' + encodeURIComponent('q=Quillfeather')], ['a filtered search', '#/search/' + encodeURIComponent('author=tessa-lu&kind=reply')],
+      ['search results', '#/search/' + encodeURIComponent('q=Quillfeather')], ['the Picture credits page', '#/credits'], ['a filtered search', '#/search/' + encodeURIComponent('author=tessa-lu&kind=reply')],
       ['the search page before a search', '#/search'], ['Bookmarks', '#/bookmarks']];
     const stateOf = page => page.evaluate(() => {
       const one = s => document.querySelector(s), form = one('.ww-filter-form');
@@ -866,9 +866,9 @@ function atOffset(iso, minutes) {
           first.route === hash && first.header !== null && [reloaded, back, again].every(x => same(x, first)) && same(forward, other) && other.route === away);
         check('R1 ' + what + ': no console error and no failed request', unclean(q.run, hash).length === 0);
         // Wherever X shows pictures (avatars, banners, link cards, post media) the page shows image files from
-        // the package: the artwork in gui/public/img, and a post image's catalogued file from assets/.
+        // the package: the photographs in gui/public/img (JPEG; a person's avatar is drawn initials, not a file), and a post image's catalogued file from assets/.
         check('R1 ' + what + ': its pictures are image files from the package with alt text, and every one in view loaded',
-          (hash === '#/search' || imgs.length > 0) && broken.length === 0 && imgs.every(i => /^\/(img\/(avatars|banners|links)\/[^/]+\.svg|img\/default-avatar\.svg|[^/]+\.png)$/.test(i.src) && i.alt.trim()));
+          (hash === '#/search' || hash === '#/credits' || imgs.length > 0) && broken.length === 0 && imgs.every(i => /^\/(img\/(a|b|l)\/[^/]+\.jpg|[^/]+\.png)$/.test(i.src) && i.alt.trim()));
         return 'Route ' + first.route + ': ' + (first.header ? 'header "' + first.header + '"' : 'the header holds the empty search box') + ', ' + first.posts.length + ' posts' + (first.focal ? ' with one in focus' : '') + (first.filters ? ', filters "' + first.filters + '"' : '') +
           ', ' + imgs.length + ' pictures (' + new Set(imgs.map(i => i.src)).size + ' different files)' +
           '; the same after a direct visit, a reload, Back from ' + away + ', and Back after Forward; ' + unclean(q.run, hash).length + ' console errors or failed requests' + sideNote;
@@ -912,7 +912,7 @@ function atOffset(iso, minutes) {
       const seen = n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && n.checkVisibility({visibilityProperty: true}); };
       return [...document.querySelectorAll('#app a[href], #app button, #app summary, #app input, #app select, #app textarea, #app [role=button], #app [tabindex]:not([tabindex="-1"]), #records article.ww-post')]
         .filter(seen).map(n => ({tag: n.tagName.toLowerCase(), href: n.getAttribute('href'), action: n.dataset.action || null, stat: n.dataset.stat || null, open: n.dataset.open || null,
-          type: n.getAttribute('type'), name: n.getAttribute('name'), form: n.closest('form')?.className || null}));
+          type: n.getAttribute('type'), name: n.getAttribute('name'), form: n.closest('form')?.className || null, target: n.getAttribute('target'), rel: n.getAttribute('rel')}));
     });
     function classify(c) {
       if (c.tag === 'article') return ['cell', 'a post cell'];
@@ -920,6 +920,8 @@ function atOffset(iso, minutes) {
       if (c.tag === 'button' && c.action === 'copy-card') return ['copy-card', 'a link card (copies its address)'];
       if (c.tag === 'button' && c.action === 'copy-profile-link') return ['copy-profile-link', 'the profile link (copies it)'];
       if (c.tag === 'a' && c.href?.startsWith('#/')) return ['link', 'link ' + c.href];
+      // The Picture credits page's links leave the page: Commons source pages and licence pages, in a new tab.
+      if (c.tag === 'a' && /^https:\/\/(commons\.wikimedia\.org|creativecommons\.org)\//.test(c.href || '')) return ['outside-link', 'outside link to ' + new URL(c.href).host];
       if (c.tag === 'button' && ['refresh', 'back', 'more', 'bookmark', 'unbookmark', 'all-posts', 'clear-filters'].includes(c.action)) return [c.action, c.action];
       if (c.tag === 'button' && c.stat) return ['count', 'count ' + c.stat];
       if (c.tag === 'button' && c.open) return ['open', 'open ' + c.open];
@@ -941,6 +943,11 @@ function atOffset(iso, minutes) {
           const target = new URL(c.href, page.url()).hash;
           await act(page, () => first('#app a[href="' + c.href + '"]:visible').click());
           return target === hash ? (await drawn()) === hash : moved(target); // a link to the open page reads it again
+        }
+        case 'outside-link': { // checked, not followed: the test never leaves the Host for the internet
+          const a = first('#app a[href^="https://' + new URL(c.href).host + '/"]:visible');
+          const [target, rel, href] = await Promise.all([a.getAttribute('target'), a.getAttribute('rel'), a.getAttribute('href')]);
+          return target === '_blank' && /\bnoopener\b/.test(rel || '') && /^https:\/\//.test(href) && routeOf(page) === hash;
         }
         case 'cell': {
           const cell = first('#records article.ww-post:has(.post-text):visible'), target = new URL(await cell.locator('.ww-time').getAttribute('href'), page.url()).hash;
@@ -1019,7 +1026,7 @@ function atOffset(iso, minutes) {
       }
       return false;
     }
-    const SWEEP = ['#/feed', '#/feed//p10', '#/post/p05', '#/post/p09', '#/account/tessa-lu', '#/account/corvale-transit', '#/search/' + encodeURIComponent('q=Quillfeather'), '#/search/' + encodeURIComponent('author=tessa-lu&kind=reply'), '#/bookmarks'];
+    const SWEEP = ['#/feed', '#/feed//p10', '#/post/p05', '#/post/p09', '#/account/tessa-lu', '#/account/corvale-transit', '#/search/' + encodeURIComponent('q=Quillfeather'), '#/search/' + encodeURIComponent('author=tessa-lu&kind=reply'), '#/bookmarks', '#/credits'];
     report.control_sweep = [];
     for (const hash of SWEEP) {
       await step(pageQ, 'On ' + hash + ', operate every visible control.', 'Every visible control is a known kind, and each responds with its expected result.', async () => {

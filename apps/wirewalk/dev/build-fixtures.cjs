@@ -136,7 +136,17 @@ if (!existing || !board.decode(existing).rgb.equals(raster.rgb)) fs.writeFileSyn
 const bytes = fs.readFileSync(path.join(out, assetFile));
 
 const DATASET = 'wirewalk-public-history';
-const catalog = (catalog_id, accountId, datasetId) => ({
+// The web page's photographs are page files, not Agent assets (capabilities.resources is false and the local profile allows
+// at most 64 PNG or JPEG assets, 1 MiB): the package catalog lists them as one folder with its collector and checker.
+const PICTURES = {namespace: 'wirewalk.pictures', version: '1', required: false, data: {
+  folder: 'gui/public/img', index: 'gui/public/img/index.json', credits: 'gui/public/img/credits.json', collector: 'dev/collect-pictures.cjs', checker: 'dev/check-pictures.cjs',
+  library: 'dev/pictures', media_type: 'image/jpeg',
+  served: 'from the page\'s public folder (contribution/gui.json pale.web public "assets" and root "gui/public") at /img/ on the Web Host',
+  kinds: ['organization avatar (a/)', 'profile banner (b/)', 'link card picture (l/)', 'a person\'s avatar is initials drawn by the page, no file; a post image is the catalogued asset above'],
+  provenance: 'real photographs from Wikimedia Commons, resized to 960 px or less; credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits',
+  licenses: 'CC0, public domain, CC BY, CC BY-SA; no NC or ND files; faces, logos and readable names were screened out by keyword, a face detector and by eye (some text on an object or sign can remain)', license: 'each file under its own licence (credits.json); the App code is MIT',
+  not_assets: 'web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG'}};
+const catalog = (catalog_id, accountId, datasetId, extensions = []) => ({
   schema_version: 'pale.asset-catalog.v1', catalog_id, app_id: 'wirewalk', dataset_ref: 'dataset.json',
   assets: [{
     schema_version: 'pale.asset-descriptor.v1', asset_id: BOARD_ASSET, scope: {level: 'package', app_id: 'wirewalk'},
@@ -148,7 +158,7 @@ const catalog = (catalog_id, accountId, datasetId) => ({
     access: {audience: ['agent'], rule: 'parent_object'}, presentation: {alt_text: BOARD_ALT},
     media: {image: {width: raster.width, height: raster.height}}, extensions: [],
   }],
-  extensions: [],
+  extensions,
 });
 
 write('fixtures/minimal.json', priya);
@@ -166,8 +176,8 @@ write('examples/task-data/policies.json', policies([...READS, ...WRITES]));
 const dataset = JSON.parse(fs.readFileSync(path.join(out, 'contribution/dataset.json'), 'utf8'));
 dataset.expected_counts = {records: priya.posts.length, assets: 1};
 write('contribution/dataset.json', dataset);
-write('contribution/assets.catalog.json', catalog('wirewalk-assets', 'ww-priya', DATASET));
+write('contribution/assets.catalog.json', catalog('wirewalk-assets', 'ww-priya', DATASET, [PICTURES]));
 write('examples/task-data/dataset.json', {...dataset, dataset_id: DATASET + '-dario', expected_counts: {records: dario.posts.length, assets: 1}});
-write('examples/task-data/assets.catalog.json', catalog('wirewalk-assets-dario', 'ww-dario', DATASET + '-dario'));
+write('examples/task-data/assets.catalog.json', catalog('wirewalk-assets-dario', 'ww-dario', DATASET + '-dario', [PICTURES]));
 console.log({accounts: accounts.length, seed_posts: priya.posts.length, event_posts: 1 + wildfire.length,
   dario_posts: dario.posts.length, image: {bytes: bytes.length, width: raster.width, height: raster.height}});

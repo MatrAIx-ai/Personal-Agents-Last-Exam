@@ -3,8 +3,8 @@
 // timeline column in the centre, search and facts about the feed on the right; on phones a single
 // column with a bottom navigation bar. Every record comes from Wirewalk's Agent tools through the
 // shared Web Host (runtime/web/server.cjs); nothing from the dataset is embedded here. Pictures are
-// original artwork files in gui/public (made by dev/build-pictures.cjs), served by the Host from the
-// package as same-origin files and shown as <img> elements. The open page follows changes made elsewhere (another window, the assistant) by itself, as the Lyra
+// real photographs from Wikimedia Commons (collected by dev/collect-pictures.cjs, credited on the Picture
+// credits page), served by the Host from the package as same-origin files and shown as <img> elements. The open page follows changes made elsewhere (another window, the assistant) by itself, as the Lyra
 // reference App does. The page's styles are one constructed stylesheet (see the end of this file),
 // which the Host's content policy allows; style attributes and <style> elements are refused.
 import {el} from '/shared/client.js';
@@ -239,7 +239,7 @@ function navigation(r) {
 // A navigation shows the new place at once (its navigation item, its header and a loading note) while
 // the reads run, so no list stays under a navigation item it does not belong to. A fresh read of the same
 // place keeps the page as it is.
-const ARRIVING = {feed: 'Home', bookmarks: 'Bookmarks', account: 'Profile', post: 'Post'};
+const ARRIVING = {feed: 'Home', bookmarks: 'Bookmarks', account: 'Profile', post: 'Post', credits: 'Picture credits'};
 function arriving(r) {
   if (r.view === 'search') lastSearch = r.arg;
   navigation(r);
@@ -251,14 +251,15 @@ function frame(r, marks) {
   const saved = marks.length;
   navigation(r);
   // Wirewalk's tools do not return the reader's own name or handle, so the account row shows what they do return.
-  me.replaceChildren(picture('/img/default-avatar.svg', {class: 'ww-avatar', alt: 'Your account', width: 40, height: 40}),
+  me.replaceChildren(initials('your-account', 'Your account', ''),
     el('span', {class: 'ww-me-text'}, el('strong', {}, 'Your account'), el('span', {}, plural(saved, 'private bookmark', 'private bookmarks'))));
   notes.replaceChildren(...readOnly() ? [el('p', {class: 'ww-note', 'data-state': 'read-only'}, 'Read-only access: this account can read Wirewalk but cannot add or remove bookmarks.')] : []);
   const fact = (term, value) => [el('dt', {}, term), el('dd', {}, value)];
   about.replaceChildren(el('h2', {id: 'about-title'}, 'About this feed'),
     el('p', {}, 'Home lists every public post on Wirewalk, newest first. Nothing is ranked or suggested.'),
     el('dl', {}, ...fact('Public posts', count(feedTotal)), ...fact('As of', timeEl(clock)), ...fact('Your bookmarks', count(saved) + ', visible only to you')),
-    el('p', {class: 'ww-fine'}, 'Times are in Pacific Time (PDT or PST), your account’s time zone, not your device’s.'));
+    el('p', {class: 'ww-fine'}, 'Times are in Pacific Time (PDT or PST), your account’s time zone, not your device’s.'),
+    el('p', {class: 'ww-fine'}, 'Pictures are photographs from Wikimedia Commons that only stand in for the originals. ', el('a', {href: hashOf('credits'), 'data-action': 'credits'}, 'Picture credits')));
   sideForm.hidden = r.view === 'search' && !r.sel; // the search page has the box in its header
   const lists = (r.view === 'feed' || r.view === 'search') && !r.sel;
   recent.hidden = people.hidden = !lists;
@@ -291,14 +292,15 @@ function empty(title, ...text) { return el('div', {class: 'ww-empty'}, el('h3', 
 const trouble = error => el('div', {class: 'ww-empty ww-trouble', 'data-state': 'error'}, el('h3', {}, 'Wirewalk did not answer'),
   el('p', {}, busyError(error) ? 'Wirewalk is busy: it did not answer after three tries.' : error.message),
   el('button', {type: 'button', class: 'ww-retry', 'data-action': 'retry', onclick: () => refresh()}, 'Retry'));
-// Pictures: no profile photo is readable over the Agent connection, so the page shows original artwork
-// made for Wirewalk (dev/build-pictures.cjs writes gui/public): a portrait or emblem per account, a banner
-// per profile and a picture per link card. A post image is the post's own catalogued file (assets/).
-// img/index.json says which pictures exist, so the page never asks for a missing file; the reader's own
-// row, and an account without a picture, show the default avatar, as X does for an account with no photo.
+// Pictures: no profile photo is readable over the Agent connection, so the page shows photographs that only
+// stand in for what the original shows (dev/collect-pictures.cjs writes gui/public/img, with credits.json):
+// an organization's avatar is a photograph of an object or place, a person's avatar is their initials (the
+// people are invented, so there is no photograph of them), every profile has a banner photograph and every
+// link card a photograph chosen by its topic, not taken from the linked page. A post image is the post's own
+// catalogued file (assets/). img/index.json says which pictures exist, so the page never asks for a missing
+// file; the reader's own row shows initials, as X shows a placeholder for an account with no photo.
 let art = {avatars: {}, banners: {}, media: {}, links: {}};
 const SIZES = {'': 40, mini: 20, large: 134};
-const file = (kind, id) => '/img/' + kind + '/' + encodeURIComponent(id) + '.svg';
 // When the open view is drawn again (a change made elsewhere, a write, Refresh), its pictures are reused
 // rather than fetched again (the Host serves files without caching), so they do not flash.
 let reuse = null;
@@ -307,9 +309,16 @@ function picture(src, attrs) {
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
 }
+// Initials on a colour from a fixed set of classes (no style attributes): the colour follows the id.
+const initialsOf = name => (name.match(/[\p{L}\p{N}]+/gu) || ['?']).filter(w => w[0] !== '@').slice(0, 2).map(w => w[0].toUpperCase()).join('');
+const shade = text => { let h = 0; for (const c of text) h = (h * 31 + c.codePointAt(0)) >>> 0; return 'tone-' + (h % 6); };
+function initials(id, name, size) {
+  return el('span', {class: ['ww-avatar', 'initials', shade(id), size].filter(Boolean).join(' '), role: 'img', 'aria-label': name}, el('span', {'aria-hidden': 'true'}, initialsOf(name)));
+}
 function face(id, name, size = '') {
   const px = SIZES[size];
-  return picture(art.avatars[id] ? file('avatars', id) : '/img/default-avatar.svg', {class: ['ww-avatar', size].filter(Boolean).join(' '), alt: name, width: px, height: px});
+  return art.avatars[id] ? picture('/img/' + art.avatars[id], {class: ['ww-avatar', size].filter(Boolean).join(' '), alt: name + ' (photograph)', width: px, height: px})
+    : initials(id, name, size);
 }
 // A round avatar; it links to the profile.
 const avatar = (name, id, size = '') => size === 'large' ? face(id, name, size) : el('a', {class: 'ww-avatar-link', href: hashOf('account', id), tabindex: '-1'}, face(id, name, size));
@@ -337,7 +346,7 @@ const NOT_OPENED = ' Wirewalk’s links are on the reserved .example domain, so 
 function attachments(p) {
   return [...p.links.map(l => el('button', {type: 'button', class: 'ww-card', 'data-link': l.url, 'data-action': 'copy-card', title: 'Copy the link address',
       onclick: () => copyAddress(l.url, 'Link address copied.' + NOT_OPENED)},
-      art.links[l.url] ? el('span', {class: 'ww-card-thumb'}, picture('/img/links/' + encodeURIComponent(art.links[l.url].file), {class: 'ww-card-art', alt: art.links[l.url].describe, width: 240, height: 240}))
+      art.links[l.url] ? el('span', {class: 'ww-card-thumb'}, picture('/img/' + art.links[l.url].file, {class: 'ww-card-art', alt: 'Photograph standing in for the link picture of “' + l.title + '” (not from the linked page)', width: 256, height: 256}))
         : el('span', {class: 'ww-card-thumb', 'aria-hidden': 'true'}, '⎘'),
       el('span', {class: 'ww-card-body'}, el('span', {class: 'ww-card-site'}, l.url.replace(/^https:\/\//, '').split('/')[0]),
         el('strong', {}, l.title), el('span', {class: 'ww-card-text'}, l.description)))),
@@ -597,7 +606,7 @@ async function showAccount(ctx, r) {
   const fact = (field, symbol, ...value) => el('span', {class: 'ww-fact', 'data-field': field}, el('span', {'aria-hidden': 'true'}, symbol), ...value);
   list.replaceChildren(
     el('section', {class: 'ww-profile', 'data-account-id': a.id, 'aria-label': 'Profile'},
-      art.banners[a.id] ? picture(file('banners', a.id), {class: 'ww-banner', alt: 'Banner: ' + art.banners[a.id], width: 1500, height: 500}) : el('div', {class: 'ww-banner', 'aria-hidden': 'true'}),
+      art.banners[a.id] ? picture('/img/' + art.banners[a.id], {class: 'ww-banner', alt: a.display_name + ' banner (photograph)', width: 960, height: 320}) : el('div', {class: 'ww-banner', 'aria-hidden': 'true'}),
       avatar(a.display_name, a.id, 'large'),
       el('p', {class: 'ww-profile-name'}, a.display_name),
       el('p', {class: 'ww-profile-handle'}, el('span', {class: 'ww-handle'}, '@' + a.id), el('span', {class: 'ww-kind'}, a.kind === 'organization' ? 'Organization' : 'Person')),
@@ -615,7 +624,26 @@ async function showAccount(ctx, r) {
     el('button', {type: 'button', 'data-action': 'all-posts', onclick: () => submitSearch({author: a.id})}, 'Search all ' + plural(a.post_count, 'post', 'posts')),
     el('span', {class: 'ww-more-count'}, 'Showing the ' + count(posts.length) + ' most recent')));
 }
-const VIEWS = {feed: showFeed, search: showSearch, bookmarks: showBookmarks, account: showAccount, post: showPost};
+// The Picture credits page: every photograph, with its Commons page, author and licence (gui/public/img/credits.json).
+// Links leave the page: they open in a new tab with rel=noopener, and nothing is fetched from Commons by the page itself.
+const LICENCE_URL = {cc0: 'https://creativecommons.org/publicdomain/zero/1.0/'};
+async function showCredits() {
+  const {pictures, note} = await request('/img/credits.json');
+  const kinds = [['a', 'Organization avatars'], ['b', 'Profile banners'], ['l', 'Link card pictures']];
+  header({title: 'Picture credits', sub: subtitle(plural(Object.keys(pictures).length, 'photograph', 'photographs'), ' · Wikimedia Commons')});
+  const outside = (href, text) => el('a', {href, target: '_blank', rel: 'noopener noreferrer', class: 'ww-outside'}, text);
+  list.replaceChildren(el('section', {class: 'ww-credits-intro'},
+    el('p', {}, note + ' The accounts, people and links of Wirewalk are invented, so the pictures only stand in for what the original shows. A person’s avatar is their initials: there is no photograph of them.'),
+    el('p', {class: 'ww-fine'}, 'Each photograph keeps its own licence. CC BY and CC BY-SA need the author named, as below; CC BY-SA also asks that a changed copy be shared under the same licence. These are resized and cropped copies. The Wirewalk code is MIT.')),
+  ...kinds.map(([k, heading]) => {
+    const rows = Object.entries(pictures).filter(([f]) => f[0] === k);
+    return el('section', {class: 'ww-credit-group', 'data-credits': heading}, el('h3', {class: 'ww-section-title'}, heading + ' (' + rows.length + ')'),
+      ...rows.map(([f, c]) => el('div', {class: 'ww-credit', 'data-credit': f},
+        el('p', {}, outside(c.source_url, c.title), ' · ', c.author),
+        el('p', {class: 'ww-fine'}, 'File ' + f + ' · ', c.license_url ? outside(c.license_url, c.license) : c.license, ' · collected ' + c.collected))));
+  }));
+}
+const VIEWS = {feed: showFeed, search: showSearch, bookmarks: showBookmarks, account: showAccount, post: showPost, credits: showCredits};
 const MISSING = {post: 'Post not found', account: 'Account not found', search: 'Search not run'};
 
 // ---------- refresh ----------
@@ -795,6 +823,12 @@ a{color:inherit}
 .ww-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
 .ww-muted{color:var(--ww-muted)}
 .ww-avatar{position:relative;overflow:hidden;display:block;width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;background:#dbe4f3}
+.ww-avatar.initials{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;letter-spacing:.02em;user-select:none}
+.ww-avatar.initials.mini{font-size:8px}
+.ww-avatar.tone-0{background:#3269c9}.ww-avatar.tone-1{background:#2a7f62}.ww-avatar.tone-2{background:#a1542a}.ww-avatar.tone-3{background:#7a4cb0}.ww-avatar.tone-4{background:#b0436b}.ww-avatar.tone-5{background:#55657a}
+.ww-credits-intro,.ww-credit{padding:12px 16px;border-bottom:1px solid var(--ww-frame)}
+.ww-credit p{margin:0;overflow-wrap:anywhere}
+.ww-credit a,.ww-box .ww-fine a{color:var(--ww-accent)}
 .ww-avatar-link{display:block;width:40px;height:40px;border-radius:50%;flex:none}
 .ww-avatar.mini{width:20px;height:20px}
 .ww-quote{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:12px;border:1px solid var(--ww-frame);border-radius:16px;color:var(--ww-text);text-decoration:none;background:#fff}
