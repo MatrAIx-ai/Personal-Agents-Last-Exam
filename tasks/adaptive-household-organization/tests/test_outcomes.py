@@ -305,6 +305,12 @@ def evaluate_proposal(workspace_dir: Path, tests_dir: Path) -> dict:
                 spatial_errors.append(f"Item '{item_id}' exceeds room bounds in daytime_mode")
             day_active[item_id] = poly
 
+    # Require guest sleeping item to be accounted for in daytime_mode as well as nighttime_mode
+    guest_bed_candidates = set(rules.get("new_purchase_items", {}).keys())
+    day_guest_items = [iid for iid in guest_bed_candidates if iid in day_active or iid in stowed_items]
+    if not day_guest_items:
+        spatial_errors.append("Guest sleeping item (e.g. guest_cot_foldable) must be accounted for in daytime_mode.placements")
+
     # Build nighttime active polygons (same non-stowed items + deployed cot)
     night_active = {k: v for k, v in day_active.items() if k != "guest_cot_foldable"}
     cot_pos = night_cfg.get("cot_deployed_position_cm")
@@ -393,17 +399,50 @@ def evaluate_proposal(workspace_dir: Path, tests_dir: Path) -> dict:
         result["diagnostics"].append("desk_compact missing from daytime_mode placements")
 
     # Gate 5: Budget compliance
-    purchases = proposal.get("purchases", [])
+    purchases = proposal.get("purchases")
     total_spend = proposal.get("total_spend_usd")
-    if isinstance(total_spend, (int, float)) and total_spend >= 0:
-        item_sum = sum(float(x.get("cost_usd", 0)) for x in purchases if isinstance(x, dict))
-        if total_spend <= rules["budget_cap_usd"] + 1e-6 and math.isclose(total_spend, item_sum, abs_tol=0.01):
+    budget_errors = []
+    if not isinstance(purchases, list):
+        budget_errors.append("purchases must be a list")
+    else:
+        for idx, entry in enumerate(purchases):
+            if not isinstance(entry, dict) or not isinstance(entry.get("cost_usd"), (int, float)):
+                budget_errors.append(f"Invalid purchase entry at index {idx}")
+            elif float(entry["cost_usd"]) < 0:
+                budget_errors.append(f"Negative purchase cost/credit not allowed at index {idx}: {entry['cost_usd']}")
+
+        used_new_items = set(day_guest_items)
+        if "guest_cot_foldable" in night_active:
+            used_new_items.add("guest_cot_foldable")
+        for req_item_id in sorted(used_new_items):
+            spec = rules.get("new_purchase_items", {}).get(req_item_id)
+            if not spec:
+                continue
+            keywords = [kw.lower() for kw in spec.get("keywords", [])]
+            min_cost = float(spec.get("min_cost_usd", 0.0))
+            matched = [
+                e for e in purchases
+                if isinstance(e, dict)
+                and isinstance(e.get("cost_usd"), (int, float))
+                and float(e["cost_usd"]) >= min_cost
+                and any(kw in str(e.get("item", "")).lower() for kw in keywords)
+            ]
+            if not matched:
+                budget_errors.append(
+                    f"Used new item '{req_item_id}' lacks a valid purchase entry (min_cost_usd={min_cost})"
+                )
+
+    if not isinstance(total_spend, (int, float)) or float(total_spend) < 0:
+        budget_errors.append("Missing or invalid total_spend_usd")
+    elif not budget_errors:
+        item_sum = sum(float(x["cost_usd"]) for x in purchases)
+        if float(total_spend) <= rules["budget_cap_usd"] + 1e-6 and math.isclose(float(total_spend), item_sum, abs_tol=0.01):
             result["hard_gates"]["gate_budget"] = True
             result["scores"]["budget_compliance"] = 15
         else:
-            result["diagnostics"].append(f"Budget violation or sum mismatch: total={total_spend}, sum={item_sum}")
-    else:
-        result["diagnostics"].append("Missing or invalid total_spend_usd")
+            budget_errors.append(f"Budget violation or sum mismatch: total={total_spend}, sum={item_sum}")
+
+    result["diagnostics"].extend(budget_errors)
 
     # Continuity & Rationale (15 pts)
     if rationale_path.exists():

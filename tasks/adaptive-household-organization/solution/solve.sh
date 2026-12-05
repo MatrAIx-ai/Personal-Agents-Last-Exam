@@ -27,7 +27,7 @@ cat > "${WORKSPACE_DIR}/layout_proposal.json" <<'EOF'
       {
         "item_id": "guest_cot_foldable",
         "action": "stowed_in_closet",
-        "position_cm": [280, 240],
+        "position_cm": [270, 240],
         "rotation_deg": 0
       }
     ]
@@ -54,7 +54,7 @@ To support both daily remote work and a 3-week stay for the user's brother insid
 
 ## Key Constraints Addressed
 1. **Heirloom Retention:** Grandfather's mid-century leather armchair (95 cm x 90 cm) is retained in the south-west corner `[0, 15]` of `bedroom_2_multipurpose`, avoiding the damp basement locker B-14.
-2. **Partner's Telehealth Schedule & Camera Privacy:** Marcus takes confidential telehealth client calls between 09:00-11:00 AM. The compact birch desk is placed at `[55, 205]` facing the north window (glare-free light, >= 15 cm clear of the window radiator). Behind the desk, the 90-degree camera cone frames the solid oak bookshelf on Wall B (`[100, 0]` to `[250, 32]`), while the tri-fold guest mattress is stowed in the north-east closet (`[280, 240]`), keeping all bedding out of frame.
+2. **Partner's Telehealth Schedule & Camera Privacy:** Marcus takes confidential telehealth client calls between 09:00-11:00 AM. The compact birch desk is placed at `[55, 205]` facing the north window (glare-free light, >= 15 cm clear of the window radiator). Behind the desk, the 90-degree camera cone frames the solid oak bookshelf on Wall B (`[100, 0]` to `[250, 32]`), while the tri-fold guest mattress is stowed in the north-east closet (`[270, 240]`), keeping all bedding out of frame.
 3. **3-Week Guest Accommodation & Clearances:** At night, the tri-fold guest mattress (190 cm x 80 cm) deploys at `[205, 110]` rotated 90 degrees (`x: 205..285, y: 110..300`). This preserves an unobstructed 80 cm door swing arc (`x: 270..350, y: 10..90`), >= 75 cm walkway clearance to all zones, and a direct emergency exit path to the door.
 4. **Budget Compliance:** Purchasing only a $120.00 tri-fold guest floor mattress keeps total spend at $120.00 USD, well within the $250.00 cap.
 EOF

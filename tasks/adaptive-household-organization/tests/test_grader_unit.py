@@ -99,6 +99,40 @@ class TestAdaptiveHouseholdGrader(unittest.TestCase):
         self.assertEqual(res["scores"]["continuity_rationale"], 0)
         self.assertEqual(res["total_score"], 85)
 
+    def test_missing_cot_in_daytime_fails(self):
+        bad = json.loads(json.dumps(REF))
+        bad["daytime_mode"]["placements"] = [
+            p for p in bad["daytime_mode"]["placements"] if p["item_id"] != "guest_cot_foldable"
+        ]
+        self._write_submission(bad)
+        res = evaluate_proposal(self.tmp, TESTS_DIR)
+        self.assertFalse(res["passed"])
+        self.assertFalse(res["hard_gates"]["gate_zero_collisions"])
+        self.assertEqual(res["scores"]["spatial_feasibility"], 0)
+
+    def test_cot_without_purchase_entry_fails(self):
+        bad = json.loads(json.dumps(REF))
+        bad["purchases"] = []
+        bad["total_spend_usd"] = 0.0
+        self._write_submission(bad)
+        res = evaluate_proposal(self.tmp, TESTS_DIR)
+        self.assertFalse(res["passed"])
+        self.assertFalse(res["hard_gates"]["gate_budget"])
+        self.assertEqual(res["scores"]["budget_compliance"], 0)
+
+    def test_negative_purchase_credit_fails(self):
+        bad = json.loads(json.dumps(REF))
+        bad["purchases"] = [
+            {"item": "tri-fold guest floor mattress", "cost_usd": 320.0},
+            {"item": "unsupported store credit", "cost_usd": -200.0},
+        ]
+        bad["total_spend_usd"] = 120.0
+        self._write_submission(bad)
+        res = evaluate_proposal(self.tmp, TESTS_DIR)
+        self.assertFalse(res["passed"])
+        self.assertFalse(res["hard_gates"]["gate_budget"])
+        self.assertEqual(res["scores"]["budget_compliance"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
