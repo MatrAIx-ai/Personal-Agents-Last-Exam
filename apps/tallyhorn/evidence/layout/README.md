@@ -8,9 +8,9 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 × 900: a pass.** All 13 pairs are scored (`complete: true`), with an average of **0.73** against the pass mark of 0.50 (0.68 in the last round, `d0afe30`). The package pushed before this round (`343d097`), measured against the same references, averages 0.57 over the same 13 pairs.
+**Desktop, 1360 × 900: a pass.** All 13 pairs are scored (`complete: true`), with an average of **0.77** against the pass mark of 0.50 (0.68 in the last round, `d0afe30`, against the references of that round). The package pushed before this round (`343d097`), measured against the same references, averages 0.61 over the same 13 pairs (0.57 before the Recent Activity page was saved again).
 - **The 7 public pages** (captured live, signed out, on 2026-12-02) average 0.76; before, 0.63.
-- **The 6 ESPN Fantasy pages** (saved by hand, signed in, on 2026-12-03, in an ESPN public league just after its draft) average 0.70; before, 0.51.
+- **The 6 ESPN Fantasy pages** (saved by hand, signed in, on 2026-12-03 and, for Recent Activity, 2026-12-05, in an ESPN public league just after its draft) average 0.78; before, 0.51.
 
 | Pair | Original page | Tallyhorn route and state | Before (`343d097`) | Last round (`d0afe30`) | After (this revision) |
 | --- | --- | --- | ---: | ---: | ---: |
@@ -23,11 +23,11 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 | injuries | `https://www.espn.com/nba/injuries`: league-wide | `#/injuries` at 2026-11-01 12:00 Pacific: 3 injured players on 3 teams. The before package had no injury page, so its pair is the Dunmore Wrens' team page (`#/club/tm-wrens`) with its Injuries list. | 0.61 | 0.89 | **0.89** |
 | fantasy-team | ESPN Fantasy's team page (`https://fantasy.espn.com/basketball/team`): a 10-team league's roster after its draft, starters by slot and then the bench, before the season starts on Monday 7 December | `#/team`: the Alder Street Hoopers, week 7 (Nov 30 – Dec 6), starters by slot and then the bench | 0.38 | 0.52 | **0.55** |
 | fantasy-players | Add Players (`https://fantasy.espn.com/basketball/players/add`): the free agents | `#/players`: the free agents, 1–50 of 60 | 0.47 | 0.45 | **0.85** |
-| fantasy-claims | Recent Activity (`https://fantasy.espn.com/basketball/recentactivity`): one entry, "Draft completed" | `#/claims`: one pending claim, then the past claims | 0.37 | 0.36 | **0.43** |
+| fantasy-claims | Recent Activity (`https://fantasy.espn.com/basketball/recentactivity`): six entries (three waiver adds, two league-setting changes, the draft), saved again on 2026-12-05 | `#/claims`: one pending claim, then the past claims | 0.86 | 0.36 (against the one-entry page saved on 2026-12-03) | **0.87** |
 | fantasy-trade | Propose Trade (`https://fantasy.espn.com/basketball/team/trade`): both rosters, one player chosen on each side (J. Brunson and T. Young), nothing sent | `#/trades`: Propose a trade with Glass Cleaners, both rosters, nothing sent | 0.49 | 0.92 | **0.96** |
 | fantasy-matchup | The league's Scoreboard (`https://fantasy.espn.com/basketball/league/scoreboard`): week 1's five matchups before the first game, all 0–0 | `#/matchup`: week 7 as it starts, the Alder Street Hoopers against Glass Cleaners, 0.0–0.0 | 0.62 | 0.63 | **0.67** |
 | fantasy-standings | League Standings (`https://fantasy.espn.com/basketball/league/standings`): 10 teams, all 0–0 | `#/league`: the Mossgate League's 8 teams after week 6, with the waiver order | 0.72 | 0.72 | **0.76** |
-| **Average** | | | **0.57: pass** | **0.68: pass** | **0.73: pass** |
+| **Average** | | | **0.61: pass** | **0.68: pass** | **0.77: pass** |
 
 **Phone, 390 × 844: a pass.** All 3 pairs are scored (`complete: true`), with an average of **0.58**; the pushed package averages 0.52. The proposal promised phone references; these are the capture list's three phone pages.
 
@@ -41,7 +41,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 **What changed in the picture revision (2026-12-05):**
 - **Pictures:** each club's picture is a Wikimedia Commons photograph of what it is named after; players and people show initials. A player's page shows the club's photograph large, so the `player` pair keeps a picture (0.51; it measured 0.44 without one).
 - **Fantasy pages:** no scores strip above them, as ESPN Fantasy has none (the top bar is 124 px, against ESPN's 88 and 203 before). Add Players is two tables side by side with 48 px rows, as ESPN's is: `fantasy-players` 0.45 to 0.85.
-- **`fantasy-claims` is still 0.43 and unchanged in kind:** ESPN's Recent Activity page was saved with a single entry ("Draft completed"), so it has no list rows to compare. It needs a new capture of that page with at least three entries, which is the contributor's to save in Brave; it is not done in this revision.
+- **`fantasy-claims` (0.43 → 0.87):** ESPN's Recent Activity page had been saved with a single entry, so it had no list rows to compare. The contributor saved it again on 2026-12-05 with six entries; the new reference has list rows 1196 px wide and 45 px high, and Tallyhorn's Claims rows (1218 px, 49 px) agree with them at 98% and 92%. Two cells of the new picture that showed other managers' team names inside the page's text were blurred by hand before it was stored (the capture script blurs names that are links or labels, not names inside a sentence). The saved page itself stays outside the repository.
 - **Phone:** the three phone pairs are unchanged (0.87, 0.49, 0.37; average 0.58). Scoreboard and standings were already below 0.50 as pairs in the last round; the review of 2026-12-05 did not name them, and the phone rail's reason above still stands.
 - **Measured:** 2026-12-05 at about 03:10Z, on the package of `b254dd6`; since then the page's code differs only in the club photographs' alt text and the credits page's licence links, which no layout fact measures, with Python 3.13.18, Playwright 1.56.0 and installed Google Chrome 158.0.8127.108, the Host of `main` `a53babc`, Node v22.23.5. The references and the earlier packages' facts are unchanged. `capture/slim.sh` was not run on this revision's new pictures, which are the skill's own JPEGs at quality 70.
 
@@ -176,7 +176,7 @@ What stays readable:
   - Nine desktop pairs are flagged "more alike another reference page". A flag compares the Tallyhorn page with every reference page, so the ESPN Fantasy references changed some flags of the public pairs.
   - game and scoreboard are flagged as more alike ESPN's schedule and injury pages. ESPN's NBA pages share one frame: a scores strip, two navigation bars, a main column and a right rail of news cards. So a page can match a sibling page's frame as well as its own.
   - player, schedule and watch are flagged as more alike ESPN Fantasy's trade, team and matchup pages.
-  - fantasy-claims, fantasy-matchup and fantasy-team are flagged as more alike ESPN Fantasy's standings, and fantasy-players as more alike its trade page. ESPN Fantasy's pages share one frame: two navigation bars, then a white card with a heading and a table.
+  - fantasy-team is flagged as more alike ESPN Fantasy's standings, fantasy-matchup and fantasy-standings as more alike its Recent Activity page, and fantasy-players as more alike its trade page. fantasy-claims is no longer flagged. ESPN Fantasy's pages share one frame: two navigation bars, then a white card with a heading and a table.
   - The phone standings pair is flagged as more alike ESPN's phone scoreboard.
   - The pictures of the nine flagged desktop pairs were put side by side and looked at on 2026-12-05 (reference left, Tallyhorn right): each shows the same kind of page on both sides, in the same state; the phone standings pair was not looked at. This is the contributor's own check, not an independent one.
 - **Pictures:** Tallyhorn's club pictures are real `<img>` photographs (`gui/public/img/clubs/`), but the skill counts pictures of at least 100 × 100 px only. That leaves the game page's 104 px club photographs and the player page's 150 px club photograph, each about 2%. ESPN's logos and headshots in lists are small too; its counted pictures are the right rail's news thumbnails (0–14%).
@@ -190,7 +190,7 @@ What stays readable:
   - **fantasy-matchup, 0.67:** ESPN's scoreboard lists the league's five matchups as 122 px boxes. Tallyhorn's Matchup page shows the account's own matchup, two lineups side by side in 41 px rows.
   - **fantasy-players, 0.85 (was 0.45):** ESPN's player list is two tables side by side, each about 585 px wide, with 48 px rows. Tallyhorn's Players page is now two tables side by side with 48 px rows too: the players with their status and the Add control, then their season averages.
   - **fantasy-team, 0.55 (was 0.52):** ESPN's roster is three tables side by side: a fixed table of players (with their actions), a scrolling table of statistics and a narrow table of fantasy points. The skill reads them as two columns, with rows 561 px wide. Tallyhorn's is one full-width table (1246 px), with the actions in the row, so the row width agrees 45%.
-  - **fantasy-claims, 0.43 (was 0.36):** ESPN's Recent Activity holds one entry, the draft, so the skill sees no list of at least three rows on ESPN's side. Tallyhorn's Claims page lists the pending claim and the past claims, so the three list facts agree 0%. That comes from the state of ESPN's league, which had just drafted and had no claims yet; the pair needs a new ESPN capture with three or more entries.
+  - **fantasy-claims, 0.87 (was 0.36):** ESPN's Recent Activity is a white card with a heading, filters and a table of six dated rows; Tallyhorn's Claims page is a card of claim rows. Row width, height and cells agree 98%, 92% and 80%.
 - **Phone:**
   - **game, 0.87:** both are one full-width column.
   - **scoreboard, 0.49:** Tallyhorn's game rows (90 px tall with their channels line) and the kept rail's cards read as a one-across card grid; ESPN's phone scoreboard has none.
