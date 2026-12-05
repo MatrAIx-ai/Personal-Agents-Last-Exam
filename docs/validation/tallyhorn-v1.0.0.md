@@ -1,5 +1,7 @@
 # Tallyhorn 1.0.0: implementation and verification
 
+> **Status of this document.** Its sections describe package `9925354` unless a line says otherwise. The picture revision of 2026-12-05 (`b254dd6`) is described in the last section; where the two disagree (the pictures, the browser count, the layout scores) the last section is current.
+
 Tallyhorn is a sports fan App for one invented basketball league, the Corvane League. It gives a personal agent:
 - live game state driven by events;
 - where to watch, by region and the services the account holds;
@@ -45,7 +47,7 @@ This document records implementation evidence; it claims no acceptance.
 | --- | --- | --- |
 | Business tests, package alone | `node --test tests/business.test.cjs` from a copy of `apps/tallyhorn` alone, with only `PATH` and `LANG` set | 48/48 on Node 22 and on Node 18 ([index.json](tallyhorn/index.json)) |
 | All package tests | `npm test` in `apps/tallyhorn`: business, clock-rule and dataset tests | 103/103 on Node 22 and on Node 18 |
-| Generated files | `dev/build-contracts.cjs`, `dev/build-fixtures.cjs`, `dev/build-dataset.cjs`, `dev/build-art.cjs` and `dev/build-contracts.cjs` again, in that order in a copy | every committed file byte-identical, on both |
+| Generated files | `dev/build-contracts.cjs`, `dev/build-fixtures.cjs`, `dev/build-dataset.cjs` and `dev/build-contracts.cjs` again, in that order in a copy (at `9925354` the list also had `dev/build-art.cjs`, which the revision of 2026-12-05 deleted) | every committed file byte-identical, on both |
 | Public App verifier | [public-runtime.node22.json](tallyhorn/public-runtime.node22.json) | passed, 51 checks, on Node 22 and on Node 18 |
 | CI job, reproduced | `node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca` | `tallyhorn: PASS` on both |
 | Independent base validator | [base-runtime.json](tallyhorn/base-runtime.json) | an unmodified export of `main` at `a53babc` validates the package: passed, 51 checks |
@@ -61,7 +63,7 @@ Only the Node 22 copies of the verifier, walkthrough, dataset demo and suite rep
 **Package identity.**
 - SHA-256 `1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2`;
 - git tree `a4174a22a2e3e42559e5e061799349dc9ca6fcf3`;
-- 10,492,937 bytes in 311 files, of which 548,311 bytes are the 171 pictures and 4,723,143 bytes the layout comparison.
+- 10,492,937 bytes in 311 files, of which 548,311 bytes were the 171 drawn pictures (replaced on 2026-12-05 by 12 Commons photographs) and 4,723,143 bytes the layout comparison.
 
 **Pinned versions.**
 - PALE runtime 1.6.0, Core API 1.2.0;
@@ -245,7 +247,7 @@ Each row of the proposal's acceptance plan is listed with:
 
 An address with no page shows "Not found" with a link to Scores, and no section is highlighted.
 
-**Display rules.** Every time is shown in the account's IANA zone with its abbreviation, and no ID is shown. Club crests, player headshots and portraits are picture files of original artwork. Spoiler mode applies on every page, and only Show result reveals a hidden game. On a phone, the scoreboard shows compact game rows with the channels below, the game page's sections run full width, and the standings scroll sideways under a fixed rank and team column.
+**Display rules.** Every time is shown in the account's IANA zone with its abbreviation, and no ID is shown. Each club's picture is a Commons photograph (from 2026-12-05; `9925354` had drawn crests, headshots and portraits), and players and people show initials. Spoiler mode applies on every page, and only Show result reveals a hidden game. On a phone, the scoreboard shows compact game rows with the channels below, the game page's sections run full width, and the standings scroll sideways under a fixed rank and team column.
 
 **Shared state and writes.**
 - The page re-reads Tallyhorn every 3 seconds while idle and when the window regains focus, so a change made by the assistant, another window or an incoming event shows without a click.
@@ -357,7 +359,7 @@ The implementation follows the approved proposal. These additions go beyond its 
 Everything Tallyhorn needs is under `apps/tallyhorn/`:
 - the plugin, the tools and the schemas;
 - the fixtures, the evaluation dataset and its generator;
-- the pictures and their generator, `dev/build-art.cjs`;
+- the pictures and their collector and checker, `dev/collect-pictures.cjs` and `dev/check-pictures.cjs` (`9925354`: the generator `dev/build-art.cjs`);
 - the tests;
 - the business web page and its launcher, `examples/web.cjs`;
 - the browser test, `tests/browser.cjs`;
@@ -367,7 +369,7 @@ The page runs on the public runtime's Web Host, `runtime/web/server.cjs` of `mai
 
 ## Data and licence
 
-Every record is synthetic and invented for this package, under MIT: the league, teams, players, venues, channels, services, managers and accounts. The pictures are original artwork drawn by `dev/build-art.cjs`, under the same licence. No real league data was collected. `tests/realism.cjs` checks player names against a list of real people kept only as hashes. The ESPN reference pictures in `apps/tallyhorn/evidence/layout/`, and the eight reference pictures of ESPN screens in `docs/validation/tallyhorn/evidence/`, are review evidence, blurred as described in the layout README; the page never loads them, and they are not App assets.
+Every record is synthetic and invented for this package, under MIT: the league, teams, players, venues, channels, services, managers and accounts. The club pictures (from 2026-12-05) are Commons photographs, each under its own licence (CC BY or CC BY-SA, in `gui/public/img/CREDITS.json`); at `9925354` they were drawings under the same MIT licence. No real league data was collected. `tests/realism.cjs` checks player names against a list of real people kept only as hashes. The ESPN reference pictures in `apps/tallyhorn/evidence/layout/`, and the eight reference pictures of ESPN screens in `docs/validation/tallyhorn/evidence/`, are review evidence, blurred as described in the layout README; the page never loads them, and they are not App assets.
 
 ## Not claimed
 

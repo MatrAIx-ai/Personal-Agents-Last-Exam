@@ -71,6 +71,6 @@ async function main() {
     console.log(id, '←', pick.title, '(' + pick.license + ')');
     await sleep(400);
   }
-  fs.writeFileSync(path.join(out, 'CREDITS.json'), JSON.stringify({schema: 'tallyhorn.credits.v1', note: 'Each club picture is a resized copy of a photograph on Wikimedia Commons of what the club is named after, used under its licence.', pictures: credits}, null, 1) + '\n');
+  fs.writeFileSync(path.join(out, 'CREDITS.json'), JSON.stringify({schema: 'tallyhorn.credits.v1', note: 'Each club picture is a resized copy of a photograph on Wikimedia Commons of what the club is named after, used under its licence; a CC BY-SA file stays CC BY-SA.', pictures: credits}, null, 1) + '\n');
 }
 main().catch(e => { console.error(e); process.exit(1); });

@@ -295,7 +295,7 @@ const periodOf = (p, clockText) => (p == null ? '' : p <= 4 ? 'Q' + p : p === 5 
 // also shows the club's photograph large, and the jersey number in its first line). A club picture is an <img> with the club's name as its alt text; the Web Host
 // serves gui/public from the page's static root.
 const picture = (src, alt, size, cls) => el('img', {src, alt, width: String(size), height: String(size), class: cls, decoding: 'async', ...(size < 48 ? {loading: 'lazy'} : {})});
-const teamMark = (team, size = 28) => picture('/img/clubs/' + encodeURIComponent(team.team_id) + '.jpg', team.name + ' crest', size, 'mark');
+const teamMark = (team, size = 28) => picture('/img/clubs/' + encodeURIComponent(team.team_id) + '.jpg', team.name + ' (club photograph)', size, 'mark');
 const initialsOf = name => (name.match(/[A-Za-z\u00C0-\u024F]+/g) || ['?']).map(w => w[0]).filter((_, i, all) => i === 0 || i === all.length - 1).join('').toUpperCase();
 const FACE_SIZES = [22, 24, 26, 28, 30, 32];
 const hueOf = text => { let h = 0; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 12; };
@@ -988,7 +988,7 @@ async function showCredits() {
     el('section', {class: 'card', 'data-credits': ''}, ...Object.entries(pictures).map(([file, c]) => el('div', {class: 'credit-row', 'data-credit': file},
       el('img', {src: '/img/' + file, alt: '', width: '56', height: '56', loading: 'lazy', decoding: 'async'}),
       el('div', {}, el('strong', {}, c.subject), el('br'), el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('br'),
-        el('small', {class: 'muted'}, c.author + ' · ' + c.license + ' · collected ' + c.collected))))));
+        el('small', {class: 'muted'}, c.author + ' · ', c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : c.license, ' · collected ' + c.collected))))));
 }
 async function showNotices(r) {
   const {items, total} = await list(T.notices, {}, 'notices'), at = pageOf(r.args[0], items.length), from = (at - 1) * PAGE_SIZE;

@@ -323,11 +323,11 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         await page.evaluate(() => { const imgs = [...document.querySelectorAll('img')], seen = imgs.filter(i => i.getBoundingClientRect().top < innerHeight);
           return imgs.length > 5 && imgs.every(i => i.alt && /\/img\/clubs\/.*\.jpg$/.test(i.src)) && seen.length > 5 && seen.every(i => i.complete && i.naturalWidth > 0)
           ; })
-        && (await page.locator('[data-game-hero] img').evaluateAll(xs => xs.map(x => x.alt))).join('|') === game.away_team.name + ' crest|' + game.home_team.name + ' crest');
+        && (await page.locator('[data-game-hero] img').evaluateAll(xs => xs.map(x => x.alt))).join('|') === game.away_team.name + ' (club photograph)|' + game.home_team.name + ' (club photograph)');
       // Players show initials chips (role img, named): the club page lists a roster of them; the game page has none beside the account's own.
       await go(page, '#/club/' + game.home_team.team_id);
       check('W1 the club page lists its players as initials chips (role img, named by the player), and the club picture is a photograph',
-        await page.evaluate(() => document.querySelectorAll('[data-roster-player] .face[role=img][aria-label]').length >= 5 && !!document.querySelector('img[src$=".jpg"][alt$=" crest"]')));
+        await page.evaluate(() => document.querySelectorAll('[data-roster-player] .face[role=img][aria-label]').length >= 5 && !!document.querySelector('img[src$=".jpg"][alt$="(club photograph)"]')));
       await go(page, '#/game/' + LAST_SATURDAY);
       return 'Score ' + game.score.away + '–' + game.score.home + '; line score ' + game.line_score.away.join(' ') + ' / ' + game.line_score.home.join(' ');
     });

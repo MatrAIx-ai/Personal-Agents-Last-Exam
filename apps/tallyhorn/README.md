@@ -471,6 +471,8 @@ The page follows these references' information and placement only, under Tallyho
 - **Source and licences:** Wikimedia Commons, collected by `dev/collect-pictures.cjs`. Only CC0, public domain, CC BY and CC BY-SA files are taken: no NC or ND licences, no logos, no identifiable faces. The raw downloads are kept outside the repository and never committed; only the resized JPEGs are.
 - **Players and people:** no pictures. The page shows their initials on their club's colour; a player's own page also shows his club's photograph large, with his number in its first line.
 - **Real marks and photographs are not used:** Tallyhorn's league, clubs and players are invented, so a real club's crest or a real player's photograph would not show the record it sits beside, and team logos are trademarks. The photographs are the nearest real pictures that match an invented club.
+- **What could be collected for players, and why it is not:** a player's photograph is a likeness of a person, and the players are invented, so a real athlete's photo would name a real person beside an invented record. What could be added is openly licensed (CC0, public domain, CC BY, CC BY-SA) photographs of basketball play, such as a court, a ball or a crowd, shown on the game and club pages; none is collected in this revision, so players and the account's people show initials.
+- **Licences of the files:** the photographs are not MIT. CC BY and CC BY-SA files keep their own licence, each with its author and a licence link on the Picture credits page, and the resized copies here are adaptations: a CC BY-SA file stays CC BY-SA, which `credits` and the page state.
 - **Credits:** the **Picture credits** page (`#/credits`, the last tab) lists each photograph with its Commons page, author and licence, and the dataset declares them as the source `commons-club-photos` (collected, permitted; no record is taken from them).
 - **Check:** `node dev/check-pictures.cjs` (run by `npm test`) confirms one JPEG per club, each credited with a Commons page, an author, an allowed licence and a collection date, with no Commons picture used twice and no SVG left in the folder.
 
@@ -490,7 +492,7 @@ It covers:
 - a read-only run, where the Host refuses a direct write with 403;
 - a phone-size pass;
 - the game page's line score and box scores, and an earlier season's game with its final score only;
-- the pictures: every crest, headshot and portrait is an `<img>` with alt text that loaded;
+- the pictures: every club photograph is an `<img>` with alt text that loaded, and players and people show named initials chips;
 - the GUI standard's part 4, in a fresh run at the dataset clock:
   - every route opened through the page, then reloaded, opened directly in a new tab, and reached with back and forward, showing the same page and state each time;
   - every visible button, link and field responds, and up to three of each kind of link found on the pages open real pages;
