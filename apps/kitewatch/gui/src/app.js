@@ -46,6 +46,7 @@ a{color:inherit}
 .kw-search button{padding:0 18px;border:1px solid #cfd5db;border-left:0;border-radius:0 20px 20px 0;background:var(--kw-chip);cursor:pointer;font:inherit}
 .kw-account{display:flex;align-items:center;gap:8px;flex:none;text-align:right}
 .kw-account small{display:block;color:var(--kw-soft)}
+.kw-find{display:none}
 .kw-refresh{border:1px solid var(--kw-line);background:#fff;border-radius:18px;padding:6px 12px;cursor:pointer;font:inherit;flex:none}
 .kw-menu{flex:none;width:40px;height:40px;margin-right:-8px;border:0;border-radius:50%;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--kw-ink)}
 .kw-menu:hover{background:var(--kw-chip)}
@@ -135,6 +136,8 @@ const CSS2 = `
 .desc{background:var(--kw-chip);border-radius:12px;padding:12px 14px;margin:12px 0}
 .desc p{margin:6px 0 0;white-space:pre-wrap}
 .side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.more-from .grid{grid-template-columns:minmax(0,1fr);gap:14px}
+.phone-more{display:none}
 .transcript{background:#fff;border:1px solid var(--kw-line);border-radius:12px;max-height:540px;display:flex;flex-direction:column}
 .transcript header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--kw-line)}
 .segments{overflow:auto;padding:0 6px 10px}
@@ -163,9 +166,16 @@ const CSS2 = `
 .row p{margin:0;font-size:13px;color:var(--kw-soft)}
 .day-head{font-size:16px;margin:22px 0 8px}
 .with-side{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
-.controls{position:sticky;top:70px;display:flex;flex-direction:column;gap:14px}
+/* History: one column, with the management panels as a short bar above the list. */
+#app[data-view=history] .with-side{grid-template-columns:minmax(0,1fr);gap:12px;max-width:800px}
+#app[data-view=history] .controls{order:-1;flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+#app[data-view=history] .controls>.panel{flex:1 1 260px;padding:10px 14px}
+#app[data-view=history] .controls h3{margin:0 0 4px}
+.controls{display:flex;flex-direction:column;gap:14px;align-self:start}
 .controls h3{font-size:15px;margin-bottom:6px}
-.sub-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--kw-line);flex-wrap:wrap}
+.sub-list{padding:0 4px}
+.sub-row{display:flex;gap:12px;align-items:center;padding:8px 0;min-height:64px;box-sizing:border-box;border-bottom:1px solid var(--kw-line);flex-wrap:wrap}
+.sub-row .avatar{width:44px;height:44px;flex:none}
 .sub-row .name{flex:1;min-width:160px}
 .sub-row .name a{font-weight:600;text-decoration:none}
 .sub-row select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #cfd5db;width:auto}
@@ -271,6 +281,8 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 .chapters li[aria-current]{background:rgba(0,0,0,.08)}
 .chapters li:hover{background:rgba(0,0,0,.05)}
 .chapters img,.chapters .ph{width:138px;height:78px;border-radius:6px}
+img.crop-0{object-view-box:inset(4% 4% 4% 4%)}img.crop-1{object-view-box:inset(0 32% 32% 0)}img.crop-2{object-view-box:inset(0 0 32% 32%)}
+img.crop-3{object-view-box:inset(32% 32% 0 0)}img.crop-4{object-view-box:inset(32% 0 0 32%)}img.crop-5{object-view-box:inset(16% 16% 16% 16%)}
 .chapters .at{color:var(--kw-brand);font-size:12px;font-variant-numeric:tabular-nums}
 .chapters .t{font-size:13px;font-weight:500}
 .transcript header strong{font-size:18px}
@@ -297,14 +309,22 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
   .controls{position:static}
 }
 @media (max-width:700px){
-  .kw-top{flex-wrap:wrap;gap:8px;padding:8px 12px}
-  .kw-search{order:3;flex-basis:100%;max-width:none}
+  .kw-top{flex-wrap:nowrap;gap:2px;padding:0 6px;height:48px;box-sizing:border-box}
+  .kw-brand h1{font-size:18px}
+  .kw-find{display:block;flex:none;width:40px;height:40px;margin-left:auto;border:0;border-radius:50%;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--kw-ink)}
+  .kw-search{display:none;position:absolute;left:0;right:0;top:0;height:48px;box-sizing:border-box;padding:6px 8px;background:#fff;z-index:2;max-width:none;margin:0}
+  #app[data-search=open] .kw-search,#app[data-view=search] .kw-search{display:flex}
+  #app[data-view=search] .kw-top{height:auto;flex-wrap:wrap;padding:6px 8px}
+  #app[data-view=search] .kw-search{position:static;order:3;flex-basis:100%;padding:0}
   .kw-account .who{display:none}
+  .phone-more{display:block}.desk-more{display:none}
+  .sub-row{flex-wrap:nowrap;gap:8px}.sub-row .name{min-width:0;flex:1}.sub-row .name .muted{display:none}.sub-row select{max-width:96px}.sub-row .btn{padding:6px 8px}
+  .kw-refresh{border:0;padding:0;width:36px;height:36px;border-radius:50%;font-size:20px}
+  .kw-refresh .lbl{display:none}
   .kw-body{grid-template-columns:minmax(0,1fr)}
-  .kw-nav{position:static;flex-direction:row;height:auto;overflow-x:auto;border-right:0;border-bottom:1px solid var(--kw-line);padding:6px 8px;gap:4px}
-  #app[data-view=video][data-guide=open] .kw-nav{position:static;width:auto;height:auto;box-shadow:none}
-  .kw-nav a{flex:none;padding:6px 10px;white-space:nowrap}
-  .kw-nav hr{display:none}
+  #app[data-guide=closed] .kw-nav,#app:not([data-guide]) .kw-nav{display:none}
+  .kw-nav,#app[data-view=video][data-guide=open] .kw-nav{position:fixed;left:0;top:48px;bottom:0;width:240px;height:auto;z-index:6;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.18);overflow-y:auto}
+  .kw-nav a{white-space:nowrap}
   .kw-main{padding:12px 12px 40px}
   .kw-toasts{left:8px;right:8px;bottom:8px;max-width:none}
   .grid{grid-template-columns:minmax(0,1fr)}
@@ -397,8 +417,10 @@ const pct = x => Math.round((x || 0) * 100);
 const barWidth = x => String(Math.min(100, Math.max(0, Math.round(pct(x) / 5) * 5)));
 
 // ---------- pictures ----------
-// Every video, chapter, channel and commenter has a picture file in gui/public/img/, original artwork made for
-// Kitewatch by dev/build-pictures.cjs from the delivered datasets. Its index.json lists them, so a record without one (a
+// Every video, channel and commenter has a photograph in gui/public/img/ (v/, c/, p/), collected from Wikimedia Commons
+// by dev/collect-pictures.cjs under open licences; credits.json names the source, author and licence of each, and the
+// Picture credits page lists them. A chapter's frame is its video's photograph, cropped by a CSS class (crop-0 to
+// crop-5), so it has no file of its own. Its index.json lists the files, so a record without one (a
 // video from a task's own seed) gets a plain placeholder and the page never requests a file that is not there. The Host
 // serves gui/public/ at the site's root (contribution/gui.json, pale.web "public"), as Lyra serves its pictures.
 let PICS = {videos: new Set(), chapters: {}, channels: new Set(), people: {}};
@@ -412,17 +434,19 @@ async function loadPictures() {
 }
 const img = (src, alt, w, h, extra = {}) => src ? el('img', {src, alt, width: String(w), height: String(h), loading: 'lazy', decoding: 'async', ...extra})
   : el('span', {class: 'ph', role: 'img', 'aria-label': alt});
-const videoPic = (v, w = 320, h = 180) => img(PICS.videos.has(v.video_id) ? '/img/v/' + encodeURIComponent(v.video_id) + '.svg' : null, v.title, w, h);
-// Chapter n (0-based) of a video; a chapter without its own frame shows the video's thumbnail.
+const videoPic = (v, w = 320, h = 180) => img(PICS.videos.has(v.video_id) ? '/img/v/' + encodeURIComponent(v.video_id) + '.jpg' : null, v.title, w, h);
+// Chapter n (0-based) of a video: the video's photograph, framed differently for each chapter (a zoomed corner or the centre).
 function chapterPic(v, i, size) {
   const [w, h] = {small: [100, 56], strip: [52, 29], player: [960, 540]}[size] || [138, 78], c = v.chapters[i];
-  return i < (PICS.chapters[v.video_id] || 0) ? img('/img/k/' + encodeURIComponent(v.video_id) + '-' + (i + 1) + '.svg', 'Chapter ' + (i + 1) + ': ' + c.title, w, h) : videoPic(v, w, h);
+  const pic = videoPic(v, w, h);
+  if (pic.tagName === 'IMG') { pic.alt = 'Chapter ' + (i + 1) + ': ' + c.title; pic.classList.add('crop-' + (i % 6)); }
+  return pic;
 }
 // A channel's picture, round; big on the channel page and in search results.
 const channelPic = (c, big = false) => el('span', {class: 'avatar' + (big ? ' big' : '')},
-  img(PICS.channels.has(c.channel_id) ? '/img/c/' + encodeURIComponent(c.channel_id) + '.svg' : null, c.name || c.channel_name, 96, 96));
+  img(PICS.channels.has(c.channel_id) ? '/img/c/' + encodeURIComponent(c.channel_id) + '.jpg' : null, c.name || c.channel_name, 96, 96));
 // A person's picture (a commenter, the account owner); a creator replying under their own video shows the channel's.
-const personPic = (name, channel) => channel ? channelPic(channel) : el('span', {class: 'avatar'}, img(PICS.people[name] ? '/img/p/' + PICS.people[name] + '.svg' : null, name, 96, 96));
+const personPic = (name, channel) => channel ? channelPic(channel) : el('span', {class: 'avatar'}, img(PICS.people[name] ? '/img/p/' + PICS.people[name] + '.jpg' : null, name, 96, 96));
 
 // ---------- Host connection ----------
 async function request(url, method = 'GET', value) {
@@ -541,6 +565,12 @@ const searchForm = el('form', {class: 'kw-search', role: 'search', onsubmit: e =
 }},
   searchBox, el('button', {type: 'submit', 'aria-label': 'Search'}, '⌕'));
 const who = el('div', {class: 'kw-account'});
+// On a phone the search box folds into this button (YouTube's phone top bar is a single 48 px row); it opens the box over the bar.
+const searchToggle = el('button', {type: 'button', class: 'kw-find', 'aria-label': 'Search', 'aria-expanded': 'false', 'data-action': 'search-toggle', onclick: () => {
+  const open = root.dataset.search !== 'open';
+  root.dataset.search = open ? 'open' : 'closed'; searchToggle.setAttribute('aria-expanded', String(open));
+  if (open) searchBox.focus();
+}}, '⌕');
 // The bell: YouTube's notifications panel under the top bar, the 20 newest with "See all" going to the full page.
 const bellPanel = el('div', {class: 'notif-panel', id: 'notif-panel', role: 'dialog', 'aria-label': 'Notifications', hidden: '',
   onclick: e => { e.stopPropagation(); if (e.target.closest('a')) toggleBell(false); }});
@@ -568,6 +598,7 @@ const page = el('main', {class: 'kw-main', id: 'page'});
 const guideButton = el('button', {type: 'button', class: 'kw-menu', 'aria-label': 'Guide', 'aria-controls': 'guide', 'aria-expanded': 'true', 'data-action': 'guide',
   onclick: () => setGuide(root.dataset.guide !== 'open', root.dataset.view, true)}, '☰');
 let guideDefault = true;
+const PHONE = matchMedia('(max-width:700px)');   // on a phone the guide is a drawer the menu button opens, closed on arrival
 function setGuide(open, view, chosen = false) {
   root.dataset.guide = open ? 'open' : 'closed';
   guideButton.setAttribute('aria-expanded', String(open));
@@ -578,7 +609,8 @@ const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(
   el('header', {class: 'kw-top'}, guideButton,
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
-    searchForm, el('div', {class: 'bell-wrap'}, bellButton, bellPanel), who, el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
+    searchForm, searchToggle, el('div', {class: 'bell-wrap'}, bellButton, bellPanel), who,
+    el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', 'aria-label': 'Refresh', onclick: () => refresh()}, '↻', el('span', {class: 'lbl'}, ' Refresh'))),
   el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, page)), dialog, el('div', {class: 'kw-toasts', role: 'status', 'aria-live': 'polite'}, toast));
 // The guide item for the page: a playlist is under Playlists; search results, a watch page and a channel (until
 // its page knows whether the account subscribes) mark none, as on YouTube.
@@ -592,7 +624,7 @@ function renderNav(r, supervising) {
   const current = Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view;
   const item = (view, icon, text) => link([view], {'aria-current': view === current ? 'page' : false, 'data-nav': view}, el('span', {class: 'ico', 'aria-hidden': 'true'}, icon), text);
   nav.replaceChildren(item('home', '⌂', 'Home'), item('subscriptions', '▤', 'Subscriptions'), item('notices', '🔔', 'Notifications'), el('hr'),
-    item('history', '↺', 'History'), item('playlists', '☰', 'Playlists'), item('feedback', '⊘', 'Feedback'),
+    item('history', '↺', 'History'), item('playlists', '☰', 'Playlists'), item('feedback', '⊘', 'Feedback'), el('hr'), item('credits', '©', 'Picture credits'),
     ...(supervising ? [el('hr'), item('supervision', '👪', 'Supervision')] : []));
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
@@ -782,6 +814,22 @@ async function showHome() {
 }
 
 // ---------- Feedback: what the feed was told, with Delete ----------
+// The Picture credits page: every photograph, with its Commons page, author and licence (gui/public/img/credits.json).
+async function showCredits() {
+  const res = await fetch('/img/credits.json');
+  if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
+  const {pictures, note} = await res.json();
+  const kinds = [['v', 'Video pictures'], ['c', 'Channel pictures'], ['p', 'Commenter pictures']];
+  const shown = argInt(route().args[0], 50, 5000, 50);
+  paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note + ' The videos, channels and people in Kitewatch are invented; the pictures only stand in for what the original shows.'),
+    ...kinds.map(([k, heading]) => {
+      const rows = Object.entries(pictures).filter(([f]) => f[0] === k);
+      return el('section', {'data-credits': heading}, el('h3', {}, heading + ' (' + rows.length + ')'),
+        el('div', {class: 'list'}, ...rows.slice(0, shown).map(([f, c]) => el('div', {class: 'panel credit', 'data-credit': f},
+          el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('span', {class: 'muted'}, ' · ' + c.author + ' · ' + c.license)))),
+        showMore(Math.min(shown, rows.length), rows.length, 'more-credits-' + k, n => ['credits', n]));
+    }));
+}
 async function showFeedback() {
   const {feedback} = await call(T.feedback);
   paint(el('h2', {class: 'title'}, 'Feedback'), readOnlyNote(),
@@ -1043,7 +1091,11 @@ async function showVideo(r) {
   watch = {t: at, tab: tabArg, q: tabArg === 'transcript' ? (r.args[3] || '').trim() : ''};
   const state = gone ? 'No longer available' : v.status === 'upcoming' ? 'Premieres ' + when(v.premiere_at) : null;
   const [side, comments, chan] = await Promise.all([gone ? null : transcriptPanel(v, at), gone ? null : commentsSection(v),
-    call(T.channel, {channel_id: v.channel_id, limit: 1}).then(x => x.channel)]);
+    call(T.channel, {channel_id: v.channel_id, limit: 7}).then(x => x.channel)]);
+  const more = gone ? [] : chan.videos.filter(x => x.video_id !== v.video_id).slice(0, 6);
+  // "More from this channel": under the transcript on a wide screen, and after the description on a phone (one copy shows at a time).
+  const moreFrom = cls => more.length ? el('section', {class: 'more-from ' + cls}, el('h3', {class: 'section-head'}, 'More from ' + v.channel_name),
+    el('div', {class: 'grid', 'data-more-from': v.channel_id}, ...more.map(x => videoCard(x)))) : null;
   const box = errorBox();
   // Hashtags link to a search for the topic, as YouTube's hashtags link to the hashtag's page.
   const tags = v.topics.flatMap((t, i) => [i ? ' ' : null, link(['search', topicName(t).toLowerCase()], {'data-topic-link': ''}, '#' + topicName(t).toLowerCase().replace(/[^a-z0-9]+/g, ''))]);
@@ -1066,8 +1118,8 @@ async function showVideo(r) {
             gone ? null : el('button', {type: 'button', class: 'btn', 'data-action': 'view-all-chapters', onclick: () => openPanel(v, 'chapters')}, 'View all')), chapterList(v, at)) : null,
           v.transcript === 'available' ? el('section', {class: 'dsec'}, el('h4', {}, 'Transcript'), el('p', {class: 'muted'}, 'Follow along using the transcript.'),
             el('button', {type: 'button', class: 'btn outline', 'data-action': 'show-transcript', onclick: () => openPanel(v, 'transcript')}, 'Show transcript')) : null),
-        comments),
-      el('div', {class: 'side'}, side)));
+        moreFrom('phone-more'), comments),
+      el('div', {class: 'side'}, side, moreFrom('desk-more'))));
   // The transcript panel scrolls to the line at the position, as YouTube's does; the page itself does not move.
   const line = page.querySelector('.segments [aria-current]'), lines = line?.closest('.segments');
   if (line && at) lines.scrollTop += line.getBoundingClientRect().top - lines.getBoundingClientRect().top - 8;
@@ -1078,7 +1130,7 @@ async function showSubscriptions() {
   const {subscriptions} = await call(T.subscriptions);
   paint(el('h2', {class: 'title'}, 'Subscriptions'), readOnlyNote(),
     el('p', {class: 'muted'}, 'Notices: All sends every new video; Personalized only from channels you watched at least twice in the last 30 days; None sends nothing.'),
-    subscriptions.length ? el('div', {class: 'panel'}, ...subscriptions.map(s => {
+    subscriptions.length ? el('div', {class: 'sub-list'}, ...subscriptions.map(s => {
       const box = errorBox(), c = s.channel;
       let control = el('span', {class: 'chip'}, 'Notices: ' + NOTIFY[s.notify_level]);
       if (writable()) {
@@ -1228,7 +1280,7 @@ async function showPlaylist(r) {
   }
   paint(readOnlyNote(),
     el('div', {class: 'pl-head', 'data-playlist-page': p.playlist_id, 'data-system': p.system || null},
-      el('div', {class: 'pl-card'}, p.items[0] && PICS.videos.has(p.items[0].video.video_id) ? el('img', {class: 'pl-bg', src: '/img/v/' + encodeURIComponent(p.items[0].video.video_id) + '.svg', alt: '', 'aria-hidden': 'true'}) : null,
+      el('div', {class: 'pl-card'}, p.items[0] && PICS.videos.has(p.items[0].video.video_id) ? el('img', {class: 'pl-bg', src: '/img/v/' + encodeURIComponent(p.items[0].video.video_id) + '.jpg', alt: '', 'aria-hidden': 'true'}) : null,
         el('span', {class: 'thumb'}, p.items[0] ? videoPic(p.items[0].video) : img(null, p.name, 320, 180)),
         el('h2', {}, p.name), el('p', {}, account.owner.name), el('p', {}, PRIVACY[p.privacy] + ' · ' + plural(p.item_count, 'video')),
         el('p', {}, 'Updated ', agoEl(p.updated_at)), p.description ? el('p', {}, p.description) : null,
@@ -1338,7 +1390,7 @@ async function showSupervision(r) {
 }
 
 const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, channel: showChannel, video: showVideo, subscriptions: showSubscriptions,
-  notices: showNotices, history: showHistory, playlists: showPlaylists, playlist: showPlaylist, supervision: showSupervision};
+  credits: showCredits, notices: showNotices, history: showHistory, playlists: showPlaylists, playlist: showPlaylist, supervision: showSupervision};
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools can tell
@@ -1378,7 +1430,7 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     // An address that is no page (#/nonsense) shows Not found, with no guide item marked, never a real page.
     const known = Object.hasOwn(VIEWS, r.view);
     root.dataset.view = known ? r.view : 'not-found';
-    if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden, r.view); }
+    if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden && !PHONE.matches, r.view); root.dataset.search = 'closed'; searchToggle.setAttribute('aria-expanded', 'false'); }
     if (r.view !== 'search') searchBox.value = '';
     try {
       if (!known) throw Object.assign(Error('Kitewatch has no such page.'), {code: 'not_found'});

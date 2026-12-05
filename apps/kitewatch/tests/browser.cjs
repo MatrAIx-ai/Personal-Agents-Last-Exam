@@ -883,6 +883,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         for (const [hash, section] of FRESH) {
           await fresh.goto('about:blank'); await fresh.goto(new URL(a.accessUrl).origin + '/' + hash);   // a new document, not a hash change
           await fresh.locator('[data-load-error]').waitFor({state: 'visible', timeout: 20000});
+          // On a phone the guide is a drawer the menu button opens (closed on arrival), so it is opened first.
+          if (vp === PHONE && !(await fresh.locator('.kw-nav').isVisible())) await fresh.click('[data-action=guide]');
           rows.push({size: vp.width + '×' + vp.height, hash, section: section || 'none', ...await fresh.evaluate(() => {
             const vis = e => { if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
             const items = [...document.querySelectorAll('.kw-nav [data-nav]')];
@@ -1001,7 +1003,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     // No hard-coded limit without "more", pagination or "showing N of M": every literal `limit:` in the controller sits
     // in a view that offers one, or reads a whole list by rule.
     const SRC = fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8'), lines = SRC.split('\n');
-    const WHOLE = [[/T\.feed\b/, 'the feed rule returns at most 30 items: limit 30 is the whole feed'], [/limit: 1\b/, 'a lookup of one channel\'s video count, not a list']];
+    const WHOLE = [[/T\.feed\b/, 'the feed rule returns at most 30 items: limit 30 is the whole feed'], [/limit: 1\b/, 'a lookup of one channel\'s video count, not a list'],
+      [/limit: 7\b/, 'the watch page\'s "More from" shelf: up to six other videos of the channel, as a shelf; the channel page lists them all with its own count']];
     for (const [i, l] of lines.entries()) {
       const m = /\blimit: (?!Math)([^,})]*\d[^,})]*)/.exec(l);
       if (!m) continue;

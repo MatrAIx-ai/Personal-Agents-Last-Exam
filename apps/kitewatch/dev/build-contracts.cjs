@@ -348,9 +348,11 @@ write('contribution/contribution.json', {
 // one asset each (capabilities.resources is false, and the local profile allows at most 64 PNG or JPEG assets, 1 MiB).
 write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v1', catalog_id: 'kitewatch-assets', app_id: APP,
   dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'kitewatch.pictures', version: '1', required: false, data: {
-    folder: 'gui/public/img', index: 'gui/public/img/index.json', generator: 'dev/build-pictures.cjs', library: 'dev/pictures', media_type: 'image/svg+xml',
+    folder: 'gui/public/img', index: 'gui/public/img/index.json', credits: 'gui/public/img/credits.json', collector: 'dev/collect-pictures.cjs', checker: 'dev/check-pictures.cjs',
+    library: 'dev/pictures', media_type: 'image/jpeg',
     served: 'from the page\'s public folder (contribution/gui.json pale.web public "gui/public") at /img/ on the Web Host',
-    kinds: ['video thumbnail (v/)', 'chapter frame (k/)', 'channel picture (c/)', 'person picture (p/)'],
-    provenance: 'original artwork authored for Kitewatch by the contributor; nothing copied from YouTube or elsewhere', license: 'MIT, the App licence',
+    kinds: ['video thumbnail (v/)', 'channel picture (c/)', 'person picture (p/)', 'chapter frame: the video\'s picture cropped by a CSS class, no file'],
+    provenance: 'real photographs from Wikimedia Commons, resized to 640 px or less; credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits',
+    licenses: 'CC0, public domain, CC BY, CC BY-SA; no NC or ND files, no logos, no identifiable faces', license: 'each file under its own licence (credits.json); the App code is MIT',
     not_assets: 'web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG'}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write)');

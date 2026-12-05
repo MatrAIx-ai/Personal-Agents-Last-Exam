@@ -6,12 +6,12 @@ The business page for the public Web Host (`runtime/web/server.cjs`).
 
 - `index.html` is the page shell.
 - `src/app.js` is the controller. It holds the pages, the routing, the picture layer and the write rules.
-- `public/img/` holds the pictures (thumbnails, chapter frames, channel and people pictures) and `index.json`, written by `dev/build-pictures.cjs`.
+- `public/img/` holds the photographs (video thumbnails, channel and people pictures; a chapter's frame is its video's photograph cropped by a CSS class), `index.json` and `credits.json`, written by `dev/collect-pictures.cjs` and checked by `dev/check-pictures.cjs`.
 - `src/view.js` is the plain record renderer that `contribution/gui.json` names as `renderer_ref`.
 
 **What the Host allows:** it serves the page, the controller, `/shared/client.js` and `/shared/style.css`, and the files of the page's `root` (`gui`) and `public` folder (`gui/public`), declared in `contribution/gui.json` as Lyra declares them, so the pictures are at `/img/…`. The Host on `main` serves them since `a53babc`; an older Host does not, and there the page shows placeholders. It forwards only the Agent tools the run's policy allows.
 
-**Content policy:** it allows `style-src 'self'` and `img-src 'self'`. So the page's CSS is one constructed stylesheet adopted at start-up, and widths come from classes. The page uses no style attributes, `<style>` elements or external fonts. Its pictures are its own SVG files, shown only as `<img>`; they use presentation attributes, not styles.
+**Content policy:** it allows `style-src 'self'` and `img-src 'self'`. So the page's CSS is one constructed stylesheet adopted at start-up, and widths come from classes. The page uses no style attributes, `<style>` elements or external fonts. Its pictures are JPEG files from its own folder, shown only as `<img>`; a chapter's crop is a class (`crop-0` to `crop-5`, using `object-view-box`), not a style attribute.
 
 **Routes** are hash routes, because the Host refuses query strings:
 

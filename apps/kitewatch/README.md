@@ -567,7 +567,7 @@ How the page behaves:
 - **Times:** every time is shown in the account's IANA zone (from `kitewatch.account.get`), with its abbreviation, in one format ("Nov 24, 2026, 7:00 PM PST"). The browser's own zone is never used.
 - **Ages:** cards, results, comments, notifications, playlists and feedback show ages as YouTube does ("16 hours ago", "4 days ago"), with the full time on hover. Ages are measured from the run's clock (`virtual_now` from `kitewatch.account.get`), never the browser's clock, so a run set at 2025-01-02 reads as of that day. A premiere's start, history rows and the watch page's description keep the full time.
 - **IDs:** no Kitewatch ID appears in the text, labels, placeholders, options or inputs. Records are resolved to names through reads.
-- **Pictures:** every video has a thumbnail, every chapter a frame, and every channel and commenter a picture. They are SVG files in `gui/public/img/` (see [Pictures](#pictures)), served at `/img/…` from the page's public folder (`"public": "gui/public"` in `contribution/gui.json`), as Lyra serves its pictures. They are shown as `<img>` elements, lazy-loaded, with the record's title or name as `alt`. `index.json` lists them, so a record without one (a video from a task's own seed) shows a plain placeholder and no request fails. The tab icon is Kitewatch's kite mark, `gui/public/favicon.svg`, declared as `icon` in `contribution/gui.json` and served by the Host at `/favicon.svg`, so a browser never asks for a missing `/favicon.ico`.
+- **Pictures:** every video has a photograph, and every channel and commenter a picture. They are JPEG files in `gui/public/img/` (see [Pictures](#pictures)), served at `/img/…` from the page's public folder (`"public": "gui/public"` in `contribution/gui.json`), as Lyra serves its pictures. A chapter's frame is its video's photograph, cropped by a CSS class. They are shown as `<img>` elements, lazy-loaded, with the record's title or name as `alt`. `index.json` lists them, so a record without one (a video from a task's own seed) shows a plain placeholder and no request fails. The **Picture credits** page (`#/credits`, last in the guide) lists every photograph with its Commons page, author and licence. The tab icon is Kitewatch's kite mark, `gui/public/favicon.svg`, declared as `icon` in `contribution/gui.json` and served by the Host at `/favicon.svg`, so a browser never asks for a missing `/favicon.ico`.
 - **Shared state:** as in Lyra, the page re-reads the account's version on window focus and every 3 seconds while idle. When that re-read fails, after its retries, the page keeps what it shows and says once "Couldn't check for changes. Trying again every few seconds." (`#app[data-sync=failed]`), never over an error message the person has not dismissed; only the next good re-read clears it. Nothing on the page claims it is up to date. When anything changed elsewhere (the assistant, an Infra event, the clock), the page re-renders in place, without a click. It waits while a write, a dialog, a menu, an open form or a focused field is in use, so it never interrupts the person's own action or clears what they are typing.
 - **Messages:** nothing shows while the page is up to date. A message appears only when there is something to say, as a toast at the bottom left, as on YouTube. A confirmation ("Saved.", "Subscribed to …") hides after 4 seconds. An error or a refusal, in plain words, stays until it is dismissed with ✕, replaced, or another page opens. A page that cannot load (or a start without the access link) also says so in the page, in place of its placeholders, with Retry, so the words stay after the toast is dismissed. The guide is drawn from the page's own data before anything is read, so a page that cannot load, even on a fresh start, still shows the top bar and the guide with its section marked.
 - **Loading:** while another page or record loads, grey placeholders stand where its content will be, so the old page never shows under the new address.
@@ -611,22 +611,17 @@ The pictures need the Web Host on `main` (since `a53babc`), which serves an App'
 
 ### Pictures
 
-`gui/public/img/` holds Kitewatch's pictures: original artwork made for this App, not photographs of real subjects and not frames of real videos. Nothing is copied from YouTube or anywhere else. `dev/build-pictures.cjs` writes them from every delivered seed and the example events, with the library in `dev/pictures/`:
+`gui/public/img/` holds Kitewatch's pictures: real photographs from Wikimedia Commons, resized, with their source and licence recorded. They are not frames of YouTube videos and nothing is taken from YouTube. `dev/collect-pictures.cjs` collects them from every delivered seed and the example events, and `dev/check-pictures.cjs` checks them:
 
-- `kit.cjs`: SVG helpers and a seeded generator;
-- `motifs.cjs`: 236 drawings made by hand, such as shop tools, furniture, karts and game screens, pranks, lab and nature subjects, history trades, maths, landscapes, slime and crafts, and kitchen science;
-- `scenes.cjs`: settings, such as a workshop wall and bench, a garage, a lab, a kitchen, hills, a coast, space, an arcade, a block-built world, a stage, parchment, an old town, a chalkboard and a microscope's view;
-- `people.cjs`: faces;
-- `compose.cjs`: the layouts.
+- **What is in the folder:** 746 JPEG files, 33,362,570 bytes in all, plus `index.json` and `credits.json`: 658 video pictures (`v/`, 640×360), 40 channel pictures (`c/`, 256×256) and 48 commenter pictures (`p/`, 256×256). A chapter has no file: the page shows its video's photograph, framed differently for each chapter by a CSS class (`crop-0` to `crop-5`).
+- **Where they come from:** each video's title is matched to the object it names by the keyword tables in `dev/pictures/subjects.cjs` (the same tables the earlier drawn thumbnails used), and `dev/pictures/queries.cjs` turns that object into Commons search phrases, narrow first ("hand plane") and wide after ("woodworking"). The first unused picture that passes the checks is taken, so no two files share a Commons picture. A channel's picture shows its subject (a plane, a toolbox, a kart), and a commenter's a pet, landscape or object, as many people use.
+- **What is accepted:** CC0, public domain, CC BY and CC BY-SA only, at least 640×360, with a named author unless the file is CC0 or public domain. No NC, ND or GFDL files, and no titles or descriptions that point at logos, portraits, people, drawings or documents. Three pictures that showed people or a dead animal were looked at and rejected by name in the collector.
+- **What it cannot promise:** the search is by keyword, so a picture shows the kind of object a title names, not the video's exact subject; gaming and animation channels show real-world objects (a go-kart, a lighthouse, a game cartridge), because free screenshots in these licences were not available in this number. Faces are screened by keyword and by looking at samples, not by a face detector, so a small background figure can remain.
+- **Credits:** `credits.json` gives each file's Commons title and page, author, licence, licence URL and collection date. The **Picture credits** page lists them, and `LICENSE` says the photographs keep their own licences while the App's code is MIT.
+- **Check:** `node dev/check-pictures.cjs` confirms a JPEG for every video, channel and commenter, each credited with a Commons page, an author and an allowed licence, with no Commons picture used twice, no file without a record and each file under 400 KB.
+- **Raw downloads:** they go to a cache folder outside the repository (`PICTURE_CACHE`) and are never committed.
 
-Each picture is chosen from its record:
-
-- **A thumbnail** (16:9) shows the object its title names, in the setting of the channel's subject, often with the channel's presenter, and one or two big words from the title. It uses one of several layouts: hero, presenter, before and after, versus, ranked, question and banner. The object comes from a keyword table per subject, so "sand" is sandpaper in the shop and a dune on the coast. Every one of the 657 titles of the evaluation dataset matches a keyword, and their thumbnails use 206 different objects. No two thumbnails share both their object and their big word: when a title would repeat another video's pair, its big word becomes the first word that tells the titles apart ("BURNISH", "CABINET", "BUTTER" slime) and its layout changes.
-- **A chapter frame** is a still from inside the video: the object its chapter title names, framed differently per chapter, with no title text.
-- **A channel picture** is a round emblem, an animal or the presenter's face.
-- **A commenter's picture** is a face (skin, hair, glasses, beard, expression), or a pet, landscape or object, as people use; never initials.
-
-The output is 1,732 files (658 thumbnails, 986 chapter frames, 40 channels, 48 people), 5,054,139 bytes, plus `index.json`. The files are SVG with presentation attributes only, because the Host's content policy refuses style attributes and `<style>`. They hold no script or external reference, and the page shows them only through `<img>`, where an SVG cannot run anything. They are generated with a fixed seed, so a re-run writes byte-identical files. They are web page files, not Agent assets: `capabilities.resources` is false, and the local profile allows at most 64 PNG or JPEG assets, 1 MiB in all. So `contribution/assets.catalog.json` names the folder and its generator in a `kitewatch.pictures` extension instead of listing each file.
+They are web page files, not Agent assets: `capabilities.resources` is false, and the local profile allows at most 64 PNG or JPEG assets, 1 MiB in all. So `contribution/assets.catalog.json` names the folder, the collector and the checker in a `kitewatch.pictures` extension instead of listing each file.
 
 ## Commands
 
@@ -643,7 +638,8 @@ npm run test:browser              # browser acceptance of the web page (needs Pl
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures, task data, scenario and example events
 node dev/build-dataset.cjs        # regenerate data/evaluation/ (run after build-fixtures)
-node dev/build-pictures.cjs       # regenerate gui/public/img/ (run after build-dataset)
+node dev/collect-pictures.cjs     # collect gui/public/img/ from Wikimedia Commons (needs the network and macOS sips)
+node dev/check-pictures.cjs       # check the pictures and their credits
 node dev/slice-seed.cjs --from 2026-01-01 --out seed.json   # a smaller seed for a task's own dates
 ```
 
@@ -661,16 +657,16 @@ npm run app:verify -- --app apps/kitewatch
 | `tools.json`, `schemas/` | The 32 Agent tools, and the seed, state, event, dataset and asset schemas (generated by `dev/build-contracts.cjs`) |
 | `src/` | Seed validation (`model.cjs`), the clock cut and read shapes (`catalog.cjs`), tool handlers (`operations.cjs`, `playlists.cjs`, `supervision.cjs`, `comments.cjs`), the feed and notice rules (`feed.cjs`, `notices.cjs`), events (`events.cjs`) and activity rows (`activity.cjs`) |
 | `fixtures/`, `examples/task-data/` | Smoke fixtures for Ines's account, and Joss's account for a separate run |
-| `gui/` | The business web page: `index.html`, the controller `src/app.js`, the reviewer renderer `src/view.js` and the pictures in `public/img/` (generated by `dev/build-pictures.cjs`) |
+| `gui/` | The business web page: `index.html`, the controller `src/app.js`, the reviewer renderer `src/view.js` and the pictures in `public/img/` (collected by `dev/collect-pictures.cjs`) |
 | `examples/` | The example events, the App-only example (`run.cjs`, `scenario.json`), the real-MCP walkthrough, the dataset demo and the web page launcher (`web.cjs`) |
 | `data/evaluation/` | The evaluation dataset for Ines's account and, under `joss/`, for Joss's account |
-| `dev/` | Generators for the contracts, the fixtures, the dataset (with its hand-written entries, people, fact sheets and viewing model in `dev/dataset/`) and the pictures (with its library in `dev/pictures/`), the coverage report and the seed slicer |
+| `dev/` | Generators for the contracts, the fixtures, the dataset (with its hand-written entries, people, fact sheets and viewing model in `dev/dataset/`) and the picture collector and checker (with its keyword and search tables in `dev/pictures/`), the coverage report and the seed slicer |
 | `tests/` | Business tests and their cases, the App-only harness, the schema validator, the dataset's consistency and realism checks, and the browser acceptance test (`browser.cjs`) |
 | `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the asset catalog (no Agent assets; its `kitewatch.pictures` extension names the picture folder) |
 
 ## Limitations
 
-- No video files, audio or playback; a video is metadata with a duration, chapters and a transcript (`capabilities.resources: false`). The web page's pictures are original artwork made for Kitewatch, not photographs of the real subjects or frames of real videos.
+- No video files, audio or playback; a video is metadata with a duration, chapters and a transcript (`capabilities.resources: false`). The web page's pictures are Commons photographs (see [Pictures](#pictures)), not frames of real videos.
 - The web page is a local, single-account page for the loopback Web Host. It has no sign-in, player, uploads, likes or reviewer console, and its range delete works in whole days.
 - One Kitewatch account per App instance, with the supervised accounts it manages; a second account is tested in a separate run.
 - No uploads, creator tools, likes, live chat, ads, comment editing, or email and push delivery; every record is synthetic.
