@@ -80,7 +80,7 @@ function computeCoverage(seedRelPath) {
   let invalidDates = 0;
   let skippedDuplicateShelfUpdatedAt = 0;
 
-  function record(sourceKey, iso, recordId) {
+  function record(sourceKey, iso, recordId, isReal = false) {
     if (iso === null || iso === undefined) return;
     const day = toDay(iso);
     if (!day) {
@@ -97,7 +97,8 @@ function computeCoverage(seedRelPath) {
     src.dates.add(day);
     const m = monthly[day.slice(0, 7)];
     m.all_events += 1;
-    m.synthetic_events += 1;
+    if (isReal) m.real_events += 1;
+    else m.synthetic_events += 1;
     m.all_dates.add(day);
     globalAllDates.add(day);
     uniqueAllTimestamps.add(iso);
@@ -111,7 +112,7 @@ function computeCoverage(seedRelPath) {
     }
   }
 
-  for (const g of data.games) record('games.updated_at', g.updated_at, g.id);
+  for (const g of data.games) record('games.updated_at', g.updated_at, g.id, g.provenance?.record_origin === 'real_sourced');
   for (const s of data.shelves) {
     if (Array.isArray(s.play_history) && s.play_history.length > 0) {
       s.play_history.forEach((h, i) => record('shelves.play_history.at', h.at, `${s.game_id}#${i}`));
@@ -157,7 +158,7 @@ function computeCoverage(seedRelPath) {
     scope: 'environment_evaluation_dataset',
     source_file: seedRelPath,
     source_sha256: sha256,
-    provenance: '100% synthetic (MIT); no scraped store data or real personal history; no real anchor required',
+    provenance: 'Mixed: 36 real Steam Store games & official 2:3 covers (including 7 real Nov-Dec 2026 release anchors, collected 2026-12-04) + synthetic personal play logs, friend libraries, and co-op polls (MIT)',
     counting_time_zone: TZ,
     coverage_window: { start: WINDOW_START, end: WINDOW_END },
     recommended_virtual_now: '2026-12-31T12:00:00-08:00',
@@ -198,11 +199,10 @@ function computeCoverage(seedRelPath) {
     monthly: monthlySummary,
     representative_records: {
       earliest_user_activity: data.shelves[0].play_history[0],
-      sample_drop_with_reasons: data.shelves.find(s => s.game_id === 'game-ashen-depths').play_history.at(-1),
-      sample_completion: data.shelves.find(s => s.game_id === 'game-clockwork-isle').play_history.at(-1),
+      sample_drop_with_reasons: (data.shelves.find(s => s.status === 'dropped') || data.shelves[0]).play_history.at(-1),
+      sample_completion: (data.shelves.find(s => s.status === 'completed') || data.shelves[0]).play_history.at(-1),
+      sample_nov_2026_real_anchor: data.games.find(g => g.id === 'game-melvor-idle-2') || data.games[0],
       sample_friend_library_addition: data.friends[0].owned_games[0],
-      sample_cancelled_poll: data.polls.find(p => p.winner_game_ids.length === 0 && p.status === 'closed'),
-      sample_tie_poll: data.polls.find(p => p.winner_game_ids.length > 1),
       active_open_poll: {
         poll_id: data.polls.at(-1).poll_id,
         title: data.polls.at(-1).title,

@@ -62,10 +62,10 @@ test('QuestShelf GUI controller covers all 14 declared tools and enforces Web Ho
     // Real read + shelf upsert + idempotency + stale_version rejection
     const listed = await (await post('/api/call', { name: 'questshelf.catalog.search', arguments: {} }, headers)).json();
     assert.equal(listed.status, 'ok');
-    assert.equal(listed.items.length, 20);
+    assert.equal(listed.items.length, 36);
 
     const upsertArgs = {
-      game_id: 'game-clockwork-isle',
+      game_id: 'game-a-short-hike',
       status: 'playing',
       owned_platforms: ['handheld', 'switch'],
       hours_logged: 1.5,
@@ -86,7 +86,7 @@ test('QuestShelf GUI controller covers all 14 declared tools and enforces Web Ho
     await host.close();
     host = await start({ app: 'questshelf', registry: regPath, stateDir, run: 'gui-boundary', profile: 'scenario' });
     const afterRestart = await host.client.call('questshelf.shelf.list', {});
-    assert.ok(afterRestart.shelves.some(s => s.game_id === 'game-clockwork-isle' && s.hours_logged === 1.5));
+    assert.ok(afterRestart.shelves.some(s => s.game_id === 'game-a-short-hike' && s.hours_logged === 1.5));
 
     // Restricted scenario profile hides writes
     await host.close();

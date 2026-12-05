@@ -146,6 +146,69 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "record_origin": {
+                "enum": [
+                  "real_sourced",
+                  "synthetic",
+                  "mixed"
+                ]
+              },
+              "steam_appid": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "release_date": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "source_url": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cover_url": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "collected_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "license": {
+                "type": "string",
+                "maxLength": 240
+              }
+            },
+            "required": [
+              "record_origin",
+              "collected_at",
+              "license"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

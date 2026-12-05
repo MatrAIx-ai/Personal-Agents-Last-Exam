@@ -169,7 +169,7 @@ async function startQuestShelf() {
     if (!['ok', 'committed', 'ready'].includes(r.status)) {
       const friendly = {
         stale_version: 'Library changed in another session. Close this dialog and click Refresh before retrying.',
-        permission_denied: 'This action is restricted by the active workspace policy.',
+        permission_denied: 'This action is currently read-only.',
         invalid_arguments: r.message || 'Check your inputs and try again.',
         conflict: r.message || 'An open poll already exists or this ID is already in use.',
         invalid_state: r.message || 'This poll is already closed.',
@@ -189,9 +189,9 @@ async function startQuestShelf() {
       const res = await call(TOOLS.assetRead, { game_id: game.id, asset_id: assetId });
       const file = res.file;
       const bytes = decodeBase64(file.base64);
-      const mime = file.mime_type || 'image/png';
+      const mime = file.mime_type || 'image/jpeg';
       const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-      const entry = { url, bytes, mime, filename: file.filename || assetId + '.png' };
+      const entry = { url, bytes, mime, filename: file.filename || assetId + '.jpg' };
       coverCache.set(key, entry);
       return entry;
     } catch (_) {
@@ -240,7 +240,7 @@ async function startQuestShelf() {
       'div',
       { class: 'footer-inner' },
       el('div', {}, el('strong', {}, 'QuestShelf'), ' · Personal game library, HowLongToBeat times, play journal & co-op polls'),
-      el('div', {}, 'Run-scoped local workspace · Synced with Agent MCP')
+      el('div', {}, 'Game covers & metadata via Steam Store · Completion times from HowLongToBeat estimates')
     )
   );
 
@@ -271,7 +271,7 @@ async function startQuestShelf() {
       el(
         'div',
         { class: 'form-actions' },
-        el('button', { type: 'button', class: 'btn', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG'),
+        el('button', { type: 'button', class: 'btn', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download Cover'),
         el('button', { type: 'button', class: 'btn btn-pink', onclick: () => dlg.close() }, 'Close preview')
       )
     );
@@ -412,10 +412,18 @@ async function startQuestShelf() {
       heroActions
     );
 
-    // 6-column cover poster grid (prioritizing games with artwork & active shelves)
+    // 6-column cover poster grid (showcasing top-rated & recently played real titles)
     const coverJobs = [];
     const withCovers = games.filter(g => g.asset_ids?.length);
-    const featured = (withCovers.length >= 12 ? withCovers : games).slice(0, 12);
+    const featured = (withCovers.length >= 12 ? withCovers : games)
+      .slice()
+      .sort((a, b) => {
+        const sa = shelfByGameId(a.id);
+        const sb = shelfByGameId(b.id);
+        const rank = s => (s?.status === 'playing' ? 3 : s?.status === 'completed' ? 2 : s?.status === 'backlog' ? 1 : 0);
+        return (b.critic_rating - a.critic_rating) || (rank(sb) - rank(sa)) || a.title.localeCompare(b.title);
+      })
+      .slice(0, 12);
     const coverGrid = el('div', { class: 'cover-grid', id: 'cover-grid' });
     for (const g of featured) coverGrid.append(buildCoverCard(g, coverJobs));
 
@@ -455,7 +463,7 @@ async function startQuestShelf() {
     );
 
     await hydrateCovers(coverJobs, ticket);
-    showStatus('Connected · ' + games.length + ' games · ' + shelves.length + ' on shelf · ' + polls.length + ' poll(s)');
+    showStatus(games.length + ' games · ' + shelves.length + ' in library · ' + polls.length + ' active poll(s)');
   }
 
   // ─── VIEW 2: Full Library & Shelf Browser (/library) ─────────────────────
@@ -551,9 +559,11 @@ async function startQuestShelf() {
       el('div', {}, el('strong', {}, 'Owned on: '), sh?.owned_platforms?.length ? fmtPlats(sh.owned_platforms) : '—'),
       sh?.drop_reasons?.length ? el('div', {}, el('strong', {}, 'Drop reasons: '), sh.drop_reasons.map(r => REASON_LABELS[r] || humanReason(r)).join(', ')) : null,
       el('div', {}, el('strong', {}, 'Critic score: '), Number(g.critic_rating || 0).toFixed(1) + ' / 10'),
+      g.provenance?.release_date ? el('div', {}, el('strong', {}, 'Release date: '), g.provenance.release_date) : null,
       el('div', {}, el('strong', {}, 'HUD text size: '), (g.hud_font_pt || 14) + ' pt'),
       el('div', {}, el('strong', {}, 'Offline play: '), g.offline_ok ? 'Supported' : 'Online required'),
-      el('div', {}, el('strong', {}, 'Co-op: '), g.coop_max_players >= 2 ? 'Up to ' + g.coop_max_players + ' players' + (g.cross_play_platforms?.length ? ' (Cross-play: ' + fmtPlats(g.cross_play_platforms) + ')' : '') : 'Single-player')
+      el('div', {}, el('strong', {}, 'Co-op: '), g.coop_max_players >= 2 ? 'Up to ' + g.coop_max_players + ' players' + (g.cross_play_platforms?.length ? ' (Cross-play: ' + fmtPlats(g.cross_play_platforms) + ')' : '') : 'Single-player'),
+      g.provenance?.source_url ? el('div', {}, el('strong', {}, 'Store page: '), el('a', { href: g.provenance.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Steam Store ↗')) : null
     );
 
     const leftCol = el(
@@ -683,7 +693,7 @@ async function startQuestShelf() {
       );
       posterActions.append(
         el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(g.title + ' Cover', entry) }, 'Enlarge cover'),
-        el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG')
+        el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download Cover')
       );
     } else {
       posterImgSlot.replaceChildren(el('small', {}, 'No cover image attached'));
@@ -692,7 +702,7 @@ async function startQuestShelf() {
   }
 
   // ─── VIEW 4: Play Log Journal (/journal — matches Backloggd Reviews) ────
-  async function renderJournalView() {
+  async function renderJournalView(ticket) {
     document.title = 'Play Log & Reviews · QuestShelf';
     const entries = [];
     for (const s of shelves) {
@@ -700,7 +710,7 @@ async function startQuestShelf() {
       const hist = s.play_history?.length ? s.play_history : [{ at: s.updated_at, status: s.status, hours_logged: s.hours_logged, rating: s.rating, note: s.note }];
       for (const h of hist) {
         if (route.status && route.status !== 'all' && h.status !== route.status) continue;
-        entries.push({ ...h, game_id: s.game_id, title: g?.title || s.game_id, platforms: s.owned_platforms || g?.platforms || [] });
+        entries.push({ ...h, game: g, game_id: s.game_id, title: g?.title || s.game_id, platforms: s.owned_platforms || g?.platforms || [] });
       }
     }
     entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -717,19 +727,30 @@ async function startQuestShelf() {
       );
     }
 
+    const coverJobs = [];
     const listEl = el('div', { class: 'journal-list', id: 'journal-list' });
     for (const e of entries.slice(0, 60)) {
       const href = '/games/' + encodeURIComponent(e.game_id);
+      const thumbSlot = el('a', { href, class: 'journal-thumb', onclick: ev => { ev.preventDefault(); navigate(href); } }, el('small', {}, e.title.slice(0, 6)));
+      if (e.game?.asset_ids?.length) coverJobs.push({ game: e.game, slot: thumbSlot });
+      const fallbackNote = e.status === 'completed'
+        ? 'Finished on ' + fmtPlats(e.platforms) + '.'
+        : e.status === 'dropped'
+          ? 'Stopped playing on ' + fmtPlats(e.platforms) + '.'
+          : e.status === 'backlog'
+            ? 'Queued on ' + fmtPlats(e.platforms) + ' backlog.'
+            : 'Session played on ' + fmtPlats(e.platforms) + '.';
       listEl.append(
         el(
           'div',
           { class: 'journal-row' },
-          el('div', { class: 'journal-row-meta' }, statusPill(e.status), el('strong', {}, fmtHours(e.hours_logged)), e.rating != null ? el('span', {}, '★ ' + Number(e.rating).toFixed(1) + ' / 10') : el('span', {}, 'Unrated')),
+          thumbSlot,
+          el('div', { class: 'journal-row-meta' }, statusPill(e.status), el('strong', {}, e.hours_logged > 0 ? fmtHours(e.hours_logged) : 'Not started'), e.rating != null ? el('span', {}, '★ ' + Number(e.rating).toFixed(1) + ' / 10') : el('span', {}, '—')),
           el(
             'div',
             { class: 'journal-row-body' },
-            el('div', { class: 'journal-row-head' }, el('a', { href, class: 'journal-row-title', onclick: ev => { ev.preventDefault(); navigate(href); } }, 'Maya Chen logged ' + e.title), el('span', { class: 'journal-row-date' }, humanDate(e.at))),
-            el('p', { class: 'journal-row-note' }, e.note || 'Logged progress on ' + fmtPlats(e.platforms) + '.')
+            el('div', { class: 'journal-row-head' }, el('a', { href, class: 'journal-row-title', onclick: ev => { ev.preventDefault(); navigate(href); } }, e.title), el('span', { class: 'journal-row-date' }, humanDate(e.at))),
+            el('p', { class: 'journal-row-note' }, e.note || fallbackNote)
           ),
           el('div', { class: 'journal-row-meta' }, el('span', {}, fmtPlats(e.platforms)), el('a', { href, class: 'btn btn-sm', onclick: ev => { ev.preventDefault(); navigate(href); } }, 'Open game ›'))
         )
@@ -737,11 +758,12 @@ async function startQuestShelf() {
     }
 
     mainEl.replaceChildren(
-      el('div', { class: 'status-row' }, statusEl, el('span', {}, entries.length + ' logged play sessions')),
+      el('div', { class: 'status-row' }, statusEl, el('span', {}, entries.length + ' journal entries')),
       el('div', { class: 'section-bar' }, el('h2', {}, 'Play Log & Reviews'), tabs),
       entries.length ? listEl : el('div', { class: 'panel-card' }, el('p', {}, 'No play log entries match this filter.'))
     );
-    showStatus('Showing ' + entries.length + ' play log entries.');
+    await hydrateCovers(coverJobs, ticket);
+    showStatus('Showing ' + entries.length + ' journal entries.');
   }
 
   // ─── VIEW 5: Friends & Game-Night Polls (/polls & /polls/:id) ────────────
@@ -1197,7 +1219,7 @@ async function startQuestShelf() {
     renderHeader();
     if (route.view === 'game') await renderGameDetailView(ticket);
     else if (route.view === 'library') await renderLibraryView(ticket);
-    else if (route.view === 'journal') await renderJournalView();
+    else if (route.view === 'journal') await renderJournalView(ticket);
     else if (route.view === 'polls') await renderPollsView(ticket);
     else if (route.view === 'recommended') await renderRecommendedView(ticket);
     else await renderHomeView(ticket);

@@ -5,62 +5,62 @@
 ## Scope & Provenance
 
 - **Dataset file:** `datasets/eval-2025-2026/seed.json`
-- **SHA-256:** `1e02e0dfb37268978cc54f665ac114179533081aec126306da8d02717be2468c`
-- **Provenance:** 100% synthetic (MIT); no scraped store data or real personal history; no real anchor required
+- **SHA-256:** `d7882cfbf8307192a1ea82d49f6fe79f53e62f9194e35d682a81a414ee253fd9`
+- **Provenance:** Mixed: 36 real Steam Store games & official 2:3 covers (including 7 real Nov-Dec 2026 release anchors, collected 2026-12-04) + synthetic personal play logs, friend libraries, and co-op polls (MIT)
 - **Declared time zone:** `America/Los_Angeles`
 - **Coverage window:** `2025-01-01` through `2026-12-31` (inclusive)
 - **Minimum recommended clock (`env.load_seed`):** `2026-12-31T12:00:00-08:00`
-- **Excluded fields (no double-counting):** `polls[].closes_at` (planned deadline) and 115 `shelves[].updated_at` mirrors already counted in `shelves[].play_history[].at`.
+- **Excluded fields (no double-counting):** `polls[].closes_at` (planned deadline) and 34 `shelves[].updated_at` mirrors already counted in `shelves[].play_history[].at`.
 - **Out-of-window / invalid timestamps:** `0` (invalid: `0`)
 
 ## Global Deduplicated Coverage
 
 | Scope | Timestamped events | Unique timestamps | Global deduplicated distinct dates | Earliest date | Latest date | Months covered | Gaps |
 | --- | ---: | ---: | ---: | --- | --- | --- | --- |
-| **User activity only** (play history, friend libraries, polls, preferences) | 1047 | 1047 | **525** | 2025-01-02 | 2026-12-31 | **24/24** | None |
-| **All sources** (user activity + catalog `games[].updated_at`) | 1287 | 1287 | **548** | 2025-01-02 | 2026-12-31 | **24/24** | None |
+| **User activity only** (play history, friend libraries, polls, preferences) | 302 | 302 | **209** | 2025-01-02 | 2026-12-29 | **24/24** | None |
+| **All sources** (user activity + catalog `games[].updated_at`) | 338 | 338 | **227** | 2025-01-02 | 2026-12-29 | **24/24** | None |
 
 ## Per-Source Breakdown
 
 | Source | Authoritative date field | Category | Events | Distinct dates | Provenance |
 | --- | --- | --- | ---: | ---: | --- |
-| `shelves.play_history.at` | `shelves[].play_history[].at` | user_activity | 773 | 475 | synthetic |
+| `shelves.play_history.at` | `shelves[].play_history[].at` | user_activity | 208 | 176 | synthetic |
 | `shelves.updated_at` | `shelves[].updated_at (only when no play_history match)` | user_activity | 0 | 0 | synthetic |
-| `friends.owned_games.added_at` | `friends[].owned_games[].added_at` | user_activity | 120 | 86 | synthetic |
-| `polls.created_at` | `polls[].created_at` | user_activity | 32 | 32 | synthetic |
-| `polls.votes.voted_at` | `polls[].votes[].voted_at` | user_activity | 90 | 34 | synthetic |
-| `polls.closed_at` | `polls[].closed_at` | user_activity | 31 | 31 | synthetic |
+| `friends.owned_games.added_at` | `friends[].owned_games[].added_at` | user_activity | 36 | 30 | synthetic |
+| `polls.created_at` | `polls[].created_at` | user_activity | 13 | 13 | synthetic |
+| `polls.votes.voted_at` | `polls[].votes[].voted_at` | user_activity | 32 | 13 | synthetic |
+| `polls.closed_at` | `polls[].closed_at` | user_activity | 12 | 12 | synthetic |
 | `preferences.updated_at` | `preferences.updated_at` | user_activity | 1 | 1 | synthetic |
-| `games.updated_at` | `games[].updated_at` | catalog_metadata | 240 | 94 | synthetic |
+| `games.updated_at` | `games[].updated_at` | catalog_metadata | 36 | 33 | synthetic |
 
 ## Month-by-Month Coverage (2025-01 through 2026-12)
 
 | Month | User-activity events | User-activity distinct dates | Catalog records | Total events | Total distinct dates | Real | Synthetic |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 60 | 17 | 20 | 80 | 21 | 0 | 80 |
-| 2025-02 | 32 | 17 | 15 | 47 | 19 | 0 | 47 |
-| 2025-03 | 51 | 23 | 20 | 71 | 23 | 0 | 71 |
-| 2025-04 | 51 | 23 | 0 | 51 | 23 | 0 | 51 |
-| 2025-05 | 60 | 25 | 14 | 74 | 27 | 0 | 74 |
-| 2025-06 | 70 | 27 | 11 | 81 | 27 | 0 | 81 |
-| 2025-07 | 45 | 24 | 0 | 45 | 24 | 0 | 45 |
-| 2025-08 | 43 | 23 | 28 | 71 | 24 | 0 | 71 |
-| 2025-09 | 55 | 26 | 0 | 55 | 26 | 0 | 55 |
-| 2025-10 | 44 | 23 | 21 | 65 | 25 | 0 | 65 |
-| 2025-11 | 42 | 21 | 17 | 59 | 25 | 0 | 59 |
-| 2025-12 | 51 | 25 | 0 | 51 | 25 | 0 | 51 |
-| 2026-01 | 31 | 20 | 0 | 31 | 20 | 0 | 31 |
-| 2026-02 | 30 | 20 | 22 | 52 | 21 | 0 | 52 |
-| 2026-03 | 50 | 23 | 0 | 50 | 23 | 0 | 50 |
-| 2026-04 | 44 | 21 | 19 | 63 | 23 | 0 | 63 |
-| 2026-05 | 33 | 21 | 0 | 33 | 21 | 0 | 33 |
-| 2026-06 | 34 | 18 | 19 | 53 | 20 | 0 | 53 |
-| 2026-07 | 32 | 18 | 0 | 32 | 18 | 0 | 32 |
-| 2026-08 | 32 | 21 | 0 | 32 | 21 | 0 | 32 |
-| 2026-09 | 45 | 25 | 18 | 63 | 26 | 0 | 63 |
-| 2026-10 | 33 | 20 | 0 | 33 | 20 | 0 | 33 |
-| 2026-11 | 40 | 25 | 16 | 56 | 27 | 0 | 56 |
-| 2026-12 | 39 | 19 | 0 | 39 | 19 | 0 | 39 |
+| 2025-01 | 12 | 8 | 2 | 14 | 9 | 2 | 12 |
+| 2025-02 | 13 | 11 | 1 | 14 | 11 | 1 | 13 |
+| 2025-03 | 21 | 15 | 3 | 24 | 16 | 3 | 21 |
+| 2025-04 | 21 | 13 | 2 | 23 | 13 | 2 | 21 |
+| 2025-05 | 14 | 9 | 1 | 15 | 10 | 1 | 14 |
+| 2025-06 | 13 | 11 | 0 | 13 | 11 | 0 | 13 |
+| 2025-07 | 15 | 9 | 2 | 17 | 11 | 2 | 15 |
+| 2025-08 | 16 | 11 | 0 | 16 | 11 | 0 | 16 |
+| 2025-09 | 8 | 8 | 4 | 12 | 10 | 4 | 8 |
+| 2025-10 | 16 | 8 | 2 | 18 | 9 | 2 | 16 |
+| 2025-11 | 19 | 12 | 0 | 19 | 12 | 0 | 19 |
+| 2025-12 | 10 | 7 | 0 | 10 | 7 | 0 | 10 |
+| 2026-01 | 12 | 8 | 0 | 12 | 8 | 0 | 12 |
+| 2026-02 | 6 | 6 | 2 | 8 | 8 | 2 | 6 |
+| 2026-03 | 11 | 7 | 1 | 12 | 7 | 1 | 11 |
+| 2026-04 | 10 | 9 | 1 | 11 | 10 | 1 | 10 |
+| 2026-05 | 12 | 7 | 0 | 12 | 7 | 0 | 12 |
+| 2026-06 | 5 | 5 | 2 | 7 | 7 | 2 | 5 |
+| 2026-07 | 8 | 5 | 0 | 8 | 5 | 0 | 8 |
+| 2026-08 | 10 | 9 | 2 | 12 | 11 | 2 | 10 |
+| 2026-09 | 12 | 6 | 0 | 12 | 6 | 0 | 12 |
+| 2026-10 | 3 | 3 | 2 | 5 | 4 | 2 | 3 |
+| 2026-11 | 13 | 7 | 4 | 17 | 8 | 4 | 13 |
+| 2026-12 | 22 | 15 | 5 | 27 | 16 | 5 | 22 |
 
 ## Reproduction & Loading Commands
 
