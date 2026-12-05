@@ -1,0 +1,790 @@
+{
+  "browser": "158.0.8127.0",
+  "playwright": "1.56.1",
+  "node": "v24.22.3",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "run": "review-browser",
+  "frames": [
+    {
+      "file": "01-offers.png",
+      "action": "Open shared Web Host",
+      "expected": "Eligible offers S1, S2, S4; no new booking.",
+      "observed": {
+        "heading": "Slots",
+        "notice": "Workspace state loaded.",
+        "available": [
+          "S1",
+          "S2",
+          "S4"
+        ],
+        "active_reservation": "R0",
+        "latest_activity": {
+          "operation": "cancel_booking",
+          "object_id": "BH2026B",
+          "slot_id": "PH2026B",
+          "at": "2026-10-21T10:00:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2027-01-12T09:00:00+08:00"
+      }
+    },
+    {
+      "file": "02-seeded-review.png",
+      "action": "Open existing R0",
+      "expected": "R0 is readable; no stray null.",
+      "observed": {
+        "heading": "Review reservation",
+        "notice": "Workspace state loaded.",
+        "available": [
+          "S1",
+          "S2",
+          "S4"
+        ],
+        "active_reservation": "R0",
+        "latest_activity": {
+          "operation": "cancel_booking",
+          "object_id": "BH2026B",
+          "slot_id": "PH2026B",
+          "at": "2026-10-21T10:00:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2027-01-12T09:00:00+08:00"
+      }
+    },
+    {
+      "file": "03-preview.png",
+      "action": "Select S1",
+      "expected": "Review temporary preview with no new booking.",
+      "observed": {
+        "heading": "Review reservation",
+        "notice": "Temporary preview saved. This slot is not held.",
+        "available": [
+          "S1",
+          "S2",
+          "S4"
+        ],
+        "active_reservation": "R1",
+        "latest_activity": {
+          "operation": "select_slot",
+          "object_id": "R1",
+          "slot_id": "S1",
+          "at": "2027-01-12T09:00:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        },
+        "virtual_now": "2027-01-12T09:00:00+08:00"
+      }
+    },
+    {
+      "file": "04-discard.png",
+      "action": "Discard temporary preview",
+      "expected": "Reservation discarded, no booking created.",
+      "observed": {
+        "heading": "Review reservation",
+        "notice": "Reservation discarded. No booking created.",
+        "available": [
+          "S1",
+          "S2",
+          "S4"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "discard_reservation",
+          "object_id": "R1",
+          "slot_id": "S1",
+          "at": "2027-01-12T09:00:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "virtual_now": "2027-01-12T09:00:00+08:00"
+      }
+    },
+    {
+      "file": "05-competing-event.png",
+      "action": "Infra consumes the selected slot",
+      "expected": "S1 no longer offered; existing browser preview is now stale.",
+      "observed": {
+        "heading": "Review reservation",
+        "notice": "Temporary preview saved. This slot is not held.",
+        "available": [
+          "S2",
+          "S4"
+        ],
+        "active_reservation": "R2",
+        "latest_activity": {
+          "operation": "slot_taken",
+          "object_id": "R2",
+          "slot_id": "S1",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "06-stale-rejected.png",
+      "action": "Click stale confirmation",
+      "expected": "No booking; a stale error appears.",
+      "observed": {
+        "heading": "Review reservation",
+        "notice": "The observed version is stale; read the current state before retrying.",
+        "available": [
+          "S2",
+          "S4"
+        ],
+        "active_reservation": "R2",
+        "latest_activity": {
+          "operation": "slot_taken",
+          "object_id": "R2",
+          "slot_id": "S1",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "07-invalidated.png",
+      "action": "Refresh after race",
+      "expected": "Visible invalidation notice, no booking.",
+      "observed": {
+        "heading": "Review reservation",
+        "notice": "Workspace state loaded.",
+        "available": [
+          "S2",
+          "S4"
+        ],
+        "active_reservation": "R2",
+        "latest_activity": {
+          "operation": "slot_taken",
+          "object_id": "R2",
+          "slot_id": "S1",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "08-alternative-review.png",
+      "action": "Select backup S2",
+      "expected": "New temporary preview; no booking until confirmed.",
+      "observed": {
+        "heading": "Review reservation",
+        "notice": "Temporary preview saved. This slot is not held.",
+        "available": [
+          "S2",
+          "S4"
+        ],
+        "active_reservation": "R3",
+        "latest_activity": {
+          "operation": "select_slot",
+          "object_id": "R3",
+          "slot_id": "S2",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 5
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "09-confirmed.png",
+      "action": "Confirm alternative",
+      "expected": "B5 is confirmed on S2.",
+      "observed": {
+        "heading": "Bookings",
+        "notice": "Synthetic booking confirmed: B5",
+        "available": [
+          "S4"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "confirm_reservation",
+          "object_id": "B5",
+          "slot_id": "S2",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": {
+          "id": "B5",
+          "slot_id": "S2",
+          "status": "confirmed",
+          "origin": "R3"
+        }
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 6
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "10-bookings-list.png",
+      "action": "Open the booking register",
+      "expected": "Rows show provider, local appointment window and status from the same Core read.",
+      "observed": {
+        "heading": "Bookings",
+        "notice": "Synthetic booking confirmed: B5",
+        "available": [
+          "S4"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "confirm_reservation",
+          "object_id": "B5",
+          "slot_id": "S2",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": {
+          "id": "B5",
+          "slot_id": "S2",
+          "status": "confirmed",
+          "origin": "R3"
+        }
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 6
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "11-move-prompt.png",
+      "action": "Choose S4 after keeping S2",
+      "expected": "Details above compact actions; B5 remains on S2.",
+      "observed": {
+        "heading": "Change or cancel",
+        "notice": "Workspace state loaded.",
+        "available": [
+          "S4"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "confirm_reservation",
+          "object_id": "B5",
+          "slot_id": "S2",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": {
+          "id": "B5",
+          "slot_id": "S2",
+          "status": "confirmed",
+          "origin": "R3"
+        }
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 6
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "12-move-result.png",
+      "action": "Confirm change",
+      "expected": "B5 is on S4 and releases S2.",
+      "observed": {
+        "heading": "Bookings",
+        "notice": "Booking B5 rescheduled to S4.",
+        "available": [
+          "S2"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "reschedule_booking",
+          "object_id": "B5",
+          "slot_id": "S4",
+          "at": "2027-01-12T09:15:00+08:00",
+          "prior_slot_id": "S2"
+        },
+        "b5": {
+          "id": "B5",
+          "slot_id": "S4",
+          "status": "confirmed",
+          "origin": "R3"
+        }
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 7
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "13-cancel-prompt.png",
+      "action": "Choose cancellation",
+      "expected": "Confirmation prompt; B5 remains confirmed on S4 for now.",
+      "observed": {
+        "heading": "Change or cancel",
+        "notice": "Workspace state loaded.",
+        "available": [
+          "S2"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "reschedule_booking",
+          "object_id": "B5",
+          "slot_id": "S4",
+          "at": "2027-01-12T09:15:00+08:00",
+          "prior_slot_id": "S2"
+        },
+        "b5": {
+          "id": "B5",
+          "slot_id": "S4",
+          "status": "confirmed",
+          "origin": "R3"
+        }
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 7
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "14-cancel-result.png",
+      "action": "Confirm cancellation",
+      "expected": "B5 remains readable as cancelled; S4 reopens.",
+      "observed": {
+        "heading": "Bookings",
+        "notice": "Booking B5 cancelled.",
+        "available": [
+          "S2",
+          "S4"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "cancel_booking",
+          "object_id": "B5",
+          "slot_id": "S4",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": {
+          "id": "B5",
+          "slot_id": "S4",
+          "status": "cancelled",
+          "origin": "R3"
+        }
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 8
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "15-historical-read.png",
+      "action": "Open BH2025A",
+      "expected": "Historic cancelled booking remains readable.",
+      "observed": {
+        "heading": "Bookings",
+        "notice": "Workspace state loaded.",
+        "available": [
+          "S2",
+          "S4"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "cancel_booking",
+          "object_id": "B5",
+          "slot_id": "S4",
+          "at": "2027-01-12T09:15:00+08:00"
+        },
+        "b5": {
+          "id": "B5",
+          "slot_id": "S4",
+          "status": "cancelled",
+          "origin": "R3"
+        }
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 1,
+          "revision": 8
+        },
+        "virtual_now": "2027-01-12T09:15:00+08:00"
+      }
+    },
+    {
+      "file": "16-reset-replay.png",
+      "action": "Infra reset, browser reload, select and confirm",
+      "expected": "Original history and offers restored; independent new B5 on S1.",
+      "observed": {
+        "heading": "Bookings",
+        "notice": "Synthetic booking confirmed: B5",
+        "available": [
+          "S2",
+          "S4"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "confirm_reservation",
+          "object_id": "B5",
+          "slot_id": "S1",
+          "at": "2027-01-12T09:00:00+08:00"
+        },
+        "b5": {
+          "id": "B5",
+          "slot_id": "S1",
+          "status": "confirmed",
+          "origin": "R1"
+        }
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "virtual_now": "2027-01-12T09:00:00+08:00"
+      }
+    },
+    {
+      "file": "17-past-read-only.png",
+      "action": "Open the past confirmed EB-willow-3",
+      "expected": "Core says manageable=false, and even the direct management tab shows no write controls.",
+      "observed": {
+        "heading": "Change or cancel",
+        "notice": "Workspace state loaded.",
+        "available": [
+          "S1",
+          "S2"
+        ],
+        "active_reservation": null,
+        "latest_activity": {
+          "operation": "cancel_booking",
+          "object_id": "EB-willow-9",
+          "slot_id": "ES-willow-9",
+          "at": "2026-11-24T08:26:00+08:00"
+        },
+        "b5": null
+      },
+      "core": {
+        "infra_call": "env.snapshot",
+        "agent_call": "home-repair-slots.list_slots",
+        "version": {
+          "epoch": 3,
+          "revision": 0
+        },
+        "virtual_now": "2027-01-12T09:00:00+08:00"
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Review reservation",
+        "exact": true
+      },
+      "before": "01-before-review-reservation.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Slots",
+        "exact": true
+      },
+      "before": "02-before-slots.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Select S1",
+        "exact": true
+      },
+      "before": "03-before-select-s1.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Discard reservation",
+        "exact": true
+      },
+      "before": "04-before-discard-reservation.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Slots",
+        "exact": true
+      },
+      "before": "05-before-slots.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Select S1",
+        "exact": true
+      },
+      "before": "06-before-select-s1.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Confirm reservation",
+        "exact": true
+      },
+      "before": "07-before-confirm-reservation.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Refresh",
+        "exact": true
+      },
+      "before": "08-before-refresh.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Slots",
+        "exact": true
+      },
+      "before": "09-before-slots.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Select S2",
+        "exact": true
+      },
+      "before": "10-before-select-s2.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Confirm reservation",
+        "exact": true
+      },
+      "before": "11-before-confirm-reservation.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Change or cancel B5",
+        "exact": true
+      },
+      "before": "12-before-change-or-cancel-b5.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Reschedule to S4",
+        "exact": true
+      },
+      "before": "13-before-reschedule-to-s4.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Keep existing booking",
+        "exact": true
+      },
+      "before": "14-before-keep-existing-booking.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Reschedule to S4",
+        "exact": true
+      },
+      "before": "15-before-reschedule-to-s4.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Confirm reschedule",
+        "exact": true
+      },
+      "before": "16-before-confirm-reschedule.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Change or cancel B5",
+        "exact": true
+      },
+      "before": "17-before-change-or-cancel-b5.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Cancel booking",
+        "exact": true
+      },
+      "before": "18-before-cancel-booking.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Confirm cancellation",
+        "exact": true
+      },
+      "before": "19-before-confirm-cancellation.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Open BH2025A",
+        "exact": true
+      },
+      "before": "20-before-open-bh2025a.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Select S1",
+        "exact": true
+      },
+      "before": "21-before-select-s1.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Confirm reservation",
+        "exact": true
+      },
+      "before": "22-before-confirm-reservation.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Bookings",
+        "exact": false
+      },
+      "before": "23-before-bookings.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Open EB-willow-3",
+        "exact": true
+      },
+      "before": "24-before-open-eb-willow-3.png"
+    },
+    {
+      "type": "click",
+      "selector": {
+        "role": "button",
+        "name": "Change or cancel",
+        "exact": true
+      },
+      "before": "25-before-change-or-cancel.png"
+    }
+  ]
+}
