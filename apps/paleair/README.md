@@ -40,6 +40,7 @@ node apps/paleair/scripts/coverage-report.cjs   # data/coverage.json and data/co
 
 - Network: 12 invented airports in seven IANA time zones (hub HBC, Harbor City, America/Denver), PaleAir (United States, home carrier) and Lumora Airways (Portugal), three aircraft models (Airbus A220-300, Airbus A321neo, De Havilland Dash 8-400) and 36 routes.
 - Schedule: 2027-02-15 for 14 days, generated from 52 daily patterns: about 670 PaleAir flights and 56 Lumora flights, half of them also sold as PaleAir codeshares (`LU402` as `PA7402`). A Task sets the start date and length (1 to 21 days) and may add explicit flights.
+- Connections: at most one, of 45 to 360 minutes. A Task may set `policy.max_connections` to 2 and its own connection window, and may put flights in a `married_group`, so that a connection joins flights only of the same group (or of none); search, booking and changes follow both settings, while PaleAir's own rebooking offers may cross groups. Both are off in the fixture; `tests/connections.test.cjs` turns them on.
 - Fare brands: Basic (no changes, no seat selection, no value after 24 hours), Standard (no change fee; cancellation gives travel credit minus $99) and Flex (refund to the original payment, one checked bag). `late_change` and `round_trip_only` are off in the fixture; tests turn them on.
 - Account `paleair-ana` (Ana Morales): four saved travelers; three payment labels, one per bank behavior (`pl-visa-4417` approves; `pl-mc-2210` verifies and approves after 90 minutes; `pl-amex-1009` verifies and never answers); three upcoming trips (HBC to PNR round trip on PA218, HBC to ALV on codeshare PA7402, HBC to CVL on PA301 booked 20 hours before the fixture clock); five past trips from 2026 (three flown, two canceled for credit) and two travel credits.
 - Clock: `fixtures/clock.json` sets 2027-02-15T08:00:00-07:00.
@@ -81,7 +82,7 @@ The package ships unmodified copies of Mail's two wire schemas. `tests/notices.t
 
 | Workflow | Tools | Tests |
 | --- | --- | --- |
-| 1 Search and fare detail | `airports.list`, `carriers.list`, `flights.search`, `fares.get`, `policies.get`, `status.get` | `tests/search.test.cjs` |
+| 1 Search and fare detail | `airports.list`, `carriers.list`, `flights.search`, `fares.get`, `policies.get`, `status.get` | `tests/search.test.cjs`; two connections and married groups in `tests/connections.test.cjs` |
 | 2 Booking and the bank | `travelers.list`, `bookings.preview`, `bookings.confirm`, `receipts.get` | `tests/booking.test.cjs` |
 | 3 Manage a trip | `trips.list`, `trips.get`, `seats.map`, `seats.select`, `bags.set`, `services.request`, `services.cancel`, `travelers.save`, `travelers.remove`, `travelers.correct`, `trips.split`, `alerts.set`, `itinerary.get` | `tests/manage.test.cjs` |
 | 4 Changes, cancellation, credit | `changes.preview`, `changes.confirm`, `cancel.preview`, `cancel.confirm`, `credits.list` | `tests/changes.test.cjs` |

@@ -67,7 +67,7 @@ function accept(data, ctx, args) {
     if (why) fail('not_eligible', 'Flight ' + args.listing_id + ' is not eligible for this offer: ' + why + '.');
     // The rest of the slice must still connect.
     const slice = d.segments.filter((x) => x.segment.slice_index === s.slice_index).map((x) => (x.segment.segment_id === s.segment_id ? { listing_id: args.listing_id, flight } : { listing_id: x.segment.listing_id, flight: x.flight }));
-    itinerary.checkSlice(data, slice, now, new Set(slice.filter((l) => l.listing_id !== args.listing_id).map((l) => l.flight.op_flight_id)));
+    itinerary.checkSlice(data, slice, now, new Set(slice.filter((l) => l.listing_id !== args.listing_id).map((l) => l.flight.op_flight_id)), { marriedGroups: false });
     added = changes.replaceSegments(data, trip, [s.segment_id], [{ listing_id: args.listing_id, flight }], [s.fare], s.slice_index, at);
     offer.resolution = { at, action: 'rebooked', listing_id: args.listing_id, request_id: args.request_id };
   }

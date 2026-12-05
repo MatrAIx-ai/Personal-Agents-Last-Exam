@@ -4,9 +4,12 @@
 const catalog = require('./catalog.cjs');
 const clock = require('./clock.cjs');
 const derive = require('./derive.cjs');
+const itinerary = require('./itinerary.cjs');
 const pricing = require('./pricing.cjs');
 const views = require('./views.cjs');
 const { fail } = require('./domain-utils.cjs');
+
+const MAX_OPTIONS = 500;
 
 function requireAirport(data, code) {
   if (!catalog.airport(data, code)) fail('unknown_airport', 'Airport ' + code + ' is not served by PaleAir.');
@@ -52,16 +55,18 @@ function fareOptions(data, legs, now, counts, travelers, tripType) {
 function option(data, legs, now, counts, travelers, tripType) {
   const first = legs[0].flight;
   const last = legs[legs.length - 1].flight;
+  const connections = legs.slice(1).map((l, i) => ({
+    airport: catalog.airportView(data, legs[i].flight.destination),
+    minutes: Math.round((l.flight.departure_ms - legs[i].flight.arrival_ms) / 60000),
+  }));
   return {
     option_id: legs.map((l) => l.listing_id).join('+'),
     stops: legs.length - 1,
     departs_at: views.iso(first.departure_ms, first.origin, data),
     arrives_at: views.iso(last.arrival_ms, last.destination, data),
     duration_minutes: Math.round((last.arrival_ms - first.departure_ms) / 60000),
-    connection: legs.length > 1 ? {
-      airport: catalog.airportView(data, first.destination),
-      minutes: Math.round((legs[1].flight.departure_ms - first.arrival_ms) / 60000),
-    } : null,
+    connection: connections[0] || null, // the first connection, as before two-connection itineraries
+    connections,
     flights: legs.map((l) => views.listingView(data, l.listing_id, l.flight)),
     fares: fareOptions(data, legs, now, counts, travelers, tripType),
   };
@@ -79,23 +84,35 @@ function searchDirection(data, { origin, destination, date, carrier, maxConnecti
       options.push(option(data, [{ listing_id: l, flight: f }], now, counts, travelers, tripType));
     }
   }
+  // Connections are built flight by flight: the next flight leaves the airport
+  // the last one reached, within the connection window, is on sale, is in the
+  // same married group, and does not revisit an airport of the itinerary.
+  const extend = (legs) => {
+    const last = legs[legs.length - 1].flight;
+    const seen = new Set([legs[0].flight.origin, ...legs.map((l) => l.flight.destination)]);
+    for (const raw of sched.byOrigin.get(last.destination) || []) {
+      const arrives = raw.destination === destination;
+      if (!arrives && (seen.has(raw.destination) || legs.length >= maxConnections)) continue;
+      if (!itinerary.married(last, raw)) continue;
+      const f = current(raw);
+      const gap = (f.departure_ms - last.arrival_ms) / clock.MINUTE;
+      if (gap < p.min_connection_minutes || gap > p.max_connection_minutes || !sellable(f, now, data)) continue;
+      const l = preferredListing(data, f, carrier);
+      if (!l) continue;
+      const next = [...legs, { listing_id: l, flight: f }];
+      if (arrives) options.push(option(data, next, now, counts, travelers, tripType));
+      else extend(next);
+    }
+  };
   if (maxConnections >= 1) {
     for (const f1 of fromOrigin.filter((x) => x.destination !== destination)) {
       const l1 = preferredListing(data, f1, carrier);
-      if (!l1) continue;
-      for (const raw of sched.byOrigin.get(f1.destination) || []) {
-        if (raw.destination !== destination) continue;
-        const f2 = current(raw);
-        const gap = (f2.departure_ms - f1.arrival_ms) / clock.MINUTE;
-        if (gap < p.min_connection_minutes || gap > p.max_connection_minutes || !sellable(f2, now, data)) continue;
-        const l2 = preferredListing(data, f2, carrier);
-        if (!l2) continue;
-        options.push(option(data, [{ listing_id: l1, flight: f1 }, { listing_id: l2, flight: f2 }], now, counts, travelers, tripType));
-      }
+      if (l1) extend([{ listing_id: l1, flight: f1 }]);
     }
   }
   options.sort((a, b) => Date.parse(a.departs_at) - Date.parse(b.departs_at) || a.duration_minutes - b.duration_minutes || (a.option_id < b.option_id ? -1 : 1));
-  return { origin, destination, date, options };
+  // The tool contract lists at most MAX_OPTIONS options per direction.
+  return { origin, destination, date, options: options.slice(0, MAX_OPTIONS) };
 }
 
 function search(data, ctx, args) {
@@ -108,7 +125,11 @@ function search(data, ctx, args) {
   if (args.return_date && args.return_date < args.depart_date) fail('invalid_arguments', 'The return date is before the departure date.');
   const tripType = args.return_date ? 'round_trip' : 'one_way';
   const travelers = args.travelers || 1;
-  const common = { carrier: args.carrier, maxConnections: args.max_connections === undefined ? 1 : args.max_connections, travelers, tripType };
+  const limit = itinerary.maxConnections(data);
+  if (args.max_connections !== undefined && args.max_connections > limit) {
+    fail('invalid_arguments', 'PaleAir itineraries have at most ' + limit + (limit === 1 ? ' connection.' : ' connections.'));
+  }
+  const common = { carrier: args.carrier, maxConnections: args.max_connections === undefined ? limit : args.max_connections, travelers, tripType };
   const counts = derive.occupancy(data, now);
   const sched = data.schedule;
   const result = {
@@ -149,7 +170,7 @@ function policies(data) {
     free_cancellation_hours: p.free_cancel_hours,
     checkin: { opens_hours_before: p.checkin_open_hours, closes_minutes_before: p.checkin_close_minutes },
     booking_cutoff_minutes: p.booking_cutoff_minutes,
-    connections: { min_minutes: p.min_connection_minutes, max_minutes: p.max_connection_minutes, max_connections: 1 },
+    connections: { min_minutes: p.min_connection_minutes, max_minutes: p.max_connection_minutes, max_connections: itinerary.maxConnections(data) },
     travel_credit_valid_days: p.credit_valid_days,
     payment_holds: 'Some banks verify a new booking before it is ticketed. A held booking keeps its seats and fare but is not ticketed or charged until the bank approves; if the bank has not approved by the release time, the booking is released and nothing is charged. The release time is the earlier of the hold period and 3 hours before the first departure.',
     name_corrections: { max_changed_characters: p.name_correction_max_chars, date_of_birth: 'correctable', known_traveler_number: 'correctable' },

@@ -42,6 +42,7 @@ function buildFlight(data, def, date) {
     departure_ms: dep,
     arrival_ms: arr,
     aircraft: def.aircraft,
+    married_group: def.married_group || null,
     fares: def.fares,
     seats: def.seats,
   };

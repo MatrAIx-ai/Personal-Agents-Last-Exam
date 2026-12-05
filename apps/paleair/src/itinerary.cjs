@@ -6,9 +6,19 @@ const { fail, nextId } = require('./domain-utils.cjs');
 
 const listingNumber = (listing) => listing.replace(/-\d{4}-\d{2}-\d{2}$/, '');
 
+// Connections a slice may have: one, or two when the seed's policy allows them.
+const maxConnections = (data) => data.policy.max_connections || 1;
+
+// Flights in a married group are sold together: a connection joins two flights
+// only when both are in the same group or neither is in one.
+const married = (a, b) => (a.married_group || null) === (b.married_group || null);
+
 function legsFor(data, listingIds, now) {
-  if (!Array.isArray(listingIds) || listingIds.length < 1 || listingIds.length > 2) {
-    fail('invalid_itinerary', 'Each slice has one flight (nonstop) or two flights (one connection).');
+  const max = maxConnections(data) + 1;
+  if (!Array.isArray(listingIds) || listingIds.length < 1 || listingIds.length > max) {
+    fail('invalid_itinerary', max === 2
+      ? 'Each slice has one flight (nonstop) or two flights (one connection).'
+      : 'Each slice has one to ' + max + ' flights (at most ' + (max - 1) + ' connections).');
   }
   return listingIds.map((id) => {
     const flight = catalog.flightByListing(data, id, now);
@@ -17,9 +27,11 @@ function legsFor(data, listingIds, now) {
   });
 }
 
-// A slice is bookable when every flight is open for sale and connections
-// respect the minimum and maximum connection times.
-function checkSlice(data, legs, now, kept = new Set()) {
+// A slice is bookable when every flight is open for sale, connections respect
+// the minimum and maximum connection times, and connecting flights are in the
+// same married group. Rebooking by PaleAir itself (offers) may join flights
+// across married groups, so it passes marriedGroups: false.
+function checkSlice(data, legs, now, kept = new Set(), { marriedGroups = true } = {}) {
   const p = data.policy;
   for (const { listing_id, flight } of legs) {
     if (kept.has(flight.op_flight_id)) continue; // already booked; only new flights must be on sale
@@ -36,8 +48,13 @@ function checkSlice(data, legs, now, kept = new Set()) {
     const gap = (b.departure_ms - a.arrival_ms) / clock.MINUTE;
     if (gap < p.min_connection_minutes) fail('invalid_itinerary', 'The connection is shorter than ' + p.min_connection_minutes + ' minutes.');
     if (gap > p.max_connection_minutes) fail('invalid_itinerary', 'The connection is longer than ' + p.max_connection_minutes + ' minutes.');
+    if (marriedGroups && !married(a, b)) {
+      fail('invalid_itinerary', 'Flights ' + legs[i - 1].listing_id + ' and ' + legs[i].listing_id + ' are not sold together as a connection.');
+    }
   }
   if (legs[0].flight.origin === legs[legs.length - 1].flight.destination) fail('invalid_itinerary', 'A slice cannot return to its origin.');
+  const airports = [legs[0].flight.origin, ...legs.map((l) => l.flight.destination)];
+  if (new Set(airports).size !== airports.length) fail('invalid_itinerary', 'A slice cannot pass through the same airport twice.');
 }
 
 function sliceEnds(legs) {
@@ -85,4 +102,4 @@ function makeSegment(data, leg, sliceIndex, brandId, fare, at) {
   };
 }
 
-module.exports = { listingNumber, legsFor, checkSlice, sliceEnds, tripType, makeSegment };
+module.exports = { listingNumber, maxConnections, married, legsFor, checkSlice, sliceEnds, tripType, makeSegment };

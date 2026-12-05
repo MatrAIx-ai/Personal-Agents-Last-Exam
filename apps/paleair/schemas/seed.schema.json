@@ -359,6 +359,11 @@
           "minimum": 30,
           "maximum": 1440
         },
+        "max_connections": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
         "credit_valid_days": {
           "type": "integer",
           "minimum": 1,
@@ -496,6 +501,11 @@
                   "maximum": 500
                 }
               },
+              "married_group": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
               "days_of_week": {
                 "type": "array",
                 "items": {
@@ -584,6 +594,11 @@
                   "minimum": 0,
                   "maximum": 500
                 }
+              },
+              "married_group": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
               },
               "date": {
                 "type": "string",
@@ -1030,7 +1045,7 @@
                           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                         },
                         "minItems": 0,
-                        "maxItems": 4
+                        "maxItems": 6
                       },
                       "status": {
                         "enum": [
@@ -1863,7 +1878,7 @@
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             },
             "minItems": 1,
-            "maxItems": 4
+            "maxItems": 6
           },
           "alternatives": {
             "type": "array",

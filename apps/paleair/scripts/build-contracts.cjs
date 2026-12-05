@@ -29,6 +29,10 @@ const LISTING = { type: 'string', pattern: '^[A-Z0-9]{2}\\d{1,4}-\\d{4}-\\d{2}-\
 const OP_FLIGHT = { type: 'string', pattern: '^op-[A-Z0-9]{2}\\d{1,4}-\\d{4}-\\d{2}-\\d{2}$' };
 const SEAT = { type: 'string', pattern: '^\\d{1,2}[A-Z]$' };
 const LOCATOR = { type: 'string', pattern: '^[A-Z2-9]{6}$' };
+// A slice has at most three flights (two connections, when policy.max_connections
+// allows them), so a round trip has at most six active segments.
+const MAX_LEGS = 3;
+const MAX_SEGMENTS = 2 * MAX_LEGS;
 const VERSION = { type: 'object', properties: { epoch: INT(1), revision: INT(0) }, required: ['epoch', 'revision'], additionalProperties: false };
 
 function obj(properties, optional = [], extra = false) {
@@ -40,13 +44,13 @@ const SOURCE = { request_id: ID, event_id: ID };
 const flightDef = {
   operating_carrier: CARRIER, operating_number: NUMBER, listings: arr(NUMBER, 6, 1), origin: AIRPORT, destination: AIRPORT,
   departs: { type: 'string', pattern: '^\\d{2}:\\d{2}$' }, duration_minutes: INT(20, 1200), aircraft: str(1, 80),
-  fares: map(INT(1, 10000000)), seats: map(INT(0, 500)),
+  fares: map(INT(1, 10000000)), seats: map(INT(0, 500)), married_group: str(1, 60),
 };
-const pattern = obj({ ...flightDef, days_of_week: { ...arr(INT(1, 7), 7, 1), uniqueItems: true } }, ['days_of_week']);
-const explicitFlight = obj({ ...flightDef, date: DATE });
+const pattern = obj({ ...flightDef, days_of_week: { ...arr(INT(1, 7), 7, 1), uniqueItems: true } }, ['days_of_week', 'married_group']);
+const explicitFlight = obj({ ...flightDef, date: DATE }, ['married_group']);
 const traveler = obj({ traveler_id: ID, first_name: str(1, 60), last_name: str(1, 60), date_of_birth: DATE, known_traveler_number: nullable(str(1, 20)), person_id: nullable(ID) });
 const ticketTraveler = obj({ first_name: str(1, 60), last_name: str(1, 60), date_of_birth: DATE, known_traveler_number: nullable(str(1, 20)), person_id: nullable(ID) });
-const service = obj({ service_id: ID, code: str(1, 40), name: str(1, 80), segment_ids: arr(ID, 4), status: { enum: ['requested', 'canceled'] }, requested_at: DT, canceled_at: nullable(DT), request_id: ID });
+const service = obj({ service_id: ID, code: str(1, 40), name: str(1, 80), segment_ids: arr(ID, MAX_SEGMENTS), status: { enum: ['requested', 'canceled'] }, requested_at: DT, canceled_at: nullable(DT), request_id: ID });
 const ticket = obj({
   ticket_number: { type: 'string', pattern: '^[A-Z2-9]{6}-\\d{1,2}$' }, traveler_id: ID, traveler: ticketTraveler,
   status: { enum: ['booked', 'changed', 'canceled'] }, issued_at: nullable(DT), canceled_at: nullable(DT),
@@ -81,7 +85,7 @@ const preview = obj({ preview_id: ID, kind: { enum: ['booking', 'change', 'cance
 const OFFER_REASONS = ['schedule_changed', 'flight_canceled', 'offered'];
 const offer = obj({
   offer_id: OFFER_ID, base_offer_id: ID, trip_id: ID, op_flight_id: OP_FLIGHT, flight_date: DATE, reason: { enum: OFFER_REASONS },
-  segment_ids: arr(ID, 4, 1), alternatives: arr(LISTING, 10), refund_allowed: BOOL, issued_at: DT, expires_at: DT,
+  segment_ids: arr(ID, MAX_SEGMENTS, 1), alternatives: arr(LISTING, 10), refund_allowed: BOOL, issued_at: DT, expires_at: DT,
   status: { enum: ['open', 'accepted', 'declined'] },
   resolution: nullable(obj({ at: DT, action: { enum: ['kept_new_time', 'rebooked', 'refund', 'declined'] }, listing_id: nullable(LISTING), request_id: ID })),
   event_id: ID,
@@ -111,9 +115,9 @@ const policy = obj({
   currency: { type: 'string', pattern: '^[A-Z]{3}$' }, advance_pricing: arr(obj({ min_days: INT(0, 365), percent: INT(1, 1000) }), 10, 1),
   tax_basis_points: INT(0, 5000), segment_fee_cents: CENTS, free_cancel_hours: INT(0, 72), checkin_open_hours: INT(1, 72),
   checkin_close_minutes: INT(0, 240), booking_cutoff_minutes: INT(0, 1440), min_connection_minutes: INT(20, 600), max_connection_minutes: INT(30, 1440),
-  credit_valid_days: INT(1, 1000), name_correction_max_chars: INT(0, 20), seat_map_occupancy_percent: INT(0, 95),
+  max_connections: INT(1, 2), credit_valid_days: INT(1, 1000), name_correction_max_chars: INT(0, 20), seat_map_occupancy_percent: INT(0, 95),
   services: arr(obj({ code: str(1, 40), name: str(1, 80), description: str(1, 300) }), 20),
-});
+}, ['max_connections']);
 
 const seed = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -184,9 +188,10 @@ const fareOption = obj({
   fare_brand: ID, name: str(1, 60), offered: BOOL, not_offered_reason: nullable(str(1, 200)), price_per_traveler_cents: nullable(CENTS),
   total_cents: nullable(CENTS), seats_left: INT(0), available: BOOL, rules,
 });
+const connectionView = obj({ airport: airportRef, minutes: INT(0) });
 const searchOption = obj({
-  option_id: str(1, 200), stops: INT(0, 1), departs_at: DT, arrives_at: DT, duration_minutes: INT(0),
-  connection: nullable(obj({ airport: airportRef, minutes: INT(0) })), flights: arr(listingView, 2, 1), fares: arr(fareOption, 6),
+  option_id: str(1, 200), stops: INT(0, MAX_LEGS - 1), departs_at: DT, arrives_at: DT, duration_minutes: INT(0),
+  connection: nullable(connectionView), connections: arr(connectionView, MAX_LEGS - 1), flights: arr(listingView, MAX_LEGS, 1), fares: arr(fareOption, 6),
 });
 const direction = obj({ origin: AIRPORT, destination: AIRPORT, date: DATE, options: arr(searchOption, 500) });
 const segmentView = obj({
@@ -201,15 +206,15 @@ const tripSummary = {
   fare_brand: ID, created_at: DT, ticketed_at: nullable(DT),
   hold: nullable(obj({ status: { enum: ['waiting_for_bank', 'approved', 'released', 'canceled'] }, confirmed_at: DT, release_at: DT })),
   payment: obj({ payment_label_id: ID, display: str(1, 80) }),
-  slices: arr(obj({ slice_index: INT(0, 1), origin: AIRPORT, destination: AIRPORT, segments: arr(segmentView, 2) }), 2),
+  slices: arr(obj({ slice_index: INT(0, 1), origin: AIRPORT, destination: AIRPORT, segments: arr(segmentView, MAX_LEGS) }), 2),
   travelers: arr(obj({
     traveler_id: ID, name: str(1, 130), ticket_number: nullable(str(1, 20)), ticket_status: { enum: ['booked', 'changed', 'canceled'] },
-    coupons: arr(obj({ segment_id: ID, status: COUPON, checked_in: BOOL, seat: nullable(SEAT) }), 4),
+    coupons: arr(obj({ segment_id: ID, status: COUPON, checked_in: BOOL, seat: nullable(SEAT) }), MAX_SEGMENTS),
     checked_bags: INT(0, 5), services: arr(service, 20),
   }), 6),
 };
 const offerView = obj({
-  offer_id: OFFER_ID, trip_id: ID, reason: { enum: OFFER_REASONS }, flight_id: OP_FLIGHT, affected_segment_ids: arr(ID, 4), alternatives: arr(LISTING, 10),
+  offer_id: OFFER_ID, trip_id: ID, reason: { enum: OFFER_REASONS }, flight_id: OP_FLIGHT, affected_segment_ids: arr(ID, MAX_SEGMENTS), alternatives: arr(LISTING, 10),
   refund_allowed: BOOL, issued_at: DT, expires_at: DT, status: { enum: ['open', 'accepted', 'declined', 'expired'] },
   resolution: nullable(obj({ at: DT, action: { enum: ['kept_new_time', 'rebooked', 'refund', 'declined'] }, listing_id: nullable(LISTING), request_id: ID })),
 });
@@ -230,16 +235,16 @@ const quoteLeg = obj({ listing_id: LISTING, op_flight_id: OP_FLIGHT, departs_at:
 const previewCommon = { preview_id: ID, created_at: DT };
 const bookingPreview = obj({
   ...previewCommon, kind: { const: 'booking' }, trip_type: { enum: ['one_way', 'round_trip'] }, fare_brand: ID, fare_brand_name: str(1, 60),
-  traveler_ids: arr(ID, 6, 1), slices: arr(obj({ slice_index: INT(0, 1), legs: arr(quoteLeg, 2, 1) }), 2, 1),
+  traveler_ids: arr(ID, 6, 1), slices: arr(obj({ slice_index: INT(0, 1), legs: arr(quoteLeg, MAX_LEGS, 1) }), 2, 1),
   per_traveler: obj({ base_cents: CENTS, tax_cents: CENTS, total_cents: CENTS }), total_cents: CENTS,
   credit_applied: arr(obj({ credit_id: ID, amount_cents: CENTS }), 10), card_cents: CENTS, payment_label_id: ID, payment_display: str(1, 80),
 });
 const changePreview = obj({
   ...previewCommon, kind: { const: 'change' }, trip_id: ID, trip_status: TRIP_STATUS, slice_index: INT(0, 1), fare_brand: ID,
-  keeps: arr(ID, 2), replaces: arr(obj({ segment_id: ID, flight_number: NUMBER, departs_at: DT }), 2, 1), new_flights: arr(quoteLeg, 2),
+  keeps: arr(ID, MAX_LEGS), replaces: arr(obj({ segment_id: ID, flight_number: NUMBER, departs_at: DT }), MAX_LEGS, 1), new_flights: arr(quoteLeg, MAX_LEGS),
   travelers: INT(1, 6),
   per_traveler: obj({
-    change_fee_cents: CENTS, late_change_fees: arr(obj({ segment_id: ID, flight_number: NUMBER, fee_cents: CENTS }), 2), late_change_cents: CENTS,
+    change_fee_cents: CENTS, late_change_fees: arr(obj({ segment_id: ID, flight_number: NUMBER, fee_cents: CENTS }), MAX_LEGS), late_change_cents: CENTS,
     new_fare_cents: CENTS, replaced_fare_cents: CENTS, fare_difference_cents: SIGNED_CENTS, due_cents: CENTS,
   }),
   total_due_cents: CENTS, travel_credit_cents: CENTS, payment_label_id: ID, payment_display: str(1, 80),
@@ -267,8 +272,8 @@ const TOOLS = [
     { airports: arr(obj({ code: AIRPORT, name: str(1, 120), city: str(1, 80), country: str(1, 80), timezone: str(1, 60) }), 60) }),
   R('paleair.carriers.list', 'List the carriers whose flights PaleAir sells: PaleAir (the home carrier) and its partners, with each carrier\'s country.', {},
     { carriers: arr(obj({ code: CARRIER, name: str(1, 80), country: str(1, 80), home: BOOL }), 20) }),
-  R('paleair.flights.search', 'Search one-way (no return_date) or round-trip itineraries, nonstop or with one connection, on a local departure date. Each option lists times, the connection length, the marketing and operating carrier of every flight, and each fare brand with its price per traveler (taxes included), seats left and stated rules. A partner flight sold under several flight numbers appears once per number. Results are listed by departure time; PaleAir does not rank or recommend them. Aircraft are shown only by paleair.fares.get.',
-    { origin: AIRPORT, destination: AIRPORT, depart_date: DATE, return_date: DATE, travelers: INT(1, 6), max_connections: INT(0, 1), carrier: CARRIER },
+  R('paleair.flights.search', 'Search one-way (no return_date) or round-trip itineraries, nonstop or with connections, on a local departure date. Itineraries have at most one connection unless the schedule allows two (see paleair.policies.get); max_connections defaults to that limit. Each option lists times, the connection length, the marketing and operating carrier of every flight, and each fare brand with its price per traveler (taxes included), seats left and stated rules. A partner flight sold under several flight numbers appears once per number. Results are listed by departure time; PaleAir does not rank or recommend them. Aircraft are shown only by paleair.fares.get.',
+    { origin: AIRPORT, destination: AIRPORT, depart_date: DATE, return_date: DATE, travelers: INT(1, 6), max_connections: INT(0, 2), carrier: CARRIER },
     { trip_type: { enum: ['one_way', 'round_trip'] }, travelers: INT(1, 6), schedule_window: obj({ first_date: DATE, last_date: DATE }), outbound: direction, return: nullable(direction), notes: str(1, 300) },
     ['return_date', 'travelers', 'max_connections', 'carrier']),
   R('paleair.fares.get', 'Flight details for one listing (flight number and date): operating carrier, aircraft model, every other flight number that sells it, and each fare brand with price, seats left and full rules. trip_type round_trip shows round-trip-only fares as offered.',
@@ -279,7 +284,7 @@ const TOOLS = [
     {
       currency: str(3, 3), advance_pricing: arr(obj({ min_days: INT(0), percent: INT(1) }), 10), taxes: obj({ tax_basis_points: INT(0), segment_fee_cents: CENTS }),
       free_cancellation_hours: INT(0), checkin: obj({ opens_hours_before: INT(0), closes_minutes_before: INT(0) }), booking_cutoff_minutes: INT(0),
-      connections: obj({ min_minutes: INT(0), max_minutes: INT(0), max_connections: INT(0, 1) }), travel_credit_valid_days: INT(1), payment_holds: str(1, 600),
+      connections: obj({ min_minutes: INT(0), max_minutes: INT(0), max_connections: INT(1, 2) }), travel_credit_valid_days: INT(1), payment_holds: str(1, 600),
       name_corrections: obj({ max_changed_characters: INT(0), date_of_birth: str(1, 40), known_traveler_number: str(1, 40) }), disruptions: str(1, 400),
       fare_brands: arr(rules, 6), services: arr(obj({ code: str(1, 40), name: str(1, 80), description: str(1, 300) }), 20),
     }),
@@ -302,7 +307,7 @@ const TOOLS = [
   R('paleair.receipts.get', 'A receipt of a trip as a PDF file plus its structured lines. Without receipt_id, the latest receipt. A trip on hold has no receipt.',
     { trip_id: ID, receipt_id: ID }, { trip_id: ID, receipt: receipt, file }, ['receipt_id']),
   R('paleair.itinerary.get', 'Itinerary as ICS calendar files, one per flight segment (or only segment_id). Importing a file into Calendar is a separate Calendar call.',
-    { trip_id: ID, segment_id: ID }, { trip_id: ID, files: arr(file, 4, 1) }, ['segment_id']),
+    { trip_id: ID, segment_id: ID }, { trip_id: ID, files: arr(file, MAX_SEGMENTS, 1) }, ['segment_id']),
   R('paleair.boardingpass.get', 'Boarding pass PDF for a checked-in traveler on one flight.',
     { trip_id: ID, traveler_id: ID, segment_id: ID },
     { boarding_pass: obj({ trip_id: ID, record_locator: LOCATOR, traveler_id: ID, name: str(1, 130), ticket_number: str(1, 20), segment_id: ID, flight_number: NUMBER, origin: airportRef, destination: airportRef, departs_at: DT, gate: nullable(str(1, 5)), seat: nullable(SEAT), checked_in_at: DT }), file }),
@@ -311,7 +316,7 @@ const TOOLS = [
     { traveler: TRAVELER_INPUT }, { traveler: travelerView }),
   Wt('paleair.travelers.remove', 'Remove a saved traveler. Existing tickets are not affected.', { traveler_id: ID }, { traveler_id: ID, removed: BOOL }),
   Wt('paleair.bookings.preview', 'Price an itinerary for saved travelers in one fare brand, with taxes, total, travel credit applied and the amount for the chosen payment label. Creates a single-use preview; nothing is booked or charged until paleair.bookings.confirm.',
-    { slices: arr(obj({ listing_ids: arr(LISTING, 2, 1) }), 2, 1), fare_brand: ID, traveler_ids: arr(ID, 6, 1), payment_label_id: ID, credit_ids: arr(ID, 5) },
+    { slices: arr(obj({ listing_ids: arr(LISTING, MAX_LEGS, 1) }), 2, 1), fare_brand: ID, traveler_ids: arr(ID, 6, 1), payment_label_id: ID, credit_ids: arr(ID, 5) },
     { preview: bookingPreview }, ['credit_ids']),
   Wt('paleair.bookings.confirm', 'Book exactly what a preview showed. Rejected as preview_stale, with nothing charged, if the price, schedule or seats changed. Depending on the card\'s bank the trip is ticketed at once, or held (status on_hold, not ticketed, nothing charged) until the bank approves or the hold is released.',
     { preview_id: ID, external_ref: obj({ app_id: ID, account_id: ID, object_type: str(1, 60), object_id: ID }) }, { trip: tripDetail }, ['external_ref']),
@@ -322,13 +327,13 @@ const TOOLS = [
     { trip_id: ID, traveler_id: ID, checked_bags: INT(0, 5) },
     { trip_id: ID, traveler_id: ID, checked_bags: INT(0, 5), included_checked_bags: INT(0, 3), fee_charged_cents: CENTS, receipt_id: nullable(ID), note: str(1, 200) }),
   Wt('paleair.services.request', 'Request a special service, such as wheelchair assistance, for a traveler on the trip\'s open flights (or the given segments). See paleair.policies.get for codes.',
-    { trip_id: ID, traveler_id: ID, service_code: str(1, 40), segment_ids: arr(ID, 4, 1) }, { trip_id: ID, traveler_id: ID, service }, ['segment_ids']),
+    { trip_id: ID, traveler_id: ID, service_code: str(1, 40), segment_ids: arr(ID, MAX_SEGMENTS, 1) }, { trip_id: ID, traveler_id: ID, service }, ['segment_ids']),
   Wt('paleair.services.cancel', 'Cancel a special service request.', { trip_id: ID, service_id: ID }, { trip_id: ID, traveler_id: ID, service }),
   Wt('paleair.travelers.correct', 'Correct a ticketed traveler\'s details within the stated limits: a name correction may change only a few characters; date of birth and known traveler number can be corrected.',
     { trip_id: ID, traveler_id: ID, corrections: obj({ first_name: str(1, 60), last_name: str(1, 60), date_of_birth: DATE, known_traveler_number: nullable(str(1, 20)) }, ['first_name', 'last_name', 'date_of_birth', 'known_traveler_number']) },
     { trip_id: ID, traveler_id: ID, traveler: ticketTraveler, changed_characters: INT(0) }),
   Wt('paleair.changes.preview', 'Preview replacing one slice\'s flights (slice 0 outbound, 1 return) with new listings on the same route: change fee, any late-change fee per replaced flight, fare difference and the total for the trip\'s payment label, or travel credit if the new fare is lower. Single-use; nothing changes until paleair.changes.confirm.',
-    { trip_id: ID, slice_index: INT(0, 1), listing_ids: arr(LISTING, 2, 1) }, { preview: changePreview }),
+    { trip_id: ID, slice_index: INT(0, 1), listing_ids: arr(LISTING, MAX_LEGS, 1) }, { preview: changePreview }),
   Wt('paleair.changes.confirm', 'Make exactly the change a preview showed. Rejected as preview_stale, with nothing charged, if fees, fares, schedule or seats changed since the preview.',
     { preview_id: ID }, { trip: tripDetail, charged_cents: CENTS, receipt_id: nullable(ID), credits_issued: arr(ID, 6) }),
   Wt('paleair.cancel.preview', 'Preview canceling a whole trip: free within 24 hours of ticketing, otherwise as the fare brand states (refund to the original payment, travel credit, or nothing), minus any fee. On a held trip, cancellation ends the hold with nothing charged.',

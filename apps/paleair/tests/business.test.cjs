@@ -3,6 +3,7 @@
 // runs it standalone from the package directory.
 require('./contracts.test.cjs');
 require('./search.test.cjs');
+require('./connections.test.cjs');
 require('./booking.test.cjs');
 require('./manage.test.cjs');
 require('./changes.test.cjs');
