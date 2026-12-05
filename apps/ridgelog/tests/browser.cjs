@@ -693,9 +693,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       return 'Status line during the failure: "' + during + '"; after Refresh with Ridgelog answering again: "' + (await page.evaluate(() => document.querySelector('#status').textContent)) + '"';
     }, {shot: false});
 
-    // I1. Pictures (checklist 1.3 to 1.5): where the reference pages show photos, Ridgelog shows picture files drawn
-    // from its records (dev/build-pictures.cjs), served by the Host, each with its alt text from the record.
-    sequence('i1', 'Pictures are image files drawn from the records, one per record', null);
+    // I1. Pictures (checklist 1.3 to 1.5): where the reference pages show photos, Ridgelog shows real photographs
+    // (Wikimedia Commons, collected by dev/collect-pictures.cjs into gui/public/img), served by the Host, each with alt text
+    // that says it stands in for the record. People are shown by initials.
+    sequence('i1', 'Pictures are photograph files, one per record, with credits', null);
     const shownPictures = pg => pg.evaluate(async () => {
       const imgs = [...document.querySelectorAll('#band img, #page img')];
       for (const i of imgs) i.loading = 'eager';
@@ -705,10 +706,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     const count = sel => page.locator(sel).count();
     for (const [hash, what, expect] of [
       ['#/explore', 'Explore: a picture on every trail card', async xs => xs.filter(x => x.cls === 'card-photo').length === await count('#page .trail-card') && new Set(xs.map(x => x.src)).size === xs.length],
-      ['#/trail/' + LOOP, 'the trail page: its landscape and a closer view in the gallery, and its elevation profile', xs => ['/pictures/trail/' + LOOP + '.svg', '/pictures/view/' + LOOP + '.svg', '/pictures/profile/' + LOOP + '.svg'].every(src => xs.some(x => x.src === src))],
-      ['#/trail/' + LOOP + '/reports', 'the Reports tab: each author\'s picture', async xs => xs.filter(x => x.src.startsWith('/pictures/avatar/')).length === await count('#page .report') && await count('#page .report') > 0],
+      ['#/trail/' + LOOP, 'the trail page: a photograph and a closer view in the gallery, and its elevation profile drawn as a chart', async xs => ['/img/trail/' + LOOP + '.jpg', '/img/view/' + LOOP + '.jpg'].every(src => xs.some(x => x.src === src)) && xs.every(x => x.alt.startsWith('Photograph standing in for')) && await count('#page canvas[aria-label^="Elevation profile"]') === 1],
+      ['#/trail/' + LOOP + '/reports', 'the Reports tab: each author shown by initials, no picture file', async xs => xs.every(x => /^\/img\/(trail|view)\//.test(x.src)) && await count('#page .report .avatar-dot') === await count('#page .report') && await count('#page .report') > 0 && (await page.locator('#page .report .avatar-dot').allTextContents()).every(t => /^\p{L}{1,2}$/u.test(t))],
       ['#/lists', 'Lists: a picture on every saved trail', async xs => xs.filter(x => x.cls === 'row-photo').length === await count('#page .list-trails li') && await count('#page .list-trails li') > 0],
-      ['#/alerts/area-larkspur-wilderness', 'Current Conditions: a view of the area', xs => xs.some(x => x.src === '/pictures/place/area-larkspur-wilderness.svg')],
+      ['#/alerts/area-larkspur-wilderness', 'Current Conditions: a view of the area', xs => xs.some(x => x.src === '/img/place/area-larkspur-wilderness.jpg')],
       ['#/permit-type/' + OVERNIGHT, 'the permit page: a band of three pictures of its zones and area', xs => xs.filter(x => x.band).length === 3 && new Set(xs.filter(x => x.band).map(x => x.src)).size === 3],
       ['#/permit-type/' + OVERNIGHT + '/fees', 'Fees & Cancellations: the same band', xs => xs.filter(x => x.band).length === 3],
       ['#/permit-type/pt-hollis-timed', 'a day-use permit page: its trail, the area and a closer view', xs => xs.filter(x => x.band).length === 3 && new Set(xs.filter(x => x.band).map(x => x.src)).size === 3],
@@ -716,19 +717,31 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       await step(page, 'Open ' + what.split(':')[0] + '.', what[0].toUpperCase() + what.slice(1) + ': each one an image file that loads, with alt text from the record.', async () => {
         await route(page, hash);
         const xs = await shownPictures(page);
-        const files = xs.length > 0 && xs.every(x => x.ok && /^\/pictures\/(trail|view|profile|place|avatar)\/[^/]+\.svg$/.test(x.src) && x.alt.trim().length > 3);
-        check('I1 ' + what + ', as image files that load, with alt text', files && await expect(xs));
-        return xs.length + ' pictures, all loaded; for example "' + xs[0].alt + '"';
+        const files = xs.every(x => x.ok && /^\/img\/(trail|view|place)\/[^/]+\.jpg$/.test(x.src) && x.alt.startsWith('Photograph standing in for'));
+        check('I1 ' + what + ', as photograph files that load, with alt text that says they stand in for the record', files && await expect(xs));
+        return xs.length + ' pictures, all loaded' + (xs.length ? '; for example "' + xs[0].alt + '"' : '');
       }, {shot: ['#/permit-type/' + OVERNIGHT, '#/explore'].includes(hash)});
     }
-    // Each file's <title> names its trail, so the drawings are compared with their titles set aside.
-    const untitled = body => body.replace(/<title>[^<]*<\/title>/, '');
-    await step(page, 'Fetch the Explore pictures from the Host.', 'Each is an SVG image of its own: no two trails share a drawing.', async () => {
+    await step(page, 'Fetch the Explore pictures from the Host.', 'Each is a JPEG photograph of its own: no two trails share a file.', async () => {
       await route(page, '#/explore');
-      const got = await page.evaluate(async () => Promise.all([...document.querySelectorAll('.card-photo')].map(async i => { const r = await fetch(i.getAttribute('src')); return {type: r.headers.get('content-type'), body: await r.text()}; })));
-      check('I1 every trail\'s picture is its own SVG file, served as an image', got.length === await count('#page .trail-card') && got.length > 20 && got.every(x => /^image\/svg\+xml/.test(x.type) && x.body.startsWith('<svg')) && new Set(got.map(x => untitled(x.body))).size === got.length);
-      return got.length + ' files, ' + new Set(got.map(x => untitled(x.body))).size + ' different drawings once their titles are set aside';
+      const got = await page.evaluate(async () => Promise.all([...document.querySelectorAll('.card-photo')].map(async i => { const r = await fetch(i.getAttribute('src')), b = new Uint8Array(await r.arrayBuffer()); return {type: r.headers.get('content-type'), jpeg: b[0] === 0xff && b[1] === 0xd8, size: b.length, key: b.length + ':' + [...b.slice(0, 4096)].join(',')}; })));
+      check('I1 every trail\'s picture is its own JPEG file, served as an image', got.length === await count('#page .trail-card') && got.length > 20 && got.every(x => /^image\/jpeg/.test(x.type) && x.jpeg && x.size > 10000) && new Set(got.map(x => x.key)).size === got.length);
+      return got.length + ' files, ' + new Set(got.map(x => x.key)).size + ' different';
     }, {shot: false});
+    await step(page, 'Open the Picture credits page from the link under every page.', 'Every photograph is listed with its Commons page, author and licence; the Commons and licence links open in a new tab with rel=noopener.', async () => {
+      await route(page, '#/explore');
+      await click(page, '.rl-foot a[data-action=credits]');
+      await page.waitForSelector('#page [data-credit]');
+      const credits = await page.evaluate(async () => {
+        const rows = [...document.querySelectorAll('#page [data-credit]')], json = (await (await fetch('/img/credits.json')).json()).pictures;
+        const links = rows.flatMap(r => [...r.querySelectorAll('a')]);
+        return {rows: rows.length, files: Object.keys(json).length, hash: location.hash, links: links.length, safe: links.every(a => /^https:\/\//.test(a.href) && a.target === '_blank' && /noopener/.test(a.rel)),
+          commons: rows.every(r => /^https:\/\/commons\.wikimedia\.org\//.test(r.querySelector('a')?.href || '')), licences: rows.every(r => r.querySelectorAll('a').length === (json[r.dataset.credit].license_url ? 2 : 1) && r.textContent.includes(json[r.dataset.credit].license))};
+      });
+      check('I1 the Picture credits page lists every photograph with its Commons page, author and licence, and its external links open safely',
+        credits.hash === '#/credits' && credits.rows === credits.files && credits.rows === 92 && credits.safe && credits.commons && credits.licences);
+      return credits.rows + ' credits (' + credits.files + ' files in credits.json), ' + credits.links + ' external links, all with target=_blank and rel=noopener';
+    });
 
     // R1. The open page follows changes made elsewhere (checklist 1.8 and 7.1): it re-reads every 3 s and redraws in
     // place. A failed re-read keeps the page and says so (lesson 16); a read that times out once is sent again (lesson 13).

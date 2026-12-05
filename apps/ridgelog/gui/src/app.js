@@ -54,21 +54,7 @@ a{color:var(--pine-dark)}
 .rl-account{margin-left:auto;display:flex;align-items:center;gap:10px;flex-shrink:0}
 .rl-account .who{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
 .rl-account .who strong{font-size:13px}.rl-account .who small{font-size:11.5px;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.avatar-dot{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--moss);color:var(--pine-dark);font-weight:700;font-size:13px}
-.avatar-dot[class*=art-]{position:relative;overflow:hidden;display:block;flex:none}
-.avatar-dot[class*=art-]::before,.avatar-dot[class*=art-]::after{content:"";position:absolute}
-.art-0{background:linear-gradient(165deg,var(--art-c),var(--art-a))}
-.art-0::before{left:34%;top:19%;width:32%;height:32%;border-radius:50%;background:var(--art-b)}
-.art-0::after{left:14%;top:58%;width:72%;height:62%;border-radius:50% 50% 0 0;background:var(--art-b)}
-.art-1{background:linear-gradient(var(--art-a),var(--art-c))}
-.art-1::before{right:17%;top:15%;width:27%;height:27%;border-radius:50%;background:#fff8e6}
-.art-1::after{left:-25%;top:58%;width:150%;height:90%;border-radius:50%;background:var(--art-b)}
-.art-2{background:var(--art-b)}
-.art-2::before{left:18%;top:18%;width:64%;height:64%;border-radius:50%;background:radial-gradient(circle,transparent 0 50%,var(--art-c) 52% 70%,transparent 72%)}
-.art-2::after{left:44%;top:44%;width:12%;height:12%;border-radius:50%;background:var(--art-a)}
-.art-3{background:radial-gradient(circle at 22% 18%,var(--art-c),var(--art-a) 72%)}
-.art-3::before{left:42%;top:21%;width:30%;height:30%;border-radius:50%;background:var(--art-b)}
-.art-3::after{left:24%;top:60%;width:68%;height:58%;border-radius:46% 54% 0 0;background:var(--art-b)}
+.avatar-dot{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--moss);color:var(--pine-dark);font-weight:700;font-size:13px}
 .rl-refresh{border-radius:999px;padding:7px 14px;font-weight:500}
 .rl-nav{display:flex;align-self:stretch;margin:-9px 0;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
 .rl-nav::-webkit-scrollbar{display:none}
@@ -81,6 +67,10 @@ a{color:var(--pine-dark)}
 #status[data-inline]{opacity:0}
 @keyframes rl-fade{to{opacity:0}}
 #status[data-error=true]{border-radius:12px;border-color:#ecc9c6;color:var(--red);background:var(--red-soft);font-weight:500}
+.rl-foot{max-width:1168px;margin:0 auto;padding:0 24px 72px;font-size:13px;color:var(--muted)}
+.rl-foot a{margin-left:4px}
+.credit{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 12px}
+.credit img{display:block;width:96px;aspect-ratio:2/1;object-fit:cover;border-radius:6px;background:#dfe7e1}
 .page{max-width:1168px;margin:0 auto;padding:18px 24px 88px}
 .page.wide{max-width:1280px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 14px;font-size:13px;color:var(--muted)}
@@ -323,7 +313,6 @@ a.btn.danger{color:var(--red);border-color:#ecc9c6}
 .gallery .g-main{grid-row:1/3}
 .gallery canvas,.alert-map canvas,.gallery img{display:block;width:100%;height:100%}
 .gallery img{object-fit:cover}
-img.avatar-dot{display:block;flex:none;padding:0;object-fit:cover;background:var(--moss)}
 .trail-card{overflow:hidden}
 .trail-card .card-photo{display:block;width:calc(100% + 36px);max-width:none;margin:-16px -18px 6px;aspect-ratio:2/1;object-fit:cover;background:#dfe7e1}
 .list-trails li{grid-template-columns:28px 72px minmax(0,1fr) auto}
@@ -489,47 +478,39 @@ const ft = n => Number(n).toLocaleString('en-US') + ' ft';
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 const stars = n => el('span', {class: 'stars', 'aria-label': (n || 0) + ' of 5 stars'}, '★'.repeat(n || 0), el('span', {class: 'off'}, '★'.repeat(5 - (n || 0))));
-// Avatars: no profile photo is readable over the Agent connection, so each person gets a small drawn picture
-// instead of initials: a portrait, a landscape or an emblem, its kind and colours picked from a hash of their ID,
-// so a person looks the same on every page.
+// People: no profile photo is readable over the Agent connection, so a person is shown by initials (never a face).
 function hash(text) { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; }
-function drawnFace(id) {
-  const h = hash(id), hue = h % 360, other = (hue + 40 + (h >>> 9) % 140) % 360;
-  const node = el('span', {class: 'avatar-dot art-' + (h >>> 3) % 4, 'aria-hidden': 'true'});
-  node.style.setProperty('--art-a', 'hsl(' + hue + ' 45% 62%)');
-  node.style.setProperty('--art-b', 'hsl(' + other + ' 38% 30%)');
-  node.style.setProperty('--art-c', 'hsl(' + (hue + 180) % 360 + ' 55% 88%)');
-  return node;
-}
-// A person's picture: the file dev/build-pictures.cjs drew for them, the same kind and colours as the drawn face
-// that stands in for it when there is no file (a person or member outside the delivered dataset).
-const face = (id, name) => photo('avatar', id, 'Picture of ' + name, {cls: 'avatar-dot', fallback: () => drawnFace(id)});
+const initials = name => (String(name || '?').match(/\p{L}+/gu) || ['?']).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+const face = (id, name) => el('span', {class: 'avatar-dot', 'aria-hidden': 'true', 'data-person': id}, initials(name));
 // ---------- pictures ----------
-// The pictures are SVG files under gui/public/pictures, drawn from the records by dev/build-pictures.cjs and served
-// by the Host (contribution/gui.json "root"). A record the files do not cover (a Task's own catalog) gets the
-// page's own drawing instead, or no picture.
-function photo(kind, id, alt, {cls, fallback, lazy = false} = {}) {
-  const img = el('img', {src: '/pictures/' + kind + '/' + encodeURIComponent(id) + '.svg', alt, class: cls, decoding: 'async', ...(lazy ? {loading: 'lazy'} : {})});
-  img.addEventListener('error', () => { const f = fallback?.(); if (f) img.replaceWith(f); else img.hidden = true; }, {once: true});
+// The pictures are photographs from Wikimedia Commons under open licences, collected by dev/collect-pictures.cjs into
+// gui/public/img (trail/, view/ and place/, one JPEG per trail, per area and per overnight zone) and served by the Host
+// (contribution/gui.json "root"). Ridgelog's trails and camps are invented, so a photograph only stands in for the kind of
+// place the record describes, and its alt text says so. gui/public/img/credits.json names the source, author and licence
+// of each file; the Picture credits page lists them. A record the files do not cover gets no picture.
+function photo(kind, id, alt, {cls, lazy = false} = {}) {
+  const img = el('img', {src: '/img/' + kind + '/' + encodeURIComponent(id) + '.jpg', alt, class: cls, decoding: 'async', ...(lazy ? {loading: 'lazy'} : {})});
+  img.addEventListener('error', () => { img.hidden = true; }, {once: true});
   return img;
 }
-// Recreation.gov opens a permit's page with a band of three photos. Ridgelog's band holds three of its drawings of the
+const standIn = name => 'Photograph standing in for ' + name + ' (not a photograph of this place)';
+// Recreation.gov opens a permit's page with a band of three photos. Ridgelog's band holds three photographs standing in for the
 // permit's places: a zone or trail, the area, another zone or a closer view. It is one element placed in the page's
 // full-width band slot (staged.band), so it can move with the page's design.
 function photoBand(type, rules, area, names) {
   const trails = [...new Set(rules.filter(r => r.permit_type_id === type.permit_type_id).flatMap(r => r.trail_ids))];
-  const side = [...(type.zones || []).map(z => ['place', z.zone_id, 'Drawing of the ' + z.name + ' camp']),
-    ...trails.flatMap(t => [['trail', t, 'Drawing of ' + (names.get(t) || 'the trail')], ['view', t, 'Drawing of a view on ' + (names.get(t) || 'the trail')]])];
-  if (!side.length) side.push(['place', area.area_id, 'Drawing of ' + area.name]);
-  const slots = [side[0], ['place', area.area_id, 'Drawing of ' + area.name], side[1] || side[0]];
+  const side = [...(type.zones || []).map(z => ['place', z.zone_id, standIn('the ' + z.name + ' camp')]),
+    ...trails.flatMap(t => [['trail', t, standIn(names.get(t) || 'the trail')], ['view', t, standIn('a view on ' + (names.get(t) || 'the trail'))]])];
+  if (!side.length) side.push(['place', area.area_id, standIn(area.name)]);
+  const slots = [side[0], ['place', area.area_id, standIn(area.name)], side[1] || side[0]];
   return el('section', {class: 'photo-band', 'aria-label': 'Pictures of ' + type.name, 'data-photo-band': ''},
     ...slots.map(([kind, id, alt], i) => el('figure', {class: i === 1 ? 'pb-main' : 'pb-side'}, photo(kind, id, alt))));
 }
-// ---------- drawn pictures ----------
-// Ridgelog's tools return no photographs and no map coordinates. The page draws on <canvas> the two pictures that
-// show today's alerts: the trail's route sketch and Current Conditions' map, which lay segments out from the
-// junctions they join and their lengths (not to scale). The landscape and the elevation profile drawn here stand in
-// for a missing picture file (photo()), the same on every load. Canvas text holds names, miles and feet only.
+// ---------- charts drawn from the records ----------
+// Ridgelog's tools return no map coordinates. The page draws on <canvas> three charts made from the records themselves,
+// not pictures: the trail's elevation profile, its route sketch and Current Conditions' map of the segments today's
+// alerts cover (laid out from the junctions they join and their lengths, not to scale). Canvas text holds names, miles
+// and feet only.
 function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -557,56 +538,6 @@ function elevationAt(pts, m) {
   const i = Math.max(0, pts.findIndex((p, k) => k > 0 && p[0] >= m) - 1), [a, b] = [pts[i], pts[i + 1] || pts[i]];
   const t = b[0] > a[0] ? (m - a[0]) / (b[0] - a[0]) : 0, s = t * t * (3 - 2 * t);
   return a[1] + (b[1] - a[1]) * s;
-}
-// A ridge line by midpoint displacement: n + 1 heights, n a power of two.
-function ridge(rand, n, rough) {
-  const ys = new Array(n + 1).fill(0);
-  ys[0] = rand(); ys[n] = rand();
-  for (let step = n, amp = 0.9; step > 1; step /= 2, amp *= rough)
-    for (let i = 0; i < n; i += step) ys[i + step / 2] = (ys[i] + ys[i + step]) / 2 + (rand() - 0.5) * amp;
-  return ys;
-}
-const SKIES = [['#8fb4d6', '#dce8ee', '#f8f1dc'], ['#e9b48c', '#f5d9c0', '#fbeedb'], ['#7187b5', '#c6b8cb', '#f4d0a8'], ['#9fc0d8', '#e6eef0', '#eef0e2']];
-function landscape(trail) {
-  return drawing(1480, 744, 'Illustration of ' + trail.name + ': its near ridge follows the trail’s elevation profile', (g, W, H) => {
-    const rand = rng(hash(trail.trail_id)), sky = SKIES[Math.floor(rand() * SKIES.length)];
-    const air = g.createLinearGradient(0, 0, 0, H * 0.72);
-    air.addColorStop(0, sky[0]); air.addColorStop(0.65, sky[1]); air.addColorStop(1, sky[2]);
-    g.fillStyle = air; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fffaf0d0'; g.beginPath(); g.arc(W * (0.12 + rand() * 0.76), H * (0.12 + rand() * 0.14), H * 0.055, 0, Math.PI * 2); g.fill();
-    const fill = (colour, ys) => { g.fillStyle = colour; g.beginPath(); g.moveTo(0, H); ys.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(W, H); g.closePath(); g.fill(); };
-    ['#bccad5', '#9aaebd', '#7790a0'].forEach((colour, k) => {
-      const ys = ridge(rand, 64, 0.56), base = H * (0.4 + k * 0.075), amp = H * (0.26 - k * 0.05);
-      const line = ys.map((y, i) => [i / 64 * W, base - y * amp]);
-      fill(colour, line);
-      if (k === 0) { // snow on the far range above a ragged snowline
-        const snow = Math.min(...line.map(p => p[1])) + amp * 0.32, edge = ridge(rand, 64, 0.7);
-        g.save(); g.beginPath(); g.moveTo(0, H); line.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(W, H); g.closePath(); g.clip();
-        g.fillStyle = '#f7f9fbd9'; g.beginPath(); g.moveTo(0, 0);
-        edge.forEach((e, i) => g.lineTo(i / 64 * W, snow + e * amp * 0.14)); g.lineTo(W, 0); g.closePath(); g.fill(); g.restore();
-      }
-    });
-    // The near ridge is the trail's own profile, from its first mile to its last, across the frame.
-    const pts = profileOf(trail), miles = pts.at(-1)[0] || 1, lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
-    const span = Math.max(hi - lo, 500), wob = ridge(rand, 128, 0.62);
-    fill('#4d6b55', wob.map((w, i) => [i / 128 * W, H * 0.8 - (elevationAt(pts, i / 128 * miles) - lo) / span * H * 0.34 - w * H * 0.03]));
-    if (trail.water_sources.some(w => w.kind === 'lake')) {
-      const x = W * (0.25 + rand() * 0.5), y = H * 0.86;
-      g.fillStyle = '#86b4cf'; g.beginPath(); g.ellipse(x, y, W * 0.16, H * 0.045, 0, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#e6f1f6'; g.lineWidth = 3;
-      for (let k = 0; k < 4; k++) { const yy = y - H * 0.02 + k * H * 0.012, half = W * (0.1 - k * 0.018); g.beginPath(); g.moveTo(x - half, yy); g.lineTo(x - half + W * 0.05, yy); g.stroke(); }
-    }
-    fill('#2f4a39', ridge(rand, 32, 0.5).map((y, i) => [i / 32 * W, H * 0.93 - y * H * 0.05]));
-    g.fillStyle = '#23392c';
-    for (let k = 0, n = 9 + Math.floor(rand() * 8); k < n; k++) {
-      const x = rand() * W, h = H * (0.1 + rand() * 0.16), base = H * (0.94 + rand() * 0.04), w = h * 0.36;
-      for (let tier = 0; tier < 3; tier++) {
-        const top = base - h + tier * h * 0.22, bottom = base - h * 0.3 + tier * h * 0.15, half = w * (0.45 + tier * 0.28);
-        g.beginPath(); g.moveTo(x, top); g.lineTo(x - half, bottom); g.lineTo(x + half, bottom); g.closePath(); g.fill();
-      }
-      g.fillRect(x - w * 0.06, base - h * 0.32, w * 0.12, h * 0.32);
-    }
-  });
 }
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 function elevationChart(trail) {
@@ -855,13 +786,14 @@ const page = el('main', {class: 'page', id: 'page'});
 // A view stages its page; refresh shows it only if no newer navigation has started meanwhile.
 let staged = null;
 const paint = (...xs) => { staged = {band: null, nodes: xs.flat().filter(x => x != null && x !== false)}; };
+const foot = el('footer', {class: 'rl-foot'}, el('span', {}, 'Ridgelog’s trails, areas and people are invented; its photographs stand in for them. '), link(['credits'], {'data-action': 'credits'}, 'Picture credits'));
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 const header = el('header', {class: 'rl-header'},
   el('div', {class: 'rl-top'},
     link(['explore'], {class: 'rl-brand', 'aria-label': 'Ridgelog home'}, el('span', {class: 'rl-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Ridgelog')),
     searchForm, nav, who,
     el('button', {type: 'button', class: 'rl-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')));
-root.replaceChildren(header, band, page, status, dialog);
+root.replaceChildren(header, band, page, foot, status, dialog);
 const SECTIONS = [['explore', 'Explore'], ['alerts', 'Alerts'], ['lists', 'Lists'], ['plans', 'Planned hikes'], ['permits', 'My permits'], ['lottery', 'Lottery'], ['notices', 'Notices']];
 const SECTION_OF = {trail: 'explore', report: 'explore', plan: 'plans', 'permit-type': 'permits', book: 'permits', permit: 'permits'};
 // The sections are drawn from this list alone, before any read, so the requested one is highlighted at once and a
@@ -1061,7 +993,7 @@ const uniqueSegments = trail => trail.segments.filter((s, i, all) => all.findInd
 const difficulty = d => el('span', {class: 'meta-line'}, el('span', {class: 'diamond ' + d, 'aria-hidden': 'true'}), label(d));
 function trailCard(t) {
   return link(['trail', t.trail_id], {class: 'card trail-card', 'data-trail-id': t.trail_id},
-    photo('trail', t.trail_id, 'Drawing of ' + t.name, {cls: 'card-photo', lazy: true}), el('small', {}, t.area_name), el('h3', {}, t.name),
+    photo('trail', t.trail_id, standIn(t.name), {cls: 'card-photo', lazy: true}), el('small', {}, t.area_name), el('h3', {}, t.name),
     el('div', {class: 'meta-line'}, difficulty(t.difficulty), el('span', {class: 'dot'}, '·'), mi(t.distance_mi), el('span', {class: 'dot'}, '·'),
       ft(t.elevation_gain_ft) + ' gain', el('span', {class: 'dot'}, '·'), KIND_LABEL[t.kind] || label(t.kind)),
     t.closed ? el('span', {}, el('span', {class: 'chip closed'}, 'Closed')) : null);
@@ -1198,11 +1130,11 @@ async function showTrail(r) {
           el('span', {class: 'bookmark', 'aria-hidden': 'true'}), saved ? 'Saved' : 'Save') : null,
         can(T.createPlan) ? link(['plan', 'new', id], {class: 'round-btn', 'data-action': 'plan'}, 'Plan a hike') : null,
         can(T.createReport) ? link(['report', 'new', id], {class: 'round-btn', 'data-action': 'write-report'}, 'Write a report') : null)),
-    // AllTrails' photo and map band: two pictures of the trail (its landscape and a closer view) and the route
+    // AllTrails' photo and map band: two photographs standing in for the trail (a landscape and a closer view) and the route
     // sketch, which is drawn on the page because it marks the segments today's alerts cover.
     el('div', {class: 'gallery', 'data-gallery': ''},
-      el('figure', {class: 'g-main'}, photo('trail', trail.trail_id, 'Drawing of ' + trail.name + ': its near ridge follows the trail’s elevation profile', {fallback: () => landscape(trail)}), el('figcaption', {}, 'Illustration')),
-      el('figure', {class: 'g-side'}, photo('view', trail.trail_id, 'Drawing of a view on ' + trail.name, {fallback: () => elevationChart(trail)})),
+      el('figure', {class: 'g-main'}, photo('trail', trail.trail_id, standIn(trail.name)), el('figcaption', {}, 'Photograph')),
+      el('figure', {class: 'g-side'}, photo('view', trail.trail_id, standIn('a view on ' + trail.name))),
       el('figure', {class: 'g-side'}, routeSketch(trail, current), el('figcaption', {}, 'Route sketch · not to scale')))];
   const views = {overview: trailOverview, conditions: trailConditions, reports: trailReports, permits: trailPermits};
   const body = await (views[tab] || trailOverview)(trail, current, nm);
@@ -1224,8 +1156,7 @@ function trailOverview(trail) {
       el('div', {class: 'waypoints'}, ...waypoints(trail).map(w => el('div', {class: 'waypoint', 'data-kind': w.kind},
         el('span', {class: 'wp-icon', 'data-kind': w.kind, 'aria-hidden': 'true'}), el('div', {}, el('strong', {}, w.name), el('small', {}, w.text))))))),
   el('section', {class: 'tsec', 'aria-labelledby': 'elev'}, el('h3', {id: 'elev'}, 'Elevation'),
-    photo('profile', trail.trail_id, 'Elevation profile of ' + trail.name + ': ' + ft(Math.min(...profileOf(trail).map(p => p[1]))) + ' to ' + ft(trail.high_point_ft) + ' over ' + mi(trail.distance_mi),
-      {cls: 'profile-pic', lazy: true, fallback: () => elevationChart(trail)})),
+    el('div', {class: 'profile-pic'}, elevationChart(trail))),
   el('section', {class: 'tsec', 'aria-labelledby': 'segs'}, el('h3', {id: 'segs'}, 'Segments'),
     el('p', {class: 'muted', 'data-segment-sum': (Math.round(segSum * 100) / 100).toString()}, plural(trail.segments.length, 'segment') + ' in order · ' + mi(segSum) + ' in all'),
     el('ol', {class: 'seg-list'}, ...trail.segments.map(s => el('li', {'data-segment-id': s.segment_id},
@@ -1284,7 +1215,7 @@ async function trailConditions(trail, current, nm) {
 function reportItem(x, {trail} = {}) {
   const tags = [...new Set(x.segments.flatMap(s => s.tags))];
   return el('article', {class: 'report', 'data-report-id': x.report_id},
-    el('div', {class: 'report-head'}, x.author.member_id || x.author.person_id ? face(x.author.member_id || x.author.person_id, x.author.display_name) : drawnFace(x.author.display_name),
+    el('div', {class: 'report-head'}, face(x.author.member_id || x.author.person_id || x.author.display_name, x.author.display_name),
       el('div', {class: 'who'}, el('strong', {}, x.author.display_name + (x.own ? ' (you)' : '')), x.rating ? stars(x.rating) : el('small', {}, 'No rating'))),
     el('div', {class: 'report-dates'},
       el('span', {'data-hiked': x.hiked_on}, el('b', {}, 'Hiked'), dateEl(x.hiked_on)),
@@ -1439,7 +1370,7 @@ async function showAlerts(r) {
     ...(groups.length ? groups.map(([t, xs]) => el('section', {class: 'alert-group', 'data-type': t},
       el('h3', {}, xs.length > 1 ? TYPE_PLURAL[t] : TYPE_LABEL[t]), ...xs.map(a => alertItem(a, nm)))) : [empty('No alerts', 'Nothing is closed, detoured or restricted in ' + area.name + '.')]),
     // A park's conditions page shows a view of the park under its alerts; this is a drawing of the area.
-    el('figure', {class: 'area-view', 'data-area-view': ''}, photo('place', area.area_id, 'Drawing of ' + area.name, {lazy: true}), el('figcaption', {}, 'A view of ' + area.name + ' · drawing')));
+    el('figure', {class: 'area-view', 'data-area-view': ''}, photo('place', area.area_id, standIn(area.name), {lazy: true}), el('figcaption', {}, 'A view of ' + area.name + ' · photograph')));
   staged.band = areaBand;
 }
 const TYPE_PLURAL = {closure: 'Closures', detour: 'Detours', fire_restriction: 'Fire restrictions', road: 'Roads', advisory: 'Advisories'};
@@ -1466,7 +1397,7 @@ async function showLists() {
           })) : null),
       renameBox,
       l.trails.length ? el('ol', {class: 'list-trails'}, ...l.trails.map((t, i) => el('li', {'data-trail-id': t.trail_id},
-        el('span', {class: 'n'}, i + 1), photo('trail', t.trail_id, 'Drawing of ' + t.name, {cls: 'row-photo', lazy: true}),
+        el('span', {class: 'n'}, i + 1), photo('trail', t.trail_id, standIn(t.name), {cls: 'row-photo', lazy: true}),
         el('div', {}, link(['trail', t.trail_id], {}, el('strong', {}, t.name)), el('small', {}, t.area_name + ' · ' + mi(t.distance_mi) + ' · ' + label(t.difficulty))),
         can(T.saveList) ? el('div', {class: 'mini'},
           button('↑', {'aria-label': 'Move ' + t.name + ' up', 'data-action': 'up', ...(i ? {} : {disabled: '', 'data-off': ''})}, () => move(l, i, -1)),
@@ -2004,6 +1935,25 @@ function noticeText(text) {
     .replace(/(\d{4}-\d{2}-\d{2}) at (\d{2}:\d{2})/g, (m, d, t) => day(d) + ', ' + hhmm(t, d))
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, d => day(d));
 }
+// The Picture credits page: every photograph, with its Commons page, author and licence (gui/public/img/credits.json).
+// Photographs under CC BY-SA are shared under the same licence; the page says what that asks of a reuse.
+async function showCredits() {
+  const res = await fetch('/img/credits.json');
+  if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
+  const {pictures, note} = await res.json();
+  const kinds = [['trail', 'Trail pictures'], ['view', 'Second trail pictures'], ['place', 'Area and camp pictures']];
+  paint(el('h2', {class: 'title'}, 'Picture credits'),
+    el('p', {class: 'muted'}, note + ' The trails, areas, camps and people in Ridgelog are invented; the photographs only stand in for the kind of place a record describes. People are shown by initials.'),
+    el('p', {class: 'muted'}, 'Pictures under CC BY-SA must be shared under the same licence if you reuse them; CC BY pictures need the credit named here. Each picture is a resized copy.'),
+    ...kinds.map(([k, heading]) => {
+      const rows = Object.entries(pictures).filter(([f]) => f.startsWith(k + '/'));
+      return el('section', {'data-credits': heading}, el('h3', {}, heading + ' (' + rows.length + ')'),
+        el('div', {class: 'list'}, ...rows.map(([f, c]) => el('div', {class: 'panel credit', 'data-credit': f},
+          el('img', {src: '/img/' + f, alt: 'Photograph: ' + c.title, loading: 'lazy', decoding: 'async'}),
+          el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('span', {class: 'muted'}, ' · ' + c.author + ' · '),
+          c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : el('span', {}, c.license)))));
+    }));
+}
 async function showNotices() {
   const {notices} = await call(T.notices, {limit: 100});
   paint(el('h2', {class: 'title-l'}, 'Notices'),
@@ -2018,7 +1968,7 @@ async function showNotices() {
 const RECORD_ID = {trail: r => r.args[0], 'permit-type': r => r.args[0], book: r => r.args[0], permit: r => r.args[0],
   report: r => r.args[1] === 'edit' ? r.args[0] : r.args[1]};
 const VIEWS = {explore: showExplore, trail: showTrail, report: showReportForm, alerts: showAlerts, lists: showLists, plans: showPlans, plan: showPlanForm,
-  'permit-type': showPermitType, book: showBook, permits: showPermits, permit: showPermit, lottery: showLottery, notices: showNotices};
+  'permit-type': showPermitType, book: showBook, permits: showPermits, permit: showPermit, lottery: showLottery, notices: showNotices, credits: showCredits};
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
@@ -2028,7 +1978,7 @@ const VIEWS = {explore: showExplore, trail: showTrail, report: showReportForm, a
 let ticket = 0, renders = 0;
 const WIDE = new Set(['permit-type', 'book', 'permits', 'permit', 'lottery']);
 const TITLES = {explore: 'Explore trails', trail: 'Trail', report: 'Trip report', alerts: 'Current Conditions', lists: 'Lists', plans: 'Planned hikes',
-  plan: 'Plan a hike', 'permit-type': 'Permit', book: 'Complete your reservation', permits: 'My permits', permit: 'Permit', lottery: 'Permit lotteries', notices: 'Notices'};
+  plan: 'Plan a hike', 'permit-type': 'Permit', book: 'Complete your reservation', permits: 'My permits', permit: 'Permit', lottery: 'Permit lotteries', notices: 'Notices', credits: 'Picture credits'};
 // The page a route shows: its view and record. Another tab or month of the same record is the same page.
 const pageOf = hash => { const [view, arg] = String(hash || '').replace(/^#\/?/, '').split('/'); return (view || 'explore') + '/' + (arg || ''); };
 function rendered() {

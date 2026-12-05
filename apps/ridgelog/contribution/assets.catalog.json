@@ -7,21 +7,27 @@
   "extensions": [
     {
       "namespace": "ridgelog.pictures",
-      "version": "1",
+      "version": "2",
       "required": false,
       "data": {
-        "folder": "gui/public/pictures",
-        "generator": "dev/build-pictures.cjs",
-        "index": "gui/public/pictures/index.json",
-        "format": "image/svg+xml",
-        "provenance": "Original drawings made by the generator from Ridgelog's synthetic records, under the App licence (MIT). Nothing is downloaded or copied.",
+        "folder": "gui/public/img",
+        "index": "gui/public/img/index.json",
+        "credits": "gui/public/img/credits.json",
+        "collector": "dev/collect-pictures.cjs",
+        "checker": "dev/check-pictures.cjs",
+        "library": "dev/pictures",
+        "media_type": "image/jpeg",
+        "served": "from the page's public folder (contribution/gui.json pale.web root \"gui/public\") at /img/ on the Web Host",
         "kinds": [
-          "trail",
-          "view",
-          "profile",
-          "place",
-          "avatar"
-        ]
+          "trail picture (trail/<trail_id>.jpg)",
+          "second trail picture (view/<trail_id>.jpg)",
+          "area or overnight zone picture (place/<area_id|zone_id>.jpg)",
+          "people: initials in the page, no file; elevation profile, route sketch and alert map: charts drawn from the records on <canvas>, no file"
+        ],
+        "provenance": "real photographs from Wikimedia Commons, resized to 800 x 400 px JPEG; credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits. The trails, areas and camps are invented, so a photograph stands in for the kind of place; its alt text says so",
+        "licenses": "CC0, public domain, CC BY, CC BY-SA; no NC, ND, GFDL or fair-use files. Screening for logos, people and readable names: a keyword filter on titles, descriptions and categories, a Haar-cascade face detector over every file, and a look at contact sheets of all files, with rejected titles listed in dev/pictures/rejected.json. A sign, a name or a distant person can remain.",
+        "license": "each file under its own licence (credits.json); the App code is MIT",
+        "not_assets": "web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG"
       }
     }
   ]
