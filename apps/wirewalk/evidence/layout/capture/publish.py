@@ -16,7 +16,7 @@ before.json (the pushed page, measured the same way). Nothing is measured differ
   measurement, so the blur moves nothing. Then the script checks that the blur took, and stops otherwise.
 - The picture is taken by the skill's own shoot() (the first 2400 px at the window's width), as layout_facts.py
   --shots takes it. On X pages the check runs again after the picture, and the picture is deleted if it fails.
-- Wirewalk's pages show only invented people and original artwork, and are not blurred.
+- Wirewalk's pages show only invented people and Commons photographs, and are not blurred.
 - The facts keep everything the skill measured except two fields: "url" becomes the public X address or the
   Wirewalk route, and "shot" the committed picture's path. The MHTML files, their paths and the access links stay out.
 
@@ -213,14 +213,20 @@ def route(url):
 
 async def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    for name in ("--skill", "--raw", "--mhtml"):
+    for name in ("--skill", "--raw"):
         ap.add_argument(name, required=True)
+    ap.add_argument("--mhtml")
+    ap.add_argument("--reuse-reference", action="store_true",
+                    help="keep the committed X reference (reference.json, shots/ref-*.jpg, before/) and publish only Wirewalk's "
+                         "pages: for a re-measure when the saved X files are not at hand")
     ap.add_argument("--hosts")
     ap.add_argument("--out")
     ap.add_argument("--screens", metavar="DIR", help="write only the evidence index's X reference screens to DIR")
     a = ap.parse_args()
     if not a.screens and not (a.hosts and a.out):
         ap.error("--hosts and --out are required unless --screens is given")
+    if not a.reuse_reference and not a.mhtml:
+        ap.error("--mhtml is required unless --reuse-reference is given")
     lf = skill(a.skill)
     read = lambda name: json.load(open(os.path.join(a.raw, name)))
     if a.screens:
@@ -238,13 +244,14 @@ async def main():
     shots = os.path.join(a.out, "shots")
     os.makedirs(shots, exist_ok=True)
     for f in os.listdir(shots):
-        os.remove(os.path.join(shots, f))
+        if not (a.reuse_reference and f.startswith("ref-")):
+            os.remove(os.path.join(shots, f))
     ref = read("reference.json")
     cand = {**read("cand-a.json"), **read("cand-b.json")}
     async with async_playwright() as p:
         browser = await p.chromium.launch(channel="chrome", headless=True)
         out_ref, out_cand = {}, {}
-        for name, facts in ref.items():
+        for name, facts in ({} if a.reuse_reference else ref).items():
             path = os.path.join(a.mhtml, name + ".mhtml")
             await picture(lf, browser, "file://" + os.path.abspath(path), os.path.join(shots, f"ref-{name}.jpg"), facts, name,
                           blur=BLUR + EXTRA.get(name, ""))
@@ -254,6 +261,14 @@ async def main():
             await picture(lf, browser, facts["url"], os.path.join(shots, f"app-{name}.jpg"), facts, name, first=hosts[run])
             out_cand[name] = {**facts, "url": route(facts["url"]), "shot": f"shots/app-{name}.jpg"}
         await browser.close()
+    if a.reuse_reference:  # the committed X side and the earlier package's facts stay as they are
+        text = json.dumps(out_cand, indent=1) + "\n"
+        if re.search("|".join(re.escape(x) for x in ("/" + "Users/", "/" + "private/", "file" + "://", "access=", "127.0.0.1")), text):
+            raise SystemExit("candidate.json still holds a local path or an access link")
+        with open(os.path.join(a.out, "candidate.json"), "w") as fh:
+            fh.write(text)
+        print("wrote candidate.json and", len(out_cand), "pictures; reference side kept")
+        return
     before = {name: {k: v for k, v in f.items() if k != "shot"} | {"url": route(f["url"])} for name, f in read("before.json").items()}
     os.makedirs(os.path.join(a.out, "before"), exist_ok=True)
     local = "|".join(re.escape(x) for x in ("/" + "Users/", "/" + "private/", "file" + "://", "access=", "127.0.0.1"))

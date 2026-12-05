@@ -1,12 +1,12 @@
 {
   "schema": "wirewalk.browser-acceptance.v1",
   "app_id": "wirewalk",
-  "package_sha256": "d25b02db2c234c02106d1d85a2a918da452f88e04cfa311c3b1f9dbbfc768c2c",
-  "package_commit": "adc357d0787e585f7d28c895f05a1c8cad57fa36",
-  "package_tree_clean": true,
-  "node": "v22.23.2",
-  "playwright": "1.56.1",
-  "browser": "Chromium 141.0.7390.37",
+  "package_sha256": "17668603a85029547f7558a37a16a66c8f6578d850ac7c92c1884abc1de1ec81",
+  "package_commit": "27d9866803a3dfdb30b9f3d1cb2c4b0c0b2b3bf3",
+  "package_tree_clean": false,
+  "node": "v22.23.5",
+  "playwright": "1.65.2",
+  "browser": "Chromium 159.0.8154.6",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -20,43 +20,43 @@
   "browser_timezone": "Asia/Kolkata",
   "dataset_clock": "2026-10-10T21:10:00-07:00",
   "reader_account": "ww-priya",
-  "started_at": "2026-12-03T09:19:59.402Z",
+  "started_at": "2026-12-05T05:22:58.898Z",
   "runs": {
     "browser-wirewalk-a": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-2YOX6f"
+      "state_dir": "wirewalk-web-VVxAbx"
     },
     "browser-wirewalk-dario": {
       "profile": "sandbox",
       "account": "ww-dario",
       "clock": "2026-10-12T18:00:00-07:00",
-      "state_dir": "wirewalk-web-mBbDgA"
+      "state_dir": "wirewalk-web-oWOt4B"
     },
     "browser-wirewalk-early": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2025-01-01T12:00:00-08:00",
-      "state_dir": "wirewalk-web-GoK6xJ"
+      "state_dir": "wirewalk-web-IsCnFF"
     },
     "browser-wirewalk-read-only": {
       "profile": "scenario",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-V59S56"
+      "state_dir": "wirewalk-web-ccxyag"
     },
     "browser-wirewalk-zones": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-IVrool"
+      "state_dir": "wirewalk-web-ufZ4ZK"
     },
     "browser-wirewalk-routes": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-jbjt28"
+      "state_dir": "wirewalk-web-ycOh9n"
     }
   },
   "checks": [
@@ -146,6 +146,9 @@
     "R1 search results: a direct visit, a reload, Back and Forward show the same page and state",
     "R1 search results: no console error and no failed request",
     "R1 search results: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 the Picture credits page: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 the Picture credits page: no console error and no failed request",
+    "R1 the Picture credits page: its pictures are image files from the package with alt text, and every one in view loaded",
     "R1 a filtered search: a direct visit, a reload, Back and Forward show the same page and state",
     "R1 a filtered search: no console error and no failed request",
     "R1 a filtered search: its pictures are image files from the package with alt text, and every one in view loaded",
@@ -175,17 +178,19 @@
     "C1 #/search/author%3Dtessa-lu%26kind%3Dreply: every distinct control responded with its expected result",
     "C1 #/bookmarks: every visible control is of a kind the test checks",
     "C1 #/bookmarks: every distinct control responded with its expected result",
+    "C1 #/credits: every visible control is of a kind the test checks",
+    "C1 #/credits: every distinct control responded with its expected result",
     "M Home feed fits a 390 px screen",
     "M Home feed uses one column with the navigation bar at the bottom",
     "M conversation of Tessa Lu's reply fits a 390 px screen",
     "M conversation of Tessa Lu's reply uses one column with the navigation bar at the bottom",
     "M Bookmarks page fits a 390 px screen",
     "M Bookmarks page uses one column with the navigation bar at the bottom",
-    "Every page state (76 scanned, 5121 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "Every page state (79 scanned, 5151 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows an internal ID (1876 post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs",
-    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 13584 link targets and picture sources",
+    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 13796 link targets and picture sources",
     "No unexpected console errors, CSP warnings or page errors",
-    "No failed request (14 recorded with their bodies, each caused on purpose, cut off by the test's own reload, or a busy answer whose identical call the page asked again with success)",
+    "No failed request (15 recorded with their bodies, each caused on purpose, cut off by the test's own reload, or a busy answer whose identical call the page asked again with success)",
     "Each failure a step provoked (7) is recorded with the message shown and the recovery, and covers every deliberate failed request"
   ],
   "sequences": [
@@ -528,7 +533,7 @@
           "n": 2,
           "action": "A separate Agent MCP session bookmarks this reply. Nobody touches the page.",
           "expected": "Within a few seconds the open page shows the reply bookmarked by itself: ★ Bookmarked and the time it was saved; the bookmark count goes up by one.",
-          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 2.4 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
+          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 2.3 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
           "screenshot": "s1-02.jpg",
           "url_route": "#/post/p10"
         },
@@ -576,7 +581,7 @@
           "n": 3,
           "action": "Click \"Bookmark\" again.",
           "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
-          "observed": "Request IDs web-b8eea4f6-b35e-4228-b899-23c802d567b4 = web-b8eea4f6-b35e-4228-b899-23c802d567b4; MCP bookmarks.list still 132 bookmarks, p16 once",
+          "observed": "Request IDs web-4cf0c7b5-9c57-4277-8101-4644053c54fd = web-4cf0c7b5-9c57-4277-8101-4644053c54fd; MCP bookmarks.list still 132 bookmarks, p16 once",
           "screenshot": "s2-03.jpg",
           "url_route": "#/post/p16"
         },
@@ -735,7 +740,7 @@
           "n": 6,
           "action": "Open Home and Tessa Lu's reply in a second browser whose zone is Pacific/Kiritimati (UTC+14), beside the Asia/Kolkata one.",
           "expected": "Both browsers show the same text, times included: the page never reads the browser's zone.",
-          "observed": "Home and the reply's page: identical text in Asia/Kolkata and Pacific/Kiritimati (4825 and 771 characters)",
+          "observed": "Home and the reply's page: identical text in Asia/Kolkata and Pacific/Kiritimati (4864 and 780 characters)",
           "screenshot": "s5-06.jpg",
           "url_route": "#/feed"
         },
@@ -759,7 +764,7 @@
           "n": 1,
           "action": "Open Home (#/feed) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/feed: header \"Home\", 20 posts, 32 pictures (10 different files); the same after a direct visit, a reload, Back from #/bookmarks, and Back after Forward; 0 console errors or failed requests; side column 900 px, scrolls within itself, last link reachable at 843 px",
+          "observed": "Route #/feed: header \"Home\", 20 posts, 16 pictures (4 different files); the same after a direct visit, a reload, Back from #/bookmarks, and Back after Forward; 0 console errors or failed requests; side column 900 px, scrolls within itself, last link reachable at 843 px",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -767,7 +772,7 @@
           "n": 2,
           "action": "Open a post page opened from Home (#/feed//p10) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/feed//p10: header \"Post\", 3 posts with one in focus, 5 pictures (4 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/feed//p10: header \"Post\", 3 posts with one in focus, 1 pictures (1 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -775,7 +780,7 @@
           "n": 3,
           "action": "Open a post page (#/post/p05) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/post/p05: header \"Post\", 3 posts with one in focus, 9 pictures (7 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/post/p05: header \"Post\", 3 posts with one in focus, 2 pictures (2 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -783,7 +788,7 @@
           "n": 4,
           "action": "Open a profile (#/account/tessa-lu) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/account/tessa-lu: header \"Tessa Lu\", 20 posts, 23 pictures (5 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/account/tessa-lu: header \"Tessa Lu\", 20 posts, 4 pictures (3 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -791,36 +796,44 @@
           "n": 5,
           "action": "Open search results (#/search/q%3DQuillfeather) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/search/q%3DQuillfeather: header \"Quillfeather\", 20 posts, filters \"author=&kind=&since=&until=\", 30 pictures (9 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests; side column 894 px, last link reachable at 837 px",
+          "observed": "Route #/search/q%3DQuillfeather: header \"Quillfeather\", 20 posts, filters \"author=&kind=&since=&until=\", 20 pictures (4 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests; side column 900 px, scrolls within itself, last link reachable at 843 px",
           "screenshot": null,
           "url_route": "#/feed"
         },
         {
           "n": 6,
-          "action": "Open a filtered search (#/search/author%3Dtessa-lu%26kind%3Dreply) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "action": "Open the Picture credits page (#/credits) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/search/author%3Dtessa-lu%26kind%3Dreply: the header holds the empty search box, 10 posts, filters \"author=tessa-lu&kind=reply&since=&until=\", 15 pictures (4 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/credits: header \"Picture credits\", 0 posts, 0 pictures (0 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
         {
           "n": 7,
-          "action": "Open the search page before a search (#/search) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "action": "Open a filtered search (#/search/author%3Dtessa-lu%26kind%3Dreply) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/search: the header holds the empty search box, 0 posts, filters \"author=&kind=&since=&until=\", 4 pictures (3 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/search/author%3Dtessa-lu%26kind%3Dreply: the header holds the empty search box, 10 posts, filters \"author=tessa-lu&kind=reply&since=&until=\", 3 pictures (2 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
         {
           "n": 8,
-          "action": "Open Bookmarks (#/bookmarks) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "action": "Open the search page before a search (#/search) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/bookmarks: header \"Bookmarks\", 127 posts, 171 pictures (51 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/search: the header holds the empty search box, 0 posts, filters \"author=&kind=&since=&until=\", 3 pictures (2 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
         {
           "n": 9,
+          "action": "Open Bookmarks (#/bookmarks) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/bookmarks: header \"Bookmarks\", 127 posts, 170 pictures (50 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 10,
           "action": "Open addresses that name no Wirewalk page in a new tab: #/nonsense/x/p10, #/constructor and one that cannot be decoded (#/%E0). Then, on Bookmarks, change the address to #/elsewhere and step Back.",
           "expected": "Home each time, highlighted in the navigation, under the address #/feed, with the note \"That address is not a Wirewalk page, so Home is shown.\"; Back returns to Bookmarks.",
           "observed": "#/nonsense/x/p10 showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/constructor showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/%E0 showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/elsewhere showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); Back from it returned to #/bookmarks with #/bookmarks highlighted",
@@ -839,7 +852,7 @@
           "n": 1,
           "action": "On #/feed, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "122 visible controls, 41 distinct (35 link, 1 refresh, 1 cell, 1 bookmark, 1 unbookmark, 1 more, 1 search); 41 of 41 operated responded as expected",
+          "observed": "123 visible controls, 42 distinct (36 link, 1 refresh, 1 cell, 1 bookmark, 1 unbookmark, 1 more, 1 search); 42 of 42 operated responded as expected",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -847,7 +860,7 @@
           "n": 2,
           "action": "On #/feed//p10, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "25 visible controls, 15 distinct (8 link, 1 back, 1 refresh, 1 cell, 1 bookmark, 1 copy-link, 1 count, 1 search); 15 of 15 operated responded as expected",
+          "observed": "26 visible controls, 16 distinct (9 link, 1 back, 1 refresh, 1 cell, 1 bookmark, 1 copy-link, 1 count, 1 search); 16 of 16 operated responded as expected",
           "screenshot": null,
           "url_route": "#/feed//p10"
         },
@@ -855,7 +868,7 @@
           "n": 3,
           "action": "On #/post/p05, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "31 visible controls, 21 distinct (12 link, 1 back, 1 refresh, 1 copy-link, 3 count, 1 bookmark, 1 cell, 1 search); 21 of 21 operated responded as expected",
+          "observed": "32 visible controls, 22 distinct (13 link, 1 back, 1 refresh, 1 copy-link, 3 count, 1 bookmark, 1 cell, 1 search); 22 of 22 operated responded as expected",
           "screenshot": null,
           "url_route": "#/post/p05"
         },
@@ -863,7 +876,7 @@
           "n": 4,
           "action": "On #/post/p09, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "16 visible controls, 14 distinct (7 link, 1 back, 1 refresh, 1 open, 1 copy-link, 1 count, 1 bookmark, 1 search); 14 of 14 operated responded as expected",
+          "observed": "17 visible controls, 15 distinct (8 link, 1 back, 1 refresh, 1 open, 1 copy-link, 1 count, 1 bookmark, 1 search); 15 of 15 operated responded as expected",
           "screenshot": null,
           "url_route": "#/post/p09"
         },
@@ -871,7 +884,7 @@
           "n": 5,
           "action": "On #/account/tessa-lu, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "114 visible controls, 34 distinct (27 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 all-posts, 1 search); 34 of 34 operated responded as expected",
+          "observed": "115 visible controls, 35 distinct (28 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 all-posts, 1 search); 35 of 35 operated responded as expected",
           "screenshot": null,
           "url_route": "#/account/tessa-lu"
         },
@@ -879,7 +892,7 @@
           "n": 6,
           "action": "On #/account/corvale-transit, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "126 visible controls, 33 distinct (24 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 copy-card, 1 unbookmark, 1 all-posts, 1 search); 33 of 33 operated responded as expected",
+          "observed": "127 visible controls, 34 distinct (25 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 copy-card, 1 unbookmark, 1 all-posts, 1 search); 34 of 34 operated responded as expected",
           "screenshot": null,
           "url_route": "#/account/corvale-transit"
         },
@@ -887,7 +900,7 @@
           "n": 7,
           "action": "On #/search/q%3DQuillfeather, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "118 visible controls, 40 distinct (33 link, 1 search, 1 refresh, 1 summary, 1 cell, 1 bookmark, 1 unbookmark, 1 more); 40 of 40 operated responded as expected",
+          "observed": "119 visible controls, 41 distinct (34 link, 1 search, 1 refresh, 1 summary, 1 cell, 1 bookmark, 1 unbookmark, 1 more); 41 of 41 operated responded as expected",
           "screenshot": null,
           "url_route": "#/search/q%3DQuillfeather"
         },
@@ -895,7 +908,7 @@
           "n": 8,
           "action": "On #/search/author%3Dtessa-lu%26kind%3Dreply, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "78 visible controls, 30 distinct (19 link, 1 search, 1 refresh, 1 summary, 4 field, 1 clear-filters, 1 apply, 1 cell, 1 bookmark); 30 of 30 operated responded as expected",
+          "observed": "79 visible controls, 31 distinct (20 link, 1 search, 1 refresh, 1 summary, 4 field, 1 clear-filters, 1 apply, 1 cell, 1 bookmark); 31 of 31 operated responded as expected",
           "screenshot": null,
           "url_route": "#/search/author%3Dtessa-lu%26kind%3Dreply"
         },
@@ -903,9 +916,17 @@
           "n": 9,
           "action": "On #/bookmarks, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "695 visible controls, 142 distinct (137 link, 1 refresh, 1 cell, 1 unbookmark, 1 copy-card, 1 search); 142 of 142 operated responded as expected",
+          "observed": "696 visible controls, 143 distinct (138 link, 1 refresh, 1 cell, 1 unbookmark, 1 copy-card, 1 search); 143 of 143 operated responded as expected",
           "screenshot": null,
           "url_route": "#/bookmarks"
+        },
+        {
+          "n": 10,
+          "action": "On #/credits, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "361 visible controls, 8 distinct (4 link, 1 refresh, 2 outside-link, 1 search); 8 of 8 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/credits"
         }
       ]
     },
@@ -986,6 +1007,13 @@
     },
     {
       "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
       "route": "#/post/p05",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
@@ -1000,14 +1028,14 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
+      "route": "#/post/p05",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "expected": true
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/post/p05",
+      "route": "#/bookmarks",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "expected": true
@@ -1115,6 +1143,18 @@
     },
     {
       "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
       "route": "#/post/p05",
       "sequence": "s2",
       "step": 5,
@@ -1139,7 +1179,7 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
+      "route": "#/post/p05",
       "sequence": "s2",
       "step": 5,
       "method": "POST",
@@ -1151,7 +1191,7 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/post/p05",
+      "route": "#/bookmarks",
       "sequence": "s2",
       "step": 5,
       "method": "POST",
@@ -1273,17 +1313,17 @@
   "test_call_retries": [],
   "account_time_zone": "America/Los_Angeles",
   "visible_scan": {
-    "states": 76,
+    "states": 79,
     "ids_watched": 1876,
-    "times_seen": 5121,
-    "targets_seen": 13584,
+    "times_seen": 5151,
+    "targets_seen": 13796,
     "hits": []
   },
   "passed": true,
   "control_sweep": [
     {
       "route": "#/feed",
-      "visible": 122,
+      "visible": 123,
       "unknown": [],
       "operated": [
         {
@@ -1439,6 +1479,10 @@
           "responded": true
         },
         {
+          "control": "link #/credits",
+          "responded": true
+        },
+        {
           "control": "link #/post/p01",
           "responded": true
         },
@@ -1454,7 +1498,7 @@
     },
     {
       "route": "#/feed//p10",
-      "visible": 25,
+      "visible": 26,
       "unknown": [],
       "operated": [
         {
@@ -1516,12 +1560,16 @@
         {
           "control": "search box (ww-search side)",
           "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
         }
       ]
     },
     {
       "route": "#/post/p05",
-      "visible": 31,
+      "visible": 32,
       "unknown": [],
       "operated": [
         {
@@ -1607,12 +1655,16 @@
         {
           "control": "search box (ww-search side)",
           "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
         }
       ]
     },
     {
       "route": "#/post/p09",
-      "visible": 16,
+      "visible": 17,
       "unknown": [],
       "operated": [
         {
@@ -1670,12 +1722,16 @@
         {
           "control": "search box (ww-search side)",
           "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
         }
       ]
     },
     {
       "route": "#/account/tessa-lu",
-      "visible": 114,
+      "visible": 115,
       "unknown": [],
       "operated": [
         {
@@ -1813,12 +1869,16 @@
         {
           "control": "search box (ww-search side)",
           "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
         }
       ]
     },
     {
       "route": "#/account/corvale-transit",
-      "visible": 126,
+      "visible": 127,
       "unknown": [],
       "operated": [
         {
@@ -1952,12 +2012,16 @@
         {
           "control": "search box (ww-search side)",
           "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
         }
       ]
     },
     {
       "route": "#/search/q%3DQuillfeather",
-      "visible": 118,
+      "visible": 119,
       "unknown": [],
       "operated": [
         {
@@ -2109,6 +2173,10 @@
           "responded": true
         },
         {
+          "control": "link #/credits",
+          "responded": true
+        },
+        {
           "control": "link #/post/p01",
           "responded": true
         },
@@ -2124,7 +2192,7 @@
     },
     {
       "route": "#/search/author%3Dtessa-lu%26kind%3Dreply",
-      "visible": 78,
+      "visible": 79,
       "unknown": [],
       "operated": [
         {
@@ -2236,6 +2304,10 @@
           "responded": true
         },
         {
+          "control": "link #/credits",
+          "responded": true
+        },
+        {
           "control": "link #/post/p01",
           "responded": true
         },
@@ -2251,7 +2323,7 @@
     },
     {
       "route": "#/bookmarks",
-      "visible": 695,
+      "visible": 696,
       "unknown": [],
       "operated": [
         {
@@ -2821,9 +2893,52 @@
         {
           "control": "search box (ww-search side)",
           "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/credits",
+      "visible": 361,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DFennick",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "outside link to commons.wikimedia.org",
+          "responded": true
+        },
+        {
+          "control": "outside link to creativecommons.org",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
         }
       ]
     }
   ],
-  "finished_at": "2026-12-03T09:25:49.455Z"
+  "finished_at": "2026-12-05T05:27:49.591Z"
 }

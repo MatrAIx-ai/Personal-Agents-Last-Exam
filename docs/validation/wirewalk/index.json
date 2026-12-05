@@ -279,7 +279,8 @@
         "unexpected_console": 0,
         "unexpected_requests": 0
       },
-      "screenshots": "JPG, quality 85, since 2026-12-02 (PNG before)"
+      "screenshots": "JPG, quality 85, since 2026-12-02 (PNG before)",
+      "superseded_by": "revision_2026_12_05.browser_acceptance (this entry describes package adc357d, historical)"
     },
     "layout_against_reference": {
       "folder": "apps/wirewalk/evidence/layout/",
@@ -301,7 +302,8 @@
       "measured_at_package": "2854118a01bcd9eac6552c1fc8dec580d60a0e00",
       "same_facts_at_package": "adc357d0787e585f7d28c895f05a1c8cad57fa36",
       "same_facts_check": "the candidate side measured again with the same commands; cand-a.json and cand-b.json byte-identical",
-      "note": "scores support layout review, not acceptance"
+      "note": "scores support layout review, not acceptance",
+      "superseded_by": "revision_2026_12_05.layout_against_reference (this entry describes package 2854118a, historical)"
     }
   },
   "reports": [
@@ -369,6 +371,105 @@
     {
       "package": "adc357d0787e585f7d28c895f05a1c8cad57fa36",
       "note": "packages 3ee6cde, d6442b9, 2854118, afc3f5c, 4c31ab2, 60d6f59, a9dae3d, 594099b, 5e3faf3, adc357d (with the main a53babc merge 9b87182 and the layout commits be2b034, bff3196): GUI iteration of 2026-12-02 for skyve2012's note on db99de4 (comment 7336829966), following docs/gui-standard.md at main 4d815e7 and Lyra (#328): X's two-block layout with Recently bookmarked and On this page panels; avatars, banners and link-card pictures as original SVG files and the post image as its catalogued PNG, served as same-origin files by main's Web Host; list times as X writes them from Wirewalk's clock; the page re-reads every 3 s and on focus; an unknown address shows Home with a note; browser sequences R1 (every route) and C1 (every control), an empty-value scan with a planted self-test, busy-Host read retries with Retry, an honest status line, failed requests classified by body, recorded expected failures, waits on the page's render-complete signal, JPG step screenshots and a run in installed Chrome; layout against X measured with the unmodified gui-layout-compare skill: complete, 5 pairs, 0.61 (0.41 before), ads stated per pair (capture/ads.py); no tool, schema, rule or data change"
+    },
+    {
+      "package": "27d9866803a3dfdb30b9f3d1cb2c4b0c0b2b3bf3",
+      "note": "packages 27d98668 and e1147606: picture revision of 2026-12-05: 180 Commons photographs with credits replace the drawn SVG pictures and dev/build-pictures.cjs; Picture credits page; check:pictures and collect:pictures scripts; licence links over https. Evidence: browser test 132 checks over 69 steps, layout average 0.64 with bookmarks 0.49 below the pass mark; see revision_2026_12_05."
     }
-  ]
+  ],
+  "revision_2026_12_05": {
+    "recorded_at": "2026-12-05",
+    "answers": "GUI review of 2026-12-05 on #209: drawn pictures, layout pair below the pass mark, 'more alike another reference page' warnings",
+    "package_commits": [
+      "27d9866803a3dfdb30b9f3d1cb2c4b0c0b2b3bf3",
+      "e1147606"
+    ],
+    "note": "Fields outside this object, and the runtime, dataset, MCP and reference-suite JSON files, describe package adc357d and were not regenerated: tools, records and runtime did not change; the assets catalogs gained a wirewalk.pictures extension.",
+    "pictures": {
+      "files": 180,
+      "format": "JPEG, Wikimedia Commons photographs",
+      "folder": "apps/wirewalk/gui/public/img/",
+      "credits": "apps/wirewalk/gui/public/img/credits.json",
+      "collected": "2026-12-05",
+      "bytes": 4562777,
+      "licences": {
+        "CC0": 31,
+        "public domain": 6,
+        "CC BY": 26,
+        "CC BY-SA": 117
+      },
+      "rejected_titles": 92,
+      "screening": "keyword, Haar face detector (final run flags 0 files), contact sheets read by the contributor; small or distant figures, a maker's name on an object or a lettered sign can remain",
+      "not_pictures": "people's avatars are drawn initials; the post image assets/fennick-board-crop.png is a rendered board kept as dataset content; gui/public/favicon.svg is the page icon",
+      "removed": "dev/build-pictures.cjs and 193 SVG picture files"
+    },
+    "checks": {
+      "npm_test": {
+        "passed": 28,
+        "total": 28,
+        "note": "run on the picture revision"
+      },
+      "app_verify": "npm run app:verify -- --app apps/wirewalk: every stage passed on the picture revision"
+    },
+    "browser_acceptance": {
+      "checks": 132,
+      "steps": 69,
+      "sequences": 12,
+      "status": "pass",
+      "browser": "Chromium 159.0.8154.6",
+      "playwright": "1.65.2",
+      "node": "v22.23.5",
+      "started": "2026-12-05T05:22:58Z",
+      "finished": "2026-12-05T05:27:49Z",
+      "report": "evidence/report.json",
+      "package_sha256_of_tested_tree": "17668603a85029547f7558a37a16a66c8f6578d850ac7c92c1884abc1de1ec81",
+      "tree_clean": false,
+      "tree_note": "27d98668 plus the one-line change later committed as e1147606",
+      "control_sweep": {
+        "routes": 10,
+        "visible": 1695,
+        "operated": 387,
+        "failed": 0
+      },
+      "not_run": [
+        "Node 18",
+        "installed Google Chrome (--browser chrome)"
+      ]
+    },
+    "layout_against_reference": {
+      "folder": "apps/wirewalk/evidence/layout/",
+      "side_measured": "Wirewalk only; the X facts and pictures are those of 2026-12-02 (saved X pages not at hand)",
+      "viewport": "1360x900 (desktop only; no phone reference)",
+      "browser": "Google Chrome 158.0.8127.108",
+      "playwright": "1.56.0 (Python)",
+      "measured": "2026-12-05T05:21:14Z to 05:21:31Z",
+      "measured_at_package": "27d9866803a3dfdb30b9f3d1cb2c4b0c0b2b3bf3",
+      "pairs": 5,
+      "complete": true,
+      "average": 0.64,
+      "pass_mark": 0.5,
+      "status": "pass",
+      "scores": {
+        "home": 0.57,
+        "post": 0.51,
+        "profile": 0.76,
+        "search": 0.89,
+        "bookmarks": 0.49
+      },
+      "below_pass_mark": [
+        "bookmarks"
+      ],
+      "more_alike_another_page": {
+        "bookmarks": "post (0.79)",
+        "home": "search (0.87)",
+        "post": "bookmarks (0.81)",
+        "profile": "post (0.87)"
+      },
+      "looked_at": "all five pairs side by side by the contributor (not an independent review): the same kind of page on both sides of each pair",
+      "previous": {
+        "2854118a": 0.61,
+        "aa22794": 0.41
+      }
+    }
+  }
 }
