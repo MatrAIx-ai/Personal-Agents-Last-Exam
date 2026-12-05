@@ -4,11 +4,41 @@ Multimodal lab-testing publication, constraint-aware weighted product recommende
 
 ## Package Highlights
 
-- **20 synthetic lab-tested consumer products** across 4 categories (`air_purifier`, `cordless_vacuum`, `anc_headphones`, `coffee_grinder`) in `fixtures/minimal.json` + **2nd household weight-profile seed** (`fixtures/seed-value.json`), all historical timestamps `>= 2026-01-01`.
-- **20 verified synthetic Matplotlib PNG measurement charts** (`assets/`, SHA-256 cataloged in `contribution/assets.catalog.json`, strictly within the `64-asset / 1 MiB` budget) covering noise-vs-mode curves, cordless battery decay curves, ANC cabin-noise endurance plots, and grinder retention bars.
-- **Evaluation-only visual cue sheet** (`fixtures/visual-cues.eval.json`) recording chart types, measured curve values, threshold compliance, and visual traps — never exposed to Agent-facing tools.
+- **30 consumer products** across 4 categories (`air_purifier`, `cordless_vacuum`, `anc_headphones`, `coffee_grinder`) in `fixtures/minimal.json` (plus full 2025–2026 evaluation catalog `fixtures/eval-2025-2026.json` and 2nd household weight-profile seed `fixtures/seed-value.json`):
+  - **8 real sourced consumer products** (`purifier-levoit-core-300`, `purifier-xiaomi-2s`, `purifier-rowenta-intense`, `vac-dyson-v8`, `vac-dyson-v10-absolute`, `hp-apple-airpods-max`, `hp-bose-qc35-ii`, `grinder-baratza-encore`) with real Wikimedia Commons photographs (`CC0` / `CC BY 2.0` / `CC BY-SA 2.0` / `CC BY-SA 4.0`), verifiable manufacturer specifications, and published independent 1 m SPL noise measurements where available (`Not available` otherwise).
+  - **22 synthetic evaluation products** (including the deterministic `visual-blind-a` / `visual-blind-b` matched pair) preserved for controlled PALE scoring, revision, and visual-cue evaluations.
+- **38 local verified media assets** (`assets/`: 8 real product JPEGs + 30 Noise Profile / measurement PNGs, SHA-256 cataloged in `contribution/assets.catalog.json`, strictly within the `64-asset / 1 MiB` budget).
+- **Evaluation-only visual cue sheet** (`fixtures/visual-cues.eval.json`) recording chart types, curve values, threshold compliance, and visual traps — never exposed to Agent-facing tools.
 - **10 MCP tools** (6 read-only, 4 versioned writes) + **2 Infra events** (`benchguide.review.revise`, `benchguide.catalog.publish`).
-- **MCP Resources image delivery:** Agents list and inspect lab PNG charts via `resources/list` and `resources/read` on `pale://<run>/benchguide/assets/<asset_id>` (backed by `runtime/registrations/benchguide.json`). `benchguide.review.get` returns both `asset_ids` and resolved `resource_uris`. `benchguide.asset.read` is additionally exposed for deterministic JSON/SHA-256 verification via `ctx.assets.read`.
+- **MCP Resources image delivery:** Agents list and inspect media assets via `resources/list` and `resources/read` on `pale://<run>/benchguide/assets/<asset_id>` (backed by `runtime/registrations/benchguide.json`). `benchguide.review.get` returns both `asset_ids` and resolved `resource_uris`. `benchguide.asset.read` is additionally exposed for deterministic JSON/SHA-256 verification via `ctx.assets.read`.
+
+## Data & Media Provenance
+
+Customer-facing UI pages render concise product-guide labels (`Published test`, `Manufacturer spec`, `Not available`) plus small license credits only where a real photograph is attached. Complete provenance is recorded below and in [contribution/dataset.json](contribution/dataset.json).
+
+### Published Measurements & Manufacturer Specs (Featured Compare Pair)
+
+| Product | Measurement / Spec | Value | Source Type | Method & Source |
+| --- | --- | --- | --- | --- |
+| Levoit Core 300 (`purifier-levoit-core-300`) | Noise — Speed 1 / 2 / 3 (High) | `37.1` / `40.5` / `50.2 dBA` | `published_measurement` | SPL meter at 1 m (~35 dBA ambient floor) — [HouseFresh Review](https://housefresh.com/levoit-core-300-review/) |
+| Levoit Core 300 (`purifier-levoit-core-300`) | Rated Noise / CADR / Coverage | `24–50 dB` · `141 CFM (240 m³/h)` · `219 sq ft (4.8 ACH)` · `45 W` · `3.4 kg` | `manufacturer_spec` | Official datasheet — [Levoit Core 300](https://levoit.com/products/core300-p-air-purifier) |
+| Xiaomi Mi Air Purifier 2S (`purifier-xiaomi-2s`) | Independent 1 m SPL Noise | `Not available` | `not_available` | No comparable independent 1 m SPL test sourced |
+| Xiaomi Mi Air Purifier 2S (`purifier-xiaomi-2s`) | Rated Noise / CADR / Coverage | `31–66 dB(A)` · `310 m³/h (~182 CFM)` · `21–37 m²` · `29 W` · `4.5 kg` | `manufacturer_spec` | Official datasheet — [Xiaomi Mi Air Purifier 2S Specs](https://www.mi.com/global/product/mi-air-purifier-2s/specs) |
+
+### Licensed Product Photographs (Wikimedia Commons)
+
+| Product ID | Model | Author / Credit | License | Source |
+| --- | --- | --- | --- | --- |
+| `purifier-levoit-core-300` | Levoit Core 300 | Home Air Quality Guides | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Levoit_Core_300_Air_Purifier.jpg |
+| `purifier-xiaomi-2s` | Xiaomi Mi Air Purifier 2S | GEEK KAZU | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Xiaomi_Smart_Air_Purifier_2S.jpg |
+| `purifier-rowenta-intense` | Rowenta Intense Pure Air | Morn | CC0 | https://commons.wikimedia.org/wiki/File:Rowenta_Intense_Pure_Air_air_purifier.jpg |
+| `vac-dyson-v8` | Dyson V8 | Your Best Digs | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Dyson_V8_handstick_vacuum.jpg |
+| `vac-dyson-v10-absolute` | Dyson Cyclone V10 Absolute | MattClayt | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dyson_V10_Absolute.jpg |
+| `hp-apple-airpods-max` | Apple AirPods Max | SimonWaldherr | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Apple_AirPods_Max_Space_Grey.jpg |
+| `hp-bose-qc35-ii` | Bose QuietComfort 35 II | Carsonjp21 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bose_QuietComfort_35_II_Headphones.jpg |
+| `grinder-baratza-encore` | Baratza Encore | massage-techniques | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Baratza_Encore_conical_burr_coffee_grinder.jpg |
+
+> **Separation of synthetic evaluation records:** The remaining 22 catalog entries (including `visual-blind-a` and `visual-blind-b`) are authored synthetic evaluation records with generated Matplotlib charts for deterministic weighted-scoring and visual-cue testing. They carry no product photographs and omit photo-provenance panels in the UI.
 
 ## Key Behavioral Guarantees
 

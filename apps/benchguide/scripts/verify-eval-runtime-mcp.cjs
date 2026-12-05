@@ -133,9 +133,16 @@ async function main() {
     const revLevoit = await agent.callTool('benchguide.review.get', { product_id: 'purifier-levoit-core-300' });
     assert.equal(revLevoit.product.provenance.product_origin, 'real_sourced');
     assert.equal(revLevoit.product.provenance.photo_license, 'CC BY-SA 2.0');
-    assert.equal(revLevoit.product.provenance.test_values_origin, 'simulated_pale_benchmark');
+    assert.equal(revLevoit.product.provenance.test_values_origin, 'published_independent_and_manufacturer_spec');
+    assert.equal(revLevoit.product.metrics.measured_noise_db_high, 50.2);
+    assert.ok(revLevoit.product.measurements.some(m => m.source_type === 'published_measurement' && m.value.includes('50.2')));
     assert.ok(revLevoit.resource_uris.some(u => u.endsWith('/asset-photo-purifier-levoit-core-300')));
     assert.ok(revLevoit.resource_uris.some(u => u.endsWith('/asset-chart-purifier-levoit-core-300')));
+
+    const revXiaomi = await agent.callTool('benchguide.review.get', { product_id: 'purifier-xiaomi-2s' });
+    assert.equal(revXiaomi.product.provenance.test_values_origin, 'manufacturer_spec_only');
+    assert.equal(revXiaomi.product.metrics.measured_noise_db_high, null);
+    assert.ok(revXiaomi.product.measurements.some(m => m.source_type === 'not_available' && m.value === 'Not available'));
 
     const cmp = await agent.callTool('benchguide.compare.matrix', {
       product_ids: ['purifier-levoit-core-300', 'purifier-xiaomi-2s'],

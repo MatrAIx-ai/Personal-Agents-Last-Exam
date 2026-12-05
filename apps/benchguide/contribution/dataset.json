@@ -2,10 +2,11 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "benchguide-minimal",
   "version": "1.0.0",
-  "description": "Mixed BenchGuide catalog combining 8 real sourced consumer products (manufacturer public specs + Wikimedia Commons CC0/CC-BY/CC-BY-SA product photos) with 22 synthetic evaluation products and 30 clearly labeled simulated benchmark charts.",
+  "description": "Mixed BenchGuide catalog combining 8 real sourced consumer products (manufacturer public specs, published HouseFresh 1 m SPL acoustic measurements for Levoit Core 300, 'Not available' where no comparable independent test was sourced, and Wikimedia Commons CC0/CC-BY/CC-BY-SA product photos) with 22 synthetic evaluation products.",
   "record_source_ids": [
     "authored",
-    "wikimedia-real-photos"
+    "wikimedia-real-photos",
+    "published-measurements-and-specs"
   ],
   "sources": [
     {
@@ -63,12 +64,31 @@
           "jpeg_quality": 82
         }
       }
+    },
+    {
+      "source_id": "published-measurements-and-specs",
+      "kind": "collected",
+      "description": "Verifiable published acoustic measurements and official manufacturer specifications for real products: HouseFresh independent 1 m SPL readings for Levoit Core 300 (37.1 dBA Speed 1 / 40.5 dBA Speed 2 / 50.2 dBA Speed 3, https://housefresh.com/levoit-core-300-review/), Levoit Core 300 official specs (24-50 dB rated, 141 CFM / 240 m3/h AHAM Smoke CADR, 219 sq ft, 45 W, 3.4 kg, https://levoit.com/products/core300-p-air-purifier), Xiaomi Mi Air Purifier 2S official specs (31-66 dB(A) rated, 310 m3/h CADR, 21-37 m2, 29 W, 4.5 kg, https://www.mi.com/global/product/mi-air-purifier-2s/specs; independent 1 m SPL marked Not available), and public manufacturer datasheets for the remaining 6 real products.",
+      "uri": "https://housefresh.com/levoit-core-300-review/",
+      "license": "Factual measurements & public specs (attributed with source URLs)",
+      "usage": "permitted",
+      "collection": {
+        "method": "web_verification",
+        "collected_at": "2026-12-04T19:00:00-08:00"
+      },
+      "generation": {
+        "method": "manual",
+        "tool": "Source URL verification + structured measurements[] authoring",
+        "tool_version": "1.0",
+        "seed": null,
+        "parameters": {}
+      }
     }
   ],
   "transformations": [
     "Downloaded 8 permissively licensed Wikimedia Commons real product photographs matching exact real product models; resized to <=640x480 JPEG with SHA-256 verification.",
-    "Preserved all 22 synthetic evaluation products (including visual-blind-a/b matched pairs) and generated 8 clearly stamped simulated supporting charts for the 8 real products.",
-    "Separated photo provenance (Wikimedia Commons license/author) from simulated PALE benchmark scores & supporting charts across schema, catalog, and UI."
+    "Added structured measurements[] with explicit source_type (published_measurement, manufacturer_spec, not_available), source URLs, and methods for all 8 real products; rendered clean Noise Profile graphics plotting published HouseFresh 1 m dBA readings for Levoit Core 300 and manufacturer-rated noise ranges where independent tests are Not available.",
+    "Preserved all 22 synthetic evaluation products (including visual-blind-a/b matched pairs) for deterministic PALE tests while removing benchmark-facing disclaimers from customer-facing UI."
   ],
   "expected_counts": {
     "records": 30,

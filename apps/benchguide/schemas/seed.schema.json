@@ -225,7 +225,9 @@
               },
               "test_values_origin": {
                 "enum": [
-                  "simulated_pale_benchmark"
+                  "simulated_pale_benchmark",
+                  "published_independent_and_manufacturer_spec",
+                  "manufacturer_spec_only"
                 ]
               },
               "test_values_note": {
@@ -239,6 +241,66 @@
               "test_values_note"
             ],
             "additionalProperties": false
+          },
+          "measurements": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "properties": {
+                "metric": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "source_type": {
+                  "enum": [
+                    "published_measurement",
+                    "manufacturer_spec",
+                    "not_available"
+                  ]
+                },
+                "source_label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "source_url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "method": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "metric",
+                "value",
+                "source_type",
+                "source_label"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
