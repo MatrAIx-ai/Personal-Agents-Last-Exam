@@ -1,4 +1,32 @@
-# SmartThings capture checklist
+# SmartThings reference capture
+
+## Capture record (2026-12-05)
+
+The reference side was measured live, not from saved pages.
+
+| Item | Value |
+| --- | --- |
+| Date | 2026-12-05 |
+| Captured by | Suraj Ranganath |
+| Session | Signed-in Chrome session on a dedicated test account, location "My home", 4 rooms, 8 devices. No personal data |
+| Method | The skill's `FACTS` script from `layout_facts.py`, run in the page console of each page. Nothing was saved from the pages, and no screenshots were taken |
+| Viewport | 1920 x 1072, `facts_version` 9 |
+| Output | [reference.json](reference.json), in the format `layout_facts.py` writes. The titles are removed and the location and device IDs in the URLs are replaced with `<id>` |
+
+| Page | URL path measured | State |
+| --- | --- | --- |
+| home | `/location/<id>` | Dashboard |
+| rooms | `/location/<id>/rooms` | Rooms tab |
+| device | `/location/<id>/rooms/device/<id>` | Living Room Lamp dialog open over the Rooms page |
+| scenes | `/location/<id>/installedapps` | "No automations yet", the account has no automations |
+| devices | `/advanced/devices` | Advanced Web App Devices tab |
+| activity | `/advanced/locations/<id>` | Advanced Web App location page |
+
+Not captured: the confirmations page (SmartThings has no page for pending approvals), the refused-command and empty-room states, and the 390 x 844 pages. Scores are in [README.md](README.md).
+
+The checklist below is for anyone who repeats the capture from saved pages instead. It uses 1280 x 900, which is not the viewport of the 2026-12-05 capture.
+
+## SmartThings capture checklist
 
 For whoever captures the SmartThings reference pages from a signed-in account. It takes about 20 minutes. Do not create an account for this; use an existing one with a few devices, rooms and at least one scene.
 
