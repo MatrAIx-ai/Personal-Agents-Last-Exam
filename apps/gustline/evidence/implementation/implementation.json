@@ -1,282 +1,478 @@
 {
   "app": "gustline",
-  "app_commit": "18726dad4daf5bc7a5d840e5a39a1b447b8da2b0",
-  "captured_at": "2026-11-29T23:57:35.329Z",
+  "app_commit": "1d7457c6b59feff67d7162ea61d1c1d258d43011",
+  "captured_at": "2026-12-05T06:01:17.802Z",
   "host": "runtime/web/server.cjs (public Web Host)",
   "browser": "Chromium 141.0.7390.37",
   "node": "v22.23.2",
   "run": "evidence-gustline",
   "account": "gustline-ana (fixtures/minimal.json), virtual time 2026-10-09T09:30:00-07:00",
+  "note": "reference lists weather.gov captures in evidence/reference/, or the reason a step has none.",
   "items": [
     {
-      "file": "i-w2-1-place-page.jpg",
+      "file": "i-w1-1-home.jpg",
+      "page": "/",
       "viewport": "1280x900",
-      "horizontal_overflow_px": 0,
-      "workflow": "W2 forecast and observations",
-      "step": 1,
-      "reference": [
-        "r-w2-1-point-forecast.jpg",
-        "r-w3-1-airnow-current.jpg"
-      ],
-      "action": "Open Gustline; the default saved place (\"Kids' school\") opens.",
-      "expected": "Alerts first, then Now, Air quality now, Daylight and Air quality forecast cards, the hourly graph, next hours, next days and the issuance table, all as of the virtual time.",
-      "observed": "As expected; virtual time Fri 10/09/2026 09:30 PDT."
-    },
-    {
-      "file": "i-w2-2-hourly-graph.jpg",
-      "viewport": "1280x900",
-      "horizontal_overflow_px": 0,
-      "workflow": "W2 forecast and observations",
-      "step": 2,
-      "reference": [
-        "r-w2-3-hourly-graph.jpg"
-      ],
-      "action": "Scroll to the hourly graph.",
-      "expected": "Temperature and dew point curves; precipitation chance bars with wind and gusts below; hour axis.",
-      "observed": "As expected, from issuance fc-gl-cedar-0500."
-    },
-    {
-      "file": "i-w2-3-issuances.jpg",
-      "viewport": "1280x900",
-      "horizontal_overflow_px": 0,
-      "workflow": "W2 forecast and observations",
-      "step": 3,
-      "reference": [
-        "r-w2-5-issuance-versions.jpg"
-      ],
-      "action": "Scroll to \"Forecast issuances\".",
-      "expected": "The current issuance first, then superseded ones including 2025-2026 history.",
-      "observed": "As expected."
-    },
-    {
-      "file": "i-w3-1-air-quality.jpg",
-      "viewport": "1280x900",
-      "horizontal_overflow_px": 0,
-      "workflow": "W3 air quality",
-      "step": 1,
-      "reference": [
-        "r-w3-1-airnow-current.jpg",
-        "r-w3-3-aqi-categories.jpg"
-      ],
-      "action": "Read the Air quality now and Air quality forecast cards.",
-      "expected": "AQI with category, pollutant, monitor, EPA table and the hourly-not-NowCast basis; daily categories with the forecast narrative; long category names wrap inside the card.",
-      "observed": "As expected; no horizontal overflow."
-    },
-    {
-      "file": "i-w4-1-alert-on-place.jpg",
-      "viewport": "1280x900",
-      "horizontal_overflow_px": 0,
-      "workflow": "W4 official alerts",
-      "step": 1,
-      "reference": [
-        "r-w4-2-forecast-with-hazard.jpg",
-        "r-w4-1-national-hazards-map.jpg"
-      ],
-      "action": "Read the alert at the top of the place page.",
-      "expected": "Headline, status and severity, window, issuer, instruction, version-history control, and a locator shading the places the alert covers.",
-      "observed": "As expected: smoke advisory aqa-77 covers Cedar Basin Elementary School and Cedar Basin; Dune Flats Park is not shown (out of range)."
-    },
-    {
-      "file": "i-w4-2-alert-versions.jpg",
-      "viewport": "1280x900",
-      "horizontal_overflow_px": 0,
-      "workflow": "W4 official alerts",
-      "step": 2,
-      "reference": [
-        "r-w4-3-hazard-text.jpg",
-        "r-w2-5-issuance-versions.jpg"
-      ],
-      "full": false,
-      "action": "Infra publishes an update (version 2); press Refresh, then \"Version history (2)\".",
-      "expected": "Both versions with type, issue time and window; the alert stays active.",
-      "observed": "As expected."
-    },
-    {
-      "file": "i-w6-1-daylight.jpg",
-      "viewport": "1280x900",
-      "horizontal_overflow_px": 0,
-      "workflow": "W6 daylight",
-      "step": 1,
-      "reference": [
-        "r-w6-1-usno-sun-data.jpg"
-      ],
-      "action": "Read the Daylight card.",
-      "expected": "Civil dawn, sunrise, sunset and civil dusk for the place's date in its zone.",
-      "observed": "As expected."
-    },
-    {
-      "file": "i-w1-1-all-places.jpg",
-      "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W1 find and save a place",
       "step": 1,
       "reference": [
-        "r-w1-1-weathergov-home.jpg"
+        "r-w1-1-home.jpg"
       ],
-      "action": "Open \"Find places\" with an empty search.",
-      "expected": "Every place Gustline knows, with zone, time zone and what data it has; saved ones marked.",
+      "action": "Open Gustline.",
+      "expected": "The home page: the place search on the left, the hazard headline, \"Your Gustline Places\", the quick links and the hazards map with its legend.",
       "observed": "As expected."
     },
     {
-      "file": "i-w1-2-search-result.jpg",
+      "file": "i-w1-2-search.jpg",
+      "page": "/places?q=basin",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W1 find and save a place",
       "step": 2,
       "reference": [
         "r-w1-2-search-suggestions.jpg"
       ],
-      "action": "Type \"dune\" and press Enter.",
-      "expected": "Only Dune Flats Park.",
-      "observed": "As expected."
+      "action": "Type \"basin\" in the home search and press Go.",
+      "expected": "My Places with the places matching \"basin\"; saved ones are marked Saved.",
+      "observed": "As expected: two matches, both already saved."
     },
     {
-      "file": "i-w1-3-save-dialog.jpg",
+      "file": "i-w1-3-saved.jpg",
+      "page": "/places?q=dune",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W1 find and save a place",
       "step": 3,
-      "full": false,
-      "action": "Press \"Save place\" and type a label.",
-      "expected": "A dialog with the label field, Cancel and Save place.",
-      "observed": "As expected."
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Search \"dune\", give the label \"Dune Flats hikes\" and press Save place.",
+      "expected": "A confirmation; the place in \"Your Places\".",
+      "observed": "As expected: sp-3 in App state."
     },
     {
-      "file": "i-w1-4-saved-place.jpg",
+      "file": "i-w1-4-place-forecast.jpg",
+      "page": "/forecast/pl-dunes",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W1 find and save a place",
       "step": 4,
       "reference": [
-        "r-w1-3-search-result.jpg"
+        "r-w1-3-point-forecast.jpg"
       ],
-      "action": "Save; open the new sidebar entry.",
-      "expected": "Saved (sp-3, checked in App state); its page shows the regional office as another provider and the fields this provider does not forecast.",
+      "action": "Open the saved place.",
+      "expected": "Its point forecast, with the forecast source menu offering the Regional Weather Office as well.",
       "observed": "As expected."
     },
     {
       "file": "i-w1-5-no-match.jpg",
+      "page": "/places?q=zzz",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W1 find and save a place",
       "step": 5,
-      "full": false,
-      "action": "Search for \"zzz\".",
-      "expected": "An empty result, no error.",
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Search \"zzz\".",
+      "expected": "No match, with a hint; no error.",
       "observed": "As expected."
     },
     {
-      "file": "i-w1-6-remove-refused.jpg",
+      "file": "i-w1-6-remove-confirm.jpg",
+      "page": "/places",
       "viewport": "1280x900",
+      "full_page": false,
       "horizontal_overflow_px": 0,
       "workflow": "W1 find and save a place",
       "step": 6,
-      "full": false,
-      "action": "On \"Kids' school\", press Remove and confirm.",
-      "expected": "Refused with saved_place_in_use, because rule-1 uses this place; nothing changes.",
-      "observed": "Refused with the App's message; the saved place is still there (checked in App state)."
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Press Remove on \"Kids' school\".",
+      "expected": "A confirmation dialog.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-7-remove-refused.jpg",
+      "page": "/places",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 7,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Confirm.",
+      "expected": "Refused because a rule uses the place; nothing changes.",
+      "observed": "As expected: the refusal is shown on the row; sp-1 is still saved."
+    },
+    {
+      "file": "i-w2-1-point-forecast.jpg",
+      "page": "/forecast/pl-school",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 1,
+      "reference": [
+        "r-w1-3-point-forecast.jpg",
+        "r-w4-1-forecast-with-hazard.jpg"
+      ],
+      "action": "Open the forecast for \"Kids' school\".",
+      "expected": "Hazards box; current conditions at Cedar Basin Airport; the extended forecast with a photograph per period; detailed forecast; map, \"About this Forecast\", air quality and sun panels.",
+      "observed": "As expected, at the virtual time 9:30 am PDT Oct 9, 2026."
+    },
+    {
+      "file": "i-w2-2-hourly-graph.jpg",
+      "page": "/forecast/pl-school/graph",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 2,
+      "reference": [
+        "r-w2-2-hourly-graph.jpg"
+      ],
+      "action": "Forecast menu › Hourly weather graph.",
+      "expected": "The element form, the 48-hour period menu, Back/Forward 2 Days and three stacked charts.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-3-tabular.jpg",
+      "page": "/forecast/pl-school/tabular",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 3,
+      "reference": [
+        "r-w2-3-tabular.jpg"
+      ],
+      "action": "Forecast menu › Tabular forecast.",
+      "expected": "Two 24-hour tables of hourly values.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-4-discussion.jpg",
+      "page": "/forecast/pl-school/discussion",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 4,
+      "reference": [
+        "r-w2-4-forecast-discussion.jpg"
+      ],
+      "action": "Forecast menu › Forecast discussion.",
+      "expected": "The current issuance's discussion text (forecast.get products), Current/Previous Version links and the numbered versions back to 2025.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-5-discussion-previous.jpg",
+      "page": "/forecast/pl-school/discussion?version=2",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 5,
+      "reference": [
+        "r-w2-4-forecast-discussion.jpg"
+      ],
+      "action": "Press Previous Version.",
+      "expected": "Version 2, a superseded issuance, with its own text.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-6-observation-history.jpg",
+      "page": "/obhistory/pl-school?month=2026-09",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 6,
+      "reference": [
+        "r-w2-5-observation-history.jpg"
+      ],
+      "action": "Past Weather › Observation history, then September 2026.",
+      "expected": "One row per observation at Cedar Basin Airport, with the month menu back to January 2025.",
+      "observed": "As expected: 30 rows."
+    },
+    {
+      "file": "i-w2-7-second-provider.jpg",
+      "page": "/forecast/pl-dunes?provider=regional_office",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 7,
+      "reference": [
+        "r-w1-3-point-forecast.jpg"
+      ],
+      "action": "On Dune Flats Park, choose \"Regional Weather Office\" in \"Forecast source\".",
+      "expected": "The same page from the second provider's issuance.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w3-1-air-quality.jpg",
+      "page": "/air/pl-school",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W3 air quality",
+      "step": 1,
+      "reference": [
+        "No weather.gov page: weather.gov shows air quality only as Air Quality Alerts and links out for AQI readings (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Open Air Quality.",
+      "expected": "AQI 100 Moderate at \"Cedar Basin - Library\" with the colour band, a row per pollutant, the forecast days, the categories and this month's readings.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w3-2-air-history.jpg",
+      "page": "/air/pl-school?month=2025-08",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W3 air quality",
+      "step": 2,
+      "reference": [
+        "No weather.gov page: weather.gov shows air quality only as Air Quality Alerts and links out for AQI readings (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Choose August 2025 in the history month menu.",
+      "expected": "A reading a day with its AQI, the highest each day charted.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w4-1-alerts.jpg",
+      "page": "/alerts",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 1,
+      "reference": [
+        "r-w4-1-forecast-with-hazard.jpg"
+      ],
+      "action": "Alerts › Watches, warnings & advisories.",
+      "expected": "Each saved place with its hazards in effect or expected, and a link to its past alerts.",
+      "observed": "As expected: the Smoke Advisory at both Cedar Basin places."
+    },
+    {
+      "file": "i-w4-2-alert-text.jpg",
+      "page": "/alerts/aqa-77",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 2,
+      "reference": [
+        "r-w4-2-hazard-text.jpg"
+      ],
+      "action": "Open the Smoke Advisory.",
+      "expected": "The hazard text (WHAT / WHERE / WHEN), its versions and the area.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w4-3-alert-version-2.jpg",
+      "page": "/alerts/aqa-77",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 3,
+      "reference": [
+        "r-w4-2-hazard-text.jpg"
+      ],
+      "action": "Infra publishes version 2 (extended); reload.",
+      "expected": "Version 2 with the new end time; version 1 still listed.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w4-4-past-alerts.jpg",
+      "page": "/alerts?place=pl-school&status=past",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 4,
+      "reference": [
+        "r-w4-1-forecast-with-hazard.jpg"
+      ],
+      "action": "Follow \"past or cancelled alerts for this place\".",
+      "expected": "Every past alert since 2025, each opening its text.",
+      "observed": "As expected."
     },
     {
       "file": "i-w5-1-rules.jpg",
+      "page": "/rules",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W5 rules and notifications",
       "step": 1,
       "reference": [
-        "r-w5-1-enviroflash-home.jpg"
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
       ],
-      "action": "Open Rules.",
-      "expected": "Each rule in words (\"AQI ≥ 101 at Kids' school\", \"Gusts forecast ≥ 50 kph at Home within 24 h\") with its window, quiet hours, delivery and revision history.",
+      "action": "Alerts › My alert rules.",
+      "expected": "Each rule in words, with Edit, Pause and Delete.",
       "observed": "As expected."
     },
     {
-      "file": "i-w5-2-new-rule-form.jpg",
+      "file": "i-w5-2-new-rule.jpg",
+      "page": "/rules/new?place=sp-2",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W5 rules and notifications",
       "step": 2,
       "reference": [
-        "r-w5-2-enviroflash-signup.jpg"
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
       ],
-      "full": false,
-      "action": "Press \"New rule\"; choose Home, \"Wind gust (kph)\", at least 45, email to Mail.",
-      "expected": "Readable choices (no API keys, no stray \"null\").",
+      "action": "New alert rule: Home, wind gust forecast at least 45 km/h, email.",
+      "expected": "A readable form with no stray \"null\".",
       "observed": "As expected."
     },
     {
       "file": "i-w5-3-rule-created.jpg",
+      "page": "/rules/rule-3",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W5 rules and notifications",
       "step": 3,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
       "action": "Create rule.",
-      "expected": "\"Rule rule-3 created.\" and the new rule selected, revision 1.",
-      "observed": "As expected (checked in App state)."
+      "expected": "\"Rule rule-3 created.\" and the rule's page, revision 1.",
+      "observed": "As expected (rule-3 in App state)."
     },
     {
-      "file": "i-w5-4-stale-conflict.jpg",
+      "file": "i-w5-4-stale.jpg",
+      "page": "/rules/rule-3/edit",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W5 rules and notifications",
       "step": 4,
-      "full": false,
-      "action": "Edit the threshold to 60 while an Infra event changes Gustline, then Save.",
-      "expected": "A stale-version message; the rule keeps 45.",
-      "observed": "As expected (threshold still 45 in App state)."
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Edit the threshold while an Infra event lands, then Save.",
+      "expected": "Refused as out of date; the threshold stays 45.",
+      "observed": "As expected."
     },
     {
       "file": "i-w5-5-pause-confirm.jpg",
+      "page": "/rules",
       "viewport": "1280x900",
+      "full_page": false,
       "horizontal_overflow_px": 0,
       "workflow": "W5 rules and notifications",
       "step": 5,
-      "full": false,
-      "action": "Press Refresh, then Pause.",
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Press Pause.",
       "expected": "A confirmation dialog.",
       "observed": "As expected."
     },
     {
       "file": "i-w5-6-paused.jpg",
+      "page": "/rules",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W5 rules and notifications",
       "step": 6,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
       "action": "Confirm.",
-      "expected": "\"Rule paused.\" and status paused, with Resume offered.",
+      "expected": "\"Rule paused.\" and the Paused tag.",
       "observed": "As expected."
     },
     {
-      "file": "i-w5-7-notification.jpg",
+      "file": "i-w5-7-notifications.jpg",
+      "page": "/notifications",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W5 rules and notifications",
       "step": 7,
-      "action": "Open Notifications after the scenario event; select the new notice.",
-      "expected": "Newest first, with 2025-2026 history below; the new AQI notice reads pending delivery and unread.",
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Alerts › Notifications after the scenario event.",
+      "expected": "Newest first, the new AQI notice unread and waiting to be emailed, with the 2025-2026 notices below.",
       "observed": "As expected: \"AQI 132 at Kids' school\"."
     },
     {
       "file": "i-w5-8-marked-read.jpg",
+      "page": "/notifications/ntf-b22fcf5b09504e81",
       "viewport": "1280x900",
+      "full_page": true,
       "horizontal_overflow_px": 0,
       "workflow": "W5 rules and notifications",
       "step": 8,
-      "full": false,
-      "action": "Press \"Mark as read\".",
-      "expected": "\"Marked as read.\" and a read time.",
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Open the notice and press Mark as read.",
+      "expected": "\"Marked as read.\" and the read time.",
       "observed": "As expected (acknowledged_at set in App state)."
     },
     {
-      "file": "i-w2-4-place-page-phone.jpg",
-      "viewport": "390x844",
+      "file": "i-w6-1-daylight.jpg",
+      "page": "/forecast/pl-school",
+      "viewport": "1280x900",
+      "full_page": false,
+      "element": "#sun",
       "horizontal_overflow_px": 0,
-      "workflow": "W2 forecast and observations",
-      "step": 4,
+      "workflow": "W6 daylight",
+      "step": 1,
       "reference": [
-        "r-w2-2-point-forecast-phone.jpg",
-        "r-w3-2-airnow-current-phone.jpg"
+        "No weather.gov page: weather.gov has no sunrise or sunset screen (evidence/README.md, \"Gaps\")."
       ],
-      "action": "The place page at 390 px.",
+      "action": "Read the \"Sun and Daylight\" panel on the forecast page.",
+      "expected": "Civil dawn, sunrise, sunset and civil dusk in the place's time.",
+      "observed": "As expected: sunrise 7:10 am, sunset 6:38 pm PDT."
+    },
+    {
+      "file": "i-s-1-settings.jpg",
+      "page": "/settings",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "Settings",
+      "step": 1,
+      "reference": [
+        "No weather.gov page: weather.gov has no accounts, saved places, rules or notifications (evidence/README.md, \"Gaps\")."
+      ],
+      "action": "Open Settings.",
+      "expected": "Units, time zone and default place.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-8-point-forecast-phone.jpg",
+      "page": "/forecast/pl-school",
+      "viewport": "390x844",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and issuances",
+      "step": 8,
+      "reference": [
+        "r-w2-1-point-forecast-phone.jpg"
+      ],
+      "action": "The forecast at 390 px.",
       "expected": "One column, no horizontal page scroll.",
       "observed": "As expected."
     }
