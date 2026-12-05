@@ -29,7 +29,7 @@ layout/capture/skill.py), then the one blur treatment of the published reference
   So the dialog's structure and interface text stay readable and nothing of the account can be read. A text with an
   "@" names the account: it, and any text in the dialog holding one of its words (the account's name), is blurred at
   20 px. The result names each saved page by its path without its query, so the watched video is not named.
-Kitewatch's pictures are original artwork and are not blurred. Writes reference-dialog-<name>.jpg,
+Kitewatch's pictures are Commons photographs and are not blurred. Writes reference-dialog-<name>.jpg,
 kitewatch-dialog-<name>.jpg, reference-not-found.jpg, kitewatch-not-found.jpg and dialog-references.json into --out
 (default: this folder).
 

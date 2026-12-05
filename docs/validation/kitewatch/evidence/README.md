@@ -94,7 +94,7 @@ Each pair below is the YouTube page and the Kitewatch page **in the same state, 
 
 **Blurring:** every YouTube picture blurs every third-party picture and every person's name outside video titles (titles stay readable, as the blur rule asks, even where one names its creator). On the signed-in pages everything the account shows is blurred: its history, subscriptions, playlists and notifications, every picture, and the account's name, avatar and menu. YouTube's own menus, buttons and headings stay readable. [`reference-provenance.txt`](reference-provenance.txt) gives each file's source, time, crop and treatment.
 
-**Desktop, 1360×900** (layout average 0.70 over 12 pairs; [report](../../../../apps/kitewatch/evidence/layout/report/index.html)):
+**Desktop, 1360×900** (layout average 0.74 over 12 pairs at the picture revision, 0.70 at 13490c6; [report](../../../../apps/kitewatch/evidence/layout/report/index.html)):
 
 | Pair | YouTube page and state | Captured | YouTube | Kitewatch page and state | Kitewatch | Layout | Workflow |
 | --- | --- | --- | --- | --- | --- | ---: | --- |
