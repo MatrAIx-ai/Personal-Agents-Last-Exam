@@ -16,7 +16,7 @@ The reports expose selected technical audit checks and source/profile identifier
 
 ## Reproduction and feedback
 
-The recorded runs used actual Docker containers managed by Harbor inside a Linux VM on the development server. The task package does not vendor the shared Apps/runtime or adapter: use the exact dependency revisions recorded in the manifest, including the recorded adapter revision associated with PR #322. A clean checkout of this older PR branch alone may lack the shared `scripts/lifepack` adapter. Provider credentials and the author-private evaluation orchestration are also outside this source checkpoint.
+The recorded runs used actual Docker containers managed by Harbor inside a Linux VM on the development server. The task package does not vendor the shared Apps/runtime or adapter: use the exact dependency revisions recorded in the manifest, including the recorded adapter source revision. A clean checkout of this older PR branch alone may lack the shared `scripts/lifepack` adapter. Provider credentials and the author-private evaluation orchestration are also outside this source checkpoint.
 
 The copied source was checked for manifest integrity and unit-test behavior after relocation. The recorded model evaluations used the byte-identical package before publication; no new paid run was performed merely to publish it. Some frozen README version labels may predate this checkpoint; the linked manifest and source hash identify the evaluated revision.
 
