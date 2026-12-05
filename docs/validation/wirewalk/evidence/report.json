@@ -1,9 +1,9 @@
 {
   "schema": "wirewalk.browser-acceptance.v1",
   "app_id": "wirewalk",
-  "package_sha256": "17668603a85029547f7558a37a16a66c8f6578d850ac7c92c1884abc1de1ec81",
-  "package_commit": "27d9866803a3dfdb30b9f3d1cb2c4b0c0b2b3bf3",
-  "package_tree_clean": false,
+  "package_sha256": "315c20fda652239168f2a84c8680d1258af0193873ad8e4f242f572749c081b8",
+  "package_commit": "8df06ec0a26a9760c489a6e1aa163609fbe457a3",
+  "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.2",
   "browser": "Chromium 159.0.8154.6",
@@ -20,43 +20,43 @@
   "browser_timezone": "Asia/Kolkata",
   "dataset_clock": "2026-10-10T21:10:00-07:00",
   "reader_account": "ww-priya",
-  "started_at": "2026-12-05T05:22:58.898Z",
+  "started_at": "2026-12-05T07:56:47.708Z",
   "runs": {
     "browser-wirewalk-a": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-VVxAbx"
+      "state_dir": "wirewalk-web-sJBfIC"
     },
     "browser-wirewalk-dario": {
       "profile": "sandbox",
       "account": "ww-dario",
       "clock": "2026-10-12T18:00:00-07:00",
-      "state_dir": "wirewalk-web-oWOt4B"
+      "state_dir": "wirewalk-web-78moop"
     },
     "browser-wirewalk-early": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2025-01-01T12:00:00-08:00",
-      "state_dir": "wirewalk-web-IsCnFF"
+      "state_dir": "wirewalk-web-FgWfAw"
     },
     "browser-wirewalk-read-only": {
       "profile": "scenario",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-ccxyag"
+      "state_dir": "wirewalk-web-qolHbk"
     },
     "browser-wirewalk-zones": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-ufZ4ZK"
+      "state_dir": "wirewalk-web-nLEWyw"
     },
     "browser-wirewalk-routes": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-ycOh9n"
+      "state_dir": "wirewalk-web-lnIxs6"
     }
   },
   "checks": [
@@ -70,6 +70,7 @@
     "W1 the post page shows the reply's time in the account zone",
     "W1 the conversation shows thread.get's posts in its order: ancestor, the post, the later reply",
     "W1 after a reload the post page keeps its header (back arrow and \"Post\") and joins the post it replies to with a thread line",
+    "W1 the post page's side column names the conversation's accounts, in the order their posts appear, and has no \"Recently bookmarked\" panel",
     "W1 the profile's display name, join date and first recent post match account.get",
     "W1 the profile shows account.get's kind, bio, location and recent posts in its order",
     "W2 the results are search's first page in its order",
@@ -85,6 +86,7 @@
     "W3 the card toggle shows the bookmark",
     "W3 the bookmark persists across a reload, most recent first",
     "W3 core interaction: after the reload Home still shows ★ on the post, and Bookmarks equals bookmarks.list, saved times included",
+    "W3 the Bookmarks side column names the first accounts whose saved posts the page shows, and has no \"Recently bookmarked\" panel",
     "W3 cancel leaves the bookmark",
     "W3 remove deletes the bookmark",
     "W3 core interaction: after a reload the removed post stays off Bookmarks, and the page equals bookmarks.list",
@@ -188,7 +190,7 @@
     "M Bookmarks page uses one column with the navigation bar at the bottom",
     "Every page state (79 scanned, 5151 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows an internal ID (1876 post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs",
-    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 13796 link targets and picture sources",
+    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 13813 link targets and picture sources",
     "No unexpected console errors, CSP warnings or page errors",
     "No failed request (15 recorded with their bodies, each caused on purpose, cut off by the test's own reload, or a busy answer whose identical call the page asked again with success)",
     "Each failure a step provoked (7) is recorded with the message shown and the recovery, and covers every deliberate failed request"
@@ -533,7 +535,7 @@
           "n": 2,
           "action": "A separate Agent MCP session bookmarks this reply. Nobody touches the page.",
           "expected": "Within a few seconds the open page shows the reply bookmarked by itself: ★ Bookmarked and the time it was saved; the bookmark count goes up by one.",
-          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 2.3 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
+          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 2.8 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
           "screenshot": "s1-02.jpg",
           "url_route": "#/post/p10"
         },
@@ -581,7 +583,7 @@
           "n": 3,
           "action": "Click \"Bookmark\" again.",
           "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
-          "observed": "Request IDs web-4cf0c7b5-9c57-4277-8101-4644053c54fd = web-4cf0c7b5-9c57-4277-8101-4644053c54fd; MCP bookmarks.list still 132 bookmarks, p16 once",
+          "observed": "Request IDs web-0870351a-429d-4375-9633-be81fdd55523 = web-0870351a-429d-4375-9633-be81fdd55523; MCP bookmarks.list still 132 bookmarks, p16 once",
           "screenshot": "s2-03.jpg",
           "url_route": "#/post/p16"
         },
@@ -597,7 +599,7 @@
           "n": 5,
           "action": "Wirewalk stays busy: the Host answers every read with HTTP 400 \"MCP request timed out\". Click \"Refresh\".",
           "expected": "The page asks three times, then shows \"Wirewalk did not answer\" with Retry above the posts already shown; the page is neither blank nor stuck.",
-          "observed": "3 reads answered HTTP 400; status \"Wirewalk is busy and did not answer after three tries.\"; \"Wirewalk did not answer\" with Retry above 132 posts",
+          "observed": "4 reads answered HTTP 400; status \"Wirewalk is busy and did not answer after three tries.\"; \"Wirewalk did not answer\" with Retry above 132 posts",
           "screenshot": "s2-05.jpg",
           "url_route": "#/bookmarks"
         },
@@ -828,7 +830,7 @@
           "n": 9,
           "action": "Open Bookmarks (#/bookmarks) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
           "expected": "The same page and state each time; no console error and no failed request.",
-          "observed": "Route #/bookmarks: header \"Bookmarks\", 127 posts, 170 pictures (50 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "observed": "Route #/bookmarks: header \"Bookmarks\", 127 posts, 174 pictures (50 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -860,7 +862,7 @@
           "n": 2,
           "action": "On #/feed//p10, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "26 visible controls, 16 distinct (9 link, 1 back, 1 refresh, 1 cell, 1 bookmark, 1 copy-link, 1 count, 1 search); 16 of 16 operated responded as expected",
+          "observed": "28 visible controls, 16 distinct (9 link, 1 back, 1 refresh, 1 cell, 1 bookmark, 1 copy-link, 1 count, 1 search); 16 of 16 operated responded as expected",
           "screenshot": null,
           "url_route": "#/feed//p10"
         },
@@ -868,7 +870,7 @@
           "n": 3,
           "action": "On #/post/p05, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "32 visible controls, 22 distinct (13 link, 1 back, 1 refresh, 1 copy-link, 3 count, 1 bookmark, 1 cell, 1 search); 22 of 22 operated responded as expected",
+          "observed": "34 visible controls, 22 distinct (13 link, 1 back, 1 refresh, 1 copy-link, 3 count, 1 bookmark, 1 cell, 1 search); 22 of 22 operated responded as expected",
           "screenshot": null,
           "url_route": "#/post/p05"
         },
@@ -876,7 +878,7 @@
           "n": 4,
           "action": "On #/post/p09, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "17 visible controls, 15 distinct (8 link, 1 back, 1 refresh, 1 open, 1 copy-link, 1 count, 1 bookmark, 1 search); 15 of 15 operated responded as expected",
+          "observed": "18 visible controls, 15 distinct (8 link, 1 back, 1 refresh, 1 open, 1 copy-link, 1 count, 1 bookmark, 1 search); 15 of 15 operated responded as expected",
           "screenshot": null,
           "url_route": "#/post/p09"
         },
@@ -916,7 +918,7 @@
           "n": 9,
           "action": "On #/bookmarks, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "696 visible controls, 143 distinct (138 link, 1 refresh, 1 cell, 1 unbookmark, 1 copy-card, 1 search); 143 of 143 operated responded as expected",
+          "observed": "700 visible controls, 143 distinct (138 link, 1 refresh, 1 cell, 1 unbookmark, 1 copy-card, 1 search); 143 of 143 operated responded as expected",
           "screenshot": null,
           "url_route": "#/bookmarks"
         },
@@ -1000,13 +1002,6 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/post/p05",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-wirewalk-a",
       "route": "#/bookmarks",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
@@ -1036,6 +1031,13 @@
     {
       "run": "browser-wirewalk-a",
       "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "expected": true
@@ -1131,18 +1133,6 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/post/p05",
-      "sequence": "s2",
-      "step": 5,
-      "method": "POST",
-      "path": "/api/call",
-      "failure": "HTTP 400",
-      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
-      "expected": "caused on purpose by this step",
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
-    },
-    {
-      "run": "browser-wirewalk-a",
       "route": "#/bookmarks",
       "sequence": "s2",
       "step": 5,
@@ -1192,6 +1182,18 @@
     {
       "run": "browser-wirewalk-a",
       "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
       "sequence": "s2",
       "step": 5,
       "method": "POST",
@@ -1316,7 +1318,7 @@
     "states": 79,
     "ids_watched": 1876,
     "times_seen": 5151,
-    "targets_seen": 13796,
+    "targets_seen": 13813,
     "hits": []
   },
   "passed": true,
@@ -1498,7 +1500,7 @@
     },
     {
       "route": "#/feed//p10",
-      "visible": 26,
+      "visible": 28,
       "unknown": [],
       "operated": [
         {
@@ -1569,7 +1571,7 @@
     },
     {
       "route": "#/post/p05",
-      "visible": 32,
+      "visible": 34,
       "unknown": [],
       "operated": [
         {
@@ -1664,7 +1666,7 @@
     },
     {
       "route": "#/post/p09",
-      "visible": 17,
+      "visible": 18,
       "unknown": [],
       "operated": [
         {
@@ -2323,7 +2325,7 @@
     },
     {
       "route": "#/bookmarks",
-      "visible": 696,
+      "visible": 700,
       "unknown": [],
       "operated": [
         {
@@ -2940,5 +2942,5 @@
       ]
     }
   ],
-  "finished_at": "2026-12-05T05:27:49.591Z"
+  "finished_at": "2026-12-05T08:01:15.839Z"
 }
