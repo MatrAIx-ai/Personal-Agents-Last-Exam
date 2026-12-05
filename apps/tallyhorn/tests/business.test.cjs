@@ -492,21 +492,19 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
 });
 
 // ---- Pictures ----
-test('Pictures: the committed crests, headshots and portraits match a fresh build of dev/build-art.cjs, one per team, player and person', () => {
+test('Pictures: gui/public/img/clubs holds one credited Commons photograph per club (dev/check-pictures.cjs), and the asset catalog counts them', () => {
   const path = require('node:path'), fs = require('node:fs'), {execFileSync} = require('node:child_process');
   const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
-  assert.match(execFileSync(process.execPath, ['dev/build-art.cjs', '--check'], {cwd: pkg, encoding: 'utf8'}), /^Pictures match a fresh build: \d+ files\.$/m);
-  const files = dir => fs.readdirSync(path.join(img, dir)).map(f => f.replace(/\.svg$/, '')).sort();
-  assert.deepEqual(files('teams'), minimal.teams.map(t => t.team_id).sort());
-  const players = require('../data/evaluation/seed.json').players;
-  assert.deepEqual(files('players'), players.map(p => p.player_id).sort());
-  assert.ok(['person-ines', 'person-noa'].every(id => files('people').includes(id)));
-  // The asset catalog names the generator and folder, with the folder's current count and size.
-  const art = require('../contribution/assets.catalog.json').extensions.find(e => e.namespace === 'tallyhorn.gui-artwork').data;
-  const all = fs.readdirSync(img, {recursive: true}).filter(f => f.endsWith('.svg'));
-  assert.deepEqual([art.generator, art.folder, art.files, art.bytes], ['dev/build-art.cjs', 'gui/public/img', all.length, all.reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0)]);
-  // Each headshot is its own drawing: no two players' files are the same.
-  assert.equal(new Set(players.map(p => fs.readFileSync(path.join(img, 'players', p.player_id + '.svg'), 'utf8'))).size, players.length);
+  assert.match(execFileSync(process.execPath, ['dev/check-pictures.cjs'], {cwd: pkg, encoding: 'utf8'}), /^ok: 12 club pictures/);
+  assert.deepEqual(fs.readdirSync(path.join(img, 'clubs')).map(f => f.replace(/\.jpg$/, '')).sort(), minimal.teams.map(t => t.team_id).sort());
+  // No drawn pictures are left: nothing in the folder is SVG.
+  assert.deepEqual(fs.readdirSync(img, {recursive: true}).filter(f => f.endsWith('.svg')), []);
+  // The asset catalog names the collector, the checker and the folder, with the folder's current count and size.
+  const art = require('../contribution/assets.catalog.json').extensions.find(e => e.namespace === 'tallyhorn.gui-pictures').data;
+  const all = fs.readdirSync(path.join(img, 'clubs'));
+  assert.deepEqual([art.collector, art.checker, art.folder, art.files, art.bytes], ['dev/collect-pictures.cjs', 'dev/check-pictures.cjs', 'gui/public/img/clubs', all.length, all.reduce((s, f) => s + fs.statSync(path.join(img, 'clubs', f)).size, 0)]);
+  // Each club has its own photograph: no two files are the same.
+  assert.equal(new Set(all.map(f => fs.readFileSync(path.join(img, 'clubs', f)).toString('base64'))).size, all.length);
 });
 
 // ---- Contracts ----

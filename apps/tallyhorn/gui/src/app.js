@@ -98,9 +98,15 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--th-mu
 [data-lineup] table{min-width:0}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
-.mark{flex:none;display:inline-block;vertical-align:middle;object-fit:contain}
-.face{border-radius:50%;flex:none;display:inline-block;vertical-align:middle;background:#dfe7eb;object-fit:cover}
-[data-player-header] .face{border-radius:12px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.split td,.split th{height:48px;padding-top:4px;padding-bottom:4px;box-sizing:border-box}
+.split .row{flex-wrap:nowrap}.split .row select{max-width:150px}
+.mark{flex:none;display:inline-block;vertical-align:middle;object-fit:cover;border-radius:8px;background:#dfe7eb}
+.face{border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;background:#dfe7eb;color:#fff;font-weight:700;letter-spacing:.02em;position:relative;overflow:visible;box-sizing:border-box}
+.face.c0{background:#2f6f8f}.face.c1{background:#a64b2a}.face.c2{background:#5b7a2f}.face.c3{background:#7b4f9e}.face.c4{background:#b0892b}.face.c5{background:#2e7d6b}
+.face.c6{background:#a23b5a}.face.c7{background:#4a5fa8}.face.c8{background:#7a6a4f}.face.c9{background:#3f7f9f}.face.c10{background:#8f4f3a}.face.c11{background:#566b73}
+.credit-row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--th-line)}
+.credit-row img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none}
 .teamline{display:flex;align-items:center;gap:8px}
 .teamline a,.plink{color:var(--th-ink);font-weight:600;text-decoration:none}
 .teamline a:hover,.plink:hover{text-decoration:underline}
@@ -161,6 +167,8 @@ dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12
 .crumbs a{color:var(--th-brand)}
 .th-strip{display:flex;align-items:stretch;gap:4px;overflow-x:auto;background:#eef2f4;color:var(--th-ink);margin:-10px -16px 10px;padding:6px 12px;border-bottom:1px solid #c7d2d9;scrollbar-width:thin}
 .th-strip:empty{display:none}
+/* ESPN Fantasy has no scores strip: its pages open on the fantasy navigation (the strip stays on the league pages). */
+[data-view=team] .th-strip,[data-view=matchup] .th-strip,[data-view=players] .th-strip,[data-view=claims] .th-strip,[data-view=trades] .th-strip,[data-view=league] .th-strip{display:none}
 .th-strip .sday{flex:none;display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--th-muted);white-space:nowrap}
 .th-strip .sgame{flex:none;display:flex;flex-direction:column;gap:2px;min-width:118px;padding:5px 9px;background:#fff;border:1px solid var(--th-line);border-radius:6px;color:var(--th-ink);text-decoration:none;font-size:12px}
 .th-strip .sgame:hover{border-color:var(--th-brand)}
@@ -223,7 +231,7 @@ th a.sort:hover,th a.sort[aria-current=true]{color:var(--th-ink);text-decoration
 [data-standings] tr>*:nth-child(1){position:sticky;left:0;z-index:1;background:var(--th-card);box-sizing:border-box;width:32px;min-width:32px;max-width:32px}
 [data-standings] tr>*:nth-child(2){position:sticky;left:32px;z-index:1;background:var(--th-card);box-shadow:1px 0 0 var(--th-line)}
 }
-@media (max-width:620px){.th-account small{display:none}.page{padding:10px}.hide-sm{display:none}
+@media (max-width:620px){.th-account small{display:none}.split{display:flex;overflow-x:auto}.split>.card{flex:none;min-width:520px}.page{padding:10px}.hide-sm{display:none}
 [data-lineup] table,[data-lineup] tbody,[data-lineup] td{display:block}[data-lineup] thead{display:none}
 [data-lineup] tr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 8px;padding:8px;border-bottom:1px solid var(--th-line)}
 [data-lineup] td{border:0;padding:0}[data-lineup] td.hide-sm{display:none}[data-lineup] td:nth-child(n+3){grid-column:2}
@@ -279,14 +287,24 @@ const pct = x => (x == null ? '–' : x.toFixed(3).replace(/^0/, ''));
 const statusBadge = (s, text) => el('span', {class: 'badge', 'data-status': s}, text || label(s));
 const periodOf = (p, clockText) => (p == null ? '' : p <= 4 ? 'Q' + p : p === 5 ? 'OT' : (p - 4) + 'OT') + (clockText ? ' · ' + clockText + ' left' : '');
 
-// ---------- pictures: club crests, player headshots and account portraits ----------
-// Original artwork made for Tallyhorn (dev/build-art.cjs writes it to gui/public/img/, which the Web Host serves from the
-// page's static root). Each picture is an <img> with the record's name as its alt text; pictures in long lists load
-// lazily.
+// ---------- pictures: a photograph for each club; initials for players and people ----------
+// The clubs are invented, and each is named after an animal or an object, so its picture is a photograph of that namesake
+// from Wikimedia Commons under an open licence (gui/public/img/clubs/<team>.jpg, collected by dev/collect-pictures.cjs;
+// CREDITS.json names each source, author and licence, and the Picture credits page lists them). Real club marks and player
+// photographs are not used: players and the account's people show their initials on their club's colour (the player's page
+// also shows the club's photograph large, and the jersey number in its first line). A club picture is an <img> with the club's name as its alt text; the Web Host
+// serves gui/public from the page's static root.
 const picture = (src, alt, size, cls) => el('img', {src, alt, width: String(size), height: String(size), class: cls, decoding: 'async', ...(size < 48 ? {loading: 'lazy'} : {})});
-const teamMark = (team, size = 28) => picture('/img/teams/' + encodeURIComponent(team.team_id) + '.svg', team.name + ' crest', size, 'mark');
-const avatar = (player, size = 30) => picture('/img/players/' + encodeURIComponent(player.player_id) + '.svg', player.name, size, 'face');
-const portrait = (person, size = 30) => picture('/img/people/' + encodeURIComponent(person.person_id) + '.svg', person.name, size, 'face');
+const teamMark = (team, size = 28) => picture('/img/clubs/' + encodeURIComponent(team.team_id) + '.jpg', team.name + ' crest', size, 'mark');
+const initialsOf = name => (name.match(/[A-Za-z\u00C0-\u024F]+/g) || ['?']).map(w => w[0]).filter((_, i, all) => i === 0 || i === all.length - 1).join('').toUpperCase();
+const FACE_SIZES = [22, 24, 26, 28, 30, 32];
+const hueOf = text => { let h = 0; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 12; };
+const chip = (record, name, size, group, number) => el('span', {class: 'face s' + size + ' c' + hueOf(group), role: 'img', 'aria-label': name + (number != null ? ', number ' + number : '')},
+  initialsOf(name));
+const avatar = (player, size = 30) => chip(player, player.name, size, player.team_id || player.player_id, player.jersey_number);
+const portrait = (person, size = 30) => chip(person, person.name, size, person.person_id);
+{ const rules = FACE_SIZES.map(n => '.face.s' + n + '{width:' + n + 'px;height:' + n + 'px;font-size:' + Math.round(n * 0.4) + 'px}').join('');
+  sheet.insertRule('@media all{' + rules + '}', sheet.cssRules.length); }
 
 // ---------- Host connection ----------
 async function request(url, method = 'GET', value) {
@@ -437,7 +455,7 @@ root.replaceChildren(el('header', {class: 'th-header'}, strip,
   nav), status, page, dialog);
 const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['standings', 'Standings'], ['injuries', 'Injuries']];
 const FANTASY_SECTIONS = [['team', 'My Team'], ['matchup', 'Matchup'], ['players', 'Players'], ['claims', 'Claims'], ['trades', 'Trades'], ['league', 'Fantasy league']];
-const ACCOUNT_SECTIONS = [['alerts', 'Alerts'], ['notices', 'Notices'], ['settings', 'Settings']];
+const ACCOUNT_SECTIONS = [['alerts', 'Alerts'], ['notices', 'Notices'], ['settings', 'Settings'], ['credits', 'Picture credits']];
 const SECTION_OF = {game: 'scores', club: 'standings', player: 'players'};
 // The section tabs need no data: they come from the lists above and the address, with the requested section marked
 // (none for an address Tallyhorn has no page for). So a page whose reads all fail still shows them. The fantasy group
@@ -837,8 +855,8 @@ async function showPlayer(r) {
   const {player: p} = await call(T.player, {player_id: r.args[0]}), s = p.season;
   const fant = p.fantasy.status === 'rostered' ? 'On ' + p.fantasy.fantasy_team_name : p.fantasy.status === 'waivers' ? 'On waivers until ' + when(p.fantasy.waiver_run_at) : 'Free agent';
   return paint(crumbs({text: p.team.name, path: ['club', p.team.team_id]}, {text: p.name}),
-    el('section', {class: 'card pad row', 'data-player-header': ''}, avatar(p, 150),
-      el('div', {}, el('h2', {class: 'title'}, p.name), el('div', {class: 'muted'}, '#' + p.jersey_number + ' · ' + p.positions.join('/') + ' · ', link(['club', p.team.team_id], {}, p.team.name)),
+    el('section', {class: 'card pad row', 'data-player-header': ''}, teamMark(p.team, 150),
+      el('div', {}, el('div', {class: 'row'}, avatar(p, 30), el('h2', {class: 'title'}, p.name)), el('div', {class: 'muted'}, '#' + p.jersey_number + ' · ' + p.positions.join('/') + ' · ', link(['club', p.team.team_id], {}, p.team.name)),
         el('div', {class: 'row'}, statusBadge(p.injury_status), el('span', {class: 'muted'}, fant)))),
     el('div', {class: 'cols'},
       el('div', {}, el('h3', {}, 'Season averages'), el('div', {class: 'card scroll', 'data-season': ''}, el('table', {},
@@ -961,6 +979,17 @@ function noticeText(text) {
     .replace(/Expected back (\d{4}-\d{2}-\d{2})/g, (m, d) => 'Expected back ' + day(d))
     .replace(/\(([a-z_]+)\)/g, (m, code) => '(' + (REASON[code] || label(code)) + ')');
 }
+// The Picture credits page: each club picture with its Commons page, author and licence (gui/public/img/CREDITS.json).
+async function showCredits() {
+  const res = await fetch('/img/CREDITS.json');
+  if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
+  const {pictures, note} = await res.json();
+  return paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note + ' The league, its clubs and its players are invented; real club marks and player photographs are not used.'),
+    el('section', {class: 'card', 'data-credits': ''}, ...Object.entries(pictures).map(([file, c]) => el('div', {class: 'credit-row', 'data-credit': file},
+      el('img', {src: '/img/' + file, alt: '', width: '56', height: '56', loading: 'lazy', decoding: 'async'}),
+      el('div', {}, el('strong', {}, c.subject), el('br'), el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('br'),
+        el('small', {class: 'muted'}, c.author + ' · ' + c.license + ' · collected ' + c.collected))))));
+}
 async function showNotices(r) {
   const {items, total} = await list(T.notices, {}, 'notices'), at = pageOf(r.args[0], items.length), from = (at - 1) * PAGE_SIZE;
   const shown = items.slice(from, from + PAGE_SIZE), pages = pager(n => ['notices', n], at, items.length);
@@ -1074,14 +1103,18 @@ async function showPlayers(r) {
     el('div', {class: 'spread'}, el('div', {class: 'tabs'}, ...[['free_agent', 'Free agents'], ['waivers', 'On waivers'], ['all', 'All players']].map(([k, t]) => link(['players', k, 1, query], {'aria-current': k === filter ? 'page' : false}, t))),
       el('form', {class: 'row', role: 'search', onsubmit: e => { e.preventDefault(); location.hash = hashOf('players', filter, 1, q.value.trim()); }}, q, el('button', {type: 'submit'}, 'Search'))),
     el('p', {class: 'muted'}, 'Your roster: ' + roster.roster_count + ' of ' + roster.roster_max + ' players.' + (full ? ' Adding or claiming a player needs a drop.' : '')), box,
-    shown.length ? [showing(from + 1, from + shown.length, found.total, 'player'), el('div', {class: 'card scroll', 'data-available': filter}, el('table', {},
-      el('thead', {}, el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Status'), el('th', {class: 'num'}, 'GP'), el('th', {class: 'num'}, 'MIN'), el('th', {class: 'num'}, 'PTS'),
-        el('th', {class: 'num'}, 'REB'), el('th', {class: 'num'}, 'AST'), el('th', {class: 'num'}, 'FPTS'), el('th', {}, ''))),
-      el('tbody', {}, ...shown.map(p => el('tr', {'data-player': p.name, 'data-fantasy-status': p.fantasy.status},
-        el('td', {}, el('span', {class: 'teamline'}, avatar(p, 26), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
-        el('td', {}, p.fantasy.status === 'waivers' ? ['Waivers until ', timeEl(p.fantasy.waiver_run_at)] : label(p.fantasy.status)),
-        el('td', {class: 'num'}, String(p.season.games_played)), el('td', {class: 'num'}, avg(p.season.minutes)), el('td', {class: 'num'}, avg(p.season.points)),
-        el('td', {class: 'num'}, avg(p.season.rebounds)), el('td', {class: 'num'}, avg(p.season.assists)), el('td', {class: 'num'}, avg(p.season.fantasy_points)), el('td', {}, action(p))))))),
+    // As on ESPN Fantasy, two tables side by side, with equal rows: the players with their status and action, then their season averages.
+    shown.length ? [showing(from + 1, from + shown.length, found.total, 'player'), el('div', {class: 'split', 'data-available': filter},
+      el('div', {class: 'card scroll'}, el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Status'), el('th', {}, ''))),
+        el('tbody', {}, ...shown.map(p => el('tr', {'data-player': p.name, 'data-fantasy-status': p.fantasy.status},
+          el('td', {}, el('span', {class: 'teamline'}, avatar(p, 26), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
+          el('td', {}, p.fantasy.status === 'waivers' ? ['Waivers until ', timeEl(p.fantasy.waiver_run_at)] : label(p.fantasy.status)), el('td', {}, action(p))))))),
+      el('div', {class: 'card scroll'}, el('table', {'aria-label': 'Season averages'},
+        el('thead', {}, el('tr', {}, el('th', {class: 'num'}, 'GP'), el('th', {class: 'num'}, 'MIN'), el('th', {class: 'num'}, 'PTS'), el('th', {class: 'num'}, 'REB'), el('th', {class: 'num'}, 'AST'), el('th', {class: 'num'}, 'FPTS'))),
+        el('tbody', {}, ...shown.map(p => el('tr', {'data-player-stats': p.name},
+          el('td', {class: 'num'}, String(p.season.games_played)), el('td', {class: 'num'}, avg(p.season.minutes)), el('td', {class: 'num'}, avg(p.season.points)),
+          el('td', {class: 'num'}, avg(p.season.rebounds)), el('td', {class: 'num'}, avg(p.season.assists)), el('td', {class: 'num'}, avg(p.season.fantasy_points)))))))),
       pager(n => ['players', filter, n, query], at, found.items.length)] : empty('No players', 'No player matches.'));
 }
 
@@ -1182,7 +1215,7 @@ async function showLeague() {
 }
 
 const VIEWS = {scores: showScores, watch: showWatch, game: showGame, standings: showStandings, injuries: showInjuries, club: showClub, player: showPlayer, settings: showSettings, alerts: showAlerts,
-  notices: showNotices, team: showTeam, matchup: showMatchup, players: showPlayers, claims: showClaims, trades: showTrades, league: showLeague};
+  notices: showNotices, credits: showCredits, team: showTeam, matchup: showMatchup, players: showPlayers, claims: showClaims, trades: showTrades, league: showLeague};
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools can

@@ -260,6 +260,7 @@ for (const [name, data, b] of [['Ines', ines2, binding], ['Noa', noaSeed, noaBin
   }
 }
 
+const PHOTOS_COLLECTED = (() => { const file = path.join(__dirname, '..', 'gui/public/img/CREDITS.json'); return JSON.parse(fs.readFileSync(file, 'utf8')).pictures[Object.keys(JSON.parse(fs.readFileSync(file, 'utf8')).pictures)[0]].collected + 'T00:00:00Z'; })();
 // ---- Files ----
 function declaration(id, description, seedText, seed, account, extraOutputs = {}) {
   return {schema_version: 'pale.dataset.v1', dataset_id: id, version: '1.0.0', description, record_source_ids: ['authored', 'generated'],
@@ -269,6 +270,9 @@ function declaration(id, description, seedText, seed, account, extraOutputs = {}
       {source_id: 'generated', kind: 'synthetic', description: 'Fully synthetic. Written by dev/build-dataset.cjs from hand-written outlines (dev/dataset/) and a fixed-seed generator: 100 more players, three seasons of schedule, scores and box scores from player profiles, injuries, postponements, the fantasy league, and ' + account + '\'s history replayed through the App\'s own tools and events. Nothing was collected from real leagues, broadcasters or fantasy platforms, and the generator rejects real league, team and player names.',
         uri: null, license: 'MIT', usage: 'permitted', collection: null, generation: {method: 'template', tool: 'dev/build-dataset.cjs', tool_version: '1.0.0', seed: SEED,
           parameters: {window: WINDOW, time_zone: PT, clock: CLOCK, outputs: {'seed.json': {bytes: Buffer.byteLength(seedText), sha256: crypto.createHash('sha256').update(seedText).digest('hex')}, ...extraOutputs}}}},
+      // The page's club photographs are the only collected material; no record comes from it (record_source_ids names the two above).
+      {source_id: 'commons-club-photos', kind: 'collected', description: 'Twelve photographs from Wikimedia Commons, one of what each invented club is named after (a heron, a kestrel, a lantern ...), resized and stored in gui/public/img/clubs/ for the web page. gui/public/img/CREDITS.json gives each file\'s Commons page, author, licence and collection date. No record in the dataset is taken from them; real club marks and player photographs are not used.',
+        uri: 'https://commons.wikimedia.org/', license: 'CC0, public domain, CC BY or CC BY-SA, per file (CREDITS.json)', usage: 'permitted', collection: {method: 'dev/collect-pictures.cjs: Wikimedia Commons API search, licence check and download', collected_at: PHOTOS_COLLECTED}, generation: null},
     ],
     transformations: ['The account\'s history from 2025-01-01 to the dataset clock is replayed in time order through the App\'s tools (spoiler mode, seen marks, alert rules, the account\'s fantasy moves) and events (games, injuries, waiver runs, other managers\' offers and answers); the replay\'s activity rows are not kept.',
       'Games after 2026-12-31 (to 2027-04-11) are part of the 2026-27 schedule but outside the coverage window.'],

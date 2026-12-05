@@ -319,9 +319,10 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         && JSON.stringify(await page.locator('[data-box-line]').evaluateAll(xs => xs.map(x => x.dataset.boxLine))) === JSON.stringify([...game.box_score.away.lines, ...game.box_score.home.lines].map(l => l.name)));
       check('W1 the game page has a right rail with Where to watch, the game information and the standings with both teams marked',
         (await count(page, '.rail [data-watch]')) === 1 && (await count(page, '.rail [data-game-info]')) === 1 && (await count(page, '[data-rail-standings] tr.mine')) === 2);
-      check('W1 the crests and headshots are pictures (img elements with the record\'s name as alt text) that loaded',
+      check('W1 the club pictures are photographs (img elements with the club\'s name as alt text) that loaded, and players show initials chips (role img, named)',
         await page.evaluate(() => { const imgs = [...document.querySelectorAll('img')], seen = imgs.filter(i => i.getBoundingClientRect().top < innerHeight);
-          return imgs.length > 10 && imgs.every(i => i.alt) && seen.length > 5 && seen.every(i => i.complete && i.naturalWidth > 0); })
+          return imgs.length > 10 && imgs.every(i => i.alt && /\/img\/clubs\/.*\.jpg$/.test(i.src)) && seen.length > 5 && seen.every(i => i.complete && i.naturalWidth > 0)
+          && document.querySelectorAll('.face[role=img][aria-label]').length > 5; })
         && (await page.locator('[data-game-hero] img').evaluateAll(xs => xs.map(x => x.alt))).join('|') === game.away_team.name + ' crest|' + game.home_team.name + ' crest');
       return 'Score ' + game.score.away + '–' + game.score.home + '; line score ' + game.line_score.away.join(' ') + ' / ' + game.line_score.home.join(' ');
     });

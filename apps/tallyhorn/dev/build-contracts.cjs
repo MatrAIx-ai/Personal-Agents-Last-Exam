@@ -467,15 +467,15 @@ write('contribution/contribution.json', {
     max_assets: 64, max_bundle_bytes: 1048576},
   messaging: {publishes: [], receives: [], envelope: 'cloudevents/1.0'},
 });
-// The web page's pictures are not catalog assets (the reference profile allows 64 assets and no SVG, and catalog assets
-// are Agent resources in the run's state); a non-required extension names their generator and folder instead. Its
-// counts are read from gui/public/img, so run dev/build-art.cjs first (the Pictures business test checks them).
-const art = path.join(out, 'gui/public/img'), artFiles = fs.existsSync(art) ? fs.readdirSync(art, {recursive: true}).filter(f => f.endsWith('.svg')) : [];
+// The web page's pictures are not catalog assets (the reference profile allows 64 assets, and catalog assets are Agent
+// resources in the run's state); a non-required extension names their collector, checker and folder instead. Its counts
+// are read from gui/public/img, so run dev/collect-pictures.cjs first (the Pictures business test checks them).
+const art = path.join(out, 'gui/public/img/clubs'), artFiles = fs.existsSync(art) ? fs.readdirSync(art).filter(f => f.endsWith('.jpg')) : [];
 write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v1', catalog_id: 'tallyhorn-assets', app_id: APP,
-  dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'tallyhorn.gui-artwork', version: '1', required: false, data: {
-    description: 'Pictures of the web page: a crest for each club, a headshot for each player and a portrait for each account holder and named manager. Original artwork made for Tallyhorn by its contributor, under the App licence; not photographs or likenesses of real people, clubs or marks.',
-    generator: 'dev/build-art.cjs', folder: 'gui/public/img', media_type: 'image/svg+xml', files: artFiles.length,
+  dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'tallyhorn.gui-pictures', version: '2', required: false, data: {
+    description: 'Pictures of the web page: a photograph for each invented club, of what the club is named after (a heron, a kestrel, a lantern ...), from Wikimedia Commons under CC0, public domain, CC BY or CC BY-SA. Players and the account\'s people have no pictures: the page shows their initials. Real club marks and player photographs are not used.',
+    collector: 'dev/collect-pictures.cjs', checker: 'dev/check-pictures.cjs', folder: 'gui/public/img/clubs', credits: 'gui/public/img/CREDITS.json', media_type: 'image/jpeg', files: artFiles.length,
     bytes: artFiles.reduce((s, f) => s + fs.statSync(path.join(art, f)).size, 0),
     served_by: 'runtime/web/server.cjs from the pale.web public folder gui/public (contribution/gui.json)',
-    not_listed_as_assets: 'The local runtime profile allows 64 assets of 1 MiB in all and no SVG media type, and catalog assets belong to the run state bundle, not the page.'}}]});
+    not_listed_as_assets: 'Catalog assets belong to the run state bundle, not the page; the local runtime profile allows 64 assets of 1 MiB in all.'}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write) and', EVENT_TYPES.length, 'event types');
