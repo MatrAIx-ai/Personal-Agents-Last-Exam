@@ -11,7 +11,7 @@ Pages:
   transcript open, and with its comments loaded) and a public playlist of the same channel.
 - Signed-in pages, from MHTML files saved by hand in the contributor's Brave browser (Chromium), "Webpage, Single File"
   (Brave's ad blocking may have removed ad slots before the save; ADS below removes any that remain):
-  - desktop: Home, All subscriptions, the You page with the Notifications panel open, History, Playlists and Watch later;
+  - desktop: Home, All subscriptions, the Home feed with the bell's Notifications panel open (notifications.mhtml; it was the You page, /feed/you, until 2026-12-05), History, Playlists and Watch later;
   - phone: Home, All subscriptions, History, Playlists and Watch later of YouTube's phone site (m.youtube.com, which
     `?app=m&persist_app=1` serves in a normal tab), rendered at 390x844. The phone site has no notifications to measure: no bell, and
     m.youtube.com/feed/notifications opens an empty page.
