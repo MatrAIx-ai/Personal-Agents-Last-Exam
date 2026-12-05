@@ -640,7 +640,7 @@ async function showCredits() {
     return el('section', {class: 'ww-credit-group', 'data-credits': heading}, el('h3', {class: 'ww-section-title'}, heading + ' (' + rows.length + ')'),
       ...rows.map(([f, c]) => el('div', {class: 'ww-credit', 'data-credit': f},
         el('p', {}, outside(c.source_url, c.title), ' · ', c.author),
-        el('p', {class: 'ww-fine'}, 'File ' + f + ' · ', c.license_url ? outside(c.license_url, c.license) : c.license, ' · collected ' + c.collected))));
+        el('p', {class: 'ww-fine'}, 'File ' + f + ' · ', c.license_url ? outside(c.license_url.replace(/^http:/, 'https:'), c.license) : c.license, ' · collected ' + c.collected))));
   }));
 }
 const VIEWS = {feed: showFeed, search: showSearch, bookmarks: showBookmarks, account: showAccount, post: showPost, credits: showCredits};
