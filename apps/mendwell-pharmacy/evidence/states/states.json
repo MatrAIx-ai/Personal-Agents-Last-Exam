@@ -1,0 +1,1146 @@
+{
+  "schema": "mendwell.state-evidence.v1",
+  "captured_on": "2026-12-04",
+  "command": "node apps/mendwell-pharmacy/evidence/tools/states.cjs",
+  "app": "mendwell-pharmacy",
+  "app_version": "1.0.0",
+  "app_load_digest": "b8548160a0929d3816a29a147dc0331563556b21c7cb5e52a0788a0f2f0800e5",
+  "host": {
+    "runtime_version": "1.6.0",
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
+    "files": {
+      "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
+      "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
+      "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
+      "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
+      "apps.registry.json": "53b1698288ba3be50e2b89586ca084c15574d77aa95b9afda3b6a813e5d93593"
+    }
+  },
+  "core_api_version": "1.2.0",
+  "node": "v25.8.1",
+  "playwright": "1.56.1",
+  "browser": "chromium 141.0.7390.37",
+  "browser_timezone": "Asia/Tokyo",
+  "browser_locale": "en-US",
+  "run": "mendwell-pharmacy-web",
+  "seed_id": "mendwell-fixture-1",
+  "viewports": [
+    "1280x900",
+    "390x844"
+  ],
+  "checks_passed": 75,
+  "states": 74,
+  "screenshots": 148,
+  "records": [
+    {
+      "id": "household-people",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Household",
+      "shows": "Household with 3 people the account acts for (Sam Rivera, Alex Rivera, Mia Rivera), each with the account’s powers",
+      "check": "Household lists exactly the people household.list returns",
+      "checked_element": "[data-list=people]",
+      "version": "2.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/household-people.png",
+        "1280": "1280/household-people.png"
+      }
+    },
+    {
+      "id": "household-person",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Household → Sam Rivera",
+      "shows": "Sam Rivera’s page: the account’s powers for Sam and 2 active grants to Sam’s records, as grants.list returns them",
+      "check": "Sam Rivera’s page lists every active grant to Sam’s records that grants.list returns",
+      "checked_element": "article[data-person=\"p-1\"]",
+      "version": "2.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/household-person.png",
+        "1280": "1280/household-person.png"
+      }
+    },
+    {
+      "id": "household-no-access",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Household → Alex Rivera (you)",
+      "shows": "Alex Rivera’s own page: “Nobody else has access.” to Alex’s records, and Give access",
+      "check": "Alex’s own page says “Nobody else has access.”, and grants.list has no active grant to Alex’s records",
+      "checked_element": "article[data-person=\"p-2\"]",
+      "version": "2.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/household-no-access.png",
+        "1280": "1280/household-no-access.png"
+      }
+    },
+    {
+      "id": "household-not-allowed",
+      "setup": "no-grants",
+      "starting_state": "the fixture under fixtures/policies.json without grants.list",
+      "action": "Household → Sam Rivera",
+      "shows": "Sam Rivera’s page under a policy without grants.list: “Access grants are not allowed by the current policy.”",
+      "check": "Without grants.list, a person’s page says that access grants are not allowed by the current policy",
+      "checked_element": "[data-unavailable]",
+      "version": "3.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/household-not-allowed.png",
+        "1280": "1280/household-not-allowed.png"
+      }
+    },
+    {
+      "id": "rx-no-fills-left",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions",
+      "shows": "Prescriptions: Alex’s levothyroxine with 0 fills left and “Renewal requested”; Mendwell’s Home has no card for it",
+      "check": "The levothyroxine card (rx-5) is listed with no fills left and its pending renewal, as rx.list returns it",
+      "checked_element": "[data-list=prescriptions] .rx-card:has([data-rx-id=\"rx-5\"])",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-no-fills-left.png",
+        "1280": "1280/rx-no-fills-left.png"
+      }
+    },
+    {
+      "id": "rx-active",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions",
+      "shows": "Prescriptions: the person menu, “8 active prescriptions” and the first cards, each with a drawing or none, the patient, fills left and at most one action",
+      "check": "Prescriptions counts the active prescriptions that rx.list returns",
+      "checked_element": "[data-list=prescriptions] .count",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-active.png",
+        "1280": "1280/rx-active.png"
+      }
+    },
+    {
+      "id": "rx-person-menu",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions → person menu: Mia Rivera",
+      "shows": "Prescriptions with the person menu set to Mia Rivera: “3 active prescriptions” and Mia’s cards; her expired or replaced ones follow further down",
+      "check": "With Mia Rivera chosen in the person menu, Prescriptions lists exactly Mia’s prescriptions from rx.list",
+      "checked_element": "[data-field=rx-person-filter]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-person-menu.png",
+        "1280": "1280/rx-person-menu.png"
+      }
+    },
+    {
+      "id": "rx-old",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions, scrolled to “Expired or replaced”",
+      "shows": "Prescriptions: “Expired or replaced” with 9 cards",
+      "check": "Prescriptions lists every expired or replaced prescription that rx.list returns under “Expired or replaced”",
+      "checked_element": "[data-list=prescriptions] .past",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-old.png",
+        "1280": "1280/rx-old.png"
+      }
+    },
+    {
+      "id": "rx-no-match",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions; search “zzz”",
+      "shows": "Prescriptions with a search that matches nothing: “No prescriptions. Try a different search.”",
+      "check": "A search that matches nothing shows “No prescriptions” and “Try a different search.”",
+      "checked_element": "[data-rx-empty]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-no-match.png",
+        "1280": "1280/rx-no-match.png"
+      }
+    },
+    {
+      "id": "rx-not-allowed",
+      "setup": "no-rx",
+      "starting_state": "the fixture under fixtures/policies.json without rx.list",
+      "action": "Prescriptions",
+      "shows": "Prescriptions under a policy without rx.list: “Prescriptions are not allowed by the current policy.”",
+      "check": "Without rx.list, Prescriptions says that prescriptions are not allowed by the current policy",
+      "checked_element": "[data-unavailable]",
+      "version": "5.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-not-allowed.png",
+        "1280": "1280/rx-not-allowed.png"
+      }
+    },
+    {
+      "id": "rx-page",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions → lisinopril (Alex)",
+      "shows": "Alex’s lisinopril 10 mg: the drawing with “Illustration only” and its note, the large “Request a fill”, and the prescription’s details (1 of 5 fills left)",
+      "check": "Lisinopril’s page offers “Request a fill” and shows the fills left that rx.get returns",
+      "checked_element": "article[data-rx=\"rx-6\"] .card.top",
+      "version": "6.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-page.png",
+        "1280": "1280/rx-page.png"
+      }
+    },
+    {
+      "id": "rx-drawing",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions → lisinopril (Alex), scrolled to “Appearance in the cited label”",
+      "shows": "Lisinopril’s page: “Appearance in the cited label” with the label’s short quote, its section and the product data",
+      "check": "Lisinopril’s page quotes its label under “Appearance in the cited label”",
+      "checked_element": "article[data-rx=\"rx-6\"] .card.rest",
+      "version": "6.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-drawing.png",
+        "1280": "1280/rx-drawing.png"
+      }
+    },
+    {
+      "id": "rx-text-only",
+      "setup": "elena-view",
+      "starting_state": "the fixture; Infra grant.changed gives Alex view access to Elena Ortiz’s records",
+      "action": "Prescriptions → warfarin (Elena)",
+      "shows": "Elena’s warfarin 5 mg, seen with view access: no drawing, the line that points to the label’s words, and the view-only note",
+      "check": "Warfarin’s page has no drawing and says “No drawing. See “Appearance in the cited label” below.”",
+      "checked_element": "article[data-rx=\"rx-2\"]",
+      "version": "7.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-text-only.png",
+        "1280": "1280/rx-text-only.png"
+      }
+    },
+    {
+      "id": "rx-view-only",
+      "setup": "elena-view",
+      "starting_state": "the fixture; Infra grant.changed gives Alex view access to Elena Ortiz’s records",
+      "action": "Prescriptions → atorvastatin (Elena)",
+      "shows": "Elena’s atorvastatin with view access only: “You can see this prescription but not request or change fills for it.”, and no request",
+      "check": "With view access only, the prescription says it can be seen but not requested or changed, and offers no request",
+      "checked_element": "article[data-rx=\"rx-1\"] .card.top",
+      "version": "7.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-view-only.png",
+        "1280": "1280/rx-view-only.png"
+      }
+    },
+    {
+      "id": "rx-old-page",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions → the first expired or replaced prescription",
+      "shows": "An expired prescription (sertraline hydrochloride, reference rx-h10): “Expired”, no fill request, and “Ask for a renewal”",
+      "check": "An expired or replaced prescription says so, as rx.list returns its state, and offers no fill request",
+      "checked_element": "article[data-rx] .card.top",
+      "version": "8.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-old-page.png",
+        "1280": "1280/rx-old-page.png"
+      }
+    },
+    {
+      "id": "home-refill",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Home, scrolled to “Request a refill”",
+      "shows": "Home: “Request a refill”, with the 2 prescriptions that have fills left and no fill in progress",
+      "check": "Home’s “Request a refill” lists exactly the prescriptions with fills left and no fill in progress",
+      "checked_element": ".home-refill",
+      "version": "8.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-refill.png",
+        "1280": "1280/home-refill.png"
+      }
+    },
+    {
+      "id": "home-refill-no-store",
+      "setup": "no-stores",
+      "starting_state": "the fixture under fixtures/policies.json without stores.list",
+      "action": "Home, scrolled to “Request a refill”",
+      "shows": "Home under a policy without stores.list: “Request a refill” disabled, with “Store details are not allowed by the current policy, so a store can’t be chosen here.”",
+      "check": "Without stores.list, Home’s “Request a refill” is disabled with its reason, and pressing it opens nothing and sends nothing",
+      "checked_element": ".home-refill",
+      "version": "9.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-refill-no-store.png",
+        "1280": "1280/home-refill-no-store.png"
+      }
+    },
+    {
+      "id": "home-nothing-to-refill",
+      "setup": "all-requested",
+      "starting_state": "the fixture; the account requests one fill of each prescription that can be requested (fills.request through the Agent tools)",
+      "action": "Home, scrolled to the refill card",
+      "shows": "Home after the requestable prescriptions were requested: “No prescription can be requested now. A prescription needs fills left and no fill in progress.”",
+      "check": "With every prescription in progress or without fills left, Home says that no prescription can be requested now and offers no button",
+      "checked_element": ".home-refill",
+      "version": "10.2",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-nothing-to-refill.png",
+        "1280": "1280/home-nothing-to-refill.png"
+      }
+    },
+    {
+      "id": "home-rx-not-allowed",
+      "setup": "no-rx",
+      "starting_state": "the fixture under fixtures/policies.json without rx.list",
+      "action": "Home, scrolled to the refill card",
+      "shows": "Home under a policy without rx.list: “Prescriptions are not allowed by the current policy, so a refill can’t be requested here.”",
+      "check": "Without rx.list, Home says that a refill can’t be requested here",
+      "checked_element": "[data-refill-unavailable]",
+      "version": "11.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-rx-not-allowed.png",
+        "1280": "1280/home-rx-not-allowed.png"
+      }
+    },
+    {
+      "id": "rx-requestable",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Home → Request a refill",
+      "shows": "Prescriptions opened from Home’s “Request a refill”: “Prescriptions that can be requested now.” with 2 cards; nothing is sent",
+      "check": "“Request a refill” opens Prescriptions with exactly the prescriptions that can be requested, and sends nothing",
+      "checked_element": "[data-list=prescriptions]",
+      "version": "12.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-requestable.png",
+        "1280": "1280/rx-requestable.png"
+      }
+    },
+    {
+      "id": "rx-request-form",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Prescriptions → lisinopril (Alex) → Request a fill",
+      "shows": "Lisinopril’s request form: the store with its stock and opening, and the quantity; nothing is sent until the form is sent",
+      "check": "The request form opens with the store, its stock and opening, and the quantity; nothing is written",
+      "checked_element": "[data-form=request]",
+      "version": "12.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-request-form.png",
+        "1280": "1280/rx-request-form.png"
+      }
+    },
+    {
+      "id": "rx-request-not-allowed",
+      "setup": "no-request",
+      "starting_state": "the fixture under fixtures/policies.json without fills.request",
+      "action": "Prescriptions → lisinopril (Alex)",
+      "shows": "Lisinopril’s page under a policy without fills.request: no “Request a fill”",
+      "check": "Without fills.request, lisinopril’s page offers no “Request a fill”",
+      "checked_element": "article[data-rx=\"rx-6\"] .card.top",
+      "version": "13.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-request-not-allowed.png",
+        "1280": "1280/rx-request-not-allowed.png"
+      }
+    },
+    {
+      "id": "home-later",
+      "setup": "elena-view",
+      "starting_state": "the fixture; Infra grant.changed gives Alex view access to Elena Ortiz’s records",
+      "action": "Home, scrolled to the groups after the store",
+      "shows": "Home with view access to Elena’s records: “Needs attention” with 1 tile and “In progress” with 3 tiles",
+      "check": "Home’s “Needs attention” and “In progress” hold exactly the fills that fills.list puts in those states",
+      "checked_element": ".home-later",
+      "version": "14.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-later.png",
+        "1280": "1280/home-later.png"
+      }
+    },
+    {
+      "id": "fills-progress",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills, scrolled to “In progress”",
+      "shows": "Fills: “In progress” with 2 cards",
+      "check": "Fills’ “In progress” holds exactly the fills in progress",
+      "checked_element": "[data-group=progress]",
+      "version": "15.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-progress.png",
+        "1280": "1280/fills-progress.png"
+      }
+    },
+    {
+      "id": "fills-attention",
+      "setup": "elena-view",
+      "starting_state": "the fixture; Infra grant.changed gives Alex view access to Elena Ortiz’s records",
+      "action": "Fills, scrolled to “Needs attention”",
+      "shows": "Fills with view access to Elena’s records: “Needs attention” with 1 card, each with the plan’s answer",
+      "check": "Fills’ “Needs attention” holds exactly the fills the plan rejected",
+      "checked_element": "[data-group=attention]",
+      "version": "16.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-attention.png",
+        "1280": "1280/fills-attention.png"
+      }
+    },
+    {
+      "id": "fills-past",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → Past fills",
+      "shows": "Fills: “Past fills (82)” opened",
+      "check": "Past fills, opened, counts every closed fill that fills.list returns",
+      "checked_element": "details[data-past]",
+      "version": "17.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-past.png",
+        "1280": "1280/fills-past.png"
+      }
+    },
+    {
+      "id": "fills-no-match",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills; search “zzz”",
+      "shows": "Fills with a search that matches nothing: “No fills. Try a different search.”",
+      "check": "A search that matches no fill shows “No fills” and “Try a different search.”",
+      "checked_element": "[data-list=fills] .empty",
+      "version": "17.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-no-match.png",
+        "1280": "1280/fills-no-match.png"
+      }
+    },
+    {
+      "id": "fills-not-allowed",
+      "setup": "no-fills",
+      "starting_state": "the fixture under fixtures/policies.json without fills.list",
+      "action": "Fills",
+      "shows": "Fills under a policy without fills.list: “Fills are not allowed by the current policy.”",
+      "check": "Without fills.list, Fills says that fills are not allowed by the current policy",
+      "checked_element": "[data-unavailable]",
+      "version": "18.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-not-allowed.png",
+        "1280": "1280/fills-not-allowed.png"
+      }
+    },
+    {
+      "id": "fill-review",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → sertraline (Sam), f-20",
+      "shows": "Sam’s sertraline (f-20) in pharmacist review: the band, the medicine and the review’s due time",
+      "check": "f-20’s page shows it in pharmacist review, as fills.list returns it",
+      "checked_element": "article[data-fill=\"f-20\"] .card.top",
+      "version": "19.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-review.png",
+        "1280": "1280/fill-review.png"
+      }
+    },
+    {
+      "id": "fill-stock",
+      "setup": "elena-view",
+      "starting_state": "the fixture; Infra grant.changed gives Alex view access to Elena Ortiz’s records",
+      "action": "Fills → atorvastatin (Elena), f-15",
+      "shows": "Elena’s atorvastatin (f-15), seen with view access: waiting for stock at Harbor Street",
+      "check": "f-15’s page shows it waiting for stock, as fills.get returns it",
+      "checked_element": "article[data-fill=\"f-15\"] .card.top",
+      "version": "20.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-stock.png",
+        "1280": "1280/fill-stock.png"
+      }
+    },
+    {
+      "id": "fill-plan-wait",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → metformin (Alex), f-16",
+      "shows": "Alex’s metformin (f-16): waiting for the plan’s decision on its plan request",
+      "check": "f-16’s page shows it waiting for the plan’s decision",
+      "checked_element": "article[data-fill=\"f-16\"] .card.top",
+      "version": "21.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-plan-wait.png",
+        "1280": "1280/fill-plan-wait.png"
+      }
+    },
+    {
+      "id": "fill-plan-answer",
+      "setup": "elena-view",
+      "starting_state": "the fixture; Infra grant.changed gives Alex view access to Elena Ortiz’s records",
+      "action": "Fills → warfarin (Elena), f-18",
+      "shows": "Elena’s warfarin (f-18), seen with view access: rejected by the drug plan (quantity limit), with no change offered",
+      "check": "f-18’s page shows the plan’s rejection that fills.get returns",
+      "checked_element": "article[data-fill=\"f-18\"]",
+      "version": "22.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-plan-answer.png",
+        "1280": "1280/fill-plan-answer.png"
+      }
+    },
+    {
+      "id": "plan-not-allowed",
+      "setup": "no-fills",
+      "starting_state": "the fixture under fixtures/policies.json without fills.list",
+      "action": "Plan requests",
+      "shows": "Plan requests under a policy without fills.list: “Fills are not allowed by the current policy, so the page can’t show plan requests.”",
+      "check": "Without fills.list, Plan requests says it can’t show plan requests",
+      "checked_element": "[data-unavailable]",
+      "version": "23.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/plan-not-allowed.png",
+        "1280": "1280/plan-not-allowed.png"
+      }
+    },
+    {
+      "id": "home-hold",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Home",
+      "shows": "Home in the opening state: “On hold”, 2 fills, “Nothing is ready to collect”, the store and “Hours”, then “Request a refill”",
+      "check": "With nothing ready, Home’s first card is “On hold” with every held fill and “Nothing is ready to collect”",
+      "checked_element": ".home-ready",
+      "version": "24.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-hold.png",
+        "1280": "1280/home-hold.png"
+      }
+    },
+    {
+      "id": "fills-hold",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills, scrolled to “On hold”",
+      "shows": "Fills: “On hold” with 2 cards",
+      "check": "Fills’ “On hold” holds exactly the held fills",
+      "checked_element": "[data-group=hold]",
+      "version": "24.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-hold.png",
+        "1280": "1280/fills-hold.png"
+      }
+    },
+    {
+      "id": "plan-hold",
+      "setup": "held-plan",
+      "starting_state": "the fixture; Infra fill.hold_placed on f-16, which has a pending plan request",
+      "action": "Plan requests",
+      "shows": "Plan requests with f-16 held: the pending request first, marked “On hold”",
+      "check": "A pending plan request whose fill is held shows “On hold”",
+      "checked_element": "[data-list=plan]",
+      "version": "25.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/plan-hold.png",
+        "1280": "1280/plan-hold.png"
+      }
+    },
+    {
+      "id": "rx-hold",
+      "setup": "held-plan",
+      "starting_state": "the fixture; Infra fill.hold_placed on f-16, which has a pending plan request",
+      "action": "Prescriptions → metformin (Alex)",
+      "shows": "Alex’s metformin with its fill f-16 held: “Fill on hold” among the prescription’s tags",
+      "check": "A prescription whose fill is held shows “Fill on hold”",
+      "checked_element": "article[data-rx=\"rx-7\"] .card.top",
+      "version": "25.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-hold.png",
+        "1280": "1280/rx-hold.png"
+      }
+    },
+    {
+      "id": "fills-ready",
+      "setup": "three",
+      "starting_state": "the fixture; Infra releases the holds on f-17 and f-19, approves plan request pr-12 and moves the clock to 16:30",
+      "action": "Fills",
+      "shows": "Fills: “Ready to collect” with 3 cards, each with “To pay” and at most one action, and the pickup store",
+      "check": "Fills’ “Ready to collect” holds exactly the ready fills without a hold",
+      "checked_element": "[data-group=ready]",
+      "version": "26.4",
+      "virtual_now": "2026-11-18T16:30:00-05:00",
+      "screenshots": {
+        "390": "390/fills-ready.png",
+        "1280": "1280/fills-ready.png"
+      }
+    },
+    {
+      "id": "pay-expired",
+      "setup": "three",
+      "starting_state": "the fixture; Infra releases the holds on f-17 and f-19, approves plan request pr-12 and moves the clock to 16:30",
+      "action": "Fills → montelukast (Mia), f-19 → Prepay → Household card → Preview; the confirmation is applied; Infra moves the clock 31 minutes; reload, and the same preview again",
+      "shows": "The prepayment preview of f-19, made again after a reload with the same code: its confirmation has expired, and nothing is paid",
+      "check": "A prepayment preview whose confirmation expired says so, and nothing is paid",
+      "checked_element": "[data-flow=prepay]",
+      "version": "26.6",
+      "virtual_now": "2026-11-18T17:01:00-05:00",
+      "screenshots": {
+        "390": "390/pay-expired.png",
+        "1280": "1280/pay-expired.png"
+      }
+    },
+    {
+      "id": "pay-changed",
+      "setup": "three",
+      "starting_state": "the fixture; Infra releases the holds on f-17 and f-19, approves plan request pr-12 and moves the clock to 16:30",
+      "action": "Fills → montelukast (Mia), f-19 → Prepay → Household card → Preview; Infra places and releases a hold on f-19; Confirm prepayment",
+      "shows": "The prepayment preview of f-19 after a change made elsewhere: the updated preview with a new code; nothing is paid",
+      "check": "Confirm after a change elsewhere shows the updated preview with a new code and sends nothing",
+      "checked_element": "[data-flow=prepay]",
+      "version": "27.6",
+      "virtual_now": "2026-11-18T16:30:00-05:00",
+      "screenshots": {
+        "390": "390/pay-changed.png",
+        "1280": "1280/pay-changed.png"
+      }
+    },
+    {
+      "id": "home-ready",
+      "setup": "three",
+      "starting_state": "the fixture; Infra releases the holds on f-17 and f-19, approves plan request pr-12 and moves the clock to 16:30",
+      "action": "Home",
+      "shows": "Home: “Ready to collect”, 3 fills at 1 store, with “To pay” for each, then “Request a refill”",
+      "check": "Home’s first card counts every ready fill",
+      "checked_element": ".home-ready",
+      "version": "28.4",
+      "virtual_now": "2026-11-18T16:30:00-05:00",
+      "screenshots": {
+        "390": "390/home-ready.png",
+        "1280": "1280/home-ready.png"
+      }
+    },
+    {
+      "id": "home-ready-more",
+      "setup": "more",
+      "starting_state": "as “four”, with one more fill of Mia’s albuterol requested through the Agent tools before the clock moves",
+      "action": "Home",
+      "shows": "Home: “Ready to collect”, 5 fills at 2 stores, with “Addresses and hours”; the card shows as many as leave “Request a refill” on the first screen",
+      "check": "Home’s first card counts every ready fill at several stores, and says how many it shows",
+      "checked_element": ".home-ready",
+      "version": "29.7",
+      "virtual_now": "2026-11-18T16:30:00-05:00",
+      "screenshots": {
+        "390": "390/home-ready-more.png",
+        "1280": "1280/home-ready-more.png"
+      }
+    },
+    {
+      "id": "home-unconfirmed",
+      "setup": "unconfirmed",
+      "starting_state": "the fixture; Infra revokes Sam’s refill grant g-h1 (his pickup grant g-h2 stays) and releases the hold on f-19",
+      "action": "Home",
+      "shows": "Home with pickup access only to Sam’s ready fill: “Pickup availability not confirmed”, 1 fill, with no person named",
+      "check": "With only pickup access to a ready fill, Home’s first card is “Pickup availability not confirmed”",
+      "checked_element": ".home-ready",
+      "version": "30.2",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-unconfirmed.png",
+        "1280": "1280/home-unconfirmed.png"
+      }
+    },
+    {
+      "id": "home-fills-not-allowed",
+      "setup": "no-fills",
+      "starting_state": "the fixture under fixtures/policies.json without fills.list",
+      "action": "Home",
+      "shows": "Home under a policy without fills.list: “Fills are not allowed by the current policy, so the page can’t show what’s ready to collect.”",
+      "check": "Without fills.list, Home says it can’t show what’s ready to collect, and never “nothing to collect”",
+      "checked_element": "[data-fills-unavailable]",
+      "version": "31.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-fills-not-allowed.png",
+        "1280": "1280/home-fills-not-allowed.png"
+      }
+    },
+    {
+      "id": "fills-person-menu",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → person menu: Mia Rivera",
+      "shows": "Fills with the person menu set to Mia Rivera: only Mia’s 1 open fill",
+      "check": "With Mia Rivera chosen, Fills lists exactly Mia’s open fills",
+      "checked_element": "[data-field=person-filter]",
+      "version": "32.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-person-menu.png",
+        "1280": "1280/fills-person-menu.png"
+      }
+    },
+    {
+      "id": "fills-unconfirmed",
+      "setup": "unconfirmed",
+      "starting_state": "the fixture; Infra revokes Sam’s refill grant g-h1 (his pickup grant g-h2 stays) and releases the hold on f-19",
+      "action": "Fills",
+      "shows": "Fills: “Pickup availability not confirmed” with 1 card, with no person named",
+      "check": "Fills’ “Pickup availability not confirmed” holds exactly the ready fills seen with pickup access only",
+      "checked_element": "[data-group=unconfirmed]",
+      "version": "33.2",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-unconfirmed.png",
+        "1280": "1280/fills-unconfirmed.png"
+      }
+    },
+    {
+      "id": "fill-ready",
+      "setup": "three",
+      "starting_state": "the fixture; Infra releases the holds on f-17 and f-19, approves plan request pr-12 and moves the clock to 16:30",
+      "action": "Fills → montelukast (Mia), f-19",
+      "shows": "Mia’s montelukast (f-19), ready: “Ready to collect: Yes”, “You may collect it: Yes, as a guardian”, what to pay, Prepay and Who will collect",
+      "check": "Mia’s ready fill says “Ready to collect” and that Alex may collect it as a guardian",
+      "checked_element": "article[data-fill=\"f-19\"]",
+      "version": "34.4",
+      "virtual_now": "2026-11-18T16:30:00-05:00",
+      "screenshots": {
+        "390": "390/fill-ready.png",
+        "1280": "1280/fill-ready.png"
+      }
+    },
+    {
+      "id": "fill-may-not",
+      "setup": "four",
+      "starting_state": "as “three”, then Infra gives Alex view access to Elena Ortiz’s records and restocks Harbor Street",
+      "action": "Fills → atorvastatin (Elena), f-15",
+      "shows": "Elena’s atorvastatin (f-15), ready, seen with view access only: “You may collect it: No. Only the patient, a guardian or someone with pickup access can collect it.”",
+      "check": "A ready fill seen with view access only says that pickup access is needed",
+      "checked_element": "article[data-fill=\"f-15\"]",
+      "version": "35.6",
+      "virtual_now": "2026-11-18T16:30:00-05:00",
+      "screenshots": {
+        "390": "390/fill-may-not.png",
+        "1280": "1280/fill-may-not.png"
+      }
+    },
+    {
+      "id": "fill-unconfirmed",
+      "setup": "unconfirmed",
+      "starting_state": "the fixture; Infra revokes Sam’s refill grant g-h1 (his pickup grant g-h2 stays) and releases the hold on f-19",
+      "action": "Fills → the ready fill seen with pickup access, f-17",
+      "shows": "f-17 seen with pickup access only: “Pickup access”, the store, the amount and “Not confirmed”; no person or medicine",
+      "check": "A ready fill seen with pickup access only says that its availability is not confirmed and names no person",
+      "checked_element": "article[data-fill=\"f-17\"]",
+      "version": "36.2",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-unconfirmed.png",
+        "1280": "1280/fill-unconfirmed.png"
+      }
+    },
+    {
+      "id": "fill-refused",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → Past fills → lisinopril (Alex), f-6, scrolled to “Refused at the counter”",
+      "shows": "Alex’s collected lisinopril (f-6), which was first refused at the counter: the refusal and the later collection",
+      "check": "f-6’s page lists the counter refusal that fills.get returns",
+      "checked_element": "article[data-fill=\"f-6\"] [data-refusal]",
+      "version": "37.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-refused.png",
+        "1280": "1280/fill-refused.png"
+      }
+    },
+    {
+      "id": "fill-cancelled",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → Past fills → montelukast (Mia), f-13",
+      "shows": "Mia’s cancelled montelukast (f-13): “Cancelled” and nothing outstanding",
+      "check": "A cancelled fill says so and shows nothing outstanding",
+      "checked_element": "article[data-fill=\"f-13\"]",
+      "version": "37.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-cancelled.png",
+        "1280": "1280/fill-cancelled.png"
+      }
+    },
+    {
+      "id": "fill-returned",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → Past fills → omeprazole (Sam), f-14",
+      "shows": "Sam’s omeprazole returned to stock (f-14): “Returned to stock”, nothing outstanding and its original price",
+      "check": "A fill returned to stock says so and shows nothing outstanding",
+      "checked_element": "article[data-fill=\"f-14\"]",
+      "version": "37.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-returned.png",
+        "1280": "1280/fill-returned.png"
+      }
+    },
+    {
+      "id": "fill-collected",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → Past fills → sertraline (Sam), f-5",
+      "shows": "Sam’s collected sertraline (f-5): “Picked up” and nothing outstanding",
+      "check": "A collected fill says “Picked up” and shows nothing outstanding",
+      "checked_element": "article[data-fill=\"f-5\"]",
+      "version": "37.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-collected.png",
+        "1280": "1280/fill-collected.png"
+      }
+    },
+    {
+      "id": "home-store",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Home, scrolled to the store",
+      "shows": "Home: the pickup store (Mendwell Maple Avenue), its address, “Open now” and the week’s hours",
+      "check": "Home’s store card shows the address and the open state that stores.list returns",
+      "checked_element": ".home-store [data-store-card]",
+      "version": "37.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-store.png",
+        "1280": "1280/home-store.png"
+      }
+    },
+    {
+      "id": "fills-store",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills, scrolled to the store column",
+      "shows": "Fills: the store card beside the groups (below them on a phone)",
+      "check": "Fills shows the store card of its open fills",
+      "checked_element": "[data-list=fills] .places",
+      "version": "37.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fills-store.png",
+        "1280": "1280/fills-store.png"
+      }
+    },
+    {
+      "id": "fill-store",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills → sertraline (Sam), f-20, scrolled to its store",
+      "shows": "f-20’s page: the card of its store, Maple Avenue, with the address, the open state and the hours",
+      "check": "A fill’s page shows the card of its own store",
+      "checked_element": "article[data-fill=\"f-20\"] [data-store-card]",
+      "version": "37.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-store.png",
+        "1280": "1280/fill-store.png"
+      }
+    },
+    {
+      "id": "fill-store-no-store",
+      "setup": "no-stores",
+      "starting_state": "the fixture under fixtures/policies.json without stores.list",
+      "action": "Fills → sertraline (Sam), f-20, “Change store”",
+      "shows": "f-20’s page under a policy without stores.list: “Change store” disabled, with “Store details are not allowed by the current policy, so a store can’t be chosen here.”",
+      "check": "Without stores.list, a fill’s “Change store” is disabled with its reason and opens no form",
+      "checked_element": "article[data-fill=\"f-20\"] .tools",
+      "version": "38.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-store-no-store.png",
+        "1280": "1280/fill-store-no-store.png"
+      }
+    },
+    {
+      "id": "account",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Account",
+      "shows": "Account: the holder, “Plan requests”, 3 masked cards with their expiry month, and the names of the 3 stores, each opening its page, with “All stores and hours”",
+      "check": "Account lists exactly the cards cards.list returns, masked, and the stores stores.list returns",
+      "checked_element": "[data-list=account]",
+      "version": "39.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/account.png",
+        "1280": "1280/account.png"
+      }
+    },
+    {
+      "id": "stores",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Stores",
+      "shows": "Stores: the 3 stores numbered in the order Mendwell lists them, each with its address, “Open now” or “Closed now”, the week’s hours in Eastern Time, its open fills and “Store details”",
+      "check": "Stores lists exactly the stores stores.list returns, in its order",
+      "checked_element": "[data-list=stores]",
+      "version": "39.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/stores.png",
+        "1280": "1280/stores.png"
+      }
+    },
+    {
+      "id": "store-page",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Stores → Mendwell Harbor Street → Store details",
+      "shows": "Harbor Street’s page: its address, “Open now”, each day’s opening hours, “Request a fill here” for each prescription that can be requested, “Move here” for each fill that can be moved there, and its open fills (none)",
+      "check": "A store’s page names the store and lists the seven days with their hours",
+      "checked_element": "article[data-store-page=\"st-2\"]",
+      "version": "39.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/store-page.png",
+        "1280": "1280/store-page.png"
+      }
+    },
+    {
+      "id": "stores-search",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Stores; search “Westbrook”",
+      "shows": "Stores with the search “Westbrook”: the 2 stores in that town, numbered as results, with the search in the address (#/stores?q=Westbrook)",
+      "check": "A search on Stores keeps exactly the stores whose name or address matches, and the address carries the search",
+      "checked_element": "[data-list=stores]",
+      "version": "39.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/stores-search.png",
+        "1280": "1280/stores-search.png"
+      }
+    },
+    {
+      "id": "stores-no-match",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Stores; search “zzz”",
+      "shows": "Stores with the search “zzz”: “No stores found” and what the search looks at",
+      "check": "A search on Stores that matches no store says so",
+      "checked_element": "[data-list=stores]",
+      "version": "39.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/stores-no-match.png",
+        "1280": "1280/stores-no-match.png"
+      }
+    },
+    {
+      "id": "stores-not-allowed",
+      "setup": "no-stores",
+      "starting_state": "the fixture under fixtures/policies.json without stores.list",
+      "action": "Stores",
+      "shows": "Stores under a policy without stores.list: “Store details are not allowed by the current policy.”",
+      "check": "Without stores.list, Stores lists no store and says that store details are not allowed",
+      "checked_element": "[data-unavailable]",
+      "version": "40.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/stores-not-allowed.png",
+        "1280": "1280/stores-not-allowed.png"
+      }
+    },
+    {
+      "id": "home-refill-no-store-choice",
+      "setup": "no-store-choice",
+      "starting_state": "the fixture without its stores and their fills (and the records of those fills), under fixtures/policies.json",
+      "action": "Home, scrolled to “Request a refill”",
+      "shows": "Home with no store: “Request a refill” disabled, with “Mendwell lists no store, so a store can’t be chosen here.”",
+      "check": "With no store listed, “Request a refill” is disabled with its reason and opens nothing",
+      "checked_element": ".home-refill",
+      "version": "41.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-refill-no-store-choice.png",
+        "1280": "1280/home-refill-no-store-choice.png"
+      }
+    },
+    {
+      "id": "fill-store-one-store",
+      "setup": "one-store",
+      "starting_state": "the fixture with only Maple Avenue and its fills (and the records of those fills), under fixtures/policies.json",
+      "action": "Fills → sertraline (Sam), f-20, “Change store”",
+      "shows": "f-20’s page when Maple Avenue is the only store: “Change store” disabled, with “Mendwell lists no other store, so this fill can’t be moved.”",
+      "check": "With only the fill’s own store listed, “Change store” is disabled with its reason and opens no form",
+      "checked_element": "article[data-fill=\"f-20\"] .tools",
+      "version": "42.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/fill-store-one-store.png",
+        "1280": "1280/fill-store-one-store.png"
+      }
+    },
+    {
+      "id": "rx-refill-no-fills",
+      "setup": "no-fills",
+      "starting_state": "the fixture under fixtures/policies.json without fills.list",
+      "action": "Prescriptions",
+      "shows": "Prescriptions under a policy without fills.list: no “Request a fill”, with “Fills are not allowed by the current policy, so the page can’t tell which prescriptions can be refilled.”",
+      "check": "Without fills.list, no prescription offers “Request a fill”, and Prescriptions says why",
+      "checked_element": "[data-list=prescriptions] [data-no-refill]",
+      "version": "43.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/rx-refill-no-fills.png",
+        "1280": "1280/rx-refill-no-fills.png"
+      }
+    },
+    {
+      "id": "store-not-allowed",
+      "setup": "no-stores",
+      "starting_state": "the fixture under fixtures/policies.json without stores.list",
+      "action": "Home, scrolled to the store",
+      "shows": "Home under a policy without stores.list: “Store details not shown” and “Store details are not allowed by the current policy.”",
+      "check": "Without stores.list, the store card names no store, shows no store reference and says that store details are not allowed",
+      "checked_element": "[data-store-unavailable]",
+      "version": "44.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/store-not-allowed.png",
+        "1280": "1280/store-not-allowed.png"
+      }
+    },
+    {
+      "id": "frame",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Home",
+      "shows": "The section bar: at 1280 px across the top with seven sections, the signed-in holder, search and Refresh; at 390 px at the bottom with five tabs",
+      "check": "The section bar is on screen",
+      "checked_element": "nav",
+      "version": "45.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/frame.png",
+        "1280": "1280/frame.png"
+      }
+    },
+    {
+      "id": "list-top",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Fills",
+      "shows": "The top of Fills: search and Refresh, “Plan requests” and the person menu (“Everyone”)",
+      "check": "The top of Fills has “Plan requests” and the person menu",
+      "checked_element": "[data-list=fills] .fills-tools",
+      "version": "45.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/list-top.png",
+        "1280": "1280/list-top.png"
+      }
+    },
+    {
+      "id": "home-top",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Home",
+      "shows": "The top of Home: search, Refresh, then “Stores”, “Plan requests” and “Household”",
+      "check": "The top of Home has search, Refresh and the row of buttons",
+      "checked_element": ".home-chips",
+      "version": "45.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-top.png",
+        "1280": "1280/home-top.png"
+      }
+    },
+    {
+      "id": "search-match",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Home; search “lisinopril”",
+      "shows": "Home with the search “lisinopril”: the matching fills, past ones included and opened; the matching prescription follows them further down",
+      "check": "With a search, Home shows the matching fills and prescriptions",
+      "checked_element": "[data-list=home]",
+      "version": "45.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/search-match.png",
+        "1280": "1280/search-match.png"
+      }
+    },
+    {
+      "id": "search-none",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Home; search “zzz”",
+      "shows": "Home with the search “zzz”: “No fills” and “No prescriptions”, each with “Try a different search.”",
+      "check": "A search that matches nothing says so for fills and prescriptions",
+      "checked_element": "[data-list=home]",
+      "version": "45.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/search-none.png",
+        "1280": "1280/search-none.png"
+      }
+    },
+    {
+      "id": "search-household",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "action": "Household; search “lisinopril”",
+      "shows": "Household with the search “lisinopril” in the search field (outlined): below it, the same matching fills and prescriptions as on Home, in place of the people",
+      "check": "With a search, Household shows the matching fills and prescriptions, as Home does, in place of its people",
+      "checked_element": ".toolbar",
+      "version": "45.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/search-household.png",
+        "1280": "1280/search-household.png"
+      }
+    },
+    {
+      "id": "policy-without",
+      "setup": "no-three",
+      "starting_state": "the fixture under fixtures/policies.json without stores.list, fills.list and rx.list",
+      "action": "Home",
+      "shows": "Home under a policy without stores.list, fills.list and rx.list: “Fills are not allowed…” and “Prescriptions are not allowed…”, no store card, and nothing about fills or prescriptions",
+      "check": "Without stores.list, fills.list and rx.list, Home says what isn’t allowed and claims nothing about fills",
+      "checked_element": "[data-list=home]",
+      "version": "46.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/policy-without.png",
+        "1280": "1280/policy-without.png"
+      }
+    }
+  ]
+}

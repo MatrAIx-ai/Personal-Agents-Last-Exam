@@ -1,0 +1,152 @@
+{
+  "schema": "mendwell.dataset-pages.v1",
+  "captured_on": "2026-12-04",
+  "command": "node apps/mendwell-pharmacy/evidence/tools/dataset-pages.cjs",
+  "app": "mendwell-pharmacy",
+  "app_version": "1.0.0",
+  "app_load_digest": "b8548160a0929d3816a29a147dc0331563556b21c7cb5e52a0788a0f2f0800e5",
+  "host": {
+    "runtime_version": "1.6.0",
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
+    "files": {
+      "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
+      "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
+      "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
+      "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
+      "apps.registry.json": "53b1698288ba3be50e2b89586ca084c15574d77aa95b9afda3b6a813e5d93593"
+    }
+  },
+  "core_api_version": "1.2.0",
+  "node": "v25.8.1",
+  "playwright": "1.56.1",
+  "browser": "chromium 141.0.7390.37",
+  "browser_timezone": "Asia/Tokyo",
+  "browser_locale": "en-US",
+  "run": "mendwell-pharmacy-web",
+  "as_of": "2026-10-10T20:30:00-04:00",
+  "dataset": {
+    "dataset_id": "mendwell-delivery-2025-2026",
+    "seed_id": "mendwell-delivery-asof-20261011T003000.000Z-ecb6190670ef",
+    "fills": 146,
+    "prescriptions": 30,
+    "full_sha256": "f8fe3332e079f1d99221fcc1869d1f25eebe96a8e56f1727b956444cf798f5b1",
+    "replay_sha256": "660d777f9e342129c3318ff2f7664ea4d7039862f7c54e55c3c8e18054e74710"
+  },
+  "load": {
+    "tool": "env.load_seed",
+    "status": "ready"
+  },
+  "viewports": [
+    "1280x900",
+    "390x844"
+  ],
+  "checks_passed": 9,
+  "pages": 8,
+  "screenshots": 16,
+  "records": [
+    {
+      "id": "home",
+      "workflow": "Every workflow",
+      "action": "Home",
+      "shows": "Home: “Ready to collect” with 2 fills, then “Request a refill”, the stores and what is in progress",
+      "check": "Home’s first card counts the ready fills that fills.list returns",
+      "checked_element": "[data-list=home]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/home.png",
+        "1280": "1280/home.png"
+      }
+    },
+    {
+      "id": "household",
+      "workflow": "Household access and grants",
+      "action": "Household",
+      "shows": "Household: Sam Rivera, Alex Rivera, Mia Rivera, with the account’s powers for each, and the account holder’s own access",
+      "check": "Household lists exactly the people household.list returns",
+      "checked_element": "[data-list=people]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/household.png",
+        "1280": "1280/household.png"
+      }
+    },
+    {
+      "id": "prescriptions",
+      "workflow": "Prescriptions and renewals",
+      "action": "Prescriptions",
+      "shows": "Prescriptions: 12 active prescriptions, then 10 expired or replaced ones",
+      "check": "Prescriptions shows one card for each prescription rx.list returns, with the active count",
+      "checked_element": "[data-list=prescriptions]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/prescriptions.png",
+        "1280": "1280/prescriptions.png"
+      }
+    },
+    {
+      "id": "refill",
+      "workflow": "Refill requests",
+      "action": "Home → Request a refill",
+      "shows": "The prescriptions that can be requested now (4), each with “Request a fill”",
+      "check": "“Request a refill” lists exactly the prescriptions Home offers",
+      "checked_element": "[data-list=prescriptions]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/refill.png",
+        "1280": "1280/refill.png"
+      }
+    },
+    {
+      "id": "fills",
+      "workflow": "Fills, insurance claims and plan requests; holds and store changes",
+      "action": "Fills",
+      "shows": "Fills: 3 open fills (ready, ready, requested) with their store, and “Past fills (79)”",
+      "check": "Fills shows a card for every open fill and counts the past fills that fills.list returns",
+      "checked_element": "[data-list=fills]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/fills.png",
+        "1280": "1280/fills.png"
+      }
+    },
+    {
+      "id": "fill",
+      "workflow": "Prepay; pickup by someone else and cancellation",
+      "action": "Fills → the first ready fill",
+      "shows": "One fill’s page: its band, the medicine, what to pay, the actions, the store and the fill details",
+      "check": "The fill’s page says “Ready to collect” for a ready fill without a hold",
+      "checked_element": "article[data-fill]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/fill.png",
+        "1280": "1280/fill.png"
+      }
+    },
+    {
+      "id": "plan-requests",
+      "workflow": "Fills, insurance claims and plan requests",
+      "action": "Plan requests",
+      "shows": "Plan requests: no fill the account sees has a plan request at this time, so the page shows its empty state",
+      "check": "Plan requests lists every fill with a plan request that fills.list returns",
+      "checked_element": "[data-list=plan]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/plan-requests.png",
+        "1280": "1280/plan-requests.png"
+      }
+    },
+    {
+      "id": "stores",
+      "workflow": "Account and stores",
+      "action": "Stores",
+      "shows": "Stores: 3 stores with their addresses, opening hours and the open fills there",
+      "check": "Stores shows a card for each store stores.list returns",
+      "checked_element": "[data-list=stores]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/stores.png",
+        "1280": "1280/stores.png"
+      }
+    }
+  ]
+}
