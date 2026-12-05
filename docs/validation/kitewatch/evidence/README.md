@@ -6,7 +6,7 @@ Kitewatch's plan was approved on [#253](https://github.com/MatrAIx-ai/Personal-A
 
 This revision answers Chenngzz's GUI review of 2026-12-05 (commit `6be0e10`): the pictures were drawn, three layout pairs scored below the pass mark, and the tool marked 15 pairs "more alike another reference page".
 
-- **What was regenerated, on `b9c334ad`:**
+- **What was regenerated, on `28c1c202`:**
   - the browser test, 174 checks over 161 steps, PASS (`report.json` and the screenshots of this folder, each step's JPG replaced);
   - the extra states (`extra-states.json`) and the route sweep (`chrome-sweep.json`), both PASS;
   - the layout comparison, in `apps/kitewatch/evidence/layout/` (desktop 0.74, phone 0.88, every pair above 0.60; the three named pairs now 1.00, 0.93 and 0.65, before 0.30, 0.47 and 0.50).
@@ -18,10 +18,10 @@ This revision answers Chenngzz's GUI review of 2026-12-05 (commit `6be0e10`): th
 
 | Item | Value |
 | --- | --- |
-| App package commit | `b9c334adfea0e25deb08612dc22641a358a05156` (tree clean: yes), the picture revision of 2026-12-05. The documents and JSON files in `docs/validation/` that this revision did not regenerate still describe `13490c6` (listed in the revision section below). |
-| Package SHA-256 | `d8702434465f8d79e83e12d2c94838638a10632bb6aaab5007d5b481cf74f0bf` |
+| App package commit | `28c1c202af38a868ab45c38cc54cd3823bb0a01c` (tree clean: yes), the picture revision of 2026-12-05. The documents and JSON files in `docs/validation/` that this revision did not regenerate still describe `13490c6` (listed in the revision section below). |
+| Package SHA-256 | `d6afe0ee67e461d8dbd448bd430d20ddc466f61e11aa5942a510908a98f1a903` |
 | Host | `runtime/web/server.cjs` of `main` at `a53babc`, merged into the branch (`b70bb20`). It serves the page's pictures from the package's public folder (`"public": "gui/public"` in `contribution/gui.json`). `main` has since moved to `4d815e7`, which changes two documents only; the browser test also passes on that merge (validation report, "Local merge with current `main`"). |
-| Browser | Chromium 159.0.8154.6 (Playwright's bundled build), driven by Playwright 1.65.2 on Node v22.23.5, run 2026-12-05 from 03:02:11Z to 03:07:19Z. The earlier round ran Chromium 141 with Playwright 1.56.1; this run used the newest Playwright, not the 1.56 pin. |
+| Browser | Chromium 159.0.8154.6 (Playwright's bundled build), driven by Playwright 1.65.2 on Node v22.23.5, run 2026-12-05 from 03:31:04Z to 03:36:24Z. The earlier round ran Chromium 141 with Playwright 1.56.1; this run used the newest Playwright, not the 1.56 pin. |
 | Viewports | Desktop 1360×900; phone 390×844. Every screenshot below is a JPG of the window at that size. |
 | Browser time zone | `Asia/Kolkata`, so that times shown in the account's zone (`America/Los_Angeles`) cannot come from the browser's zone. Every page state is scanned for UTC times and Kitewatch IDs (161 states, 0 hits). |
 | Data and clock | The evaluation dataset (`apps/kitewatch/data/evaluation/`, fully synthetic), loaded through Infra `env.load_seed` by `apps/kitewatch/examples/web.cjs`: Ines Calder's account with Tali's supervised account, and Joss Amari's own account (`data/evaluation/joss/`) in a separate run. The pictures are Commons photographs, JPEG files in `apps/kitewatch/gui/public/img/` collected by `dev/collect-pictures.cjs` and credited in `credits.json`.|
