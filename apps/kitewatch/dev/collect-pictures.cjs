@@ -5,7 +5,7 @@
 // A thumbnail for every video (v/<video>.jpg), a picture for every channel (c/<channel>.jpg) and for every commenter
 // (p/<name>.jpg: a pet, landscape or object, never an identifiable face). A chapter frame is the video's own photo,
 // cropped by a CSS class in the page, so there are no chapter files.
-// Allowed licences: CC0, public domain, CC BY, CC BY-SA. No NC, ND, GFDL or fair-use files, no logos, no people.
+// Allowed licences: CC0, public domain, CC BY, CC BY-SA. No NC, ND, GFDL or fair-use files; pictures of logos, people and readable names are screened out by keyword, a face detector and by eye (dev/pictures/rejected.json), but a maker's name on an object can remain.
 // Downloads go to a cache folder outside the repository (PICTURE_CACHE, default <tmp>/kitewatch-pictures) and are never
 // committed; only the resized JPEGs are. A re-run with the cache filled needs no network.
 // Usage: node dev/collect-pictures.cjs   (from apps/kitewatch; macOS `sips` resizes and crops)

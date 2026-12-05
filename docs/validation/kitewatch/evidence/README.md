@@ -12,6 +12,7 @@ This revision answers Chenngzz's GUI review of 2026-12-05 (commit `6be0e10`): th
   - the layout comparison, in `apps/kitewatch/evidence/layout/` (desktop 0.74, phone 0.88, every pair above 0.60; the three named pairs now 1.00, 0.93 and 0.65, before 0.30, 0.47 and 0.50).
 - **What was not regenerated, and still describes `13490c6`:** `base-runtime.json`, `public-runtime.node18.json` and `.node22.json`, `reference-suite.node18.json` and `.node22.json`, `dataset-demo.*.json`, `mcp-walkthrough.*.json`, `coverage*.json` and `index.json`, and the prose of `../kitewatch-v1.0.0.md` above its revision section. The data, the tools and the runtime did not change in this revision, only the web page, its pictures and its evidence, so these runs are not repeated. Nothing in the repository's CI compares them with the package hash.
 - **Not run:** the Node 18 runs, and the whole browser test in installed Chrome.
+- **Pictures replaced after these runs:** after the browser run, the extra states, the route sweep and the layout run, a re-audit had 6 more pictures replaced (brands or readable text). The screenshots in this folder and the layout report's pictures were taken before that, so they may still show some of the replaced photographs; no page code or test changed.
 - **The data review** the reviewer has deferred (2025-01 to 2026-12 coverage, a real anchor around November 2026) is not part of this revision.
 
 ## Implementation under test

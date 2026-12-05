@@ -105,7 +105,7 @@ The last column of the table is Kitewatch as committed in this package: both sid
 Done by the contributor's session on the committed files, before the revision was submitted; it is not an independent review.
 - **The marked pairs:** each pair's two pictures (reference on the left, Kitewatch on the right) were put side by side and looked at: the desktop channel, history, home, notifications, playlists, search, subscriptions and watch pairs (at the measurement before the last one), the desktop comments pair and the phone channel, history, playlists, search and watch pairs. Each shows the same kind of page on both sides: a channel's videos, a history list, the home feed, the notifications panel over a page, the playlist grid, search results, the subscription list, and a watch page.
 - **The three pairs the reviewer named:** phone subscriptions, phone watch and desktop history show the same page on both sides (history: the reference has its controls beside the list; Kitewatch has them in a bar above it).
-- **The pictures:** all 746 photographs were looked at on contact sheets and run through a face detector (see the App README's Pictures); 132 Commons files were rejected, 16 of them after an independent audit found brands, readable text or a plate.
+- **The pictures:** all 746 photographs were looked at on contact sheets and run through a face detector (see the App README's Pictures); 139 Commons files were rejected, 22 of them after an independent audit found brands, readable text or a plate.
 - **What was not done:** a person who did not write the code has not looked at the pairs or the photographs.
 
 ## Coverage

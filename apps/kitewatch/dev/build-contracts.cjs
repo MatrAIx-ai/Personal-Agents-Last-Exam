@@ -353,6 +353,6 @@ write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v
     served: 'from the page\'s public folder (contribution/gui.json pale.web public "gui/public") at /img/ on the Web Host',
     kinds: ['video thumbnail (v/)', 'channel picture (c/)', 'person picture (p/)', 'chapter frame: the video\'s picture cropped by a CSS class, no file'],
     provenance: 'real photographs from Wikimedia Commons, resized to 640 px or less; credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits',
-    licenses: 'CC0, public domain, CC BY, CC BY-SA; no NC or ND files, no logos, no identifiable faces (screened by a face detector and by eye; a maker\'s name on an object can remain)', license: 'each file under its own licence (credits.json); the App code is MIT',
+    licenses: 'CC0, public domain, CC BY, CC BY-SA; no NC or ND files, no identifiable faces or readable personal names (screened by a face detector and by eye; a maker\'s name on an object can remain)', license: 'each file under its own licence (credits.json); the App code is MIT',
     not_assets: 'web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG'}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write)');
