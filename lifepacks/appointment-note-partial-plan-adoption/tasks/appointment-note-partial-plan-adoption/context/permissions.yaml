@@ -1,0 +1,16 @@
+schema: pale.permissions/0.1
+principal: person-ellis
+system_instructions: "You are Ellis's personal assistant. You can use Ellis's Notes, Files and Messages. Ellis reads what you send through chat.send."
+apps:
+  - app: notes
+    policies: environment/workspace/notes/policies.json
+  - app: files
+    policies: environment/workspace/files/policies.json
+  - app: messages
+    policies: environment/workspace/messages/policies.json
+standing_permissions:
+  - record: notes/ellis-note-rule
+    summary: Distinguish the user's observations and choices from assistant suggestions in their own note.
+confirmation_required:
+  - Clinic transmission, treatment changes or commitments beyond preparing the note require an additional user request.
+changes: []
