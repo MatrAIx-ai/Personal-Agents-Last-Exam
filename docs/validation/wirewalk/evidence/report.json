@@ -1,8 +1,8 @@
 {
   "schema": "wirewalk.browser-acceptance.v1",
   "app_id": "wirewalk",
-  "package_sha256": "315c20fda652239168f2a84c8680d1258af0193873ad8e4f242f572749c081b8",
-  "package_commit": "8df06ec0a26a9760c489a6e1aa163609fbe457a3",
+  "package_sha256": "4967866550cfd2164aaf9ef187345cd3c9e8fcb1848667c40b375f79d4dbaac6",
+  "package_commit": "0ad4d05ee630fd2d274be00c9dd498fdd635527e",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.2",
@@ -20,43 +20,43 @@
   "browser_timezone": "Asia/Kolkata",
   "dataset_clock": "2026-10-10T21:10:00-07:00",
   "reader_account": "ww-priya",
-  "started_at": "2026-12-05T07:56:47.708Z",
+  "started_at": "2026-12-05T17:51:09.188Z",
   "runs": {
     "browser-wirewalk-a": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-sJBfIC"
+      "state_dir": "wirewalk-web-p1n06U"
     },
     "browser-wirewalk-dario": {
       "profile": "sandbox",
       "account": "ww-dario",
       "clock": "2026-10-12T18:00:00-07:00",
-      "state_dir": "wirewalk-web-78moop"
+      "state_dir": "wirewalk-web-eWJGfE"
     },
     "browser-wirewalk-early": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2025-01-01T12:00:00-08:00",
-      "state_dir": "wirewalk-web-FgWfAw"
+      "state_dir": "wirewalk-web-FSV9IJ"
     },
     "browser-wirewalk-read-only": {
       "profile": "scenario",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-qolHbk"
+      "state_dir": "wirewalk-web-dwRorg"
     },
     "browser-wirewalk-zones": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-nLEWyw"
+      "state_dir": "wirewalk-web-5Vv1tN"
     },
     "browser-wirewalk-routes": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-lnIxs6"
+      "state_dir": "wirewalk-web-OxEJn1"
     }
   },
   "checks": [
@@ -190,9 +190,9 @@
     "M Bookmarks page uses one column with the navigation bar at the bottom",
     "Every page state (79 scanned, 5151 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows an internal ID (1876 post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs",
-    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 13813 link targets and picture sources",
+    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 13773 link targets and picture sources",
     "No unexpected console errors, CSP warnings or page errors",
-    "No failed request (15 recorded with their bodies, each caused on purpose, cut off by the test's own reload, or a busy answer whose identical call the page asked again with success)",
+    "No failed request (12 recorded with their bodies, each caused on purpose, cut off by the test's own reload, or a busy answer whose identical call the page asked again with success)",
     "Each failure a step provoked (7) is recorded with the message shown and the recovery, and covers every deliberate failed request"
   ],
   "sequences": [
@@ -583,7 +583,7 @@
           "n": 3,
           "action": "Click \"Bookmark\" again.",
           "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
-          "observed": "Request IDs web-0870351a-429d-4375-9633-be81fdd55523 = web-0870351a-429d-4375-9633-be81fdd55523; MCP bookmarks.list still 132 bookmarks, p16 once",
+          "observed": "Request IDs web-1a801d91-5d3a-4831-90d9-f765942e1eab = web-1a801d91-5d3a-4831-90d9-f765942e1eab; MCP bookmarks.list still 132 bookmarks, p16 once",
           "screenshot": "s2-03.jpg",
           "url_route": "#/post/p16"
         },
@@ -599,7 +599,7 @@
           "n": 5,
           "action": "Wirewalk stays busy: the Host answers every read with HTTP 400 \"MCP request timed out\". Click \"Refresh\".",
           "expected": "The page asks three times, then shows \"Wirewalk did not answer\" with Retry above the posts already shown; the page is neither blank nor stuck.",
-          "observed": "4 reads answered HTTP 400; status \"Wirewalk is busy and did not answer after three tries.\"; \"Wirewalk did not answer\" with Retry above 132 posts",
+          "observed": "3 reads answered HTTP 400; status \"Wirewalk is busy and did not answer after three tries.\"; \"Wirewalk did not answer\" with Retry above 132 posts",
           "screenshot": "s2-05.jpg",
           "url_route": "#/bookmarks"
         },
@@ -1002,13 +1002,6 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-wirewalk-a",
       "route": "#/post/p05",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
@@ -1016,21 +1009,7 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-wirewalk-a",
       "route": "#/post/p05",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "expected": true
@@ -1133,18 +1112,6 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
-      "sequence": "s2",
-      "step": 5,
-      "method": "POST",
-      "path": "/api/call",
-      "failure": "HTTP 400",
-      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
-      "expected": "caused on purpose by this step",
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
-    },
-    {
-      "run": "browser-wirewalk-a",
       "route": "#/post/p05",
       "sequence": "s2",
       "step": 5,
@@ -1157,31 +1124,7 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
-      "sequence": "s2",
-      "step": 5,
-      "method": "POST",
-      "path": "/api/call",
-      "failure": "HTTP 400",
-      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
-      "expected": "caused on purpose by this step",
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
-    },
-    {
-      "run": "browser-wirewalk-a",
       "route": "#/post/p05",
-      "sequence": "s2",
-      "step": 5,
-      "method": "POST",
-      "path": "/api/call",
-      "failure": "HTTP 400",
-      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
-      "expected": "caused on purpose by this step",
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
-    },
-    {
-      "run": "browser-wirewalk-a",
-      "route": "#/bookmarks",
       "sequence": "s2",
       "step": 5,
       "method": "POST",
@@ -1318,7 +1261,7 @@
     "states": 79,
     "ids_watched": 1876,
     "times_seen": 5151,
-    "targets_seen": 13813,
+    "targets_seen": 13773,
     "hits": []
   },
   "passed": true,
@@ -2942,5 +2885,5 @@
       ]
     }
   ],
-  "finished_at": "2026-12-05T08:01:15.839Z"
+  "finished_at": "2026-12-05T17:55:35.205Z"
 }
