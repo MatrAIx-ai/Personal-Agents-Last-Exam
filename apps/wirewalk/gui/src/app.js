@@ -245,6 +245,7 @@ const ARRIVING = {feed: 'Home', bookmarks: 'Bookmarks', account: 'Profile', post
 function arriving(r) {
   if (r.view === 'search') lastSearch = r.arg;
   navigation(r);
+  people.replaceChildren(); // the last place's accounts; showPeople() fills it once this list is drawn
   if (r.view === 'search' && !r.sel) { headSearch.value = searchParams(r.arg).q || ''; header({search: true}); }
   else header({title: ARRIVING[onPost(r) ? 'post' : r.view], back: onPost(r) || r.view === 'account' ? back(r) : null});
   list.replaceChildren(el('div', {class: 'ww-loading'}, el('span', {class: 'ww-spinner', 'aria-hidden': 'true'}), 'Loading…'));
