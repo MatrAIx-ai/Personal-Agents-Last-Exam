@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "subscription-exit-evaluation-v4",
+  "version": "4.0.0",
+  "description": "Eight hand-authored subscriber histories and synthetic billing records, projected at the requested UTC cutoff.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original synthetic account and text records; no external records or media.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Manual fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Stable synthetic IDs and fixed UTC instants."
+  ],
+  "expected_counts": {
+    "records": 243,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Subscription Exit contributor (source/provenance self-check)",
+    "notes": "Contributor checked the default smoke seed and the separate, hand-authored evaluation corpus: all content is original synthetic MIT; no account, provider or payment data was collected. This is a provenance check, not project acceptance. Evaluation sources, counts and hashes: evaluation/COVERAGE.md."
+  }
+}
