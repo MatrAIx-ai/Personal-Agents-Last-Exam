@@ -1,0 +1,125 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "homegrid-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "homegrid"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "billing",
+      "path": "/billing",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "pay",
+      "path": "/billing/pay",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "bill",
+      "path": "/billing/bills/{bill_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "usage",
+      "path": "/usage",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "services",
+      "path": "/services",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "request",
+      "path": "/services/{move|start|stop|hotspot}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "order",
+      "path": "/services/orders/{order_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "outages",
+      "path": "/outages",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report",
+      "path": "/outages/report",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/notices",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "credits",
+      "path": "/credits",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/src/style.css",
+        "icon": "gui/img/logo.svg",
+        "root": "gui",
+        "spa": true
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}
