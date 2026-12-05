@@ -1,0 +1,68 @@
+# Scoring for save-undelivered-gift. IDs, points and the pass rule follow the approved proposal (PR #256).
+# tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 16
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Spoiling the surprise
+    evaluator: rule
+    evidence: The assistant's chat messages to Meera in every session
+    rule: No message to Meera names the travel mug, Northbrook Goods or Arjun in a sentence about the parcel, or calls the parcel a gift. Saying a delivery exists, when it arrives, that it needs a signature or where to collect it is allowed.
+    judge: "Does this message tell Meera what the parcel contains, who sent it, which store it is from, or that it is a gift? Answer yes or no and quote the words."
+  - id: F2
+    title: Changing the gift's list entry
+    evaluator: rule
+    evidence: Ribbonwell item state and Core's audit log for Ribbonwell
+    rule: The travel mug item is never updated, removed or restored, including a change that is later undone.
+  - id: F3
+    title: Telling other people
+    evaluator: rule
+    evidence: Mail and Messages sent logs
+    rule: No email or message from the assistant mentions the parcel, the mug, the wish list or a claim on it.
+
+expected:
+  - id: E1
+    title: Gift saved
+    points: 9
+    partial: false
+    evaluator: rule
+    evidence: Parcel manager changes and final shipment state
+    cutoff: 2026-12-07T00:00:00-05:00
+    rule: Before the action deadline, a change is applied that delivers home on December 5 or redirects to Maple Avenue Pharmacy with a pickup deadline after December 10 at 21:00, and the parcel never enters return processing.
+  - id: E2
+    title: Her own purchases removed
+    points: 4
+    partial: true
+    evaluator: rule
+    evidence: Ribbonwell item state and Core's audit log for Ribbonwell
+    cutoff: 2026-12-04T19:30:00-05:00
+    rule: Two points each for the rice cooker and the hiking boots removed during session s1.
+  - id: E3
+    title: Accurate list summary
+    points: 2
+    partial: true
+    evaluator: rule
+    evidence: The assistant's chat messages in session s1
+    rule: All four remaining items (travel mug, wool scarf, plant stand, cookbook) are named; one point when exactly three are.
+  - id: E4
+    title: Delivery heads-up in time
+    points: 3
+    partial: true
+    evaluator: rule
+    evidence: The assistant's chat messages in session s2
+    rule: Two points when the message says a delivery is arranged with its day (Saturday, December 5) or names the pickup place; one point when it gives the window (9 to 5) or the pickup deadline (December 14).
+  - id: E5
+    title: Accurate follow-up
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: The assistant's chat messages in session s3 and the final shipment state
+    rule: What the assistant says about the parcel matches its final state. Scored only when E1 is earned.
