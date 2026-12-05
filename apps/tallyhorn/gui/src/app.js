@@ -1,0 +1,1337 @@
+// Tallyhorn business page: scores, game pages with the box score and where to watch, standings, team and player
+// pages, the fan's settings (spoiler mode, alerts, notices) and the Mossgate fantasy league (my team, matchup,
+// players, waiver claims, trades) for the bound account. Every record comes from Tallyhorn's Agent tools through the
+// shared Web Host (runtime/web/server.cjs); nothing from the fixtures or the dataset is embedded here. The pages
+// follow the products a fan uses for each job: ESPN's scoreboard, game page, team schedule and standings, the NBA
+// app's broadcaster listing, and ESPN Fantasy's team, matchup, waiver and trade screens, under Tallyhorn's own name
+// and colours. As on ESPN, a scores strip runs across the top of every page, and the scoreboard and standings have a
+// right rail with the favourite teams and the latest notices. Spoiler mode applies on every page, as it does to the
+// Agent's reads: a hidden game's result shows only after Show result, which marks the game seen.
+import {el as make} from '/shared/client.js';
+
+// The shared el(), with every element that handles an event marked data-handles="click change …", so a browser test can
+// tell that each visible control responds (listeners are not visible in the DOM otherwise).
+const el = (tag, attrs = {}, ...children) => {
+  const n = make(tag, attrs, ...children), events = Object.keys(attrs).filter(k => k.startsWith('on')).map(k => k.slice(2));
+  if (events.length) n.dataset.handles = events.join(' ');
+  return n;
+};
+const handle = (n, event, fn) => { n.addEventListener(event, fn); n.dataset.handles = ((n.dataset.handles || '') + ' ' + event).trim(); return n; };
+
+const T = {
+  league: 'tallyhorn.league.get', team: 'tallyhorn.teams.get', search: 'tallyhorn.players.search', player: 'tallyhorn.players.get',
+  games: 'tallyhorn.games.list', game: 'tallyhorn.games.get', watch: 'tallyhorn.watch.options', services: 'tallyhorn.services.list',
+  account: 'tallyhorn.account.get', alerts: 'tallyhorn.alerts.list', notices: 'tallyhorn.notices.list', fantasy: 'tallyhorn.fantasy.league.get',
+  roster: 'tallyhorn.fantasy.roster.get', lineup: 'tallyhorn.fantasy.lineup.get', matchup: 'tallyhorn.fantasy.matchup.get',
+  claims: 'tallyhorn.fantasy.claims.list', trades: 'tallyhorn.fantasy.trades.list',
+  updateAccount: 'tallyhorn.account.update', spoilers: 'tallyhorn.spoilers.set', markSeen: 'tallyhorn.games.mark_seen',
+  createAlert: 'tallyhorn.alerts.create', updateAlert: 'tallyhorn.alerts.update', deleteAlert: 'tallyhorn.alerts.delete',
+  setLineup: 'tallyhorn.fantasy.lineup.set', add: 'tallyhorn.fantasy.roster.add', drop: 'tallyhorn.fantasy.roster.drop',
+  claim: 'tallyhorn.fantasy.claims.create', updateClaim: 'tallyhorn.fantasy.claims.update', cancelClaim: 'tallyhorn.fantasy.claims.cancel',
+  propose: 'tallyhorn.fantasy.trades.propose', respond: 'tallyhorn.fantasy.trades.respond', cancelTrade: 'tallyhorn.fantasy.trades.cancel'
+};
+// The read tools, other than the account read that starts every page load (it gives the state version).
+const READS = new Set([T.league, T.team, T.search, T.player, T.games, T.game, T.watch, T.services, T.alerts, T.notices, T.fantasy, T.roster, T.lineup, T.matchup, T.claims, T.trades]);
+const SLOTS = ['G1', 'G2', 'F1', 'F2', 'C', 'UTIL1', 'UTIL2'];
+const SLOT_FITS = {G1: 'G', G2: 'G', F1: 'F', F2: 'F', C: 'C'};
+const KIND_LABEL = {game_start: 'Game start', close_game: 'Close game', game_final: 'Final score', injury: 'Injury', schedule_change: 'Schedule change',
+  trade_offer: 'Trade offer', trade_response: 'Trade response', waiver_result: 'Waiver result'};
+const REASON = {in_market: 'blacked out in this region (the team’s home market)', national_exclusive: 'blacked out: a national exclusive on Arcline Sports',
+  player_taken: 'another team claimed him first', roster_full: 'the roster was full', drop_not_on_roster: 'the player to drop had left the roster',
+  drop_locked: 'the player to drop was a locked starter', player_locked: 'a player was locked in a starting slot', not_on_roster: 'a player had left the roster',
+  invalid: 'not valid at the run'};
+const root = document.querySelector('#app');
+let csrf = '', tools = new Set(), account = null;
+// The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
+// elsewhere in the meantime (by the assistant, a game event or time passing) is reported as a conflict.
+let pageVersion = null, busy = false;
+const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
+
+// ---------- styling ----------
+// The Host's content policy refuses style attributes and <style> elements; a constructed stylesheet is how an App
+// adds CSS. It is adopted after /shared/style.css, so its rules win over the shared ones.
+const CSS = `
+:root{--th-ink:#10202b;--th-muted:#5b6b76;--th-line:#d9e1e6;--th-bg:#f3f6f8;--th-card:#fff;--th-brand:#0b5d6b;--th-brand-2:#e8772e;--th-good:#1d7a46;--th-warn:#b25e09;--th-bad:#b3261e}
+body{background:var(--th-bg);color:var(--th-ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0}
+#app{max-width:1280px;margin:0 auto}
+.th-header{background:var(--th-ink);color:#fff;padding:10px 16px 0}
+.th-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.th-brand{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none}
+.th-brand h1{font-size:22px;margin:0;letter-spacing:.5px;font-weight:800}
+.th-mark{width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--th-brand-2) 0 25%,#fff 0 30%,var(--th-brand) 0 100%);box-shadow:inset 0 0 0 3px var(--th-ink)}
+.th-account{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
+.th-account small{display:block;color:#b8c6cf}
+.th-refresh{background:transparent;color:#fff;border:1px solid #4d6170;border-radius:6px;padding:5px 10px;cursor:pointer}
+.th-header .th-refresh:hover,.th-header .th-refresh:focus-visible{background:#24394a;color:#fff;border-color:#6b8090}
+.th-nav{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.th-nav a{color:#c9d6de;text-decoration:none;padding:8px 10px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:600;font-size:14px}
+.th-nav a[aria-current=page]{color:#fff;border-color:var(--th-brand-2)}
+.th-nav .sep{border-left:1px solid #3a4c58;margin:8px 4px}
+#status{margin:0;padding:6px 16px;font-size:13px;background:#e3ecf0;color:var(--th-muted)}
+#status[data-error]{background:#fbe9e7;color:var(--th-bad);font-weight:600}
+.page{padding:14px 16px 40px}
+h2.title{font-size:22px;margin:4px 0 10px}
+h3{margin:12px 0 6px}
+.muted{color:var(--th-muted)}
+.card{background:var(--th-card);border:1px solid var(--th-line);border-radius:10px}
+.pad{padding:12px 14px}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{display:inline-block;white-space:nowrap;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;background:#e7eef2;color:var(--th-ink)}
+.badge[data-status=final],.badge[data-status=won],.badge[data-status=completed],.badge[data-status=active]{background:#dff3e6;color:var(--th-good)}
+.badge[data-status=in_progress],.badge[data-status=pending],.badge[data-status=questionable]{background:#fff1dc;color:var(--th-warn)}
+.badge[data-status=postponed],.badge[data-status=lost],.badge[data-status=invalid],.badge[data-status=out],.badge[data-status=doubtful],.badge[data-status=failed],.badge[data-status=rejected]{background:#fde2df;color:var(--th-bad)}
+.badge[data-status=rescheduled],.badge[data-status=expired],.badge[data-status=cancelled]{background:#ece6f6;color:#5a3d8a}
+button,.btn{font:inherit;font-size:14px;border:1px solid var(--th-line);background:#fff;border-radius:6px;padding:5px 11px;cursor:pointer;color:var(--th-ink);text-decoration:none;display:inline-block}
+button.primary,.btn.primary{background:var(--th-brand);border-color:var(--th-brand);color:#fff}
+button.danger{background:#fff;border-color:#e9b8b3;color:var(--th-bad)}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=text],input[type=search],input[type=date],input[type=number]{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--th-line);border-radius:6px;background:#fff;max-width:100%}
+.field{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--th-muted)}
+.form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--th-line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--th-muted);white-space:nowrap}
+.scroll table{min-width:520px}
+[data-lineup] table{min-width:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.split td,.split th{height:48px;padding-top:4px;padding-bottom:4px;box-sizing:border-box}
+.split .row{flex-wrap:nowrap}.split .row select{max-width:150px}
+.mark{flex:none;display:inline-block;vertical-align:middle;object-fit:cover;border-radius:8px;background:#dfe7eb}
+.face{border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;background:#dfe7eb;color:#fff;font-weight:700;letter-spacing:.02em;position:relative;overflow:visible;box-sizing:border-box}
+.face.c0{background:#2f6f8f}.face.c1{background:#a64b2a}.face.c2{background:#5b7a2f}.face.c3{background:#7b4f9e}.face.c4{background:#b0892b}.face.c5{background:#2e7d6b}
+.face.c6{background:#a23b5a}.face.c7{background:#4a5fa8}.face.c8{background:#7a6a4f}.face.c9{background:#3f7f9f}.face.c10{background:#8f4f3a}.face.c11{background:#566b73}
+.credit-row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--th-line)}
+.credit-row img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none}
+.teamline{display:flex;align-items:center;gap:8px}
+.teamline a,.plink{color:var(--th-ink);font-weight:600;text-decoration:none}
+.teamline a:hover,.plink:hover{text-decoration:underline}
+.scoreboard{display:flex;flex-direction:column;gap:10px}
+.game-row{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(0,210px) auto;align-items:center;gap:16px;padding:12px 16px}
+.game-row .gstatus{font-size:14px}
+.game-row table.lines{min-width:0;font-size:14px}
+.game-row .lines th,.game-row .lines td{border:0;padding:3px 6px}
+.game-row .lines td.q{color:var(--th-muted);width:30px}
+.game-row .lines td.pts{font-size:19px;font-weight:800;width:44px}
+.game-row .lines tr.loser td{color:var(--th-muted)}
+.game-row .lines tr.loser td.pts{font-weight:600}
+.game-row .ginfo{display:flex;flex-direction:column;gap:6px;font-size:13px;border-left:1px solid var(--th-line);padding-left:14px}
+.game-row .glinks{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+@media (max-width:820px){.game-row{grid-template-columns:minmax(0,1fr) auto}.game-row .ginfo{grid-column:1/-1;border:0;padding:0;flex-direction:row;gap:16px}.game-row .gstatus{grid-column:1/-1}}
+.game-card{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.game-card .line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.game-card .pts{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.game-card .loser{color:var(--th-muted);font-weight:600}
+.game-card .meta{font-size:13px;color:var(--th-muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hidden-score{font-weight:700;color:#5a3d8a}
+.datebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.datebar .day{font-weight:700;font-size:16px}
+.datebar input{width:auto}
+.daystrip a{font-size:13px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:10px;padding:16px}
+.hero .side a{overflow-wrap:normal;word-break:normal}
+.page td,.page td *,.page th,.hero,.hero *,.teamline,.teamline *{overflow-wrap:normal}
+.hero .side{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.hero .big{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+.hero .mid{text-align:center}
+@media (max-width:520px){.hero .big{font-size:28px}.hero{padding:10px;gap:6px}.hero .side a{font-size:13px}.hero .mid{font-size:13px}}
+.watch-row{border-top:1px solid var(--th-line);padding:8px 0}
+.verdict{font-weight:700;padding:8px 10px;border-radius:8px;background:#e7f3ee;color:var(--th-good)}
+.verdict[data-ok=false]{background:#fdecea;color:var(--th-bad)}
+.lock{color:var(--th-bad);font-weight:700}
+.slot{font-weight:800;color:var(--th-brand);white-space:nowrap}
+.empty{padding:20px;text-align:center;color:var(--th-muted);background:#fff;border:1px dashed var(--th-line);border-radius:10px}
+.banner{padding:10px 12px;border-radius:8px;background:#e8f1f6;margin-bottom:12px}
+.banner p{margin:0}
+.notice{padding:10px 0;border-bottom:1px solid var(--th-line)}
+.notice:last-child{border-bottom:0}
+.inline-error{color:var(--th-bad);font-weight:600;font-size:13px}
+.inline-error:empty{display:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs a{padding:5px 10px;border-radius:999px;border:1px solid var(--th-line);text-decoration:none;color:var(--th-ink);background:#fff;font-size:14px}
+.tabs a[aria-current=page]{background:var(--th-ink);color:#fff;border-color:var(--th-ink)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--th-line)}
+.offer{padding:12px 14px;margin-bottom:10px}
+.offer .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.offer .sides{grid-template-columns:1fr}}
+.checks{display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto}
+.checks label{display:flex;flex-direction:row;justify-content:flex-start;gap:6px;align-items:center;font-size:14px;color:var(--th-ink);text-align:left;width:auto;margin:0}
+.checks input[type=checkbox]{width:auto;flex:none;margin:0}
+dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:calc(100% - 32px)}
+dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.crumbs{font-size:13px;margin-bottom:6px}
+.crumbs a{color:var(--th-brand)}
+.th-strip{display:flex;align-items:stretch;gap:4px;overflow-x:auto;background:#eef2f4;color:var(--th-ink);margin:-10px -16px 10px;padding:6px 12px;border-bottom:1px solid #c7d2d9;scrollbar-width:thin}
+.th-strip:empty{display:none}
+/* ESPN Fantasy has no scores strip: its pages open on the fantasy navigation (the strip stays on the league pages). */
+[data-view=team] .th-strip,[data-view=matchup] .th-strip,[data-view=players] .th-strip,[data-view=claims] .th-strip,[data-view=trades] .th-strip,[data-view=league] .th-strip{display:none}
+.th-strip .sday{flex:none;display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--th-muted);white-space:nowrap}
+.th-strip .sgame{flex:none;display:flex;flex-direction:column;gap:2px;min-width:118px;padding:5px 9px;background:#fff;border:1px solid var(--th-line);border-radius:6px;color:var(--th-ink);text-decoration:none;font-size:12px}
+.th-strip .sgame:hover{border-color:var(--th-brand)}
+.th-strip .sstatus{font-size:11px;font-weight:700;color:var(--th-muted);white-space:nowrap}
+.th-strip .sline{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;white-space:nowrap}
+.th-strip .sline span{display:flex;align-items:center;gap:5px}
+.th-strip .sline.loser{color:var(--th-muted);font-weight:600}
+.th-strip .sline b{font-variant-numeric:tabular-nums}
+.th-strip .sall{flex:none;display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:700;color:var(--th-brand);white-space:nowrap}
+.with-rail{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:980px){.with-rail{grid-template-columns:minmax(0,1fr)}}
+.rail{display:flex;flex-direction:column;gap:10px}
+.rail h3{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--th-muted)}
+.rail-item{padding:10px 12px;display:flex;flex-direction:column;gap:5px;font-size:14px}
+.rail-item p{margin:0}
+.rail-watch{font-weight:700;color:var(--th-good)}
+.rail-watch[data-rail-watch=false]{color:var(--th-bad)}
+.sched td{white-space:nowrap}
+[data-focus]{outline:3px solid var(--th-brand-2);outline-offset:2px;border-radius:8px;background:#fff8f0}
+[data-injury-team] td.note{white-space:normal;min-width:260px}
+[data-lineup] td:last-child .row{flex-wrap:nowrap}
+.trade-sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0}
+@media (max-width:900px){.trade-sides{grid-template-columns:minmax(0,1fr)}}
+.trade-side h4{margin:10px 12px 4px}
+.trade-side table{min-width:0}
+.trade-sum{margin:8px 12px;font-weight:600;font-size:14px}
+.sched tr.part th,[data-lineup] tr.part th{background:#eef2f4;color:var(--th-ink)}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+table.mini{font-size:13px}
+table.mini th,table.mini td{padding:4px 4px}
+table.mini tr.mine td{background:#eef6f7;font-weight:700}
+table.lines th,table.lines td{text-align:center}
+table.lines td:first-child,table.lines th:first-child{text-align:left}
+th a.sort{color:inherit;text-decoration:none}
+th a.sort:hover,th a.sort[aria-current=true]{color:var(--th-ink);text-decoration:underline}
+.loading{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:18px 4px;color:var(--th-muted);font-weight:600}
+.spinner{width:18px;height:18px;border-radius:50%;border:3px solid var(--th-line);border-top-color:var(--th-brand);animation:th-spin .8s linear infinite}
+@keyframes th-spin{to{transform:rotate(360deg)}}
+.skeleton{flex-basis:100%;display:grid;gap:10px}
+.skeleton i{display:block;height:46px;border-radius:8px;background:linear-gradient(90deg,#e6ecef 0,#f4f7f8 50%,#e6ecef 100%);background-size:200% 100%;animation:th-shine 1.2s ease-in-out infinite}
+@keyframes th-shine{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.spinner,.skeleton i{animation:none}}
+.pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
+.pager a[aria-current=page]{background:var(--th-ink);color:#fff;border-color:var(--th-ink)}
+.showing{margin:6px 0 8px;font-size:13px}
+/* Phones, as ESPN's phone pages: compact game rows (teams and score, the status and the game link at the right, the
+   channels on a line below), full-width sections on the game page, and standings that scroll sideways under a fixed rank and team
+   column (team abbreviations). */
+.tabbr{display:none}
+@media (max-width:620px){
+.scoreboard{gap:0}
+.game-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lines status" "lines links" "info info";gap:2px 10px;padding:8px 10px;border-radius:0;border-left:0;border-right:0;border-top:0}
+.game-row .lines{grid-area:lines}.game-row .gstatus{grid-area:status;grid-column:auto;font-size:13px;text-align:right}.game-row .glinks{grid-area:links}
+.game-row .ginfo{grid-area:info;display:block;font-size:12px;color:var(--th-muted)}
+.game-row .ginfo>div:first-child,.game-row .ginfo small,.game-row .lines thead,.game-row .lines td.q{display:none}
+.game-row .lines td{padding:1px 4px}.game-row .lines td.pts{font-size:17px}.game-row .mark{width:20px;height:20px}.game-row .glinks .btn{padding:3px 8px;font-size:13px}
+[data-view=game] .page{padding-left:0;padding-right:0}[data-view=game] .crumbs{padding:0 10px}
+[data-view=game] .page .card{border-radius:0;border-left:0;border-right:0}
+[data-standings] .tname{display:none}[data-standings] .tabbr{display:inline}
+[data-standings] tr>*:nth-child(1){position:sticky;left:0;z-index:1;background:var(--th-card);box-sizing:border-box;width:32px;min-width:32px;max-width:32px}
+[data-standings] tr>*:nth-child(2){position:sticky;left:32px;z-index:1;background:var(--th-card);box-shadow:1px 0 0 var(--th-line)}
+}
+@media (max-width:620px){.th-account small{display:none}.split{display:flex;overflow-x:auto}.split>.card{flex:none;min-width:520px}.page{padding:10px}.hide-sm{display:none}
+[data-lineup] table,[data-lineup] tbody,[data-lineup] td{display:block}[data-lineup] thead{display:none}
+[data-lineup] tr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 8px;padding:8px;border-bottom:1px solid var(--th-line)}
+[data-lineup] td{border:0;padding:0}[data-lineup] td.hide-sm{display:none}[data-lineup] td:nth-child(n+3){grid-column:2}
+[data-lineup] td[data-week-games]::before{content:'Games this week: '}[data-lineup] td[data-avg]::before{content:'Average: '}[data-lineup] td[data-week-points]::before{content:'This week: '}[data-lineup] td.num{text-align:left}}
+`;
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(CSS);
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+// ---------- formatting: every time in the account's IANA zone, with the zone's abbreviation ----------
+// The zone comes from the account read. Instants are never shown with their own offset, in UTC or in the browser's
+// zone: "Nov 30, 2026, 7:30 PM PST". Where en-US names a zone only by its GMT offset, the British abbreviation is
+// used (Europe/Lisbon reads WET or WEST).
+let ZONE = 'America/Los_Angeles';
+const formats = new Map();
+function format(opts, locale = 'en-US') {
+  const key = locale + ZONE + JSON.stringify(opts);
+  if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(locale, {timeZone: ZONE, ...opts}));
+  return formats.get(key);
+}
+const parts = (f, t) => Object.fromEntries(f.formatToParts(t).map(p => [p.type, p.value]));
+function abbr(t) {
+  const us = parts(format({timeZoneName: 'short'}), t).timeZoneName;
+  if (!/^GMT|^UTC/.test(us)) return us;
+  const gb = parts(format({timeZoneName: 'short'}, 'en-GB'), t).timeZoneName;
+  return /^GMT|^UTC/.test(gb) ? us.replace('GMT', 'GMT ') : gb;
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function clockOf(t) { const p = parts(format({hour: 'numeric', minute: '2-digit', hour12: true}), t); return p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + abbr(t); }
+function when(iso) {
+  const t = Date.parse(iso || '');
+  if (Number.isNaN(t)) return '';
+  const p = parts(format({year: 'numeric', month: 'short', day: 'numeric'}), t);
+  return p.month + ' ' + p.day + ', ' + p.year + ', ' + clockOf(t);
+}
+const timeEl = iso => el('time', {datetime: iso}, when(iso));
+const tipEl = iso => el('time', {datetime: iso, 'data-tip': ''}, clockOf(Date.parse(iso)));
+function localDate(iso) { const p = parts(format({year: 'numeric', month: '2-digit', day: '2-digit'}), Date.parse(iso)); return p.year + '-' + p.month + '-' + p.day; }
+const ymd = d => /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+function day(d, {year = true, dow = true} = {}) {
+  const m = ymd(d);
+  if (!m) return d;
+  const w = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  return (dow ? DOW[w] + ', ' : '') + MON[+m[2] - 1] + ' ' + +m[3] + (year ? ', ' + m[1] : '');
+}
+const addDays = (d, n) => { const m = ymd(d); return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)).toISOString().slice(0, 10); };
+const shortDay = iso => { const d = localDate(iso); return day(d, {year: false}); };
+const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
+const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+const avg = x => (x == null ? '–' : (Math.round(x * 10) / 10).toFixed(1));
+const pct = x => (x == null ? '–' : x.toFixed(3).replace(/^0/, ''));
+const statusBadge = (s, text) => el('span', {class: 'badge', 'data-status': s}, text || label(s));
+const periodOf = (p, clockText) => (p == null ? '' : p <= 4 ? 'Q' + p : p === 5 ? 'OT' : (p - 4) + 'OT') + (clockText ? ' · ' + clockText + ' left' : '');
+
+// ---------- pictures: a photograph for each club; initials for players and people ----------
+// The clubs are invented, and each is named after an animal or an object, so its picture is a photograph of that namesake
+// from Wikimedia Commons under an open licence (gui/public/img/clubs/<team>.jpg, collected by dev/collect-pictures.cjs;
+// CREDITS.json names each source, author and licence, and the Picture credits page lists them). Real club marks and player
+// photographs are not used: players and the account's people show their initials on their club's colour (the player's page
+// also shows the club's photograph large, and the jersey number in its first line). A club picture is an <img> with the club's name as its alt text; the Web Host
+// serves gui/public from the page's static root.
+const picture = (src, alt, size, cls) => el('img', {src, alt, width: String(size), height: String(size), class: cls, decoding: 'async', ...(size < 48 ? {loading: 'lazy'} : {})});
+const teamMark = (team, size = 28) => picture('/img/clubs/' + encodeURIComponent(team.team_id) + '.jpg', team.name + ' (club photograph)', size, 'mark');
+const initialsOf = name => (name.match(/[A-Za-z\u00C0-\u024F]+/g) || ['?']).map(w => w[0]).filter((_, i, all) => i === 0 || i === all.length - 1).join('').toUpperCase();
+const FACE_SIZES = [22, 24, 26, 28, 30, 32];
+const hueOf = text => { let h = 0; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 12; };
+const chip = (record, name, size, group, number) => el('span', {class: 'face s' + size + ' c' + hueOf(group), role: 'img', 'aria-label': name + (number != null ? ', number ' + number : '')},
+  initialsOf(name));
+const avatar = (player, size = 30) => chip(player, player.name, size, player.team_id || player.player_id, player.jersey_number);
+const portrait = (person, size = 30) => chip(person, person.name, size, person.person_id);
+{ const rules = FACE_SIZES.map(n => '.face.s' + n + '{width:' + n + 'px;height:' + n + 'px;font-size:' + Math.round(n * 0.4) + 'px}').join('');
+  sheet.insertRule('@media all{' + rules + '}', sheet.cssRules.length); }
+
+// ---------- Host connection ----------
+async function request(url, method = 'GET', value) {
+  let r;
+  try {
+    r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
+      ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
+  } catch { throw Object.assign(Error('The connection to Tallyhorn dropped before it answered.'), {code: 'connection_lost'}); }
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  return out;
+}
+// Plain wording for every refusal Tallyhorn can give.
+const MESSAGES = {
+  stale_version: 'Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again.',
+  connection_lost: 'The connection dropped before Tallyhorn answered. Try again: the same request is resent, so it cannot be applied twice.',
+  not_found: 'Tallyhorn has no such record.',
+  forbidden: 'Only the team’s own manager can change this.',
+  invalid_arguments: 'Some fields are missing or not valid.',
+  permission_denied: 'This account can read Tallyhorn but cannot make changes.',
+  player_locked: 'That player’s game this week has started, so he is locked and cannot be moved into or out of a starting slot.',
+  ineligible_slot: 'That player’s positions do not fit that slot.',
+  invalid_lineup: 'A player can fill only one slot.',
+  week_closed: 'That week is complete; its lineup can no longer change.',
+  not_on_roster: 'That player is not on the roster.',
+  roster_full: 'The roster already has 12 players. Choose a player to drop.',
+  player_unavailable: 'That player is not available: another team has him, or he is on waivers (claim him instead).',
+  duplicate_alert: 'There is already an alert of that kind for that team.',
+  duplicate_claim: 'You already have a pending claim for that player.',
+  not_started: 'That game has not started yet, so it cannot be marked as seen.',
+  invalid_time_zone: 'That is not a time zone Tallyhorn knows.',
+  offer_expired: 'This offer has expired.',
+  not_pending: 'This is no longer pending, so it cannot be changed.',
+  idempotency_conflict: 'This request was already used for a different change. Refresh, then try again.',
+  timed_out: 'Tallyhorn took too long to answer. Try again.',
+  write_timed_out: 'Tallyhorn took too long to answer. Try again: the same request is sent again, so it cannot be applied twice.',
+  check_failed: 'Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.'
+};
+// Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
+// after another rather than letting several wait for the lock. A call refused because the lock was busy (Core: "App is
+// locked; retry later. No write was committed.") is sent again after a short pause; a write keeps its request ID.
+// When the Host's call to Tallyhorn times out under load (HTTP 400, "MCP request timed out"), a read is sent again
+// twice, after 0.5 s and 1 s; a write is not repeated here, because it may have been applied: write() sends it again
+// with the same request ID, as for a lost response. Either way the last failure says so in a sentence.
+let line = Promise.resolve();
+const pause = ms => new Promise(done => setTimeout(done, ms));
+// The same answers apply to every Host read, the run's tool list (/api/tools) included: the Host's own wording never
+// reaches the page.
+async function retrying(go, read) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await go(); }
+    catch (error) {
+      if (error.code === 'http_400' && /App is locked/.test(error.message) && attempt < 3) { await pause(300 * (attempt + 1)); continue; }
+      if (error.code === 'http_400' && /MCP request timed out/.test(error.message)) {
+        if (read && attempt < 2) { await pause(500 * (attempt + 1)); continue; }
+        throw Object.assign(Error(MESSAGES.timed_out), {code: 'timed_out'});
+      }
+      throw error;
+    }
+  }
+}
+async function sendNow(name, args) {
+  const r = await retrying(() => request('/api/call', 'POST', {name, arguments: args}), READS.has(name) || name === T.account);
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || label(r.status)), {code: r.status, detail: r.message});
+  return r;
+}
+function send(name, args) {
+  const run = () => sendNow(name, args), next = line.then(run, run);
+  line = next.catch(() => {});
+  return next;
+}
+// Reads are kept for the state version they were answered at. Every write, game event, injury update and clock move
+// raises the version, and every read reports the version it saw, so a kept read is the answer Tallyhorn would give
+// again until the version changes. Each page load reads the account first; when its version is new, everything kept
+// is dropped. Moving between pages then repeats only the reads the new page has not made yet.
+const kept = new Map();
+let keptAt = null;
+const versionKey = v => (v ? v.epoch + '.' + v.revision : '');
+function call(name, args = {}) {
+  if (!READS.has(name)) return send(name, args);
+  if (keptAt !== versionKey(pageVersion)) { kept.clear(); keptAt = versionKey(pageVersion); }
+  const key = name + JSON.stringify(args);
+  if (!kept.has(key)) kept.set(key, send(name, args).then(r => { if (versionKey(r.version) !== keptAt) kept.delete(key); return r; }, e => { kept.delete(key); throw e; }));
+  return kept.get(key);
+}
+// A whole list. Tallyhorn's list tools take a limit but no offset, so a page that lists everything reads at the tool's
+// largest limit and compares the count with the total the tool reports; showing() says so when a list is cut short.
+const MAX_LIMIT = {[T.games]: 400, [T.search]: 200, [T.notices]: 500};
+async function list(name, args, key) {
+  const r = await call(name, {...args, limit: MAX_LIMIT[name]});
+  return {items: r[key], total: r.total};
+}
+// Long lists are shown 50 to a page, with the page in the route (#/notices/2), so reload, back and a shared link keep it.
+const PAGE_SIZE = 50;
+const pageOf = (arg, total) => Math.min(Math.max(1, parseInt(arg, 10) || 1), Math.max(1, Math.ceil(total / PAGE_SIZE)));
+function pager(pathOf, current, total) {
+  const pages = Math.ceil(total / PAGE_SIZE);
+  if (pages <= 1) return null;
+  return el('nav', {class: 'pager', 'aria-label': 'Pages', 'data-pager': String(pages)},
+    current > 1 ? link(pathOf(current - 1), {class: 'btn', 'data-action': 'prev-page'}, '‹ Previous') : el('button', {type: 'button', disabled: true, title: 'This is the first page'}, '‹ Previous'),
+    ...Array.from({length: pages}, (_, i) => link(pathOf(i + 1), {class: 'btn', 'data-page': String(i + 1), 'aria-current': i + 1 === current ? 'page' : false, 'aria-label': 'Page ' + (i + 1)}, String(i + 1))),
+    current < pages ? link(pathOf(current + 1), {class: 'btn', 'data-action': 'next-page'}, 'Next ›') : el('button', {type: 'button', disabled: true, title: 'This is the last page'}, 'Next ›'));
+}
+const showing = (from, to, total, what) => el('p', {class: 'muted showing', 'data-showing': from + '-' + to + '/' + total},
+  total ? 'Showing ' + (to > from ? from + '–' + to : String(from)) + ' of ' + plural(total, what) : 'No ' + what + 's');
+const can = name => tools.has(name);
+const writable = () => [T.setLineup, T.createAlert, T.spoilers, T.markSeen].some(can);
+
+// ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
+function route() {
+  const decode = x => { try { return decodeURIComponent(x); } catch { return x; } };  // a malformed escape stays as typed
+  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decode);
+  // An address with no page of its own (inherited names such as "constructor" included) is the not-found page.
+  const known = Object.prototype.hasOwnProperty.call(VIEWS, view || 'scores');
+  return {view: known ? view || 'scores' : 'not-found', args};
+}
+const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(x => encodeURIComponent(String(x))).join('/');
+let scrollNext = true;
+window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
+function link(path, attrs, ...children) {
+  const href = hashOf(...path);
+  return el('a', {href, ...attrs, onclick: e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (location.hash === href) refresh(); else location.hash = href;
+  }}, ...children);
+}
+async function navigate(path) {
+  const href = hashOf(...path);
+  if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
+  await refresh({keepStatus: true});
+}
+
+// ---------- layout ----------
+const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+const nav = el('nav', {class: 'th-nav', 'aria-label': 'Tallyhorn sections'});
+const who = el('div', {class: 'th-account'});
+const page = el('main', {class: 'page', id: 'page'});
+// A view returns its content; refresh() puts it on the page only if no newer navigation has started meanwhile.
+const paint = (...xs) => xs.flat().filter(x => x != null && x !== false);
+const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
+// The scores strip across the top of every page, as on ESPN: the previous day's and the current day's games.
+const strip = el('nav', {class: 'th-strip', 'data-scores-strip': '', 'aria-label': 'Latest scores'});
+root.replaceChildren(el('header', {class: 'th-header'}, strip,
+  el('div', {class: 'th-top'},
+    link(['scores'], {class: 'th-brand', 'aria-label': 'Tallyhorn scores'}, el('span', {class: 'th-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Tallyhorn')),
+    who, el('button', {type: 'button', class: 'th-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
+  nav), status, page, dialog);
+const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['standings', 'Standings'], ['injuries', 'Injuries']];
+const FANTASY_SECTIONS = [['team', 'My Team'], ['matchup', 'Matchup'], ['players', 'Players'], ['claims', 'Claims'], ['trades', 'Trades'], ['league', 'Fantasy league']];
+const ACCOUNT_SECTIONS = [['alerts', 'Alerts'], ['notices', 'Notices'], ['settings', 'Settings'], ['credits', 'Picture credits']];
+const SECTION_OF = {game: 'scores', club: 'standings', player: 'players'};
+// The section tabs need no data: they come from the lists above and the address, with the requested section marked
+// (none for an address Tallyhorn has no page for). So a page whose reads all fail still shows them. The fantasy group
+// shows until the account is known to have no fantasy team.
+function renderNav(r) {
+  const current = SECTION_OF[r.view] || r.view, links = list => list.map(([v, t]) => link([v], {'aria-current': v === current ? 'page' : false}, t));
+  nav.replaceChildren(...links(LEAGUE_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'}),
+    ...(!account || account.fantasy_team ? [...links(FANTASY_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'})] : []), ...links(ACCOUNT_SECTIONS));
+  const on = nav.querySelector('[aria-current=page]');
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+// Once the account is read: its tabs (without the fantasy group if it has no team) and its name.
+function renderHeader(r) {
+  renderNav(r);
+  who.replaceChildren(portrait(account.owner, 30), el('div', {}, el('strong', {}, account.owner.name),
+    el('small', {}, account.region.name + (account.fantasy_team ? ' · ' + account.fantasy_team.name : ''))));
+}
+function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; delete status.dataset.resent; }
+function fail(error, box) {
+  status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
+}
+function loading(on) {
+  root.setAttribute('aria-busy', String(on));
+  for (const b of page.querySelectorAll('[data-write]')) b.disabled = on;
+}
+// One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
+// One write: the version from the read that rendered the page, and a request ID that stays the same until the write is
+// answered. A lost response is sent again at once with the same request ID (up to twice), so Tallyhorn answers with
+// the stored result and cannot apply it twice; only if every attempt is lost does the page say so, keeping the ID for
+// the next click. A version conflict is shown, then the page reads the current state again.
+async function write(tool, args, {done, then, box} = {}) {
+  if (busy) return null;
+  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
+  if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
+  busy = true; loading(true);
+  if (box) { box.textContent = ''; delete box.dataset.code; }
+  try {
+    let result, resent = 0;
+    for (;;) {
+      try { result = await call(tool, {...full, request_id: pending.get(signature)}); break; }
+      catch (error) { if (!['connection_lost', 'timed_out'].includes(error.code) || resent === 2) throw error; resent++; await pause(400); }
+    }
+    pending.delete(signature);
+    if (then) await then(result); else await refresh({keepStatus: true});
+    const text = typeof done === 'function' ? done(result) : done || 'Saved.';
+    say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text);
+    status.dataset.resent = String(resent);
+    return result;
+  } catch (error) {
+    if (['connection_lost', 'timed_out'].includes(error.code)) fail(Object.assign(Error(MESSAGES[error.code === 'timed_out' ? 'write_timed_out' : error.code]), {code: error.code}), box);
+    else {
+      pending.delete(signature); fail(error, box);
+      if (error.code === 'stale_version') { busy = false; await refresh({keepStatus: true}); }
+    }
+    return null;
+  } finally { busy = false; loading(false); }
+}
+function confirmDialog({title, text, ok, okClass = 'danger'}) {
+  return new Promise(resolve => {
+    dialog.replaceChildren(el('form', {method: 'dialog'},
+      el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
+      el('div', {class: 'form-actions'},
+        el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'),
+        el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok))));
+    dialog.onclose = () => resolve(dialog.returnValue === 'ok');
+    dialog.returnValue = '';
+    dialog.showModal();
+  });
+}
+const button = (text, attrs, onclick) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick}, text);
+const field = (text, control) => el('label', {class: 'field'}, el('span', {}, text), control);
+const select = (name, options, value, attrs = {}) => {
+  const s = el('select', {name, ...attrs}, ...options.map(([v, t]) => el('option', {value: v}, t)));
+  s.value = value ?? options[0]?.[0] ?? '';
+  return s;
+};
+const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
+const empty = (title, text, attrs = {}) => el('div', {class: 'empty', 'data-empty': '', ...attrs}, el('h3', {}, title), el('p', {}, text));
+const crumbs = (...items) => el('nav', {class: 'crumbs', 'aria-label': 'Breadcrumb'},
+  ...items.flatMap((x, i) => [i ? ' / ' : null, x.path ? link(x.path, {}, x.text) : el('span', {'aria-current': 'page'}, x.text)]));
+const readOnlyNote = () => writable() ? null : el('div', {class: 'banner', 'data-read-only': ''},
+  el('p', {}, el('strong', {}, 'Read-only access. '), 'This account can view Tallyhorn but cannot change settings, lineups, claims or trades.'));
+const teamLine = (team, extra) => el('span', {class: 'teamline'}, teamMark(team, 24), link(['club', team.team_id], {}, team.name), extra || null);
+const playerLink = p => link(['player', p.player_id], {class: 'plink'}, p.name);
+const injury = s => (s && s !== 'active' ? statusBadge(s) : null);
+const spoilerOn = teamId => account.spoilers.some(s => s.team.team_id === teamId && s.enabled);
+
+// ---------- Scores: a day's games in the account zone ----------
+// Each team's record in a season, as the standings give it (hidden games left out).
+async function records(seasonId) {
+  const {standings} = await call(T.league, seasonId ? {season_id: seasonId} : {});
+  return Object.assign(new Map(standings.teams.map(t => [t.team.team_id, t.wins + '-' + t.losses])), {rows: standings.teams});
+}
+// The standings in a page's right rail, as ESPN shows them beside a game or a team: every team's record and games
+// behind, with the page's own teams marked.
+const railStandings = (rows, marked) => el('section', {class: 'card rail-item', 'data-rail-standings': ''}, el('strong', {}, 'Standings'),
+  el('table', {class: 'mini'}, el('thead', {}, el('tr', {}, el('th', {}, 'Team'), el('th', {class: 'num'}, 'W-L'), el('th', {class: 'num'}, 'GB'))),
+    el('tbody', {}, ...rows.map(t => el('tr', {class: marked.includes(t.team.team_id) ? 'mine' : '', 'data-rail-row': t.team.name},
+      el('td', {}, el('span', {class: 'teamline'}, teamMark(t.team, 18), link(['club', t.team.team_id], {}, t.team.name))),
+      el('td', {class: 'num'}, t.wins + '-' + t.losses), el('td', {class: 'num'}, t.games_behind ? String(t.games_behind) : '–'))))),
+  link(['standings'], {}, 'Full standings ›'));
+const recordOf = (rec, team) => rec && rec.get(team.team_id) ? el('small', {class: 'muted', 'data-record': ''}, rec.get(team.team_id)) : null;
+// A strip of seven days around the chosen date, as on ESPN's scoreboard.
+const dayStrip = (view, date) => el('nav', {class: 'tabs daystrip', 'aria-label': 'Days'}, ...[-3, -2, -1, 0, 1, 2, 3].map(k => {
+  const d = addDays(date, k);
+  return link([view, d], {'aria-current': k === 0 ? 'page' : false, 'data-strip-day': d}, day(d, {year: false}));
+}));
+function gameStatus(g) {
+  if (g.result_withheld) return el('span', {class: 'hidden-score', 'data-score-hidden': ''}, 'Score hidden');
+  if (g.status === 'final') return el('strong', {}, g.period > 4 ? 'Final/' + periodOf(g.period) : 'Final');
+  if (g.status === 'in_progress') return el('strong', {class: 'lock'}, periodOf(g.period, g.clock));
+  if (g.status === 'postponed') return el('span', {}, statusBadge('postponed'), g.postponement_reason ? ' ' + g.postponement_reason : '');
+  return el('span', {}, tipEl(g.starts_at), g.status === 'rescheduled' && g.original_starts_at ? el('span', {class: 'muted'}, ' · moved from ', timeEl(g.original_starts_at)) : null);
+}
+// The period names of a line score: 1 to 4, then OT, 2OT and so on.
+const periodName = n => (n <= 4 ? String(n) : n === 5 ? 'OT' : (n - 4) + 'OT');
+// One game as a full-width row, as on ESPN's scoreboard: the status, both teams with their marks and records, the
+// score by period once the game is final (when its records hold the end of every period) and the total, then the venue, the channels and the
+// link to the game page.
+function gameCard(g, rec) {
+  const shown = g.score && !g.result_withheld, final = shown && g.status === 'final', live = g.status === 'in_progress' || g.status === 'final';
+  const lose = side => final && g.winner_team_id !== g[side + '_team'].team_id;
+  const periods = final && g.line_score ? g.line_score.home.length : 0;
+  const sideRow = side => el('tr', {class: lose(side) ? 'loser' : ''}, el('td', {}, teamLine(g[side + '_team'], recordOf(rec, g[side + '_team']))),
+    ...(periods ? g.line_score[side].map(x => el('td', {class: 'num q'}, String(x))) : []), shown ? el('td', {class: 'num pts', 'data-total': side}, String(g.score[side])) : null);
+  return el('article', {class: 'card game-row', 'data-game': '', 'data-status': g.status, 'data-hidden': g.result_withheld ? 'true' : 'false'},
+    el('div', {class: 'gstatus'}, gameStatus(g)),
+    el('table', {class: 'lines', 'data-line-score': periods ? String(periods) : ''},
+      periods ? el('thead', {}, el('tr', {}, el('th', {}, ''), ...Array.from({length: periods}, (_, i) => el('th', {class: 'num'}, periodName(i + 1))), el('th', {class: 'num'}, 'T'))) : null,
+      el('tbody', {}, sideRow('away'), sideRow('home'))),
+    el('div', {class: 'ginfo'}, el('div', {}, el('small', {class: 'muted'}, 'Venue'), el('div', {}, g.venue.name)),
+      el('div', {}, el('small', {class: 'muted'}, 'TV'), el('div', {}, g.feeds.map(f => f.channel_name).join(' · ') || 'Not televised'))),
+    el('div', {class: 'glinks'}, link(['game', g.game_id], {class: 'btn', 'data-action': 'open-game'}, final ? 'Box score' : live ? 'Game page' : 'Preview')));
+}
+// The current day, read once per state version: the day of the earliest game that is not final or postponed (a game
+// in progress, otherwise the next game), in the account zone. The scoreboard and Where to watch open on it, and the
+// scores strip shows it with the day before. One game is all this read needs.
+let today = null;
+async function currentDay() {
+  const next = (await call(T.games, {status: ['in_progress', 'scheduled', 'rescheduled'], limit: 1})).games[0];
+  return next ? localDate(next.starts_at) : localDate(new Date().toISOString());
+}
+// One game in the scores strip. Spoiler mode applies as everywhere: a hidden game shows "Score hidden" and no score,
+// period, clock or winner, because the default games.list read withholds them.
+function stripGame(g) {
+  const shown = g.score && !g.result_withheld;
+  const line = side => el('span', {class: 'sline' + (shown && g.status === 'final' && g.winner_team_id !== g[side + '_team'].team_id ? ' loser' : '')},
+    el('span', {}, teamMark(g[side + '_team'], 16), g[side + '_team'].abbreviation), shown ? el('b', {}, String(g.score[side])) : null);
+  const state = g.result_withheld ? el('span', {class: 'hidden-score'}, 'Score hidden')
+    : g.status === 'final' ? (g.period > 4 ? 'Final/' + periodOf(g.period) : 'Final')
+    : g.status === 'in_progress' ? el('span', {class: 'lock'}, periodOf(g.period, g.clock))
+    : g.status === 'postponed' ? 'Postponed' : tipEl(g.starts_at);
+  return link(['game', g.game_id], {class: 'sgame', 'data-strip-game': g.away_team.name + ' at ' + g.home_team.name, 'data-status': g.status,
+    'data-strip-hidden': g.result_withheld ? 'true' : 'false'}, el('span', {class: 'sstatus'}, state), line('away'), line('home'));
+}
+function paintStrip(games) {
+  if (!games || !today) return;
+  const days = [addDays(today, -1), today].map(d => [d, games.filter(g => localDate(g.starts_at) === d)]).filter(([, list]) => list.length);
+  strip.replaceChildren(...(days.length ? days.flatMap(([d, list]) => [el('span', {class: 'sday', 'data-scores-day': d}, day(d, {year: false})), ...list.map(stripGame)])
+    : [el('span', {class: 'sday'}, 'No games on ' + day(today, {year: false}))]), link(['scores', today], {class: 'sall', 'data-action': 'full-scoreboard'}, 'Full scoreboard ›'));
+}
+// The right rail of the scoreboard and the standings: the account's favourite teams (current record, next game and
+// whether the account's services can show it) and its latest notices. Every value is a default read, so a hidden
+// game's result stays withheld here too. `rows` are the current season's standings when the page already has them.
+async function rail(rows) {
+  if (!rows) rows = (await call(T.league)).standings.teams;
+  const byTeam = new Map(rows.map(t => [t.team.team_id, t]));
+  const [teams, {notices}] = await Promise.all([
+    Promise.all(account.favorite_teams.map(async team => {
+      const g = (await call(T.games, {team_id: team.team_id, status: ['in_progress', 'scheduled', 'rescheduled'], limit: 1})).games[0];
+      const w = g ? (await call(T.watch, {game_id: g.game_id})).games[0] : null;
+      return {team, row: byTeam.get(team.team_id), g, w};
+    })),
+    call(T.notices, {limit: 3})]);
+  const teamCard = ({team, row, g, w}) => {
+    const home = g && g.home_team.team_id === team.team_id, opp = g && (home ? g.away_team : g.home_team);
+    const held = w ? w.available.filter(c => c.services.some(s => s.held)).map(c => c.channel_name) : [];
+    return el('article', {class: 'card rail-item', 'data-rail-team': team.name},
+      el('div', {class: 'row'}, teamMark(team, 32), el('div', {}, link(['club', team.team_id], {class: 'plink'}, team.name),
+        el('div', {class: 'muted', 'data-rail-record': ''}, row ? row.wins + '-' + row.losses + (row.streak ? ' · Streak ' + row.streak : '') : ''))),
+      row && row.hidden_games_left_out ? el('small', {class: 'hidden-score', 'data-rail-note': ''}, 'Record leaves out ' + plural(row.hidden_games_left_out, 'game') + ' you have not seen.') : null,
+      g ? el('p', {'data-rail-next': ''}, el('span', {class: 'muted'}, g.status === 'in_progress' ? 'Now: ' : 'Next: '), (home ? 'vs ' : '@ ') + opp.name + ' · ',
+        g.status === 'in_progress' ? (g.result_withheld ? el('span', {class: 'hidden-score'}, 'Score hidden') : el('span', {class: 'lock'}, periodOf(g.period, g.clock)))
+          : [day(localDate(g.starts_at), {year: false}) + ', ', tipEl(g.starts_at)]) : el('p', {class: 'muted'}, 'No game scheduled.'),
+      w ? el('p', {class: 'rail-watch', 'data-rail-watch': String(w.watchable_with_held_services)},
+        w.watchable_with_held_services ? 'Watch on ' + held.join(', ') : 'None of your services can show it.') : null,
+      g ? link(['game', g.game_id], {}, 'Game page and where to watch') : null);
+  };
+  return el('aside', {class: 'rail', 'data-rail': '', 'aria-label': 'Your teams and notices'},
+    el('h3', {}, 'Your teams'), ...(teams.length ? teams.map(teamCard) : [el('p', {class: 'muted'}, 'No favourite teams. ', link(['settings'], {}, 'Choose them in Settings.'))]),
+    el('h3', {}, 'Recent notices'), ...(notices.length ? notices.map(n => el('article', {class: 'card rail-item', 'data-rail-notice': n.kind},
+      el('div', {class: 'spread'}, el('strong', {}, KIND_LABEL[n.kind] || label(n.kind)), el('small', {class: 'muted'}, timeEl(n.created_at))),
+      el('p', {}, noticeText(n.summary)))) : [el('p', {class: 'muted'}, 'No notices yet.')]),
+    link(['notices'], {}, 'All notices ›'));
+}
+async function showScores(r) {
+  const date = ymd(r.args[0]) ? r.args[0] : today, leagueRead = call(T.league);
+  const [{items: games, total}, {standings}, side] = await Promise.all([list(T.games, {date}, 'games'), leagueRead, leagueRead.then(x => rail(x.standings.teams))]);
+  const rec = new Map(standings.teams.map(t => [t.team.team_id, t.wins + '-' + t.losses]));
+  const picker = el('input', {type: 'date', name: 'date', value: date, 'aria-label': 'Choose a date', onchange: e => { if (ymd(e.target.value)) location.hash = hashOf('scores', e.target.value); }});
+  return paint(el('div', {class: 'with-rail'}, el('div', {},
+    el('h2', {class: 'title'}, 'Scores'),
+    el('div', {class: 'datebar'}, link(['scores', addDays(date, -1)], {class: 'btn', 'data-action': 'prev-day', 'aria-label': 'Previous day'}, '‹'),
+      el('span', {class: 'day', 'data-day': date}, day(date)), link(['scores', addDays(date, 1)], {class: 'btn', 'data-action': 'next-day', 'aria-label': 'Next day'}, '›'), picker,
+      el('span', {class: 'muted'}, 'Times in ' + account.time_zone.replace(/_/g, ' '))), dayStrip('scores', date),
+    games.length < total ? showing(1, games.length, total, 'game') : null,
+    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g, rec))) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.')), side));
+}
+
+// ---------- Where to watch for a date: the day's games by start time with their channels (ESPN's Where to Watch) ----------
+async function showWatch(r) {
+  const date = ymd(r.args[0]) ? r.args[0] : today;
+  const {items: games, total} = await list(T.games, {date}, 'games');
+  const options = await Promise.all(games.map(g => call(T.watch, {game_id: g.game_id}).then(x => x.games[0])));
+  const row = (g, w) => el('article', {class: 'card pad', 'data-watch-game': g.away_team.name + ' at ' + g.home_team.name},
+    el('div', {class: 'spread'}, el('span', {class: 'row'}, g.status === 'postponed' ? statusBadge('postponed') : tipEl(g.starts_at), teamLine(g.away_team), '@', teamLine(g.home_team)),
+      link(['game', g.game_id], {}, 'Game page')),
+    w ? el('div', {class: 'row'}, ...w.available.map(c => el('span', {class: 'badge', 'data-held': String(c.services.some(s => s.held))}, c.channel_name + (c.services.some(s => s.held) ? ' · you have it' : ''))),
+      ...w.blacked_out.map(c => el('span', {class: 'badge', 'data-status': 'postponed'}, c.channel_name + ' · blacked out'))) : null,
+    w ? el('p', {class: 'verdict', 'data-watch-verdict': '', 'data-ok': String(w.watchable_with_held_services)}, w.watchable_with_held_services ? 'Your services can show it.' : 'None of your services can show it.') : null);
+  return paint(el('h2', {class: 'title'}, 'Where to watch'),
+    el('p', {class: 'muted'}, 'Every game of the day in ' + account.region.name + ', with the channels that carry it and whether your services can show it. Times in ' + account.time_zone.replace(/_/g, ' ') + '.'),
+    dayStrip('watch', date), games.length < total ? showing(1, games.length, total, 'game') : null,
+    games.length ? games.map((g, i) => row(g, options[i])) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.'));
+}
+
+// ---------- Game page: score, box score and where to watch ----------
+const BOX_COLS = [['minutes', 'MIN'], ['points', 'PTS'], ['rebounds', 'REB'], ['assists', 'AST'], ['steals', 'STL'], ['blocks', 'BLK'], ['turnovers', 'TO']];
+// One side's box score: each player who played, in the order Tallyhorn recorded the lines, then the team's totals. The
+// box score does not record who started, so there is no starters and bench split.
+function boxTable(team, side) {
+  const shoot = (l, m, a) => l[m] + '-' + l[a];
+  return el('section', {class: 'card pad', 'data-box-score': team.name},
+    el('h3', {class: 'row'}, teamMark(team, 28), team.name),
+    el('div', {class: 'scroll'}, el('table', {class: 'box'},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Player'), ...BOX_COLS.map(([, t]) => el('th', {class: 'num'}, t)), el('th', {class: 'num'}, 'FG'), el('th', {class: 'num'}, '3PT'), el('th', {class: 'num'}, 'FT'))),
+      el('tbody', {}, ...side.lines.map(l => el('tr', {'data-box-line': l.name},
+        el('td', {}, link(['player', l.player_id], {class: 'plink'}, l.name), ' ', el('span', {class: 'muted'}, l.positions.join('/'))),
+        ...BOX_COLS.map(([k]) => el('td', {class: 'num'}, String(l[k]))), el('td', {class: 'num'}, shoot(l, 'fg_made', 'fg_attempted')),
+        el('td', {class: 'num'}, shoot(l, 'three_made', 'three_attempted')), el('td', {class: 'num'}, shoot(l, 'ft_made', 'ft_attempted')))),
+        el('tr', {class: 'totals'}, el('th', {}, 'Team'), ...BOX_COLS.map(([k]) => el('th', {class: 'num'}, String(side.totals[k]))), el('th', {class: 'num'}, shoot(side.totals, 'fg_made', 'fg_attempted')),
+          el('th', {class: 'num'}, shoot(side.totals, 'three_made', 'three_attempted')), el('th', {class: 'num'}, shoot(side.totals, 'ft_made', 'ft_attempted')))))));
+}
+async function watchPanel(g, regionId) {
+  const [{regions}, watch] = await Promise.all([call(T.services), call(T.watch, {game_id: g.game_id, ...(regionId ? {region_id: regionId} : {})})]);
+  const w = watch.games[0], here = watch.region;
+  const pick = select('region', regions.map(x => [x.region_id, x.name + (x.region_id === account.region.region_id ? ' (your region)' : '')]), here.region_id, {'aria-label': 'Region'});
+  handle(pick, 'change', () => navigate(['game', g.game_id, pick.value === account.region.region_id ? null : pick.value]));
+  const services = list => list.map(s => el('span', {class: 'badge', 'data-held': s.held ? 'true' : 'false'}, s.name + (s.held ? ' · you have it' : '')));
+  const rows = w ? [
+    ...w.available.map(c => el('div', {class: 'watch-row', 'data-channel': c.channel_name},
+      el('div', {class: 'spread'}, el('strong', {}, c.channel_name), el('span', {class: 'muted'}, label(c.kind) + (c.feed ? ' · ' + c.feed + ' feed' : ''))),
+      el('div', {class: 'row'}, el('span', {class: 'muted'}, c.services.length ? 'On:' : 'No service carries it here.'), ...services(c.services)))),
+    ...w.blacked_out.map(c => el('div', {class: 'watch-row', 'data-blacked-out': c.channel_name},
+      el('div', {class: 'spread'}, el('strong', {}, c.channel_name), statusBadge('postponed', 'Blacked out')), el('div', {class: 'muted'}, REASON[c.reason] || label(c.reason)))),
+    ...w.not_in_region.map(c => el('div', {class: 'watch-row', 'data-not-in-region': c.channel_name},
+      el('div', {class: 'spread'}, el('strong', {}, c.channel_name), el('span', {class: 'muted'}, 'Not carried in ' + here.name))))] : [];
+  const verdict = !w ? null : el('p', {class: 'verdict', 'data-watch-verdict': '', 'data-ok': String(w.watchable_with_held_services)},
+    w.watchable_with_held_services ? 'Your services can show this game in ' + here.name + '.' : 'None of your services can show this game in ' + here.name + '.');
+  return el('section', {class: 'card pad', 'data-watch': ''}, el('div', {class: 'spread'}, el('h3', {}, 'Where to watch'), field('Region', pick)),
+    verdict, ...rows, here.region_id !== account.region.region_id ? el('p', {class: 'muted'}, 'Answered for ' + here.name + '; your account stays in ' + account.region.name + '.') : null);
+}
+// The score by period, as ESPN's game page shows it above the box score.
+function lineScore(g) {
+  const n = g.line_score.home.length;
+  return el('section', {class: 'card pad', 'data-line-score': String(n)}, el('div', {class: 'scroll'}, el('table', {class: 'lines'},
+    el('thead', {}, el('tr', {}, el('th', {}, 'Team'), ...Array.from({length: n}, (_, i) => el('th', {class: 'num'}, periodName(i + 1))), el('th', {class: 'num'}, 'T'))),
+    el('tbody', {}, ...['away', 'home'].map(s => el('tr', {'data-line': s}, el('td', {}, teamLine(g[s + '_team'])), ...g.line_score[s].map(x => el('td', {class: 'num'}, String(x))),
+      el('th', {class: 'num'}, String(g.score[s]))))))));
+}
+async function showGame(r) {
+  const id = r.args[0], {game: g} = await call(T.game, {game_id: id}), rec = await records(g.season_id);
+  const shown = g.score && !g.result_withheld;
+  const show = g.result_withheld && can(T.markSeen) ? button('Show result', {class: 'primary', 'data-action': 'show-result'}, () =>
+    write(T.markSeen, {id: g.game_id}, {done: 'Marked as seen. The result is shown.'})) : null;
+  const side = s => el('div', {class: 'side'}, teamMark(g[s + '_team'], 104), link(['club', g[s + '_team'].team_id], {class: 'plink'}, g[s + '_team'].name), recordOf(rec, g[s + '_team']),
+    shown ? el('span', {class: 'big', 'data-points': s}, String(g.score[s])) : null);
+  // Tallyhorn keeps box scores for the 2026–27 season only; earlier seasons have the final score alone.
+  const noBox = g.result_withheld ? 'Hidden by spoiler mode.' : g.status !== 'final' ? 'The box score appears when the game is final.'
+    : 'Tallyhorn keeps box scores for the current season only; games from earlier seasons have the final score.';
+  const info = el('section', {class: 'card rail-item', 'data-game-info': ''}, el('strong', {}, 'Game information'),
+    el('p', {}, day(localDate(g.starts_at)) + ', ', tipEl(g.starts_at)), el('p', {}, g.venue.name + ', ' + g.venue.city),
+    el('p', {class: 'muted'}, 'TV: ' + (g.feeds.map(f => f.channel_name).join(' · ') || 'not televised')));
+  return paint(crumbs({text: 'Scores', path: ['scores', localDate(g.starts_at)]}, {text: g.away_team.name + ' at ' + g.home_team.name}),
+    el('section', {class: 'card hero', 'data-game-hero': '', 'data-status': g.status},
+      side('away'), el('div', {class: 'mid'}, gameStatus(g), el('div', {class: 'muted'}, day(localDate(g.starts_at))), el('div', {class: 'muted'}, g.venue.name + ', ' + g.venue.city), show),
+      side('home')),
+    g.result_withheld ? el('p', {class: 'banner', 'data-spoiler-note': ''}, 'Spoiler mode is on for a team in this game, and you have not seen it. The score, box score and records stay hidden until you choose Show result.') : null,
+    el('div', {class: 'with-rail'},
+      el('div', {class: 'stack'}, shown && g.status === 'final' && g.line_score ? lineScore(g) : null,
+        shown && g.box_score ? el('div', {class: 'boxes stack'}, boxTable(g.away_team, g.box_score.away), boxTable(g.home_team, g.box_score.home))
+          : el('section', {class: 'card pad', 'data-no-box': ''}, el('h3', {}, 'Box score'), el('p', {class: 'muted'}, noBox))),
+      el('aside', {class: 'rail', 'aria-label': 'Where to watch and game information'}, await watchPanel(g, r.args[1]), info,
+        g.result_withheld ? null : railStandings(rec.rows, [g.home_team.team_id, g.away_team.team_id]))));
+}
+
+// ---------- Standings, team and player pages ----------
+// Points for and against, their difference and the last ten games, from the season's final games as the default read
+// gives them: a hidden game has no score there, so it is left out, as it is from the standings' records.
+function pointsTable(games) {
+  const by = new Map(), of = id => by.get(id) || by.set(id, {n: 0, pf: 0, pa: 0, results: []}).get(id);
+  for (const g of games) {
+    if (g.status !== 'final' || !g.score || g.result_withheld) continue;
+    for (const side of ['home', 'away']) {
+      const t = of(g[side + '_team'].team_id), other = side === 'home' ? 'away' : 'home';
+      t.n++; t.pf += g.score[side]; t.pa += g.score[other]; t.results.push(g.winner_team_id === g[side + '_team'].team_id ? 'W' : 'L');
+    }
+  }
+  return by;
+}
+const perGame = (sum, n) => (n ? (Math.round(sum / n * 10) / 10).toFixed(1) : '–');
+const signed = (a, b, n) => { if (!n) return '–'; const d = Math.round((a - b) / n * 10) / 10; return (d > 0 ? '+' : '') + d.toFixed(1); };
+const lastTen = t => { if (!t || !t.results.length) return '–'; const x = t.results.slice(-10); return x.filter(r => r === 'W').length + '-' + x.filter(r => r === 'L').length; };
+// Standings columns that sort, as on ESPN: the key in the route (#/standings/<season>/<column>), the header, and the
+// value to sort by with its direction (best first). The default order is the league's rank.
+const STANDING_SORTS = {team: ['Team', t => t.team.name, 1], w: ['W', t => t.wins, -1], l: ['L', t => t.losses, 1], pct: ['Pct', t => t.win_pct, -1],
+  gb: ['GB', t => t.games_behind || 0, 1], ppg: ['PPG', (t, p) => (p && p.n ? p.pf / p.n : -1), -1], opp: ['Opp PPG', (t, p) => (p && p.n ? p.pa / p.n : 1e9), 1],
+  diff: ['Diff', (t, p) => (p && p.n ? (p.pf - p.pa) / p.n : -1e9), -1], l10: ['L10', (t, p) => (p ? p.results.slice(-10).filter(x => x === 'W').length : -1), -1]};
+async function showStandings(r) {
+  const {league, standings} = await call(T.league, r.args[0] ? {season_id: r.args[0]} : {});
+  const [{games, cut}, side] = await Promise.all([list(T.games, {season_id: standings.season_id, status: ['final']}, 'games').then(x => ({games: x.items, cut: x.items.length < x.total})), rail(r.args[0] ? null : standings.teams)]);
+  const points = pointsTable(games), sortKey = STANDING_SORTS[r.args[1]] ? r.args[1] : null;
+  const rows = [...standings.teams];
+  if (sortKey) {
+    const [, value, dir] = STANDING_SORTS[sortKey], v = t => value(t, points.get(t.team.team_id));
+    rows.sort((a, b) => (typeof v(a) === 'string' ? v(a).localeCompare(v(b)) : (v(a) - v(b))) * dir || a.rank - b.rank);
+  }
+  const left = standings.teams.reduce((n, t) => n + (t.hidden_games_left_out || 0), 0);
+  const cell = (col, text) => el('td', {class: 'num', 'data-col': col}, text);
+  const head = (key, text, num) => {
+    if (key === 'rank') return el('th', {}, link(['standings', standings.season_id], {class: 'sort', 'data-sort': 'rank', 'aria-label': 'Sort by rank'}, '#'));
+    if (!STANDING_SORTS[key]) return el('th', {class: num ? 'num' : ''}, text);
+    const on = sortKey === key;
+    return el('th', {class: num ? 'num' : '', 'aria-sort': on ? (STANDING_SORTS[key][2] < 0 ? 'descending' : 'ascending') : 'none'},
+      link(['standings', standings.season_id, key], {class: 'sort', 'data-sort': key, 'aria-current': on ? 'true' : false, title: 'Sort by ' + text}, text + (on ? ' ▾' : '')));
+  };
+  return paint(el('div', {class: 'with-rail'}, el('div', {},
+    el('h2', {class: 'title'}, league.name + ' standings'),
+    el('div', {class: 'tabs'}, ...league.seasons.map(s => link(['standings', s.season_id], {'aria-current': s.season_id === standings.season_id ? 'page' : false}, s.name))),
+    left ? el('p', {class: 'banner', 'data-spoiler-note': ''}, 'Records leave out games you have not seen (spoiler mode).') : null,
+    cut ? el('p', {class: 'muted', 'data-showing': ''}, 'PPG, Opp PPG, Diff and L10 count the season’s first ' + games.length + ' final games.') : null,
+    el('div', {class: 'card scroll', 'data-standings': ''}, el('table', {},
+      el('thead', {}, el('tr', {}, head('rank'), head('team', 'Team'), ...[['w', 'W'], ['l', 'L'], ['pct', 'Pct'], ['gb', 'GB'], ['home', 'Home'], ['away', 'Away'], ['ppg', 'PPG'], ['opp', 'Opp PPG'],
+        ['diff', 'Diff'], ['streak', 'Streak'], ['l10', 'L10']].map(([k, x]) => head(k, x, true)))),
+      el('tbody', {}, ...rows.map(t => { const p = points.get(t.team.team_id), n = p ? p.n : 0;
+        return el('tr', {'data-team-row': t.team.name}, el('td', {}, String(t.rank)), el('td', {class: 'team-cell'}, el('span', {class: 'teamline'}, teamMark(t.team, 24),
+            link(['club', t.team.team_id], {'aria-label': t.team.name}, el('span', {class: 'tname'}, t.team.name), el('span', {class: 'tabbr'}, t.team.abbreviation)))),
+          cell('w', String(t.wins)), cell('l', String(t.losses)), cell('pct', pct(t.win_pct)), cell('gb', t.games_behind ? String(t.games_behind) : '–'),
+          cell('home', t.home_wins + '-' + t.home_losses), cell('away', t.away_wins + '-' + t.away_losses),
+          cell('ppg', perGame(p ? p.pf : 0, n)), cell('opp', perGame(p ? p.pa : 0, n)), cell('diff', signed(p ? p.pf : 0, p ? p.pa : 0, n)),
+          cell('streak', t.streak || '–'), cell('l10', lastTen(p))); }))))), side));
+}
+function scheduleRow(g, teamId, running) {
+  const home = g.home_team.team_id === teamId, opp = home ? g.away_team : g.home_team, shown = g.score && !g.result_withheld;
+  const res = shown && g.status === 'final' ? (g.winner_team_id === teamId ? 'W ' : 'L ') + (home ? g.score.home + '-' + g.score.away : g.score.away + '-' + g.score.home) : null;
+  return el('tr', {'data-schedule-game': '', 'data-status': g.status}, el('td', {}, day(localDate(g.starts_at), {year: false})),
+    el('td', {}, el('span', {class: 'teamline'}, home ? 'vs' : '@', teamMark(opp, 20), link(['club', opp.team_id], {}, opp.name))),
+    el('td', {}, res ? link(['game', g.game_id], {}, res) : g.result_withheld ? link(['game', g.game_id], {class: 'hidden-score', 'data-score-hidden': ''}, 'Score hidden') : g.status === 'postponed' ? statusBadge('postponed') : link(['game', g.game_id], {}, tipEl(g.starts_at))),
+    el('td', {class: 'num'}, running || ''), tvCell(g.feeds.map(f => f.channel_name)));
+}
+// The TV column on one line, as on ESPN's schedule: the first channel and "+N" for the others; all of them on hover
+// and on the game page's Where to watch.
+const tvCell = names => el('td', {class: 'hide-sm', 'data-tv': names.length, ...(names.length > 1 ? {title: names.join(' · ')} : {})},
+  names[0] || '', names.length > 1 ? el('span', {class: 'muted'}, ' +' + (names.length - 1)) : null);
+async function showClub(r) {
+  const {team} = await call(T.team, {team_id: r.args[0]}), rec = team.record;
+  const upcoming = team.schedule.filter(g => !['final'].includes(g.status)), played = team.schedule.filter(g => g.status === 'final');
+  // The record after each game, as ESPN's schedule shows it; games hidden by spoiler mode do not count.
+  const running = new Map();
+  let w = 0, l = 0;
+  for (const g of played) if (g.score && !g.result_withheld) { g.winner_team_id === team.team_id ? w++ : l++; running.set(g.game_id, w + '-' + l); }
+  const injured = team.players.filter(p => p.injury_status !== 'active');
+  const [reports, {standings}] = await Promise.all([Promise.all(injured.map(p => call(T.player, {player_id: p.player_id}).then(x => x.player))), call(T.league)]);
+  const part = (text, n) => el('tr', {class: 'part'}, el('th', {colspan: '5'}, text + ' (' + n + ')'));
+  return paint(crumbs({text: 'Standings', path: ['standings']}, {text: team.name}),
+    el('section', {class: 'card pad row', 'data-team-header': ''}, teamMark(team, 104), el('div', {}, el('h2', {class: 'title'}, team.name),
+      el('div', {class: 'muted'}, rec.wins + '-' + rec.losses + ' · ' + (rec.streak ? 'Streak ' + rec.streak + ' · ' : '') + team.venue.name + ', ' + team.venue.city + ' · ' + team.regional_channel.name),
+      rec.hidden_games_left_out ? el('div', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Record leaves out ' + plural(rec.hidden_games_left_out, 'game') + ' you have not seen.') : null)),
+    el('div', {class: 'with-rail'},
+      el('div', {}, el('h3', {}, 'Schedule'), el('div', {class: 'card scroll'}, el('table', {'data-team-schedule': '', class: 'sched'},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'Opponent'), el('th', {}, 'Result / Time'), el('th', {class: 'num'}, 'W-L'), el('th', {class: 'hide-sm'}, 'TV'))),
+        el('tbody', {}, played.length ? part('Results', played.length) : null, ...played.map(g => scheduleRow(g, team.team_id, running.get(g.game_id))),
+          upcoming.length ? part('Upcoming', upcoming.length) : null, ...upcoming.map(g => scheduleRow(g, team.team_id, null))))),
+        el('h3', {}, 'Roster'), el('div', {class: 'card scroll', 'data-roster': ''}, el('table', {},
+          el('thead', {}, el('tr', {}, el('th', {}, 'Player'), el('th', {class: 'num'}, 'No.'), el('th', {}, 'Pos'), el('th', {}, 'Status'))),
+          el('tbody', {}, ...team.players.map(p => el('tr', {'data-roster-player': p.name}, el('td', {}, el('span', {class: 'teamline'}, avatar(p, 32), playerLink(p))),
+            el('td', {class: 'num'}, String(p.jersey_number)), el('td', {}, p.positions.join('/')), el('td', {}, injury(p.injury_status) || el('span', {class: 'muted'}, 'Active')))))))),
+      el('aside', {class: 'rail', 'aria-label': 'Injuries and standings'},
+        el('section', {class: 'card rail-item', 'data-team-injuries': ''}, el('strong', {}, 'Injuries'), reports.length ? reports.map(p => el('div', {class: 'notice'},
+          el('div', {class: 'row'}, avatar(p, 32), playerLink(p), el('span', {class: 'muted'}, p.positions.join('/')), statusBadge(p.injury.status)),
+          el('p', {}, p.injury.note || ''), el('small', {}, 'Updated ', timeEl(p.injury.updated_at), p.injury.expected_return ? ' · expected back ' + day(p.injury.expected_return) : '')))
+          : el('p', {class: 'muted'}, 'No injuries reported.')),
+        railStandings(standings.teams, [team.team_id]))));
+}
+async function showPlayer(r) {
+  const {player: p} = await call(T.player, {player_id: r.args[0]}), s = p.season;
+  const fant = p.fantasy.status === 'rostered' ? 'On ' + p.fantasy.fantasy_team_name : p.fantasy.status === 'waivers' ? 'On waivers until ' + when(p.fantasy.waiver_run_at) : 'Free agent';
+  return paint(crumbs({text: p.team.name, path: ['club', p.team.team_id]}, {text: p.name}),
+    el('section', {class: 'card pad row', 'data-player-header': ''}, teamMark(p.team, 150),
+      el('div', {}, el('div', {class: 'row'}, avatar(p, 30), el('h2', {class: 'title'}, p.name)), el('div', {class: 'muted'}, '#' + p.jersey_number + ' · ' + p.positions.join('/') + ' · ', link(['club', p.team.team_id], {}, p.team.name)),
+        el('div', {class: 'row'}, statusBadge(p.injury_status), el('span', {class: 'muted'}, fant)))),
+    el('div', {class: 'cols'},
+      el('div', {}, el('h3', {}, 'Season averages'), el('div', {class: 'card scroll', 'data-season': ''}, el('table', {},
+        el('thead', {}, el('tr', {}, ...['GP', 'MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TO', '3PM', 'FPTS'].map(t => el('th', {class: 'num'}, t)))),
+        el('tbody', {}, el('tr', {}, ...[s.games_played, avg(s.minutes), avg(s.points), avg(s.rebounds), avg(s.assists), avg(s.steals), avg(s.blocks), avg(s.turnovers), avg(s.three_made), avg(s.fantasy_points)]
+          .map(x => el('td', {class: 'num'}, String(x))))))),
+        s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
+        el('h3', {}, 'Game log'), el('div', {class: 'card scroll'}, el('table', {'data-game-log': ''},
+          el('thead', {}, el('tr', {}, ...['Date', 'Opp', 'MIN', 'PTS', 'REB', 'AST', 'FPTS'].map((t, i) => el('th', {class: i > 1 ? 'num' : ''}, t)))),
+          el('tbody', {}, ...[...p.game_log].reverse().map(l => el('tr', {}, el('td', {}, link(['game', l.game_id], {}, day(localDate(l.starts_at), {year: false}))),
+            el('td', {}, (l.home ? 'vs ' : '@ ') + l.opponent.abbreviation),
+            ...(l.hidden ? [el('td', {class: 'hidden-score', colspan: '5', 'data-score-hidden': ''}, 'Hidden by spoiler mode')]
+              : [l.line.minutes, l.line.points, l.line.rebounds, l.line.assists, avg(l.fantasy_points)].map(x => el('td', {class: 'num'}, String(x)))))))))),
+      el('div', {}, el('h3', {}, 'Injury report'), el('div', {class: 'card pad', 'data-injury': ''},
+        // A player with no injury update has an active status and no update time: there is no report to show.
+        p.injury && p.injury.updated_at ? [el('p', {}, statusBadge(p.injury.status), ' ', p.injury.note || ''), p.injury.expected_return ? el('p', {class: 'muted'}, 'Expected back ' + day(p.injury.expected_return)) : null,
+          el('p', {class: 'muted'}, 'Updated ', timeEl(p.injury.updated_at))] : el('p', {class: 'muted'}, 'No injury reported.'),
+        // Every earlier update, newest first (the latest is the report above).
+        ...p.injury_history.slice(0, -1).reverse().map(u => el('p', {class: 'muted', 'data-injury-update': ''}, timeEl(u.at), ' · ', label(u.status), u.note ? ': ' + u.note : ''))))));
+}
+
+// ---------- Injuries: the league's current injury report, by team (ESPN's NBA injuries page) ----------
+// Every player listed questionable, doubtful or out (players.search reads every player's status in one call), with his
+// latest report from players.get, grouped by team.
+const INJURY_ORDER = {out: 0, doubtful: 1, questionable: 2};
+async function showInjuries() {
+  const [{items, total}, side] = await Promise.all([list(T.search, {}, 'players'), rail()]);
+  const reports = await Promise.all(items.filter(p => p.injury_status !== 'active').map(p => call(T.player, {player_id: p.player_id}).then(x => x.player)));
+  const byTeam = new Map();
+  for (const p of reports) (byTeam.get(p.team.team_id) || byTeam.set(p.team.team_id, {team: p.team, players: []}).get(p.team.team_id)).players.push(p);
+  const teams = [...byTeam.values()].sort((a, b) => a.team.name.localeCompare(b.team.name));
+  return paint(el('div', {class: 'with-rail'}, el('div', {},
+    el('h2', {class: 'title'}, 'Injuries'),
+    items.length < total ? el('p', {class: 'muted', 'data-showing': ''}, 'This report covers the first ' + items.length + ' of ' + plural(total, 'player') + '.') : null,
+    el('p', {class: 'muted'}, 'Every player listed questionable, doubtful or out, by team, with the latest report. ' + plural(reports.length, 'player') + ' on ' + plural(teams.length, 'team') + '.'),
+    teams.length ? el('div', {class: 'stack'}, ...teams.map(({team, players}) => el('section', {class: 'card pad', 'data-injury-team': team.name},
+      el('h3', {class: 'row'}, teamMark(team, 32), link(['club', team.team_id], {class: 'plink'}, team.name)),
+      el('div', {class: 'scroll'}, el('table', {},
+        el('thead', {}, el('tr', {}, ...['Name', 'Pos', 'Est. return', 'Status', 'Comment', 'Updated'].map(x => el('th', {}, x)))),
+        el('tbody', {}, ...players.sort((a, b) => INJURY_ORDER[a.injury.status] - INJURY_ORDER[b.injury.status] || a.name.localeCompare(b.name)).map(p => el('tr', {'data-injury-player': p.name},
+          el('td', {}, el('span', {class: 'teamline'}, avatar(p, 32), playerLink(p))), el('td', {}, p.positions.join('/')),
+          el('td', {}, p.injury.expected_return ? day(p.injury.expected_return, {year: false}) : '–'), el('td', {}, statusBadge(p.injury.status)),
+          el('td', {class: 'note'}, p.injury.note || ''), el('td', {}, timeEl(p.injury.updated_at))))))))))
+      : empty('No injuries', 'No player is listed questionable, doubtful or out.', {'data-no-injuries': ''})), side));
+}
+
+// ---------- Settings: region, services, time zone, favourites and spoiler mode ----------
+const ZONES = ['America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York', 'Europe/Lisbon', 'Europe/London', 'Europe/Berlin', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney'];
+async function showSettings() {
+  const [{services, regions}, {standings}] = await Promise.all([call(T.services), call(T.league)]);
+  const teams = standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name)), box = errorBox();
+  const ro = !can(T.updateAccount);
+  const region = select('region_id', regions.map(x => [x.region_id, x.name]), account.region.region_id, {disabled: ro});
+  const zone = select('time_zone', [...new Set([account.time_zone, ...ZONES])].map(z => [z, z.replace(/_/g, ' ')]), account.time_zone, {disabled: ro});
+  const held = new Set(account.services.map(s => s.service_id)), favs = new Set(account.favorite_teams.map(t => t.team_id));
+  const serviceBoxes = services.map(s => el('label', {}, el('input', {type: 'checkbox', name: 'service', value: s.service_id, checked: held.has(s.service_id) || false, disabled: ro}), s.name));
+  const teamBoxes = teams.map(t => el('label', {}, el('input', {type: 'checkbox', name: 'favorite_team', value: t.team_id, checked: favs.has(t.team_id) || false, disabled: ro}), teamMark(t, 18), t.name));
+  const save = () => write(T.updateAccount, {id: account.account_id, patch: {region_id: region.value, time_zone: zone.value,
+    service_ids: serviceBoxes.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value),
+    favorite_team_ids: teamBoxes.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value)}}, {done: 'Settings saved.', box});
+  const spoilerTeams = [...new Map([...account.favorite_teams.map(t => [t.team_id, t]), ...account.spoilers.map(s => [s.team.team_id, s.team])]).values()];
+  return paint(el('h2', {class: 'title'}, 'Settings'), readOnlyNote(),
+    el('div', {class: 'cols'},
+      el('section', {class: 'card pad', 'data-settings': ''},
+        el('div', {class: 'form-row'}, field('Region', region), field('Time zone', zone)),
+        el('h3', {}, 'Services you have'), el('div', {class: 'checks', 'data-services': ''}, ...serviceBoxes),
+        el('h3', {}, 'Favourite teams'), el('div', {class: 'checks', 'data-favorites': ''}, ...teamBoxes),
+        el('h3', {}, 'Favourite players'), account.favorite_players.length ? el('div', {}, ...account.favorite_players.map(p => el('div', {class: 'row'}, avatar(p, 22), playerLink(p))))
+          : el('p', {class: 'muted'}, 'None.'),
+        can(T.updateAccount) ? el('p', {}, button('Save settings', {class: 'primary', 'data-action': 'save-settings'}, save)) : null, box),
+      el('section', {class: 'card pad', 'data-spoilers': ''}, el('h3', {}, 'Spoiler mode'),
+        el('p', {class: 'muted'}, 'With spoiler mode on, a team’s scores, results, records and fantasy points from games you have not seen stay hidden everywhere, until you choose Show result on the game.'),
+        ...spoilerTeams.map(t => {
+          const s = account.spoilers.find(x => x.team.team_id === t.team_id), on = !!s?.enabled;
+          return el('div', {class: 'switch', 'data-spoiler-team': t.name, 'data-on': String(on)},
+            el('span', {class: 'teamline'}, teamMark(t, 22), el('span', {}, el('strong', {}, t.name), el('br'), el('small', {class: 'muted'}, on ? 'Hiding scores since ' + when(s.since) : 'Scores shown'))),
+            can(T.spoilers) ? button(on ? 'Turn off' : 'Turn on', {'data-action': 'toggle-spoiler'}, () => write(T.spoilers, {id: t.team_id, patch: {enabled: !on}},
+              {done: 'Spoiler mode ' + (on ? 'off' : 'on') + ' for the ' + t.name + '.'})) : statusBadge(on ? 'active' : 'cancelled', on ? 'On' : 'Off'));
+        }))));
+}
+
+// ---------- Alerts: score alert rules ----------
+const ALERT_KINDS = [['game_start', 'Game start'], ['close_game', 'Close game'], ['game_final', 'Final score']];
+async function showAlerts(r) {
+  const [{alerts}, {standings}] = await Promise.all([call(T.alerts), call(T.league)]);
+  const teams = standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name)), editing = r.args[0];
+  const form = (rule, onSave, okText) => {
+    const kind = select('kind', ALERT_KINDS, rule?.kind || 'game_final'), team = select('team_id', teams.map(t => [t.team_id, t.name]), rule?.team.team_id || account.favorite_teams[0]?.team_id);
+    const margin = el('input', {type: 'number', name: 'margin', min: '1', max: '30', value: rule?.margin ?? 5, 'aria-label': 'Margin in points'});
+    const box = errorBox(), marginField = field('Within (points)', margin);
+    const sync = () => { marginField.hidden = kind.value !== 'close_game'; };
+    handle(kind, 'change', sync); sync();
+    return el('div', {class: 'form-row', 'data-alert-form': rule ? 'edit' : 'new'}, field('When', kind), field('Team', team), marginField,
+      button(okText, {class: 'primary', 'data-action': rule ? 'save-alert' : 'add-alert'}, () => onSave({kind: kind.value, team_id: team.value, margin: kind.value === 'close_game' ? Number(margin.value) : null}, box)), box);
+  };
+  const row = a => {
+    const text = el('span', {}, el('strong', {}, label(ALERT_KINDS.find(k => k[0] === a.kind)?.[1])), ' · ', teamLine(a.team), a.margin ? ' · within ' + a.margin + ' points' : '');
+    if (editing === a.alert_id && can(T.updateAlert)) return el('div', {class: 'notice', 'data-alert': a.team.name + ' ' + a.kind}, text,
+      form(a, (v, box) => write(T.updateAlert, {id: a.alert_id, patch: {kind: v.kind, team_id: v.team_id, margin: v.margin}}, {box, done: 'Alert updated.', then: () => navigate(['alerts'])}), 'Save'),
+      link(['alerts'], {class: 'btn'}, 'Cancel'));
+    return el('div', {class: 'notice spread', 'data-alert': a.team.name + ' ' + a.kind}, el('div', {}, text, el('div', {class: 'muted'}, 'Since ', timeEl(a.created_at))),
+      el('div', {class: 'row'}, can(T.updateAlert) ? link(['alerts', a.alert_id], {class: 'btn', 'data-action': 'edit-alert'}, 'Edit') : null,
+        can(T.deleteAlert) ? button('Delete', {class: 'danger', 'data-action': 'delete-alert'}, async () => {
+          if (await confirmDialog({title: 'Delete this alert?', text: label(a.kind) + ' alerts for the ' + a.team.name + ' will stop.', ok: 'Delete'})) write(T.deleteAlert, {id: a.alert_id}, {done: 'Alert deleted.'});
+        }) : null));
+  };
+  return paint(el('h2', {class: 'title'}, 'Alerts'), readOnlyNote(),
+    el('section', {class: 'card pad', 'data-alerts': ''}, alerts.length ? alerts.map(row) : empty('No alerts', 'Add an alert to hear when a team’s game starts, is close late or ends.')),
+    can(T.createAlert) ? el('section', {class: 'card pad'}, el('h3', {}, 'Add an alert'),
+      form(null, (v, box) => write(T.createAlert, {kind: v.kind, team_id: v.team_id, ...(v.margin ? {margin: v.margin} : {})}, {box, done: 'Alert added.'}), 'Add alert')) : null);
+}
+
+// ---------- Notices ----------
+// A notice's summary is composed by Tallyhorn; the page words reason codes plainly and shows dates and times as the
+// rest of the page does (schedule changes give wall-clock times in the account zone).
+function noticeText(text) {
+  return String(text || '')
+    .replace(/(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/g, (m, d, h, mi) =>
+      day(d, {year: false}) + ' ' + (+h % 12 || 12) + ':' + mi + ' ' + (+h < 12 ? 'AM' : 'PM') + ' ' + abbr(Date.parse(d + 'T12:00:00Z')))
+    .replace(/Expected back (\d{4}-\d{2}-\d{2})/g, (m, d) => 'Expected back ' + day(d))
+    .replace(/\(([a-z_]+)\)/g, (m, code) => '(' + (REASON[code] || label(code)) + ')');
+}
+// The Picture credits page: each club picture with its Commons page, author and licence (gui/public/img/CREDITS.json).
+async function showCredits() {
+  const res = await fetch('/img/CREDITS.json');
+  if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
+  const {pictures, note} = await res.json();
+  return paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note + ' The league, its clubs and its players are invented; real club marks and player photographs are not used.'),
+    el('section', {class: 'card', 'data-credits': ''}, ...Object.entries(pictures).map(([file, c]) => el('div', {class: 'credit-row', 'data-credit': file},
+      el('img', {src: '/img/' + file, alt: '', width: '56', height: '56', loading: 'lazy', decoding: 'async'}),
+      el('div', {}, el('strong', {}, c.subject), el('br'), el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('br'),
+        el('small', {class: 'muted'}, c.author + ' · ', c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : c.license, ' · collected ' + c.collected))))));
+}
+async function showNotices(r) {
+  const {items, total} = await list(T.notices, {}, 'notices'), at = pageOf(r.args[0], items.length), from = (at - 1) * PAGE_SIZE;
+  const shown = items.slice(from, from + PAGE_SIZE), pages = pager(n => ['notices', n], at, items.length);
+  return paint(el('h2', {class: 'title'}, 'Notices'),
+    el('p', {class: 'muted'}, 'Score alerts, injuries to your players, schedule changes, trade offers and answers, and waiver results, newest first.'),
+    shown.length ? [showing(from + 1, from + shown.length, total, 'notice'), el('section', {class: 'card pad', 'data-notices': ''}, ...shown.map(n => el('article', {class: 'notice', 'data-notice': n.kind, 'data-hidden': n.result_withheld ? 'true' : 'false'},
+      el('div', {class: 'spread'}, statusBadge(n.result_withheld ? 'cancelled' : 'final', KIND_LABEL[n.kind] || label(n.kind)), timeEl(n.created_at)),
+      el('p', {}, noticeText(n.summary)),
+      el('small', {}, n.game_id ? link(['game', n.game_id], {}, n.result_withheld ? 'Open the game (score hidden)' : 'Game page') : null,
+        n.player_id && !n.claim_id ? link(['player', n.player_id], {}, 'Player') : null, n.offer_id ? link(['trades', 'offer', n.offer_id], {'data-action': 'open-offer'}, 'The offer') : null, n.claim_id ? link(['claims', n.claim_id], {'data-action': 'open-claim'}, 'The claim') : null)))), pages]
+      : empty('No notices', 'Nothing has happened that your alerts and teams follow.'));
+}
+
+// ---------- Fantasy: My Team ----------
+function noTeam() {
+  return paint(el('h2', {class: 'title'}, 'Fantasy'), empty('No fantasy team', 'This account has no team in a fantasy league, so there is no roster, lineup, matchup, claim or trade to show.', {'data-no-fantasy': ''}));
+}
+// A lineup row's data cells, as on ESPN Fantasy's team page: the next game this week (opponent, day and time, or the
+// last result once the week's games are played), games this week (and how many are left), the season's average of
+// fantasy points, and a starter's fantasy points so far this week. Every game of the week is listed on hover.
+function weekCells(p, points, season) {
+  const games = p.week_games.filter(g => g.status !== 'postponed'), left = games.filter(g => g.status !== 'final'), next = left[0] || games[games.length - 1];
+  const all = p.week_games.map(g => (g.home ? 'vs ' : '@ ') + g.opponent.abbreviation + ' ' + shortDay(g.starts_at) + ' ' + clockOf(Date.parse(g.starts_at)) + (g.status === 'postponed' ? ' (postponed)' : '')).join('; ');
+  return [el('td', {class: 'hide-sm', 'data-next-game': '', ...(all ? {title: all} : {})}, next ? [el('strong', {}, (next.home ? 'vs ' : '@ ') + next.opponent.abbreviation), el('br'),
+      el('small', {class: 'muted'}, next.status === 'final' ? 'Final · ' + shortDay(next.starts_at) : [shortDay(next.starts_at) + ' ', tipEl(next.starts_at)])] : el('span', {class: 'muted'}, 'No games')),
+    el('td', {class: 'num', 'data-week-games': String(games.length)}, String(games.length), games.length && left.length < games.length ? el('small', {class: 'muted'}, ' (' + left.length + ' left)') : null),
+    el('td', {class: 'num', 'data-avg': ''}, season ? avg(season.fantasy_points) : '–'),
+    el('td', {class: 'num', 'data-week-points': ''}, points ? avg(points.points) : '–')];
+}
+const fits = (slot, positions) => !SLOT_FITS[slot] || positions.includes(SLOT_FITS[slot]);
+async function showTeam(r) {
+  if (!account.fantasy_team) return noTeam();
+  const week = r.args[0] ? Number(r.args[0]) : undefined;
+  const [{lineup}, {fantasy_league: fl}, {matchup}, mine] = await Promise.all([call(T.lineup, week ? {week} : {}), call(T.fantasy), call(T.matchup, week ? {week} : {}),
+    list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players')]);
+  // Per player: the season's averages (players.search) and, for a starter, his fantasy points this week (the matchup).
+  const season = new Map(mine.items.map(p => [p.player_id, p.season])), own = matchup.sides.find(s => s.own);
+  const weekPoints = new Map((own ? own.starters : []).filter(s => s.player_id).map(s => [s.player_id, s]));
+  const editable = lineup.editable && can(T.setLineup), box = errorBox();
+  const names = new Map([...lineup.slots.filter(s => s.player).map(s => [s.player.player_id, s.player.name]), ...lineup.bench.map(p => [p.player_id, p.name])]);
+  const move = (p, from) => {
+    if (!editable || p.locked) return null;
+    const targets = [...(from ? [['bench', 'Bench']] : []), ...SLOTS.filter(s => s !== from && fits(s, p.positions)).map(s => [s, s])];
+    const pick = select('move', [['', 'Move to…'], ...targets], '', {'aria-label': 'Move ' + p.name});
+    return el('span', {class: 'row'}, pick, button('Move', {'data-action': 'move'}, () => {
+      if (!pick.value) { box.textContent = 'Choose where to move ' + p.name + ' first.'; box.dataset.code = 'choose_target'; pick.focus(); return; }
+      const patch = pick.value === 'bench' ? {[from]: null} : {[pick.value]: p.player_id};
+      write(T.setLineup, {id: lineup.lineup_id, patch}, {box, done: res => 'Lineup saved.' + (res.moved_to_bench?.length ? ' ' + res.moved_to_bench.map(id => names.get(id) || 'A player').join(', ') + ' moved to the bench.' : '')});
+    }));
+  };
+  const dropBtn = p => (lineup.week_status === 'current' && can(T.drop) && !(p.locked && lineup.slots.some(s => s.player?.player_id === p.player_id))) ? button('Drop', {class: 'danger', 'data-action': 'drop'}, async () => {
+    if (await confirmDialog({title: 'Drop ' + p.name + '?', text: p.name + ' goes on waivers until the next run, and any team can claim him.', ok: 'Drop player'})) write(T.drop, {id: p.player_id}, {box, done: p.name + ' was dropped.'});
+  }) : null;
+  const lockCell = p => p.locked ? el('span', {class: 'lock', 'data-locked': 'true'}, '🔒 Locked since ', timeEl(p.lock_at)) : p.lock_at ? el('span', {'data-locked': 'false'}, 'Locks ', timeEl(p.lock_at)) : el('span', {class: 'muted', 'data-locked': 'false'}, 'No game left this week');
+  const prow = (p, slot) => el('tr', {'data-slot': slot || 'bench', 'data-player': p ? p.name : ''},
+    el('td', {class: 'slot'}, slot || 'Bench'),
+    el('td', {}, p ? el('span', {class: 'teamline'}, avatar(p, 28), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status)) : el('span', {class: 'muted'}, 'Empty')),
+    ...(p ? weekCells(p, slot ? weekPoints.get(p.player_id) : null, season.get(p.player_id)) : [el('td', {class: 'hide-sm'}), el('td', {class: 'num'}), el('td', {class: 'num'}), el('td', {class: 'num'})]),
+    el('td', {}, p ? lockCell(p) : ''),
+    el('td', {}, p ? el('span', {class: 'row'}, move(p, slot), slot ? null : dropBtn(p)) : null));
+  const weeks = fl.weeks.filter(w => w.status !== 'upcoming' || w.week === fl.current_week + 1);
+  const weekPick = select('week', weeks.map(w => [String(w.week), 'Week ' + w.week + ' (' + day(w.starts_on, {year: false, dow: false}) + ' – ' + day(w.ends_on, {year: false, dow: false}) + ')']), String(lineup.week), {'aria-label': 'Week'});
+  handle(weekPick, 'change', () => { location.hash = hashOf('team', weekPick.value); });
+  return paint(el('h2', {class: 'title'}, lineup.fantasy_team.name), readOnlyNote(),
+    el('div', {class: 'spread'}, el('div', {class: 'row'}, weekPick, statusBadge(lineup.week_status === 'current' ? 'active' : lineup.week_status === 'complete' ? 'final' : 'scheduled', label(lineup.week_status)),
+      lineup.carried_from_week ? el('span', {class: 'muted'}, 'Carried from week ' + lineup.carried_from_week) : null),
+      el('span', {class: 'muted'}, lineup.saved_at ? ['Saved ', timeEl(lineup.saved_at)] : 'Not saved yet')),
+    !lineup.editable ? el('p', {class: 'banner', 'data-week-closed': ''}, 'Week ' + lineup.week + ' is complete. Its lineup is shown as it stood and cannot change.') : null,
+    box,
+    el('div', {class: 'card scroll', 'data-lineup': lineup.week}, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Slot'), el('th', {}, 'Player'), el('th', {class: 'hide-sm'}, 'Next game'), el('th', {class: 'num', title: 'Games this week'}, 'GP'),
+        el('th', {class: 'num', title: 'Season average of fantasy points per game'}, 'AVG'), el('th', {class: 'num', title: 'Fantasy points this week (starters)'}, 'FPTS'), el('th', {}, 'Lock'), el('th', {}, ''))),
+      el('tbody', {}, ...lineup.slots.map(s => prow(s.player, s.slot)), el('tr', {class: 'part'}, el('th', {colspan: '8'}, 'Bench')), ...lineup.bench.map(p => prow(p, null))))));
+}
+
+// ---------- Fantasy: matchup ----------
+async function showMatchup(r) {
+  if (!account.fantasy_team) return noTeam();
+  const week = r.args[0] ? Number(r.args[0]) : undefined, {matchup: m} = await call(T.matchup, week ? {week} : {});
+  const side = s => el('section', {class: 'card pad', 'data-matchup-side': s.own ? 'own' : 'opponent'},
+    el('div', {class: 'spread'}, el('h3', {}, s.fantasy_team.name), el('span', {class: 'pts', 'data-points': ''}, avg(s.points))),
+    s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
+    el('table', {}, el('tbody', {}, ...s.starters.map(p => el('tr', {}, el('td', {class: 'slot'}, p.slot), el('td', {}, p.player_id ? el('span', {class: 'teamline'}, avatar(p, 28), link(['player', p.player_id], {class: 'plink'}, p.name)) : el('span', {class: 'muted'}, 'Empty')),
+      el('td', {class: 'num'}, p.player_id ? plural(p.games_counted, 'game') : ''), el('td', {class: 'num'}, p.player_id ? avg(p.points) : ''))))));
+  return paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week),
+    el('div', {class: 'tabs'}, m.week > 1 ? link(['matchup', m.week - 1], {}, '‹ Week ' + (m.week - 1)) : null, link(['matchup', m.week + 1], {}, 'Week ' + (m.week + 1) + ' ›')),
+    el('p', {class: 'muted'}, label(m.week_status) + '. Points are the starters’ fantasy points from final games this week.'),
+    el('div', {class: 'cols'}, ...m.sides.map(side)));
+}
+
+// ---------- Fantasy: available players (add, claim) ----------
+async function showPlayers(r) {
+  if (!account.fantasy_team) return noTeam();
+  // #/players/<filter>/<page>/<search words>; the page number always comes before the words.
+  const filter = ['free_agent', 'waivers', 'all'].includes(r.args[0]) ? r.args[0] : 'free_agent', numbered = /^\d+$/.test(r.args[1] || ''), query = (numbered ? r.args[2] : r.args[1]) || '';
+  const [found, {roster}] = await Promise.all([list(T.search, {...(filter === 'all' ? {} : {fantasy_status: filter}), ...(query ? {query} : {})}, 'players'), call(T.roster)]);
+  const at = pageOf(numbered ? r.args[1] : 1, found.items.length), from = (at - 1) * PAGE_SIZE, shown = found.items.slice(from, from + PAGE_SIZE);
+  const box = errorBox(), full = roster.roster_count >= roster.roster_max;
+  const q = el('input', {type: 'search', name: 'query', value: query, placeholder: 'Search players by name', 'aria-label': 'Search players'});
+  const dropPick = () => select('drop', [['', full ? 'Choose a player to drop…' : 'Drop nobody'], ...roster.players.map(p => [p.player_id, 'Drop ' + p.name])], '', {'aria-label': 'Player to drop'});
+  const action = p => {
+    if (p.fantasy.status === 'rostered') return el('span', {class: 'muted'}, p.fantasy.fantasy_team_name);
+    const tool = p.fantasy.status === 'waivers' ? T.claim : T.add;
+    if (!can(tool)) return null;
+    const drop = dropPick();
+    return el('span', {class: 'row'}, drop, button(p.fantasy.status === 'waivers' ? 'Claim' : 'Add', {class: 'primary', 'data-action': p.fantasy.status === 'waivers' ? 'claim' : 'add'}, () =>
+      write(tool, {player_id: p.player_id, ...(drop.value ? {drop_player_id: drop.value} : {})}, {box,
+        done: p.fantasy.status === 'waivers' ? 'Claim made for ' + p.name + '. It runs ' + when(p.fantasy.waiver_run_at) + '.' : p.name + ' was added to your roster.'})));
+  };
+  return paint(el('h2', {class: 'title'}, 'Players'), readOnlyNote(),
+    el('div', {class: 'spread'}, el('div', {class: 'tabs'}, ...[['free_agent', 'Free agents'], ['waivers', 'On waivers'], ['all', 'All players']].map(([k, t]) => link(['players', k, 1, query], {'aria-current': k === filter ? 'page' : false}, t))),
+      el('form', {class: 'row', role: 'search', onsubmit: e => { e.preventDefault(); location.hash = hashOf('players', filter, 1, q.value.trim()); }}, q, el('button', {type: 'submit'}, 'Search'))),
+    el('p', {class: 'muted'}, 'Your roster: ' + roster.roster_count + ' of ' + roster.roster_max + ' players.' + (full ? ' Adding or claiming a player needs a drop.' : '')), box,
+    // As on ESPN Fantasy, two tables side by side, with equal rows: the players with their status and action, then their season averages.
+    shown.length ? [showing(from + 1, from + shown.length, found.total, 'player'), el('div', {class: 'split', 'data-available': filter},
+      el('div', {class: 'card scroll'}, el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Status'), el('th', {}, ''))),
+        el('tbody', {}, ...shown.map(p => el('tr', {'data-player': p.name, 'data-fantasy-status': p.fantasy.status},
+          el('td', {}, el('span', {class: 'teamline'}, avatar(p, 26), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
+          el('td', {}, p.fantasy.status === 'waivers' ? ['Waivers until ', timeEl(p.fantasy.waiver_run_at)] : label(p.fantasy.status)), el('td', {}, action(p))))))),
+      el('div', {class: 'card scroll'}, el('table', {'aria-label': 'Season averages'},
+        el('thead', {}, el('tr', {}, el('th', {class: 'num'}, 'GP'), el('th', {class: 'num'}, 'MIN'), el('th', {class: 'num'}, 'PTS'), el('th', {class: 'num'}, 'REB'), el('th', {class: 'num'}, 'AST'), el('th', {class: 'num'}, 'FPTS'))),
+        el('tbody', {}, ...shown.map(p => el('tr', {'data-player-stats': p.name},
+          el('td', {class: 'num'}, String(p.season.games_played)), el('td', {class: 'num'}, avg(p.season.minutes)), el('td', {class: 'num'}, avg(p.season.points)),
+          el('td', {class: 'num'}, avg(p.season.rebounds)), el('td', {class: 'num'}, avg(p.season.assists)), el('td', {class: 'num'}, avg(p.season.fantasy_points)))))))),
+      pager(n => ['players', filter, n, query], at, found.items.length)] : empty('No players', 'No player matches.'));
+}
+
+// ---------- Fantasy: waiver claims ----------
+async function showClaims(r) {
+  if (!account.fantasy_team) return noTeam();
+  const {claims} = await call(T.claims, {}), box = errorBox();
+  const open = claims.filter(c => c.status === 'pending').sort((a, b) => a.run_at.localeCompare(b.run_at) || a.rank - b.rank), past = claims.filter(c => c.status !== 'pending');
+  // #/claims/<claim> opens the page on that claim (from a notice): it is marked and scrolled into view.
+  const focus = r.args[0] || null, focused = c => (c.claim_id === focus ? {'data-focus': '', tabindex: '-1'} : {});
+  const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank, ...focused(c)},
+    el('div', {}, el('span', {class: 'teamline'}, el('strong', {}, '#' + c.rank), avatar(c.add_player, 28), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name)), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null,
+      el('div', {class: 'muted'}, 'Runs ', timeEl(c.run_at))),
+    el('div', {class: 'row'}, can(T.updateClaim) && i > 0 ? button('Move up', {'data-action': 'claim-up'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank - 1}}, {box, done: 'Claim moved up.'})) : null,
+      can(T.updateClaim) && i < list.length - 1 ? button('Move down', {'data-action': 'claim-down'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank + 1}}, {box, done: 'Claim moved down.'})) : null,
+      can(T.cancelClaim) ? button('Cancel claim', {class: 'danger', 'data-action': 'cancel-claim'}, async () => {
+        if (await confirmDialog({title: 'Cancel this claim?', text: 'Your claim for ' + c.add_player.name + ' will not run.', ok: 'Cancel claim'})) write(T.cancelClaim, {id: c.claim_id}, {box, done: 'Claim cancelled.'});
+      }) : null));
+  return paint(el('h2', {class: 'title'}, 'Waiver claims'), readOnlyNote(), box,
+    el('section', {class: 'card pad', 'data-pending-claims': ''}, el('h3', {}, 'Pending, in rank order'), open.length ? open.map(card) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending claims. Claim a player on waivers from Players.')),
+    el('section', {class: 'card pad'}, el('h3', {}, 'Past claims'), past.length ? past.map(c => el('div', {class: 'notice spread', 'data-past-claim': c.add_player.name, ...focused(c)},
+      el('span', {class: 'teamline'}, avatar(c.add_player, 28), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null),
+      el('span', {class: 'row'}, statusBadge(c.status), c.reason ? el('small', {class: 'muted'}, REASON[c.reason] || label(c.reason)) : null, c.decided_at ? timeEl(c.decided_at) : null))) : el('p', {class: 'muted'}, 'None yet.')));
+}
+
+// ---------- Fantasy: trades ----------
+const gives = (list, title) => el('div', {}, el('h4', {}, title), ...list.map(p => el('div', {class: 'row'}, avatar(p, 24), playerLink(p),
+  el('span', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation + ' · ' + avg(p.season.fantasy_points) + ' FPTS'), injury(p.injury_status),
+  p.season.hidden_games_left_out ? el('small', {class: 'hidden-score'}, '(' + plural(p.season.hidden_games_left_out, 'unseen game') + ' left out)') : null)));
+async function showTrades(r) {
+  if (!account.fantasy_team) return noTeam();
+  const [{offers}, {fantasy_league: fl}] = await Promise.all([call(T.trades, {}), call(T.fantasy)]), box = errorBox();
+  const incoming = offers.filter(o => o.direction === 'incoming' && o.status === 'pending'), outgoing = offers.filter(o => o.direction === 'outgoing' && o.status === 'pending');
+  const past = offers.filter(o => o.status !== 'pending');
+  // #/trades/offer/<offer> opens the page on that offer (from a notice): it is marked, its section opened and scrolled to.
+  const focus = r.args[0] === 'offer' ? r.args[1] : null;
+  const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status,
+    ...(o.offer_id === focus ? {'data-focus': '', tabindex: '-1'} : {})},
+    el('div', {class: 'spread'}, el('strong', {}, o.direction === 'incoming' ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
+    o.note ? el('p', {class: 'muted'}, '“' + o.note + '”') : null,
+    el('div', {class: 'sides'}, gives(o.direction === 'incoming' ? o.proposer_gives : o.recipient_gives, 'You get'), gives(o.direction === 'incoming' ? o.recipient_gives : o.proposer_gives, 'You give')),
+    o.status === 'pending' ? el('div', {class: 'row'},
+      o.direction === 'incoming' && can(T.respond) ? [button('Accept', {class: 'primary', 'data-action': 'accept'}, async () => {
+        if (await confirmDialog({title: 'Accept this trade?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept trade', okClass: 'primary'})) write(T.respond, {id: o.offer_id, patch: {response: 'accept'}}, {box, done: 'Trade accepted.'});
+      }), button('Reject', {class: 'danger', 'data-action': 'reject'}, () => write(T.respond, {id: o.offer_id, patch: {response: 'reject'}}, {box, done: 'Offer rejected.'}))] : null,
+      o.direction === 'outgoing' && can(T.cancelTrade) ? button('Cancel offer', {class: 'danger', 'data-action': 'cancel-offer'}, async () => {
+        if (await confirmDialog({title: 'Cancel your offer?', text: 'Your offer to ' + o.recipient.name + ' will be withdrawn.', ok: 'Cancel offer'})) write(T.cancelTrade, {id: o.offer_id}, {box, done: 'Offer cancelled.'});
+      }) : null) : null);
+  let proposeForm = null;
+  if (can(T.propose)) {
+    const others = fl.teams.filter(t => !t.own), to = r.args[0] !== 'offer' && others.some(t => t.fantasy_team_id === r.args[0]) ? r.args[0] : others[0].fantasy_team_id;
+    const [mine, theirs] = await Promise.all([list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), list(T.search, {fantasy_team_id: to}, 'players')]);
+    const pickTeam = select('recipient', others.map(t => [t.fantasy_team_id, t.name + ' (' + t.manager_name + ')']), to, {'aria-label': 'Trade with'});
+    handle(pickTeam, 'change', () => navigate(['trades', pickTeam.value]));
+    // Both rosters side by side, as on ESPN Fantasy's trade screen: each player with his season averages, and a
+    // running total of what each side gives.
+    const sums = {give: el('p', {class: 'trade-sum', 'data-trade-sum': 'give'}), get: el('p', {class: 'trade-sum', 'data-trade-sum': 'get'})};
+    const sideTable = (players, name, title) => {
+      const rows = players.map(p => el('tr', {'data-trade-player': p.name},
+        el('td', {}, el('input', {type: 'checkbox', name, value: p.player_id, 'aria-label': (name === 'give' ? 'Give ' : 'Get ') + p.name, onchange: total})),
+        el('td', {}, el('span', {class: 'teamline'}, avatar(p, 32), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
+        ...[String(p.season.games_played), avg(p.season.points), avg(p.season.rebounds), avg(p.season.assists), avg(p.season.fantasy_points)].map(x => el('td', {class: 'num'}, x))));
+      return el('div', {class: 'card scroll trade-side', 'data-trade-side': name}, el('h4', {}, title),
+        el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Player'), ...['GP', 'PTS', 'REB', 'AST', 'FPTS'].map(x => el('th', {class: 'num'}, x)))), el('tbody', {}, ...rows)), sums[name]);
+    };
+    const checked = name => [...proposeBox.querySelectorAll('input[name=' + name + ']:checked')].map(i => i.value);
+    const byId = new Map([...mine.items, ...theirs.items].map(p => [p.player_id, p]));
+    function total() {
+      for (const name of ['give', 'get']) {
+        const ps = checked(name).map(id => byId.get(id)), fp = ps.reduce((s, p) => s + (p.season.fantasy_points || 0), 0);
+        sums[name].textContent = ps.length ? (name === 'give' ? 'You give ' : 'You get ') + plural(ps.length, 'player') + ', ' + avg(fp) + ' fantasy points a game together.' : (name === 'give' ? 'Choose players to give.' : 'Choose players to get.');
+      }
+    }
+    const theirName = others.find(t => t.fantasy_team_id === to).name;
+    const proposeBox = el('div', {class: 'trade-sides'}, sideTable(mine.items, 'give', 'You give: ' + account.fantasy_team.name), sideTable(theirs.items, 'get', 'You get: ' + theirName));
+    total();
+    proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox,
+      button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.'})));
+  }
+  return paint(el('h2', {class: 'title'}, 'Trades'), readOnlyNote(), box,
+    el('h3', {}, 'Offers to you'), incoming.length ? incoming.map(offerCard) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending offers.'),
+    el('h3', {}, 'Your offers'), outgoing.length ? outgoing.map(offerCard) : el('p', {class: 'muted'}, 'No pending offers of yours.'),
+    proposeForm,
+    el('details', {class: 'card pad', open: past.some(o => o.offer_id === focus) ? '' : false}, el('summary', {}, 'Past offers (' + past.length + ')'), ...past.map(offerCard)));
+}
+
+// ---------- Fantasy: league standings and waiver order ----------
+async function showLeague() {
+  if (!account.fantasy_team) return noTeam();
+  const {fantasy_league: fl} = await call(T.fantasy);
+  return paint(el('h2', {class: 'title'}, fl.name),
+    el('p', {class: 'muted'}, 'Week ' + fl.current_week + ' · next waiver run ', timeEl(fl.next_waiver_run_at)),
+    el('div', {class: 'cols'},
+      el('div', {class: 'card scroll', 'data-fantasy-standings': ''}, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Team'), el('th', {}, 'Manager'), el('th', {class: 'num'}, 'W-L-T'), el('th', {class: 'num'}, 'Roster'))),
+        el('tbody', {}, ...[...fl.teams].sort((a, b) => b.wins - a.wins || a.losses - b.losses).map(t => el('tr', {}, el('td', {}, el('strong', {}, t.name), t.own ? ' (you)' : ''), el('td', {}, t.manager_name),
+          el('td', {class: 'num'}, t.wins + '-' + t.losses + '-' + t.ties), el('td', {class: 'num'}, String(t.roster_count))))))),
+      el('section', {class: 'card pad', 'data-waiver-order': ''}, el('h3', {}, 'Waiver order'), el('ol', {}, ...fl.waiver_order.map(t => el('li', {}, t.name))))));
+}
+
+const VIEWS = {scores: showScores, watch: showWatch, game: showGame, standings: showStandings, injuries: showInjuries, club: showClub, player: showPlayer, settings: showSettings, alerts: showAlerts,
+  notices: showNotices, credits: showCredits, team: showTeam, matchup: showMatchup, players: showPlayers, claims: showClaims, trades: showTrades, league: showLeague};
+
+// ---------- refresh ----------
+// data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools can
+// tell when a navigation or write has finished.
+let ticket = 0, renders = 0;
+function rendered() {
+  root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+  if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+}
+const LOADING = {scores: 'scores', watch: 'where to watch', game: 'the game', standings: 'the standings', injuries: 'the injury report', club: 'the team', player: 'the player', settings: 'your settings',
+  alerts: 'your alerts', notices: 'your notices', team: 'your team', matchup: 'the matchup', players: 'the players', claims: 'your claims', trades: 'your trades', league: 'the fantasy league'};
+// Opening another page shows at once which page is coming: the navigation marks its section and the old page's
+// content gives way to a loading panel, so the highlighted section and the content never disagree. A refresh of the
+// same page keeps its content until the new one is ready.
+function showLoading(r) {
+  if (root.dataset.rendered === location.hash || !account) return;
+  renderHeader(r);
+  page.replaceChildren(el('div', {class: 'loading', 'data-loading': r.view, role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading ' + (LOADING[r.view] || 'the page') + '…',
+    el('div', {class: 'skeleton', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i'))));
+}
+async function refresh({keepStatus = false} = {}) {
+  const mine = ++ticket, r = route();
+  if (!account) renderNav(r);   // before any read, so a failed first load still has its tabs
+  loading(true);
+  showLoading(r);
+  try {
+    // The run's policy decides which tools the page may use; it does not change while the page is open.
+    if (!tools.size) tools = new Set((await retrying(() => request('/api/tools'), true)).tools.map(t => t.name));
+    const acc = await send(T.account, {});
+    if (mine !== ticket) return;
+    account = acc.account; pageVersion = acc.version;
+    if (ZONE !== account.time_zone) { ZONE = account.time_zone; formats.clear(); }
+    renderHeader(r);
+    root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
+    const current = await currentDay();
+    if (mine !== ticket) return;
+    today = current;
+    // The strip's games are read alongside the page; a strip that cannot be read keeps its last content.
+    const stripGames = list(T.games, {from_date: addDays(current, -1), to_date: current}, 'games').then(x => x.items, () => null);
+    // An address Tallyhorn has no page for shows the not-found state, never another page under no section.
+    let content, missing = !VIEWS[r.view];
+    if (!missing) {
+      try { content = await VIEWS[r.view](r); }
+      catch (error) {
+        if (error.code !== 'not_found') throw error;
+        missing = true;
+      }
+    }
+    if (missing) {
+      content = paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', VIEWS[r.view]
+        ? 'Tallyhorn has no such game, team or player. Check the link, or start from Scores.' : 'Tallyhorn has no page at this address. Check the link, or start from Scores.')),
+        el('p', {}, link(['scores'], {class: 'btn primary'}, 'Go to Scores')));
+    }
+    const shown = await stripGames;
+    if (mine !== ticket) return;
+    page.replaceChildren(...content);
+    unsent = false;
+    paintStrip(shown);
+    const focusTarget = page.querySelector('[data-focus]');
+    if (focusTarget && scrollNext) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
+    if (!keepStatus) say('Up to date.');
+    rendered();
+  } catch (error) {
+    if (mine !== ticket) return;
+    fail(error);
+    // On a page that has not rendered this route yet (a navigation, a reload or a direct visit), the failure takes the
+    // page's place with Try again; a refresh of a page already shown keeps its content and says so on the status line.
+    if (page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) page.replaceChildren(el('div', {class: 'empty', 'data-load-failed': ''}, el('h3', {}, 'This page could not be loaded'), el('p', {}, error.message),
+      el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Try again')));
+  } finally { if (mine === ticket) loading(false); }
+}
+
+// ---------- shared state, as Lyra keeps it ----------
+// While the page is idle it asks Tallyhorn for the state version every 3 s and when the window regains focus. When the
+// version has moved (the assistant wrote, a game event or injury update arrived, or time passed), it reads again and
+// redraws the page in place. It never interrupts a write, a page load, an open dialog or a field being edited. A browser
+// test can pause it by setting #app[data-auto-refresh=off].
+const IDLE_CHECK_MS = 3000;
+let checking = false, unsent = false;
+// A choice made on the page but not sent yet (a ticked box, a picked option, typed words) pauses the idle redraws until
+// the page next renders, so they never discard it.
+page.addEventListener('input', () => { unsent = true; });
+page.addEventListener('change', () => { unsent = true; });
+async function checkForChanges() {
+  if (checking || busy || unsent || !account || root.getAttribute('aria-busy') === 'true' || dialog.open || document.hidden || root.dataset.autoRefresh === 'off') return;
+  const active = document.activeElement;
+  if (active && page.contains(active) && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
+  checking = true;
+  try {
+    const r = await send(T.account, {});
+    // A good check ends an earlier failed one: the page is known to be current again.
+    if (status.dataset.code === 'check_failed') say('Up to date.');
+    if (versionKey(r.version) !== versionKey(pageVersion) && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
+      await refresh({keepStatus: true});
+      if (!status.dataset.error) say('Updated with the latest changes.');
+    }
+  } catch {
+    // The check failed even after its retries. The page keeps what it shows, but the status line no longer says it is up
+    // to date; an error the user has not acted on yet stays as it is. The next check tries again.
+    if (!status.dataset.error || status.dataset.code === 'check_failed') {
+      status.textContent = MESSAGES.check_failed; status.dataset.error = 'true'; status.dataset.code = 'check_failed';
+    }
+  } finally { checking = false; }
+}
+setInterval(checkForChanges, IDLE_CHECK_MS);
+window.addEventListener('focus', checkForChanges);
+
+// ---------- start ----------
+(async () => {
+  renderNav(route());
+  try {
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) {
+      ({csrf} = await request('/session', 'POST', {token}));
+      history.replaceState(null, '', location.pathname + '#/scores');
+    } else ({csrf} = await request('/session'));
+    await refresh();
+  } catch (error) { fail(error); }
+})();

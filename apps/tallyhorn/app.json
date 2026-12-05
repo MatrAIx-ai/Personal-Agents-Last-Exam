@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "app_id": "tallyhorn",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:tallyhorn (@byshail)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "tallyhorn.game.start",
+    "tallyhorn.game.score",
+    "tallyhorn.game.final",
+    "tallyhorn.game.postpone",
+    "tallyhorn.game.schedule_update",
+    "tallyhorn.player.injury_update",
+    "tallyhorn.fantasy.trade_offer",
+    "tallyhorn.fantasy.trade_response",
+    "tallyhorn.fantasy.waivers.process"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "business web page (gui/) on the public Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One invented basketball league (the Corvane League) and one eight-team fantasy league; no other sports, leagues, play-by-play, live player stats before the final, betting, tickets or news.",
+    "No real logos, photos, video or audio, and resources are not used. The web page shows Wikimedia Commons photographs of what each invented club is named after, with initials for players and people. Where to watch names channels and services and plays nothing.",
+    "One Tallyhorn account per App instance. The second account, which has no fantasy team, is tested in a separate run bound to it.",
+    "Every team, player, game, channel, service and fantasy manager is a synthetic record inside the App; there is no live data, payment or external service.",
+    "Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.",
+    "The business web page (gui/) runs on the public Web Host and uses only the Agent tools the run's policy allows; it never calls Infra. Its club pictures are Wikimedia Commons photographs (dev/collect-pictures.cjs, credited in gui/public/img/CREDITS.json) served from gui/public."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

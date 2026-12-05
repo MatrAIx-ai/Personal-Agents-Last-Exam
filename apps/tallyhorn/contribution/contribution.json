@@ -1,0 +1,326 @@
+{
+  "schema_version": "pale.app-contribution.v1",
+  "contract_revision": "0.4.0",
+  "app_id": "tallyhorn",
+  "app_categories": [
+    "external"
+  ],
+  "runtime_manifest_ref": "app.json",
+  "interfaces": [
+    {
+      "interface_id": "agent-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "agent"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role agent",
+      "operations": [
+        {
+          "name": "tallyhorn.league.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.teams.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.players.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.players.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.games.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.games.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.watch.options",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.services.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.account.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.alerts.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.notices.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.league.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.roster.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.lineup.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.matchup.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.claims.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.trades.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.account.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.spoilers.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.games.mark_seen",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.alerts.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.alerts.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.alerts.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.lineup.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.roster.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.roster.drop",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.claims.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.claims.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.claims.cancel",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.trades.propose",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.trades.respond",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tallyhorn.fantasy.trades.cancel",
+          "effect": "write",
+          "caller": "agent"
+        }
+      ]
+    },
+    {
+      "interface_id": "infra-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "infra"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role infra",
+      "operations": [
+        {
+          "name": "env.reset",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.load_seed",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.apply_event",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.snapshot",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.event_status",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.validate_bundle",
+          "effect": "admin",
+          "caller": "infra"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "owner": "app",
+    "isolation_keys": [
+      "run_id",
+      "app_id"
+    ],
+    "seed_schema_ref": "schemas/seed.schema.json",
+    "snapshot_includes_assets": true,
+    "reset_scope": "app_instance",
+    "version_checks": "implemented",
+    "idempotent_writes": "implemented",
+    "concurrency_control": "Per-App lock and optimistic epoch/revision check",
+    "commit_confirmation": "committed + epoch/revision; failures preserve business state",
+    "outbox_atomic_with_business_state": "unsupported"
+  },
+  "events": {
+    "accepts": [
+      {
+        "type": "tallyhorn.game.start",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "tallyhorn.game.score",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "tallyhorn.game.final",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "tallyhorn.game.postpone",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "tallyhorn.game.schedule_update",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "tallyhorn.player.injury_update",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "tallyhorn.fantasy.trade_offer",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "tallyhorn.fantasy.trade_response",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "tallyhorn.fantasy.waivers.process",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      }
+    ],
+    "emits": [],
+    "trigger_owner": "task_and_infra"
+  },
+  "shared_data": {
+    "identity_binding_ref": "fixtures/binding.json",
+    "account_model_ref": "schemas/seed.schema.json",
+    "cross_app_references": false,
+    "asset_catalog_refs": [
+      "assets.catalog.json"
+    ]
+  },
+  "gui_ref": "gui.json",
+  "notification_channels": [],
+  "subscriptions": {
+    "business_owner": "source_app",
+    "routing_owner": "infra",
+    "task_binding_required": true,
+    "preferences_seed_ref": null,
+    "status": "unsupported"
+  },
+  "dependencies": {
+    "core_api": "1.2.0",
+    "required_apps": [],
+    "services": []
+  },
+  "extensions": [],
+  "asset_runtime": {
+    "implemented_descriptor_versions": [
+      "pale.asset-descriptor.v1"
+    ],
+    "implemented_mime_types": [],
+    "implemented_storage_adapters": [],
+    "max_assets": 64,
+    "max_bundle_bytes": 1048576
+  },
+  "messaging": {
+    "publishes": [],
+    "receives": [],
+    "envelope": "cloudevents/1.0"
+  }
+}
