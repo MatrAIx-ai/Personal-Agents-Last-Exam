@@ -9,11 +9,23 @@
 // read marks, clippings). Everything is replayed in time order through the App's own business
 // functions, so revisions, notifications and the activity log follow the App rules. It is
 // separate from fixtures/minimal.json, which stays the small smoke-test fixture.
-// Deterministic: a seeded generator, no wall clock. Every source, place and person is fictional.
+// Deterministic: a seeded generator, no wall clock. Every Halden source, place and person is
+// fictional.
+//
+// Real items (datasets/full-window/collected.json): 120 things real publishers printed in 2025
+// and 2026, each in place of one synthetic Halden item, so the total stays the same. The build
+// runs twice. The first run is the synthetic two years as before; from it, the items that nothing
+// else depends on (one revision, no copy or report of them, no notification, read mark or
+// clipping, not one of the scripted big days) are the candidates, and chooseTargets() gives each
+// real item one of them. The second run skips the chosen items but draws the
+// same random numbers for them, so everything else, Dana's notifications, reads and clippings
+// included, comes out exactly as in the first run; verify() checks that. Real items are planned at
+// their real times and draw no random numbers. Their sources and places are real, so none of
+// Dana's follow rules (all about Halden) matches them.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { fixture, plugin } = require('../tests/harness.cjs');
 const { compile } = require('../tests/schema-validator.cjs');
-const { isoAt, localToInstant, ms, addDays } = require('../src/util.cjs');
+const { isoAt, localToInstant, ms, addDays, localDate } = require('../src/util.cjs');
 const { itemStatus, notificationState } = require('../src/model.cjs');
 const { base } = require('./build-fixture.cjs');
 
@@ -24,6 +36,9 @@ const at = (date, hhmm) => isoAt(localToInstant(date, hhmm, TZ), TZ);
 const CLOCK = at(END, '20:00'), BEGIN = at('2024-12-31', '12:00');
 const HOUR = 3600000;
 const binding = require('../fixtures/binding.json');
+const REAL = JSON.parse(fs.readFileSync(path.join(OUT, 'collected.json'), 'utf8'));
+const OPERATION = { original: 'item.published', update: 'item.updated', correction: 'item.corrected', retraction: 'item.retracted' };
+const RECEIVED_AFTER = 3 * 60000; // a real revision reaches Belltower three minutes after the publisher's time
 
 // ---- a small seeded generator ---------------------------------------------------------------
 let state = SEED;
@@ -365,9 +380,13 @@ const tools = require('../tools.json'), schemaDir = path.join(ROOT, 'schemas');
 const inputOf = new Map(tools.map(t => [t.name, compile(t.inputSchema, ROOT)])), readOnly = new Map(tools.map(t => [t.name, t.read_only]));
 const eventSchema = compile(require('../schemas/events.schema.json'), schemaDir);
 
-function build() {
+// options.track: a Map filled with what each published synthetic item set in motion (first run).
+// options.replaced: synthetic item IDs to leave out, drawing the same random numbers (second run).
+// options.real: plan the real items of collected.json at their own times (second run).
+function build(options = {}) {
   state = SEED;
-  const seed = { ...base(), preferences: { ...base().preferences, email_notices: false } };
+  const track = options.track || null, replaced = options.replaced || new Set();
+  const halden = base(), seed = { ...halden, sources: [...halden.sources, ...REAL.sources], areas: [...halden.areas, ...REAL.areas], preferences: { ...halden.preferences, email_notices: false } };
   let data = fixture({ seed, now: BEGIN }).data, now = BEGIN, events = 0, requests = 0, steps = 0;
   const stats = { calls: {}, events: {}, refused: {} }, count = (bag, key) => { bag[key] = (bag[key] || 0) + 1; };
   const ctx = (role = 'agent') => ({ app_id: 'belltower', run_id: 'dataset', role, virtual_now: now, binding });
@@ -405,13 +424,26 @@ function build() {
   const shorten = body => body.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.');
 
   // Publish one story at its time, and plan what follows from it.
-  function publish(s, t) {
+  function publish(s, t, scripted = false) {
     writingYear = t.slice(0, 4);
-    const id = nextItemId(s.src, t.slice(0, 4)), lag = s.lag ?? between(0, 25);
+    const id = nextItemId(s.src, t.slice(0, 4));
+    if (replaced.has(id)) {
+      // A real item has taken this one's place. Draw what the first run drew for it (its time,
+      // the chance of each copy or report and the chance that Dana reads it, all of which came out
+      // "no" there) and keep its event number, so that every later step is the same as before.
+      if (s.lag == null) between(0, 25);
+      for (const e of s.echo || []) chance(e.p);
+      rand();
+      events++;
+      return id;
+    }
+    const lag = s.lag ?? between(0, 25);
     event('item.published', { item_id: id, source_id: s.src, kind: s.kind, revision: { number: 1, published_at: isoAt(ms(t) - lag * 60000, TZ), ...text(s), ...(s.based_on ? { based_on: s.based_on } : {}) } });
     for (const step of s.then || []) plan(later(t, step.hours, step.hours + 0.5), () => revise(id, step));
-    for (const e of s.echo || []) if (chance(e.p)) plan(daytime(later(t, e.lo, e.hi)), () => echo(id, e));
-    reader(id, s);
+    let echoed = false;
+    for (const e of s.echo || []) if (chance(e.p)) { echoed = true; plan(daytime(later(t, e.lo, e.hi)), () => echo(id, e)); }
+    const read = reader(id, s);
+    if (track) track.set(id, { quiet: !(s.then || []).length && !echoed && !read && !scripted && !s.based_on });
     return id;
   }
   function revise(id, step) {
@@ -454,7 +486,7 @@ function build() {
     const it = item(id), last = it.revisions.at(-1), told = data.notifications.filter(n => n.item_id === id).at(-1);
     const notified = told && told.revision === last.number;
     const p = notified ? 0.85 : revised ? (data.read_marks.some(m => m.item_id === id) ? 0.6 : 0.06) : interest(it) ? 0.25 : 0.06;
-    if (!chance(p)) return;
+    if (!chance(p)) return false;
     const from = notified ? told.release_at : now, when = later(from, 0.1, notified && told.delivery === 'digest' ? 6 : 30);
     plan(when, () => {
       const current = item(id).revisions.at(-1);
@@ -485,11 +517,25 @@ function build() {
         else if (watch && end && chance(0.5)) plan(later(end, 2, 48), () => { if (data.clippings.some(c => c.id === r.id)) call('clippings.update', { id: r.id, patch: { watch: false } }); });
       });
     });
+    return true;
   }
+
+  // ---- the real items ----------------------------------------------------------------------------
+  // Each revision is applied at the time the publisher gave it, plus RECEIVED_AFTER. Nothing here
+  // draws a random number, so the synthetic two years around them do not move.
+  const realEvent = (item, i) => {
+    const r = item.revisions[i], revision = { number: i + 1, published_at: r.published_at };
+    for (const key of ['headline', 'body', 'topics', 'area_ids', 'priority', 'effective', 'permalink', 'media', 'note']) if (r[key] !== undefined) revision[key] = r[key];
+    const payload = i === 0 ? { item_id: item.id, source_id: item.source_id, kind: item.kind, revision } : { item_id: item.id, revision };
+    const e = { event_id: 'ev-' + item.id + '-' + (i + 1), at: now, operation: 'belltower.' + OPERATION[r.type], payload };
+    if (!eventSchema(e)) throw new Error('Bad event ' + e.event_id);
+    data = plugin.applyEvent(ctx('infra'), structuredClone(data), e); count(stats.events, 'real ' + OPERATION[r.type]); if (++steps % 300 === 0) check();
+  };
+  if (options.real) for (const item of REAL.items) item.revisions.forEach((r, i) => plan(isoAt(ms(r.published_at) + RECEIVED_AFTER, TZ), () => realEvent(item, i)));
 
   // ---- plan the two years -----------------------------------------------------------------------
   for (const [when, tool, args] of DANA) plan(at(when.slice(0, 10), when.slice(11)), () => call(tool, args));
-  for (const [date, time, make] of SCRIPTED) plan(at(date, time), () => { writingYear = date.slice(0, 4); const s = make({ date }); if (s) publish(s, now); });
+  for (const [date, time, make] of SCRIPTED) plan(at(date, time), () => { writingYear = date.slice(0, 4); const s = make({ date }); if (s) publish(s, now, true); });
   const names = WEIGHTS.flatMap(([n, w]) => Array(w).fill(n));
   for (let date = START; date <= END; date = addDays(date, 1)) {
     const d = { date, year: date.slice(0, 4), month: +date.slice(5, 7), dom: +date.slice(8, 10) }, wd = dow(date);
@@ -514,38 +560,161 @@ function build() {
   return { data, stats };
 }
 
+// ---- real items in place of synthetic ones ------------------------------------------------------
+// Synthetic items the browser test opens by ID stay as they are.
+const KEEP = new Set(['it-city-25001', 'it-works-26078']);
+// From the first run, the synthetic items nothing else depends on; each real item takes one of
+// them. No date of the window may lose its last record (another item's, or a real item's).
+// First pass: one of the same month, whose date keeps a record; the real item with the fewest
+// such choices left goes first. Second pass, for the real items left, oldest first: the nearest
+// in time, by whole months, whose date keeps a record. Ties go to the one of the same month, then
+// to one whose date keeps a new item, of the same kind, sharing most topics, closest in time.
+const WITHIN = 31 * 24 * HOUR; // a month
+function chooseTargets(first, track) {
+  const d = first.data, dateOf = t => localDate(ms(t), TZ);
+  const busy = new Set([...d.read_marks.map(m => m.item_id), ...d.clippings.map(c => c.item_id), ...d.notifications.map(n => n.item_id),
+    ...d.items.flatMap(i => i.revisions.filter(r => r.based_on).map(r => r.based_on.item_id)), ...KEEP]);
+  const pool = d.items.filter(i => track.get(i.id)?.quiet && i.revisions.length === 1 && !busy.has(i.id));
+  const rowsOn = new Map(); for (const a of d.activity) { const k = dateOf(a.at); (rowsOn.get(k) || rowsOn.set(k, []).get(k)).push(a.object_id); }
+  const realDates = new Set(REAL.items.flatMap(i => i.revisions.map(r => dateOf(isoAt(ms(r.published_at) + RECEIVED_AFTER, TZ)))));
+  const month = t => dateOf(t).slice(0, 7), taken = new Set(), chosen = new Map();
+  const covered = (day, but) => realDates.has(day) || (rowsOn.get(day) || []).some(id => id !== but && !taken.has(id));
+  const keepsDate = i => covered(dateOf(i.revisions[0].received_at), i.id);
+  const itemsOn = new Map(); for (const i of d.items) { const k = dateOf(i.revisions[0].received_at); (itemsOn.get(k) || itemsOn.set(k, []).get(k)).push(i.id); }
+  const realFirst = new Set(REAL.items.map(i => dateOf(isoAt(ms(i.revisions[0].published_at) + RECEIVED_AFTER, TZ))));
+  const keepsItemDate = i => { const day = dateOf(i.revisions[0].received_at); return realFirst.has(day) || itemsOn.get(day).some(id => id !== i.id && !taken.has(id)); };
+  // When every candidate would empty its date, the one leaving the shortest run of empty dates.
+  const emptyRun = i => { if (keepsDate(i)) return 0; const day = dateOf(i.revisions[0].received_at); let n = 1;
+    for (const step of [-1, 1]) for (let d = addDays(day, step); !covered(d, i.id) && d >= START && d <= END; d = addDays(d, step)) n++;
+    return n; };
+  const at = real => ms(real.revisions[0].published_at);
+  const sameMonth = (real, i) => month(i.revisions[0].published_at) === month(real.revisions[0].published_at);
+  const shared = (real, i) => i.revisions[0].topics.filter(x => real.revisions[0].topics.includes(x)).length;
+  const rank = real => (a, b) => keepsItemDate(b) - keepsItemDate(a) || (b.kind === real.kind) - (a.kind === real.kind) || shared(real, b) - shared(real, a)
+    || Math.abs(ms(a.revisions[0].published_at) - at(real)) - Math.abs(ms(b.revisions[0].published_at) - at(real)) || (a.id < b.id ? -1 : 1);
+  const take = (real, c) => { chosen.set(real.id, { c, kept: keepsDate(c) }); taken.add(c.id); };
+  const order = [...REAL.items].sort((a, b) => at(a) - at(b) || (a.id < b.id ? -1 : 1));
+  let left = [...order];
+  for (;;) {
+    const options = left.map(real => ({ real, list: pool.filter(i => !taken.has(i.id) && sameMonth(real, i) && keepsDate(i)) })).filter(o => o.list.length);
+    if (!options.length) break;
+    options.sort((a, b) => a.list.length - b.list.length || at(a.real) - at(b.real) || (a.real.id < b.real.id ? -1 : 1));
+    const { real, list } = options[0];
+    take(real, list.sort(rank(real))[0]); left = left.filter(r => r !== real);
+  }
+  for (const real of left) {
+    const near = span => pool.filter(i => !taken.has(i.id) && Math.abs(ms(i.revisions[0].published_at) - at(real)) <= span);
+    let span = WITHIN; while (!near(span).some(keepsDate) && span < 24 * WITHIN) span += WITHIN;
+    let list = near(span); if (!list.some(keepsDate)) list = near(WITHIN);
+    if (!list.length) throw new Error('No synthetic item left to give its place to ' + real.id);
+    const by = rank(real);
+    take(real, list.sort((a, b) => emptyRun(a) - emptyRun(b) || sameMonth(real, b) - sameMonth(real, a) || by(a, b))[0]);
+  }
+  const out = order.map(real => { const { c, kept } = chosen.get(real.id);
+    return { real: real.id, synthetic: c.id, month: month(real.revisions[0].published_at), same_month: sameMonth(real, c), same_kind: c.kind === real.kind, topics_shared: shared(real, c), date_kept: kept }; });
+  return { targets: out, candidates: pool.length };
+}
+// The second run is the first one without the replaced items and with the real ones: everything
+// else, Dana's follow rules, notifications, read marks, clippings and the activity log included,
+// must be identical. Throws otherwise.
+// `seq` is the App's running number of the rows it has stored, so it moves by the rows the real
+// items add and the replaced ones no longer do; it is left out of the comparison.
+function verify(first, second, targets) {
+  const gone = new Set(targets.map(x => x.synthetic)), real = new Set(REAL.items.map(i => i.id)), noSeq = ({ seq, ...rest }) => rest;
+  const same = (what, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('Real items changed ' + what + ' of the synthetic two years'); };
+  for (const key of ['follows', 'preferences', 'read_marks', 'clippings']) same(key, first[key], second[key]);
+  same('the notifications', first.notifications.map(noSeq), second.notifications.map(noSeq));
+  same('the synthetic items', first.items.filter(i => !gone.has(i.id)), second.items.filter(i => !real.has(i.id)));
+  same('the activity log', first.activity.filter(a => !gone.has(a.object_id)).map(noSeq), second.activity.filter(a => !real.has(a.object_id)).map(noSeq));
+  if (second.items.length !== first.items.length) throw new Error('The number of items changed');
+}
+
 // ---- outputs -----------------------------------------------------------------------------------
-function describe(data) {
+function realStats(data, targets) {
+  const items = data.items.filter(i => REAL.items.some(r => r.id === i.id)), of = id => REAL.items.find(r => r.id === id);
+  const firsts = items.map(i => i.revisions[0].published_at.slice(0, 10)).sort();
+  const photos = new Set(items.flatMap(i => i.revisions.flatMap(r => (r.media || []).map(m => m.asset_id))));
+  const by = (list, key) => Object.fromEntries(Object.entries(list.reduce((o, x) => (o[key(x)] = (o[key(x)] || 0) + 1, o), {})).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return {
+    items: items.length, full_text: items.filter(i => of(i.id).text === 'full').length, summary_only: items.filter(i => of(i.id).text === 'summary').length,
+    articles: items.filter(i => i.kind === 'article').length, notices: items.filter(i => i.kind === 'notice').length,
+    with_photos: items.filter(i => i.revisions.some(r => r.media && r.media.length)).length, photos: photos.size,
+    revisions: items.reduce((n, i) => n + i.revisions.length, 0), first_published: firsts[0], last_published: firsts.at(-1),
+    sources: REAL.sources.length, areas: REAL.areas.length, by_month: by(items, i => i.revisions[0].published_at.slice(0, 7)),
+    replaced_synthetic: targets.length, replaced_same_month: targets.filter(t => t.same_month).length, replaced_same_kind: targets.filter(t => t.same_kind).length, replaced_date_kept: targets.filter(t => t.date_kept).length,
+  };
+}
+function describe(data, targets) {
   const N = ms(CLOCK), by = (list, key) => Object.fromEntries(Object.entries(list.reduce((o, x) => (o[key(x)] = (o[key(x)] || 0) + 1, o), {})).sort(([a], [b]) => (a < b ? -1 : 1)));
-  const revisions = data.items.flatMap(i => i.revisions);
+  const revisions = data.items.flatMap(i => i.revisions), real = new Set(REAL.items.map(i => i.id));
   return {
     city: 'Halden (fictional)', time_zone: TZ, sources: data.sources.length, areas: data.areas.length,
-    items: data.items.length, items_by_source: by(data.items, i => i.source_id), items_by_status: by(data.items, itemStatus), notices: data.items.filter(i => i.kind === 'notice').length,
+    items: data.items.length, synthetic_items: data.items.filter(i => !real.has(i.id)).length, real_items: realStats(data, targets),
+    items_by_source: by(data.items.filter(i => !real.has(i.id)), i => i.source_id), items_by_status: by(data.items, itemStatus), notices: data.items.filter(i => i.kind === 'notice').length,
     revisions: revisions.length, revisions_by_type: by(revisions, r => r.type), based_on: revisions.filter(r => r.based_on).length,
     follow_rules_at_clock: data.follows.length, read_marks: data.read_marks.length, clippings_at_clock: data.clippings.length,
     notifications: data.notifications.length, notifications_by_state: by(data.notifications, n => notificationState(n, N)), activity_rows: data.activity.length,
     window: [START, END], clock: CLOCK,
   };
 }
-const compact = value => JSON.stringify(value) + '\n';
-function files() {
-  const { data, stats } = build(), seed = compact(data), sha = crypto.createHash('sha256').update(seed).digest('hex');
-  const dataset = {
+const compact = value => JSON.stringify(value) + '\n', pretty = value => JSON.stringify(value, null, 2) + '\n';
+const COLLECTED = REAL.collected_at;
+const GROUPS = {
+  'federal-register': { source_id: 'belltower-full-window-federal-register', publisher: 'U.S. Coast Guard (Federal Register)', license: 'Public domain (U.S. Government work, 17 U.S.C. 105)', uri: 'https://www.federalregister.gov/agencies/coast-guard',
+    method: 'federalregister.gov: the document list of the Coast Guard (API, rules published 2025-01-01 to 2026-12-04), then the full text (.txt) of each chosen notification of enforcement' },
+  wikinews: { source_id: 'belltower-full-window-wikinews', publisher: 'Wikinews', license: 'CC-BY-4.0', uri: 'https://en.wikinews.org/',
+    method: 'MediaWiki API: the date categories of 2025 and 2026, then action=parse of the publishing revision of each chosen article (two articles reused from datasets/real-sample with all their revisions)' },
+  summaries: { source_id: 'belltower-full-window-summaries', publisher: 'Belltower', license: 'MIT', uri: null,
+    method: 'web search for dated local news of each month; the headline, date, place and link are the publisher\'s (11 headlines rechecked on the page); the summary is written for Belltower' },
+};
+function datasetJson(data, seedText, targets, stats) {
+  const R = stats.real_items, items = REAL.items, docs = REAL.documents;
+  const count = g => docs.filter(d => d.group === g).length;
+  const photoSources = REAL.photos.map(p => ({
+    source_id: p.source_id, kind: 'collected',
+    description: 'Photograph by ' + p.author + ' on Wikimedia Commons (taken ' + p.taken + '), shown with ' + p.item_id + (p.caption_source === 'the story' ? ', which printed it' : ' as a file photo of the place') + '. Shipped as ' + p.rendition + ' re-encoded as JPEG' + (p.edits ? '; ' + p.edits : '') + '. Credit shown with it: "' + p.author + ' / Wikimedia Commons, ' + p.license + '".',
+    uri: p.uri, license: p.license, usage: 'permitted',
+    collection: { method: 'Commons rendition opened in a browser and saved as shown, then re-encoded (dev/real-sample.cjs records size and SHA-256)', collected_at: p.shared_with ? '2026-12-03T22:30:00Z' : COLLECTED },
+    generation: null,
+  }));
+  const text = Object.entries(GROUPS).map(([g, x]) => ({
+    source_id: x.source_id, kind: 'collected',
+    description: g === 'summaries'
+      ? count(g) + ' real items as summaries only: for each, the publisher\'s headline, date, place and link, and a summary of one to three sentences written for Belltower. The ' + new Set(items.filter(i => i.text === 'summary').map(i => i.source_id)).size + ' publishers (newsrooms, city and county governments, school districts, utilities and one aggregator) did not license their text, so none of it is copied.'
+      : count(g) + ' real items with the publisher\'s full text (' + x.publisher + ', ' + x.license.replace('CC-BY-4.0', 'CC BY 4.0') + ').',
+    uri: x.uri, license: x.license, usage: 'permitted', collection: { method: x.method, collected_at: COLLECTED }, generation: null,
+  }));
+  return {
     schema_version: 'pale.dataset.v1', dataset_id: 'belltower-full-window', version: VERSION,
-    description: 'Full-window evaluation dataset for Belltower: two years (1 January 2025 to 31 December 2026) of what six invented sources published about the fictional city of Halden, with updates, corrections, retractions, copies and reports, and one account\'s follow rules, preferences, read marks, clippings, notifications and activity log. Synthetic; separate from the smoke fixture (fixtures/minimal.json).',
-    record_source_ids: ['belltower-full-window-generator'],
+    description: 'Full-window evaluation dataset for Belltower: two years (1 January 2025 to 31 December 2026). ' + stats.synthetic_items + ' synthetic items from six invented sources about the fictional city of Halden, with updates, corrections, retractions, copies and reports, and one account\'s follow rules, preferences, read marks, clippings, notifications and activity log; and ' + R.items + ' real items that real publishers printed between ' + R.first_published + ' and ' + R.last_published + ', each in place of one synthetic item (so the total is unchanged): ' + R.full_text + ' with the publisher\'s full text where it may be redistributed (U.S. Coast Guard notices, public domain; Wikinews, CC BY 4.0), ' + R.summary_only + ' as Belltower\'s own summary with the publisher\'s headline, date and link, ' + R.with_photos + ' of them with photographs from Wikimedia Commons. Separate from the smoke fixture (fixtures/minimal.json).',
+    record_source_ids: ['belltower-full-window-generator', ...text.map(t => t.source_id)],
     sources: [{
       source_id: 'belltower-full-window-generator', kind: 'synthetic',
-      description: 'Generated by dev/dataset.cjs: story templates for two official sources, two newsrooms and two aggregators of an invented city (road works, notices, hearings, libraries, transit, health, schools, safety, business and community news, with seasonal and scripted events), seeded random timing and follow-ups, and the account holder\'s own actions, all applied through the App\'s own events and tools. No real person, place, publisher or website; nothing collected.',
+      description: 'Generated by dev/dataset.cjs: story templates for two official sources, two newsrooms and two aggregators of an invented city (road works, notices, hearings, libraries, transit, health, schools, safety, business and community news, with seasonal and scripted events), seeded random timing and follow-ups, and the account holder\'s own actions, all applied through the App\'s own events and tools. The Halden sources, places and people are invented; the real items are described by the sources after this one.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
-      generation: { method: 'seeded story templates replayed through the App business functions (mulberry32 generator)', tool: 'dev/dataset.cjs', tool_version: VERSION, seed: SEED, parameters: describe(data) },
-    }],
-    transformations: ['None: seed.json is the App state exactly as the replay leaves it, written as compact JSON (sha256 ' + sha + ').'],
-    expected_counts: { records: plugin.objects(data).length, assets: 0 },
+      generation: { method: 'seeded story templates replayed through the App business functions (mulberry32 generator), run twice: the second run leaves out the ' + targets.length + ' synthetic items that real items replace and draws the same random numbers for them', tool: 'dev/dataset.cjs', tool_version: VERSION, seed: SEED, parameters: stats },
+    }, ...text, ...photoSources],
+    transformations: [
+      'Real items: each takes the place of one synthetic item (' + R.replaced_same_month + ' of ' + targets.length + ' of the same month, the others the nearest one by whole months; ' + R.replaced_same_kind + ' of the same kind), chosen among the ' + targets.candidates + ' that no copy, report, notification, read mark or clipping depends on, so that no date of the window loses its last record; replaced.json lists them. Real items reach the account ' + RECEIVED_AFTER / 60000 + ' minutes after the publisher\'s time; their sources and places are real, so no follow rule matches them.',
+      'Federal Register: the full text of each notification of enforcement from its docket line to the signature. Left out: the heading (it is the headline), the contact block (FOR FURTHER INFORMATION CONTACT: an officer\'s name, telephone number and e-mail address) and the page furniture; page breaks are joined, [deg] is printed as a degree sign and ``x\'\' as quotation marks. The effective periods are taken from the DATES sections. The Federal Register gives a publication date and no time: those items are published at 00:00 Eastern.',
+      'Wikinews: the article paragraphs of the publishing revision as rendered; the dateline, the photo captions (kept as media captions), the gallery and the Sources list are left out.',
+      'Summaries: Belltower\'s own words, not the publisher\'s; the headline is the publisher\'s. When the publisher gives a date and no time, the item is published at 09:00 local time.',
+      'Photographs: Wikimedia Commons renditions re-encoded as JPEG for the package (about 40 KB each), one cropped to leave out spectators; the licences and credits are the files\' own.',
+      'None after the replay: seed.json is the App state exactly as the replay leaves it, written as compact JSON (sha256 ' + crypto.createHash('sha256').update(seedText).digest('hex') + ').',
+    ],
+    expected_counts: { records: plugin.objects(data).length, assets: REAL.photos.length },
     quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },
-    review: { status: 'pending', reviewer: null, notes: 'Automated checks (seed schema and rules every 300 steps and at the end, dev/coverage.cjs, tests/dataset.integration.cjs) do not replace human review of realism: the templated wording, the publishing rate, the share of corrections and retractions, and that every source, place and person is fictional.' },
+    review: { status: 'pending', reviewer: null, notes: 'Automated checks (seed schema and rules every 300 steps and at the end, the comparison of the two runs, dev/coverage.cjs, tests/dataset.integration.cjs) do not replace human review: of the templated wording, the publishing rate and the share of corrections and retractions of the synthetic part, and of the choice of real items, the summaries, the excerpts and the licences and credits.' },
   };
-  return { files: { 'seed.json': seed, 'clock.json': JSON.stringify({ initial_time: CLOCK }, null, 2) + '\n', 'dataset.json': JSON.stringify(dataset, null, 2) + '\n' }, stats };
+}
+function files() {
+  const track = new Map(), first = build({ track }), { targets, candidates } = chooseTargets(first, track);
+  const { data, stats } = build({ replaced: new Set(targets.map(t => t.synthetic)), real: true });
+  verify(first.data, data, targets);
+  targets.candidates = candidates;
+  const seed = compact(data), parameters = describe(data, targets), dataset = datasetJson(data, seed, targets, parameters);
+  if (!compile(require('../schemas/dataset.schema.json'), schemaDir)(dataset)) throw new Error('dataset.json does not match the dataset contract');
+  return { files: { 'seed.json': seed, 'clock.json': JSON.stringify({ initial_time: CLOCK }, null, 2) + '\n', 'dataset.json': pretty(dataset), 'replaced.json': pretty({ about: 'Which synthetic item each real item replaced (dev/dataset.cjs, chooseTargets).', candidates, targets }) }, stats };
 }
 
 function main() {
@@ -562,5 +731,5 @@ function main() {
   console.log(JSON.stringify(stats));
 }
 
-module.exports = { build, CLOCK, START, END, TZ };
+module.exports = { build, CLOCK, START, END, TZ, REAL, chooseTargets };
 if (require.main === module) main();

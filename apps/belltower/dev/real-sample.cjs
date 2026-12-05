@@ -17,7 +17,8 @@
 // come, so a test can show that a later correction is not visible before it arrives.
 //
 // The photographs are package assets: assets/photos/<asset_id>.jpg (the pages find them by that name), declared in
-// contribution/assets.catalog.json and credited in contribution/dataset.json, both rewritten here.
+// contribution/assets.catalog.json and credited in contribution/dataset.json, both rewritten here. Those two
+// files also declare the photographs of the full-window dataset's real items (datasets/full-window/collected.json).
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { fixture, plugin } = require('../tests/harness.cjs');
 const { compile } = require('../tests/schema-validator.cjs');
@@ -26,6 +27,7 @@ const binding = require('../fixtures/binding.json');
 
 const ROOT = path.resolve(__dirname, '..'), DIR = path.join(ROOT, 'datasets/real-sample');
 const C = JSON.parse(fs.readFileSync(path.join(DIR, 'collected.json'), 'utf8'));
+const FW = JSON.parse(fs.readFileSync(path.join(ROOT, 'datasets/full-window/collected.json'), 'utf8'));
 const TZ = C.timezone, VERSION = '1.0.0';
 const local = t => isoAt(ms(t), TZ);
 const CLOCK = local(C.clock), EARLY = local(C.early_start_clock);
@@ -91,20 +93,24 @@ function jpegSize(b) {
   throw new Error('No JPEG frame header');
 }
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
-function photos() {
-  return C.photos.map(p => {
-    const bytes = fs.readFileSync(path.join(ROOT, p.file));
-    return { ...p, bytes: bytes.length, sha256: sha(bytes), ...jpegSize(bytes) };
-  });
-}
-const caption = p => C.items.flatMap(i => i.revisions).flatMap(r => r.media || []).find(m => m.asset_id === p.asset_id).caption;
-const photoSource = (p, datasetSource) => ({
+const measured = p => { const bytes = fs.readFileSync(path.join(ROOT, p.file)); return { ...p, bytes: bytes.length, sha256: sha(bytes), ...jpegSize(bytes) }; };
+// This sample's photographs, and (for the package declarations) those of the full-window real items too.
+const photos = () => C.photos.map(measured);
+const allPhotos = () => [...photos(), ...FW.photos.filter(p => !C.photos.some(x => x.asset_id === p.asset_id)).map(p => ({ ...measured(p), fullWindow: true }))];
+const caption = p => [...C.items, ...FW.items].flatMap(i => i.revisions).flatMap(r => r.media || []).find(m => m.asset_id === p.asset_id).caption;
+const photoSource = p => p.fullWindow ? {
   source_id: p.source_id, kind: 'collected',
-  description: 'Photograph by ' + p.author + ' on Wikimedia Commons, printed with the Wikinews story ' + p.item_id + ' (taken ' + p.taken + '). Shipped as ' + p.rendition + ', re-encoded as JPEG at quality 84; not otherwise changed. Credit shown with it: "' + p.author + ' / Wikimedia Commons, CC BY 4.0".' + (datasetSource ? '' : ''),
+  description: 'Photograph by ' + p.author + ' on Wikimedia Commons (taken ' + p.taken + '), shown with ' + p.item_id + ' in datasets/full-window' + (p.caption_source === 'the story' ? ', the story that printed it' : ' as a file photo of the place') + '. Shipped as ' + p.rendition + ' re-encoded as JPEG' + (p.edits ? '; ' + p.edits : '') + '. Credit shown with it: "' + p.author + ' / Wikimedia Commons, ' + p.license + '".',
+  uri: p.uri, license: p.license, usage: 'permitted',
+  collection: { method: 'Commons rendition opened in a browser and saved as shown, then re-encoded (dev/real-sample.cjs records size and SHA-256)', collected_at: FW.collected_at },
+  generation: null,
+} : {
+  source_id: p.source_id, kind: 'collected',
+  description: 'Photograph by ' + p.author + ' on Wikimedia Commons, printed with the Wikinews story ' + p.item_id + ' (taken ' + p.taken + '). Shipped as ' + p.rendition + ', re-encoded as JPEG at quality 84; not otherwise changed. Credit shown with it: "' + p.author + ' / Wikimedia Commons, CC BY 4.0".',
   uri: p.uri, license: p.license, usage: 'permitted',
   collection: { method: 'Commons 960 px rendition opened in a browser and saved as shown, then re-encoded (dev/real-sample.cjs records size and SHA-256)', collected_at: C.collected_at },
   generation: null,
-});
+};
 
 function catalog(list) {
   return {
@@ -130,7 +136,7 @@ function catalog(list) {
 // The package dataset declaration keeps its first source (the authored fixture) and lists the photos after it.
 function packageDataset(list) {
   const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'contribution/dataset.json'), 'utf8'));
-  d.sources = [d.sources[0], ...list.map(p => photoSource(p, false))];
+  d.sources = [d.sources[0], ...list.map(photoSource)];
   d.expected_counts = { ...d.expected_counts, assets: list.length };
   return d;
 }
@@ -152,7 +158,7 @@ function datasetJson(data, seedText, list) {
     record_source_ids: [...docs.map(d => d.source_id), 'belltower-real-sample-account'],
     sources: [
       ...docs,
-      ...list.map(p => photoSource(p, true)),
+      ...list.map(photoSource),
       {
         source_id: 'belltower-real-sample-account', kind: 'synthetic',
         description: 'The reader account (fixtures/binding.json) and its preferences: time zone America/New_York, no quiet hours, no email. No follow rule, read mark, clipping or notification.',
@@ -214,7 +220,7 @@ function files() {
   const full = replay(CLOCK), early = replay(EARLY), list = photos();
   const seedText = compact(full.data), dataset = datasetJson(full.data, seedText, list);
   if (!datasetValid(dataset)) throw new Error('dataset.json does not match the dataset contract');
-  const cat = catalog(list), pkg = packageDataset(list);
+  const every = allPhotos(), cat = catalog(every), pkg = packageDataset(every);
   if (!catalogValid(cat)) throw new Error('assets.catalog.json does not match the asset catalog contract');
   if (!datasetValid(pkg)) throw new Error('contribution/dataset.json does not match the dataset contract');
   return {

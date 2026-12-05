@@ -4,7 +4,8 @@
 //   node dev/coverage.cjs          write datasets/full-window/coverage.{json,md}
 //   node dev/coverage.cjs --check  exit 1 if the committed reports differ from a fresh count
 // Reads only datasets/full-window/{seed.json,clock.json,dataset.json}: the records that
-// tests/dataset.integration.cjs loads into the App with env.load_seed. Every timestamp is
+// tests/dataset.integration.cjs loads into the App with env.load_seed, and collected.json for the
+// IDs of the real items (every other record is synthetic). Every timestamp is
 // converted to a local date in America/Chicago, the account's time zone. A revision counts on
 // the date it was received (when it reached Belltower); the effective periods of public notices
 // are what the notices announce, not history, and are reported separately.
@@ -19,15 +20,17 @@ const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
 function count() {
   const seedBytes = read('seed.json'), data = JSON.parse(seedBytes), clock = JSON.parse(read('clock.json')).initial_time, dataset = JSON.parse(read('dataset.json'));
+  const collected = JSON.parse(read('collected.json')), REAL = new Set(collected.items.map(i => i.id)), fullText = new Set(collected.items.filter(i => i.text === 'full').map(i => i.id));
   const T = ms(clock);
   const dateOf = value => { const t = ms(value); return Number.isNaN(t) ? null : localDate(t, TZ); };
   const days = []; for (let d = START; d <= END; d = addDays(d, 1)) days.push(d);
   const months = [...new Set(days.map(d => d.slice(0, 7)))];
   const revisions = data.items.flatMap(i => i.revisions.map(r => ({ id: i.id + '#' + r.number, at: r.received_at, r, item: i })));
   const families = [
-    { id: 'actions', label: 'Actions: activity log rows (every arriving revision, every account write, and their effects)', field: 'activity[].at', rows: data.activity.map(a => ({ id: 'activity#' + a.seq, at: a.at })) },
+    { id: 'actions', label: 'Actions: activity log rows (every arriving revision, every account write, and their effects)', field: 'activity[].at', rows: data.activity.map(a => ({ id: 'activity#' + a.seq, at: a.at, real: REAL.has(a.object_id) })) },
     { id: 'account_writes', label: 'Dana\'s own writes (activity rows with actor "agent"): follow rules, preferences, read marks, clippings', field: 'activity[].at', rows: data.activity.filter(a => a.actor === 'agent').map(a => ({ id: 'activity#' + a.seq, at: a.at })) },
-    { id: 'publications', label: 'New items: revision 1, by receipt', field: 'items[].revisions[0].received_at', rows: revisions.filter(x => x.r.number === 1).map(x => ({ id: x.item.id, at: x.at })) },
+    { id: 'publications', label: 'New items: revision 1, by receipt', field: 'items[].revisions[0].received_at', rows: revisions.filter(x => x.r.number === 1).map(x => ({ id: x.item.id, at: x.at, real: REAL.has(x.item.id) })) },
+    { id: 'real_items', label: 'Of these, real items (what real publishers printed; the rest is synthetic Halden)', field: 'items[].revisions[0].received_at', rows: revisions.filter(x => x.r.number === 1 && REAL.has(x.item.id)).map(x => ({ id: x.item.id, at: x.at, real: true })) },
     { id: 'updates', label: 'Updates', field: 'items[].revisions[].received_at (type update)', rows: revisions.filter(x => x.r.type === 'update') },
     { id: 'corrections', label: 'Corrections', field: 'items[].revisions[].received_at (type correction)', rows: revisions.filter(x => x.r.type === 'correction') },
     { id: 'retractions', label: 'Retractions', field: 'items[].revisions[].received_at (type retraction)', rows: revisions.filter(x => x.r.type === 'retraction') },
@@ -36,7 +39,8 @@ function count() {
     { id: 'clipping_changes', label: 'Clippings kept at the clock: when made and when changed', field: 'clippings[].created_at, clippings[].history[].replaced_at', rows: data.clippings.flatMap(c => [{ id: c.id, at: c.created_at }, ...c.history.map((h, i) => ({ id: c.id + '#' + i, at: h.replaced_at }))]) },
     { id: 'notifications', label: 'Notifications, by creation time', field: 'notifications[].created_at', rows: data.notifications.map(n => ({ id: n.id, at: n.created_at })) },
   ];
-  const ACTIONS = ['actions'], ALL = families.map(f => f.id).filter(x => x !== 'account_writes');
+  for (const f of families) for (const row of f.rows) if (row.real === undefined) row.real = row.item ? REAL.has(row.item.id) : false;
+  const ACTIONS = ['actions'], ALL = families.map(f => f.id).filter(x => x !== 'account_writes' && x !== 'real_items');
 
   const report = { invalid: [], families: {}, dates: {} };
   for (const f of families) {
@@ -48,7 +52,7 @@ function count() {
       if (d < START) { out.excluded.before_window++; continue; }
       if (d > END) { out.excluded.after_window++; continue; }
       if (ms(row.at) > T) { out.excluded.after_clock++; continue; }
-      out.in_window++; out.provenance.synthetic++;
+      out.in_window++; out.provenance[row.real ? 'real' : 'synthetic']++;
       dates.add(d);
       const m = d.slice(0, 7), b = out.by_month[m] || (out.by_month[m] = { records: 0, dates: new Set() });
       b.records++; b.dates.add(d);
@@ -84,7 +88,8 @@ function count() {
     return {
       month: m, days: inMonth.length, dates_with_any_record: inMonth.filter(d => all.has(d)).length, dates_with_actions: inMonth.filter(d => actions.has(d)).length,
       publications: f('publications').records, updates: f('updates').records, corrections: f('corrections').records, retractions: f('retractions').records, copies_and_reports: f('copies_and_reports').records,
-      read_marks: f('read_marks').records, account_writes: f('account_writes').records, notifications: f('notifications').records, actions: f('actions').records, provenance: 'synthetic',
+      read_marks: f('read_marks').records, account_writes: f('account_writes').records, notifications: f('notifications').records, actions: f('actions').records, real_items: f('real_items').records,
+      provenance: f('real_items').records ? 'synthetic and real' : 'synthetic',
     };
   });
   const by = (list, key) => Object.fromEntries(Object.entries(list.reduce((o, x) => (o[key(x)] = (o[key(x)] || 0) + 1, o), {})).sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -94,7 +99,8 @@ function count() {
       dataset_id: dataset.dataset_id, version: dataset.version, clock,
       files: { 'seed.json': { bytes: seedBytes.length, sha256: sha(seedBytes) }, 'clock.json': { sha256: sha(read('clock.json')) }, 'dataset.json': { sha256: sha(read('dataset.json')) } },
       records: dataset.expected_counts.records, provenance: dataset.sources.map(s => ({ source_id: s.source_id, kind: s.kind, tool: s.generation?.tool ?? null, seed: s.generation?.seed ?? null })),
-      record_ids: 'Stable IDs: items it-<source>-<yy><nnn>, revisions by item and number, read marks by item and revision, follow rules fl-NNNN, clippings clp-NNNN, notifications ntf-NNNN, activity rows by seq.',
+      real_items: { items: REAL.size, full_text: fullText.size, summary_only: REAL.size - fullText.size, ids: 'fr-<Federal Register document number>, wn-<year>-<slug> (Wikinews), sum-<year>-<slug> (summary only)' },
+      record_ids: 'Stable IDs: synthetic items it-<source>-<yy><nnn> (with gaps where a real item took the place), real items fr-, wn- and sum- (above), revisions by item and number, read marks by item and revision, follow rules fl-NNNN, clippings clp-NNNN, notifications ntf-NNNN, activity rows by seq.',
     },
     time_zone: TZ, window: { start: START, end: END, days: days.length },
     method: 'Each record family has one authoritative date field. Timestamps (all with a UTC offset) are converted to a local date in ' + TZ + '. A revision counts on the date it was received; publication times differ by minutes. A record counts when its local date is in the window and it is not after the dataset clock; missing or unparseable dates are counted as invalid and listed. Distinct dates are counted per family and once globally (a date with several records or families counts once). Removed clippings and follow rules are no longer stored: their dates appear only through the activity log.',
@@ -120,7 +126,8 @@ function markdown(json, data) {
   const row = cells => '| ' + cells.join(' | ') + ' |';
   lines.push('# Belltower full-window dataset: date coverage', '');
   lines.push('Generated by `node dev/coverage.cjs` from the files below; `node dev/coverage.cjs --check` fails if this report is stale. ' + json.scope, '');
-  lines.push('- Dataset: `' + json.dataset.dataset_id + '` ' + json.dataset.version + ', ' + json.dataset.records + ' records, all synthetic (source `' + json.dataset.provenance[0].source_id + '`, `' + json.dataset.provenance[0].tool + '`, seed ' + json.dataset.provenance[0].seed + '). No real or mixed records.');
+  const R = json.dataset.real_items;
+  lines.push('- Dataset: `' + json.dataset.dataset_id + '` ' + json.dataset.version + ', ' + json.dataset.records + ' records. Synthetic: the Halden sources, areas, account and items (source `' + json.dataset.provenance[0].source_id + '`, `' + json.dataset.provenance[0].tool + '`, seed ' + json.dataset.provenance[0].seed + '). Real: ' + R.items + ' items (' + R.full_text + ' with the publisher\'s text, ' + R.summary_only + ' as summaries with links) with their sources and places (' + json.dataset.provenance.filter(p => p.kind === 'collected').length + ' collected sources in `dataset.json`). No record mixes the two.');
   lines.push('- Files: `seed.json` ' + json.dataset.files['seed.json'].bytes + ' bytes, sha256 `' + json.dataset.files['seed.json'].sha256 + '`; `dataset.json` sha256 `' + json.dataset.files['dataset.json'].sha256 + '`; `clock.json` sha256 `' + json.dataset.files['clock.json'].sha256 + '`.');
   lines.push('- Dataset clock: ' + json.dataset.clock + '. Counting time zone: ' + json.time_zone + '. Window: ' + json.window.start + ' to ' + json.window.end + ' (' + json.window.days + ' days).');
   lines.push('- ' + json.dataset.record_ids, '');
@@ -139,9 +146,9 @@ function markdown(json, data) {
   lines.push('## Effective periods of notices (excluded)', '');
   lines.push(p.notices + ' items are public notices; ' + p.with_effective_period + ' carry an effective period (' + p.open_ended + ' open-ended). At the clock ' + p.in_effect_at_clock + ' are in effect, ' + p.ending_after_clock + ' end after it and ' + p.starting_after_clock + ' start after it (the latest start is ' + p.latest_start + '). ' + p.note, '');
   lines.push('## Monthly coverage', '');
-  lines.push(row(['Month', 'Days', 'Dates with any record', 'Dates with actions', 'New items', 'Updates', 'Corrections', 'Retractions', 'Copies and reports', 'Read marks', 'Dana\'s writes', 'Notifications', 'Actions', 'Provenance']));
-  lines.push(row(['---', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---']));
-  for (const m of json.monthly) lines.push(row([m.month, m.days, m.dates_with_any_record, m.dates_with_actions, m.publications, m.updates, m.corrections, m.retractions, m.copies_and_reports, m.read_marks, m.account_writes, m.notifications, m.actions, m.provenance]));
+  lines.push(row(['Month', 'Days', 'Dates with any record', 'Dates with actions', 'New items', 'of which real', 'Updates', 'Corrections', 'Retractions', 'Copies and reports', 'Read marks', 'Dana\'s writes', 'Notifications', 'Actions', 'Provenance']));
+  lines.push(row(['---', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---']));
+  for (const m of json.monthly) lines.push(row([m.month, m.days, m.dates_with_any_record, m.dates_with_actions, m.publications, m.real_items, m.updates, m.corrections, m.retractions, m.copies_and_reports, m.read_marks, m.account_writes, m.notifications, m.actions, m.provenance]));
   lines.push('', '## States at the dataset clock', '');
   for (const [k, v] of Object.entries(json.states_at_clock)) lines.push('- ' + k.replace(/_/g, ' ') + ': ' + Object.entries(v).map(([s, n]) => s + ' ' + n).join(', '));
   lines.push('- invalid or missing dates: ' + (json.invalid_or_missing_dates.length ? json.invalid_or_missing_dates.join(', ') : 'none'), '');
@@ -154,6 +161,9 @@ function markdown(json, data) {
   lines.push('Another source\'s copy or report of it:', '', brief(copyOf), '');
   lines.push('A clipping Dana changed:', '', brief(clip), '');
   lines.push('A notification (wire copy omitted):', '', brief({ ...note, wire: note.wire ? '…' : undefined }), '');
+  const realFull = data.items.find(i => i.id.startsWith('fr-') && i.revisions[0].media), realSummary = data.items.find(i => i.id.startsWith('sum-'));
+  lines.push('A real item with the publisher\'s full text and a photograph:', '', brief(realFull), '');
+  lines.push('A real item as a summary with a link:', '', brief(realSummary), '');
   lines.push('## Loading and queries', '', '`node tests/dataset.integration.cjs --runtime DIR` loads `seed.json` through the public runtime with `env.load_seed` and the dataset clock, then reads it back through the App\'s MCP tools: every month of the window through `belltower.items.list`, both ends of the window, a corrected item with its revisions and copies, the read marks, clippings, follow rules and notifications, and one write on the loaded data. Its report is in `docs/validation/belltower/`.', '');
   return lines.join('\n') + '\n';
 }

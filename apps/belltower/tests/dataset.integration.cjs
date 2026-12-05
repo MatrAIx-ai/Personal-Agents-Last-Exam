@@ -9,6 +9,9 @@
 //     revisions received in the month), compared with datasets/full-window/coverage.json;
 //   - both ends of the window, a corrected item with its revisions and the copies that name it,
 //     read marks, clippings, follow rules, notifications, sources and preferences;
+//   - the 120 real items among them (datasets/full-window/collected.json): every revision's headline, text or summary,
+//     address, type, date and photos read back as collected, a summary marked as Belltower's own words, each photo the
+//     package file its catalog entry names, and a real item found by searching its headline;
 //   - one write on the loaded data, and reset back to the loaded data and clock;
 //   - the real sample (datasets/real-sample): every revision's text, address and photos read back exactly as collected,
 //     each photo the package file its catalog entry names, and the licences of sources and photos;
@@ -53,7 +56,7 @@ async function main() {
   const check = (name, ok) => { assert.ok(ok, name); checks.push(name); };
   const equal = (name, actual, expected) => { assert.deepEqual(actual, expected, name); checks.push(name); };
   const client = async (role, run = 'dataset') => { const c = new Client(prepared.app, role, run, path.join(prepared.root, 'state'), 'belltower-dataset', { registry: prepared.registry }); clients.push(c); await c.initialize(); return c; };
-  let realSample = null;
+  let realSample = null, realItems = null;
   try {
     const sha = crypto.createHash('sha256').update(bytes).digest('hex');
     equal('coverage.json counts this seed.json (same SHA-256 and size)', [coverage.dataset.files['seed.json'].sha256, coverage.dataset.files['seed.json'].bytes], [sha, bytes.length]);
@@ -93,6 +96,28 @@ async function main() {
     equal('every item is listed, with the statuses the coverage report gives', statuses, coverage.states_at_clock.items_by_status);
     const sources = (await read('sources.list')).sources;
     equal('each source has the items the coverage report gives', Object.fromEntries(sources.map(s => [s.id, s.items]).sort(([a], [b]) => (a < b ? -1 : 1))), coverage.states_at_clock.items_by_source);
+
+    // The real items: each revision as collected, with the publisher's page; a summary says it is Belltower's own words
+    // and has no photo; each photo is the package file its catalog entry names, with the collected author and licence.
+    const real = JSON.parse(fs.readFileSync(path.join(dir, 'collected.json'), 'utf8')), fwCatalog = JSON.parse(fs.readFileSync(path.join(appDir, 'contribution/assets.catalog.json'), 'utf8'));
+    const own = real.sources.find(x => x.id === real.items.find(i => i.text === 'summary').source_id).license, realBad = [], realPhotos = [];
+    for (const it of real.items) for (const [i, c] of it.revisions.entries()) {
+      const got = (await read('items.get', { id: it.id, revision: i + 1 })).item;
+      const same = got.headline === c.headline && got.body === c.body && got.permalink === c.permalink && got.type === c.type && Date.parse(got.published_at) === Date.parse(c.published_at)
+        && JSON.stringify(got.media) === JSON.stringify(c.media || []) && (got.source_license === own) === (it.text === 'summary') && (it.text === 'full' || got.media.length === 0);
+      if (!same) realBad.push(it.id + '@' + (i + 1));
+      for (const m of got.media) realPhotos.push([it.id, m]);
+    }
+    const realCount = k => real.items.filter(i => i.text === k).length;
+    equal('every revision of the ' + real.items.length + ' real items (' + realCount('full') + ' with the publisher\'s text, ' + realCount('summary') + ' as summaries) reads back as collected: headline, text or summary, address, type, date, photos; a summary is marked as Belltower\'s own and has no photo', realBad, []);
+    const fwAsset = new Map(fwCatalog.assets.map(a => [a.asset_id, a])), fwPhoto = new Map(real.photos.map(p => [p.asset_id, p]));
+    const fwPhotoOk = ([id, m]) => { const a = fwAsset.get(m.asset_id), p = fwPhoto.get(m.asset_id), file = a && path.join(appDir, a.storage.path);
+      return !!(a && p && fs.existsSync(file)) && crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') === a.integrity.sha256 && a.subjects.some(x => x.object_id === id) && p.item_id === id && m.credit.startsWith(p.author) && m.license === p.license; };
+    equal('the real items show ' + new Set(realPhotos.map(p => p[1].asset_id)).size + ' photos, each a package file whose bytes match its catalog entry, about its item, with the collected author and licence',
+      [realPhotos.every(fwPhotoOk), new Set(realPhotos.map(p => p[1].asset_id)).size], [true, dataset.expected_counts.assets]);
+    const sought = real.items.find(i => i.text === 'summary'), found = (await read('items.list', { query: sought.revisions[0].headline, limit: 10 })).items;
+    check('a summary-only item (' + sought.id + ') is found by searching its headline', found.some(i => i.id === sought.id));
+    realItems = { items: real.items.length, full_text: realCount('full'), summary_only: realCount('summary'), revisions_read: real.items.reduce((n, i) => n + i.revisions.length, 0), photos: new Set(realPhotos.map(p => p[1].asset_id)).size };
 
     // The account's own records.
     const marks = await all('reading.list', {}, 'marks');
@@ -158,10 +183,10 @@ async function main() {
     const report = {
       schema: 'belltower.dataset-integration.v1', app_version: require('../app.json').version, runtime_version: runtime.version, node: process.version,
       dataset: { dataset_id: dataset.dataset_id, version: dataset.version, seed_sha256: sha, seed_bytes: bytes.length, records: loaded.loaded, clock },
-      load_request_bytes: requestBytes, mcp_message_limit_bytes: LIMIT, monthly, real_sample: realSample, checks: checks.length, passed: true, duration_ms: Date.now() - started, names: checks,
+      load_request_bytes: requestBytes, mcp_message_limit_bytes: LIMIT, monthly, real_items: realItems, real_sample: realSample, checks: checks.length, passed: true, duration_ms: Date.now() - started, names: checks,
     };
     if (opts.report) fs.writeFileSync(path.resolve(opts.report), JSON.stringify(report, null, 2) + '\n');
-    console.log('PASS: ' + checks.length + ' dataset checks for belltower ' + report.app_version + ' on runtime ' + report.runtime_version + ': ' + loaded.loaded + ' records loaded with clock ' + clock + ' (' + requestBytes + ' byte request), ' + monthly.length + ' months read back; the real sample: ' + realSample.records + ' records, ' + realSample.revisions_read + ' revisions and ' + realSample.photos + ' photos read back, its held correction hidden until applied (' + report.duration_ms + ' ms).');
+    console.log('PASS: ' + checks.length + ' dataset checks for belltower ' + report.app_version + ' on runtime ' + report.runtime_version + ': ' + loaded.loaded + ' records loaded with clock ' + clock + ' (' + requestBytes + ' byte request), ' + monthly.length + ' months read back; ' + realItems.items + ' real items (' + realItems.revisions_read + ' revisions, ' + realItems.photos + ' photos) read back as collected; the real sample: ' + realSample.records + ' records, ' + realSample.revisions_read + ' revisions and ' + realSample.photos + ' photos read back, its held correction hidden until applied (' + report.duration_ms + ' ms).');
   } finally {
     await Promise.allSettled(clients.map(c => c.close()));
     prepared.cleanup();

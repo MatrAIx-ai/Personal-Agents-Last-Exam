@@ -1238,16 +1238,18 @@ test('contracts, fixture and declarations are in step', () => {
   assert.deepEqual(manifest.event_types.map(e => e.slice(10)), ['item.published', 'item.updated', 'item.corrected', 'item.retracted'], 'four events and no clock event');
   assert.deepEqual(require('../schemas/events.schema.json').oneOf.map(e => e.properties.operation.const), manifest.event_types);
   assert.deepEqual([declared.app_id, declared.messaging.receives, declared.dependencies.required_apps, declared.shared_data.cross_app_references, manifest.dependencies, manifest.capabilities.resources], ['belltower', [], [], false, [], true]);
-  // The photographs of the real-world sample are the package's only assets: each file is where the catalog says,
-  // with its size and SHA-256, and each is named in the media of a revision of the item it is bound to.
-  const catalog = require('../contribution/assets.catalog.json'), sample = require('../datasets/real-sample/seed.json');
-  const named = new Set(sample.items.flatMap(i => i.revisions.flatMap(r => (r.media || []).map(m => i.id + ' ' + m.asset_id))));
-  assert.deepEqual([manifest.resources, declared.asset_runtime.implemented_mime_types, catalog.assets.length], [{ catalog: 'contribution/assets.catalog.json', directory: 'assets' }, ['image/jpeg'], 3]);
+  // The photographs of the real items (the real-world sample and the full-window dataset) are the package's only
+  // assets: each file is where the catalog says, with its size and SHA-256, and each is named in the media of a
+  // revision of the item it is bound to.
+  const catalog = require('../contribution/assets.catalog.json'), sample = require('../datasets/real-sample/seed.json'), full = require('../datasets/full-window/seed.json');
+  const named = new Set([sample, full].flatMap(s => s.items.flatMap(i => i.revisions.flatMap(r => (r.media || []).map(m => i.id + ' ' + m.asset_id)))));
+  assert.deepEqual([manifest.resources, declared.asset_runtime.implemented_mime_types, catalog.assets.length], [{ catalog: 'contribution/assets.catalog.json', directory: 'assets' }, ['image/jpeg'], 14]);
   for (const a of catalog.assets) {
     const bytes = require('node:fs').readFileSync(path.join(__dirname, '..', a.storage.path));
     assert.deepEqual([bytes.length, require('node:crypto').createHash('sha256').update(bytes).digest('hex'), named.has(a.subjects[0].object_id + ' ' + a.asset_id)], [a.integrity.bytes, a.integrity.sha256, true], a.asset_id);
   }
   assert.deepEqual(plugin.assetReferences(sample).length, 3, 'the sample names each photograph once');
+  assert.deepEqual(new Set(plugin.assetReferences(full).map(r => r.asset_id)).size, 12, 'the full-window dataset names twelve photographs, one of them the sample\'s');
   assert.deepEqual(plugin.assetReferences(seedCopy()), [], 'the synthetic fixture prints no photograph');
   assert.deepEqual(declared.messaging.publishes.map(p => [p.channel, p.schema_id, p.event_type, p.payload_schema_id, p.status]), [['channel.email', 'urn:pale:email-message:2', 'org.pale.mail.notification.v1', 'urn:pale:email-payload:1', 'implemented']]);
   assert.deepEqual([policies.sandbox.allow.slice().sort(), policies.scenario.allow.every(name => tools.some(t => t.name === name)), Object.keys(policies.scenario.constraints).every(name => policies.scenario.allow.includes(name))], [tools.map(t => t.name).sort(), true, true]);
@@ -1317,8 +1319,32 @@ test('the full-window dataset is valid at its clock, declared, and counted by it
   const app = fixture({ seed, now: clock });                                   // seed schema and seed rules
   const { compile } = require('./schema-validator.cjs');
   assert.ok(compile(require('../schemas/dataset.schema.json'), path.join(__dirname, '../schemas'))(declared), 'dataset.json matches the dataset contract');
-  assert.deepEqual([declared.dataset_id, declared.sources.map(s => s.kind), declared.expected_counts], ['belltower-full-window', ['synthetic'], { records: plugin.objects(seed).length, assets: 0 }]);
-  assert.ok(declared.transformations[0].includes(require('node:crypto').createHash('sha256').update(bytes).digest('hex')), 'dataset.json names the SHA-256 of seed.json');
+  const collected = JSON.parse(fs.readFileSync(path.join(dir, 'collected.json'), 'utf8')), replaced = JSON.parse(fs.readFileSync(path.join(dir, 'replaced.json'), 'utf8'));
+  assert.deepEqual([declared.dataset_id, declared.sources.map(s => s.kind).filter(k => k !== 'collected'), declared.expected_counts], ['belltower-full-window', ['synthetic'], { records: plugin.objects(seed).length, assets: collected.photos.length }]);
+  // 120 real items, each in place of one synthetic item, so the total stays 869: 31 with the publisher's text,
+  // 89 as Belltower's own summary with the publisher's headline, date and link.
+  const text = k => collected.items.filter(i => i.text === k).length, ids = new Set(seed.items.map(i => i.id));
+  assert.deepEqual([seed.items.length, collected.items.length, text('full'), text('summary'), replaced.targets.length], [869, 120, 31, 89, 120]);
+  assert.deepEqual(replaced.targets.map(t => t.real).sort(), collected.items.map(i => i.id).sort());
+  assert.ok(replaced.targets.every(t => ids.has(t.real) && !ids.has(t.synthetic) && /^it-/.test(t.synthetic)), 'each real item is in the seed and the item it replaced is not');
+  assert.equal(new Set(replaced.targets.map(t => t.synthetic)).size, 120);
+  // Every photograph and group of documents is declared as a collected source with its licence and collection date.
+  const sources = new Map(declared.sources.map(x => [x.source_id, x]));
+  for (const p of collected.photos) assert.ok(sources.get(p.source_id)?.uri === p.uri && sources.get(p.source_id).license === p.license, 'declared: ' + p.uri);
+  assert.ok(declared.sources.filter(x => x.kind === 'collected').every(x => x.license && x.collection && x.collection.collected_at));
+  // Each real revision reads back as collected, with the publisher's page; a summary says it is Belltower's own words
+  // and carries no photograph; a photograph has its credit and licence.
+  const own = collected.sources.find(x => x.id === collected.items.find(i => i.text === 'summary').source_id).license;
+  assert.match(own, /own summary/);
+  for (const it of collected.items) it.revisions.forEach((r, i) => {
+    const got = app.call('items.get', { id: it.id, revision: i + 1 }).item;
+    assert.deepEqual([got.headline, got.body, got.permalink, got.type, got.published_at], [r.headline, r.body, r.permalink, r.type, r.published_at], it.id + ' revision ' + (i + 1));
+    assert.deepEqual(got.media, r.media || [], it.id);
+    assert.equal(got.source_license === own, it.text === 'summary', it.id);
+    assert.ok(/^https:\/\//.test(got.permalink) && got.media.every(m => m.credit && m.license), it.id);
+  });
+  assert.ok(collected.items.filter(i => i.text === 'summary').every(i => i.revisions.every(r => !(r.media || []).length)), 'no summary-only item has a photograph');
+  assert.ok(declared.transformations.at(-1).includes(require('node:crypto').createHash('sha256').update(bytes).digest('hex')), 'dataset.json names the SHA-256 of seed.json');
   assert.ok(bytes.length < 1.6 * 1024 * 1024, 'one env.load_seed request stays well inside the 2 MiB MCP message limit');
   // The coverage report is current: a fresh count over these files gives the committed report.
   const coverage = require('../dev/coverage.cjs').count().json;
