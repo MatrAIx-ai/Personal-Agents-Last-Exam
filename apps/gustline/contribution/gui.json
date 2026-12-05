@@ -1,6 +1,6 @@
 {
   "schema_version": "pale.gui.v1",
-  "status": "declared",
+  "status": "implemented",
   "surface_id": "gustline-reviewer",
   "audience": [
     "reviewer"
@@ -14,8 +14,93 @@
   },
   "routes": [
     {
-      "route_id": "main",
+      "route_id": "home",
       "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "forecast",
+      "path": "/forecast/{place_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "graph",
+      "path": "/forecast/{place_id}/graph",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "tabular",
+      "path": "/forecast/{place_id}/tabular",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "discussion",
+      "path": "/forecast/{place_id}/discussion",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "observations",
+      "path": "/obhistory/{place_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "air",
+      "path": "/air/{place_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alerts",
+      "path": "/alerts",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alert",
+      "path": "/alerts/{alert_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "places",
+      "path": "/places",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "rules",
+      "path": "/rules",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "rule-new",
+      "path": "/rules/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "rule",
+      "path": "/rules/{rule_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "rule-edit",
+      "path": "/rules/{rule_id}/edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notifications",
+      "path": "/notifications",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notification",
+      "path": "/notifications/{notification_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "settings",
+      "path": "/settings",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "credits",
+      "path": "/credits",
       "asset_bindings": []
     }
   ],
@@ -38,6 +123,9 @@
       "data": {
         "page": "gui/index.html",
         "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "root": "gui",
+        "spa": true,
         "audience": [
           "agent",
           "user"
@@ -48,5 +136,9 @@
       }
     }
   ],
-  "renderer_ref": "gui/src/view.js"
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
 }

@@ -113,6 +113,30 @@ test('W2 daylight comes from the NOAA algorithm in the place\'s local time', () 
 });
 
 // ---- Workflow 3: air quality ----
+test('W3 air history: daily monitor readings from 2025 with their AQI, and names instead of IDs', () => {
+  const f = fixture();
+  const cur = f.call('gustline.air.current', {place_id: 'pl-school'});
+  assert.deepEqual(cur.monitor, {monitor_id: 'mon-cedar', name: 'Cedar Basin - Library', air_area_name: 'Cedar Basin Air District'});
+  const h = f.call('gustline.air.observations', {place_id: 'pl-school', from: '2025-01-01T00:00:00-08:00', to: '2026-10-09T09:30:00-07:00'});
+  assert.equal(h.monitor.name, 'Cedar Basin - Library');
+  assert.ok(h.observations.length > 600, 'about one reading a day since January 2025');
+  assert.ok(h.observations.filter(o => o.observed_at < '2025-02-01').length >= 28, 'January 2025 has readings');
+  const months = new Set(h.observations.map(o => o.observed_at.slice(0, 7)));
+  assert.equal(months.size, 22, 'every month from 2025-01 to 2026-10');
+  for (const o of h.observations.slice(0, 50)) assert.equal(o.aqi, aqi.index(o.dominant_pollutant, o.pollutants[o.dominant_pollutant].concentration));
+  // Wildfire-smoke months reach unhealthy categories; winter stays mostly good or moderate.
+  assert.ok(h.observations.some(o => ['unhealthy_for_sensitive_groups', 'unhealthy'].includes(o.category) && /-0[789]-|-10-/.test(o.observed_at)));
+  unchanged(f, () => f.call('gustline.air.observations', {place_id: 'pl-school', from: '2026-10-09T00:00:00-07:00', to: '2026-10-10T00:00:00-07:00'}), 'not_yet_observed');
+  unchanged(f, () => f.call('gustline.air.observations', {place_id: 'pl-dunes', from: '2026-01-01T00:00:00-07:00', to: '2026-01-02T00:00:00-07:00'}), 'no_monitor_for_place');
+  const obs = f.call('gustline.observations.get', {place_id: 'pl-school', from: '2026-10-01T00:00:00-07:00', to: '2026-10-09T09:30:00-07:00'});
+  assert.deepEqual(obs.station, {station_id: 'st-cedar', name: 'Cedar Basin Airport'});
+  assert.ok(obs.observations.some(o => typeof o.dew_point_f === 'number' || typeof o.dew_point_c === 'number'));
+  const hist = f.call('gustline.forecast.history', {place_id: 'pl-school', kind: 'weather'});
+  assert.ok(hist.issuances.every(i => i.products.some(p => p.kind === 'discussion')), 'every issuance keeps its discussion');
+  const fc = f.call('gustline.forecast.get', {place_id: 'pl-school', from: '2026-10-09T00:00:00-07:00', to: '2026-10-11T00:00:00-07:00', granularity: 'daily'});
+  assert.ok(fc.periods.every(p => p.day_text && p.night_text), 'daily periods carry day and night wording');
+});
+
 test('W3 AQI is computed from concentrations with a recorded table and averaging basis', () => {
   assert.equal(aqi.index('pm25', 48.2), 132);
   assert.equal(aqi.index('pm25', 35.4), 100);
@@ -342,7 +366,7 @@ test('W2 forecast history lists three issuances with two superseded (desert pack
   assert.deepEqual(h.map(i => i.status), ['current', 'superseded', 'superseded']);
 });
 
-test('fixtures: history runs from January 2025; the task timeline starts in 2026; packs stay under 400 KB', () => {
+test('fixtures: history runs from January 2025; the task timeline starts in 2026; packs stay under 640 KB', () => {
   const packs = ['desert-storm', 'smoke-week', 'commuter-week'];
   const seeds = [['minimal', require('../fixtures/minimal.json'), require('../fixtures/clock.json').initial_time],
     ...packs.map(p => [p, require(`../examples/packs/${p}/seed.json`), require(`../examples/packs/${p}/events.json`).virtual_now])];
@@ -357,7 +381,7 @@ test('fixtures: history runs from January 2025; the task timeline starts in 2026
   for (const p of packs) {
     const dir = path.resolve(__dirname, '../examples/packs', p);
     const bytes = fs.readdirSync(dir).reduce((sum, f) => sum + fs.statSync(path.join(dir, f)).size, 0);
-    assert.ok(bytes < 400 * 1024, p + ' is ' + bytes + ' bytes');
+    assert.ok(bytes < 640 * 1024, p + ' is ' + bytes + ' bytes');
   }
 });
 
@@ -466,7 +490,7 @@ for (const name of ['desert-storm', 'smoke-week', 'commuter-week']) {
   test(`pack ${name}: loads, replays every event, and stays physically consistent`, () => {
     const dirPack = path.resolve(__dirname, '../examples/packs', name);
     const seed = require(path.join(dirPack, 'seed.json')), {virtual_now, events} = require(path.join(dirPack, 'events.json'));
-    for (const file of ['seed.json', 'events.json']) assert.ok(fs.statSync(path.join(dirPack, file)).size < 400 * 1024, file + ' under 400 KB');
+    for (const file of ['seed.json', 'events.json']) assert.ok(fs.statSync(path.join(dirPack, file)).size < 560 * 1024, file + ' under 560 KB');
     const f = fixture({seed, now: virtual_now, binding: require(path.join(dirPack, 'binding.json'))});
     for (const e of events) f.event(e);
     const data = f.data;

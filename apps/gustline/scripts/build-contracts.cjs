@@ -135,6 +135,7 @@ const ruleInput = {saved_place_id: id, kind: defs.rule.properties.kind, metric, 
   threshold: num(-1000, 1000), provider: enumOf(Object.keys(PROVIDERS)), look_ahead_hours: int(1, LIMITS.look_ahead_max),
   window, alert_events: defs.rule.properties.alert_events, min_severity: enumOf(SEVERITIES),
   notify_on_clear: {type: 'boolean'}, delivery: enumOf(['mail', 'in_app']), quiet_hours: quiet, severe_override: {type: 'boolean'}};
+const monitorView = obj({monitor_id: id, name: text(120), air_area_name: nullable(text(120))});
 const placeView = loose({place_id: id, name: text(120), time_zone: text(64)}, ['place_id', 'name', 'time_zone']);
 const tool = (name, description, read_only, inputSchema, outputSchema) =>
   ({name: 'gustline.' + name, description, read_only, scope: 'gustline.' + name, resource_target: 'current account', inputSchema, outputSchema});
@@ -155,17 +156,20 @@ const tools = [
       not_provided: arr(text(40), 20), other_providers_available: arr(enumOf(Object.keys(PROVIDERS)), 5)})),
   tool('forecast.history', 'List weather or air-quality issuances for a place, newest first, with their supersession status.', true,
     obj({place_id: id, kind: enumOf(['weather', 'air']), provider: enumOf(Object.keys(PROVIDERS))}, ['place_id', 'kind']),
-    readOut({place: placeView, ...asOf, issuances: arr(loose({issuance_id: id, issued_at: time, status: enumOf(['current', 'superseded'])}, ['issuance_id', 'issued_at', 'status']), 2000)})),
+    readOut({place: placeView, ...asOf, issuances: arr(loose({issuance_id: id, issued_at: time, status: enumOf(['current', 'superseded']),
+      products: arr(ref('product'), 10)}, ['issuance_id', 'issued_at', 'status']), 2000)})),
   tool('observations.get', 'Observations from the place\'s station between two times, with corrections and earlier values.', true,
-    obj({place_id: id, from: time, to: time}), readOut({place: placeView, station_id: id, ...asOf, units: enumOf(['metric', 'us']), observations: arr({type: 'object'}, 2000)})),
+    obj({place_id: id, from: time, to: time}), readOut({place: placeView, station_id: id, station: obj({station_id: id, name: text(120)}), ...asOf, units: enumOf(['metric', 'us']), observations: arr({type: 'object'}, 2000)})),
   tool('astro.get', 'Sunrise, sunset and civil twilight for a place and local date (NOAA solar algorithm).', true,
     obj({place_id: id, date}), readOut({place: placeView, date, civil_dawn: nullable(time), sunrise: nullable(time), sunset: nullable(time), civil_dusk: nullable(time)})),
   tool('air.current', 'Current AQI at a place from its monitor: per-pollutant values, averaging basis (hourly PM concentration, not EPA NowCast; 8-hour O3), category and staleness.', true,
-    obj({place_id: id}), readOut({place: placeView, monitor_id: id, ...asOf, observation_id: id, observed_at: time, aqi: nullable(int(0, 500)),
+    obj({place_id: id}), readOut({place: placeView, monitor_id: id, monitor: monitorView, ...asOf, observation_id: id, observed_at: time, aqi: nullable(int(0, 500)),
       category: nullable(enumOf(CATEGORIES)), dominant_pollutant: nullable(enumOf(['pm25', 'pm10', 'o3'])), pollutants: {type: 'object'},
       not_provided: arr(text(20), 5), aqi_table: text(40), basis: text(200), stale: {type: 'boolean'}})),
+  tool('air.observations', 'Monitor observations for a place between two times, each with the AQI, category and per-pollutant values it gave at its hour (same averaging as air.current).', true,
+    obj({place_id: id, from: time, to: time}), readOut({place: placeView, monitor: monitorView, ...asOf, aqi_table: text(40), observations: arr({type: 'object'}, 20000)})),
   tool('air.forecast', 'Daily AQI category forecast for a place from the current air-quality issuance.', true,
-    obj({place_id: id, from_date: date, to_date: date}), readOut({place: placeView, air_area_id: id, issuance_id: id, issued_at: time, ...asOf,
+    obj({place_id: id, from_date: date, to_date: date}), readOut({place: placeView, air_area_id: id, air_area_name: nullable(text(120)), issuance_id: id, issued_at: time, ...asOf,
       days: arr(ref('air_day'), 7), narrative: nullable(text(2000))})),
   tool('alerts.list', 'Official alerts affecting a place, with status derived at the run\'s virtual time.', true,
     obj({place_id: id, status: enumOf(['upcoming', 'active', 'expired', 'cancelled'])}, ['place_id']),

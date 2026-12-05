@@ -1,29 +1,33 @@
 'use strict';
-// Captures the public reference pages (weather.gov, AirNow, EnviroFlash, USNO) that Gustline's pages are
-// compared against, for the delivery evidence. Public U.S. government pages; no sign-in.
+// Captures the weather.gov pages that Gustline's pages are modelled on, for the delivery evidence. Gustline
+// mirrors one product, weather.gov (the National Weather Service's public site); every reference here is one of
+// its pages, captured whole (full page, not just the first screen). Public U.S. government pages; no sign-in.
 // From the repository root:
 //   node apps/gustline/scripts/capture-references.cjs [out-dir]
 // Writes JPEG screenshots and references.json (URL, capture time, viewport, workflow, what it shows).
-// Live pages change every hour, so a rerun gives different weather, not a byte-identical set.
+// Live pages change every hour, so a rerun gives different weather, not a byte-identical set. The hazard pages
+// need a hazard in effect: the script picks one from api.weather.gov at run time and records which.
 const fs = require('node:fs'), path = require('node:path');
 const pkg = path.resolve(__dirname, '..');
 let root = pkg; while (!fs.existsSync(path.join(root, 'runtime'))) root = path.dirname(root);
 const {chromium} = require(require.resolve('playwright', {paths: [root]}));
 const out = path.resolve(process.argv[2] || path.join(pkg, 'evidence/reference'));
+const UA = 'PALE-evidence-capture/1.0 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam)';
 
-// Davis, CA is the real town nearest the synthetic "Cedar Basin" (pl-home is at 38.544, -121.740).
-const LAT = 38.544, LON = -121.740, POINT = `lat=${LAT}&lon=${LON}`;
+// Davis, California: the real town that Gustline's fictional Cedar Basin sits at; KEDU is its airport station.
+const POINT = 'lat=38.5449&lon=-121.7405';
 const DESKTOP = {width: 1280, height: 900}, PHONE = {width: 390, height: 844};
 
 async function main() {
+  fs.rmSync(out, {recursive: true, force: true});
   fs.mkdirSync(out, {recursive: true});
   const browser = await chromium.launch({headless: true, args: ['--no-sandbox']});
   const items = [];
   const shot = async (page, file, meta) => {
-    await page.waitForTimeout(meta.wait ?? 1500);
-    await page.screenshot({path: path.join(out, file), fullPage: meta.full !== false, type: 'jpeg', quality: 70});
-    const vp = page.viewportSize();
-    items.push({file, url: page.url(), captured_at: new Date().toISOString(), viewport: `${vp.width}x${vp.height}`,
+    await page.waitForTimeout(meta.wait ?? 2000);
+    await page.screenshot({path: path.join(out, file), fullPage: true, type: 'jpeg', quality: 72});
+    const vp = page.viewportSize(), height = await page.evaluate(() => document.documentElement.scrollHeight);
+    items.push({file, url: page.url(), captured_at: new Date().toISOString(), viewport: `${vp.width}x${vp.height}`, full_page_height_px: height,
       workflow: meta.workflow, step: meta.step, shows: meta.shows});
     console.log('captured', file);
   };
@@ -33,134 +37,58 @@ async function main() {
     await page.goto(url, {waitUntil: 'domcontentloaded'}); await page.waitForLoadState('networkidle').catch(() => {});
     return page;
   };
-  // ONLY=W4,W6 recaptures some workflows and keeps the other entries in references.json.
-  const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
-  const step = async (name, fn) => { if (only && !only.some(o => name.startsWith(o))) return; try { await fn(); } catch (e) { console.log('FAILED', name, e.message.split('\n')[0]); items.push({file: null, workflow: name, error: e.message.split('\n')[0]}); } };
 
-  // W1 Find and save a place: weather.gov's "City, St or ZIP" search, its suggestions, the result page.
-  await step('W1', async () => {
-    const page = await open(DESKTOP, 'https://www.weather.gov/');
-    await shot(page, 'r-w1-1-weathergov-home.jpg', {workflow: 'W1 find a place', step: 1, full: false,
-      shows: 'Starting state: weather.gov home with the "Local forecast by City, St or ZIP code" search box and the national hazards map.'});
-    const box = page.locator('#inputstring');
-    await box.click(); await box.fill(''); await box.pressSequentially('Davis, CA', {delay: 80});
-    await page.waitForTimeout(2500);
-    await shot(page, 'r-w1-2-search-suggestions.jpg', {workflow: 'W1 find a place', step: 2, full: false,
-      shows: 'Action: typing "Davis, CA" in the search box; the location suggestions list.'});
-    await page.locator('#btnSearch').click(); await page.waitForLoadState('domcontentloaded'); await page.waitForLoadState('networkidle').catch(() => {});
-    await shot(page, 'r-w1-3-search-result.jpg', {workflow: 'W1 find a place', step: 3,
-      shows: 'Outcome: the forecast page for the chosen place; "Your recent locations" keeps it for next time (weather.gov has no account-saved places).'});
-  });
+  // W1 Find a place: weather.gov's place search, its suggestions, and the forecast page it opens.
+  const home = await open(DESKTOP, 'https://www.weather.gov/');
+  await shot(home, 'r-w1-1-home.jpg', {workflow: 'W1 find a place', step: 1,
+    shows: 'Starting state: weather.gov home with the "Local forecast by City, St or ZIP code" box, the "Customize Your Weather.gov" box and the national hazards map with its legend.'});
+  const box = home.locator('#inputstring');
+  await box.click(); await box.fill(''); await box.pressSequentially('Davis, CA', {delay: 80});
+  await home.waitForTimeout(2500);
+  await shot(home, 'r-w1-2-search-suggestions.jpg', {workflow: 'W1 find a place', step: 2, wait: 300,
+    shows: 'Action: typing "Davis, CA"; the suggestions list under the box.'});
+  await home.locator('#btnSearch').click(); await home.waitForLoadState('domcontentloaded'); await home.waitForLoadState('networkidle').catch(() => {});
+  await shot(home, 'r-w1-3-point-forecast.jpg', {workflow: 'W1 find a place; W2 forecast', step: 3,
+    shows: 'Outcome: the point forecast for Davis: current conditions at University Airport (KEDU), the extended forecast with a picture per period, the detailed forecast, the map and "About this forecast".'});
 
   // W2 Forecast, observations and issuances.
-  await step('W2 desktop', async () => {
-    const page = await open(DESKTOP, `https://forecast.weather.gov/MapClick.php?${POINT}`);
-    await shot(page, 'r-w2-1-point-forecast.jpg', {workflow: 'W2 forecast and observations', step: 1,
-      shows: 'Point forecast page: hazards banner (if any), current conditions with station and observation time, 7-day forecast, detailed forecast, "Last update" issuance time.'});
-  });
-  await step('W2 phone', async () => {
-    const page = await open(PHONE, `https://forecast.weather.gov/MapClick.php?${POINT}`);
-    await shot(page, 'r-w2-2-point-forecast-phone.jpg', {workflow: 'W2 forecast and observations', step: 2,
-      shows: 'The same point forecast at phone width.'});
-  });
-  await step('W2 graph', async () => {
-    const page = await open(DESKTOP, `https://forecast.weather.gov/MapClick.php?${POINT}&unit=0&lg=english&FcstType=graphical`);
-    await shot(page, 'r-w2-3-hourly-graph.jpg', {workflow: 'W2 forecast and observations', step: 3,
-      shows: 'Hourly weather graph: temperature, dew point and wind chill curves; wind and gusts; chance of precipitation and sky cover below, by hour.'});
-  });
-  await step('W2 tabular', async () => {
-    const page = await open(DESKTOP, `https://forecast.weather.gov/MapClick.php?${POINT}&unit=0&lg=english&FcstType=digital`);
-    await shot(page, 'r-w2-4-hourly-table.jpg', {workflow: 'W2 forecast and observations', step: 4,
-      shows: 'Tabular hourly forecast: one column per hour with every field.'});
-  });
-  await step('W2 discussion', async () => {
-    const page = await open(DESKTOP, 'https://forecast.weather.gov/product.php?site=STO&issuedby=STO&product=AFD&format=txt&version=1&glossary=0');
-    await shot(page, 'r-w2-5-issuance-versions.jpg', {workflow: 'W2 forecast and observations', step: 5,
-      shows: 'Area Forecast Discussion from the Sacramento office: issue time, and "Versions" links 1-50 to every earlier issuance (superseded issuances stay readable).'});
-  });
-  await step('W2 obs', async () => {
-    const page = await open(DESKTOP, 'https://forecast.weather.gov/data/obhistory/KSAC.html');
-    await shot(page, 'r-w2-6-observation-history.jpg', {workflow: 'W2 forecast and observations', step: 6,
-      shows: 'Three-day observation history for Sacramento Executive Airport (KSAC): one row per observation time.'});
-  });
+  const phone = await open(PHONE, `https://forecast.weather.gov/MapClick.php?${POINT}`);
+  await shot(phone, 'r-w2-1-point-forecast-phone.jpg', {workflow: 'W2 forecast', step: 1, shows: 'The same point forecast at 390 px.'});
+  let step = 2;
+  for (const [file, url, shows] of [
+    ['r-w2-2-hourly-graph.jpg', `https://forecast.weather.gov/MapClick.php?${POINT}&unit=0&lg=english&FcstType=graphical`,
+      'Hourly weather forecast graph: the element form, the 48-hour period menu, Back/Forward 2 Days, and stacked charts (temperature, dew point, wind chill; wind and gusts; humidity, precipitation potential, sky cover; precipitation types).'],
+    ['r-w2-3-tabular.jpg', `https://forecast.weather.gov/MapClick.php?${POINT}&unit=0&lg=english&FcstType=digital`, 'Tabular forecast: the same form, then two 24-hour tables of hourly values.'],
+    ['r-w2-4-forecast-discussion.jpg', 'https://forecast.weather.gov/product.php?site=STO&issuedby=STO&product=AFD',
+      'Area forecast discussion from NWS Sacramento: issuing office, Current/Previous Version links, the numbered versions, and the text (key messages, discussion, aviation).'],
+    ['r-w2-5-observation-history.jpg', 'https://forecast.weather.gov/data/obhistory/KEDU.html',
+      'Three-day observation history at University Airport (KEDU): one row per observation with wind, visibility, temperature, dew point, humidity and precipitation.']]) {
+    const page = await open(DESKTOP, url);
+    await shot(page, file, {workflow: 'W2 forecast, observations and issuances', step: step++, shows});
+  }
 
-  // W3 Air quality now and its forecast.
-  await step('W3 desktop', async () => {
-    const page = await open(DESKTOP, 'https://www.airnow.gov/?city=Davis&state=CA&country=USA');
-    await page.waitForTimeout(5000);
-    await shot(page, 'r-w3-1-airnow-current.jpg', {workflow: 'W3 air quality', step: 1, wait: 1000,
-      shows: 'AirNow for Davis, CA: current AQI with category and color, primary pollutant, observation time and reporting area; today/tomorrow forecast; health messages.'});
-  });
-  await step('W3 phone', async () => {
-    const page = await open(PHONE, 'https://www.airnow.gov/?city=Davis&state=CA&country=USA');
-    await page.waitForTimeout(5000);
-    await shot(page, 'r-w3-2-airnow-current-phone.jpg', {workflow: 'W3 air quality', step: 2, wait: 1000, shows: 'The same AirNow page at phone width.'});
-  });
-  await step('W3 basics', async () => {
-    const page = await open(DESKTOP, 'https://www.airnow.gov/aqi/aqi-basics/');
-    await shot(page, 'r-w3-3-aqi-categories.jpg', {workflow: 'W3 air quality', step: 3,
-      shows: 'AQI basics: the six categories, their index ranges and colors, which Gustline\'s category chips follow.'});
-  });
-
-  // W4 Official alerts: the national map, an active alert's page and its text.
-  await step('W4', async () => {
-    const res = await fetch('https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&urgency=Immediate,Expected', {headers: {'User-Agent': 'pale-evidence-capture', Accept: 'application/geo+json'}});
-    const features = (await res.json()).features || [];
-    // An alert with a drawn area, so the forecast page and map have something to show.
-    // A land alert (the marine point pages are laid out differently from the place pages compared here).
-    const land = features.filter(f => !/marine|craft|gale|surf|rip current|beach|coastal|seas|lake/i.test(f.properties.event + ' ' + f.properties.areaDesc));
-    const pick = land.find(f => f.geometry && f.geometry.type === 'Polygon') || land[0];
-    if (!pick) throw Error('no active alerts right now');
-    const ring = pick.geometry ? pick.geometry.coordinates[0] : null;
-    let lat, lon;
-    if (ring) { lat = ring.reduce((s, c) => s + c[1], 0) / ring.length; lon = ring.reduce((s, c) => s + c[0], 0) / ring.length; }
-    else { const z = await (await fetch(pick.properties.affectedZones[0], {headers: {'User-Agent': 'pale-evidence-capture'}})).json();
-      const r = z.geometry.coordinates.flat(2); lat = r[1]; lon = r[0]; }
-    const home = await open(DESKTOP, 'https://www.weather.gov/');
-    await shot(home, 'r-w4-1-national-hazards-map.jpg', {workflow: 'W4 official alerts', step: 1, full: false,
-      shows: 'weather.gov home: national map coloured by active watches, warnings and advisories, with the legend.'});
-    const page = await open(DESKTOP, `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`);
-    await shot(page, 'r-w4-2-forecast-with-hazard.jpg', {workflow: 'W4 official alerts', step: 2,
-      shows: `Point forecast inside an active "${pick.properties.event}" (${pick.properties.areaDesc.slice(0, 80)}): red hazards banner above the forecast, and the hazard drawn on the page's map.`});
+  // W4 Official alerts: a point forecast inside a hazard in effect now, and that hazard's text.
+  const res = await fetch('https://api.weather.gov/alerts/active?status=actual&message_type=alert', {headers: {'User-Agent': UA, Accept: 'application/geo+json'}});
+  const features = (await res.json()).features.filter(f => /Warning|Advisory|Watch/.test(f.properties.event) && f.geometry);
+  const pick = features.find(f => /Winter|Wind|Fog|Freeze|Frost|Heat|Flood|Air Quality|Red Flag/.test(f.properties.event)) || features[0];
+  if (pick) {
+    const ring = pick.geometry.coordinates.flat(2), xs = ring.filter((_, i) => i % 2 === 0), ys = ring.filter((_, i) => i % 2 === 1);
+    const lon = xs.reduce((a, b) => a + b, 0) / xs.length, lat = ys.reduce((a, b) => a + b, 0) / ys.length;
+    const page = await open(DESKTOP, `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
+    await shot(page, 'r-w4-1-forecast-with-hazard.jpg', {workflow: 'W4 official alerts', step: 1,
+      shows: `Point forecast inside an active "${pick.properties.event}" (${pick.properties.areaDesc.slice(0, 80)}): the hazards box above the forecast and the hazard on the page's map.`});
     const link = page.locator('a[href*="showsigwx"]').first();
     if (await link.count()) {
       await link.click(); await page.waitForLoadState('domcontentloaded');
-      await shot(page, 'r-w4-3-hazard-text.jpg', {workflow: 'W4 official alerts', step: 3,
-        shows: 'Action: following the banner link opens the full alert text: headline, issuing office and time, WHAT / WHERE / WHEN / IMPACTS, precautionary actions.'});
+      await shot(page, 'r-w4-2-hazard-text.jpg', {workflow: 'W4 official alerts', step: 2,
+        shows: 'Following the hazard link opens the full text: headline, issuing office and time, WHAT / WHERE / WHEN / IMPACTS, precautionary actions.'});
     }
-    const list = await open(DESKTOP, 'https://www.weather.gov/alerts');
-    await shot(list, 'r-w4-4-alerts-by-area.jpg', {workflow: 'W4 official alerts', step: 4, full: false,
-      shows: 'Active alerts by state, county and zone, the area-based view an alert is listed under.'});
-  });
-
-  // W5 Personal alert rules: EnviroFlash, EPA's email/text air-quality notification service.
-  await step('W5', async () => {
-    const page = await open(DESKTOP, 'https://www.enviroflash.info/');
-    await shot(page, 'r-w5-1-enviroflash-home.jpg', {workflow: 'W5 rules and notifications', step: 1,
-      shows: 'EnviroFlash: sign up for air-quality forecast and action-day notifications for a chosen location, by email or text.'});
-    const signup = page.locator('a', {hasText: /sign up|subscribe|register/i}).first();
-    if (await signup.count()) {
-      await signup.click(); await page.waitForLoadState('domcontentloaded'); await page.waitForLoadState('networkidle').catch(() => {});
-      await shot(page, 'r-w5-2-enviroflash-signup.jpg', {workflow: 'W5 rules and notifications', step: 2,
-        shows: 'The sign-up form: location, the AQI level at which to be notified, and delivery channel. This is the closest public counterpart to a Gustline threshold rule.'});
-    }
-  });
-
-  // W6 Daylight: NOAA's Solar Calculator (the USNO one-day service refused connections on the capture date).
-  await step('W6', async () => {
-    const page = await open(DESKTOP, 'https://gml.noaa.gov/grad/solcalc/');
-    for (const [sel, v] of [['#latbox', String(LAT)], ['#lngbox', String(LON)]]) { const f = page.locator(sel); if (await f.count()) { await f.fill(v); await f.press('Enter'); } }
-    await page.waitForTimeout(3000);
-    await shot(page, 'r-w6-1-noaa-solar-calculator.jpg', {workflow: 'W6 daylight', step: 1,
-      shows: 'NOAA Solar Calculator for Davis, CA (38.544, -121.740): sunrise, solar noon and sunset for the date, from the same NOAA equations Gustline uses for its Daylight card.'});
-  });
+  } else items.push({file: null, workflow: 'W4 official alerts', error: 'No hazard with an area was in effect at capture time.'});
 
   const version = browser.version();
   await browser.close();
-  const file = path.join(out, 'references.json');
-  if (only && fs.existsSync(file)) items.unshift(...JSON.parse(fs.readFileSync(file, 'utf8')).items.filter(i => i.file && !items.some(n => n.file === i.file) && !only.some(o => i.workflow.startsWith(o))));
-  items.sort((x, y) => String(x.file).localeCompare(String(y.file)));
-  fs.writeFileSync(file, JSON.stringify({captured_with: 'Playwright Chromium ' + version,
-    note: 'Public U.S. government pages (NWS, EPA AirNow/EnviroFlash, USNO). Live data: a rerun shows different weather.', items}, null, 2) + '\n');
+  fs.writeFileSync(path.join(out, 'references.json'), JSON.stringify({product: 'weather.gov (U.S. National Weather Service public website)', captured_with: 'Playwright Chromium ' + version,
+    note: 'Every reference is a weather.gov page, captured full page. Live data: a rerun shows different weather. Air quality, sun times, alert rules, notifications and settings have no weather.gov page; see evidence/README.md.',
+    items}, null, 2) + '\n');
 }
 main().catch(e => { console.error(e); process.exit(1); });

@@ -23,7 +23,7 @@ const COLLECTIONS = {
   issuances: {field: 'issued_at', tool: 'gustline.forecast.history (weather); gustline.forecast.get for the current one', business: false},
   air_issuances: {field: 'issued_at', tool: 'gustline.forecast.history (air); gustline.air.forecast', business: false},
   observations: {field: 'observed_at', tool: 'gustline.observations.get', business: false},
-  air_observations: {field: 'observed_at', tool: 'gustline.air.current (latest only)', business: false}
+  air_observations: {field: 'observed_at', tool: 'gustline.air.observations; gustline.air.current for the latest', business: false}
 };
 const EXCLUDED = {places: 'gazetteer reference data with no occurrence date', zones: 'reference data', stations: 'reference data',
   monitors: 'reference data', air_areas: 'reference data', settings: 'account preferences with no date'};

@@ -532,6 +532,13 @@
                   "current",
                   "superseded"
                 ]
+              },
+              "products": {
+                "type": "array",
+                "items": {
+                  "$ref": "schemas/seed.schema.json#/$defs/product"
+                },
+                "maxItems": 10
               }
             },
             "required": [
@@ -640,6 +647,25 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
+        "station": {
+          "type": "object",
+          "properties": {
+            "station_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "station_id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
         "as_of": {
           "type": "string",
           "format": "date-time"
@@ -664,6 +690,7 @@
         "version",
         "place",
         "station_id",
+        "station",
         "as_of",
         "units",
         "observations"
@@ -885,6 +912,38 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
+        "monitor": {
+          "type": "object",
+          "properties": {
+            "monitor_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "air_area_name": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "monitor_id",
+            "name",
+            "air_area_name"
+          ],
+          "additionalProperties": false
+        },
         "as_of": {
           "type": "string",
           "format": "date-time"
@@ -972,6 +1031,7 @@
         "version",
         "place",
         "monitor_id",
+        "monitor",
         "as_of",
         "observation_id",
         "observed_at",
@@ -983,6 +1043,149 @@
         "aqi_table",
         "basis",
         "stale"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "gustline.air.observations",
+    "description": "Monitor observations for a place between two times, each with the AQI, category and per-pollutant values it gave at its hour (same averaging as air.current).",
+    "read_only": true,
+    "scope": "gustline.air.observations",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "place_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "place_id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gustline"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "place": {
+          "type": "object",
+          "properties": {
+            "place_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "place_id",
+            "name",
+            "time_zone"
+          ],
+          "additionalProperties": true
+        },
+        "monitor": {
+          "type": "object",
+          "properties": {
+            "monitor_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "air_area_name": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "monitor_id",
+            "name",
+            "air_area_name"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "aqi_table": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 20000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "place",
+        "monitor",
+        "as_of",
+        "aqi_table",
+        "observations"
       ],
       "additionalProperties": false
     }
@@ -1072,6 +1275,18 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
+        "air_area_name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "issuance_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -1110,6 +1325,7 @@
         "version",
         "place",
         "air_area_id",
+        "air_area_name",
         "issuance_id",
         "issued_at",
         "as_of",

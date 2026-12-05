@@ -4,6 +4,7 @@ const fs = require('node:fs'), path = require('node:path');
 const {render, instantOf, addDays} = require('../src/time.cjs');
 const root = path.resolve(__dirname, '..');
 const {backfill} = require('./history.cjs');
+const {enrich} = require('./discussion.cjs');
 const SEED = 20271008;
 
 function prng(seed) { // mulberry32
@@ -58,6 +59,8 @@ function minimal() {
   for (let h = 6; h <= 9; h++) obs.push({observation_id: `ob-cedar-${String(h).padStart(2, '0')}00`, station_id: 'st-cedar',
     observed_at: render(Date.parse('2026-10-09T00:00:00-07:00') + h * H, LA), temp_c: round(12 + h * 0.8), wind_kph: round(6 + rand() * 4),
     gust_kph: round(12 + rand() * 6), precip_mm: 0, humidity_pct: 55, corrected: false, revisions: []});
+  // Dew point from the temperature at 55% humidity (Magnus approximation); a light southerly wind in smoke haze.
+  for (const o of obs) Object.assign(o, {dew_point_c: round(o.temp_c - (100 - 55) / 5), feels_like_c: o.temp_c, wind_dir_deg: 190, visibility_km: 8});
   return {
     account_id: 'gustline-ana', owner_person_id: 'person-ana',
     settings: {units: 'metric', time_zone: LA, default_saved_place_id: 'sp-1'},
@@ -352,6 +355,7 @@ function packs() {
     const p = make();
     out[`examples/packs/${name}/seed.json`] = backfill(p.seed, p.binding, prng(SEED + 100 + i), HISTORY_UNTIL[name]);
     out[`examples/packs/${name}/binding.json`] = p.binding;
+    for (const e of p.events) if (e.operation === 'weather.forecast_issued') enrich(e.payload, p.seed.zones);
     out[`examples/packs/${name}/events.json`] = {virtual_now: p.now, events: p.events};
   }
   return out;

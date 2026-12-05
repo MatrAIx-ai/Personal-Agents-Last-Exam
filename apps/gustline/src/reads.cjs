@@ -6,6 +6,12 @@ const aqi = require('./aqi.cjs');
 const solar = require('./solar.cjs');
 
 const view = p => ({place_id: p.place_id, name: p.name, time_zone: p.time_zone});
+// Station and monitor names travel with their IDs, so a page can show the name a person knows.
+const stationView = (data, id) => { const s = data.stations.find(x => x.station_id === id); return {station_id: id, name: s ? s.name : id}; };
+const monitorView = (data, id) => {
+  const m = data.monitors.find(x => x.monitor_id === id), area = m && data.air_areas.find(a => a.air_area_id === m.air_area_id);
+  return {monitor_id: id, name: m ? m.name : id, air_area_name: area ? area.name : null};
+};
 
 // Latest issuance for a provider and zone at the virtual time (newest issued_at wins).
 function currentIssuance(data, zoneId, provider, now) {
@@ -62,7 +68,7 @@ function forecastHistory(ctx, data, args) {
       issuance_id: i.issuance_id, provider, issued_at: render(i.issued_at, p.time_zone),
       valid_from: render(i.valid_from, p.time_zone), valid_to: render(i.valid_to, p.time_zone),
       status: current && current.issuance_id === i.issuance_id ? 'current' : 'superseded',
-      hourly_count: i.hourly.length, daily_count: i.daily.length}));
+      hourly_count: i.hourly.length, daily_count: i.daily.length, products: copy(i.products || [])}));
   } else {
     if (!p.air_area_id) fail('no_issuance', 'This place has no air-quality area.');
     const current = currentAirIssuance(data, p.air_area_id, now);
@@ -86,7 +92,7 @@ function observationsGet(ctx, data, args) {
     .map(o => ({observation_id: o.observation_id, observed_at: render(o.observed_at, p.time_zone), ...convert(o, FIELDS, units),
       corrected: o.corrected, revisions: o.revisions.map(r => ({observation_id: r.observation_id, values: convert(r.values, FIELDS, units)}))}))
     .map(row => { for (const k of Object.keys(row)) if (row[k] === null) delete row[k]; return row; });
-  return {place: view(p), station_id: p.station_id, as_of: render(now, p.time_zone), units, observations: rows};
+  return {place: view(p), station_id: p.station_id, station: stationView(data, p.station_id), as_of: render(now, p.time_zone), units, observations: rows};
 }
 
 function astroGet(ctx, data, args) {
@@ -103,10 +109,28 @@ function airCurrent(ctx, data, args) {
   if (!p.monitor_id) fail('no_monitor_for_place', 'This place has no air-quality monitor.');
   const result = aqi.compute(data.air_observations.filter(o => o.monitor_id === p.monitor_id), ms(now));
   if (!result) fail('no_observation', 'The monitor has not reported yet.');
-  return {place: view(p), monitor_id: p.monitor_id, as_of: render(now, p.time_zone), ...result,
+  return {place: view(p), monitor_id: p.monitor_id, monitor: monitorView(data, p.monitor_id), as_of: render(now, p.time_zone), ...result,
     basis: 'PM2.5 and PM10 use the hourly concentration, not EPA NowCast; O3 uses the 8-hour rolling mean.',
     observed_at: render(result.observed_at, p.time_zone),
     stale: ms(now) - ms(result.observed_at) > LIMITS.stale_air_hours * 3600e3};
+}
+
+// Every monitor observation in a window, each with the AQI it gave at its own hour (same rules as air.current).
+function airObservations(ctx, data, args) {
+  const now = ctx.virtual_now, p = getPlace(data, args.place_id);
+  if (!p.monitor_id) fail('no_monitor_for_place', 'This place has no air-quality monitor.');
+  const from = ms(args.from), to = ms(args.to);
+  if (from > to) fail('invalid_window', 'The window must not end before it starts.');
+  if (to > ms(now)) fail('not_yet_observed', 'Part of the window is after the current virtual time.');
+  const all = data.air_observations.filter(o => o.monitor_id === p.monitor_id);
+  const rows = all.filter(o => ms(o.observed_at) >= from && ms(o.observed_at) <= to)
+    .sort((a, b) => ms(a.observed_at) - ms(b.observed_at)).map(o => {
+      const r = aqi.compute(all, ms(o.observed_at));
+      return {observation_id: o.observation_id, observed_at: render(o.observed_at, p.time_zone), aqi: r.aqi, category: r.category,
+        dominant_pollutant: r.dominant_pollutant, pollutants: r.pollutants, not_provided: r.not_provided,
+        concentrations: {pm25_ugm3: o.pm25_ugm3 ?? null, pm10_ugm3: o.pm10_ugm3 ?? null, o3_ppb: o.o3_ppb ?? null}};
+    });
+  return {place: view(p), monitor: monitorView(data, p.monitor_id), as_of: render(now, p.time_zone), aqi_table: aqi.TABLE_VERSION, observations: rows};
 }
 
 function airForecast(ctx, data, args) {
@@ -115,7 +139,8 @@ function airForecast(ctx, data, args) {
   if (args.from_date > args.to_date) fail('invalid_window', 'The window must not end before it starts.');
   const issuance = currentAirIssuance(data, p.air_area_id, now);
   if (!issuance) fail('no_issuance', 'No air-quality forecast has been issued for this area yet.');
-  return {place: view(p), air_area_id: p.air_area_id, issuance_id: issuance.issuance_id, issued_at: render(issuance.issued_at, p.time_zone),
+  const area = data.air_areas.find(a => a.air_area_id === p.air_area_id);
+  return {place: view(p), air_area_id: p.air_area_id, air_area_name: area ? area.name : null, issuance_id: issuance.issuance_id, issued_at: render(issuance.issued_at, p.time_zone),
     as_of: render(now, p.time_zone), days: copy(issuance.days.filter(d => d.date >= args.from_date && d.date <= args.to_date)),
     narrative: issuance.narrative || null};
 }
@@ -167,6 +192,7 @@ function read(ctx, data, name, args) {
     case 'gustline.observations.get': return observationsGet(ctx, data, args);
     case 'gustline.astro.get': return astroGet(ctx, data, args);
     case 'gustline.air.current': return airCurrent(ctx, data, args);
+    case 'gustline.air.observations': return airObservations(ctx, data, args);
     case 'gustline.air.forecast': return airForecast(ctx, data, args);
     case 'gustline.alerts.list': return alertsList(ctx, data, args);
     case 'gustline.alerts.get': return alertsGet(ctx, data, args);

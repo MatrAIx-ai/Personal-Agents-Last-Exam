@@ -16,6 +16,7 @@ const plugin = require('../plugin.cjs');
 const {render, instantOf, addDays, parts} = require('../src/time.cjs');
 const {METRICS} = require('../src/catalog.cjs');
 const {CATEGORIES} = require('../src/aqi.cjs');
+const {enrich} = require('./discussion.cjs');
 
 const H = 3600e3, DAY = 24 * H;
 const round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
@@ -210,7 +211,36 @@ function dailyObservations(rand, data, until) {
     for (let d = '2025-01-01'; d < until.slice(0, 10); d = addDays(d, 1)) {
       const at = instantOf(d, '15:00', place.time_zone), w = hourWeather(rand, place, d, 15, isWet(rand, place, d));
       out.push({observation_id: `h-ob-${station.replace(/^st-/, '')}-${d}`, station_id: station, observed_at: render(at, place.time_zone),
-        temp_c: w.temp_c, wind_kph: w.wind_kph, gust_kph: w.gust_kph, precip_mm: w.precip_mm, humidity_pct: w.humidity_pct, corrected: false, revisions: []});
+        temp_c: w.temp_c, feels_like_c: w.feels_like_c, dew_point_c: w.dew_point_c, wind_kph: w.wind_kph, gust_kph: w.gust_kph, wind_dir_deg: w.wind_dir_deg,
+        visibility_km: w.visibility_km, precip_mm: w.precip_mm, humidity_pct: w.humidity_pct, corrected: false, revisions: []});
+    }
+  }
+  return out;
+}
+
+// One early-afternoon reading per day for each saved place's air monitor: PM2.5 and PM10 from the season
+// (winter inversions with wood smoke, multi-day wildfire-smoke episodes in the climate's smoke months, dust
+// in the desert) and ozone higher in summer. One reading a day gives a PM AQI; ozone's 8-hour mean needs eight
+// hourly readings, so history rows carry the ozone concentration without an ozone AQI.
+function dailyAirObservations(rand, data, until) {
+  const out = [], monitors = new Map();
+  for (const s of data.saved_places) {
+    const p = data.places.find(x => x.place_id === s.place_id);
+    if (p.monitor_id && !monitors.has(p.monitor_id)) monitors.set(p.monitor_id, p);
+  }
+  for (const [monitor, place] of monitors) {
+    const c = climateOf(place), desert = c === CLIMATES.high_desert;
+    let episode = 0; // days of smoke left in the current episode
+    for (let d = '2025-01-01'; d < until.slice(0, 10); d = addDays(d, 1)) {
+      const m = +d.slice(5, 7), wet = isWet(rand, place, d), winter = [11, 12, 1, 2].includes(m);
+      if (!episode && c.smoke.includes(m) && rand() < 0.07) episode = 2 + Math.floor(rand() * 5);
+      const smoke = episode ? 25 + rand() * 70 : 0;
+      if (episode) episode--;
+      const pm25 = round(Math.max(1.5, (winter ? 9 : 5.5) + (rand() - 0.4) * (winter ? 10 : 5) + smoke - (wet ? 3 : 0)));
+      const pm10 = Math.round(pm25 * (1.6 + rand() * 0.6) + (desert && !wet ? 10 + rand() * 30 : 4 + rand() * 8));
+      const o3 = round(Math.max(8, c.highs[m - 1] * 1.3 + 8 + (rand() - 0.5) * 14 - (wet ? 10 : 0)));
+      out.push({observation_id: `h-ao-${monitor.replace(/^mon-/, '')}-${d}`, monitor_id: monitor, observed_at: render(instantOf(d, '14:00', place.time_zone), place.time_zone),
+        pm25_ugm3: pm25, pm10_ugm3: pm10, o3_ppb: o3});
     }
   }
   return out;
@@ -255,8 +285,13 @@ function backfill(seed, binding, rand, until) {
   });
   const observations = [...dailyObservations(rand, data, render(cutoff, 'UTC')), ...data.observations]
     .sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at));
-  return {...seed, saved_places: saved, rules, issuances: [...data.issuances, ...seed.issuances], air_issuances: [...data.air_issuances, ...seed.air_issuances],
-    observations: [...observations, ...seed.observations], air_observations: [...data.air_observations, ...seed.air_observations],
+  // Readings on a day the replayed rule history already has one are left to that one.
+  const ruleDays = new Set(data.air_observations.map(o => o.monitor_id + o.observed_at.slice(0, 10)));
+  const air = [...dailyAirObservations(rand, data, render(cutoff, 'UTC')).filter(o => !ruleDays.has(o.monitor_id + o.observed_at.slice(0, 10))), ...data.air_observations]
+    .sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at));
+  const issuances = [...data.issuances, ...seed.issuances].map(i => enrich(structuredClone(i), seed.zones));
+  return {...seed, saved_places: saved, rules, issuances, air_issuances: [...data.air_issuances, ...seed.air_issuances],
+    observations: [...observations, ...seed.observations], air_observations: [...air, ...seed.air_observations],
     alerts: [...data.alerts, ...seed.alerts], notifications: [...notifications, ...seed.notifications]};
 }
 

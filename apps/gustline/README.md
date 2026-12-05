@@ -41,15 +41,15 @@ Business tests and the example run from this folder with only the package. MCP v
 
 ## Web pages
 
-Gustline has its own web pages (`gui/index.html`, `gui/src/app.js`, declared in `contribution/gui.json`), served by the shared Web Host like the personal Apps. They cover all 25 business tools: saved places with forecasts (an hourly graph of temperature, dew point, precipitation chance, wind and gusts, then hour and day tables), observations, air quality, alerts (with a locator of the places each alert covers) and daylight; rules; notifications; the gazetteer; and settings. Each workflow is shown next to weather.gov, AirNow and EnviroFlash in [evidence/README.md](evidence/README.md). See [gui/README.md](gui/README.md) for how to start them and the browser check.
+Gustline's web pages mirror one product, **weather.gov** (the National Weather Service's public site): its banner and navigation bar, its home page with the place search and hazards map, the point forecast (current conditions, an extended forecast with a photograph per period, the detailed forecast, the map and "About this forecast"), the hourly weather graph, the tabular forecast, the forecast discussion with its versions, the observation history and the watches/warnings text. Each page has its own address (`/forecast/pl-school/graph`, `/alerts/aqa-77`, ...), so reload, back/forward and direct links work. Air quality, sun times, saved places, alert rules, notifications and settings have no weather.gov screen; they are built from weather.gov's own panels and named as gaps in [evidence/README.md](evidence/README.md), which also gives the layout measurement against the live pages. The pages use all 26 business tools; see [gui/README.md](gui/README.md) for how to start them and the browser check. The forecast pictures are licensed photographs from Wikimedia Commons, credited on the "Photo credits" page and in `gui/assets/credits.json`.
 
 ## Workflows
 
 | Workflow | Agent tools | What it covers |
 | :--- | :--- | :--- |
 | 1. Places and settings | `places.search`, `places.get`, `saved_places.list/add/rename/remove`, `settings.get/update` | Seeded gazetteer, saved places with the person's labels, units and the person's own time zone |
-| 2. Forecasts, observations, daylight | `forecast.get`, `forecast.history`, `observations.get`, `astro.get` | Issuance current at virtual time, two providers, hourly and daily periods in the place's zone, corrections, NOAA sunrise and sunset |
-| 3. Air quality | `air.current`, `air.forecast` | AQI computed from monitor concentrations with the `epa-2024` tables, averaging basis per pollutant, staleness |
+| 2. Forecasts, observations, daylight | `forecast.get`, `forecast.history`, `observations.get`, `astro.get` | Issuance current at virtual time, two providers, hourly and daily periods in the place's zone with day and night wording, the forecast discussion of each issuance, observations by station name, corrections, NOAA sunrise and sunset |
+| 3. Air quality | `air.current`, `air.observations`, `air.forecast` | AQI computed from monitor concentrations with the `epa-2024` tables, averaging basis per pollutant, staleness, the monitor's name, and every reading since 2025 with the AQI it gave |
 | 4. Official alerts | `alerts.list`, `alerts.get` | CAP-style version chains; `upcoming`, `active`, `expired` and `cancelled` derived at read time; `area_closure` is informational |
 | 5. Rules and notifications | `rules.list/get/create/update/pause/resume/delete`, `notifications.list/acknowledge` | Threshold and alert rules, trigger keys, quiet-hour holds released by the clock, Mail delivery |
 
@@ -94,14 +94,15 @@ Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that 
 
 **History from 2025-01-01** (`scripts/history.cjs`). Weather follows a simple seasonal climate for each place: rounded regional monthly highs, wet days, a diurnal range and 6.5 °C per km of elevation. So January in Lakeport is cold and snowy, and July at Dune Flats is hot with monsoon storms. What each account keeps, all readable through the App's tools:
 
-- one afternoon observation per day for every saved place's station (`gustline.observations.get`);
+- one afternoon observation per day for every saved place's station, with dew point, wind direction and visibility (`gustline.observations.get`);
+- one early-afternoon reading per day for every saved place's air monitor: PM2.5 and PM10 from the season (winter inversions, multi-day wildfire-smoke episodes in the smoke months, desert dust) and ozone higher in summer (`gustline.air.observations`);
 - past official alerts drawn from the season's typical events, issued at varied times, about a quarter of them later extended or cancelled (`gustline.alerts.list`, `gustline.alerts.get`);
 - the forecast issuances, air forecasts and observations that past rules fired on (`gustline.forecast.history`, `gustline.observations.get`);
 - the notifications they produced.
 
-Notifications come from replaying those events through Gustline's own handlers in time order, so each has exactly the trigger key, text and status rules the App itself produces. A rule fires in a month only when its threshold is plausible for that place and season (no heat notices in a Lakeport January), by a varying margin, up to three times a month. A history issuance keeps only the eight hours around the hour the rule read. History IDs start with `h-`, and past alerts with `al-h-`.
+Notifications come from replaying those events through Gustline's own handlers in time order, so each has exactly the trigger key, text and status rules the App itself produces. A rule fires in a month only when its threshold is plausible for that place and season (no heat notices in a Lakeport January), by a varying margin, up to three times a month. A history issuance keeps only the eight hours around the hour the rule read. Every issuance carries a forecast discussion, and every daily period its day and night wording, both written by `scripts/discussion.cjs` from the issuance's own numbers so the words never disagree with the values. History IDs start with `h-`, and past alerts with `al-h-`.
 
-Every pack stays under 400 KB in total, and pack files keep one record per line. All places, stations, issuances, observations, alerts, people and rules are synthetic. The EPA AQI breakpoints and the NOAA solar equations are public-domain U.S. government works, recorded in `contribution/dataset.json`.
+Every pack stays under 640 KB in total (the proposal estimated 400 KB, before daily air-monitor history was added), and pack files keep one record per line. All places, stations, issuances, observations, alerts, people and rules are synthetic. The EPA AQI breakpoints and the NOAA solar equations are public-domain U.S. government works, recorded in `contribution/dataset.json`.
 
 ## Implementation notes
 
