@@ -334,7 +334,7 @@ What changed on the page in that iteration:
 - **Times from Wirewalk's clock.** Lists write times as X does ("now", "12m", "3h", then "Oct 5"), measured from the `as_of` that Wirewalk's reads return, never from the browser's clock. The full time in the account zone is the tooltip, and the post page and Bookmarks write it out. After an Infra clock advance the page follows (S5 step 7).
 - **A busy Wirewalk.** The Host answers HTTP 400 when an MCP call takes longer than 6 seconds or meets another write's lock. The page asks such a read again, twice at most; then it shows "Wirewalk did not answer" with Retry (S2 steps 4–6). Writes keep their request IDs. When the page's own check every 3 seconds gets no answer, the status line says so, never "Up to date", until a later check gets one; an error message is not replaced by "Up to date" (S2 steps 6–8).
 - **Shared state like Lyra.** The open page reads Wirewalk again every 3 seconds while idle and when the window regains focus, so an MCP write shows without a click (S1 step 2). It waits during a write, a pending retry, an open dialog, a hidden tab or an unsubmitted search.
-- **Unknown addresses.** An address that names no page shows Home under `#/feed`, highlighted, with a note (R1 step 9).
+- **Unknown addresses.** An address that names no page shows Home under `#/feed`, highlighted, with a note (R1 step 9 then; step 10 in the current evidence).
 - **Unchanged:** every tool, schema, business rule and record.
 
 Evidence at `adc357d` (historical; superseded by the 134 checks and average 0.65 of 2026-12-05):
