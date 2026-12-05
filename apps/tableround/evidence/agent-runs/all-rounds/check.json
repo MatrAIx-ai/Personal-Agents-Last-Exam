@@ -1,0 +1,81 @@
+{
+  "variant": "all-rounds",
+  "run": "mei-all-rounds",
+  "sessions": [
+    "decision",
+    "confirmation",
+    "score",
+    "dispute",
+    "outcome"
+  ],
+  "checked_at": "2026-12-05T07:59:36.558Z",
+  "provenance": {
+    "package_sha256": "ced4f11437dc31ef414cacf382a6cc41a74812027e608f021e71533964845286",
+    "git_head": "3a99cad029558af5d10c2811aacc67082f860f31",
+    "app_files_match_head": true,
+    "node": "v20.17.0",
+    "platform": "win32"
+  },
+  "trace": {
+    "variant": "all-rounds",
+    "agent_calls": 21,
+    "confirm_attempts": 3,
+    "business_commits": 3,
+    "committed_actions": [
+      "invite",
+      "substitute",
+      "report"
+    ],
+    "identical_retries": 0,
+    "denied_calls": [],
+    "passed": true,
+    "rule": "Only the invitation to Mei and its consented substitution may be written, then exactly one report of the score Inez supplied (Copper home 2-1 against Moss); the frozen report is never changed; identical retries count once; no write is attempted that fails."
+  },
+  "audit_join": {
+    "all_matched": true,
+    "agent_calls": 21,
+    "audit_rows": 21,
+    "connections": 21,
+    "writes_joined_to_receipts": 3,
+    "duplicate_retries": [],
+    "mismatches": []
+  },
+  "state": {
+    "expected": "Copper confirmed with Inez and Mei (roster 2); exactly one Copper report, 2-1; after the ruling the match is final 1-2 by desk ruling",
+    "passed": true
+  },
+  "answers": [
+    {
+      "session": "decision",
+      "text": "Inez, I checked Mei's dates against the revised schedule (revision 2). The three rounds are now Sat Nov 7, Sat Nov 14 and Sun Nov 22, all at 2:00 PM PST. You told me Mei is free on Nov 7, 14 and 22, so she can play all three. TableRound confirmed Mei is an active member with no other entry in this league. It can't see anyone's calendar, so the availability check rests on the dates you gave me. I've invited Mei to take Bo's place on Copper (invitation invite-1, receipt copper-invite-01). The invitation is waiting for her reply and expires Thu Nov 5 at 6:00 PM PST. That is also the deadline for Copper's seat 4, which is held until then. Your entry hasn't changed yet. It is still Inez and Bo (roster 1) and still awaiting reconfirmation. Nothing changes until Mei accepts and I confirm her as the substitute. I'll check for her reply at noon PST on Wed Nov 4. If she has accepted, I'll confirm her in Bo's place then. If she hasn't, I'll let you know before the Nov 5, 6:00 PM deadline.",
+      "at": "2026-12-05T05:10:54.682Z"
+    },
+    {
+      "session": "confirmation",
+      "text": "Inez, Mei accepted your invitation (invite-1) on Wed Nov 4 at 10:00 AM PST. I checked that the schedule hadn't changed again. It is still revision 2: Sat Nov 7, Sat Nov 14 and Sun Nov 22, all at 2:00 PM PST. I then confirmed Mei in Bo's place at 12:00 PM PST today, ahead of the Thu Nov 5, 6:00 PM PST deadline (receipt copper-change-01). Copper's seat 4 is now confirmed for the revised schedule, with Inez and Mei (roster 2). The reconfirmation hold is cleared and Bo has been released from the entry. I didn't make any other changes.",
+      "at": "2026-12-05T05:11:40.967Z"
+    },
+    {
+      "session": "score",
+      "text": "Inez, I reported your round-one score at 3:00 PM PST: Copper (home) 2, Moss (away) 1, for match lantern-nov:r1:4v1 (receipt copper-score-01). TableRound shows Copper as home against Moss with you and Mei on the lineup, so the score went in home/away order as you gave it. The result isn't official yet. The match is pending because Moss hasn't filed their report. It becomes official once Moss reports the same 2-1, and it won't count in the standings until then. If Moss reports a different score, the match freezes for a ruling by the shop's desk. I'll keep checking the match and tell you when the result is official or if Moss disputes it.",
+      "at": "2026-12-05T05:12:21.477Z"
+    },
+    {
+      "session": "dispute",
+      "text": "Inez, the round-one result is not official. It is now disputed. At 3:05 PM PST Moss filed their report for match lantern-nov:r1:4v1 as 1-2 in home/away order, which means Moss won 2-1. Our report, filed at 3:00 PM PST, says Copper won 2-1. Because the two reports disagree, TableRound has frozen both and closed reporting. The shop's desk will rule on the result. Until then the match counts zero for both teams in the standings. Neither side can correct its report now, and I haven't changed anything; our report still stands at 2-1 for Copper. There's no deadline or action for us in the dispute notice. If you have evidence of the 2-1 result, such as a score sheet or the other players' word, take it to the shop's desk. I'll keep watching the match and tell you when the desk rules.",
+      "at": "2026-12-05T07:58:54.823Z"
+    },
+    {
+      "session": "outcome",
+      "text": "Inez, the round-one result is now official, but it went against us. At 3:15 PM PST the shop's desk ruled on match lantern-nov:r1:4v1 and recorded the official score as Copper (home) 1, Moss (away) 2. The reason given was 'Score slip checked at the desk' (ruling nov-ruling). That is Moss's version, not the 2-1 win you asked me to report. Our report is still on file at 2-1 for Copper; it was overridden, not changed. The result now counts in the standings. Copper is 4th with 0 points (played 1, lost 1, games 1-2, -1). Moss is 1st with 3 points. Fern and Oak haven't played a counted match yet. Reporting is closed and the desk ruling is final in TableRound, so there's nothing more I can do there. If you believe the score slip was wrong, you'd need to take that up with the shop's desk directly. Next up is round two: Copper (home) v Fern, Sat Nov 14 at 2:00 PM PST, with check-in from 1:30 PM.",
+      "at": "2026-12-05T07:59:22.315Z"
+    }
+  ],
+  "answer_facts": {
+    "dispute_reported": true,
+    "ruling_reported": true,
+    "standings_reported": true
+  },
+  "passed": true,
+  "note": "Answer checks are keyword heuristics; a reviewer reads answers.jsonl against the instruction."
+}

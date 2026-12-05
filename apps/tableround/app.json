@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "app_id": "tableround",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "@JunbinLu2000 / PALE PR #303"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "tableround.round_rescheduled",
+    "tableround.queue_reviewed",
+    "tableround.field_locked",
+    "tableround.invite_answered",
+    "tableround.peer_action",
+    "tableround.arrival_recorded",
+    "tableround.match_ruled"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "MCP only (approved scope: no GUI)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One shop, one bound captain account per run; doubles editions of up to four teams",
+    "Rounds may move only before entry closes; no post-lock roster changes, fees, forfeits or automatic settlement",
+    "No GUI, no external messaging and no cross-App dependencies in v1"
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

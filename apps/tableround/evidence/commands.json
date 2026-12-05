@@ -1,0 +1,74 @@
+[
+  {
+    "id": "fixtures",
+    "command": "node apps/tableround/fixtures/build-scenarios.cjs --check",
+    "what": "Scenario fixtures equal their builder",
+    "exit_code": 0,
+    "duration_ms": 52,
+    "log": "logs/fixtures.txt",
+    "last_line": "Scenario fixtures match the builder."
+  },
+  {
+    "id": "history-build",
+    "command": "node apps/tableround/fixtures/history/build.cjs --check",
+    "what": "History partitions, manifest and task export regenerate byte for byte from seed tableround-history-v1",
+    "exit_code": 0,
+    "duration_ms": 175,
+    "log": "logs/history-build.txt",
+    "last_line": "Verified 24 editions, 2686 manifest records, 4 partitions (2025h1 0.28 MiB, 2025h2 0.27 MiB, 2026h1 0.27 MiB, 2026h2 0.27 MiB)."
+  },
+  {
+    "id": "dataset",
+    "command": "node apps/tableround/fixtures/history/dataset.cjs --check",
+    "what": "contribution/dataset.json is current",
+    "exit_code": 0,
+    "duration_ms": 87,
+    "log": "logs/dataset.txt",
+    "last_line": "contribution/dataset.json matches."
+  },
+  {
+    "id": "test",
+    "command": "npm --prefix apps/tableround test",
+    "what": "App-only business tests (required command 1)",
+    "exit_code": 0,
+    "duration_ms": 1499,
+    "log": "logs/test.txt",
+    "last_line": "# duration_ms 672.2128"
+  },
+  {
+    "id": "coverage",
+    "command": "node apps/tableround/fixtures/history/coverage.cjs",
+    "what": "Environment coverage report",
+    "exit_code": 0,
+    "duration_ms": 97,
+    "log": "logs/coverage.txt",
+    "last_line": "Coverage passed: 2686 records, 187 distinct dates, 24/24 months, status {\"synthetic\":2686}."
+  },
+  {
+    "id": "replay-workflows",
+    "command": "node apps/tableround/examples/replay.cjs --suite workflows",
+    "what": "Acceptance checks over real stdio MCP (required command 3)",
+    "exit_code": 0,
+    "duration_ms": 59319,
+    "log": "logs/replay-workflows.txt",
+    "last_line": "workflows: 37/37 passed. Report: apps\\tableround\\evidence\\replay\\workflows.json"
+  },
+  {
+    "id": "replay-history",
+    "command": "node apps/tableround/examples/replay.cjs --suite history",
+    "what": "History load and paging over real stdio MCP (required command 4)",
+    "exit_code": 0,
+    "duration_ms": 21452,
+    "log": "logs/replay-history.txt",
+    "last_line": "history: 6/6 passed. Report: apps\\tableround\\evidence\\replay\\history.json"
+  },
+  {
+    "id": "verify",
+    "command": "npm run app:verify -- --app apps/tableround --output apps/tableround/evidence/verify.json",
+    "what": "Public verifier (required command 2)",
+    "exit_code": 0,
+    "duration_ms": 5155,
+    "log": "logs/verify.txt",
+    "last_line": "npm notice"
+  }
+]
