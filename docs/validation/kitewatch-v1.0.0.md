@@ -213,7 +213,7 @@ The approved proposal's "Web page plan" asks for each core workflow on a page la
   - an ordered sequence of action, expected and observed result for each step, with a screenshot.
 
   The YouTube references come from the layout comparison ([below](#implementation-review-of-2026-12-02)). Every published YouTube picture blurs every third-party picture and every person's name outside video titles (titles stay readable, as the blur rule asks, even where one names its creator). On the signed-in pages everything the account shows is blurred (its history, subscriptions, playlists and notifications, every picture, and the account's name, avatar and menu), while YouTube's own menus, buttons and headings stay readable. The signed-in pages were saved as MHTML in the contributor's own account; the MHTML files are not published.
-- **Outcomes by layer.** GUI: 174 browser checks, on both Node versions. MCP: the verifier's 52 checks, the walkthrough's 117 and the dataset demo's 72. Business: 53 tests. Layout: desktop 0.70 over 12 pairs, phone 0.69 over 9 at 13490c6 (0.74 and 0.88 after the picture revision of 2026-12-05).
+- **Outcomes by layer.** GUI: 174 browser checks, on both Node versions. MCP: the verifier's 52 checks, the walkthrough's 117 and the dataset demo's 72. Business: 53 tests. Layout: desktop 0.70 over 12 pairs, phone 0.69 over 9 at 13490c6 (0.75 and 0.88 after the picture revision of 2026-12-05).
 
 ## Implementation review of 2026-12-02
 
