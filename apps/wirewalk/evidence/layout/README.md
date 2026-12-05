@@ -4,20 +4,20 @@ Wirewalk's pages are measured against X's pages in a real browser with the `gui-
 
 The score supports layout review; it is not App acceptance, which follows the implementation checklist. It adds to the reference screenshots and the ordered sequences of the GUI evidence index; it does not replace them.
 
-**Result: pass, 0.64, complete (revision of 2026-12-05).** All five requested pairs are scored (`layout_compare.py --json`: `status: pass`, `complete: true`), and their average is **0.64** against the default pass mark of 0.50. Four pairs pass. **One pair, bookmarks, scores 0.49, 0.01 below the pass mark**: its cause is the saved posts, not the page's structure (see "Where the pages differ"), and it is not raised by inventing media. The round before the pictures (package `2854118a`, drawn pictures) scored 0.61 with bookmarks at 0.37; the page as pushed before that (package `aa22794`) scores **0.41**. The five pairs cover five different X pages and five different Wirewalk routes; no page is shared, so there is one average. Open [report/index.html](report/index.html) from a checkout (GitHub shows HTML files as source) to see each pair side by side.
+**Result: pass, 0.65, complete (revision of 2026-12-05).** All five requested pairs are scored (`layout_compare.py --json`: `status: pass`, `complete: true`), and their average is **0.65** (0.6549) against the default pass mark of 0.50. All five pairs are at or above the pass mark; **bookmarks is the lowest, 0.5052, barely above it**, and the media and list-row differences behind it remain (see "Where the pages differ"). The first measurement of the real pictures (package `27d98668`) scored 0.64 with bookmarks at 0.49, below the pass mark; the round before the pictures (package `2854118a`, drawn pictures) scored 0.61 with bookmarks at 0.37; the page as pushed before that (package `aa22794`) scores **0.41**. The five pairs cover five different X pages and five different Wirewalk routes; no page is shared, so there is one average. Open [report/index.html](report/index.html) from a checkout (GitHub shows HTML files as source) to see each pair side by side.
 
 **This revision re-measured Wirewalk's side only.** The X side is unchanged: `reference.json` and the X pictures in `shots/` are the files of 2026-12-02, and the saved X pages they came from are not at hand (they stay on the contributor's machine). Wirewalk's five pages were measured again on 2026-12-05 against those committed X facts, with the same commands (see "How it was measured"). The phone width has no X reference in this folder (the scope promises Wirewalk at a small width, not an X mobile comparison), so only the desktop viewport, 1360×900, is measured.
 
 ## Pairs and scores
 
-| Pair | X page (saved file) | Wirewalk page and state | Evidence screens | Before (`aa22794`) | Drawn pictures (`2854118a`) | **Real pictures (this revision)** |
-| --- | --- | --- | --- | ---: | ---: | ---: |
-| home | Home, "For you", signed in: https://x.com/home (`home.mhtml`) | Home, `#/feed`, run A | reference-w1-01 · w1-01 | 0.27 | 0.56 | **0.57** |
-| post | A NASA post with its replies: https://x.com/NASA/status/2127855687975747659 (`post.mhtml`) | Tessa Lu's reply and its conversation, `#/feed//p10`, run A | reference-w1-03 · w1-03, w1-04 | 0.41 | 0.55 | **0.51** |
-| profile | NASA's profile: https://x.com/NASA (`profile.mhtml`) | Tessa Lu's profile, `#/account/tessa-lu`, run A | reference-w1-05 · w1-05 | 0.55 | 0.67 | **0.76** |
-| search | Search "train canceled", Latest, with the filters panel: https://x.com/search?q=train%20canceled&src=typed_query&f=live (`search.mhtml`) | Results for "Quillfeather", `#/search/q%3DQuillfeather`, run A | reference-w2-01 · w2-01 | 0.54 | 0.88 | **0.89** |
-| bookmarks | History → Bookmarks, signed in: https://x.com/i/history (`bookmarks.mhtml`) | Bookmarks after a bookmark is added, `#/bookmarks`, run B | reference-w3-02 · w3-03 | 0.27 | 0.37 | **0.49** |
-| **Average** | | | | 0.41 | 0.61 | **0.64** |
+| Pair | X page (saved file) | Wirewalk page and state | Evidence screens | Before (`aa22794`) | Drawn pictures (`2854118a`) | Real pictures (`27d98668`) | **Current** |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| home | Home, "For you", signed in: https://x.com/home (`home.mhtml`) | Home, `#/feed`, run A | reference-w1-01 · w1-01 | 0.27 | 0.56 | 0.57 | **0.57** |
+| post | A NASA post with its replies: https://x.com/NASA/status/2127855687975747659 (`post.mhtml`) | Tessa Lu's reply and its conversation, `#/feed//p10`, run A | reference-w1-03 · w1-03, w1-04 | 0.41 | 0.55 | 0.51 | **0.55** |
+| profile | NASA's profile: https://x.com/NASA (`profile.mhtml`) | Tessa Lu's profile, `#/account/tessa-lu`, run A | reference-w1-05 · w1-05 | 0.55 | 0.67 | 0.76 | **0.76** |
+| search | Search "train canceled", Latest, with the filters panel: https://x.com/search?q=train%20canceled&src=typed_query&f=live (`search.mhtml`) | Results for "Quillfeather", `#/search/q%3DQuillfeather`, run A | reference-w2-01 · w2-01 | 0.54 | 0.88 | 0.89 | **0.89** |
+| bookmarks | History → Bookmarks, signed in: https://x.com/i/history (`bookmarks.mhtml`) | Bookmarks after a bookmark is added, `#/bookmarks`, run B | reference-w3-02 · w3-03 | 0.27 | 0.37 | 0.49 | **0.51** |
+| **Average** | | | | 0.41 | 0.61 | 0.64 | **0.65** |
 
 **Same page, same state.** Each pair shows one page type on both sides, at 1360×900:
 - Home is the feed from the top.
@@ -29,16 +29,25 @@ The score supports layout review; it is not App acceptance, which follows the im
 The X side is signed in, as the reader is on Wirewalk.
 
 **The "more alike another reference page" flags.** The report marks four pairs, each with its own score and the X page it resembles more:
-- bookmarks, 0.49: more alike the X post page (0.79);
+- bookmarks, 0.51: more alike the X post page (0.80);
 - home, 0.57: more alike the X search page (0.87);
-- post, 0.51: more alike the X bookmarks page (0.81);
+- post, 0.55: more alike the X bookmarks page (0.87);
 - profile, 0.76: more alike the X post page (0.87).
 
 Search (0.89) carries no flag. X's pages share one template (navigation, a 600 px timeline and a 350 px side column), so each Wirewalk page resembles several X pages, and the tool measures structure only. The pictures show the right pairing: the contributor looked at a side-by-side picture of every pair (see "Looked at, by the contributor"), and each shows the same kind of page on both sides, though not always the same amount of it.
 
-## What changed in this round (2026-12-05): real pictures
+## What changed last (2026-12-05): the accounts panel on a post and on Bookmarks
 
-The reviewer's review of 2026-12-05 asked for real pictures, a pass on every pair and a check of the marked pairs. The page's pictures are now 180 Wikimedia Commons photographs in place of drawn SVG files (profile banners, link-card pictures and organization avatars; people keep drawn initials, as text), and the "About this feed" panel gained a note and a link to the Picture credits page. Wirewalk's side was measured again; no layout rule was changed and no page was changed to raise a score. The differences from the round before (`layout-compare.txt` against the previous commit) are these facts, and no others:
+X's right column stacks panels on all five saved pages; on Bookmarks they are "What's happening" and "Who to follow", on a post "Relevant people" and "What's happening". Wirewalk stacked panels on Home and search only, and an earlier version of this README wrongly said X does the same. The post page and Bookmarks now show the "On this page" panel that Home and search already had: the first four accounts whose posts the page shows, in order, with their number. It is read from the list on screen; nothing is ranked or suggested, and no read was added. The profile keeps "About this feed" alone, because its list is one account's own. The initials in these panels were also made readable (8 px to 13 px type).
+
+Effect on the measured facts (`layout-compare.txt` against the previous commit), and no others:
+- **bookmarks:** content width 930 → 1,051 px (agreement 83% → 94%), so 0.49 → 0.51. The score moves because the second panel puts more text in the right column; list rows and picture share are unchanged. The margin over the pass mark is 0.005.
+- **post:** content starts at 81 → 116 px (71% → 98%) and content width 1,175 → 1,138 px (94% → 97%), so 0.51 → 0.55.
+- home, profile and search: facts identical. The Home and search pictures differ only in the panel's initials.
+
+## What changed before that (2026-12-05): real pictures
+
+The reviewer's review of 2026-12-05 asked for real pictures, a pass on every pair and a check of the marked pairs. The page's pictures are now 180 Wikimedia Commons photographs in place of drawn SVG files (profile banners, link-card pictures and organization avatars; people keep drawn initials, as text), and the "About this feed" panel gained a note and a link to the Picture credits page. Wirewalk's side was measured again; no layout rule was changed in that step (package `27d98668`). The differences from the round before (`layout-compare.txt` against the previous commit) are these facts, and no others:
 - **content starts at / content width** on bookmarks (340 → 124 px, 568 → 930 px) and profile (340 → 124, 665 → 930): the skill's 5th percentile of text left edges now falls at the navigation (X: 114 px), as it does on X, so these two rows agree at 92% instead of 34%. Post moved the other way (116 → 81, 1,122 → 1,175 px), which lowers its agreement from 98% to 71% and its score from 0.55 to 0.51. These rows depend on how many text lines the first 2400 px hold in the navigation, timeline and side column; the new panel note and the pictures change that count. The contributor did not find a single cause beyond this.
 - **card height** on home and search: the side panel "About this feed" is 299 px tall instead of 262 px (its new note), closer to X's 326 and 364 px.
 - **picture share did not rise:** profile 5% → 4%, bookmarks 1%, home 2%, search none, post 5%. The photographs are mostly 104 px link cards and 134 px avatars and the banner; against X's large media they hardly move the share.
@@ -48,7 +57,7 @@ The reviewer's review of 2026-12-05 asked for real pictures, a pass on every pai
 Two changes to Wirewalk's page (`gui/src/app.js`), both from this comparison:
 
 - **Two blocks across the window.** Like X, the page is now a navigation block on the left and a 990 px block with the timeline and the side column, the space left over shared between them. Before, it was a three-column grid. Columns agree at 100% on every pair (67% and 58% before).
-- **Side panels on Home and search.** Like X, these two pages stack panels in the side column: "About this feed", "Recently bookmarked" (the three latest bookmarks, from `wirewalk.bookmarks.list`) and "On this page" (the accounts whose posts the list shows). The pages make no new reads for them, and nothing is ranked or suggested. X stacks panels on its Home and search pages only, and so does Wirewalk.
+- **Side panels on Home and search.** Like X, these two pages stack panels in the side column: "About this feed", "Recently bookmarked" (the three latest bookmarks, from `wirewalk.bookmarks.list`) and "On this page" (the accounts whose posts the list shows). The pages make no new reads for them, and nothing is ranked or suggested.
 
 ## Where the pages differ
 
@@ -56,8 +65,8 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 
 | Pair | Score | Worst rows (Wirewalk / X, agreement) | Explanation |
 | --- | ---: | --- | --- |
-| bookmarks | 0.49 | list rows 598 × 167 px, 7 cells / none, 0% each; picture share 1% / 22%, 6%; content width 930 / 1118, 83%; content starts at 124 / 114, 92% | X's Bookmarks shows the contributor's own saved posts. In the first 2400 px there are four, three of them with large images or video, and only two are 540 px tall or less. So X has no list in the skill's sense (three rows or more) and a high picture share. Wirewalk's saved posts are short synthetic text posts, which form a list. Changing this would mean inventing media for synthetic posts, so the difference is kept and explained. |
-| post | 0.51 | list rows none / 598 × 119 px, 4 cells, 0% each; content starts at 81 / 114, 71%; picture share 5% / 16%, 33% | X's NASA post has a long list of replies. Tessa Lu's reply in the dataset has one ancestor and one reply, two cells, fewer than the three the skill needs for a list. |
+| bookmarks | 0.51 | list rows 598 × 167 px, 7 cells / none, 0% each; picture share 1% / 22%, 6%; content starts at 124 / 114, 92%; content width 1051 / 1118, 94% | X's Bookmarks shows the contributor's own saved posts. In the first 2400 px there are four, three of them with large images or video, and only two are 540 px tall or less. So X has no list in the skill's sense (three rows or more) and a high picture share. Wirewalk's saved posts are short synthetic text posts, which form a list. Changing this would mean inventing media for synthetic posts, so the difference is kept and explained. |
+| post | 0.55 | list rows none / 598 × 119 px, 4 cells, 0% each; picture share 5% / 16%, 33% | X's NASA post has a long list of replies. Tessa Lu's reply in the dataset has one ancestor and one reply, two cells, fewer than the three the skill needs for a list. |
 | home | 0.57 | list rows 598 × 146 px, 6 cells / none, 0% each; content starts at 340 / 114, 34%; content width 813 / 1160, 70%; picture share 2% / 16%, 12% | In the first 2400 px, X's Home has a "Show 28 posts" bar and four posts. All four carry media and are taller than 540 px, so there is no list. Wirewalk's feed is short text posts. |
 | profile | 0.76 | list row height 124 / 46, 37%; cells per row 5 / 3, 60%; picture share 4% / 22%, 19%; content width 930 / 1105, 84% | X's largest list on NASA's profile is a set of short 46 px rows; Wirewalk's is Tessa Lu's posts (124 px). Banners and avatars appear on both sides. X's post media has no counterpart in Wirewalk's text posts. |
 | search | 0.89 | picture share none / 7%, 0%; card height 299 / 364, 82% | The first results for "Quillfeather" carry no link card or image. |
@@ -66,7 +75,7 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 
 The board picture near the bottom of Wirewalk's Home loads lazily, as pictures below the window do. When the page is measured, it has not arrived yet, so the picture shows its dark frame with the image description. The skill counts a picture by its box, so it is counted either way.
 
-**Content start.** The skill takes the 5th percentile of the left edges of the page's text. On X that is the left navigation (x = 114). On Wirewalk's Home it is the timeline (x = 340); on its profile, Bookmarks and search it is now the navigation (x = 124), as on X; on the post page it is x = 81. Wirewalk's text posts put more lines of text into the first 2400 px than X's media posts do, so the navigation's few labels fall below the 5th percentile.
+**Content start.** The skill takes the 5th percentile of the left edges of the page's text. On X that is the left navigation (x = 114). On Wirewalk's Home it is the timeline (x = 340); on its profile, Bookmarks and search it is now the navigation (x = 124), as on X; on the post page it is x = 116. Wirewalk's text posts put more lines of text into the first 2400 px than X's media posts do, so the navigation's few labels fall below the 5th percentile.
 
 **Ads.** The saved X pages are measured as they are, ads included.
 - **What is there.** No post labelled "Ad" or "Promoted" falls in the measured first 2400 px of any page. Every page has one promoted trend in the right-hand "What's happening" panel (90 px tall), and Home also has X's "Subscribe to Premium" box (178 px) at the top of that column.
@@ -143,11 +152,11 @@ These rows of the GUI evidence index have no pair. They are left out of both mea
 
 | Item | Value |
 | --- | --- |
-| App | **Current (2026-12-05):** Wirewalk at the picture revision `27d98668` (`gui/src/app.js` sha256 `a3ba645896a11d72…`), on the public Web Host `runtime/web/server.cjs` of `main` `a53babc` (merged into the branch), Node 22.23.5. The final package commit `e1147606` changes one line of `gui/src/app.js` (sha256 `c26a55dc17ff6469…`): the Picture credits page links licences over `https`; none of the five measured pages shows that link, so the measured facts are those of the final package. **Earlier round (historical):** Wirewalk at `2854118a` (`gui/src/app.js` sha256 `44dd9d172c9bd746…`), Node 22.23.2. "Before" is the pushed head `db99de4` (package `aa22794`), measured from a `git archive` export of that commit with its own runtime. |
+| App | **Current (2026-12-05):** Wirewalk's page with `gui/src/app.js` sha256 `dcd5a9462eb8b90a…` (this folder is part of the package, so it cannot name its own commit), on the public Web Host `runtime/web/server.cjs` of `main` `a53babc` (merged into the branch), Node 22.23.5. The measurement of `27d98668` that scored 0.64 is in the history of this folder. **Earlier round (historical):** Wirewalk at `2854118a` (`gui/src/app.js` sha256 `44dd9d172c9bd746…`), Node 22.23.2. "Before" is the pushed head `db99de4` (package `aa22794`), measured from a `git archive` export of that commit with its own runtime. |
 | Runs | Synthetic only: the evaluation dataset, reader Priya (`ww-priya`), at the dataset clock 2026-10-10 21:10 PDT. Run `layout-a` is as shipped. Run `layout-b` is the same, after an Agent MCP session bookmarks Pine Hollow Neighbors' post p18 at the clock, as the browser test's W3 does from the page; it is used for `bookmarks` only. Both are started by `capture/wirewalk-hosts.cjs`. |
 | Browser | **Current:** Google Chrome 158.0.8127.108, headless, through Playwright 1.56.0 on Python 3.13.18, for Wirewalk's pages. **Earlier round:** Google Chrome 158.0.8127.107, Playwright 1.56.0, Python 3.13.7, for every page on both sides; the X side is that measurement. |
 | Viewport, settle | 1360×900 on both sides, the desktop viewport of the GUI evidence; settle time 1200 ms (the default). |
-| Captured | X: saved 2026-12-02 06:29–06:31 UTC, measured 2026-12-02 11:55 UTC (not repeated). Wirewalk: measured **2026-12-05 05:21:14 to 05:21:31 UTC** (hosts on ports 8750 and 8751 in place of 4450 and 4451); the earlier round measured it 2026-12-02 12:22 UTC. Before: measured 2026-12-02 07:43 UTC. |
+| Captured | X: saved 2026-12-02 06:29–06:31 UTC, measured 2026-12-02 11:55 UTC (not repeated). Wirewalk: measured **2026-12-05 07:55:29 to 07:55:45 UTC** (hosts on ports 8750 and 8751 in place of 4450 and 4451); the earlier round measured it 2026-12-02 12:22 UTC. Before: measured 2026-12-02 07:43 UTC. |
 
 Steps 2 and 3 of the skill, from the repository root, with `S=skills/env/skills/gui-layout-compare/scripts`, `L=apps/wirewalk/evidence/layout`, `RAW` a folder outside the repository and `M` the folder holding the five saved files:
 
@@ -178,14 +187,14 @@ python3 $S/layout_compare.py $L/reference.json $L/before/candidate.json --no-rep
 
 **Reproducible.** Running step 3 again on the committed files gives the same `layout-compare.txt` and `before/layout-compare.txt`, byte for byte. Every `shot` path in `reference.json` and `candidate.json` resolves to a picture in `shots/`. `report/index.html` loads nothing from elsewhere. The skill's scripts are used unchanged; `capture/publish.py` loads the skill's own `layout_facts.py` (its `load` and `FACTS`) to check each picture against the facts.
 
-**Which package.** The candidate side was measured on the picture revision `27d98668` on 2026-12-05 and the final package differs from it in one link on the credits page (see "How it was measured"). The facts of the earlier round (`2854118a`, kept here only as the middle column of the table) are not committed as files; their scores are those recorded in the earlier version of this README.
+**Which package.** The candidate side was measured on 2026-12-05 on the page committed with this folder (`gui/src/app.js` as under "How it was measured"). The facts of the earlier rounds (`2854118a` and `27d98668`, kept here only as table columns) are not committed as current files; their scores are those recorded in earlier versions of this README.
 
 ## Looked at, by the contributor
 
 This is the contributor's own check, not an independent review. On 2026-12-05 the contributor looked at a side-by-side picture (the X picture left, the Wirewalk picture right, the first 1,100 px of each) of all five pairs, including every one marked "more alike another reference page" and every one below 0.60:
-- **bookmarks (0.49, marked, below 0.60):** both show a signed-in reader's saved posts under a "Bookmarks" heading in a timeline column, with navigation on the left and a side column on the right. The X side shows media posts that are taller than Wirewalk's text posts and no list the skill recognises; the same kind of page, a different amount of media.
+- **bookmarks (0.51, marked, below 0.60):** both show a signed-in reader's saved posts under a "Bookmarks" heading in a timeline column, with navigation on the left and a side column of two panels on the right. The X side shows media posts that are taller than Wirewalk's text posts and no list the skill recognises; the same kind of page, a different amount of media.
 - **home (0.57, marked, below 0.60):** both show a signed-in feed from its top, the left navigation, the timeline and a side column; X's posts carry media, Wirewalk's are mostly short text posts.
-- **post (0.51, marked, below 0.60):** both show one post at the top with its replies below and the same navigation and side column; Wirewalk's page is short because the dataset post has one reply.
+- **post (0.55, marked, below 0.60):** both show one post at the top with its replies below and the same navigation and side column; Wirewalk's page is short because the dataset post has one reply.
 - **profile (0.76, marked):** both show a profile from the top with a banner, an avatar, the name and counts, tabs or a "Posts" heading and the account's posts.
 - **search (0.89, not marked):** both show results for a query in the timeline column with a search box on top.
 

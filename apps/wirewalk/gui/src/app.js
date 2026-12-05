@@ -197,8 +197,10 @@ const query = placeholder => el('input', {type: 'search', name: 'query', placeho
 const sideSearch = query('Search Wirewalk'), headSearch = query('Search posts, link titles and image descriptions');
 const sideForm = searchForm(sideSearch, 'side'), headForm = searchForm(headSearch, 'head');
 const about = el('section', {class: 'ww-box', 'aria-labelledby': 'about-title'});
-// On Home and search, as on X, two more panels under the feed facts: the reader's latest bookmarks and the
-// accounts whose posts the page shows. Both come from reads the page already makes; nothing is ranked.
+// More panels under the feed facts, as X stacks panels in its right column: on Home and search the reader's
+// latest bookmarks, and on Home, search, a post and Bookmarks the accounts whose posts the page shows (where X
+// lists accounts). Both come from reads the page already makes; nothing is ranked or suggested. A profile has
+// neither: its list is one account's own.
 const recent = el('section', {class: 'ww-box', 'aria-labelledby': 'recent-title', 'data-panel': 'bookmarks'});
 const people = el('section', {class: 'ww-box', 'aria-labelledby': 'people-title', 'data-panel': 'people'});
 const dialog = el('dialog', {class: 'ww-dialog', 'aria-label': 'Confirm'});
@@ -262,7 +264,8 @@ function frame(r, marks) {
     el('p', {class: 'ww-fine'}, 'Pictures are photographs from Wikimedia Commons that only stand in for the originals. ', el('a', {href: hashOf('credits'), 'data-action': 'credits'}, 'Picture credits')));
   sideForm.hidden = r.view === 'search' && !r.sel; // the search page has the box in its header
   const lists = (r.view === 'feed' || r.view === 'search') && !r.sel;
-  recent.hidden = people.hidden = !lists;
+  recent.hidden = !lists;
+  people.hidden = !(lists || onPost(r) || r.view === 'bookmarks');
   if (!lists) return;
   const line = (id, name, text, href) => el('a', {class: 'ww-mini', href}, face(id, name, 'mini'),
     el('span', {class: 'ww-mini-text'}, el('strong', {}, name), el('span', {}, text)));
@@ -273,16 +276,16 @@ function frame(r, marks) {
       : el('p', {class: 'ww-fine'}, 'No bookmarks yet. Use ☆ on a post to keep it here.'));
 }
 // The accounts whose posts the list shows, in the order they first appear (filled once the list is drawn).
-function showPeople() {
+function showPeople(r) {
   const seen = new Map();
-  for (const a of list.querySelectorAll('[data-post-id] .ww-line .post-name')) {
+  for (const a of list.querySelectorAll('[data-post-id] .ww-line .post-name, [data-post-id] .ww-focal-head .post-name')) {
     const id = decodeURIComponent(a.getAttribute('href').split('/').pop());
     if (!seen.has(id)) seen.set(id, a.textContent);
   }
   people.replaceChildren(el('h2', {id: 'people-title'}, 'On this page'),
     ...[...seen].slice(0, 4).map(([id, name]) => el('a', {class: 'ww-mini', href: hashOf('account', id)}, face(id, name, 'mini'),
       el('span', {class: 'ww-mini-text'}, el('strong', {}, name), el('span', {}, '@' + id)))),
-    seen.size ? el('p', {class: 'ww-fine'}, plural(seen.size, 'account', 'accounts') + ' in this list') : el('p', {class: 'ww-fine'}, 'No posts in this list.'));
+    seen.size ? el('p', {class: 'ww-fine'}, plural(seen.size, 'account', 'accounts') + (onPost(r) ? ' in this conversation' : ' in this list')) : el('p', {class: 'ww-fine'}, 'No posts in this list.'));
 }
 
 // ---------- post cells ----------
@@ -670,10 +673,11 @@ async function refresh({keepStatus = false, quiet = false, background = false} =
       for (const i of root.querySelectorAll('img')) { const src = i.getAttribute('src'); reuse.set(src, [...(reuse.get(src) || []), i]); }
     }
     frame(r, ctx.saved.bookmarks);
-    try { await (onPost(r) ? showPost : VIEWS[r.view])(ctx, r); if (!people.hidden) showPeople(); }
+    try { await (onPost(r) ? showPost : VIEWS[r.view])(ctx, r); if (!people.hidden) showPeople(r); }
     catch (error) {
       if (!['not_found', 'invalid_arguments'].includes(error.code) || mine !== ticket) throw error;
       viewVersion = ctx.version;
+      people.hidden = true; // no list to name accounts from
       const title = MISSING[onPost(r) ? 'post' : r.view] || 'Not found', state = empty(title, error.message, 'Go back to Home, search, or open your Bookmarks.');
       if (r.view === 'search' && !r.sel) { header({search: true}); list.replaceChildren(filterForm(searchParams(r.arg)), resultsHead(title), state); }
       else { header({title, back: back(r)}); list.replaceChildren(state); }
@@ -947,6 +951,7 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
 .ww-mini{display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--ww-text);text-decoration:none}
 .ww-mini:hover .ww-mini-text strong{text-decoration:underline}
 .ww-mini .ww-avatar.mini{width:36px;height:36px}
+.ww-mini .ww-avatar.initials.mini{font-size:13px}
 .ww-mini-text{display:flex;flex-direction:column;min-width:0}
 .ww-mini-text span{color:var(--ww-muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ww-more-link{display:inline-block;margin-top:6px;color:var(--ww-accent);text-decoration:none}

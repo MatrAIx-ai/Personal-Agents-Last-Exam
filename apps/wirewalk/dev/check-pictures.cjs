@@ -42,6 +42,7 @@ for (const f of onDisk) {
   if (!/^https:\/\/commons\.wikimedia\.org\//.test(c.source_url || '')) problems.push('Credit without a Commons source page: ' + f);
   if (!c.author || c.author === 'Unknown' && !/^(cc0|public domain|pd)/i.test(c.license)) problems.push('Credit without an author: ' + f);
   if (!ALLOWED.test(c.license || '') || FORBIDDEN.test(c.license || '')) problems.push('Disallowed licence "' + c.license + '": ' + f);
+  if (c.license_url && !/^https:\/\//.test(c.license_url)) problems.push('Licence address that is not https: ' + f);
   if (!c.collected) problems.push('Credit without a collection date: ' + f);
   if (rejected.has('File:' + c.title)) problems.push(f + ' uses a title that dev/pictures/rejected.json rejects');
 }

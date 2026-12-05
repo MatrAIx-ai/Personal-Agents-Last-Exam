@@ -268,6 +268,9 @@ function atOffset(iso, minutes) {
   const shown = page => page.locator('#records [data-post-id]').evaluateAll(rows => rows.map(r => r.dataset.postId));
   const ids = posts => posts.map(p => p.id);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // The "On this page" panel, and the accounts it should name for these posts (a repost counts as its source's).
+  const panelAccounts = page => page.locator('.ww-side [data-panel=people] a.ww-mini').evaluateAll(a => a.map(x => decodeURIComponent(x.getAttribute('href').split('/').pop())));
+  const authorsOf = posts => [...new Set(posts.map(p => p.kind === 'repost' && p.source ? p.source.author_id : p.author.id))].slice(0, 4);
   const marks = async agent => (await agent.call('wirewalk.bookmarks.list')).bookmarks.map(b => b.post.id);
   const card = id => '#records [data-post-id="' + id + '"]';
   const search = '.ww-side [role=search] input'; // the search box at the top of the right column
@@ -338,6 +341,8 @@ function atOffset(iso, minutes) {
       check('W1 after a reload the post page keeps its header (back arrow and "Post") and joins the post it replies to with a thread line',
         !!(await page.$('.ww-head [data-action=back]')) && (await text(page, '.ww-head .section-title')) === 'Post' &&
         !!(await page.$(card('p05') + '.chain')) && !!(await page.$(focal + '.chained')));
+      check('W1 the post page\'s side column names the conversation\'s accounts, in the order their posts appear, and has no "Recently bookmarked" panel',
+        same(await panelAccounts(page), authorsOf(thread.posts)) && !(await page.locator('.ww-side [data-panel=bookmarks]').isVisible()));
       const names = [];
       for (const id of list) names.push((await text(page, card(id) + ' .post-name')) + ' (' + (id === 'p10' ? 'this post' : thread.posts.find(p => p.id === id).relation === 'ancestor' ? 'above, the post it replies to' : 'reply') + ')');
       return 'Post page, ' + list.length + ' posts: ' + names.join(' → ');
@@ -430,6 +435,8 @@ function atOffset(iso, minutes) {
       const list = (await a.agent.call('wirewalk.bookmarks.list')).bookmarks;
       check('W3 core interaction: after the reload Home still shows ★ on the post, and Bookmarks equals bookmarks.list, saved times included',
         kept === 'true' && same(await shown(page), list.map(b => b.post.id)) && (await text(page, card('p18') + ' [data-state=saved] > span:last-child')) === 'Saved ' + shownTime(list[0].saved_at));
+      check('W3 the Bookmarks side column names the first accounts whose saved posts the page shows, and has no "Recently bookmarked" panel',
+        same(await panelAccounts(page), authorsOf(list.map(b => b.post))) && !(await page.locator('.ww-side [data-panel=bookmarks]').isVisible()));
       return 'After the reload Home shows ★ on the post; Bookmarks: ' + (await text(page, '.collection-count')) + ', first ' + (await who(page, 'p18')) + ' — ' + (await text(page, card('p18') + ' [data-state=saved]')) +
         '; MCP bookmarks.list: the same ' + list.length + ' posts in the same order, first saved_at ' + list[0].saved_at;
     });

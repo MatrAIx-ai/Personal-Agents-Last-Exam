@@ -36,6 +36,8 @@ async function api(params) {
   }
   throw Error('Commons API failed: ' + url);
 }
+// Commons gives some licence addresses as http://; credits.json records them as https://.
+const https = url => url ? url.replace(/^http:\/\//, 'https://') : null;
 // Candidates for a search phrase, best first: [{title, url, w, h, mime, author, license, license_url, source}]
 async function candidates(phrase, pages = 2) {
   const file = path.join(cache, 'q', slug(phrase) + '.json');
@@ -57,7 +59,7 @@ async function candidates(phrase, pages = 2) {
       if (/\b(portraits?|people|persons?|women|woman|man|men|boys?|girls?|crowds?|paintings?|artworks?|drawings?|illustrations?|engravings?|maps?|signs?|logos?|posters?|diagrams?|flags?)\b/i.test(text(m.Categories?.value).replace(/\|/g, ' '))) continue;
       void blob;
       found.push({title: p.title, url: i.thumburl, w: i.thumbwidth, h: i.thumbheight, mime: i.mime, author: text(m.Artist?.value).slice(0, 160) || 'Unknown',
-        license, license_url: text(m.LicenseUrl?.value) || null, source: i.descriptionshorturl || i.descriptionurl});
+        license, license_url: https(text(m.LicenseUrl?.value)), source: i.descriptionshorturl || i.descriptionurl});
     }
     if (!data.continue?.gsroffset) break;
     offset = data.continue.gsroffset;
@@ -112,7 +114,7 @@ async function main() {
     const probe = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', raw]).toString(), pw = +/pixelWidth: (\d+)/.exec(probe)[1], ph = +/pixelHeight: (\d+)/.exec(probe)[1];
     const scale = Math.max(w / pw, h / ph), rw = Math.ceil(pw * scale), rh = Math.ceil(ph * scale);
     execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '-z', String(rh), String(rw), '-c', String(h), String(w), raw, '--out', dest], {stdio: 'ignore'});
-    credits[key] = {title: c.title.replace(/^File:/, ''), source_url: c.source, author: c.author, license: c.license, license_url: c.license_url, collected: today, from: 'Wikimedia Commons'};
+    credits[key] = {title: c.title.replace(/^File:/, ''), source_url: c.source, author: c.author, license: c.license, license_url: https(c.license_url), collected: today, from: 'Wikimedia Commons'};
     const [kind, file] = key.split('/'), name = file.replace(/\.jpg$/, '');
     if (kind === 'a') index.avatars[name] = key;
     if (kind === 'b') index.banners[name] = key;
