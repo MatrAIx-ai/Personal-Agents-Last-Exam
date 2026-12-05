@@ -927,7 +927,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     const pageD = await open(d);
     const ROUTES = ['#/scores', '#/scores/2026-11-20', '#/watch/2026-11-30', '#/game/' + LAST_SATURDAY, '#/game/g-20250103-grs-brp', '#/game/' + HIDDEN, '#/standings',
       '#/standings/cl-2026-27/ppg', '#/injuries', '#/club/tm-herons', '#/player/pl-dario-venn', '#/player/' + NO_INJURY, '#/team', '#/team/6', '#/matchup', '#/players', '#/players/all/2', '#/players/all/1/dar', '#/claims', '#/trades',
-      '#/league', '#/alerts', '#/notices', '#/notices/2', '#/settings'];
+      '#/league', '#/alerts', '#/notices', '#/notices/2', '#/settings', '#/credits'];
     const snapshot = page => page.evaluate(() => ({route: location.hash, view: document.querySelector('#app').dataset.view, text: document.querySelector('#page').innerText,
       nav: document.querySelector('.th-nav [aria-current=page]')?.textContent || null, broken: document.querySelectorAll('[data-not-found],[data-load-failed]').length}));
     // Polled on a timer rather than on animation frames, which a page in the background may not get.
@@ -941,7 +941,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     // form around it. Disabled controls say why only where the page shows them.
     const deadControls = page => page.evaluate(() => {
       const shown = n => n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden', handles = (n, e) => (n?.dataset.handles || '').split(' ').includes(e);
-      const VIEWS = ['scores', 'watch', 'game', 'standings', 'injuries', 'club', 'player', 'settings', 'alerts', 'notices', 'team', 'matchup', 'players', 'claims', 'trades', 'league'];
+      const VIEWS = ['scores', 'watch', 'game', 'standings', 'injuries', 'club', 'player', 'settings', 'alerts', 'notices', 'team', 'matchup', 'players', 'claims', 'trades', 'league', 'credits'];
       const dead = [];
       for (const b of document.querySelectorAll('button')) if (shown(b) && !b.disabled && !handles(b, 'click') && !(b.type === 'submit' && (handles(b.form, 'submit') || b.form?.method === 'dialog'))) dead.push('button ' + b.textContent.trim());
       for (const a of document.querySelectorAll('a')) {
@@ -969,7 +969,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         for (const h of await pageD.locator('#page a[href^="#/"]').evaluateAll(xs => xs.map(x => x.getAttribute('href')))) hrefs.add(h);
       }
       check('P4 every route renders its own page with no not-found or failed state', [...seen.values()].every(s => s.broken === 0 && s.route && s.text.length > 40)
-        && new Set([...seen.values()].map(s => s.view)).size === 16);
+        && new Set([...seen.values()].map(s => s.view)).size === 17);
       report.dead_controls = dead;
       check('P4 every picture in view loads on every route', unloaded.length === 0);
       const quiet = (await d.read('tallyhorn.players.get', {player_id: NO_INJURY})).player.injury;
