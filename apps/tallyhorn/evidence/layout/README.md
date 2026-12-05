@@ -8,26 +8,26 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 × 900: a pass.** All 13 pairs are scored (`complete: true`), with an average of **0.68** against the pass mark of 0.50. The package pushed before this round (`343d097`), measured against the same references, averages 0.57 over the same 13 pairs.
+**Desktop, 1360 × 900: a pass.** All 13 pairs are scored (`complete: true`), with an average of **0.73** against the pass mark of 0.50 (0.68 in the last round, `d0afe30`). The package pushed before this round (`343d097`), measured against the same references, averages 0.57 over the same 13 pairs.
 - **The 7 public pages** (captured live, signed out, on 2026-12-02) average 0.76; before, 0.63.
-- **The 6 ESPN Fantasy pages** (saved by hand, signed in, on 2026-12-03, in an ESPN public league just after its draft) average 0.60; before, 0.51.
+- **The 6 ESPN Fantasy pages** (saved by hand, signed in, on 2026-12-03, in an ESPN public league just after its draft) average 0.70; before, 0.51.
 
-| Pair | Original page | Tallyhorn route and state | Before (`343d097`) | After |
-| --- | --- | --- | ---: | ---: |
-| scoreboard | `https://www.espn.com/nba/scoreboard/_/date/20261201`: Tue Dec 1 2026, all games final | `#/scores/2026-11-20`: Fri Nov 20 2026, three finals | 0.60 | **0.84** |
-| game | `https://www.espn.com/nba/boxscore/_/gameId/401910068`: Pacers 124–107 Cavaliers, final, box score | `#/game/g-20261120-grs-cbl`: Greymoor Shrikes 102–116 Calder Bay Lanterns, final, box score | 0.56 | **0.79** |
-| standings | `https://www.espn.com/nba/standings`: 2026-27 | `#/standings`: 2026-27 | 0.90 | **0.90** |
-| schedule | `https://www.espn.com/nba/team/schedule/_/name/gs`: Golden State Warriors 2026-27 | `#/club/tm-herons`: Port Alder Herons, record and schedule | 0.66 | **0.61** |
-| player | `https://www.espn.com/nba/player/_/id/3975/stephen-curry` | `#/player/pl-dario-venn`: season averages and game log | 0.31 | **0.51** |
-| watch | `https://www.espn.com/where-to-watch/leagues/nba/_/dates/20261202`: Wed Dec 2 2026, before tip-off | `#/watch/2026-12-02`: three games before tip-off | 0.75 | **0.75** |
-| injuries | `https://www.espn.com/nba/injuries`: league-wide | `#/injuries` at 2026-11-01 12:00 Pacific: 3 injured players on 3 teams. The before package had no injury page, so its pair is the Dunmore Wrens' team page (`#/club/tm-wrens`) with its Injuries list. | 0.61 | **0.89** |
-| fantasy-team | ESPN Fantasy's team page (`https://fantasy.espn.com/basketball/team`): a 10-team league's roster after its draft, starters by slot and then the bench, before the season starts on Monday 7 December | `#/team`: the Alder Street Hoopers, week 7 (Nov 30 – Dec 6), starters by slot and then the bench | 0.38 | **0.52** |
-| fantasy-players | Add Players (`https://fantasy.espn.com/basketball/players/add`): the free agents | `#/players`: the free agents, 1–50 of 60 | 0.47 | **0.45** |
-| fantasy-claims | Recent Activity (`https://fantasy.espn.com/basketball/recentactivity`): one entry, "Draft completed" | `#/claims`: one pending claim, then the past claims | 0.37 | **0.36** |
-| fantasy-trade | Propose Trade (`https://fantasy.espn.com/basketball/team/trade`): both rosters, one player chosen on each side (J. Brunson and T. Young), nothing sent | `#/trades`: Propose a trade with Glass Cleaners, both rosters, nothing sent | 0.49 | **0.92** |
-| fantasy-matchup | The league's Scoreboard (`https://fantasy.espn.com/basketball/league/scoreboard`): week 1's five matchups before the first game, all 0–0 | `#/matchup`: week 7 as it starts, the Alder Street Hoopers against Glass Cleaners, 0.0–0.0 | 0.62 | **0.63** |
-| fantasy-standings | League Standings (`https://fantasy.espn.com/basketball/league/standings`): 10 teams, all 0–0 | `#/league`: the Mossgate League's 8 teams after week 6, with the waiver order | 0.72 | **0.72** |
-| **Average** | | | **0.57: pass** | **0.68: pass** |
+| Pair | Original page | Tallyhorn route and state | Before (`343d097`) | Last round (`d0afe30`) | After (this revision) |
+| --- | --- | --- | ---: | ---: | ---: |
+| scoreboard | `https://www.espn.com/nba/scoreboard/_/date/20261201`: Tue Dec 1 2026, all games final | `#/scores/2026-11-20`: Fri Nov 20 2026, three finals | 0.60 | 0.84 | **0.84** |
+| game | `https://www.espn.com/nba/boxscore/_/gameId/401910068`: Pacers 124–107 Cavaliers, final, box score | `#/game/g-20261120-grs-cbl`: Greymoor Shrikes 102–116 Calder Bay Lanterns, final, box score | 0.56 | 0.79 | **0.79** |
+| standings | `https://www.espn.com/nba/standings`: 2026-27 | `#/standings`: 2026-27 | 0.90 | 0.90 | **0.90** |
+| schedule | `https://www.espn.com/nba/team/schedule/_/name/gs`: Golden State Warriors 2026-27 | `#/club/tm-herons`: Port Alder Herons, record and schedule | 0.66 | 0.61 | **0.61** |
+| player | `https://www.espn.com/nba/player/_/id/3975/stephen-curry` | `#/player/pl-dario-venn`: season averages and game log | 0.31 | 0.51 | **0.51** |
+| watch | `https://www.espn.com/where-to-watch/leagues/nba/_/dates/20261202`: Wed Dec 2 2026, before tip-off | `#/watch/2026-12-02`: three games before tip-off | 0.75 | 0.75 | **0.75** |
+| injuries | `https://www.espn.com/nba/injuries`: league-wide | `#/injuries` at 2026-11-01 12:00 Pacific: 3 injured players on 3 teams. The before package had no injury page, so its pair is the Dunmore Wrens' team page (`#/club/tm-wrens`) with its Injuries list. | 0.61 | 0.89 | **0.89** |
+| fantasy-team | ESPN Fantasy's team page (`https://fantasy.espn.com/basketball/team`): a 10-team league's roster after its draft, starters by slot and then the bench, before the season starts on Monday 7 December | `#/team`: the Alder Street Hoopers, week 7 (Nov 30 – Dec 6), starters by slot and then the bench | 0.38 | 0.52 | **0.55** |
+| fantasy-players | Add Players (`https://fantasy.espn.com/basketball/players/add`): the free agents | `#/players`: the free agents, 1–50 of 60 | 0.47 | 0.45 | **0.85** |
+| fantasy-claims | Recent Activity (`https://fantasy.espn.com/basketball/recentactivity`): one entry, "Draft completed" | `#/claims`: one pending claim, then the past claims | 0.37 | 0.36 | **0.43** |
+| fantasy-trade | Propose Trade (`https://fantasy.espn.com/basketball/team/trade`): both rosters, one player chosen on each side (J. Brunson and T. Young), nothing sent | `#/trades`: Propose a trade with Glass Cleaners, both rosters, nothing sent | 0.49 | 0.92 | **0.96** |
+| fantasy-matchup | The league's Scoreboard (`https://fantasy.espn.com/basketball/league/scoreboard`): week 1's five matchups before the first game, all 0–0 | `#/matchup`: week 7 as it starts, the Alder Street Hoopers against Glass Cleaners, 0.0–0.0 | 0.62 | 0.63 | **0.67** |
+| fantasy-standings | League Standings (`https://fantasy.espn.com/basketball/league/standings`): 10 teams, all 0–0 | `#/league`: the Mossgate League's 8 teams after week 6, with the waiver order | 0.72 | 0.72 | **0.76** |
+| **Average** | | | **0.57: pass** | **0.68: pass** | **0.73: pass** |
 
 **Phone, 390 × 844: a pass.** All 3 pairs are scored (`complete: true`), with an average of **0.58**; the pushed package averages 0.52. The proposal promised phone references; these are the capture list's three phone pages.
 
@@ -37,6 +37,13 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 | game | as above | as above | 0.72 | **0.87** |
 | standings | as above | as above | 0.36 | **0.37** |
 | **Average** | | | **0.52: pass** | **0.58: pass** |
+
+**What changed in the picture revision (2026-12-05):**
+- **Pictures:** each club's picture is a Wikimedia Commons photograph of what it is named after; players and people show initials. A player's page shows the club's photograph large, so the `player` pair keeps a picture (0.51; it measured 0.44 without one).
+- **Fantasy pages:** no scores strip above them, as ESPN Fantasy has none (the top bar is 124 px, against ESPN's 88 and 203 before). Add Players is two tables side by side with 48 px rows, as ESPN's is: `fantasy-players` 0.45 to 0.85.
+- **`fantasy-claims` is still 0.43 and unchanged in kind:** ESPN's Recent Activity page was saved with a single entry ("Draft completed"), so it has no list rows to compare. It needs a new capture of that page with at least three entries, which is the contributor's to save in Brave; it is not done in this revision.
+- **Phone:** the three phone pairs are unchanged (0.87, 0.49, 0.37; average 0.58). Scoreboard and standings were already below 0.50 as pairs in the last round; the review of 2026-12-05 did not name them, and the phone rail's reason above still stands.
+- **Measured:** 2026-12-05 at about 03:10Z, commit `a07a23f8`, with Python 3.13.18, Playwright 1.56.0 and installed Google Chrome 158.0.8127.108, the Host of `main` `a53babc`, Node v22.23.5. The references and the earlier packages' facts are unchanged. `capture/slim.sh` was not run on this revision's new pictures, which are the skill's own JPEGs at quality 70.
 
 **The phone rail is kept.** On a phone, the rail of favourite teams and recent notices follows the main column on the scoreboard and standings. It carries workflow information: a favourite team's next game, whether the account's services can show it, and the latest notices.
 - **What it costs:** the skill reads its stacked cards as a one-across card grid, which ESPN's phone pages don't have.
@@ -161,7 +168,7 @@ What stays readable:
 - headlines;
 - NBA team names, scores, statistics, and players' names in the listings.
 
-`reference*.cleaning.json` records what was blurred on each page. Every published reference picture was checked, whole and in zoomed crops. Tallyhorn's pictures are its own artwork and are not blurred.
+`reference*.cleaning.json` records what was blurred on each page. Every published reference picture was checked, whole and in zoomed crops. Tallyhorn's pictures are Commons photographs of animals and objects (no people) and are not blurred.
 
 ## Reading the pairs
 

@@ -38,8 +38,8 @@ On the signed-in pages it also blurs every fantasy team name and manager name, t
 and avatar, and on espn.com everything built from the account's follows (BLUR, FRAME_BLUR). Players' names in the
 listings stay readable, as NBA team names do. The treatment is one CSS filter, blur(10px), on both viewports.
 Interface text, headlines, NBA team names and scores stay readable, and ESPN's interface icons (inline SVG) stay as
-they are. The facts are measured before it, so it changes no fact and no score. App pictures are Tallyhorn's own
-artwork and are not blurred.
+they are. The facts are measured before it, so it changes no fact and no score. App pictures are Commons photographs
+of animals and objects and are not blurred.
 
 app: Tallyhorn's pages on the public Web Host, opened through the access URL the Host prints, in the evaluation
 dataset at its clock (Monday 30 November 2026, 12:00 Pacific, Ines Albarran's account). Each route is opened
