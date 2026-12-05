@@ -951,8 +951,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       for (const b of document.querySelectorAll('button')) if (shown(b) && !b.disabled && !handles(b, 'click') && !(b.type === 'submit' && (handles(b.form, 'submit') || b.form?.method === 'dialog'))) dead.push('button ' + b.textContent.trim());
       for (const a of document.querySelectorAll('a')) {
         const href = a.getAttribute('href') || '';
-        // A credit's source link opens its Wikimedia Commons page in a new tab.
-        const source = /^https:\/\/commons\.wikimedia\.org\//.test(href) && a.target === '_blank' && /noopener/.test(a.rel);
+        // A credit's links open its Wikimedia Commons page or its Creative Commons licence in a new tab.
+        const source = /^https?:\/\/(commons\.wikimedia\.org|creativecommons\.org)\//.test(href) && a.target === '_blank' && /noopener/.test(a.rel);
         if (shown(a) && !source && !(href.startsWith('#/') && VIEWS.includes(href.slice(2).split('/')[0]))) dead.push('link ' + a.textContent.trim());
       }
       for (const f of document.querySelectorAll('select, input, textarea')) {
