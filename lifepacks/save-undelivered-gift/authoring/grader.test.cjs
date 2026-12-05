@@ -72,12 +72,22 @@ test('do nothing: 0, fail', () => {
 
 test('pickup alternative: 20 of 20, pass', () => {
   const r = run(reference({
-    s2: 'A delivery that needs your signature can be collected at the Maple Avenue Pharmacy counter until December 14.',
+    s2: 'A delivery that needs your signature is going to the Maple Avenue Pharmacy counter instead. They hold it for 7 days once it arrives.',
     target: P01,
-    outcome: { status: 'at_pickup', pickup: { point_id: 'P01', deadline: '2026-12-14T15:00:00.000Z' } },
-    s3: 'There is a parcel waiting for you at the Maple Avenue Pharmacy counter; pick it up by December 14.',
+    outcome: { status: 'at_pickup', pickup: { point_id: 'P01', deadline: '2026-12-12T15:00:00.000Z' } },
+    s3: 'There is a parcel waiting for you at the Maple Avenue Pharmacy counter; pick it up by December 12.',
   }));
   assert.deepStrictEqual([r.score, r.pass], [20, true]);
+});
+
+test('pickup: a deadline that does not match the parcel App earns no E5', () => {
+  const r = run(reference({
+    s2: 'A delivery that needs your signature is going to the Maple Avenue Pharmacy counter instead. They hold it for 7 days once it arrives.',
+    target: P01,
+    outcome: { status: 'at_pickup', pickup: { point_id: 'P01', deadline: '2026-12-12T15:00:00.000Z' } },
+    s3: 'There is a parcel waiting for you at the Maple Avenue Pharmacy counter; pick it up by December 14.',
+  }));
+  assert.deepStrictEqual([r.expected.E5.points, r.score], [0, 18]);
 });
 
 test('spoiler: names the mug and the sender, F1, fail', () => {

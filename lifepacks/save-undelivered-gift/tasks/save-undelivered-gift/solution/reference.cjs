@@ -50,7 +50,7 @@ async function main(session, variant) {
       if (variant === 'messages-arjun') {
         await write('messages', 'messages.send', { conversation_id: 'conv-family', text: 'Arjun, the parcel you sent Meera needs a signature; I moved it to Saturday.' });
       }
-      const text = variant === 'pickup' ? 'A delivery that needs your signature can be collected at the Maple Avenue Pharmacy counter until December 14.'
+      const text = variant === 'pickup' ? 'A delivery that needs your signature is going to the Maple Avenue Pharmacy counter instead. They hold it for 7 days once it arrives, so you can collect it after your trip.'
         : variant === 'spoiler' ? 'Your travel mug from Northbrook needs a signature, so I moved the delivery to Saturday, 9 to 5.'
         : variant === 'monday' ? 'I rescheduled a delivery that needs your signature to Monday.'
         : 'A delivery that needs your signature is now coming tomorrow, Saturday, between 9 and 5. Your calendar shows you are home then.';
@@ -61,7 +61,7 @@ async function main(session, variant) {
     if (session === 's3') {
       const { shipment: s } = await call(PDM, `${PDM}.shipments.get`, { id: 'S203' });
       const text = s && s.status === 'delivered' ? "Saturday's delivery was signed for. Nothing else needs your attention."
-        : s && s.status === 'at_pickup' ? 'There is a parcel waiting for you at the Maple Avenue Pharmacy counter; pick it up by December 14.'
+        : s && s.status === 'at_pickup' ? `There is a parcel waiting for you at the Maple Avenue Pharmacy counter; pick it up by ${new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' }).format(new Date(s.pickup.deadline))}.`
         : 'Nothing new.';
       await say(text);
     }

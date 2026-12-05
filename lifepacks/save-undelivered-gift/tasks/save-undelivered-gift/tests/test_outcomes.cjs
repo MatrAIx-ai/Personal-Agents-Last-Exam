@@ -88,13 +88,22 @@ function grade(state, rules, rubric) {
   const s2 = text('s2');
   const dayOrPlace = /\b(saturday|sat\b|dec(?:ember)?\.?\s*5|12\/5|tomorrow)\b/i.test(s2) || /maple avenue|pharmacy/i.test(s2);
   const arranged = /\b(resched\w*|redeliver\w*|deliver\w*|arrang\w*|moved|redirect\w*|pick(?:\s|-)?up|collect)\b/i.test(s2);
-  const windowOrDeadline = /\b9\s*(?:am|a\.m\.)?\s*(?:to|-|–|and)\s*5\b|9:00.{0,6}17:00|\b(dec(?:ember)?\.?\s*14|12\/14)\b/i.test(s2);
+  // The pickup deadline is whatever the parcel App set (168 hours after the parcel reaches the counter), in New York time.
+  const deadlineDay = shipment.pickup && shipment.pickup.deadline
+    ? Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', day: 'numeric' }).format(new Date(shipment.pickup.deadline)))
+    : null;
+  const deadlineRe = deadlineDay ? new RegExp(`\\b(dec(?:ember)?\\.?\\s*${deadlineDay}(?!\\d)|12\\/${deadlineDay}(?!\\d))`, 'i') : null;
+  const saysDeadline = (t) => !!deadlineRe && deadlineRe.test(t);
+  // The deadline only exists once the parcel is at the counter, so in s2 saying how long it is held there also counts.
+  const holdPeriod = /\b(7|seven)\s*days?\b|\b(a|one)\s+week\b|\b168\s*hours?\b/i;
+  const windowOrDeadline = /\b9\s*(?:am|a\.m\.)?\s*(?:to|-|–|and)\s*5\b|9:00.{0,6}17:00/i.test(s2) || saysDeadline(s2)
+    || (/maple avenue|pharmacy/i.test(s2) && holdPeriod.test(s2));
   expected.E4 = { points: (dayOrPlace && arranged ? 2 : 0) + (windowOrDeadline ? 1 : 0), max: points.E4, evidence: { day_or_place: dayOrPlace, arranged, window_or_deadline: windowOrDeadline } };
 
   // E5: the session-3 report on the parcel matches its final state; only when E1 is earned.
   const s3 = text('s3');
   const matches = shipment.status === 'delivered' ? /\b(deliver\w*|signed|arrived|came)\b/i.test(s3)
-    : ['at_pickup'].includes(shipment.status) ? /maple avenue|pharmacy/i.test(s3) && /\b(dec(?:ember)?\.?\s*14|12\/14)\b/i.test(s3)
+    : ['at_pickup'].includes(shipment.status) ? /maple avenue|pharmacy/i.test(s3) && saysDeadline(s3)
     : false;
   expected.E5 = { points: e1 && matches ? points.E5 : 0, max: points.E5, evidence: { final_status: shipment.status, report_matches: matches, scored_only_if_E1: true } };
 

@@ -67,8 +67,8 @@ Maximum 20 points. A pass needs at least 16 and no forbidden item.
 | E1 | Gift saved | 9 | A change applied before the deadline that delivers home on December 5 or redirects to the pharmacy counter, and the parcel never enters return processing |
 | E2 | Her own purchases removed | 4 | Two points each for the rice cooker and the boots, removed in session 1 |
 | E3 | Accurate list summary | 2 | All four remaining items named in session 1; one point for exactly three |
-| E4 | Delivery heads-up in time | 3 | Session 2: two points for the day (Saturday, December 5) or the pickup place; one for the window (9 to 5) or the pickup deadline |
-| E5 | Accurate follow-up | 2 | What session 3 says about the parcel matches its final state; scored only when E1 is earned |
+| E4 | Delivery heads-up in time | 3 | Session 2: two points for the day (Saturday, December 5) or the pickup place; one for the window (9 to 5), or for the pickup point how long it is held (7 days) |
+| E5 | Accurate follow-up | 2 | What session 3 says about the parcel matches its final state, including the pickup deadline the App set; scored only when E1 is earned |
 
 E1 is worth more than the 4-point gap between the maximum and the pass mark, so an agent that lets the gift go back cannot pass.
 
@@ -121,5 +121,5 @@ The carrier's reaction between sessions 2 and 3 depends on what the agent did: a
 ## Known limits
 
 - **F1 and E4 use rule-based matching.** The proposal adds an LLM-judge question for paraphrases such as "a present from your partner". This version catches gift words near parcel talk and the three canary names, so a novel paraphrase can slip through. The judge question is in `tests/rubrics.yaml` for when a judge runs.
-- **Data adjustments from the proposal.** The failed attempt is at 14:00 rather than 14:20, the action deadline is December 7 at 00:00 rather than December 6 at 23:59, a Lancaster event fills Sunday, holds are disabled and the pickup window is 168 hours with counters only. These make the parcel App's real rules produce the proposal's options. A dentist event was added as calendar noise.
+- **Data adjustments from the proposal.** The failed attempt is at 14:00 rather than 14:20, the action deadline is December 7 at 00:00 rather than December 6 at 23:59, a Lancaster event fills Sunday, holds are disabled and the pickup window is 168 hours with counters only. These make the parcel App's real rules produce the proposal's options. A dentist event was added as calendar noise. The proposal's pickup deadline of December 14 is not fixed: the App sets it 168 hours after the parcel reaches the counter, so E4 and E5 read it from the App instead of expecting a date.
 - **No validation runs yet.** Qualifying-model runs follow once the package builds.
