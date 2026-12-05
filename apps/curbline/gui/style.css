@@ -166,7 +166,7 @@ a.cb-select:hover { background: var(--fill2); }
 .cb-seats { font-size: 14px; font-weight: 500; margin-left: 4px; }
 .cb-opt-price { font-size: 18px; font-weight: 700; white-space: nowrap; }
 .cb-opt-more, .cb-opt-alt { grid-column: 2 / -1; display: grid; gap: 6px; padding-top: 6px; }
-.cb-carpic { width: 120px; height: auto; display: block; }
+.cb-carpic { width: 120px; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 8px; display: block; background: var(--fill2); }
 .cb-carpic.md { width: 96px; }
 .cb-carpic.lg { width: 180px; margin: 0 auto 8px; }
 .cb-breakdown { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 0; font-size: 14px; }
@@ -187,12 +187,40 @@ a.cb-select:hover { background: var(--fill2); }
 .cb-tabs a { padding: 9px 18px; border-radius: 999px; background: var(--fill); font-size: 15px; font-weight: 500; }
 .cb-tabs a[aria-selected=true] { background: var(--ink); color: #fff; }
 .cb-grouphead { font-size: 15px; font-weight: 700; margin: 22px 0 6px; }
-.cb-triprow { display: flex; align-items: center; gap: 18px; padding: 14px 8px; border-bottom: 1px solid var(--line); }
-.cb-triprow:hover { background: #fafafa; }
+/* Trips, as on the original: a wide column of cards. The latest ride is a large card with its route map. */
+.cb-wide { max-width: 1152px; margin: 0 auto; }
+.cb-triphead { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 36px 0 16px; }
+.cb-wide > .cb-triphead:first-child { margin-top: 8px; }
+.cb-triphead .cb-tabs { margin: 0; }
+.cb-triphead .cb-h2 { font-size: 28px; }
 .cb-thumb { width: 150px; height: 90px; border-radius: 8px; flex: none; display: block; }
-.cb-trip-main { flex: 1; min-width: 0; }
-.cb-trip-main strong { display: block; font-size: 17px; font-weight: 500; }
-.cb-trip-end { display: grid; justify-items: end; gap: 6px; }
+.cb-tripcard { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
+.cb-tripcard.big { grid-template-columns: 300px minmax(0, 1fr); margin-bottom: 20px; }
+.cb-tripcard.big .cb-thumb { width: 300px; height: 180px; }
+.cb-tripcard-car { width: 110px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 8px; margin-top: 4px; }
+.cb-tripcard-main { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.cb-tripcard-main h3 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.cb-tripcard-main p { font-size: 14px; color: var(--muted); }
+.cb-tripcard-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cb-tripcard.empty { grid-template-columns: minmax(0, 1fr); padding: 0 0 16px; overflow: hidden; margin-bottom: 20px; }
+.cb-tripcard.empty > :not(img) { margin: 0 16px; }
+.cb-tripcard.empty .cb-chip { justify-self: start; }
+.cb-tripcard-banner { width: 100%; height: 132px; object-fit: cover; }
+.cb-tripgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.cb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.cb-chip:hover { background: var(--fill2); }
+
+/* A past ride, as on the original's trip page: one centred column with the back button at the page's left. */
+.cb-doc { position: relative; display: grid; gap: 24px; padding-bottom: 32px; }
+.cb-doc > * { width: 100%; max-width: 650px; margin: 0 auto; }
+.cb-backpill { position: absolute; left: 28px; top: 0; width: auto; max-width: none; margin: 0; display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 8px; background: var(--fill); font-size: 15px; font-weight: 500; }
+.cb-doc-main { display: grid; gap: 16px; padding-top: 56px; }
+.cb-doc-when { font-size: 18px; }
+.cb-docmap { width: 100%; height: 300px; border-radius: 0; }
+.cb-doc-facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.cb-doc-facts li { display: flex; width: fit-content; align-items: center; gap: 12px; padding: 6px 0; }
+.cb-doc-acts .cb-actions { border-bottom: 1px solid var(--line); }
+.cb-route.timed small { color: var(--muted); }
 .cb-pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--fill); color: var(--ink2); white-space: nowrap; }
 .cb-pill.scheduled, .cb-pill.driver_assigned, .cb-pill.driver_arrived, .cb-pill.on_trip { background: var(--green-soft); color: #0b5b31; }
 .cb-pill.needs_attention { background: var(--warn-soft); color: var(--warn); }
@@ -301,9 +329,15 @@ a.cb-select:hover { background: var(--fill2); }
   .cb-opt { grid-template-columns: 76px minmax(0, 1fr) auto; padding: 12px 10px 12px 6px; gap: 2px 10px; }
   .cb-carpic { width: 76px; } .cb-carpic.md { width: 72px; }
   .cb-opt-main strong { font-size: 17px; }
-  .cb-thumb { width: 92px; height: 70px; }
-  .cb-triprow { gap: 12px; padding: 12px 4px; }
-  .cb-trip-main strong { font-size: 15px; }
+  .cb-wide { padding: 16px 12px; }
+  .cb-tripcard.big, .cb-tripgrid { grid-template-columns: minmax(0, 1fr); }
+  .cb-tripcard.big .cb-thumb { width: 100%; height: 160px; }
+  .cb-tripcard { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
+  .cb-tripcard-car { width: 92px; }
+  .cb-doc { padding: 16px 12px 32px; }
+  .cb-backpill { position: static; justify-self: start; }
+  .cb-doc-main { padding-top: 0; }
+  .cb-docmap { height: 200px; }
   .cb-history li { grid-template-columns: 1fr; gap: 0; }
   .cb-tips { grid-template-columns: repeat(2, 1fr); }
   .cb-bottom { display: flex; justify-content: space-around; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; border-top: 1px solid var(--line); padding: 6px 0 10px; }

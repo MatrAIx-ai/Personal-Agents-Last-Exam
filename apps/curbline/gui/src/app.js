@@ -28,7 +28,7 @@ const OPTIONS = {
   standard: {name: 'Standard', seats: 4, bags: 3, blurb: 'Affordable everyday rides', car: 'sedan-white'},
   comfort: {name: 'Comfort', seats: 4, bags: 3, blurb: 'Newer cars with extra legroom', car: 'hybrid-sedan-black'},
   xl: {name: 'XL', seats: 6, bags: 5, blurb: 'Rides for groups up to 6', car: 'minivan-silver'},
-  wheelchair_accessible: {name: 'Wheelchair accessible', seats: 3, bags: 2, blurb: 'Ramp-equipped vans, trained drivers', car: 'wheelchair-van-blue'}};
+  wheelchair_accessible: {name: 'Wheelchair accessible', seats: 3, bags: 2, blurb: 'Ramp-equipped vans, trained drivers', car: 'wheelchair-van-red'}};
 const ORDER = ['standard', 'comfort', 'xl', 'wheelchair_accessible'];
 const STATUS = {scheduled: 'Reserved', driver_assigned: 'Driver assigned', driver_arrived: 'Driver has arrived', on_trip: 'On the trip',
   needs_attention: 'Needs your attention', completed: 'Completed', cancelled: 'Cancelled', rider_no_show: 'Missed pickup', lapsed: 'Expired'};
@@ -77,7 +77,6 @@ const clock = iso => iso ? fmt(iso, {hour: 'numeric', minute: '2-digit'}) : '—
 const thisYear = iso => !S.asOf || fmt(iso, {year: 'numeric'}) === fmt(S.asOf, {year: 'numeric'});
 const longDay = iso => fmt(iso, {weekday: 'long', month: 'long', day: 'numeric', ...(thisYear(iso) ? {} : {year: 'numeric'})});
 const shortDay = iso => fmt(iso, {weekday: 'short', month: 'short', day: 'numeric', ...(thisYear(iso) ? {} : {year: 'numeric'})});
-const monthKey = iso => fmt(iso, {month: 'long', year: 'numeric'});
 const person = id => String(id || '').replace(/^person-/, '').replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'Someone';
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -513,22 +512,38 @@ async function confirmPage() {
 function tripsPage(tab) {
   const upcoming = S.bookings.filter(b => ACTIVE.includes(b.status)).sort((a, b) => Date.parse(a.pickup_at) - Date.parse(b.pickup_at));
   const past = S.bookings.filter(b => !ACTIVE.includes(b.status)).sort((a, b) => Date.parse(b.pickup_at) - Date.parse(a.pickup_at));
-  const shown = tab === 'upcoming' ? upcoming : past, groups = [];
-  for (const b of shown) { const k = monthKey(b.pickup_at); if (!groups.length || groups[groups.length - 1][0] !== k) groups.push([k, []]); groups[groups.length - 1][1].push(b); }
-  const row = b => link('/trips/' + b.booking_id, {class: 'cb-triprow', 'data-trip': b.booking_id},
-    el('canvas', {class: 'cb-thumb', 'data-map': JSON.stringify({from: b.pickup_place_id, to: b.dropoff_place_id}), 'aria-hidden': 'true'}),
-    el('span', {class: 'cb-trip-main'}, el('strong', {}, placeName(b.dropoff_place_id)),
-      el('small', {}, `${shortDay(b.pickup_at)} · ${clock(b.pickup_at)}`),
-      el('small', {}, `From ${placeName(b.pickup_place_id)} · ${OPTIONS[b.option].name}${b.rider_person_id !== owner() ? ' · for ' + person(b.rider_person_id) : ''}${b.flight ? ` · flight ${b.flight.carrier} ${b.flight.number}` : ''}`)),
-    el('span', {class: 'cb-trip-end'}, el('strong', {}, money(b.fare_cents)), el('span', {class: 'cb-pill ' + b.status}, STATUS[b.status])), icon('chev-r'));
-  return el('section', {class: 'cb-single', 'aria-label': 'Your trips'},
-    el('h1', {class: 'cb-h1'}, 'Trips'), banner(),
-    el('div', {class: 'cb-tabs', role: 'tablist'}, link('/trips', {role: 'tab', 'aria-selected': tab === 'upcoming' ? 'true' : 'false'}, `Upcoming (${upcoming.length})`),
-      link('/trips/past', {role: 'tab', 'aria-selected': tab === 'past' ? 'true' : 'false'}, `Past (${past.length})`)),
-    shown.length ? groups.map(([k, list]) => el('div', {class: 'cb-group'}, el('h2', {class: 'cb-grouphead'}, k), list.map(row)))
-      : el('div', {class: 'cb-empty'}, el('img', {src: CARS['sedan-white'], alt: '', class: 'cb-carpic lg'}), el('strong', {}, tab === 'upcoming' ? 'No upcoming rides' : 'No past rides yet'),
-        el('p', {}, tab === 'upcoming' ? 'Plan ahead: schedule a ride up to 30 days in advance.' : 'Completed and cancelled rides appear here.'),
-        tab === 'upcoming' ? link('/', {class: 'cb-primary'}, 'Schedule a ride') : null));
+  // As on the original's Trips page: upcoming rides as large cards with the route map, then past rides, the latest
+  // as a large card and the others two across with the car's picture. /trips shows the latest past rides after the
+  // upcoming ones; /trips/past shows every past ride.
+  const sub = b => `From ${placeName(b.pickup_place_id)} · ${OPTIONS[b.option].name}${b.rider_person_id !== owner() ? ' · for ' + person(b.rider_person_id) : ''}${b.flight ? ` · flight ${b.flight.carrier} ${b.flight.number}` : ''}`;
+  const status = b => `${money(b.fare_cents)} · ${STATUS[b.status]}`;
+  const big = b => el('article', {class: 'cb-tripcard big cb-triprow', 'data-trip': b.booking_id},
+    link('/trips/' + b.booking_id, {class: 'cb-tripcard-map', tabindex: '-1', 'aria-hidden': 'true'},
+      el('canvas', {class: 'cb-thumb', 'data-map': JSON.stringify({from: b.pickup_place_id, to: b.dropoff_place_id})})),
+    el('div', {class: 'cb-tripcard-main'},
+      el('h3', {}, placeName(b.dropoff_place_id)), el('p', {}, `${longDay(b.pickup_at)} · ${clock(b.pickup_at)}`), el('p', {}, sub(b)),
+      el('p', {}, el('span', {class: 'cb-pill ' + b.status}, STATUS[b.status]), ' ', money(b.fare_cents)),
+      el('div', {class: 'cb-tripcard-acts'}, link('/trips/' + b.booking_id, {class: 'cb-chip'}, 'Details'),
+        b.status === 'completed' ? link(`/trips/${b.booking_id}/receipt`, {class: 'cb-chip'}, 'Receipt') : null,
+        ['scheduled', 'needs_attention'].includes(b.status) ? link(`/trips/${b.booking_id}/change`, {class: 'cb-chip'}, 'Change') : null)));
+  const small = b => el('article', {class: 'cb-tripcard cb-triprow', 'data-trip': b.booking_id},
+    el('img', {class: 'cb-tripcard-car', src: CARS[b.vehicle ? vehicleKey(b.vehicle) : OPTIONS[b.option].car] || CARS['sedan-grey'], alt: ''}),
+    el('div', {class: 'cb-tripcard-main'},
+      el('h3', {}, placeName(b.dropoff_place_id)), el('p', {}, `${shortDay(b.pickup_at)} · ${clock(b.pickup_at)}`), el('p', {}, status(b)),
+      el('div', {class: 'cb-tripcard-acts'}, link('/trips/' + b.booking_id, {class: 'cb-chip', 'aria-label': `Details of the ride to ${placeName(b.dropoff_place_id)} on ${shortDay(b.pickup_at)}`}, 'Details'))));
+  const pastList = list => list.length ? [big(list[0]), list.length > 1 ? el('div', {class: 'cb-tripgrid'}, list.slice(1).map(small)) : null]
+    : el('div', {class: 'cb-tripcard empty'}, el('p', {}, 'Completed and cancelled rides appear here.'));
+  const tabs = el('div', {class: 'cb-tabs', role: 'tablist'}, link('/trips', {role: 'tab', 'aria-selected': tab === 'upcoming' ? 'true' : 'false'}, `Upcoming (${upcoming.length})`),
+    link('/trips/past', {role: 'tab', 'aria-selected': tab === 'past' ? 'true' : 'false'}, `Past (${past.length})`));
+  const head = (title, extra) => el('div', {class: 'cb-triphead'}, el('h1', {class: 'cb-h2'}, title), extra);
+  if (tab === 'past') return el('section', {class: 'cb-wide', 'aria-label': 'Your trips'}, head('Past', tabs), banner(), pastList(past));
+  const recent = past.slice(0, 7);
+  return el('section', {class: 'cb-wide', 'aria-label': 'Your trips'}, head('Upcoming', tabs), banner(),
+    upcoming.length ? upcoming.map(big)
+      : el('div', {class: 'cb-tripcard empty'}, el('img', {src: CARS['sedan-white'], alt: '', class: 'cb-tripcard-banner'}),
+        el('p', {}, el('strong', {}, 'No upcoming rides'), ' Plan ahead: schedule a ride up to 30 days in advance.'), link('/', {class: 'cb-chip'}, 'Schedule a ride')),
+    head('Past', past.length > recent.length ? link('/trips/past', {class: 'cb-chip'}, `See all ${past.length} past trips`) : null),
+    pastList(recent));
 }
 
 // ---------- trip detail ----------
@@ -590,9 +605,10 @@ async function tripPage(id) {
     p.cancellable ? link(base + '/cancel', {class: 'cb-action danger'}, icon('x'), 'Cancel ride') : null,
     t.receipt ? link(base + '/receipt', {class: 'cb-action'}, icon('receipt'), 'View receipt') : null,
     t.receipt ? link(base + '/help', {class: 'cb-action'}, icon('help'), 'Get help') : null);
+  if (!active) return pastTrip(t, actions);
   const panel = el('div', {class: 'cb-stack'},
     el('section', {class: 'cb-card cb-book', 'aria-label': 'Trip details'},
-      el('div', {class: 'cb-cardtop'}, link(active ? '/trips' : '/trips/past', {class: 'cb-round', 'aria-label': 'All trips'}, icon('back'))),
+      el('div', {class: 'cb-cardtop'}, link('/trips', {class: 'cb-round', 'aria-label': 'All trips'}, icon('back'))),
       booked ? el('div', {class: 'cb-booked'}, icon('check'), el('span', {}, el('strong', {}, 'You’re booked'), el('small', {}, `${money(b.fare.fare_cents)} is held on your ${methodLine(b.payment_method)} until the ride is complete.`))) : null,
       el('h1', {class: 'cb-h2'}, longDay(b.pickup_at)), el('p', {class: 'cb-muted'}, `${clock(b.pickup_at)} pickup · ${OPTIONS[b.option].name} · ${STATUS[b.status]}`),
       banner(), attention, timeline(b), driverCard(b), flightCard(b),
@@ -606,6 +622,40 @@ async function tripPage(id) {
       actions, activityLog(b)),
     sharesCard(t), messagesCard(t));
   return mapLayout(panel, {from: b.pickup_place_id, to: b.dropoff_place_id, car: b.driver && active ? {arrived: b.status === 'driver_arrived'} : null});
+}
+// A finished, cancelled or expired ride, laid out as the original's trip page: one column with the route map,
+// the driver and car, the trip's figures, receipt and help, and the route with its times.
+function pastTrip(t, actions) {
+  const b = t.booking, p = b.policy;
+  const done = b.status === 'completed';
+  const at = s => b.history.filter(h => h.to === s).slice(-1)[0]?.at;
+  return el('div', {class: 'cb-doc'},
+    link('/trips/past', {class: 'cb-backpill'}, icon('back'), 'Back to trips'),
+    el('section', {class: 'cb-doc-main', 'aria-label': 'Trip details'},
+      el('h1', {class: 'cb-h1'}, 'Your trip'),
+      el('p', {class: 'cb-doc-when'}, `${clock(b.pickup_at)}, ${longDay(b.pickup_at)}${b.driver ? ` (driver: ${b.driver.first_name})` : ''}`),
+      banner(),
+      el('canvas', {class: 'cb-thumb cb-docmap', 'data-map': JSON.stringify({from: b.pickup_place_id, to: b.dropoff_place_id}), role: 'img', 'aria-label': mapLabel({from: b.pickup_place_id, to: b.dropoff_place_id})}),
+      done ? null : timeline(b),
+      b.driver ? el('div', {class: 'cb-driver'}, avatar(b.driver.first_name, 'lg'),
+        el('span', {class: 'cb-driver-main'}, el('strong', {}, `You rode with ${b.driver.first_name}`), el('small', {}, `${cap(b.vehicle.color)} ${b.vehicle.make_model}`), el('span', {class: 'cb-plate'}, b.vehicle.plate)),
+        carPic(vehicleKey(b.vehicle), 'md')) : null,
+      el('h2', {class: 'cb-h3'}, 'Trip details'),
+      el('ul', {class: 'cb-doc-facts'},
+        b.trip ? el('li', {}, icon('pin'), `${b.trip.distance_km} km`) : null,
+        b.trip ? el('li', {}, icon('clock'), `${b.trip.duration_min} min`) : null,
+        el('li', {}, icon('card'), `${money(t.receipt ? t.receipt.net_cents : b.fare.fare_cents)} · ${b.payment_method.label} · ${methodLine(b.payment_method)}`),
+        el('li', {}, icon('car'), `${OPTIONS[b.option].name} · ${plural(b.passengers, 'rider')}${b.bags ? ` · ${plural(b.bags, 'bag')}` : ''}${b.rider_person_id !== owner() ? ` · for ${person(b.rider_person_id)}` : ''}`),
+        done ? null : el('li', {}, el('span', {class: 'cb-pill big ' + b.status}, STATUS[b.status]))),
+      el('div', {class: 'cb-doc-acts'}, actions),
+      el('h2', {class: 'cb-h3'}, 'Route'),
+      el('div', {class: 'cb-route timed'},
+        el('div', {}, icon('dot'), el('span', {}, el('strong', {}, placeName(b.pickup_place_id)), el('small', {}, `${placeLine(b.pickup_place_id)} · ${clock(b.started_at || at('on_trip') || b.pickup_at)}`))),
+        el('div', {}, icon('square'), el('span', {}, el('strong', {}, placeName(b.dropoff_place_id)), el('small', {}, `${placeLine(b.dropoff_place_id)}${b.completed_at ? ' · ' + clock(b.completed_at) : ''}`)))),
+      b.anchor_pickup_at !== b.pickup_at ? el('p', {class: 'cb-muted'}, `Originally booked for ${when(b.anchor_pickup_at)}.`) : null,
+      p.cancel_fee_cents ? el('p', {class: 'cb-muted'}, `Cancellation fee ${money(p.cancel_fee_cents)}.`) : null,
+      activityLog(b), link('/activity', {class: 'cb-chip'}, 'Messages about your rides')),
+    sharesCard(t));
 }
 function missingTrip(e) {
   return el('section', {class: 'cb-single cb-empty'}, el('h1', {class: 'cb-h1'}, 'Ride not found'), el('p', {}, e.code === 'not_found' || /not.found/i.test(e.message) ? ERRORS.not_found : e.message), link('/trips', {class: 'cb-primary'}, 'See your trips'));

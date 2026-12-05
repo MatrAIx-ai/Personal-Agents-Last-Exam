@@ -66,7 +66,7 @@ async function walk(browser, vp) {
   const click = async (name, exact = false) => { await button(name, exact).click(); await idle(); };
   const follow = async (name, exact = false) => { await page.getByRole('link', {name, exact}).first().click(); await idle(); };
   const pickPlace = async (field, query, name) => { const i = page.locator(`input[data-field=${field}]`); await i.click(); await i.fill(query); await page.getByRole('option', {name: new RegExp(name)}).first().click(); await idle(); };
-  const tripByText = async text => { await page.locator('.cb-triprow', {hasText: text}).first().click(); await idle(); };
+  const tripByText = async text => { await page.locator('.cb-triprow', {hasText: text}).first().getByRole('link', {name: /^Details/}).first().click(); await idle(); };
   const newest = async () => (await snap()).bookings.slice(-1)[0];
   const go = async tab => { await page.locator(vp.id === 'phone' ? '.cb-bottom' : '.cb-top').getByRole('link', {name: tab, exact: true}).click(); await idle(); };
   const choose = async (field, value) => { await page.locator(`select[data-field=${field}]`).selectOption(value); await idle(); };
@@ -123,9 +123,9 @@ async function walk(browser, vp) {
 
     // W2: trips
     await go('Trips');
-    await shot('W2 Trips', 'upcoming', 'start', 'Upcoming trips: map of the route, destination, date and time, class, status and price.');
+    await shot('W2 Trips', 'upcoming', 'start', 'Trips, as on Uber’s Trips page: upcoming rides as large cards with the route map, then the latest past rides, the newest large and the others two across with the car’s picture.');
     await page.getByRole('tab', {name: /Past/}).click(); await idle();
-    await shot('W2 Trips', 'past', 'result', 'Past trips, grouped by month, with completed, cancelled and missed rides.');
+    await shot('W2 Trips', 'past', 'result', 'Every past ride: the newest as a large card with its route map, the others two across with the car’s picture, date, price and status.');
 
     // W3: trip detail and change
     await page.getByRole('tab', {name: /Upcoming/}).click(); await idle();
@@ -197,7 +197,7 @@ async function walk(browser, vp) {
     await apply(script[1]); await page.reload(); await idle();
     await shot('W8 During and after the ride', 'driver-arrived', 'intermediate', 'Driver arrived: free waiting time and the per-minute rate after it.');
     await apply(script[2]); await apply(script[3]); await page.reload(); await idle();
-    await shot('W8 During and after the ride', 'completed', 'result', 'Completed: the timeline is complete; the receipt and help are linked.');
+    await shot('W8 During and after the ride', 'completed', 'result', 'Completed: the ride becomes a trip page as on Uber’s (one column: route map, driver and car, distance, time and price, receipt and help, the route with its times).');
     await follow('View receipt');
     await shot('W8 During and after the ride', 'receipt', 'result', 'Receipt from the ledger (fare and tolls), card and expense profile, the driver; tip and expense options.');
     await page.locator('.cb-tip', {hasText: '18%'}).click(); await idle();

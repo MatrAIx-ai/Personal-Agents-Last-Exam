@@ -176,6 +176,17 @@ function policies() {
   return {scenario: {allow, constraints: {}}, sandbox: {allow, constraints: {}}};
 }
 
+// The GUI's pictures: real photographs collected from Wikimedia Commons (scripts/gui-assets.cjs keeps the credits).
+function pictureSource() {
+  const pics = require('../gui/public/img/credits.json').pictures, n = k => pics.filter(p => p.file.startsWith(k + '/')).length;
+  const licences = [...new Set(pics.map(p => p.license))].sort();
+  return {source_id: 'commons-photos', kind: 'collected',
+    description: `Photographs the GUI shows: ${n('cars')} vehicles (one per body and paint colour in the data) and ${n('people')} portraits (drivers and account people). Each is a real photograph from Wikimedia Commons; its file page, author, licence and the crop applied are listed in gui/public/img/credits.json and gui/public/img/CREDITS.md. The people photographed are not the fictional people whose names they illustrate. Pictures are not records.`,
+    uri: 'https://commons.wikimedia.org/', license: 'Per picture: ' + licences.join(', '), usage: 'permitted',
+    collection: {method: 'Wikimedia Commons search and imageinfo API; each picture chosen by hand, cropped and resized; originals kept outside the repository', collected_at: '2026-12-04T12:00:00Z'},
+    generation: null};
+}
+
 function dataset(records) {
   return {schema_version: 'pale.dataset.v1', dataset_id: 'curbline-minimal', version: '1.0.0',
     description: 'Synthetic ride, airport-pickup and ledger fixture for package validation; not an evaluation task.',
@@ -183,11 +194,12 @@ function dataset(records) {
     sources: [{source_id: 'curbline-generator', kind: 'synthetic',
       description: 'Metro Ashford places, zones, travel times, supply, flights, drivers, vehicles, payment methods and ride histories written by the seeded generator. All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
-      generation: {method: 'seeded procedural generation', tool: 'apps/curbline/scripts/generate-fixtures.cjs', tool_version: GENERATOR_VERSION, seed: SEED, parameters: {prng: 'mulberry32'}}}],
+      generation: {method: 'seeded procedural generation', tool: 'apps/curbline/scripts/generate-fixtures.cjs', tool_version: GENERATOR_VERSION, seed: SEED, parameters: {prng: 'mulberry32'}}},
+      pictureSource()],
     transformations: ['All times are RFC 3339 with UTC offsets in the place\'s IANA time zone; money is integer cents in USD.'],
     expected_counts: {records, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records, and of the GUI pictures (vehicles, portraits, map): approved. A second reviewer also checked the data and pictures and agreed. The delivered evaluation data is declared in examples/packs/dataset.json.'}};
+    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records: approved. A second reviewer also checked the data and agreed. On 2026-12-04 the drawn GUI pictures were replaced by credited Wikimedia Commons photographs (gui/public/img/CREDITS.md). The delivered evaluation data is declared in examples/packs/dataset.json.'}};
 }
 
 // The delivered evaluation data: the three scenario packs, one synthetic partition each.
@@ -211,7 +223,7 @@ function packDataset(counts) {
       `Notification records older than ${NOTIFICATION_DAYS} days before virtual_now are left out of each seed to keep it under 300 KB; delivery outcomes are recorded as Messaging commits a few seconds after each notification.`],
     expected_counts: {records: Object.values(counts).reduce((a, b) => a + b, 0), assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records, and of the GUI pictures (vehicles, portraits, map): approved. A second reviewer also checked the data and pictures and agreed.'}};
+    review: {status: 'approved', reviewer: 'Oshikaka', notes: 'Human review on 2026-12-02 of realism, wording and provenance of the records: approved. A second reviewer also checked the data and agreed. On 2026-12-04 the drawn GUI pictures were replaced by credited Wikimedia Commons photographs (gui/public/img/CREDITS.md).'}};
 }
 
 // Large account seeds keep one record per line: close to compact JSON in size, still readable in a diff.
