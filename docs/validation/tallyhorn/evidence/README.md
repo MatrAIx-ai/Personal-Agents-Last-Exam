@@ -14,6 +14,17 @@ The pictures are the layout run's ([`apps/tallyhorn/evidence/layout/`](../../../
 
 **Pages with no original to measure** are N/A, each with its reason and the alternative proposed in the reply ([below](#pages-with-no-original-to-measure)), and none is scored: espn.com's favourites editor (a dialog, shown as a picture instead), ESPN Fantasy's screen for reviewing a trade offer, NFL Fantasy's trade offer screen, a list of past ESPN alerts and NBA League Pass's blackout guide. The ESPN Fan Support articles of the first submission stay only as [labelled context](#help-pages-context-only-not-pairs).
 
+## Revision of 2026-12-05: real pictures and the fantasy pages
+
+This revision answers Chenngzz's GUI review of 2026-12-05 (commit `d0afe30`): the pictures were drawn, two fantasy pairs scored below the pass mark, and the tool marked 9 of 13 pairs "more alike another reference page".
+
+- **Pictures:** the 171 drawn SVG files are gone. Each of the 12 clubs has a Wikimedia Commons photograph of what it is named after (CC BY or CC BY-SA, each credited with its page and author in `gui/public/img/CREDITS.json` and on the Picture credits page). Players and people show initials. Real club marks and player photographs are not used, because the league, clubs and players are invented and team logos are trademarks.
+- **Layout (regenerated on `b254dd6`, `apps/tallyhorn/evidence/layout/`):** desktop average 0.73, from 0.68. `fantasy-players` rose from 0.45 to 0.85 (two tables side by side, 48 px rows, no scores strip). `fantasy-claims` is 0.43 (was 0.36) and still below 0.50 as a pair: ESPN's Recent Activity page was saved with one entry, so it needs a new capture with three or more entries, which is not done. The tool still marks 9 of the 13 pairs; they share one frame (top bar, a table or list), and the layout README gives each pair's own score.
+- **Regenerated:** the browser test (135 checks, PASS) and its screenshots in this folder, `report.json`, the layout comparison, the business tests (48 passed) and the dataset and clock-rule tests (55 passed), and `npm run app:verify` (passed).
+- **Not regenerated, and still describing `9925354`:** `base-runtime.json`, `public-runtime.node22.json`, `reference-suite.node22.json`, `dataset-demo.node22.json`, `mcp-walkthrough.node22.json`, `coverage.json` and `index.json`, and the prose of `../tallyhorn-v1.0.0.md` above its revision section. The records, tools and runtime did not change; the dataset declaration gained one source (`commons-club-photos`) and the asset catalog names the new pictures. Nothing in the repository's CI compares them with the package hash.
+- **Not run:** the Node 18 runs and the browser test in installed Chrome.
+- **Data review:** the reviewer has deferred the dataset coverage and real-anchor points to after the GUI is settled; they are not part of this revision.
+
 ## Implementation under test
 
 | Item | Value |
@@ -454,7 +465,7 @@ Each step lists the actual control used, the expected result and what the test o
 
 ## Intentional differences from the reference
 
-- **Tallyhorn's own pictures.** Club crests, player headshots and account portraits are original artwork (171 files in `apps/tallyhorn/gui/public/img/`, drawn by `dev/build-art.cjs`), shown with `<img>`. No ESPN or NBA logo, photo or video.
+- **Tallyhorn's pictures.** Each club's picture is a Wikimedia Commons photograph of what it is named after (12 JPEG files in `apps/tallyhorn/gui/public/img/clubs/`, collected by `dev/collect-pictures.cjs`, credited in `CREDITS.json`), shown with `<img>`; players and people show initials. No ESPN or NBA logo, photo or video.
 - **The scores strip and the rail hold Tallyhorn's own content:** the current and previous day's games, the favourite teams and the latest notices, with no news, video or advertising. ESPN's news rail has no counterpart, because Tallyhorn has no news; the proposal leaves news out.
 - **The line score comes from the records.** `tallyhorn.games.get`, `tallyhorn.games.list` and the schedule of `tallyhorn.teams.get` derive it only from the scores recorded at the end of each period and the final; a game without those records has none.
 - **Starters and bench are not split,** because the records don't say who started. The box score lists each team's players in one table.
@@ -474,8 +485,8 @@ Each step lists the actual control used, the expected result and what the test o
 
 | Layer | Command | Result |
 | --- | --- | --- |
-| GUI (browser acceptance) | `node apps/tallyhorn/tests/browser.cjs` | PASS, 134 checks over 101 steps in 26 sequences, Node 22.23.2 and 18.20.8, and installed Chrome; on the package commit `9925354` |
-| Layout | `layout_compare.py` on [the committed facts](../../../../apps/tallyhorn/evidence/layout/README.md) | Desktop: pass, complete, 13 of 13 expected pairs scored, average 0.68. Phone: pass, 3 of 3, average 0.58 |
+| GUI (browser acceptance) | `node apps/tallyhorn/tests/browser.cjs` | PASS, 135 checks over 101 steps in 26 sequences, on the package commit `b254dd6` (revision of 2026-12-05; Chromium 159, Playwright 1.65.2, Node v22.23.5). The earlier PASS (134 checks, Node 22.23.2 and 18.20.8, and installed Chrome) was at `9925354`; this revision did not repeat the Node 18 or installed-Chrome runs |
+| Layout | `layout_compare.py` on [the committed facts](../../../../apps/tallyhorn/evidence/layout/README.md) | Desktop: pass, complete, 13 of 13 expected pairs scored, average 0.73 (was 0.68). Phone: pass, 3 of 3, average 0.58 (unchanged) |
 | MCP | `npm run app:verify -- --app apps/tallyhorn`; `node apps/tallyhorn/examples/mcp-walkthrough.cjs`; `node apps/tallyhorn/examples/dataset-demo.cjs` | Verifier 51 checks; walkthrough 85 checks; dataset demo 92 checks |
 | Business (App only) | `cd apps/tallyhorn && node --test tests/business.test.cjs` | 48/48, Node 22.23.2 and 18.20.8 |
 
