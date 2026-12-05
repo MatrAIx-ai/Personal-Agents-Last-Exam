@@ -1271,8 +1271,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
             return {tabs: n ? n.querySelectorAll('a').length : 0, on: on ? on.textContent : null, inView: !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight, brand: !!document.querySelector('.th-top .th-brand')}; });
           seen.push({hash, tab, ...nav, shown: await text(slow, '[data-load-failed]')});
         }
-        check('P4 at ' + vp.width + '×' + vp.height + ', a fresh load with every read timing out (the tool list included) still shows the top bar and all 13 section tabs, with the requested section marked and none for an unknown address',
-          seen.every(x => x.brand && x.inView && x.tabs === 13 && x.on === x.tab));
+        check('P4 at ' + vp.width + '×' + vp.height + ', a fresh load with every read timing out (the tool list included) still shows the top bar and all 14 section tabs, with the requested section marked and none for an unknown address',
+          seen.every(x => x.brand && x.inView && x.tabs === 14 && x.on === x.tab));
         check('P4 at ' + vp.width + '×' + vp.height + ', that load says "This page could not be loaded" in a plain sentence, never the Host\'s "MCP request timed out", with Try again',
           seen.every(x => x.shown.includes('This page could not be loaded') && x.shown.includes('Tallyhorn took too long to answer.') && !/MCP|tools\//.test(x.shown)));
         return seen.map(x => x.hash + ': ' + x.tabs + ' tabs, ' + (x.on ? x.on + ' marked' : 'none marked')).join('; ');
