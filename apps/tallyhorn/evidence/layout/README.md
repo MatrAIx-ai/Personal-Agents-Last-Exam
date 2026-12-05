@@ -184,12 +184,13 @@ What stays readable:
 - **schedule, 0.61:** ESPN's schedule has a right rail of news cards. Tallyhorn's club page has a rail of injuries and standings, which is not a card grid.
 - **watch, 0.75:** ESPN's Where to Watch is a centred column starting at 169 px, with 180 px rows per game. Tallyhorn's rows run the page's full width and are 107 px tall.
 - **The ESPN Fantasy pairs:**
-  - **The top bar:** every pair agrees 43% on it. Tallyhorn's top bar (203 px) holds its scores strip, header and navigation. ESPN Fantasy's (88 px) is two navigation bars with no scores strip.
-  - **fantasy-trade, 0.92:** both pages show the two rosters side by side, about 600 px each.
-  - **fantasy-standings, 0.72:** both are one table. ESPN's has 8 cells per row across the page; Tallyhorn's has 4 (team, manager, record, roster) beside the waiver order.
-  - **fantasy-matchup, 0.63:** ESPN's scoreboard lists the league's five matchups as 122 px boxes. Tallyhorn's Matchup page shows the account's own matchup, two lineups side by side in 41 px rows.
-  - **fantasy-team, 0.52, and fantasy-players, 0.45:** ESPN's roster and player list are each three tables side by side: a fixed table of players (with their actions), a scrolling table of statistics and a narrow table of fantasy points. The skill reads them as two columns, with rows 560–585 px wide. Tallyhorn's are one full-width table, with the actions in the row. On Players, each row's Add control holds the drop choice the full roster needs, so its rows are 84 px tall.
-  - **fantasy-claims, 0.36:** ESPN's Recent Activity holds one entry, the draft, so the skill sees no list of at least three rows on ESPN's side. Tallyhorn's Claims page lists the pending claim and the past claims, so the three list facts agree 0%. That comes from the state of ESPN's league, which had just drafted and had no claims yet.
+  - **The top bar:** every pair agrees 71% on it (it was 43%). Tallyhorn's fantasy pages no longer carry the scores strip, so the top bar (124 px) is its header and navigation; ESPN Fantasy's (88 px) is two navigation bars with no scores strip.
+  - **fantasy-trade, 0.96:** both pages show the two rosters side by side, about 600 px each.
+  - **fantasy-standings, 0.76:** both are one table. ESPN's has 8 cells per row across the page; Tallyhorn's has 4 (team, manager, record, roster) beside the waiver order.
+  - **fantasy-matchup, 0.67:** ESPN's scoreboard lists the league's five matchups as 122 px boxes. Tallyhorn's Matchup page shows the account's own matchup, two lineups side by side in 41 px rows.
+  - **fantasy-players, 0.85 (was 0.45):** ESPN's player list is two tables side by side, each about 585 px wide, with 48 px rows. Tallyhorn's Players page is now two tables side by side with 48 px rows too: the players with their status and the Add control, then their season averages.
+  - **fantasy-team, 0.55 (was 0.52):** ESPN's roster is three tables side by side: a fixed table of players (with their actions), a scrolling table of statistics and a narrow table of fantasy points. The skill reads them as two columns, with rows 561 px wide. Tallyhorn's is one full-width table (1246 px), with the actions in the row, so the row width agrees 45%.
+  - **fantasy-claims, 0.43 (was 0.36):** ESPN's Recent Activity holds one entry, the draft, so the skill sees no list of at least three rows on ESPN's side. Tallyhorn's Claims page lists the pending claim and the past claims, so the three list facts agree 0%. That comes from the state of ESPN's league, which had just drafted and had no claims yet; the pair needs a new ESPN capture with three or more entries.
 - **Phone:**
   - **game, 0.87:** both are one full-width column.
   - **scoreboard, 0.49:** Tallyhorn's game rows (90 px tall with their channels line) and the kept rail's cards read as a one-across card grid; ESPN's phone scoreboard has none.
