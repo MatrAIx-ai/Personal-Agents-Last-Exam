@@ -11,11 +11,11 @@ This folder is a measured comparison of Kitewatch's web page with YouTube, made 
 ## Result
 
 **Desktop, 1360×900: pass.**
-- Average 0.74 over 12 of 12 pairs, Kitewatch measured at commit `60928623` (the picture revision), against the pass mark of 0.50. Every pair is above 0.60.
+- Average 0.74 over 12 of 12 pairs, Kitewatch measured at the picture revision (commit `60928623` plus the pictures, `search` and `watch` changes of the commits after it, final package below), against the pass mark of 0.50. Every pair is above 0.60.
 - The run is complete: every requested pair is measured and scored, and `layout_compare.py --json` reports `complete: true`, `status: pass`.
 
 **Phone, 390×844: pass.**
-- Average 0.88 over 9 of 9 pairs, Kitewatch measured at commit `60928623`. The three pairs the reviewer named as below the pass mark now score 1.00 (subscriptions), 0.93 (watch) and 0.65 on desktop (history); before they scored 0.30, 0.47 and 0.50.
+- Average 0.88 over 9 of 9 pairs, Kitewatch measured at the same revision. The three pairs the reviewer named as below the pass mark now score 1.00 (subscriptions), 0.93 (watch) and 0.65 on desktop (history); before they scored 0.30, 0.47 and 0.50.
 - Complete.
 
 The three earlier packages are scored against the same reference facts, on the same pairs:
@@ -23,16 +23,16 @@ The three earlier packages are scored against the same reference facts, on the s
 - `02c2f99`, this round before its layout changes: 0.66 desktop, 0.66 phone;
 - `2a3c2bd`, before the status line was removed: 0.70 desktop, 0.68 phone.
 
-The last column of the table is Kitewatch as committed in this package: both sides measured on `60928623`. The earlier columns were measured on the earlier packages, against the same references. The references are unchanged: the YouTube facts and pictures of this folder are byte for byte those of the earlier round.
+The last column of the table is Kitewatch as committed in this package: both sides measured on the final picture revision (see "What was measured"). The earlier columns were measured on the earlier packages, against the same references. The references are unchanged: the YouTube facts and pictures of this folder are byte for byte those of the earlier round.
 
 | Pair | YouTube page and state | Kitewatch page and state | `2d18a4c` | `02c2f99` | `2a3c2bd` | **this package** |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | home | Home feed, signed in (MHTML) | `#/home` | 0.81 | 0.82 | 0.82 | **0.82** |
 | search | Results for "card scraper sharpening", scrolled through 2400 px and back | `#/search/card%20scraper` | 0.64 | 0.64 | 0.64 | **0.64** |
 | channel | The channel's Videos tab, scrolled | `#/channel/ch-hollow-bench` (Hollow Bench Workshop) | 0.84 | 0.83 | 0.83 | **0.84** |
-| watch | Watch page `zsIf7zoJEiA` as it opens | `#/video/vid-hb-0377` (Card scraper basics) | 0.60 | 0.60 | 0.60 | **0.66** |
+| watch | Watch page `zsIf7zoJEiA` as it opens | `#/video/vid-hb-0377` (Card scraper basics) | 0.60 | 0.60 | 0.60 | **0.71** |
 | transcript | The same page after "more", then "Show transcript" | The same video, transcript searched for "scraper" (not YouTube's state: see "The transcript pair") | 0.79 | 0.79 | 0.79 | **0.93** |
-| comments | The same page scrolled until its comments load, back at the top | The same video after Ines posts a question | 0.79 | 0.79 | 0.79 | **0.91** |
+| comments | The same page scrolled until its comments load, back at the top | The same video after Ines posts a question | 0.79 | 0.79 | 0.79 | **0.90** |
 | subscriptions | All subscriptions (`/feed/channels`), signed in (MHTML) | `#/subscriptions` | 0.67 | 0.67 | 0.67 | **0.66** |
 | notifications | The You page (`/feed/you`) with the bell's Notifications panel open, signed in (MHTML) | `#/home` with the bell's notifications panel open (the earlier packages, which have no bell: `#/notices`) | 0.38 | 0.38 | 0.63 | **0.63** |
 | history | Watch history with its controls column, signed in (MHTML) | `#/history` | 0.50 | 0.50 | 0.50 | **0.65** |
@@ -59,7 +59,7 @@ The last column of the table is Kitewatch as committed in this package: both sid
 - **Phone subscriptions:** plain rows under 80 px, with no panel round them. This pair rose from 0.30 to 1.00.
 - **Watch page:** a "More from <channel>" section of up to six videos, under the transcript on desktop and after the description on a phone. The phone watch pair rose from 0.47 to 0.93.
 - **History:** one column, with the management panels as a short bar above the list, 800 px wide. The desktop pair rose from 0.50 to 0.65.
-- **Warnings:** the tool marks 13 of the 21 pairs "more alike another reference page" (8 desktop, 5 phone), against 15 before.
+- **Warnings:** the tool marks 14 of the 21 pairs "more alike another reference page" (9 desktop, 5 phone), against 15 before.
 
 **What changed in `3efe9f3` and `ee0eeb7`:** where Home's ⋮ menu opens (right under ⋮, or above it when the window has no room below; `3efe9f3`) and the bell panel's height at phone width (`ee0eeb7`). The facts are taken with every menu and panel closed, and Kitewatch's side measured again on `ee0eeb7` is byte-identical to `candidate.json` and `phone/candidate.json` (lesson 14; see the evidence index).
 
@@ -81,18 +81,19 @@ The last column of the table is Kitewatch as committed in this package: both sid
 
 **The "!" marks in the report:** several pairs are marked "more alike another reference page". YouTube's pages share one frame (the top bar, the guide and a grid or list beside it), so a Kitewatch page can measure a little closer to another YouTube page than to its own. The pictures of every pair are in the report; the audit of this revision (below) looked at them.
 
-**The 13 marked pairs at `60928623`:** each pair's own score against the nearest other reference page. Every gap is the frame the pages share (top bar, guide, one grid or list); in each, the candidate is meant to show the page its name says; the audit of this revision looked at each pair's two pictures (see below).
+**The 14 marked pairs at the picture revision:** each pair's own score against the nearest other reference page. Every gap is the frame the pages share (top bar, guide, one grid or list). The contributor put each pair's two pictures side by side and looked at them (see the audit below).
 
 | View | Pair | Own score | Nearest other page | Its score |
 | --- | --- | ---: | --- | ---: |
 | desktop | channel | 0.84 | playlists | 0.92 |
+| desktop | comments | 0.90 | watch | 0.91 |
 | desktop | history | 0.65 | playlist | 0.87 |
 | desktop | home | 0.82 | playlists | 0.91 |
 | desktop | notifications | 0.63 | playlists | 0.91 |
 | desktop | playlists | 0.72 | notifications | 0.82 |
 | desktop | search | 0.64 | playlist | 0.82 |
 | desktop | subscriptions | 0.66 | watch-later | 0.75 |
-| desktop | watch | 0.66 | transcript | 0.93 |
+| desktop | watch | 0.71 | transcript | 0.93 |
 | phone | channel | 0.73 | home | 0.92 |
 | phone | history | 0.80 | channel | 0.94 |
 | phone | playlists | 0.86 | home | 0.92 |
@@ -102,9 +103,9 @@ The last column of the table is Kitewatch as committed in this package: both sid
 ## Audit of the picture revision (2026-12-05)
 
 Done by the contributor's session on the committed files, before the revision was submitted; it is not an independent review.
-- **The 13 marked pairs:** each pair's two pictures (reference on the left, Kitewatch on the right) were put side by side and looked at: the desktop channel, history, home, notifications, playlists, search, subscriptions and watch pairs, and the phone channel, history, playlists, search and watch pairs. Each shows the same kind of page on both sides: a channel's videos, a history list, the home feed, the notifications panel over a page, the playlist grid, search results, the subscription list, and a watch page.
+- **The marked pairs:** each pair's two pictures (reference on the left, Kitewatch on the right) were put side by side and looked at: the desktop channel, history, home, notifications, playlists, search, subscriptions and watch pairs (at the measurement before the last one), the desktop comments pair and the phone channel, history, playlists, search and watch pairs. Each shows the same kind of page on both sides: a channel's videos, a history list, the home feed, the notifications panel over a page, the playlist grid, search results, the subscription list, and a watch page.
 - **The three pairs the reviewer named:** phone subscriptions, phone watch and desktop history show the same page on both sides (history: the reference has its controls beside the list; Kitewatch has them in a bar above it).
-- **The pictures:** all 746 photographs were looked at on contact sheets and run through a face detector (see the App README's Pictures); 109 Commons files were rejected.
+- **The pictures:** all 746 photographs were looked at on contact sheets and run through a face detector (see the App README's Pictures); 132 Commons files were rejected, 16 of them after an independent audit found brands, readable text or a plate.
 - **What was not done:** a person who did not write the code has not looked at the pairs or the photographs.
 
 ## Coverage
@@ -115,12 +116,12 @@ Done by the contributor's session on the committed files, before the revision wa
 - The notifications pair is Kitewatch's Home with the bell's panel open, as YouTube's panel opens over the page under it. The full notifications page, `#/notices`, is the panel's See all.
 
 Averaged both ways:
-- per pair: 0.700 (12 pairs);
-- per page, with the three watch states as one page: 0.694 (10 pages).
+- per pair: 0.742 (12 pairs);
+- per page, with the three watch states as one page: 0.721 (10 pages).
 
 The average does not cover the whole GUI. The two routes without a pair are N/A, below.
 
-**Phone:** 9 pairs on 9 pages and 8 routes; 0.686 either way. Notifications has no phone pair (N/A, below).
+**Phone:** 9 pairs on 9 pages and 8 routes; 0.879 either way. Notifications has no phone pair (N/A, below).
 
 ## N/A pairs
 
@@ -135,20 +136,21 @@ These are left out of both measurement lists, as the skill and the standard say.
 
 ## Pairs below or near the pass mark
 
-**phone: subscriptions (0.30):** two differences account for it.
-- **Rows against cards:** YouTube's phone site lists subscriptions as plain 56-px rows of a picture and a name, which the skill counts as neither cards nor list rows. Kitewatch shows each subscription as a card with its date, notice level and Unsubscribe, so the three card facts have nothing to agree with.
-- **The top bar:** 149 px against 48 (32%). Kitewatch keeps its search box and guide row at the top; YouTube's phone site puts its tabs at the bottom of the screen. Every phone pair has this difference.
-- **Where they agree:** the content width (86%).
+At the picture revision no pair is below 0.60 (desktop notifications 0.63 is the lowest; phone channel 0.73). The three the reviewer named are above the mark; what moved them:
 
-**phone: watch (0.47):** one difference accounts for most of it.
-- **Related videos:** YouTube lists them as full-width cards (390 px wide), which carry most of its pictures (31% against 11%) and three card facts. Kitewatch has no related videos. The approved proposal's web page plan puts the transcript beside the video, where YouTube lists them, and its feed rule on Home is the only recommendation.
-- **The top bar now agrees (89%):** YouTube fixes its player directly under its 48-px top bar, so its measured "top bar" is 267 px. Since `484755f`, Kitewatch's player is pinned directly under its top bar too. Together they are 323 px, measured as 300 px, the skill's cap. Before, the status line sat between them and only the bar was measured (103 against 267, 0.38).
-- **Where they agree:** the top bar (89%), the text column (96%) and where it starts (98%).
+**phone: subscriptions (now 1.00, was 0.30):**
+- **Rows against cards:** YouTube's phone site lists subscriptions as plain rows of a picture and a name, which the skill counts as neither cards nor list rows. Kitewatch showed each subscription as a 126-px card; it now shows plain rows under 80 px with no panel round them, so the three card facts have nothing left to disagree with.
+- **The top bar:** one 48-px row, as YouTube's (100% agreement; it was 149 px against 48). The guide is a drawer the menu button opens, and the search box folds into a button.
 
-**history (0.50):**
-- **Where they agree:** the history rows themselves (row width 85%, height 82%, cells 75%, pictures 94%).
-- **What YouTube adds:** a shelf of Shorts among the rows (tall cards, 214×393 px), which Kitewatch, with no Shorts, does not have.
-- **What Kitewatch adds:** its Manage history panel is sticky beside the rows, so the skill counts a second column; YouTube's controls column is shorter than the window and is not counted.
+**phone: watch (now 0.93, was 0.47):**
+- **Related videos:** YouTube lists them as full-width cards. Kitewatch now has a "More from <channel>" section of up to six of the channel's other videos, after the description on a phone (under the transcript on desktop, as compact rows). The transcript stays beside the video on desktop, as the approved plan puts it.
+- **Where they agree:** the top bar, the text column and its start.
+
+**desktop: history (now 0.65, was 0.50):**
+- **What changed:** Kitewatch's Manage history panels were sticky beside the rows, so the skill counted a second column; they are now a short bar above the list, in one column 800 px wide, like YouTube's 798.
+- **What still differs:** YouTube adds a shelf of Shorts among the rows (tall cards, 214×393 px), which Kitewatch, with no Shorts, does not have, so the card facts have nothing to agree with.
+
+Other low scores (desktop search 0.64, notifications 0.63, subscriptions 0.66, watch 0.71) are in [`layout-compare.txt`](layout-compare.txt).
 
 The worst rows of each pair are in [`layout-compare.txt`](layout-compare.txt).
 
@@ -167,8 +169,8 @@ It is the one pair not in the same state on both sides, recorded here as a known
 | Python, Playwright, browser | Revision of 2026-12-05: Python 3.13.18, Playwright 1.56.0 (the skill CI's pin, installed on purpose), installed Google Chrome 158.0.8127.108 (`channel='chrome'`, headless), never Playwright's bundled shell. The earlier rounds' facts files were measured with Python 3.13.7, Playwright 1.56.0 and Chrome 158.0.8127.107. |
 | Facts | `facts_version` 9 in every facts file |
 | Viewports and settle time | Desktop 1360×900 and phone 390×844, device scale 1, the GUI evidence's viewports. The phone references use a phone user agent with touch (`m.youtube.com`). The skill's 1200 ms settle time. |
-| Kitewatch | Both sides: the picture revision, commit `60928623` plus the pictures and docs of the commit after it (no page code changed between them). The merged runtime (`main` `a53babc`'s Host, `runtime/web/server.cjs`), Node v22.23.5. The earlier columns of the table were measured on the packages named in their headings (desktop `484755f`, phone `6239dd3` for the last round). |
-| Kitewatch run and timing | Started by `capture/kitewatch.py` with the README's own command, `node apps/kitewatch/examples/web.cjs --run <new> --clock 2026-11-25T09:00:00-08:00 --port <port>`: Ines Calder's synthetic account on the evaluation dataset, at the example requests' clock. The desktop side was measured at about 2026-12-05T03:00Z and the phone side about 03:01Z, each through the printed access link, opened once. The pictures it shows are the Commons photographs of `gui/public/img/`, not blurred. |
+| Kitewatch | Both sides: the final picture revision of 2026-12-05 (the package of the commit that holds these files; the page code differs from `60928623` only in the phone search's close control and the compact More-from rows). The merged runtime (`main` `a53babc`'s Host, `runtime/web/server.cjs`), Node v22.23.5. The earlier columns of the table were measured on the packages named in their headings (desktop `484755f`, phone `6239dd3` for the last round). |
+| Kitewatch run and timing | Started by `capture/kitewatch.py` with the README's own command, `node apps/kitewatch/examples/web.cjs --run <new> --clock 2026-11-25T09:00:00-08:00 --port <port>`: Ines Calder's synthetic account on the evaluation dataset, at the example requests' clock. The desktop side was measured at about 2026-12-05T03:29Z and the phone side about 03:30Z, each through the printed access link, opened once. The pictures it shows are the Commons photographs of `gui/public/img/`, not blurred. |
 | Earlier packages | `2d18a4c` (`candidate-before.json`) and `02c2f99` (`candidate-02c2f99.json`), measured the same way on the same runtime between 11:09 and 11:15Z, and `2a3c2bd` (`candidate-2a3c2bd.json`) at 12:20:01Z. Their five signed-in phone pages were measured the same way on 2026-12-03 from 04:56Z and added with `capture/merge_facts.py add`. They have facts only; their pictures are not kept. |
 | YouTube, public pages | Measured live, signed out, at 2026-12-02T12:18:14Z:<br>`https://www.youtube.com/results?search_query=card+scraper+sharpening`;<br>`https://www.youtube.com/@zumkellerwoodshop4224/videos`;<br>`https://www.youtube.com/watch?v=zsIf7zoJEiA`;<br>`https://www.youtube.com/playlist?list=PLXaKa7Ze0T9edURMa-qs6_ahdYfEiXbfE`;<br>their `m.youtube.com` counterparts on the phone. All four packages are scored against these same reference facts. |
 | YouTube, signed-in pages | **Desktop:** Home, `/feed/channels`, `/feed/you` with the Notifications panel open, `/feed/history`, `/feed/playlists` and `/playlist?list=WL`. They were saved by hand in the contributor's Brave browser (Chromium), signed in, on 2026-12-02 between 07:14 and 07:24 UTC, as "Webpage, Single File" (MHTML). The window was 1360 px wide; the skill renders each file at 1360×900.<br>**Phone:** Home, `/feed/channels`, `/feed/history`, `/feed/playlists` and `/playlist?list=WL` of YouTube's phone site (`m.youtube.com`, which `?app=m&persist_app=1` serves in a normal tab), saved the same way on 2026-12-03 between 04:32 and 04:34 UTC, rendered at 390×844 with the phone user agent and measured at 04:54Z. The phone site has no notifications to measure: its top bar has no bell, and `m.youtube.com/feed/notifications` opens an empty page (checked 2026-12-03 in the contributor's signed-in Brave browser (Chromium)). **The MHTML files are not committed**: they hold the contributor's own history and subscriptions. They stay on the contributor's computer, outside the repository, and `reference.json` names each page by its YouTube URL instead of the file. |

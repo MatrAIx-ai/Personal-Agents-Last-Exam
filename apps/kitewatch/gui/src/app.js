@@ -138,6 +138,7 @@ const CSS2 = `
 .side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .more-from .grid{grid-template-columns:minmax(0,1fr);gap:14px}
 .phone-more{display:none}
+.desk-more .card{display:grid;grid-template-columns:168px minmax(0,1fr);gap:10px;align-items:start}.desk-more .card .meta{padding:0}.desk-more .card h3{font-size:14px;margin:0}
 .transcript{background:#fff;border:1px solid var(--kw-line);border-radius:12px;max-height:540px;display:flex;flex-direction:column}
 .transcript header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--kw-line)}
 .segments{overflow:auto;padding:0 6px 10px}
@@ -312,8 +313,9 @@ img.crop-3{object-view-box:inset(32% 32% 0 0)}img.crop-4{object-view-box:inset(3
   .kw-top{flex-wrap:nowrap;gap:2px;padding:0 6px;height:48px;box-sizing:border-box}
   .kw-brand h1{font-size:18px}
   .kw-find{display:block;flex:none;width:40px;height:40px;margin-left:auto;border:0;border-radius:50%;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--kw-ink)}
-  .kw-search{display:none;position:absolute;left:0;right:0;top:0;height:48px;box-sizing:border-box;padding:6px 8px;background:#fff;z-index:2;max-width:none;margin:0}
+  .kw-search{display:none;position:absolute;left:0;right:48px;top:0;height:48px;box-sizing:border-box;padding:6px 8px;background:#fff;z-index:2;max-width:none;margin:0}
   #app[data-search=open] .kw-search,#app[data-view=search] .kw-search{display:flex}
+  #app[data-search=open] .kw-find{position:absolute;right:4px;top:4px;z-index:3;background:#fff}
   #app[data-view=search] .kw-top{height:auto;flex-wrap:wrap;padding:6px 8px}
   #app[data-view=search] .kw-search{position:static;order:3;flex-basis:100%;padding:0}
   .kw-account .who{display:none}
@@ -568,9 +570,12 @@ const who = el('div', {class: 'kw-account'});
 // On a phone the search box folds into this button (YouTube's phone top bar is a single 48 px row); it opens the box over the bar.
 const searchToggle = el('button', {type: 'button', class: 'kw-find', 'aria-label': 'Search', 'aria-expanded': 'false', 'data-action': 'search-toggle', onclick: () => {
   const open = root.dataset.search !== 'open';
-  root.dataset.search = open ? 'open' : 'closed'; searchToggle.setAttribute('aria-expanded', String(open));
+  setSearch(open);
   if (open) searchBox.focus();
 }}, '⌕');
+// The phone's search box opens over the top bar, leaving the toggle (now ✕) at the right to close it; Escape closes it too.
+function setSearch(open) { root.dataset.search = open ? 'open' : 'closed'; searchToggle.setAttribute('aria-expanded', String(open)); searchToggle.textContent = open ? '✕' : '⌕'; searchToggle.setAttribute('aria-label', open ? 'Close search' : 'Search'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && root.dataset.search === 'open') { setSearch(false); searchToggle.focus(); } });
 // The bell: YouTube's notifications panel under the top bar, the 20 newest with "See all" going to the full page.
 const bellPanel = el('div', {class: 'notif-panel', id: 'notif-panel', role: 'dialog', 'aria-label': 'Notifications', hidden: '',
   onclick: e => { e.stopPropagation(); if (e.target.closest('a')) toggleBell(false); }});
@@ -1430,7 +1435,7 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     // An address that is no page (#/nonsense) shows Not found, with no guide item marked, never a real page.
     const known = Object.hasOwn(VIEWS, r.view);
     root.dataset.view = known ? r.view : 'not-found';
-    if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden && !PHONE.matches, r.view); root.dataset.search = 'closed'; searchToggle.setAttribute('aria-expanded', 'false'); }
+    if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden && !PHONE.matches, r.view); setSearch(false); }
     if (r.view !== 'search') searchBox.value = '';
     try {
       if (!known) throw Object.assign(Error('Kitewatch has no such page.'), {code: 'not_found'});

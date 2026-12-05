@@ -46,6 +46,9 @@ for (const f of onDisk) {
   if (!ALLOWED.test(c.license || '') || FORBIDDEN.test(c.license || '')) problems.push('Disallowed licence "' + c.license + '": ' + f);
   if (!c.collected) problems.push('Credit without a collection date: ' + f);
 }
+// The same picture under two Commons titles (a re-upload) would have two source pages and one file: compare the bytes.
+const byBytes = new Map();
+for (const f of onDisk) { const h = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(img, f))).digest('hex'); if (byBytes.has(h)) problems.push(f + ' and ' + byBytes.get(h) + ' are the same picture under two Commons titles'); byBytes.set(h, f); }
 for (const f of Object.keys(credits)) if (!onDisk.has(f)) problems.push('Credit for a missing file: ' + f);
 const seen = new Map();
 for (const [f, c] of Object.entries(credits)) { if (seen.has(c.source_url)) problems.push(f + ' and ' + seen.get(c.source_url) + ' are the same Commons picture'); seen.set(c.source_url, f); }
