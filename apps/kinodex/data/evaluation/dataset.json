@@ -1,0 +1,79 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "kinodex-evaluation-2025-2026",
+  "version": "1.0.0",
+  "description": "Synthetic evaluation catalog and one viewer account (Dana Marsh, US) covering 2025-01-01 through 2026-12-31 (America/Los_Angeles): the fixture catalog and account with one review or synopsis text per record (written from hand-written sentences, none used more than twice), plus parental-guide updates, new seasons, public reviews to Dec. 30, 2026, and two years of alerts, corrections, notices and lists. Dana's history ends at the fixture clock (2026-12-01 09:00 -08:00). Loadable with env.load_seed at any clock in the window; Kinodex shows only the records that exist at the clock. The account settings, watchlist and lists are current state, stored as of their last change and not rewound, so the dataset reads exactly as stored from 2026-11-15T20:10:00Z (generation.parameters.current_state_valid_from); a Task that starts earlier supplies its own watchlist, list and settings state. expected_counts.records counts titles (plugin.records).",
+  "record_source_ids": [
+    "authored",
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original fictional text authored for this package by @byshail. All titles, people, services, prices, reviews and guide text are invented; no external film, TV, streaming or review data were collected, translated or adapted.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20261201,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Review texts, episode synopses, guide updates, seasons and account history written by dev/build-dataset.cjs from the fixture's titles and people and the hand-written sentences, episode lines and review authors in dev/authored-text.cjs; each review sentence is used at most twice. All titles, people, services and reviews are invented; nothing was collected from real websites.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "template",
+        "tool": "dev/build-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20250101,
+        "parameters": {
+          "window": [
+            "2025-01-01",
+            "2026-12-31"
+          ],
+          "time_zone": "America/Los_Angeles",
+          "clock": "2026-12-01T09:00:00-08:00",
+          "current_state_valid_from": "2026-11-15T20:10:00Z",
+          "base": "fixtures/minimal.json",
+          "outputs": {
+            "seed.json": {
+              "sha256": "a8618fca1ffc858dfc10628f621b20ec7f0df449f9bab68ee234c9044fe69d00",
+              "bytes": 1401754
+            }
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Every fixture record is kept with its ID, dates, ratings, authors and flags. Public review texts (except rv-lh-01), Dana's diary review texts (except her Wrenfield Clock review) and the synopses of the authored series' episodes are written here, one text per record, because the fixture carries smoke text; the children's and documentary series get their authored episode names. Each review follows its author's habits and is put together from hand-written sentences, none used more than twice in the dataset. A review's opening names only a viewing that could have ended before the review was posted (a diary review: before it was logged, or written by a later edit), checked against each timestamp by the package tests.",
+    "Added records: guide versions, two seasons with their episodes, public reviews from 2026-10-15 to 2026-12-30, and Dana's alerts, corrections, notices and lists. Alert triggers, decision notices and guide versions are written as the App's events would write them.",
+    "Added US rental and purchase windows before the fixture's own offers (363 offers, from a separate random stream): each opens at the title's digital release (30 to 90 days after the US release) or, for older titles, between January 2023 and August 2024, and closes when the fixture's first US rental or purchase opens, or in October or early November 2026; windows open and close at the stores' usual times and carry their price points.",
+    "Added 59 earlier Brightreel or Northcast subscription windows in the US (same stream) around days when Dana watched a title that was on neither of her services, between the title's other subscription windows. Every diary entry is then watchable in the US on its date with what Dana has (her subscriptions, free with ads, rent or buy) or falls within 60 days of the US release (checked). All added windows close before the dataset clock, and no seeded rule could match them (checked)."
+  ],
+  "expected_counts": {
+    "records": 184,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation, name collisions and reuse permissions."
+  }
+}

@@ -1,0 +1,341 @@
+{
+  "schema": "kinodex.v1-evidence-index",
+  "recorded_at": "2026-12-01T05:09:36Z",
+  "app_id": "kinodex",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "proposal": "proposals/environment/kinodex.md",
+  "proposal_commit": "907cc505306baeca5250f4fadbf50cbed2024659",
+  "proposal_blob_sha": "7eb7aef8ce1cdad0096fa8436e6512c37b65d16c",
+  "proposal_status": "plan approved for implementation by the reviewer Chenngzz (/approve-plan for this commit at 2026-11-24T07:08:04Z); the proposal file is unchanged since",
+  "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
+  "app_package_commit": "7808750b179761f9173f5a9d3867ac73846182a3",
+  "app_package_sha256": "91310fa2c4ba138d2067c449f5f002f04cddb01bb9f22b0bea9afec7b2dc78e1",
+  "app_package_git_tree": "c79fecf2effa65de461538e02ea9d72e6f3aea00",
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "public-runtime.node18.json",
+    "base-runtime.json",
+    "mcp-walkthrough.node22.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node22.json",
+    "dataset-demo.node18.json",
+    "evidence/report.json"
+  ],
+  "tested_node": {
+    "18": "v18.20.8",
+    "22": "v22.23.2"
+  },
+  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+  "interface": {
+    "operations": 32,
+    "read": 18,
+    "write": 14,
+    "events": 4,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json (top level: implemented, kinodex-web, reviewer audience, #example entry point, the only shape runtime/core/contribution.cjs:50 accepts; pale.web extension: agent and user)",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy",
+      "times": "every time in the account time zone, read from kinodex.account.get account.time_zone (additive output field since the re-review of 2026-11-30)"
+    }
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 46,
+        "pass": 46,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": {
+        "tests": 46,
+        "pass": 46,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "standalone_event_example": "examples/run.cjs passed from a copy of apps/kinodex alone, with only PATH and LANG set, on both Node versions",
+    "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+    "public_app_verifier": {
+      "node22": 52,
+      "node18": 52,
+      "passed": true
+    },
+    "ci_submission_verifier": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a4bce023953061483c41de5a287ba5e43f4a5648",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "node22": "kinodex: PASS",
+      "node18": "kinodex: PASS"
+    },
+    "mcp_walkthrough": {
+      "node22": {
+        "checks": 119,
+        "calls": 198,
+        "passed": true
+      },
+      "node18": {
+        "checks": 119,
+        "calls": 198,
+        "passed": true
+      },
+      "trace_outcomes": {
+        "permission_denied": 7,
+        "ok": 111,
+        "ready": 6,
+        "committed": 50,
+        "duplicate_replay": 5,
+        "idempotency_conflict": 2,
+        "stale_version": 4,
+        "object_version_conflict": 1,
+        "invalid_date": 1,
+        "invalid_rating": 1,
+        "already_true": 1,
+        "duplicate_alert": 1,
+        "invalid_threshold": 1,
+        "no_change": 1,
+        "already_submitted": 1,
+        "not_active": 2,
+        "already_decided": 1,
+        "target_not_found": 1,
+        "not_found": 1
+      }
+    },
+    "reference_suite": {
+      "node22": {
+        "stages": 22,
+        "passed": 22
+      },
+      "node18": {
+        "stages": 22,
+        "passed": 22
+      }
+    },
+    "base_runtime_verifier": {
+      "checks": 52,
+      "passed": true,
+      "node": "v22.23.2",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/kinodex/data/evaluation/seed.json",
+      "version": "1.0.0",
+      "sha256": "a8618fca1ffc858dfc10628f621b20ec7f0df449f9bab68ee234c9044fe69d00",
+      "sha256_matches_dataset_json": true,
+      "time_zone": "America/Los_Angeles",
+      "window": [
+        "2025-01-01",
+        "2026-12-31"
+      ],
+      "dataset_clock": "2026-12-01T09:00:00-08:00",
+      "totals": {
+        "records": 3218,
+        "counted": 1996,
+        "excluded": 1222,
+        "invalid": 0,
+        "global_distinct_dates": 640,
+        "earliest": "2025-01-01",
+        "latest": "2026-12-31",
+        "distinct_dates_on_or_before_clock": 621,
+        "distinct_dates_after_clock": 19,
+        "happened_distinct_dates": 429,
+        "happened_longest_gap": {
+          "days": 10,
+          "from": "2025-06-23",
+          "to": "2025-07-02"
+        },
+        "history_distinct_dates": 250,
+        "months_with_records": 24,
+        "longest_gap": {
+          "days": 3,
+          "from": "2025-11-11",
+          "to": "2025-11-13"
+        },
+        "longest_gap_in_history_before_clock": {
+          "days": 11,
+          "from": "2025-12-13",
+          "to": "2025-12-23"
+        }
+      },
+      "real_records": 0,
+      "content": {
+        "fields": [
+          {
+            "field": "Public review text",
+            "texts": 230,
+            "distinct": 230
+          },
+          {
+            "field": "Diary review text",
+            "texts": 41,
+            "distinct": 41
+          },
+          {
+            "field": "Episode synopsis",
+            "texts": 310,
+            "distinct": 310
+          },
+          {
+            "field": "Title synopsis",
+            "texts": 184,
+            "distinct": 184
+          },
+          {
+            "field": "Correction evidence",
+            "texts": 9,
+            "distinct": 9
+          },
+          {
+            "field": "Decision note",
+            "texts": 8,
+            "distinct": 8
+          },
+          {
+            "field": "List description",
+            "texts": 6,
+            "distinct": 6
+          },
+          {
+            "field": "Notice text (App template)",
+            "texts": 18,
+            "distinct": 18
+          }
+        ],
+        "identical_text_groups": 0,
+        "identical_texts": [],
+        "near_duplicate_pairs_at_0_8": 0,
+        "near_duplicates": [],
+        "max_5gram_jaccard": 0.667,
+        "max_pair": [
+          "nt-11",
+          "nt-01"
+        ],
+        "guide_descriptors": {
+          "item_texts": 731,
+          "distinct": 44,
+          "note": "Parental-guide category summaries and item descriptors come from a fixed vocabulary shared across titles (as on real guide sites, e.g. \"Mild language.\"); they are not checked as prose."
+        }
+      },
+      "real_mcp_demo": {
+        "node22": {
+          "checks": 36,
+          "load_request_bytes": 1377113
+        },
+        "node18": {
+          "checks": 36,
+          "load_request_bytes": 1377113
+        }
+      }
+    },
+    "browser_acceptance": {
+      "command": "node apps/kinodex/tests/browser.cjs --out docs/validation/kinodex/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 157,
+        "steps": 105,
+        "sequences": 20,
+        "passed": true
+      },
+      "node18": {
+        "checks": 157,
+        "steps": 105,
+        "sequences": 20,
+        "passed": true
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md"
+    },
+    "realism": {
+      "command": "node apps/kinodex/tests/realism.cjs [seed.json]",
+      "limits": "the generator patterns the re-review of 2026-11-30 counted (titles, synopses, genres, offers, system times, reviews, viewing, names) plus the earlier text and time checks",
+      "this_dataset": "PASS every realism limit",
+      "dataset_of_previous_submission": "33 limits fail"
+    }
+  },
+  "reports": [
+    "base-runtime.json",
+    "coverage.json",
+    "dataset-demo.node18.json",
+    "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
+    "mcp-walkthrough.node18.json",
+    "mcp-walkthrough.node22.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json"
+  ],
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "not_claimed": [
+    "model-agent runs (deferred for v1)",
+    "reviewer console",
+    "production deployment",
+    "official PR CI on the implementation commit (awaits maintainer approval of the fork workflow run)",
+    "human review of realism and invented names",
+    "maintainer record of the added GUI scope"
+  ],
+  "previous_submission": {
+    "head": "f99627cbcef264cc64c69ab9df4c8706b8e02514",
+    "app_package_commit": "d2ae0ac5d1ec0d4f93d984d7ab62a065526fa7c0",
+    "app_package_sha256": "2c814040077e11dd385febaafbce2ff21c2ea092244f0b11359889c86d1a786f"
+  },
+  "added_scope_after_plan_approval": {
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; track requirement recorded by a reviewer on #217 on 2026-11-29 that a GUI or website is required of every Environment in this track (not yet asked for on #226), in addition to the approved MCP delivery; re-review of 2026-11-30 on #226 (package d2ae0ac)",
+    "items": [
+      "evaluation dataset in apps/kinodex/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
+      "clock cutoff: tools show only records dated at or before the run clock",
+      "package size 5,101,232 bytes of tracked files (was 5,042,707)",
+      "`later_history_removed`: counts in every write receipt and the stored records as an optional activity-row field; titles listed from guide version 1; 313 US rental and purchase windows before 2026; current_state_valid_from in dataset.json (2026-11-28 revision)",
+      "follow-up review of 2026-11-28 (package a88c624): optional diary[].as_logged seed field, so a diary entry edited after it was logged reads as first logged at an earlier clock (diary.update writes it on the first edit; an own review written by an edit is listed as posted at the edit); optional offset on kinodex.titles.search; 62 earlier US subscription windows on Dana's services in the evaluation dataset",
+      "business web page (track requirement recorded by a reviewer on #217 on 2026-11-29, not yet asked for on #226; scope offered for the maintainer to record): gui/ (page and controller, laid out like IMDb, JustWatch and Letterboxd), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset, or Ines's task data) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/kinodex/evidence/",
+      "re-review of 2026-11-30 (package 7808750): the 173 titles beyond the named ones, their synopses, genres and lead characters, people's names, episode names and review sentences written by hand (dev/authored-films.cjs, dev/authored-series.cjs, dev/authored-text.cjs); offers, system times, review ratings and authors and Dana's viewing redrawn; tests/realism.cjs; kinodex.account.get returns the account time_zone (additive output field); decision notices name what was corrected; the web page shows every time in the account time zone, no internal IDs and drawn posters, and lays out the watchlist, list page and log form after signed-in Letterboxd captures"
+    ]
+  },
+  "revisions": [
+    {
+      "package": "59ce97c3c90535bbaee8e5485519868a66bddc59",
+      "note": "review of 2026-11-28 (packages 535c364 and 59ce97c): later history replaced by an early write or event is kept in the activity row and counted in the receipt (B39-B40); titles exist from their first listing (B41); 313 US rental and purchase windows before the fixture offers, so every diary entry is watchable; current_state_valid_from in dataset.json; services.list test (B42)"
+    },
+    {
+      "package": "eeadf8f3a0f19607b2410fb6354ec44507310881",
+      "note": "re-review of 2026-11-28 (package eeadf8f): validateSeed rejects a seed whose alerts, corrections, notices or diary entries are dated before their title's first listing, or whose diary entries are logged before the season of one of their episodes was added (B43); write tool descriptions no longer mention the clock (tools.json descriptions only); the seed and every fixture are unchanged"
+    },
+    {
+      "package": "a88c6243bada6eaf80dfb90b4c533e5f69bb44a7",
+      "note": "follow-up review of 2026-11-28 09:25Z (package a88c624): diary entries logged at varied times after the viewing, 12 of Dana's and 3 of Ines's edited later with as_logged (B45); public reviews posted at varied times, and review and diary openings fit their timestamps (B44); rewatch ratings close to the first viewing; texts on their own random stream; evaluation account history redrawn (al-13 now created 2026-09-10); titles.search offset (B46)"
+    },
+    {
+      "package": "d2ae0ac5d1ec0d4f93d984d7ab62a065526fa7c0",
+      "note": "package d2ae0ac: business web page for the public Web Host, added for the track requirement recorded on #217 on 2026-11-29: IMDb-style title pages, full credits, people, episodes, parents guide and Suggest an edit; JustWatch-style where to watch (offer rows by type with leaving strips, search tiles and Notify me) and services; Letterboxd-style diary, log a watch, reviews behind a spoiler gate, ratings histogram, watchlist and lists; alerts, corrections and notices; launcher for Dana's evaluation dataset or Ines's task data; browser acceptance of the five approved workflows and the three example requests plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
+    },
+    {
+      "package": "7808750b179761f9173f5a9d3867ac73846182a3",
+      "note": "package 7808750: re-review of 2026-11-30. Data written by hand (titles, synopses, genres, characters, names, episode names, review sentences) and redrawn (offer days, times and price tiers; listings, guide updates and decisions in office hours with seconds; review ratings around each title's standing from 72 authors; Dana's viewing in sittings with finished seasons, a weekend lean and 26 rewatches); tests/realism.cjs passes on this dataset and fails 33 limits on the previous one. kinodex.account.get returns time_zone (additive output field); decision notices name the target in words. Web page: every time in the account time zone, no internal IDs on any page, canvas posters, watchlist, list page and log form after signed-in Letterboxd captures; browser test sequence T1, an edit-form step in W5 and a scan of every page. contribution/gui.json top level: implemented, kinodex-web, reviewer audience, #example (runtime/core/contribution.cjs:50)"
+    }
+  ]
+}
