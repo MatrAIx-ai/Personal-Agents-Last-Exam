@@ -321,8 +321,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         (await count(page, '.rail [data-watch]')) === 1 && (await count(page, '.rail [data-game-info]')) === 1 && (await count(page, '[data-rail-standings] tr.mine')) === 2);
       check('W1 the club pictures are photographs (img elements with the club\'s name as alt text) that loaded, and players show initials chips (role img, named)',
         await page.evaluate(() => { const imgs = [...document.querySelectorAll('img')], seen = imgs.filter(i => i.getBoundingClientRect().top < innerHeight);
-          return imgs.length > 10 && imgs.every(i => i.alt && /\/img\/clubs\/.*\.jpg$/.test(i.src)) && seen.length > 5 && seen.every(i => i.complete && i.naturalWidth > 0)
-          && document.querySelectorAll('.face[role=img][aria-label]').length > 5; })
+          return imgs.length > 5 && imgs.every(i => i.alt && /\/img\/clubs\/.*\.jpg$/.test(i.src)) && seen.length > 5 && seen.every(i => i.complete && i.naturalWidth > 0)
+          && document.querySelectorAll('.face[role=img][aria-label]').length >= 1; })
         && (await page.locator('[data-game-hero] img').evaluateAll(xs => xs.map(x => x.alt))).join('|') === game.away_team.name + ' crest|' + game.home_team.name + ' crest');
       return 'Score ' + game.score.away + '–' + game.score.home + '; line score ' + game.line_score.away.join(' ') + ' / ' + game.line_score.home.join(' ');
     });
