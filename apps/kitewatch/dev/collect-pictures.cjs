@@ -93,8 +93,8 @@ async function candidates(phrase, pages = 2) {
 
 // ---------- assignment ----------
 // Each file gets the best unused candidate of its phrases, in order; no two files share a Commons picture.
-// Files looked at and rejected: people with identifiable faces, or a dead animal. Their titles are never assigned.
-const REJECTED = ['File:Songbird preparing for the Distaff.jpg', 'File:Edith Day and Guy Robertson in Wildflower.jpg', 'File:Dode merel (Turdus merula). Locatie, Tuinreservaat Jonkervallei 02.jpg'];
+// Files looked at and rejected (dev/pictures/rejected.json): faces, found by a face detector or by eye, logos or marks, and other unsuitable pictures. Their titles are never assigned.
+const REJECTED = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'pictures/rejected.json'), 'utf8')).titles);
 const used = new Set(REJECTED), assigned = new Map();
 async function pick(key, phrases, minLevel = 0) {
   for (const phrase of phrases) {

@@ -19,7 +19,7 @@ Each page is scrolled through the measured 2400 px and back before the facts, so
 lists are (YouTube's watch page is measured as it opens; scrolling it loads more videos and the comments, the comments state).
 The same recipe measures the package before this round (--root pointing at a checkout of it): the transcript state is
 reached by typing in its search box, and the comment by posting it, which both packages offer. Packages from A3 on
-confirm the comment in a toast that hides itself after 4 s; the facts are taken after it has gone. Pictures are synthetic
+confirm the comment in a toast that hides itself after 4 s; the facts are taken after it has gone. Pictures are Commons photographs
 and are not blurred. The Host is stopped at the end.
 """
 import argparse
