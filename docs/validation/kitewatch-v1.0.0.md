@@ -343,3 +343,7 @@ In `kitewatch/reference-suite.node*.json`, report paths inside stage commands we
   - the reviewer's decision on the data volume against the proposal (Should fix 6);
   - the maintainer's record of the GUI work added after approval;
   - human review of realism, including the generated dataset, and of the invented channels, people and names.
+
+## Revision of 2026-12-05
+
+The picture revision (`b9c334ad`) answers the GUI review at `6be0e10`: real Commons photographs with credits in place of the drawn pictures, the three low layout pairs raised and the marked pairs checked. Its evidence is described in [the GUI evidence index](kitewatch/evidence/README.md#revision-of-2026-12-05-real-pictures-three-layout-pairs): the browser test passes (174 checks, 161 steps), the layout comparison passes (desktop 0.74, phone 0.88), and the runtime, dataset and MCP runs above were not repeated because the data, tools and runtime did not change. This document's earlier sections describe `13490c6`. It claims no acceptance.

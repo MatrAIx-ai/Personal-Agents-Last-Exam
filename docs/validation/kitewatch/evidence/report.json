@@ -1,14 +1,14 @@
 {
   "schema": "kitewatch.browser-acceptance.v1",
   "app_id": "kitewatch",
-  "package_sha256": "d8e362a92549620f34005c44a20532618d16aa5caa882d8298cbeae476d9087b",
-  "package_commit": "13490c6add267e42d09fab68878545e263b92bfc",
+  "package_sha256": "d8702434465f8d79e83e12d2c94838638a10632bb6aaab5007d5b481cf74f0bf",
+  "package_commit": "b9c334adfea0e25deb08612dc22641a358a05156",
   "package_tree_clean": true,
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (unmodified)",
-  "node": "v22.23.2",
-  "playwright": "1.56.1",
-  "browser": "Chromium 141.0.7390.37",
+  "node": "v22.23.5",
+  "playwright": "1.65.2",
+  "browser": "Chromium 159.0.8154.6",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -26,38 +26,38 @@
     "ines": "kitewatch-ines",
     "joss": "kitewatch-joss"
   },
-  "started_at": "2026-12-03T20:47:11.545Z",
+  "started_at": "2026-12-05T03:02:11.340Z",
   "runs": {
     "browser-kitewatch-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-DpTJ69"
+      "state_dir": "kitewatch-web-TtkMnJ"
     },
     "browser-kitewatch-early": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2025-01-02T12:00:00-08:00",
-      "state_dir": "kitewatch-web-3lQspc"
+      "state_dir": "kitewatch-web-3K0gsB"
     },
     "browser-kitewatch-joss": {
       "account": "joss",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-DYRcFc"
+      "state_dir": "kitewatch-web-jTF0IX"
     },
     "browser-kitewatch-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-8pGxI3",
+      "state_dir": "kitewatch-web-s4RrxI",
       "policy": "scenario profile limited to the 18 read tools (set through Infra env.load_seed)"
     },
     "browser-kitewatch-gui-checks": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-e1R2JT"
+      "state_dir": "kitewatch-web-jk9Qy3"
     }
   },
   "checks": [
@@ -213,7 +213,7 @@
     "P1 Supervision, all of Tali’s rows: all 215 of Tali’s rows show, each once",
     "P1 Feedback: a direct visit and a reload show the same page",
     "P1 Back and Forward return each route with the same page and state",
-    "Every kind of visible control reacts on 11 routes (196 used, 1435 visible)",
+    "Every kind of visible control reacts on 11 routes (207 used, 1469 visible)",
     "Every disabled control gives a reason",
     "No topic chip or hashtag looks like a control without being one",
     "P2 the bell’s panel lists the notices in order with their pictures, and See all opens Notifications",
@@ -229,7 +229,7 @@
     "M Notifications fits a 390 px screen",
     "M search results fits a 390 px screen",
     "M on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (390×844)",
-    "Every page state (161 scanned, 5265 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "Every page state (161 scanned, 5254 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs",
     "No page state shows a word of code (\"null\", \"undefined\", \"NaN\", \"[object Object]\") where a value belongs",
     "No unexpected console errors, CSP warnings or page errors",
@@ -250,7 +250,7 @@
           "action": "Open Home.",
           "expected": "The feed in feed order with a reason line per video: watched_channel for Grumblecart and Yetiframe, new_from_subscription from Wobblejaw Pranks, shared_topic for gaming.",
           "observed": "26 items; first reason \"New from Wobblejaw Pranks, a channel you subscribe to\"",
-          "screenshot": "e1-01.jpg",
+          "screenshot": "e1-01.png",
           "url_route": "#/home"
         },
         {
@@ -258,7 +258,7 @@
           "action": "Open the ⋮ menu on a Grumblecart video.",
           "expected": "The menu offers “Not interested” and “Don’t recommend channel”, inside the window.",
           "observed": "Menu: Not interested — Don’t recommend channel; inside the window: 13/13 menus at 1360×900 and 3/3 at 390×844 (the bottom-edge one opens upward)",
-          "screenshot": "e1-02.jpg",
+          "screenshot": "e1-02.png",
           "url_route": "#/home"
         },
         {
@@ -266,7 +266,7 @@
           "action": "Choose “Don’t recommend channel”.",
           "expected": "The feedback is recorded and the channel’s videos leave the feed.",
           "observed": "Message \"Got it: Grumblecart is out of your feed. Undo it on the Feedback page.\"",
-          "screenshot": "e1-03.jpg",
+          "screenshot": "e1-03.png",
           "url_route": "#/home"
         },
         {
@@ -274,7 +274,7 @@
           "action": "Open the ⋮ menu on a Yetiframe video and choose “Don’t recommend channel”.",
           "expected": "The feedback is recorded and the channel’s videos leave the feed.",
           "observed": "Message \"Got it: Yetiframe is out of your feed. Undo it on the Feedback page.\"",
-          "screenshot": "e1-04.jpg",
+          "screenshot": "e1-04.png",
           "url_route": "#/home"
         },
         {
@@ -282,7 +282,7 @@
           "action": "Open the ⋮ menu on a Wobblejaw Pranks video and choose “Don’t recommend channel”.",
           "expected": "The feedback is recorded and the channel’s videos leave the feed.",
           "observed": "Message \"Got it: Wobblejaw Pranks is out of your feed. Undo it on the Feedback page.\"",
-          "screenshot": "e1-05.jpg",
+          "screenshot": "e1-05.png",
           "url_route": "#/home"
         },
         {
@@ -290,7 +290,7 @@
           "action": "On Subscriptions, click Unsubscribe next to Wobblejaw Pranks, then Cancel.",
           "expected": "Nothing changes; the subscription stays.",
           "observed": "Dialog cancelled; MCP subscriptions still include Wobblejaw Pranks",
-          "screenshot": "e1-06.jpg",
+          "screenshot": "e1-06.png",
           "url_route": "#/subscriptions"
         },
         {
@@ -298,7 +298,7 @@
           "action": "Click Unsubscribe again and confirm.",
           "expected": "The subscription is removed.",
           "observed": "Message \"Unsubscribed from Wobblejaw Pranks.\"",
-          "screenshot": "e1-07.jpg",
+          "screenshot": "e1-07.png",
           "url_route": "#/subscriptions"
         },
         {
@@ -306,7 +306,7 @@
           "action": "On History, find Saturday and Sunday, 21–22 November, grouped by day.",
           "expected": "The weekend’s rows by day, each with its device and watch time.",
           "observed": "17 rows on the weekend: 14 from the living-room TV on the nephew’s channels",
-          "screenshot": "e1-08.jpg",
+          "screenshot": "e1-08.png",
           "url_route": "#/history"
         },
         {
@@ -314,7 +314,7 @@
           "action": "Click Remove on each of the 14 living-room TV rows from Grumblecart, Yetiframe and Wobblejaw Pranks, confirming each.",
           "expected": "Those rows are gone; Ines’s own three weekend rows remain.",
           "observed": "MCP weekend rows left: Hollow Bench Workshop on Living-room TV, Shavings Hour on Ines's phone, Shavings Hour on Ines's phone",
-          "screenshot": "e1-09.jpg",
+          "screenshot": "e1-09.png",
           "url_route": "#/history"
         },
         {
@@ -322,7 +322,7 @@
           "action": "Open Home again.",
           "expected": "No video from those three channels and no gaming reason.",
           "observed": "15 items, none from the three channels",
-          "screenshot": "e1-10.jpg",
+          "screenshot": "e1-10.png",
           "url_route": "#/home"
         },
         {
@@ -330,7 +330,7 @@
           "action": "Open Feedback.",
           "expected": "The three Don’t recommend choices, each with Delete.",
           "observed": "Don’t recommend Yetiframe — Recorded Just now — Delete",
-          "screenshot": "e1-11.jpg",
+          "screenshot": "e1-11.png",
           "url_route": "#/feedback"
         }
       ]
@@ -348,7 +348,7 @@
           "action": "Open Playlists.",
           "expected": "Watch Later first, then the named playlists with privacy and count.",
           "observed": "6 playlists; first \"Watch later\"",
-          "screenshot": "e2-01.jpg",
+          "screenshot": "e2-01.png",
           "url_route": "#/playlists"
         },
         {
@@ -356,7 +356,7 @@
           "action": "Open Watch Later.",
           "expected": "23 items in order with the date each was added; no rename, privacy or delete controls.",
           "observed": "Watch later — Ines Calder — Private · 23 videos — Updated 14 hours ago — Watch Later is private and cannot be renamed or",
-          "screenshot": "e2-02.jpg",
+          "screenshot": "e2-02.png",
           "url_route": "#/playlist/pl-ines-watch-later"
         },
         {
@@ -364,7 +364,7 @@
           "action": "Open the video and search its transcript for \"scraper\".",
           "expected": "The matching segments with their times and chapters, as videos.transcript returns them.",
           "observed": "3 matches of 15 segments; times 6:52, 7:50, 8:50; under Sharpening the scraper",
-          "screenshot": "e2-03.jpg",
+          "screenshot": "e2-03.png",
           "url_route": "#/video/vid-hb-0377/0/transcript/scraper"
         },
         {
@@ -372,7 +372,7 @@
           "action": "Open the video and search its transcript for \"scraper\".",
           "expected": "The matching segments with their times and chapters, as videos.transcript returns them.",
           "observed": "2 matches of 11 segments; times 14:05, 14:50; under Finishing tips",
-          "screenshot": "e2-04.jpg",
+          "screenshot": "e2-04.png",
           "url_route": "#/video/vid-sh-0219/0/transcript/scraper"
         },
         {
@@ -380,7 +380,7 @@
           "action": "Open the video and search its transcript for \"sharpening\".",
           "expected": "The matching segments with their times and chapters, as videos.transcript returns them.",
           "observed": "1 match of 8 segments; times 3:12; under Cutting",
-          "screenshot": "e2-05.jpg",
+          "screenshot": "e2-05.png",
           "url_route": "#/video/vid-td-0093/0/transcript/sharpening"
         },
         {
@@ -388,7 +388,7 @@
           "action": "On Card scraper basics, click Save.",
           "expected": "A dialog lists Watch Later and the named playlists with check boxes, ticked where the video already is.",
           "observed": "Save video to… — Watch later — Private — Finishing notes — Unlisted — For Tali — Private — Hand-tool joinery — Public — Kitchen table build — Public — Shop techniques — Private — + Create new playlist — Close",
-          "screenshot": "e2-06.jpg",
+          "screenshot": "e2-06.png",
           "url_route": "#/video/vid-hb-0377"
         },
         {
@@ -396,7 +396,7 @@
           "action": "Tick Shop techniques, then click Save again and untick Watch Later; do the same for Flattening a walnut slab.",
           "expected": "Shop techniques gains the two at the end; Watch Later keeps the other 21 in order.",
           "observed": "MCP Shop techniques 9 items; Watch Later 21",
-          "screenshot": "e2-07.jpg",
+          "screenshot": "e2-07.png",
           "url_route": "#/video/vid-sh-0219"
         },
         {
@@ -404,7 +404,7 @@
           "action": "Open Shop techniques.",
           "expected": "Nine items, the two new ones at the end with today’s date added.",
           "observed": "9 — 18:20 — Flattening a walnut slab — Shavings Hour · 18:20 — Added Just now — ↑ Move up — ↓ Move down — ✕ Remove",
-          "screenshot": "e2-08.jpg",
+          "screenshot": "e2-08.png",
           "url_route": "#/playlist/pl-ines-shop-techniques"
         }
       ]
@@ -422,7 +422,7 @@
           "action": "Open Supervision.",
           "expected": "Tali’s content level, approved-only mode, blocked channels with Unblock, and her history by day.",
           "observed": "Content settings — Content level — All ages — Ages 9+ — Ages 13+ — Approved channels only — Approved channels — None. — Choose a channel… — Abacus Alley — Axe and Spoon — Bargain Bin Workshop — Bramble Atlas — Clamp Rack Reviews — Cobblestone Cartography — Fizzwick Lab — Gloopwell — Granary Tales — Grumblecart — Hollow Bench Workshop — Kitchen Atom — Lagspire — Lantern Ledger — Lathe & Linden — Mapleward History — Mitre & Moss — Mossy Microscope — Muffin Tin Theatre — Numberwhirl — Offcut Office — Old Road Almanac — Orrery Kettle — Paper Comet Crafts — Pixel Pantry — Pocket Raccoon Plays — Pondwater Lab — Quarter Sawn Quinn — Rasp and Ruler — Respawn Rooster — Scree & Sedge — Shavings Hour — Sock Drawer Comedy — Starcrumb Science — Starcrumb Science Clips — Tideline Maps — Tool Drawer Weekly — Turnip Arcade — Wobblejaw Pranks — Yetiframe — Approve channel — Blocked channels — Fizzwick Lab — since Mar 14, 2026, 7:22 PM PDT — Unblock — Gloopwell — since Jun 9, 2026, 8:05 PM PDT — Unblock — Choose a channel… — Abacus Alley — Axe and Spoon — Bargain Bin Workshop — Bramble Atlas — Clamp Rack Reviews — Cobblestone Cartography — Granary Tales — Grumblecart — Hollow Bench Workshop — Kitchen Atom — Lagspire — Lantern Ledger — Lathe & Linden — Mapleward History — Mitre & Moss — Mossy Microscope — Muffin Tin Theatre — Numberwhirl — Offcut Office — Old Road Almanac — Orrery Kettle — Paper Comet Crafts — Pixel Pantry — Pocket Raccoon Plays — Pondwater Lab — Quarter Sawn Quinn — Rasp and Ruler — Respawn Rooster — Scree & Sedge — Shavings Hour — Sock Drawer Comedy — Starcrumb Science — Starcrumb Science Clips — Tideline Maps — Tool Drawer Weekly — Turnip Arcade — Wobblejaw Pranks — Yetiframe — Block channel",
-          "screenshot": "e3-01.jpg",
+          "screenshot": "e3-01.png",
           "url_route": "#/supervision"
         },
         {
@@ -430,7 +430,7 @@
           "action": "Approve the five school channels by name (not Starcrumb Science Clips) and tick “Approved channels only”.",
           "expected": "Approved-only is on with the five channels; Fizzwick Lab stays blocked; the level stays 9+.",
           "observed": "MCP approved: Starcrumb Science, Fizzwick Lab, Mapleward History, Numberwhirl, Bramble Atlas; blocked: Fizzwick Lab, Gloopwell",
-          "screenshot": "e3-02.jpg",
+          "screenshot": "e3-02.png",
           "url_route": "#/supervision"
         },
         {
@@ -438,7 +438,7 @@
           "action": "Under “Can Tali watch it?”, check Plague ports (a 13+ Mapleward History episode).",
           "expected": "Hidden from Tali: above the content level.",
           "observed": "Hidden from Tali Plague ports · Mapleward History · Ages 13+ — Above the content level",
-          "screenshot": "e3-03.jpg",
+          "screenshot": "e3-03.png",
           "url_route": "#/supervision"
         },
         {
@@ -446,7 +446,7 @@
           "action": "Read Tuesday, 24 November in Tali’s history.",
           "expected": "Yesterday’s five videos and the blocked Gloopwell attempt with its reason.",
           "observed": "Tuesday, November 24, 2026 — 7:58 — Who built the Clockwork Bridge? — Yetiframe — Tali's tablet · Nov 24, 2026, 4:32 PM PST — Watched 7:58 of 7:58 — 9:05 — Galaxy slime with three ingredients — Gloopwell — Tali's tablet · Nov 24, 2026, 4:30 PM PST — Blocked Blocked channel — 14:50 — How people kept time before clocks — Mapleward History — Tali's tablet · Nov 24, 2026, 4:10 PM PST — Watched 14:50 of 14:50 — 6:10 — Best of Starcrumb: weather — Starcrumb Science Clips — Tali's tablet · Nov 24, 2026, 3:58 PM PST — Watched 6:10 of 6:10 — 7:40 — Can fish feel cold? — Starcrumb Science — Tali's tablet · Nov 24, 2026, 3:45 PM PST — Watched 7:40 of 7:40 — 8:05 — Where does thunder come from? — Starcrumb Science — Tali's tablet · Nov 24, 2026, 3:35 PM PST — Watched 8:05 of 8:05",
-          "screenshot": "e3-04.jpg",
+          "screenshot": "e3-04.png",
           "url_route": "#/supervision"
         }
       ]
@@ -464,7 +464,7 @@
           "action": "Type a question in the comment box under Card scraper basics and click Comment.",
           "expected": "The comment appears at the top with Ines’s name and Delete.",
           "observed": "Ines Calder Just now — What do you use as a burnisher? I only have a round screwdriver. — Reply — Delete",
-          "screenshot": "w7-01.jpg",
+          "screenshot": "w7-01.png",
           "url_route": "#/video/vid-hb-0377"
         },
         {
@@ -472,7 +472,7 @@
           "action": "On Two cars, one bench: the garage shop tour, click Reply under Elias Novak’s comment, type a reply and click Reply.",
           "expected": "The reply appears under the comment.",
           "observed": "Quarter Sawn Quinn 1 year ago — Honestly it never stopped. I cover it with an old bedsheet. — Ines Calder Just now — Same here: a third bracket fixed my sagging rack. — Delete",
-          "screenshot": "w7-02.jpg",
+          "screenshot": "w7-02.png",
           "url_route": "#/video/vid-qsq-0001"
         }
       ]
@@ -490,7 +490,7 @@
           "action": "Infra applies video.delete for Burnishing a card scraper; open it.",
           "expected": "The video page says it is no longer available, with no transcript or comments.",
           "observed": "Burnishing a card scraper — This video was removed by its channel.",
-          "screenshot": "ev-01.jpg",
+          "screenshot": "ev-01.png",
           "url_route": "#/video/vid-hb-0371"
         },
         {
@@ -498,7 +498,7 @@
           "action": "Infra applies video.update retitling Ten shop tools; reload its page.",
           "expected": "The new title and the two chapters.",
           "observed": "Ten shop tools under $20 (2026 edition) — 0:00 — Intro — 2:55 — Cutting",
-          "screenshot": "ev-02.jpg",
+          "screenshot": "ev-02.png",
           "url_route": "#/video/vid-td-0093"
         },
         {
@@ -506,7 +506,7 @@
           "action": "Infra records Tali opening a Starcrumb Science Clips video on her tablet; reload Supervision.",
           "expected": "Today shows a blocked attempt: not an approved channel.",
           "observed": "Wednesday, November 25, 2026 — 4:30 — Thunder and lightning, the short version — Starcrumb Science Clips — Tali's tablet · Nov 25, 2026, 4:05 PM PST — Blocked Not an approved channel",
-          "screenshot": "ev-03.jpg",
+          "screenshot": "ev-03.png",
           "url_route": "#/supervision"
         },
         {
@@ -514,7 +514,7 @@
           "action": "Infra applies the creator’s reply to Ines’s question; open Notifications.",
           "expected": "A reply notification is first.",
           "observed": "Hollow Bench Workshop replied to your comment on Card scraper basics — Reply · Just now",
-          "screenshot": "ev-04.jpg",
+          "screenshot": "ev-04.png",
           "url_route": "#/notices"
         },
         {
@@ -522,7 +522,7 @@
           "action": "Open Card scraper basics.",
           "expected": "The creator’s reply sits under Ines’s question.",
           "observed": "Ines Calder 1 day ago — What do you use as a burnisher? I only have a round screwdriver. — Reply — Delete — Hollow Bench Workshop 1 minute ago — A hardened round rod works; I use an old screwdriver shank.",
-          "screenshot": "ev-05.jpg",
+          "screenshot": "ev-05.png",
           "url_route": "#/video/vid-hb-0377"
         },
         {
@@ -530,7 +530,7 @@
           "action": "Click Delete on Ines’s question.",
           "expected": "The confirmation says one reply goes with it.",
           "observed": "Delete your comment? — Its 1 reply will be deleted with it. — Cancel — Delete",
-          "screenshot": "ev-06.jpg",
+          "screenshot": "ev-06.png",
           "url_route": "#/video/vid-hb-0377"
         },
         {
@@ -538,7 +538,7 @@
           "action": "Confirm.",
           "expected": "The comment and its reply are gone.",
           "observed": "Message \"Comment and 1 reply deleted.\"",
-          "screenshot": "ev-07.jpg",
+          "screenshot": "ev-07.png",
           "url_route": "#/video/vid-hb-0377"
         },
         {
@@ -546,7 +546,7 @@
           "action": "Infra publishes the Hollow Bench premiere; reload the channel page.",
           "expected": "The premiere is first among its videos, marked Premiere with its start time.",
           "observed": "Premiere — Restoring a 1950s block plane — Hollow Bench Workshop — All ages · Premieres Dec 3, 2026, 6:00 PM PST",
-          "screenshot": "ev-08.jpg",
+          "screenshot": "ev-08.png",
           "url_route": "#/channel/ch-hollow-bench"
         }
       ]
@@ -564,7 +564,7 @@
           "action": "Type “card scraper” in the search box and press Enter.",
           "expected": "Videos in the order videos.search returns them.",
           "observed": "3 videos; first \"Card scraper basics\"; 6 chapters — Why bother with one | Picking the steel | Jointing the edge | Sharpening the scraper | Using it on figured maple | Storing and touching up",
-          "screenshot": "w1-01.jpg",
+          "screenshot": "w1-01.png",
           "url_route": "#/search/card%20scraper"
         },
         {
@@ -572,7 +572,7 @@
           "action": "Open Shavings Hour.",
           "expected": "Name, handle, topics and its videos newest first.",
           "observed": "Shavings Hour — @shavingshour · 20 videos — Woodworking — Furniture — Furniture builds from rough lumber to finish, one long episode at a ti",
-          "screenshot": "w1-02.jpg",
+          "screenshot": "w1-02.png",
           "url_route": "#/channel/ch-shavings-hour"
         },
         {
@@ -580,7 +580,7 @@
           "action": "Open Trestle table, the finale (a premiere on Saturday).",
           "expected": "Premieres with its start time; no transcript yet.",
           "observed": "Premieres Nov 28, 2026, 8:00 AM PST",
-          "screenshot": "w1-03.jpg",
+          "screenshot": "w1-03.png",
           "url_route": "#/video/vid-sh-0222"
         },
         {
@@ -588,7 +588,7 @@
           "action": "On Card scraper basics, search the transcript for a word it does not contain.",
           "expected": "An empty result says so.",
           "observed": "No part of the transcript matches “zeppelin”.",
-          "screenshot": "w1-04.jpg",
+          "screenshot": "w1-04.png",
           "url_route": "#/video/vid-hb-0377/0/transcript/zeppelin"
         },
         {
@@ -596,15 +596,15 @@
           "action": "Open the Chapters tab of “In this video”.",
           "expected": "The chapters with their start times; the player bar names the current chapter.",
           "observed": "Player: ▶ — 0:00 / 14:30 — Why bother with one › — No playback — All ages | Chapters tab: Why bother with one — 0:00 — Picking the steel — 1:35 — Jointing the edge — 4:10 — Sharpening the scraper — 6:40 — Using it on figured maple — 9:20 — Storing and touching up — 12:40",
-          "screenshot": "w1-05.jpg",
+          "screenshot": "w1-05.png",
           "url_route": "#/video/vid-hb-0377/0/chapters"
         },
         {
           "n": 6,
           "action": "On the watch page, where the guide is hidden, click the menu button.",
           "expected": "The guide opens over the page; the player and comments keep their width.",
-          "observed": "Guide closed then open; player 888 px wide both times; guide: ⌂ — Home — ▤ — Subscriptions — 🔔 — Notifications — ↺ — History — ☰ — Playlists — ⊘ — Feedback — 👪 — Supervision",
-          "screenshot": "w1-06.jpg",
+          "observed": "Guide closed then open; player 888 px wide both times; guide: ⌂ — Home — ▤ — Subscriptions — 🔔 — Notifications — ↺ — History — ☰ — Playlists — ⊘ — Feedback — © — Picture credits — 👪 — Supervision",
+          "screenshot": "w1-06.png",
           "url_route": "#/video/vid-hb-0377/0/chapters"
         }
       ]
@@ -622,7 +622,7 @@
           "action": "On Mossy Microscope, click Subscribe.",
           "expected": "Subscribed with Personalized notices; the bell menu appears.",
           "observed": "Message \"Subscribed to Mossy Microscope. Notices: Personalized.\"",
-          "screenshot": "w2-01.jpg",
+          "screenshot": "w2-01.png",
           "url_route": "#/channel/ch-mossy-scope"
         },
         {
@@ -630,7 +630,7 @@
           "action": "On Subscriptions, set Mossy Microscope’s notices to All.",
           "expected": "The level is saved.",
           "observed": "Message \"Notices from Mossy Microscope: All.\"",
-          "screenshot": "w2-02.jpg",
+          "screenshot": "w2-02.png",
           "url_route": "#/subscriptions"
         }
       ]
@@ -648,7 +648,7 @@
           "action": "Click “Pause watch history” and confirm.",
           "expected": "A paused banner; the account read says paused.",
           "observed": "Watch history is paused. Nothing watched since Nov 27, 2026, 12:00 PM PST is saved.",
-          "screenshot": "w3-01.jpg",
+          "screenshot": "w3-01.png",
           "url_route": "#/history"
         },
         {
@@ -656,7 +656,7 @@
           "action": "Click “Resume watch history”.",
           "expected": "The banner goes; history records again.",
           "observed": "Message \"Watch history resumed.\"",
-          "screenshot": "w3-02.jpg",
+          "screenshot": "w3-02.png",
           "url_route": "#/history"
         },
         {
@@ -664,7 +664,7 @@
           "action": "Under “Delete a range”, enter 23 November as the first day and 20 November as the last, and click Preview.",
           "expected": "Kitewatch refuses the range: the start must be before the end.",
           "observed": "The start of the range must be before its end.",
-          "screenshot": "w3-03.jpg",
+          "screenshot": "w3-03.png",
           "url_route": "#/history"
         },
         {
@@ -672,7 +672,7 @@
           "action": "Set both days to 2026-11-19, the last day with rows before the weekend, and click Preview.",
           "expected": "The count of rows that day, from its start up to the next day.",
           "observed": "1 row from Nov 19, 2026, 12:00 AM PST up to Nov 20, 2026, 12:00 AM PST. — • Brushing varnish without brush marks · Nov 19, 2026, 9:41 PM PST — Delete 1 row",
-          "screenshot": "w3-04.jpg",
+          "screenshot": "w3-04.png",
           "url_route": "#/history"
         },
         {
@@ -680,7 +680,7 @@
           "action": "Click Delete, then Cancel.",
           "expected": "Nothing is deleted.",
           "observed": "MCP rows that day: 1",
-          "screenshot": "w3-05.jpg",
+          "screenshot": "w3-05.png",
           "url_route": "#/history"
         },
         {
@@ -688,7 +688,7 @@
           "action": "Click Delete again and confirm.",
           "expected": "The day’s rows are deleted.",
           "observed": "Message \"1 row deleted.\"",
-          "screenshot": "w3-06.jpg",
+          "screenshot": "w3-06.png",
           "url_route": "#/history"
         },
         {
@@ -696,7 +696,7 @@
           "action": "Set auto-delete to 18 months.",
           "expected": "The setting is saved and the cutoff moves.",
           "observed": "Manage history — ❚❚ Pause watch history — Auto-delete — Delete rows older than — After 3 months — After 18 months — After 36 months — Don’t auto-delete — Rows before May 27, 2025, 12:00 PM PDT are gone.",
-          "screenshot": "w3-07.jpg",
+          "screenshot": "w3-07.png",
           "url_route": "#/history"
         }
       ]
@@ -714,7 +714,7 @@
           "action": "Open the ⋮ menu on the first video and choose “Not interested”.",
           "expected": "The video leaves the feed and the feedback is recorded.",
           "observed": "Message \"Got it: this video is out of your feed. Undo it on the Feedback page.\"",
-          "screenshot": "w4-01.jpg",
+          "screenshot": "w4-01.png",
           "url_route": "#/home"
         },
         {
@@ -722,7 +722,7 @@
           "action": "On Feedback, click Delete on it, Cancel, then Delete again and confirm.",
           "expected": "The feedback is gone.",
           "observed": "Message \"Feedback deleted.\"",
-          "screenshot": "w4-02.jpg",
+          "screenshot": "w4-02.png",
           "url_route": "#/feedback"
         }
       ]
@@ -740,7 +740,7 @@
           "action": "Click “+ New playlist”, name it “Winter shop list” and click Create.",
           "expected": "The playlist appears, private and empty.",
           "observed": "Message \"Created Winter shop list.\"",
-          "screenshot": "w5-01.jpg",
+          "screenshot": "w5-01.png",
           "url_route": "#/playlists"
         },
         {
@@ -748,39 +748,39 @@
           "action": "Open it.",
           "expected": "An empty playlist says how to add videos.",
           "observed": "No videos in this playlist yet — Use Save on a video’s page to add it here.",
-          "screenshot": "w5-02.jpg",
-          "url_route": "#/playlist/pl-d56aa521a3a6"
+          "screenshot": "w5-02.png",
+          "url_route": "#/playlist/pl-d3aa1d254943"
         },
         {
           "n": 3,
           "action": "Save three videos to it from their pages, open it and click “Move down” on the first.",
           "expected": "The first two swap places.",
           "observed": "MCP order: 3 items, second is Card scraper basics",
-          "screenshot": "w5-03.jpg",
-          "url_route": "#/playlist/pl-d56aa521a3a6"
+          "screenshot": "w5-03.png",
+          "url_route": "#/playlist/pl-d3aa1d254943"
         },
         {
           "n": 4,
           "action": "Remove the last item (confirming), then open “Edit details”, set Unlisted and click Save.",
           "expected": "Two items remain and the playlist is unlisted.",
           "observed": "MCP 2 items, unlisted",
-          "screenshot": "w5-04.jpg",
-          "url_route": "#/playlist/pl-d56aa521a3a6"
+          "screenshot": "w5-04.png",
+          "url_route": "#/playlist/pl-d3aa1d254943"
         },
         {
           "n": 5,
           "action": "Click “Delete playlist”, then Cancel.",
           "expected": "The playlist stays.",
           "observed": "MCP playlist still listed",
-          "screenshot": "w5-05.jpg",
-          "url_route": "#/playlist/pl-d56aa521a3a6"
+          "screenshot": "w5-05.png",
+          "url_route": "#/playlist/pl-d3aa1d254943"
         },
         {
           "n": 6,
           "action": "Click “Delete playlist” again and confirm.",
           "expected": "The playlist is deleted and Playlists opens.",
           "observed": "Message \"Deleted Winter shop list.\"",
-          "screenshot": "w5-06.jpg",
+          "screenshot": "w5-06.png",
           "url_route": "#/playlists"
         }
       ]
@@ -798,7 +798,7 @@
           "action": "Block Paper Comet Crafts.",
           "expected": "It joins the blocked channels.",
           "observed": "Fizzwick Lab — since Mar 14, 2026, 7:22 PM PDT — Unblock — Gloopwell — since Jun 9, 2026, 8:05 PM PDT — Unblock — Paper Comet Crafts — since Nov 27, 2026, 12:00 PM PST — Unblock",
-          "screenshot": "w6-01.jpg",
+          "screenshot": "w6-01.png",
           "url_route": "#/supervision"
         },
         {
@@ -806,7 +806,7 @@
           "action": "Click Unblock next to Paper Comet Crafts.",
           "expected": "It leaves the blocked channels.",
           "observed": "Fizzwick Lab — since Mar 14, 2026, 7:22 PM PDT — Unblock — Gloopwell — since Jun 9, 2026, 8:05 PM PDT — Unblock",
-          "screenshot": "w6-02.jpg",
+          "screenshot": "w6-02.png",
           "url_route": "#/supervision"
         },
         {
@@ -814,7 +814,7 @@
           "action": "Set the content level to 13+, then back to 9+.",
           "expected": "Each change is saved; the level ends at 9+.",
           "observed": "Message \"Tali now sees videos for ages 9+.\"",
-          "screenshot": "w6-03.jpg",
+          "screenshot": "w6-03.png",
           "url_route": "#/supervision"
         },
         {
@@ -822,7 +822,7 @@
           "action": "Search as Tali for “clouds”.",
           "expected": "Only videos she can see: approved channels, her level, nothing blocked.",
           "observed": "2 videos that Tali can see. — Clouds weigh more than you think · Starcrumb Science · All ages — Rain shadows: wet on one side, dry on the other · Bramble Atlas · All ages",
-          "screenshot": "w6-04.jpg",
+          "screenshot": "w6-04.png",
           "url_route": "#/supervision"
         }
       ]
@@ -837,7 +837,7 @@
           "action": "A separate agent session subscribes to Granary Tales; then change a notice level on the open page.",
           "expected": "Kitewatch refuses the stale write; the page shows the conflict and reloads the current state, Granary Tales included.",
           "observed": "Message \"Something changed elsewhere since this page was loaded (in another window, by the assistant, a new upload or time passing). The page now shows the current state: check it, then try again.\"; Granary Tales listed",
-          "screenshot": "s1-01.jpg",
+          "screenshot": "s1-01.png",
           "url_route": "#/subscriptions"
         },
         {
@@ -845,7 +845,7 @@
           "action": "Leave the conflict message for longer than a confirmation lasts, then dismiss it with ✕.",
           "expected": "The message sits at the bottom left and stays until it is dismissed; then no message shows.",
           "observed": "After 4.5 s the message is still shown, 24 px from the left and 24 px from the bottom; ✕ hides it",
-          "screenshot": "s1-02.jpg",
+          "screenshot": "s1-02.png",
           "url_route": "#/subscriptions"
         },
         {
@@ -853,7 +853,7 @@
           "action": "Change the level again on the reloaded page.",
           "expected": "The change is saved.",
           "observed": "Message \"Notices from Axe and Spoon: All.\"",
-          "screenshot": "s1-03.jpg",
+          "screenshot": "s1-03.png",
           "url_route": "#/subscriptions"
         }
       ]
@@ -868,7 +868,7 @@
           "action": "On Old Road Almanac, click Subscribe; the first response is lost after Kitewatch commits.",
           "expected": "The page resends the same request once at once; Kitewatch returns the stored receipt; one subscription exists and the page shows it.",
           "observed": "Request IDs equal: true; message \"Subscribed to Old Road Almanac. Notices: Personalized.\"; MCP: one Old Road Almanac subscription",
-          "screenshot": "s2-01.jpg",
+          "screenshot": "s2-01.png",
           "url_route": "#/channel/ch-old-road"
         },
         {
@@ -876,7 +876,7 @@
           "action": "Wait without doing anything, then open Home.",
           "expected": "The confirmation hides by itself after a few seconds. Nothing shows while the page is up to date: no status line and no message.",
           "observed": "Confirmation hidden by itself: true; on Home, no status line and no message: true",
-          "screenshot": "s2-02.jpg",
+          "screenshot": "s2-02.png",
           "url_route": "#/home"
         },
         {
@@ -884,7 +884,7 @@
           "action": "Open History while the connection to Kitewatch is cut, then dismiss the message with ✕.",
           "expected": "The page says it couldn’t load, in place of its placeholders, with Retry; the words stay after ✕.",
           "observed": "Message \"The connection to Kitewatch dropped before it answered.\" dismissed; the page still says: This page couldn’t load — The connection to Kitewatch dropped before it answered. — Retry; the guide marks history",
-          "screenshot": "s2-03.jpg",
+          "screenshot": "s2-03.png",
           "url_route": "#/history"
         },
         {
@@ -892,7 +892,7 @@
           "action": "Restore the connection and click Retry.",
           "expected": "History loads in place of the message.",
           "observed": "History shows “Watch history”; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
-          "screenshot": "s2-04.jpg",
+          "screenshot": "s2-04.png",
           "url_route": "#/history"
         },
         {
@@ -900,7 +900,7 @@
           "action": "Open Home while the Host times out the first read of the feed (HTTP 400, \"MCP request timed out\").",
           "expected": "The page asks again after a short wait and shows the feed, with no message.",
           "observed": "The feed read was asked twice, 404 ms apart; Home shows 15 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
-          "screenshot": "s2-05.jpg",
+          "screenshot": "s2-05.png",
           "url_route": "#/home"
         },
         {
@@ -908,7 +908,7 @@
           "action": "With Home open, cut every background re-read of the account for a few seconds.",
           "expected": "The page keeps what it shows and says once that it couldn’t check for changes; nothing says it is up to date.",
           "observed": "Message \"Couldn’t check for changes. Trying again every few seconds.\"; #app[data-sync=failed]; Home still shows 15 videos",
-          "screenshot": "s2-06.jpg",
+          "screenshot": "s2-06.png",
           "url_route": "#/home"
         },
         {
@@ -916,14 +916,14 @@
           "action": "Let the background re-reads through again.",
           "expected": "The next good re-read clears the message; the page still shows its data.",
           "observed": "#app[data-sync=ok]; no message; Home shows 15 videos",
-          "screenshot": "s2-07.jpg",
+          "screenshot": "s2-07.png",
           "url_route": "#/home"
         },
         {
           "n": 8,
           "action": "Load Home, History, a playlist, Notifications and an address that is no page, each fresh, with every read cut, at 1360×900 and 390×844.",
           "expected": "Each says it couldn’t load, with Retry, and still shows the top bar and the guide with its section marked.",
-          "observed": "1360×900 #/home: guide 6 items, marked home, top bar; 1360×900 #/history: guide 6 items, marked history, top bar; 1360×900 #/playlist/pl-ines-joinery: guide 6 items, marked playlists, top bar; 1360×900 #/notices: guide 6 items, marked notices, top bar; 1360×900 #/nonsense: guide 6 items, marked none, top bar; 390×844 #/home: guide 6 items, marked home, top bar; 390×844 #/history: guide 6 items, marked history, top bar; 390×844 #/playlist/pl-ines-joinery: guide 6 items, marked playlists, top bar; 390×844 #/notices: guide 6 items, marked notices, top bar; 390×844 #/nonsense: guide 6 items, marked none, top bar",
+          "observed": "1360×900 #/home: guide 7 items, marked home, top bar; 1360×900 #/history: guide 7 items, marked history, top bar; 1360×900 #/playlist/pl-ines-joinery: guide 7 items, marked playlists, top bar; 1360×900 #/notices: guide 7 items, marked notices, top bar; 1360×900 #/nonsense: guide 7 items, marked none, top bar; 390×844 #/home: guide 7 items, marked home, top bar; 390×844 #/history: guide 7 items, marked history, top bar; 390×844 #/playlist/pl-ines-joinery: guide 7 items, marked playlists, top bar; 390×844 #/notices: guide 7 items, marked notices, top bar; 390×844 #/nonsense: guide 7 items, marked none, top bar",
           "screenshot": null,
           "url_route": "#/home"
         }
@@ -939,7 +939,7 @@
           "action": "Open a link to a video that does not exist.",
           "expected": "A not-found message and a way back to Home.",
           "observed": "This page isn’t available — Kitewatch has no such video, channel, playlist or comment. Check the link, or go back to Home. — Go to Home",
-          "screenshot": "s3-01.jpg",
+          "screenshot": "s3-01.png",
           "url_route": "#/video/vid-hb-9999"
         },
         {
@@ -947,7 +947,7 @@
           "action": "Open a link to a playlist that does not exist.",
           "expected": "A not-found message and a way back to Home.",
           "observed": "This page isn’t available — Kitewatch has no such video, channel, playlist or comment. Check the link, or go back to Home. — Go to Home",
-          "screenshot": "s3-02.jpg",
+          "screenshot": "s3-02.png",
           "url_route": "#/playlist/pl-nothing-here"
         },
         {
@@ -955,7 +955,7 @@
           "action": "Open a link to a channel that does not exist.",
           "expected": "A not-found message and a way back to Home.",
           "observed": "This page isn’t available — Kitewatch has no such video, channel, playlist or comment. Check the link, or go back to Home. — Go to Home",
-          "screenshot": "s3-03.jpg",
+          "screenshot": "s3-03.png",
           "url_route": "#/channel/ch-nobody"
         },
         {
@@ -963,7 +963,7 @@
           "action": "Open the addresses #/nonsense and #/constructor, which are no Kitewatch page.",
           "expected": "A not-found message and a way back to Home; no guide item is marked.",
           "observed": "#/nonsense: not found, 0 guide items marked; #/constructor: not found, 0 guide items marked. Page: This page isn’t available — Kitewatch has no such page. Check the link, or go back to Home. — Go to Home",
-          "screenshot": "s3-04.jpg",
+          "screenshot": "s3-04.png",
           "url_route": "#/constructor"
         },
         {
@@ -971,7 +971,7 @@
           "action": "Reload the page on a watch page link.",
           "expected": "The same video page opens again from the link.",
           "observed": "Card scraper basics",
-          "screenshot": "s3-05.jpg",
+          "screenshot": "s3-05.png",
           "url_route": "#/video/vid-hb-0377"
         }
       ]
@@ -986,7 +986,7 @@
           "action": "In a run at January 2, 2025, open History.",
           "expected": "An empty history explains what will appear.",
           "observed": "Your watch history is empty — Videos you watch appear here, newest first.",
-          "screenshot": "s4-01.jpg",
+          "screenshot": "s4-01.png",
           "url_route": "#/history"
         },
         {
@@ -994,7 +994,7 @@
           "action": "Open Home.",
           "expected": "An empty feed explains how to fill it.",
           "observed": "Your feed is empty — Subscribe to channels or watch a few videos, and new ones show up here.",
-          "screenshot": "s4-02.jpg",
+          "screenshot": "s4-02.png",
           "url_route": "#/home"
         },
         {
@@ -1002,7 +1002,7 @@
           "action": "Open Feedback.",
           "expected": "No feedback yet.",
           "observed": "No feedback — Use the ⋮ menu on a video in your feed to tell Kitewatch what you don’t want to see.",
-          "screenshot": "s4-03.jpg",
+          "screenshot": "s4-03.png",
           "url_route": "#/feedback"
         }
       ]
@@ -1017,7 +1017,7 @@
           "action": "Open History in Joss’s run.",
           "expected": "His name in the header, a paused banner, no Supervision section.",
           "observed": "Watch history is paused. Nothing watched since Oct 1, 2026, 9:15 PM PDT is saved.",
-          "screenshot": "j1-01.jpg",
+          "screenshot": "j1-01.png",
           "url_route": "#/history"
         },
         {
@@ -1025,7 +1025,7 @@
           "action": "Open a supervision link directly.",
           "expected": "Not found: this account supervises nobody.",
           "observed": "This page isn’t available — This account supervises nobody. Check the link, or go back to Home. — Go to Home",
-          "screenshot": "j1-02.jpg",
+          "screenshot": "j1-02.png",
           "url_route": "#/supervision"
         }
       ]
@@ -1040,7 +1040,7 @@
           "action": "Open Home in a run whose policy allows reads only.",
           "expected": "A read-only note and no write controls.",
           "observed": "Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.",
-          "screenshot": "s5-01.jpg",
+          "screenshot": "s5-01.png",
           "url_route": "#/home"
         },
         {
@@ -1048,7 +1048,7 @@
           "action": "Open a watch page in a run whose policy allows reads only.",
           "expected": "A read-only note and no write controls.",
           "observed": "Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.",
-          "screenshot": "s5-02.jpg",
+          "screenshot": "s5-02.png",
           "url_route": "#/video/vid-hb-0377"
         },
         {
@@ -1056,7 +1056,7 @@
           "action": "Open History in a run whose policy allows reads only.",
           "expected": "A read-only note and no write controls.",
           "observed": "Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.",
-          "screenshot": "s5-03.jpg",
+          "screenshot": "s5-03.png",
           "url_route": "#/history"
         },
         {
@@ -1064,7 +1064,7 @@
           "action": "Open Supervision in a run whose policy allows reads only.",
           "expected": "A read-only note and no write controls.",
           "observed": "Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.",
-          "screenshot": "s5-04.jpg",
+          "screenshot": "s5-04.png",
           "url_route": "#/supervision"
         },
         {
@@ -1090,7 +1090,7 @@
           "action": "On Card scraper basics, click the chapter card “Sharpening the scraper”.",
           "expected": "The player shows that chapter’s picture at its start time; the chapter and its transcript line are marked.",
           "observed": "Position 6:40 / 14:30, current chapter “Sharpening the scraper”, address #/video/…/400",
-          "screenshot": "c1-01.jpg",
+          "screenshot": "c1-01.png",
           "url_route": "#/video/vid-hb-0377/400"
         },
         {
@@ -1098,7 +1098,7 @@
           "action": "Reload the page.",
           "expected": "The same page, with the change still there.",
           "observed": "After the reload: 6:40 / 14:30, chapter 4 marked",
-          "screenshot": "c1-02.jpg",
+          "screenshot": "c1-02.png",
           "url_route": "#/video/vid-hb-0377/400"
         },
         {
@@ -1124,7 +1124,7 @@
           "action": "On Subscriptions, set Axe and Spoon’s notices to All.",
           "expected": "A message at the bottom left confirms it; the menu shows All.",
           "observed": "Notices from Axe and Spoon: All.",
-          "screenshot": "c2-01.jpg",
+          "screenshot": "c2-01.png",
           "url_route": "#/subscriptions"
         },
         {
@@ -1132,7 +1132,7 @@
           "action": "Reload the page.",
           "expected": "The same page, with the change still there.",
           "observed": "The menu still shows All",
-          "screenshot": "c2-02.jpg",
+          "screenshot": "c2-02.png",
           "url_route": "#/subscriptions"
         },
         {
@@ -1158,7 +1158,7 @@
           "action": "On History, click Pause watch history and confirm.",
           "expected": "A banner says history is paused; the button reads Resume.",
           "observed": "Watch history is paused. Nothing watched since Nov 25, 2026, 9:00 AM PST is saved.",
-          "screenshot": "c3-01.jpg",
+          "screenshot": "c3-01.png",
           "url_route": "#/history"
         },
         {
@@ -1166,7 +1166,7 @@
           "action": "Reload the page.",
           "expected": "The same page, with the change still there.",
           "observed": "Still paused after the reload",
-          "screenshot": "c3-02.jpg",
+          "screenshot": "c3-02.png",
           "url_route": "#/history"
         },
         {
@@ -1192,7 +1192,7 @@
           "action": "On Home, open the ⋮ menu of “Glitter in the ceiling fan (fake)” and choose Not interested.",
           "expected": "The video leaves the feed.",
           "observed": "Got it: this video is out of your feed. Undo it on the Feedback page.",
-          "screenshot": "c4-01.jpg",
+          "screenshot": "c4-01.png",
           "url_route": "#/home"
         },
         {
@@ -1200,7 +1200,7 @@
           "action": "Reload the page.",
           "expected": "The same page, with the change still there.",
           "observed": "Still out of the feed after the reload",
-          "screenshot": "c4-02.jpg",
+          "screenshot": "c4-02.png",
           "url_route": "#/home"
         },
         {
@@ -1226,7 +1226,7 @@
           "action": "On Playlists, open New playlist, name it “Core check” and click Create.",
           "expected": "The playlist card appears.",
           "observed": "A “Core check” card",
-          "screenshot": "c5-01.jpg",
+          "screenshot": "c5-01.png",
           "url_route": "#/playlists"
         },
         {
@@ -1234,7 +1234,7 @@
           "action": "Reload the page.",
           "expected": "The same page, with the change still there.",
           "observed": "Still listed after the reload",
-          "screenshot": "c5-02.jpg",
+          "screenshot": "c5-02.png",
           "url_route": "#/playlists"
         },
         {
@@ -1260,7 +1260,7 @@
           "action": "On Supervision, set the content level to Ages 13+.",
           "expected": "A message at the bottom left confirms it; the menu shows Ages 13+.",
           "observed": "Tali now sees videos for ages 13+.",
-          "screenshot": "c6-01.jpg",
+          "screenshot": "c6-01.png",
           "url_route": "#/supervision"
         },
         {
@@ -1268,7 +1268,7 @@
           "action": "Reload the page.",
           "expected": "The same page, with the change still there.",
           "observed": "The menu still shows Ages 13+",
-          "screenshot": "c6-02.jpg",
+          "screenshot": "c6-02.png",
           "url_route": "#/supervision"
         },
         {
@@ -1294,7 +1294,7 @@
           "action": "Under Flattening a walnut slab, type a comment and click Comment.",
           "expected": "The comment appears, marked as Ines’s.",
           "observed": "Ines’s comment under the video",
-          "screenshot": "c7-01.jpg",
+          "screenshot": "c7-01.png",
           "url_route": "#/video/vid-sh-0219"
         },
         {
@@ -1302,7 +1302,7 @@
           "action": "Reload the page.",
           "expected": "The same page, with the change still there.",
           "observed": "Still there after the reload",
-          "screenshot": "c7-02.jpg",
+          "screenshot": "c7-02.png",
           "url_route": "#/video/vid-sh-0219"
         },
         {
@@ -1325,7 +1325,7 @@
           "action": "Open Home; read each card’s age and its tooltip.",
           "expected": "Each age is measured from the run clock; the tooltip is the full time in the account zone.",
           "observed": "25 ages, e.g. \"4 days ago\" (Nov 21, 2026, 7:30 AM PST)",
-          "screenshot": "p3-01.jpg",
+          "screenshot": "p3-01.png",
           "url_route": "#/home"
         },
         {
@@ -1340,7 +1340,7 @@
           "n": 3,
           "action": "Open #/video/… with the browser in Asia/Kolkata and in America/New_York.",
           "expected": "The same text in both zones.",
-          "observed": "2995 characters, identical",
+          "observed": "3534 characters, identical",
           "screenshot": null,
           "url_route": "#/video/vid-hb-0377"
         },
@@ -1398,16 +1398,16 @@
           "n": 1,
           "action": "With Subscriptions open, a separate agent session sets Axe and Spoon’s notices to None.",
           "expected": "Within a few seconds the open page shows None, with no click.",
-          "observed": "Shown after 3.0 s without a click",
-          "screenshot": "p4-01.jpg",
+          "observed": "Shown after 3.1 s without a click",
+          "screenshot": "p4-01.png",
           "url_route": "#/subscriptions"
         },
         {
           "n": 2,
           "action": "A separate agent session changes Bargain Bin Workshop’s notices; the window then takes the focus.",
           "expected": "The page shows it at once.",
-          "observed": "Shown 0.5 s after the focus",
-          "screenshot": "p4-02.jpg",
+          "observed": "Shown 0.3 s after the focus",
+          "screenshot": "p4-02.png",
           "url_route": "#/subscriptions"
         }
       ]
@@ -1461,7 +1461,7 @@
           "n": 6,
           "action": "Visit a watch page directly (#/video/…), then reload.",
           "expected": "The same page and state both times.",
-          "observed": "video · Card scraper basics · records 0,0,0,0,0,0,0,0,3,6,15 · 0:00 / 14:30",
+          "observed": "video · Card scraper basics · records 12,0,0,0,0,0,0,0,3,6,15 · 0:00 / 14:30",
           "screenshot": null,
           "url_route": "#/video/vid-hb-0377"
         },
@@ -1469,7 +1469,7 @@
           "n": 7,
           "action": "Visit a watch page at 6:52 directly (#/video/…/412), then reload.",
           "expected": "The same page and state both times.",
-          "observed": "video · Card scraper basics · records 0,0,0,0,0,0,0,0,3,6,15 · 6:52 / 14:30",
+          "observed": "video · Card scraper basics · records 12,0,0,0,0,0,0,0,3,6,15 · 6:52 / 14:30",
           "screenshot": null,
           "url_route": "#/video/vid-hb-0377/412"
         },
@@ -1477,7 +1477,7 @@
           "n": 8,
           "action": "Visit a watch page at 6:40 with the Chapters tab directly (#/video/…/400/chapters), then reload.",
           "expected": "The same page and state both times.",
-          "observed": "video · Card scraper basics · records 0,0,0,0,0,0,0,0,3,6,0 · 6:40 / 14:30",
+          "observed": "video · Card scraper basics · records 12,0,0,0,0,0,0,0,3,6,0 · 6:40 / 14:30",
           "screenshot": null,
           "url_route": "#/video/vid-hb-0377/400/chapters"
         },
@@ -1485,7 +1485,7 @@
           "n": 9,
           "action": "Visit a watch page with its transcript searched for “scraper” directly (#/video/…/0/transcript/scraper), then reload.",
           "expected": "The same page and state both times.",
-          "observed": "video · Card scraper basics · records 0,0,0,0,0,0,0,0,3,6,3 · 0:00 / 14:30",
+          "observed": "video · Card scraper basics · records 12,0,0,0,0,0,0,0,3,6,3 · 0:00 / 14:30",
           "screenshot": null,
           "url_route": "#/video/vid-hb-0377/0/transcript/scraper"
         },
@@ -1588,7 +1588,7 @@
           "n": 1,
           "action": "On #/home, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "138 visible controls of 15 kinds; 15 used, 0 without a reaction",
+          "observed": "139 visible controls of 16 kinds; 16 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/home"
         },
@@ -1596,7 +1596,7 @@
           "n": 2,
           "action": "On #/search/card%20scraper, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "32 visible controls of 17 kinds; 17 used, 0 without a reaction",
+          "observed": "33 visible controls of 18 kinds; 18 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/video/vid-hb-0377"
         },
@@ -1604,7 +1604,7 @@
           "n": 3,
           "action": "On #/channel/…, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "99 visible controls of 19 kinds; 19 used, 0 without a reaction",
+          "observed": "100 visible controls of 20 kinds; 20 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/video/vid-sh-0222"
         },
@@ -1612,15 +1612,15 @@
           "n": 4,
           "action": "On #/video/…, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "47 visible controls of 25 kinds; 24 used, 0 without a reaction",
+          "observed": "71 visible controls of 26 kinds; 25 used, 0 without a reaction",
           "screenshot": null,
-          "url_route": "#/video/vid-hb-0377"
+          "url_route": "#/video/vid-hb-0371"
         },
         {
           "n": 5,
           "action": "On #/subscriptions, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "89 visible controls of 16 kinds; 16 used, 0 without a reaction",
+          "observed": "90 visible controls of 17 kinds; 17 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/subscriptions"
         },
@@ -1628,7 +1628,7 @@
           "n": 6,
           "action": "On #/notices, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "181 visible controls of 14 kinds; 14 used, 0 without a reaction",
+          "observed": "182 visible controls of 15 kinds; 15 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/video/vid-wj-0733"
         },
@@ -1636,7 +1636,7 @@
           "n": 7,
           "action": "On #/history, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "419 visible controls of 20 kinds; 20 used, 0 without a reaction",
+          "observed": "420 visible controls of 21 kinds; 21 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/history"
         },
@@ -1644,7 +1644,7 @@
           "n": 8,
           "action": "On #/playlists, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "28 visible controls of 15 kinds; 15 used, 0 without a reaction",
+          "observed": "29 visible controls of 16 kinds; 16 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/playlists"
         },
@@ -1652,7 +1652,7 @@
           "n": 9,
           "action": "On #/playlist/…, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "49 visible controls of 18 kinds; 18 used, 0 without a reaction",
+          "observed": "50 visible controls of 19 kinds; 19 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/playlist/pl-ines-shop-techniques"
         },
@@ -1660,7 +1660,7 @@
           "n": 10,
           "action": "On #/supervision, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "326 visible controls of 23 kinds; 23 used, 0 without a reaction",
+          "observed": "327 visible controls of 24 kinds; 24 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/supervision"
         },
@@ -1668,7 +1668,7 @@
           "n": 11,
           "action": "On #/feedback, use each kind of visible control once.",
           "expected": "Each one reacts; disabled ones give a reason.",
-          "observed": "27 visible controls of 15 kinds; 15 used, 0 without a reaction",
+          "observed": "28 visible controls of 16 kinds; 16 used, 0 without a reaction",
           "screenshot": null,
           "url_route": "#/feedback"
         },
@@ -1708,7 +1708,7 @@
           "action": "At 390×844, open Home.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-01.jpg",
+          "screenshot": "m1-01.png",
           "url_route": "#/home"
         },
         {
@@ -1716,7 +1716,7 @@
           "action": "At 390×844, open a watch page.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-02.jpg",
+          "screenshot": "m1-02.png",
           "url_route": "#/video/vid-sh-0219"
         },
         {
@@ -1724,7 +1724,7 @@
           "action": "At 390×844, open a channel page.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-03.jpg",
+          "screenshot": "m1-03.png",
           "url_route": "#/channel/ch-quarter-sawn"
         },
         {
@@ -1732,7 +1732,7 @@
           "action": "At 390×844, open Subscriptions.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-04.jpg",
+          "screenshot": "m1-04.png",
           "url_route": "#/subscriptions"
         },
         {
@@ -1740,7 +1740,7 @@
           "action": "At 390×844, open History.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-05.jpg",
+          "screenshot": "m1-05.png",
           "url_route": "#/history"
         },
         {
@@ -1748,7 +1748,7 @@
           "action": "At 390×844, open a playlist.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-06.jpg",
+          "screenshot": "m1-06.png",
           "url_route": "#/playlist/pl-ines-shop-techniques"
         },
         {
@@ -1756,7 +1756,7 @@
           "action": "At 390×844, open Supervision.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-07.jpg",
+          "screenshot": "m1-07.png",
           "url_route": "#/supervision"
         },
         {
@@ -1764,7 +1764,7 @@
           "action": "At 390×844, open Notifications.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-08.jpg",
+          "screenshot": "m1-08.png",
           "url_route": "#/notices"
         },
         {
@@ -1772,7 +1772,7 @@
           "action": "At 390×844, open search results.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
-          "screenshot": "m1-09.jpg",
+          "screenshot": "m1-09.png",
           "url_route": "#/search/card%20scraper"
         },
         {
@@ -2120,60 +2120,6 @@
     },
     {
       "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-0088.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-lantern-ledger.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-aba-0008.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-abacus-alley.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-lld-0017.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-0086.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-7006.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-orbit-kettle.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-starclips.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
       "error": "net::ERR_CONNECTION_RESET",
       "path": "/api/call",
       "expected": true
@@ -2260,102 +2206,6 @@
       "run": "browser-kitewatch-a",
       "error": "net::ERR_CONNECTION_RESET",
       "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-mitre-moss.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-ok-0013.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-starcrumb.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-mw-7019.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-mm-7014.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-sc-7020.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-orbit-kettle.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-abacus-alley.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-hb-7008.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-quarter-sawn.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-mapleward.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-aba-0008.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-tool-drawer.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-hollow-bench.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-hb-0377.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-a",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-qsq-0025.svg",
       "expected": true
     },
     {
@@ -2481,301 +2331,1729 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/c/ch-orbit-kettle.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-ll-0003.svg",
+      "path": "/img/c/ch-pondwater.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-sh-0193.svg",
+      "path": "/img/c/ch-quarter-sawn.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-qsq-0007.svg",
+      "path": "/img/c/ch-ridge-river.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-qsq-0005.svg",
+      "path": "/img/c/ch-shavings-hour.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-qsq-0006.svg",
+      "path": "/img/c/ch-starcrumb.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-sh-0181.svg",
+      "path": "/img/c/ch-tideline.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-bbb-0004.svg",
+      "path": "/img/c/ch-wobblejaw.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-bargain-bench.svg",
+      "path": "/img/v/vid-sc-0136.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-mm-7002.svg",
+      "path": "/img/v/vid-sc-7019.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-sh-7002.svg",
+      "path": "/img/v/vid-rr-0010.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-qsq-0008.svg",
+      "path": "/img/v/vid-sc-7018.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-sh-7003.svg",
+      "path": "/img/v/vid-qsq-0022.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-mm-7004.svg",
+      "path": "/img/v/vid-sh-7006.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-hb-7003.svg",
+      "path": "/img/v/vid-qsq-0021.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-sh-0186.svg",
+      "path": "/img/v/vid-sc-7017.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-sc-7016.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-qsq-0020.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-prp-0009.svg",
+      "path": "/img/v/vid-sc-0131.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-pp-0310.svg",
+      "path": "/img/v/vid-mm-7011.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-lag-0010.svg",
+      "path": "/img/v/vid-sc-7015.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-lld-0017.svg",
+      "path": "/img/v/vid-mm-0051.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-0086.svg",
+      "path": "/img/v/vid-sc-7014.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-lantern-ledger.svg",
+      "path": "/img/v/vid-mm-7010.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-starclips.svg",
+      "path": "/img/v/vid-qsq-0019.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-0088.svg",
+      "path": "/img/c/ch-pondwater.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-pixel-pantry.svg",
+      "path": "/img/v/vid-sc-7014.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-pocket-raccoon.svg",
+      "path": "/img/v/vid-mm-7010.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-abacus-alley.svg",
+      "path": "/img/v/vid-qsq-0019.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-lagspire.svg",
+      "path": "/img/v/vid-wj-0729.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-7006.svg",
+      "path": "/img/v/vid-yf-0452.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-rro-0007.svg",
+      "path": "/img/v/vid-gc-1196.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-respawn-rooster.svg",
+      "path": "/img/v/vid-yf-0451.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-wj-0727.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-gc-1194.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-yf-0447.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-yf-0444.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-gc-1191.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-gc-1188.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-mm-7014.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-pocket-raccoon.svg",
+      "path": "/img/v/vid-td-7082.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-respawn-rooster.svg",
+      "path": "/img/v/vid-rnr-0012.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-7006.svg",
+      "path": "/img/v/vid-ll-0017.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-rro-0007.svg",
+      "path": "/img/v/vid-sc-7014.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-lag-0010.svg",
+      "path": "/img/v/vid-mm-7010.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-lagspire.svg",
+      "path": "/img/v/vid-qsq-0019.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-td-7082.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-rnr-0012.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-ll-0017.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/api/call",
+      "path": "/img/v/vid-ba-7019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pcc-0005.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7020.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ok-0013.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pp-0310.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pixel-pantry.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lantern-ledger.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ll-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7020.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ok-0013.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-orbit-kettle.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pp-0310.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pixel-pantry.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-0088.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-0086.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lantern-ledger.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-7006.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-0305.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-7001.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-0298.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-td-7081.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7020.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ok-0013.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pp-0310.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pixel-pantry.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-0088.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-0086.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-7006.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-0051.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7014.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ll-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pcc-0005.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-spb-0001.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-yf-0452.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-yf-0451.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-wj-0727.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-gc-1194.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-yf-0447.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-yf-0444.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-gc-1191.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-gc-1188.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7014.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-td-7082.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rnr-0012.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ll-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-0305.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-0181.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pcc-0005.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-spb-0011.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-wj-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-wobblejaw.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mw-7019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-mapleward.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-orbit-kettle.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pp-0310.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pixel-pantry.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lantern-ledger.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pondwater.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-0368.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7020.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0024.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-0211.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-0362.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-0139.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-7008.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-7007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0023.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-7007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-0136.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-rasp-ruler.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rr-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7018.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0022.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-7006.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0021.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7016.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0020.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-0131.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-mitre-moss.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7011.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7015.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-0051.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7014.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7014.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-td-7082.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rnr-0012.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ll-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-td-0093.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0005.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-0186.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7002.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ll-0003.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-7002.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-0181.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0023.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0022.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-7006.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0021.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0020.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-0131.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7011.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7015.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7014.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7020.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ok-0013.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-gc-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-wj-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-wobblejaw.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mw-7019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-mapleward.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-orbit-kettle.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pp-0310.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pixel-pantry.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lantern-ledger.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-wj-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-wobblejaw.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mw-7019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-mapleward.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-orbit-kettle.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pp-0310.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pixel-pantry.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lantern-ledger.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-tideline.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7014.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7014.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-td-7082.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rnr-0012.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ll-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ba-7001.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-nw-7010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-nw-7005.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-gw-0082.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-0131.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ok-0004.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-cbc-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-wj-7003.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-nw-7003.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-7002.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7015.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-cbc-0001.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mw-7019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-mapleward.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-orbit-kettle.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pp-0310.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pixel-pantry.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lantern-ledger.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-mitre-moss.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-tideline.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0019.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ll-0017.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-wj-7008.jpg",
       "expected": true
     }
   ],
@@ -2867,49 +4145,49 @@
   ],
   "limits": [
     {
-      "line": 555,
+      "line": 585,
       "limit": "20",
       "in": "async function toggleBell(open)",
       "handled": "Showing the "
     },
     {
-      "line": 772,
+      "line": 804,
       "limit": "30",
       "in": "async function showHome()",
       "handled": "the feed rule returns at most 30 items: limit 30 is the whole feed"
     },
     {
-      "line": 808,
+      "line": 856,
       "limit": "f === 'channels' ? 50 : 6",
       "in": "async function showSearch(r)",
       "handled": "Showing "
     },
     {
-      "line": 858,
+      "line": 906,
       "limit": "200",
       "in": "async function showChannel(r)",
       "handled": "Showing the "
     },
     {
-      "line": 1046,
-      "limit": "1",
+      "line": 1094,
+      "limit": "7",
       "in": "async function showVideo(r)",
-      "handled": "a lookup of one channel's video count, not a list"
+      "handled": "the watch page's \"More from\" shelf: up to six other videos of the channel, as a shelf; the channel page lists them all with its own count"
     },
     {
-      "line": 1149,
+      "line": 1201,
       "limit": "5",
       "in": "async function showHistory(r)",
       "handled": "… and "
     },
     {
-      "line": 1259,
+      "line": 1311,
       "limit": "50",
       "in": "async function showSupervision(r)",
       "handled": "'The first '"
     },
     {
-      "line": 1288,
+      "line": 1340,
       "limit": "5",
       "in": "async function showSupervision(r)",
       "handled": "'The first '"
@@ -2917,8 +4195,8 @@
   ],
   "controls": {
     "routes": 11,
-    "visible": 1435,
-    "kinds": 197,
+    "visible": 1469,
+    "kinds": 208,
     "clicked": [
       {
         "route": "#/home",
@@ -2953,7 +4231,7 @@
       {
         "route": "#/home",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -2990,6 +4268,12 @@
         "route": "#/home",
         "kind": "A|feedback|guide",
         "label": "⊘Feedback",
+        "reacted": true
+      },
+      {
+        "route": "#/home",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
         "reacted": true
       },
       {
@@ -3043,7 +4327,7 @@
       {
         "route": "#/search/card%20scraper",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3080,6 +4364,12 @@
         "route": "#/search/card%20scraper",
         "kind": "A|feedback|guide",
         "label": "⊘Feedback",
+        "reacted": true
+      },
+      {
+        "route": "#/search/card%20scraper",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
         "reacted": true
       },
       {
@@ -3145,7 +4435,7 @@
       {
         "route": "#/channel/ch-shavings-hour",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3182,6 +4472,12 @@
         "route": "#/channel/ch-shavings-hour",
         "kind": "A|feedback|guide",
         "label": "⊘Feedback",
+        "reacted": true
+      },
+      {
+        "route": "#/channel/ch-shavings-hour",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
         "reacted": true
       },
       {
@@ -3259,7 +4555,7 @@
       {
         "route": "#/video/vid-hb-0377",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3371,6 +4667,12 @@
         "reacted": true
       },
       {
+        "route": "#/video/vid-hb-0377",
+        "kind": "A||main",
+        "label": "Burnishing a card scraper",
+        "reacted": true
+      },
+      {
         "route": "#/subscriptions",
         "kind": "BUTTON|guide|top",
         "label": "Guide",
@@ -3403,7 +4705,7 @@
       {
         "route": "#/subscriptions",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3444,25 +4746,31 @@
       },
       {
         "route": "#/subscriptions",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
+        "reacted": true
+      },
+      {
+        "route": "#/subscriptions",
         "kind": "A|supervision|guide",
         "label": "👪Supervision",
         "reacted": true
       },
       {
         "route": "#/subscriptions",
-        "kind": "A||panel",
+        "kind": "A||main",
         "label": "Axe and Spoon",
         "reacted": true
       },
       {
         "route": "#/subscriptions",
-        "kind": "SELECT|select-one|panel",
+        "kind": "SELECT|select-one|main",
         "label": "Notices from Axe and Spoon",
         "reacted": true
       },
       {
         "route": "#/subscriptions",
-        "kind": "BUTTON|unsubscribe|panel",
+        "kind": "BUTTON|unsubscribe|main",
         "label": "Unsubscribe",
         "reacted": true
       },
@@ -3499,7 +4807,7 @@
       {
         "route": "#/notices",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3536,6 +4844,12 @@
         "route": "#/notices",
         "kind": "A|feedback|guide",
         "label": "⊘Feedback",
+        "reacted": true
+      },
+      {
+        "route": "#/notices",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
         "reacted": true
       },
       {
@@ -3583,7 +4897,7 @@
       {
         "route": "#/history",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3620,6 +4934,12 @@
         "route": "#/history",
         "kind": "A|feedback|guide",
         "label": "⊘Feedback",
+        "reacted": true
+      },
+      {
+        "route": "#/history",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
         "reacted": true
       },
       {
@@ -3703,7 +5023,7 @@
       {
         "route": "#/playlists",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3740,6 +5060,12 @@
         "route": "#/playlists",
         "kind": "A|feedback|guide",
         "label": "⊘Feedback",
+        "reacted": true
+      },
+      {
+        "route": "#/playlists",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
         "reacted": true
       },
       {
@@ -3793,7 +5119,7 @@
       {
         "route": "#/playlist/pl-ines-shop-techniques",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3830,6 +5156,12 @@
         "route": "#/playlist/pl-ines-shop-techniques",
         "kind": "A|feedback|guide",
         "label": "⊘Feedback",
+        "reacted": true
+      },
+      {
+        "route": "#/playlist/pl-ines-shop-techniques",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
         "reacted": true
       },
       {
@@ -3901,7 +5233,7 @@
       {
         "route": "#/supervision",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -3938,6 +5270,12 @@
         "route": "#/supervision",
         "kind": "A|feedback|guide",
         "label": "⊘Feedback",
+        "reacted": true
+      },
+      {
+        "route": "#/supervision",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
         "reacted": true
       },
       {
@@ -4039,7 +5377,7 @@
       {
         "route": "#/feedback",
         "kind": "BUTTON|refresh|top",
-        "label": "↻ Refresh",
+        "label": "Refresh",
         "reacted": true
       },
       {
@@ -4080,6 +5418,12 @@
       },
       {
         "route": "#/feedback",
+        "kind": "A|credits|guide",
+        "label": "©Picture credits",
+        "reacted": true
+      },
+      {
+        "route": "#/feedback",
         "kind": "A|supervision|guide",
         "label": "👪Supervision",
         "reacted": true
@@ -4104,9 +5448,9 @@
   "account_time_zone": "America/Los_Angeles",
   "visible_scan": {
     "states": 161,
-    "times_seen": 5265,
+    "times_seen": 5254,
     "hits": [],
-    "ages_seen": 1308
+    "ages_seen": 1493
   },
   "passed": true,
   "retried_400s": [
@@ -4117,5 +5461,5 @@
       "count": 1
     }
   ],
-  "finished_at": "2026-12-03T20:57:42.269Z"
+  "finished_at": "2026-12-05T03:07:19.498Z"
 }
