@@ -1,6 +1,6 @@
 # Tallyhorn 1.0.0: implementation and verification
 
-> **Status of this document.** Its sections describe package `9925354` unless a line says otherwise. The picture revision of 2026-12-05 (`b254dd6`) is described in the last section; where the two disagree (the pictures, the browser count, the layout scores) the last section is current.
+> **Status of this document.** Its sections describe package `9925354` unless a line says otherwise. The picture revision of 2026-12-05 (`912709b`) is described in the last section; where the two disagree (the pictures, the browser count, the layout scores) the last section is current.
 
 Tallyhorn is a sports fan App for one invented basketball league, the Corvane League. It gives a personal agent:
 - live game state driven by events;
@@ -384,4 +384,4 @@ Every record is synthetic and invented for this package, under MIT: the league, 
 
 ## Revision of 2026-12-05
 
-The picture revision (`b254dd6`) answers the GUI review at `d0afe30`: Commons photographs of each club's namesake with credits in place of the drawn pictures, initials for players, and the fantasy pages brought closer to ESPN Fantasy. Its evidence is in [the GUI evidence index](tallyhorn/evidence/README.md#revision-of-2026-12-05-real-pictures-and-the-fantasy-pages): the browser test passes (135 checks, 101 steps), the layout comparison passes (desktop 0.73, phone 0.58), and `fantasy-claims` (0.43) waits for a new ESPN capture. The runtime, dataset and MCP runs above were not repeated. This document's earlier sections describe `9925354`. It claims no acceptance.
+The picture revision (`912709b`) answers the GUI review at `d0afe30`: Commons photographs of each club's namesake with credits in place of the drawn pictures, initials for players, and the fantasy pages brought closer to ESPN Fantasy. Its evidence is in [the GUI evidence index](tallyhorn/evidence/README.md#revision-of-2026-12-05-real-pictures-and-the-fantasy-pages): the browser test passes (135 checks, 101 steps), the layout comparison passes (desktop 0.73, phone 0.58), and `fantasy-claims` (0.43) waits for a new ESPN capture. The runtime, dataset and MCP runs above were not repeated. This document's earlier sections describe `9925354`. It claims no acceptance.
