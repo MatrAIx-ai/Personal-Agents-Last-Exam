@@ -1,0 +1,122 @@
+# PaleAir App
+
+PaleAir is an invented airline's booking site for the Environment track: search, booking with a card's preset bank behavior, trip management, changes and cancellations, disruptions with rebooking offers, and check-in. It sells its own flights and flights of a partner airline, Lumora Airways, some of them as PaleAir codeshares. The airline, airports, schedules, fares and rules are invented; United Airlines served only as a public interaction reference, and no real branding or data is used.
+
+Package version 1.0.0, Core API 1.2.0, runtime 1.6.0. All data is synthetic. See `tools.json` for the 33 Agent tools and their exact inputs and outputs, `schemas/seed.schema.json` for the records, and `schemas/events.schema.json` for the 10 incoming events. The App states every rule on fares, previews and trips, then does what it is told; it never chooses a flight, ranks options or judges whether a trip meets anyone's rules.
+
+## Run locally
+
+Requires Node.js 18 or newer. No package install, account or remote service is needed. From the repository root:
+
+```sh
+node --test apps/paleair/tests/business.test.cjs
+node apps/paleair/examples/run.cjs
+node runtime/cli.cjs verify --app apps/paleair --output .artifacts/paleair.json
+```
+
+With only this App folder, run `npm test` and `npm run example` from inside it. To start the App's MCP server for an Agent or for Infra, the public runtime launches `service.cjs --role agent` or `service.cjs --role infra` (see `contribution/contribution.json`).
+
+Two scripts need the whole repository (the public runtime and, for the second, Mail 1.3.0), so `app:verify` does not run them:
+
+```sh
+node apps/paleair/tests/mcp.cjs             # time boundaries and access rules over real MCP
+node apps/paleair/tests/mail-delivery.cjs   # notices to real Mail through Messaging
+```
+
+Their results, with the verifier report, are indexed in [`evidence/README.md`](evidence/README.md).
+
+Generated files are checked by the tests. After editing a generator, run:
+
+```sh
+node apps/paleair/scripts/build-contracts.cjs   # tools.json, seed/event/state schemas, contribution.json
+node apps/paleair/scripts/build-fixture.cjs     # fixtures/minimal.json
+node apps/paleair/scripts/generate-dataset.cjs  # data/seed.json, clock.json, dataset.json, catalog.json
+node apps/paleair/scripts/coverage-report.cjs   # data/coverage.json and data/coverage.md
+```
+
+## What the fixture holds
+
+`fixtures/minimal.json` is built by `scripts/build-fixture.cjs`, which runs PaleAir's own tools on an empty account, so every trip, ticket, charge, receipt, refund and credit in it is one the App itself would have written.
+
+- Network: 12 invented airports in seven IANA time zones (hub HBC, Harbor City, America/Denver), PaleAir (United States, home carrier) and Lumora Airways (Portugal), three aircraft models (Airbus A220-300, Airbus A321neo, De Havilland Dash 8-400) and 36 routes.
+- Schedule: 2027-02-15 for 14 days, generated from 52 daily patterns: about 670 PaleAir flights and 56 Lumora flights, half of them also sold as PaleAir codeshares (`LU402` as `PA7402`). A Task sets the start date and length (1 to 21 days) and may add explicit flights.
+- Connections: at most one, of 45 to 360 minutes. A Task may set `policy.max_connections` to 2 and its own connection window, and may put flights in a `married_group`, so that a connection joins flights only of the same group (or of none); search, booking and changes follow both settings, while PaleAir's own rebooking offers may cross groups. Both are off in the fixture; `tests/connections.test.cjs` turns them on.
+- Fare brands: Basic (no changes, no seat selection, no value after 24 hours), Standard (no change fee; cancellation gives travel credit minus $99) and Flex (refund to the original payment, one checked bag). `late_change` and `round_trip_only` are off in the fixture; tests turn them on.
+- Account `paleair-ana` (Ana Morales): four saved travelers; three payment labels, one per bank behavior (`pl-visa-4417` approves; `pl-mc-2210` verifies and approves after 90 minutes; `pl-amex-1009` verifies and never answers); three upcoming trips (HBC to PNR round trip on PA218, HBC to ALV on codeshare PA7402, HBC to CVL on PA301 booked 20 hours before the fixture clock); five past trips from 2026 (three flown, two canceled for credit) and two travel credits.
+- Clock: `fixtures/clock.json` sets 2027-02-15T08:00:00-07:00.
+
+## Evaluation dataset, 2025 to 2026
+
+`data/` is the delivered evaluation dataset, a data package in the layout Core's loader reads (`seed.json`, `dataset.json`, `catalog.json`, `assets/`, plus `clock.json`). It is entirely synthetic: PaleAir is an invented airline with no website to collect from, so there is no real portion and nothing in it is an observed historical fact.
+
+- Content: account `paleair-ana` with five saved travelers (Sofia is added in February 2025) and 55 trips. 52 trips were booked and flown, changed, disrupted or canceled between January 2025 and December 2026; three upcoming trips sit in a generated 14-day schedule from 2027-01-11. At the dataset clock (`data/clock.json`, 2027-01-11T08:00:00-07:00) reads show 46 completed, 5 canceled, 1 released hold and 3 ticketed trips, and four travel credits (three expired unused, one usable until December 2027).
+- How it was made: `scripts/generate-dataset.cjs` draws trip plans from a fixed seed (20250101): party, destination, lead time, fare brand, card and its bank behavior, seats, bags, wheelchair requests, voluntary changes, cancellations, delays, schedule changes and flight cancellations with rebooking offers. It then carries the plans out through PaleAir's own tools and events on a simulated clock, at waking hours, so every record is one the App itself would have written. The output is the same byte for byte on every run; a test checks it.
+- Coverage: `data/coverage.md` (and `coverage.json`) counts records by month and source in America/Denver: every month of 2025 and 2026 has bookings or departures, 292 distinct dates carry a record, no ID repeats, and the longest quiet stretch is 18 days in January 2025. Records dated after 2026-12-31 belong to the three upcoming trips.
+- Size: 0.7 MB, under the 1 MiB local bundle limit; no asset files.
+- Loading: through Infra, `env.load_seed` with `data` from `data/seed.json` and `virtual_now` from `data/clock.json`. With PaleAir listed in the runtime registry, `node runtime/core/data-cli.cjs pack paleair apps/paleair/data <out.json>` loads it through Core and runs the data-quality checks. `tests/dataset.test.cjs` loads it, lists and opens trips, reads a receipt and credits, and checks in an upcoming traveler.
+- Shorter histories: a Task that needs the history to stop earlier can run `node scripts/generate-dataset.cjs --until <time> --out <file>`.
+
+## State and time
+
+Every time-based outcome is derived from stored times and the run's virtual clock when a read or write happens: a hold's status, the 24-hour free cancellation, the late-change fee, check-in windows, offer and credit expiry, and whether a segment is `flown` or `no_show`. `env.advance_time` writes no business record. Intervals are half-open: at `expires_at` or `release_at` exactly, the item is already expired or released. Writes use `expected_version` and `request_id`; Core owns receipts, deduplication and audit. Business rejections leave data, version and notifications unchanged.
+
+Two notes for Task authors and graders:
+
+1. **Derived tickets are not in the raw snapshot until a write stores them.** When a card's bank approves a held booking by its preset time, reads show the trip `ticketed` with its charge and receipt, but `env.snapshot` still holds the trip with its `hold` and no charge until the first later write or event on that trip stores them (with `ticketed_at` set to the approval time and the original `bookings.confirm` `request_id`). Grade with PaleAir's read tools, or apply the exported pure function to a snapshot: `require('apps/paleair/plugin.cjs').derive.deriveTrip(data, trip, Date.parse(at))`. Do not read the raw `hold` and `charges` fields as the outcome.
+2. **Send `paleair.payment.verified` at or after its `at`.** Core moves the App clock to an event's `at` and rejects an event dated before the App clock (`invalid_event`). A harness that delivers the bank's approval in reaction to the Agent must date the event no earlier than the current App time; an event at or after the hold's `release_at` is too late and is rejected.
+
+## Events and notices
+
+Ten events arrive through Infra's `env.apply_event`: `paleair.seats.sold`, `paleair.fare.changed`, `paleair.schedule.changed`, `paleair.flight.delayed`, `paleair.flight.canceled`, `paleair.gate.changed`, `paleair.payment.verified`, `paleair.offer.issued`, `paleair.offer.expired` and `paleair.credit.expiring`. Events name operating flights (`op-LU402-2027-02-22`), so a delay changes every listing of the flight. `examples/scenario.json` applies a gate change at the fixture clock.
+
+Bookings, changes, cancellations and events write notification records (`ntf-<n>`) with the `email_notices` setting at that moment; the clock alone writes none, so a hold the bank approves or releases is shown in PaleAir but not mailed.
+
+Delivery to Mail is Infra's job after the commit; a booking or change commits whether or not its notice is delivered. Two pieces ship in the package:
+
+- `src/notify-builder.cjs` (also `plugin.notices`), a pure builder from a notification record to Mail's wire message: CloudEvents ID `<account>-e<epoch>-<notification_id>` (for example `paleair-ana-e1-ntf-12`), recipient `person_ref` to the account's owner, `source_object` the trip, and for notices with files the receipt PDF and itinerary ICS rendered with the same functions as `receipts.get` and `itinerary.get`, from the times the notice announced. A record written with `email_notices` off yields no message.
+- `scripts/notice-sender.cjs`, the Infra-run sender: it reads records from Infra's own `env.snapshot`, moves Mail's clock to each notice's time, publishes in order through the router's publisher connection, and keeps a per-epoch cursor that advances only on a committed receipt. It never writes into PaleAir.
+
+The package ships unmodified copies of Mail's two wire schemas. `tests/notices.test.cjs` checks the messages against them; `tests/mail-delivery.cjs` delivers to a real Mail instance, including retries, a missing grant and a Mail reset that halts the run.
+
+## Workflow to test map
+
+| Workflow | Tools | Tests |
+| --- | --- | --- |
+| 1 Search and fare detail | `airports.list`, `carriers.list`, `flights.search`, `fares.get`, `policies.get`, `status.get` | `tests/search.test.cjs`; two connections and married groups in `tests/connections.test.cjs` |
+| 2 Booking and the bank | `travelers.list`, `bookings.preview`, `bookings.confirm`, `receipts.get` | `tests/booking.test.cjs` |
+| 3 Manage a trip | `trips.list`, `trips.get`, `seats.map`, `seats.select`, `bags.set`, `services.request`, `services.cancel`, `travelers.save`, `travelers.remove`, `travelers.correct`, `trips.split`, `alerts.set`, `itinerary.get` | `tests/manage.test.cjs` |
+| 4 Changes, cancellation, credit | `changes.preview`, `changes.confirm`, `cancel.preview`, `cancel.confirm`, `credits.list` | `tests/changes.test.cjs` |
+| 5 Disruptions and offers | `offers.list`, `offers.accept`, `offers.decline`; the 10 events | `tests/disruptions.test.cjs` |
+| 6 Check-in | `checkin.complete`, `boardingpass.get` | `tests/travelday.test.cjs` |
+| Contracts | generated files, handlers, Mail schema copies, the exported status function, seed validation | `tests/contracts.test.cjs` |
+| Mail notices | wire messages against Mail's schemas, file bytes, stable IDs, `email_notices` off | `tests/notices.test.cjs`; real delivery in `tests/mail-delivery.cjs` |
+| Dataset | generator and coverage report match `data/`, monthly coverage, loading and reads | `tests/dataset.test.cjs` |
+| Real MCP | clock boundaries, Infra-only operations, stale versions, atomic rejections | `tests/mcp.cjs` |
+
+Each core example of the approved proposal is a test whose name starts with `W<n> core:`.
+
+## Package map
+
+```text
+app.json, package.json       Package identity, entrypoints and scripts
+tools.json                   33 Agent tools (generated by scripts/build-contracts.cjs)
+service.cjs                  Public MCP launcher (platform-provided entry)
+plugin.cjs                   Standard hooks; also exports derive and views for evaluators
+src/                         Business logic, one module per workflow, plus derive.cjs (all time-based states)
+src/documents/               Deterministic PDF and ICS writers
+schemas/                     Seed, state and event schemas, copied public contracts, Mail wire schemas
+contribution/                Capabilities, dataset provenance and the (empty) asset catalog
+fixtures/                    Small test seed, binding, policies and clock
+data/                        Evaluation dataset 2025 to 2026, its provenance and coverage report
+scripts/                     Contract, fixture, dataset and coverage generators; the in-process driver; the Infra notice sender
+examples/                    run.cjs and the scenario event
+tests/                       Business tests by workflow, harness, schema validator, verifier cases; real-MCP and Mail scripts
+evidence/                    Review index and the reports of the last runs
+```
+
+## Remaining work
+
+- The optional read-only renderer for reviewers (four views, no controls). This version is MCP only.
+- Human review of the dataset's realism and variation (`data/dataset.json` review status is `pending`).
+
+The implementation is original PALE code. License: MIT (`LICENSE`).
