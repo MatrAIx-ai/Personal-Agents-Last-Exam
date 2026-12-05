@@ -1,6 +1,12 @@
 'use strict';
 const crypto = require('node:crypto');
-const {fail, premise: getPremise, zoneOf, localDate, addBusinessDays, isBusinessDay, daysBetween, addDays, nextId, stamp, money, render} = require('./common.cjs');
+const {fail, premise: getPremise, zoneOf, localDate, addBusinessDays, isBusinessDay, daysBetween, addDays, nextId, stamp, money, render, dateText, serviceText} = require('./common.cjs');
+
+// An order as a customer reads it: "Start internet service at 14 Linden Ct, Fairmont on Dec 15, 2026".
+const VERB = {start: 'Start', stop: 'Stop'};
+const orderText = (data, x) => x.type === 'temporary_internet'
+  ? `Temporary internet at ${getPremise(data, x.premise_id).address}` + (x.temp ? ` from ${dateText(x.temp.from)} to ${dateText(x.temp.to)}` : '')
+  : `${VERB[x.type]} ${serviceText(x.service_type)} service at ${getPremise(data, x.premise_id).address}`;
 const {PLANS, FEES, POLICY} = require('./catalog.cjs');
 const {charge, lateCount} = require('./billing.cjs');
 const {notify} = require('./notify.cjs');
@@ -130,16 +136,17 @@ function create(ctx, data, token) {
       order.price_cents = result.price_cents;
       data.equipment.push({equipment_id: 'eq-' + order.order_id, kind: 'hotspot', premise_id: part.premise_id, order_id: order.order_id,
         status: 'ordered', return_due: addDays(part.temp.to, POLICY.hotspot_return_days), return_method: null, returned_at: null});
-      if (result.price_cents > 0) charge(data, part.premise_id, 'temporary_internet', `Temporary internet ${order.order_id}`, result.price_cents, at, order.order_id);
+      if (result.price_cents > 0) charge(data, part.premise_id, 'temporary_internet', `Temporary internet, ${dateText(part.temp.from)} to ${dateText(part.temp.to)}`, result.price_cents, at, order.order_id);
     }
     data.orders.push(order); ids.push(order.order_id);
   }
   const first = data.orders.find(o => o.order_id === ids.find((id, i) => result.parts[i].type === 'start'));
   if (result.deposit_cents && first) { first.deposit_cents = result.deposit_cents; charge(data, first.premise_id, 'deposit', 'Deposit for a new premise', result.deposit_cents, at, first.order_id); }
-  const lines = result.parts.map(x => `${x.type} ${x.service_type} at ${getPremise(data, x.premise_id).address}${x.date ? ' on ' + x.date : x.temp ? ` ${x.temp.from} to ${x.temp.to}` : ' (book an installation window)'}`);
-  const warn = Object.entries(result.warnings).map(([t, w]) => w.service_gap_days ? `${t}: ${w.service_gap_days}-day gap` : `${t}: ${w.overlap_days}-day overlap`);
+  const lines = result.parts.map(x => orderText(data, x) + (x.type === 'temporary_internet' ? '' : x.date ? ' on ' + dateText(x.date) : ' (book an installation window)'));
+  const days = n => `${n}-day`;
+  const warn = Object.entries(result.warnings).map(([t, w]) => w.service_gap_days ? `a ${days(w.service_gap_days)} gap in ${serviceText(t)} service` : `a ${days(w.overlap_days)} overlap in ${serviceText(t)} service`);
   notify(ctx, data, {type: 'order', source: {kind: 'order', id: transfer || ids[0], version: 0},
-    title: transfer ? 'Your move is scheduled' : 'Order confirmed', body: lines.join('; ') + '.' + (warn.length ? ' Note: ' + warn.join(', ') + '.' : '') +
+    title: transfer ? 'Your move is scheduled' : 'Order confirmed', body: lines.map((l, i) => (i ? l[0].toLowerCase() + l.slice(1) : l)).join('; ') + '.' + (warn.length ? ' Note: ' + warn.join(', ') + '.' : '') +
       (result.deposit_cents ? ` A ${money(result.deposit_cents)} deposit will appear on your first bill.` : '') + (result.price_cents ? ` Hotspot loan: ${money(result.price_cents)}.` : '')});
   return {order_ids: ids, transfer_id: transfer};
 }
@@ -162,7 +169,7 @@ function reschedule(ctx, data, id, date) {
   const s = data.services.find(x => x.premise_id === o.premise_id && x.service_type === o.service_type);
   if (s) { if (o.type === 'start') s.start_date = date; else s.stop_date = date; }
   notify(ctx, data, {type: 'order', source: {kind: 'order', id: o.order_id, version: o.history.length}, title: 'Order rescheduled',
-    body: `${o.type} ${o.service_type} at ${getPremise(data, o.premise_id).address} moved to ${date}.`});
+    body: `${orderText(data, o)} moved to ${dateText(date)}.`});
   return {order_id: o.order_id, date};
 }
 function cancel(ctx, data, id) {
@@ -175,7 +182,7 @@ function cancel(ctx, data, id) {
   data.equipment = data.equipment.filter(e => !(e.order_id === o.order_id && e.status === 'ordered'));
   data.charges = data.charges.filter(c => !(c.kind === 'temporary_internet' && c.ref === o.order_id && !c.billed_in));
   notify(ctx, data, {type: 'order', source: {kind: 'order', id: o.order_id, version: o.history.length}, title: 'Order cancelled',
-    body: `${o.type} ${o.service_type} at ${getPremise(data, o.premise_id).address} is cancelled.`});
+    body: `${orderText(data, o)} is cancelled.`});
   return {order_id: o.order_id};
 }
 

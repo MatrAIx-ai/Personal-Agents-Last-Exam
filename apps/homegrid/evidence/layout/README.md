@@ -13,17 +13,26 @@ Measured with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-comp
 
 ## Pages with no scored pair (N/A)
 
-Homegrid has thirteen routes. The reference has to be the live page or an MHTML of it, and a help article does not stand in for a business page (`docs/gui-standard.md` §3), so these have no scored pair:
+Homegrid has fourteen routes (`contribution/gui.json`); four are scored above. The reference has to be the live page or an MHTML of it, and a help article does not stand in for a business page (`docs/gui-standard.md` §3), so these have no scored pair:
 
 | Homegrid page | Reason |
 | :--- | :--- |
-| `/` account home, `/billing` billing & payment history, `/billing/bills/<bill>` a bill, `/usage`, `/notices`, `/account` profile & alerts, `/services/orders/<order>` | PG&E (and Xfinity) show these only to a signed-in customer. There is no account to sign in with, and a personal account's pages would carry personal data. Their layout follows the signed-in PG&E pages as described in PG&E's public bill and usage help, and the site's shared frame (header, breadcrumbs, footer) is the one measured above. An MHTML saved by hand from a real signed-in session could be added as a reference if the reviewer wants these measured. |
+| `/` account home | PG&E's account home (myaccount.pge.com) opens only after sign-in; pge.com's public home is a marketing page with a different job. |
+| `/billing` billing & payment history | Inside PG&E's My Account only; the history lists one customer's bills and payments. |
+| `/billing/bills/<bill>` a bill | A bill is one customer's statement (name, address, usage), shown only in My Account; the public help page `pge-bill-layout` shows a sample for review by eye. |
+| `/usage` | PG&E's usage charts read one customer's meter data and appear only in My Account; the help page `pge-compare-usage` describes them. |
+| `/services/orders/<order>` an order and its installation window | Exists only after a signed-in customer has placed a request; PG&E has no public order or appointment page. |
+| `/notices` | PG&E's alert history and preferences belong to a signed-in account; the help page `pge-outage-alerts` describes the alerts. |
+| `/account` profile & alerts | One customer's contact details, addresses and payment methods, shown only after sign-in. |
 | `/billing/pay` Pay bill | Its public counterpart, PG&E Guest Bill Pay (`https://myaccount.pge.com/myaccount/s/guestbillpay?language=en_US`), was captured and measured ([`reference-unscored.json`](reference-unscored.json), picture [`shots-ref/pay-bill-live.jpg`](shots-ref/pay-bill-live.jpg)), but the skill cannot score it: the page has fewer than 12 pieces of text below its header, so it has no content column, and no card grid or list either ("A reference with no content column, card grid or list is unscored"). Listing it would make the run incomplete without telling anything about the layout, so it is left out of both measurement lists and compared by eye: both are a centred white form panel on grey under the header, title, required-field note, inputs, a full-width submit button and a Cancel link. |
 | `/search` | Site search results; not a workflow page. |
+| `/credits` | Photo credits; not a workflow page. |
+
+The reviewer agreed to this N/A set on 2026-12-04. No signed-in customer account is captured to close it. If PG&E ever offers a demo or sandbox account, those rows become measurable pairs. The workflows left **unmeasured** are therefore account home, billing history and a bill, pay bill, usage, order and installation window, notices, and profile & alerts. The layout scores above speak only for the start/stop/move and outage pages and for the frame every page shares.
 
 ## How it was measured
 
-- **App commit:** `553ca5075c1a073af5375400bbf3096f19c7a800` (the GUI with its real photograph; this evidence is committed after it and changes no App file). The first measurement, at `41b92e9` with a drawn picture, gave the same scores.
+- **App commit:** `553ca5075c1a073af5375400bbf3096f19c7a800` (the GUI with its real photograph; this evidence is committed after it and changes no App file). The first measurement, at `41b92e9` with a drawn picture, gave the same scores. A later commit changed only the notice and bill-line wording and the GUI declaration. None of the four measured pages shows notice text or bill-line descriptions. The browser test's screenshots of `/outages`, `/outages/report`, `/services` and step 1 of `/services/move` (the same template as `/services/start`) are byte-identical before and after it, so the facts were not re-measured.
 - **Host:** `runtime/web/server.cjs` from `main` at `4d815e7` (runtime 1.6.0, Core API 1.2.0), Node 22.23.2, run `look`, sandbox profile, seed `fixtures/minimal.json` (account `homegrid-sam`, virtual now 2026-12-08 10:00 EST), fresh state.
 - **Browser:** Playwright 1.56.0 (Python) with its Chromium 141.0.7390.37 headless (`--browser chromium`; Google Chrome is not installed here). The reference captures use Playwright 1.56.1 (Node) with the same Chromium build and a desktop Chrome 141 user agent.
 - **Viewport:** 1280 × 900, device scale 1, the viewport of the GUI evidence. Settle time 1200 ms for Homegrid, 1500 ms for the MHTML files.
@@ -61,4 +70,4 @@ node $L/capture-reference.cjs $M outages=https://pgealerts.alerts.pge.com/ \
 - `shots-ref/`, `shots-app/`: the pictures the facts files point to.
 - `reference-captures.json`, `capture-reference.cjs`, `attach-shots.cjs`: how the references were captured.
 
-Branding is not copied: Homegrid uses its own name, logo, icons and phone numbers, and no PG&E or Xfinity logo, name or image appears on its pages. Where PG&E shows a photograph (the line crew beside the outage information), Homegrid shows a real, freely licensed photograph credited in [`../../gui/assets/CREDITS.md`](../../gui/assets/CREDITS.md). The reference pictures here are evidence for review only and are not served by the App.
+Branding is not copied: Homegrid uses its own name, logo, icons and phone numbers, and no PG&E logo, name or image appears on its pages. Where PG&E shows a photograph (the line crew beside the outage information), Homegrid shows a real, freely licensed photograph credited in [`../../gui/assets/CREDITS.md`](../../gui/assets/CREDITS.md). The reference pictures here are evidence for review only and are not served by the App.

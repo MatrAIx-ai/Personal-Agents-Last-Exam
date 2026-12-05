@@ -1,6 +1,6 @@
 'use strict';
 // Agent writes. They run on Core's copy after materialize(), so time-based statuses are already stored.
-const {fail, copy, nextId, stamp, money, addDays, localDate, zoneOf} = require('./common.cjs');
+const {fail, copy, nextId, stamp, money, addDays, localDate, zoneOf, dateText} = require('./common.cjs');
 const {validZone} = require('./time.cjs');
 const {POLICY, TYPES} = require('./catalog.cjs');
 const {allocate, billStatus} = require('./billing.cjs');
@@ -31,8 +31,8 @@ function arrangement(ctx, data, billId, count) {
   const a = {arrangement_id: nextId(data.arrangements, 'arrangement_id', 'ar'), bill_id: b.bill_id, created_at: stamp(ctx, data), installments};
   data.arrangements.push(a);
   notify(ctx, data, {type: 'billing', source: {kind: 'arrangement', id: a.arrangement_id, version: 1}, premiseId: b.premise_id, account: true,
-    title: 'Payment plan approved', body: `Your ${money(unpaid)} balance on ${b.bill_id} is split into ${count} installments: ` +
-      installments.map(i => `${money(i.amount_cents)} due ${i.due_date}`).join(', ') + '.'});
+    title: 'Payment plan approved', body: `Your ${money(unpaid)} balance on the bill due ${dateText(b.due_date)} is split into ${count} installments: ` +
+      installments.map(i => `${money(i.amount_cents)} due ${dateText(i.due_date)}`).join(', ') + '.'});
   return {arrangement_id: a.arrangement_id, installments: copy(installments)};
 }
 

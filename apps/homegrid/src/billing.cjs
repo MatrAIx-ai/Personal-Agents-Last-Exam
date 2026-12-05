@@ -1,5 +1,5 @@
 'use strict';
-const {fail, localDate, addDays, daysBetween, daysInMonth, nextId, money, zoneOf, instantOf} = require('./common.cjs');
+const {fail, localDate, addDays, daysBetween, daysInMonth, nextId, money, zoneOf, instantOf, dateText} = require('./common.cjs');
 // Last millisecond of a local date.
 const endOf = (date, zone) => instantOf(addDays(date, 1), '00:00', zone) - 1;
 const {tariffFor, PLANS, FEES, POLICY} = require('./catalog.cjs');
@@ -113,7 +113,7 @@ function closeCycle(data, payload, at) {
       const hours = (Date.parse(restored.at) - Date.parse(started.at)) / 3600e3;
       if (hours < POLICY.outage_credit_hours) continue;
       const startedDays = Math.ceil(hours / 24), month = localDate(started.at, zone);
-      charge(data, premiseId, 'outage_credit', `Outage credit for ${o.outage_id}`, -Math.round(startedDays * plan.monthly_cents / daysInMonth(month)), at, o.outage_id);
+      charge(data, premiseId, 'outage_credit', `Outage credit, internet outage from ${dateText(localDate(started.at, zone))}`, -Math.round(startedDays * plan.monthly_cents / daysInMonth(month)), at, o.outage_id);
     }
   }
   const closeDate = localDate(at, zone), covered = new Set([premiseId, ...data.premises.map(p => p.premise_id).filter(id => !served(data, id))]);
@@ -122,7 +122,7 @@ function closeCycle(data, payload, at) {
   for (const e of data.equipment.filter(x => covered.has(x.premise_id) && x.return_due && x.return_due < closeDate &&
       (['delivered', 'in_use', 'return_due'].includes(x.status) || (x.status === 'returned' && localDate(x.returned_at, zone) > x.return_due)))) {
     if (charged(data, 'unreturned_' + e.kind, e.equipment_id)) continue;
-    charge(data, e.premise_id, 'unreturned_' + e.kind, `Unreturned ${e.kind} ${e.equipment_id}`, e.kind === 'gateway' ? FEES.unreturned_gateway : FEES.unreturned_hotspot, at, e.equipment_id);
+    charge(data, e.premise_id, 'unreturned_' + e.kind, `Unreturned ${e.kind}, due back ${dateText(e.return_due)}`, e.kind === 'gateway' ? FEES.unreturned_gateway : FEES.unreturned_hotspot, at, e.equipment_id);
   }
   // Late fee: 1.5% of an earlier bill's balance still unpaid 5 days after its due date, charged once.
   for (const b of data.bills.filter(x => covered.has(x.premise_id))) {
@@ -134,7 +134,7 @@ function closeCycle(data, payload, at) {
     const unpaid = b.total_cents - allocate(data, {pending: true, until: state === 'defaulted' ? Date.parse(at) : endOf(deadline, zone)})[b.bill_id];
     if (unpaid <= 0) continue;
     if (charged(data, 'late_fee', b.bill_id)) continue;
-    charge(data, b.premise_id, 'late_fee', `Late fee on ${b.bill_id} (1.5% of ${money(unpaid)})`, Math.round(unpaid * FEES.late_fee_rate), at, b.bill_id);
+    charge(data, b.premise_id, 'late_fee', `Late fee on the bill due ${dateText(b.due_date)} (1.5% of ${money(unpaid)})`, Math.round(unpaid * FEES.late_fee_rate), at, b.bill_id);
   }
   for (const c of data.charges.filter(x => covered.has(x.premise_id) && !x.billed_in && Date.parse(x.created_at) <= Date.parse(at))) {
     lines.push({kind: c.kind, description: c.description, amount_cents: c.amount_cents});

@@ -1,5 +1,5 @@
 'use strict';
-const {fail, premise: getPremise, zoneOf, localDate, addBusinessDays, dayOfWeek, addDays, nextId, stamp, instantOf, money} = require('./common.cjs');
+const {fail, premise: getPremise, zoneOf, localDate, addBusinessDays, dayOfWeek, addDays, nextId, stamp, instantOf, money, windowText} = require('./common.cjs');
 const {SLOTS, DEFAULT_CAPACITY, POLICY, FEES, PLANS} = require('./catalog.cjs');
 const {charge} = require('./billing.cjs');
 const {notify} = require('./notify.cjs');
@@ -49,7 +49,7 @@ function getAppointment(data, id) {
 function lateFee(ctx, data, a, what) {
   const o = data.orders.find(x => x.order_id === a.order_id);
   if (Date.parse(ctx.virtual_now) < windowStart(data, o.premise_id, a.date, a.slot) - POLICY.free_change_hours * 3600e3) return 0;
-  charge(data, o.premise_id, 'late_reschedule', `Late ${what} of ${a.appointment_id}`, FEES.late_reschedule, stamp(ctx, data), a.appointment_id);
+  charge(data, o.premise_id, 'late_reschedule', `Late ${what} of the ${windowText(a.date, a.slot)} installation`, FEES.late_reschedule, stamp(ctx, data), a.appointment_id);
   return FEES.late_reschedule;
 }
 
@@ -66,7 +66,7 @@ function book(ctx, data, orderId, date, slot) {
   const s = data.services.find(x => x.premise_id === o.premise_id && x.service_type === o.service_type);
   if (s && s.status === 'install_failed') s.status = 'pending_start';
   notify(ctx, data, {type: 'appointment', source: {kind: 'appointment', id: a.appointment_id, version: 1}, premiseId: o.premise_id, title: 'Installation booked',
-    body: `A technician will come to ${p.address} on ${date}, ${slot.replace('-', ':00-')}:00.`});
+    body: `A technician will come to ${p.address} on ${windowText(date, slot)}.`});
   return {appointment_id: a.appointment_id};
 }
 function reschedule(ctx, data, id, date, slot) {
@@ -75,7 +75,7 @@ function reschedule(ctx, data, id, date, slot) {
   const fee = lateFee(ctx, data, a, 'reschedule');
   a.date = date; a.slot = slot; a.history.push({at: stamp(ctx, data), action: `rescheduled to ${date} ${slot}` + (fee ? ' (fee)' : '')});
   notify(ctx, data, {type: 'appointment', source: {kind: 'appointment', id: a.appointment_id, version: a.history.length}, premiseId: o.premise_id, title: 'Installation rescheduled',
-    body: `Your installation at ${p.address} is now on ${date}, ${slot.replace('-', ':00-')}:00.` + (fee ? ` A ${money(fee)} late-change fee will appear on your next bill.` : '')});
+    body: `Your installation at ${p.address} is now on ${windowText(date, slot)}.` + (fee ? ` A ${money(fee)} late-change fee will appear on your next bill.` : '')});
   return {appointment_id: a.appointment_id, fee_cents: fee};
 }
 function cancel(ctx, data, id) {

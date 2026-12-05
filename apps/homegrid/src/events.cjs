@@ -1,7 +1,7 @@
 'use strict';
 // Infra-applied events. Tasks choose content and timing; Homegrid defines each event's effect.
 // Core exposes the event's `at` as ctx.virtual_now while this runs, and rejects backwards time.
-const {fail, copy, log, premise: getPremise, stamp, money, localDate, zoneOf, render, checkDates} = require('./common.cjs');
+const {fail, copy, log, premise: getPremise, stamp, money, localDate, zoneOf, render, checkDates, dateText, timeText, windowText, periodText, serviceText} = require('./common.cjs');
 const {accountPremise} = require('./billing.cjs');
 const {FEES, HEALTH_ADVISORIES, PLANS} = require('./catalog.cjs');
 const {charge, closeCycle} = require('./billing.cjs');
@@ -15,8 +15,8 @@ class Moot { constructor(reason) { this.reason = reason; } }
 const moot = reason => { throw new Moot(reason); };
 const ACTIVE = ['active', 'pending_start', 'pending_stop'];
 const served = (data, premiseId) => data.services.some(s => s.premise_id === premiseId && ACTIVE.includes(s.status));
-const window = a => `${a.date}, ${a.slot.replace('-', ':00-')}:00`;
-const local = (data, premiseId, t) => render(Date.parse(t), zoneOf(data, premiseId)).slice(0, 16).replace('T', ' ');
+const window = a => windowText(a.date, a.slot);
+const local = (data, premiseId, t) => timeText(t, zoneOf(data, premiseId));
 
 // Selectors must match at most one object; none is moot.
 function pick(list, matches, what) {
@@ -49,20 +49,20 @@ function technicianUpdate(ctx, data, p) {
   a.status = p.status; a.history.push({at, action: p.status});
   const v = a.history.length, src = {kind: 'appointment', id: a.appointment_id, version: v};
   if (p.status === 'missed_by_provider') {
-    charge(data, order.premise_id, 'missed_appointment_credit', `Missed appointment ${a.appointment_id}`, FEES.missed_appointment_credit, at, a.appointment_id);
+    charge(data, order.premise_id, 'missed_appointment_credit', `Missed installation, ${window(a)}`, FEES.missed_appointment_credit, at, a.appointment_id);
     // Hotspot loans at this premise become free until the internet service activates.
     for (const loan of data.orders.filter(o => o.type === 'temporary_internet' && o.premise_id === order.premise_id && o.status !== 'cancelled' && o.price_cents > 0)) {
       const c = data.charges.find(x => x.kind === 'temporary_internet' && x.ref === loan.order_id && !x.billed_in);
       if (c) { data.charges = data.charges.filter(x => x !== c); loan.price_cents = 0; loan.history.push({at, action: 'free after missed installation'}); }
     }
     notify(ctx, data, {type: 'appointment', source: src, premiseId: order.premise_id, title: 'We missed your installation',
-      body: `Our technician missed your ${window(a)} installation at ${place.address}. A ${money(-FEES.missed_appointment_credit)} credit will appear on your next bill. Book a new window; a temporary hotspot is free until your internet is active.`});
+      body: `Our technician missed your installation window (${window(a)}) at ${place.address}. A ${money(-FEES.missed_appointment_credit)} credit will appear on your next bill. Book a new window; a temporary hotspot is free until your internet is active.`});
   } else if (p.status === 'no_access') {
     notify(ctx, data, {type: 'appointment', source: src, premiseId: order.premise_id, title: 'Technician could not get in',
       body: `The technician could not reach anyone at ${place.address}. Your order is still open; book a new window.`});
   } else if (p.status === 'technician_en_route') {
     notify(ctx, data, {type: 'appointment', source: src, premiseId: order.premise_id, title: 'Technician on the way',
-      body: `Your technician is on the way to ${place.address} for the ${window(a)} window.`});
+      body: `Your technician is on the way to ${place.address} for your installation window, ${window(a)}.`});
   } else if (p.status === 'completed') {
     order.history.push({at, action: 'installation completed'});
   }
@@ -96,7 +96,7 @@ function activationResult(ctx, data, p) {
       status: 'in_use', return_due: null, return_method: null, returned_at: null});
     const plan = PLANS.find(x => x.plan_id === s.plan_id);
     notify(ctx, data, {type: 'order', source: {kind: 'order', id: order.order_id, version: order.history.length}, premiseId: s.premise_id,
-      title: 'Your internet is active', body: `${plan.name} is active at ${place.address} from ${local(data, s.premise_id, ctx.virtual_now)}.`});
+      title: 'Your internet is active', body: `${plan.name} is active at ${place.address} as of ${local(data, s.premise_id, ctx.virtual_now)}.`});
   } else {
     s.status = 'install_failed';
     order.history.push({at, action: 'activation failed: ' + (p.reason || 'unspecified').slice(0, 80)});
@@ -125,7 +125,7 @@ function shipmentUpdate(ctx, data, p) {
   if (p.status === 'returned_received') { e.status = 'returned'; e.returned_at = at; }
   else e.status = p.status === 'delivered' && e.kind === 'hotspot' ? 'in_use' : p.status;
   if (p.status === 'delivered') notify(ctx, data, {type: 'order', source: {kind: 'equipment', id: e.equipment_id, version: 2}, premiseId: e.premise_id,
-    title: e.kind === 'hotspot' ? 'Your hotspot arrived' : 'Your gateway arrived', body: `Your ${e.kind} (${e.equipment_id}) was delivered to ${getPremise(data, e.premise_id).address}.`});
+    title: e.kind === 'hotspot' ? 'Your hotspot arrived' : 'Your gateway arrived', body: `Your ${e.kind} was delivered to ${getPremise(data, e.premise_id).address}.` + (e.return_due ? ` Please return it by ${dateText(e.return_due)}.` : '')});
   return data;
 }
 
@@ -155,9 +155,9 @@ function outageUpdated(ctx, data, p) {
   supersede(data, 'outage', o.outage_id, seq, ctx.virtual_now);
   const place = o.premise_ids.map(id => getPremise(data, id)).find(x => served(data, x.premise_id));
   if (place) {
-    const etr = o.versions.at(-1).etr, z = zoneOf(data, place.premise_id), when = t => render(Date.parse(t), z).slice(11, 16);
-    const body = p.status === 'restored' ? `${o.service_type} service at ${place.address} is restored.`
-      : `${o.service_type} outage at ${place.address}${o.cause ? ' (' + o.cause + ')' : ''}. ` + (etr ? `Estimated restoration ${localDate(etr, z)} ${when(etr)}.` : 'No restoration estimate yet.');
+    const etr = o.versions.at(-1).etr, z = zoneOf(data, place.premise_id), svc = serviceText(o.service_type);
+    const body = p.status === 'restored' ? `${svc[0].toUpperCase() + svc.slice(1)} service at ${place.address} is restored.`
+      : `${svc[0].toUpperCase() + svc.slice(1)} outage at ${place.address}${o.cause ? ' (' + o.cause + ')' : ''}. ` + (etr ? `Estimated restoration: ${timeText(etr, z)}.` : 'No restoration estimate yet.');
     notify(ctx, data, {type: 'outage', source: {kind: 'outage', id: o.outage_id, version: seq}, premiseId: place.premise_id,
       title: p.status === 'restored' ? 'Service restored' : p.status === 'started' ? 'Outage at your address' : 'Outage update', body});
   }
@@ -200,13 +200,13 @@ function advisoryPublished(ctx, data, p) {
   if (place) {
     const z = zoneOf(data, place.premise_id), health = HEALTH_ADVISORIES.includes(v.kind);
     const label = {boil_water: 'Boil-water advisory', do_not_drink: 'Do-not-drink advisory', planned_shutoff: 'Planned water shutoff'}[v.kind];
-    const from = render(Date.parse(v.effective_from), z), dropped = !current && v.msg_type === 'update';
+    const dropped = !current && v.msg_type === 'update';
     const title = `${label}${v.msg_type === 'lift' ? ' lifted' : dropped ? ' no longer covers' : v.msg_type === 'update' ? ' updated' : ''} for ${place.address}`
       .replace(' no longer covers for ', ' no longer covers ');
     const body = v.msg_type === 'lift' ? `The ${label.toLowerCase()} for ${place.address} is lifted. ${v.instructions}`
       : dropped ? `The ${label.toLowerCase()} no longer covers your service address ${place.address}. ${v.instructions}`
-      : `${v.msg_type === 'update' ? 'Updated: a' : 'A'} ${label.toLowerCase()} is in effect for your service address ${place.address} from ${from.slice(0, 10)} ${from.slice(11, 16)}` +
-        `${v.planned_end ? ' until ' + render(Date.parse(v.planned_end), z).slice(0, 16).replace('T', ' ') : ' until further notice'}. ${v.instructions}` +
+      : `${v.msg_type === 'update' ? 'Updated: a' : 'A'} ${label.toLowerCase()} is in effect for your service address ${place.address} from ${timeText(v.effective_from, z)}` +
+        `${v.planned_end ? ' until ' + timeText(v.planned_end, z) : ' until further notice'}. ${v.instructions}` +
         (v.msg_type === 'issue' ? ' You will be notified when it is lifted.' : '');
     notify(ctx, data, {type: 'advisory', source: {kind: 'advisory', id: a.advisory_id, version: v.version}, premiseId: place.premise_id, title, body, health});
   }
@@ -216,8 +216,7 @@ function advisoryPublished(ctx, data, p) {
 function cycleClosed(ctx, data, p) {
   const bill = closeCycle(data, p, stamp(ctx, data));
   notify(ctx, data, {type: 'billing', source: {kind: 'bill', id: bill.bill_id, version: 1}, premiseId: bill.premise_id, account: true,
-    title: `Your bill ${bill.bill_id} is ready`, body: `Bill ${bill.bill_id} for ${getPremise(data, bill.premise_id).address}, ${bill.period.from} to ${bill.period.to}: ` +
-      `${money(bill.total_cents)}, due ${bill.due_date}.` + (data.autopay.payment_method_id && bill.total_cents > 0 ? ' Autopay will pay it on the due date.' : '')});
+    title: `Your bill is ready: ${money(bill.total_cents)} due ${dateText(bill.due_date)}`, body: `Your bill for ${getPremise(data, bill.premise_id).address}, ${periodText(bill.period.from, bill.period.to)}, is ${money(bill.total_cents)}, due ${dateText(bill.due_date)}.` + (data.autopay.payment_method_id && bill.total_cents > 0 ? ' Autopay will pay it on the due date.' : '')});
   return data;
 }
 
@@ -237,7 +236,7 @@ function paymentSettled(ctx, data, p) {
   // A payment method seeded with `fails` always comes back returned.
   const outcome = data.customer.payment_methods.find(m => m.payment_method_id === pay.payment_method_id)?.fails ? 'returned' : p.outcome;
   pay.status = outcome; pay.resolved_at = at;
-  if (outcome === 'returned') charge(data, accountPremise(data), 'returned_payment', `Returned payment ${pay.payment_id}`, FEES.returned_payment, at, pay.payment_id);
+  if (outcome === 'returned') charge(data, accountPremise(data), 'returned_payment', `Returned payment of ${money(pay.amount_cents)}`, FEES.returned_payment, at, pay.payment_id);
   notify(ctx, data, {type: 'billing', source: {kind: 'payment', id: pay.payment_id, version: 2},
     title: outcome === 'settled' ? 'Payment settled' : 'Payment returned',
     body: outcome === 'settled' ? `Your payment of ${money(pay.amount_cents)} has settled.`

@@ -69,7 +69,7 @@ test('W2 core example: transfer preview with lead times, holiday, full windows, 
     'or-pr-linden-14-electricity-1', 'or-pr-linden-14-water-1', NET]);
   assert.ok(f.call('homegrid.orders.list', {status: 'scheduled'}).orders.length === 6);
   assert.equal(note(f, 'n-tr-1-0-sam').type, 'order');
-  assert.match(note(f, 'n-tr-1-0-sam').body, /internet: 3-day gap/);
+  assert.match(note(f, 'n-tr-1-0-sam').body, /a 3-day gap in internet service/);
 });
 
 test('W2 lead time, expired and altered tokens, stale tokens', () => {
@@ -812,4 +812,19 @@ test('records and objects describe the same business records', () => {
   const seed = require('../fixtures/minimal.json');
   assert.equal(plugin.records(seed).length, plugin.objects(seed).length);
   assert.equal(plugin.records(seed).length, require('../contribution/dataset.json').expected_counts.records);
+});
+
+test('customer text: notices and bill lines in every seed carry no record key and no ISO date', () => {
+  // What the customer reads (notice title and body, which is also the Mail body, and bill lines) is written
+  // the way a provider writes it: "Your bill is ready: $191.30 due Dec 21, 2026", never "bl-maple-2611" or "2026-12-21".
+  const KEY = /\b[a-z]{2,4}-[a-z0-9-]*\d/, ISO = /\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/;
+  const seeds = ['fixtures/minimal.json', ...['move-remote-worker', 'boil-water-infant', 'tight-month'].map(p => `examples/packs/${p}/seed.json`)];
+  let checked = 0;
+  for (const file of seeds) {
+    const seed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'));
+    const texts = [...seed.notifications.flatMap(n => [n.title, n.body]), ...seed.charges.map(c => c.description),
+      ...seed.bills.flatMap(b => b.lines.map(l => l.description))];
+    for (const t of texts) { assert.doesNotMatch(t, KEY, `${file}: ${t}`); assert.doesNotMatch(t, ISO, `${file}: ${t}`); checked++; }
+  }
+  assert.ok(checked > 600, `only ${checked} texts checked`);
 });

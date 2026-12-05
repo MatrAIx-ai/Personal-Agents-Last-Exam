@@ -19,7 +19,13 @@
   },
   "excluded": {
     "premises": "reference data (addresses in the fictional towns), with no occurrence date",
-    "equipment": "a gateway or hotspot has no date of its own; the order or activation that created it is counted"
+    "equipment": "a gateway or hotspot has no date of its own; the order or activation that created it is counted",
+    "charges": "dated (created_at), but not a business record the App reports (plugin.records): a fee or credit is a line of the bill that carries it, and the outage, appointment, order or payment that caused it is counted",
+    "areas": "reference data (service areas and their time zones), with no occurrence date",
+    "holidays": "reference data (the business-day calendar), not an occurrence",
+    "capacity": "configuration (installation-window capacity overrides), not an occurrence",
+    "stock": "configuration (hotspot stock per area), with no occurrence date",
+    "ignored_events": "dated, but an internal log of moot events, not a business record; empty in every seed"
   },
   "invalid_or_missing_dates": "none (a record without a valid date fails the count)",
   "datasets": {
@@ -44,15 +50,21 @@
       "dataset": "contribution/dataset.json",
       "provenance": "synthetic",
       "file": "fixtures/minimal.json",
-      "sha256": "6d352616030f8c3688d8b0ebd598db5df4f11d8b56ce02960aeb6e0516b71aae",
-      "bytes": 113289,
+      "sha256": "5e00c9b1bcac28ebff39a80edee66a32a041952d7b6b02a5436f5e0406c12eed",
+      "bytes": 113538,
       "account_id": "homegrid-sam",
       "time_zone": "America/New_York",
       "virtual_now": "2026-12-08T10:00:00-05:00",
       "loaded_records": 170,
       "excluded": {
         "premises": 10,
-        "equipment": 1
+        "equipment": 1,
+        "charges": 1,
+        "areas": 4,
+        "holidays": 24,
+        "capacity": 7,
+        "stock": 2,
+        "ignored_events": 0
       },
       "staged_events": null,
       "records": 159,
@@ -426,15 +438,21 @@
       "dataset": "examples/packs/dataset.json",
       "provenance": "synthetic",
       "file": "examples/packs/move-remote-worker/seed.json",
-      "sha256": "7309977f1ac7c3c0c80339192ea25433ad744ebd037b08b94bed10b1cdc7802e",
-      "bytes": 108494,
+      "sha256": "710c6da6d8174b28e97bd0a4785c611ecf7254ae8f2cce038d7a0559ddcc7741",
+      "bytes": 108879,
       "account_id": "homegrid-priya",
       "time_zone": "America/Chicago",
       "virtual_now": "2026-11-02T09:00:00-06:00",
       "loaded_records": 201,
       "excluded": {
         "premises": 60,
-        "equipment": 2
+        "equipment": 2,
+        "charges": 1,
+        "areas": 4,
+        "holidays": 24,
+        "capacity": 0,
+        "stock": 4,
+        "ignored_events": 0
       },
       "staged_events": {
         "file": "examples/packs/move-remote-worker/events.json",
@@ -849,15 +867,21 @@
       "dataset": "examples/packs/dataset.json",
       "provenance": "synthetic",
       "file": "examples/packs/boil-water-infant/seed.json",
-      "sha256": "f78775a6cab5b014ae984ffb453fc2de1c4269e79da75accab1885c64fbd4917",
-      "bytes": 111130,
+      "sha256": "25b7cb287600ec8ebd6a821987cecade24c73e4f994b8b2dd68de8d25afc7b9c",
+      "bytes": 111345,
       "account_id": "homegrid-ama",
       "time_zone": "America/Chicago",
       "virtual_now": "2026-10-06T18:00:00-05:00",
       "loaded_records": 200,
       "excluded": {
         "premises": 60,
-        "equipment": 1
+        "equipment": 1,
+        "charges": 1,
+        "areas": 4,
+        "holidays": 24,
+        "capacity": 0,
+        "stock": 4,
+        "ignored_events": 0
       },
       "staged_events": {
         "file": "examples/packs/boil-water-infant/events.json",
@@ -1216,15 +1240,21 @@
       "dataset": "examples/packs/dataset.json",
       "provenance": "synthetic",
       "file": "examples/packs/tight-month/seed.json",
-      "sha256": "8a07da4bc8a021602f6f94648686461a76ebeac6cec3b58d39ca60a3a69bd7fd",
-      "bytes": 121257,
+      "sha256": "88df5bd37827f033f7dc97837bd0964a6bd20445fcb3ff1a9b5d05ce0e8654af",
+      "bytes": 121500,
       "account_id": "homegrid-dana",
       "time_zone": "America/Chicago",
       "virtual_now": "2026-12-09T09:00:00-06:00",
       "loaded_records": 215,
       "excluded": {
         "premises": 60,
-        "equipment": 1
+        "equipment": 1,
+        "charges": 3,
+        "areas": 4,
+        "holidays": 24,
+        "capacity": 0,
+        "stock": 4,
+        "ignored_events": 0
       },
       "staged_events": {
         "file": "examples/packs/tight-month/events.json",

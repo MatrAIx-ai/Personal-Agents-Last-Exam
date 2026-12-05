@@ -26,8 +26,15 @@ const FIELDS = {
   arrangements: ['created_at', a => a.created_at],
   notifications: ['created_at', n => n.created_at]
 };
+// Every other list in a seed is named here with its reason; load() fails on a list that is neither counted nor excluded.
 const EXCLUDED = {premises: 'reference data (addresses in the fictional towns), with no occurrence date',
-  equipment: 'a gateway or hotspot has no date of its own; the order or activation that created it is counted'};
+  equipment: 'a gateway or hotspot has no date of its own; the order or activation that created it is counted',
+  charges: 'dated (created_at), but not a business record the App reports (plugin.records): a fee or credit is a line of the bill that carries it, and the outage, appointment, order or payment that caused it is counted',
+  areas: 'reference data (service areas and their time zones), with no occurrence date',
+  holidays: 'reference data (the business-day calendar), not an occurrence',
+  capacity: 'configuration (installation-window capacity overrides), not an occurrence',
+  stock: 'configuration (hotspot stock per area), with no occurrence date',
+  ignored_events: 'dated, but an internal log of moot events, not a business record; empty in every seed'};
 const KEY = {services: 'service_id', orders: 'order_id', appointments: 'appointment_id', outages: 'outage_id', advisories: 'advisory_id', reports: 'report_id',
   bills: 'bill_id', payments: 'payment_id', arrangements: 'arrangement_id', notifications: 'notification_id'};
 
@@ -47,6 +54,7 @@ function load(s) {
   if (!seedValid(data)) throw new Error(s.seed + ' fails the seed schema');
   plugin.validateSeed({app_id: 'homegrid', role: 'infra', virtual_now: now, binding}, data);
   const loaded = new Set(plugin.objects(data)), records = [], errors = [];
+  for (const [list, v] of Object.entries(data)) if (Array.isArray(v) && !FIELDS[list] && !EXCLUDED[list]) errors.push(`${list} is neither counted nor listed in EXCLUDED`);
   for (const [collection, [, pick]] of Object.entries(FIELDS)) for (const r of data[collection]) {
     const id = r[KEY[collection]], value = pick(r);
     if (!loaded.has(id)) { errors.push(`${collection} ${id} is not a loaded record`); continue; }
@@ -100,7 +108,7 @@ function count() {
     const events = s.events ? JSON.parse(read(s.events)) : [];
     sources.push({source: s.source, dataset: s.dataset, provenance: 'synthetic', file: s.seed, sha256: sha256(s.seed), bytes: read(s.seed).length,
       account_id: l.data.account_id, time_zone: l.data.preferences.time_zone, virtual_now: l.now, loaded_records: l.loaded,
-      excluded: {premises: l.data.premises.length, equipment: l.data.equipment.length},
+      excluded: Object.fromEntries(Object.keys(EXCLUDED).map(k => [k, l.data[k].length])),
       staged_events: events.length ? {file: s.events, sha256: sha256(s.events), count: events.length, first: events[0].at, last: events.at(-1).at} : null,
       ...summarize(l.records), samples: samples(l.data),
       scheduled: l.records.filter(x => x.after_virtual_now).map(x => `${x.collection} ${x.id} on ${x.date}`).join(', ') + ' (scheduled, not past history)'});
@@ -131,6 +139,8 @@ function markdown(r) {
   L.push('| Source | File | sha256 | Account | `virtual_now` | Loaded records | Dated records in window | Distinct dates | Distinct dates without billing | Earliest | Latest |');
   L.push('| :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |');
   for (const s of r.sources) L.push(`| ${s.source} | \`${s.file}\` | \`${s.sha256.slice(0, 16)}…\` | ${s.account_id} | ${s.virtual_now} | ${s.loaded_records} | ${s.records} | ${s.distinct_dates} | ${s.distinct_dates_outside_billing} | ${s.earliest} | ${s.latest} |`);
+  L.push('', `**Excluded lists, per seed** (${r.sources.map(s => s.source).join(' / ')}): ` +
+    Object.keys(r.excluded).map(k => `\`${k}\` ${r.sources.map(s => s.excluded[k]).join(' / ')}`).join(', ') + '.');
   L.push('', `**Global (all four seeds, deduplicated by date):** ${g.records} dated records on **${g.distinct_dates} distinct dates**, ${g.earliest} to ${g.latest}. ` +
     `Without bills, payments and their notices, ${g.distinct_dates_outside_billing} distinct dates remain (orders, appointments, activations, outages, reports, advisories, arrangements and their notices). ` +
     `Out of window: ${g.out_of_window}. Dated after a seed's \`virtual_now\`: ${g.scheduled_after_virtual_now} (${r.sources.filter(x => x.scheduled_after_virtual_now).map(x => `${x.source}: ${x.scheduled}`).join('; ') || 'none'}). ` +

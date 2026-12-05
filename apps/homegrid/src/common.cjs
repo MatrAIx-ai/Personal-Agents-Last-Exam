@@ -42,8 +42,22 @@ function checkDates(value, code) {
     if (m && (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== m[1])) fail(code, 'No such date: ' + m[1] + '.');
   } else if (value && typeof value === 'object') for (const v of Object.values(value)) checkDates(v, code);
 }
-const money = cents => (cents < 0 ? '-' : '') + '$' + (Math.abs(cents) / 100).toFixed(2);
+const money = cents => (cents < 0 ? '-' : '') + '$' + (Math.abs(cents) / 100).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');
+
+// Customer-facing text (notices, Mail bodies, bill lines) writes values the way a provider does: no record
+// keys, "Dec 21, 2026" for a calendar date, "Dec 8, 2026 at 2:30 PM" for an instant in the place's zone.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dateText = d => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}, ${d.slice(0, 4)}`;
+const hourText = hhmm => { const h = +hhmm.slice(0, 2), m = hhmm.slice(3, 5) || '00'; return `${h % 12 || 12}${m === '00' ? '' : ':' + m} ${h < 12 ? 'AM' : 'PM'}`; };
+const timeText = (instant, zone) => { const r = render(typeof instant === 'number' ? instant : Date.parse(instant), zone); return `${dateText(r.slice(0, 10))} at ${hourText(r.slice(11, 16))}`; };
+// An installation window: "Dec 15, 2026, 8 AM to 12 PM".
+const windowText = (date, slot) => `${dateText(date)}, ${hourText(slot.slice(0, 2))} to ${hourText(slot.slice(3, 5))}`;
+// A billing period: "Nov 1 to Nov 30, 2026", or both years when it spans two.
+const periodText = (from, to) => from.slice(0, 4) === to.slice(0, 4) ? `${dateText(from).slice(0, -6)} to ${dateText(to)}` : `${dateText(from)} to ${dateText(to)}`;
+const SERVICE_NAMES = {electricity: 'electric', water: 'water', internet: 'internet'};
+const serviceText = type => SERVICE_NAMES[type] || type;
 const stamp = (ctx, data) => render(Date.parse(ctx.virtual_now), data.preferences.time_zone);
 
 module.exports = {fail, copy, log, find, premise, area, zoneOf, localDate, dayOfWeek, isBusinessDay, addBusinessDays, daysBetween,
-  daysInMonth, nextId, checkDates, triggerKey, notificationId, money, stamp, render, instantOf, addDays};
+  daysInMonth, nextId, checkDates, triggerKey, notificationId, money, stamp, render, instantOf, addDays,
+  dateText, hourText, timeText, windowText, periodText, serviceText};
