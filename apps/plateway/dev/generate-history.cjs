@@ -4,9 +4,10 @@ const path = require('node:path');
 const { fixture } = require('../tests/harness.cjs');
 const plugin = require('../plugin.cjs');
 const { toIso } = require('../src/time.cjs');
+const feedback = require('../dataset/feedback.cjs');
 
 const FILE = path.join(__dirname, '../fixtures/minimal.json');
-const SEED = 2025, FROM = [2025, 1], TO = [2026, 7];
+const SEED = 2027, FROM = [2025, 1], TO = [2026, 7];
 const HISTORY = /-h\d+$/;
 const LIVE_ID = /\b(o|ol|rf|n)-(\d+)\b/g;
 let state = SEED;
@@ -16,10 +17,53 @@ const shuffled = list => { const out = [...list]; for (let i = out.length - 1; i
 const pad = n => String(n).padStart(2, '0');
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const TIMES = ['08:40', '12:10', '12:45', '13:20', '18:05', '18:40', '19:15', '19:50', '20:30', '22:10'];
-const RATINGS = [[5, 'Hot and on time.'], [5, 'Exactly as ordered.'], [4, 'Good, a little late.'], [4, 'Tasty; packaging could be better.'], [3, 'Fine, but the sides were cold.'], [5, null], [4, null],
-  [5, 'Driver was friendly and quick.'], [4, 'Generous portions.'], [2, 'Arrived lukewarm and a bit soggy.'], [5, 'Our usual, still great.'], [4, 'Spice level was spot on.'], [3, 'Took longer than the estimate.'],
-  [5, 'Perfect for a rainy evening.'], [4, null], [5, 'The kids loved it.'], [3, null], [4, 'Good value for the price.']];
-const LABELS = ['For Sam', 'For Alex'];
+const RATINGS = [[5, true], [5, true], [4, true], [4, true], [3, true], [5, false], [4, false],
+  [5, true], [4, true], [2, true], [5, true], [4, true], [3, true],
+  [5, true], [4, false], [5, true], [3, false], [4, true]];
+const COMMENTS = {
+  5: [
+    ['Thai iced tea was sweet and strong, just how I like it.', ['has:mi-6']],
+    ['The butter croissant got here a little early and was still flaky.', ['early', 'has:mi-25']],
+    ['Green curry was lovely. The spring rolls were missing, but the refund showed up straight away.', ['has:mi-2', 'missing:mi-4', 'refunded']],
+    ['Beef noodle soup and kung pao chicken for dinner, and everyone went back for seconds.', ['evening', 'has:mi-8', 'has:mi-11']],
+    ['One thing was missing, but the refund was instant and the rest was excellent.', ['missing', 'refunded']],
+    ['Wrong item in the bag, sorted with a quick refund. Everything else was perfect.', ['wrong', 'refunded']],
+    ['Great food, would happily order again.'],
+    ['Spot on from start to finish.'],
+  ],
+  4: [
+    ['The burritos were filling and the elote had a nice smoky char.', ['two:mi-20', 'has:mi-23']],
+    ['Elote was messy but delicious, and the horchata went well with it.', ['has:mi-23', 'has:mi-24']],
+    ['Carnitas tacos were juicy and the guacamole tasted freshly made.', ['has:mi-19', 'has:mi-22']],
+    ['Tacos were good and the horchata was cold and sweet. The burrito could use more salsa.', ['has:mi-19', 'has:mi-24', 'has:mi-20']],
+    ['An item was missing, though the refund came quickly.', ['missing', 'refunded']],
+    ['One dish was wrong, but it was refunded and the rest was good.', ['wrong', 'refunded']],
+    ['Solid order, would get it again.'],
+    ['Good meal overall, just a couple of small things to fix.'],
+  ],
+  3: [
+    ['Mango sticky rice was fine, but the rice was a little hard by the time I ate it.', ['has:mi-5']],
+    ['Tom yum was nice and sour, but the spring rolls were a bit dry.', ['has:mi-3', 'has:mi-4']],
+    ['Missing one item. The rest was fine.', ['missing']],
+    ['One dish was not what I ordered, the others were okay.', ['wrong']],
+    ['It was okay, nothing special this time.'],
+    ['Average. Some dishes were better than others.'],
+  ],
+  2: [
+    ['Part of the order never showed up.', ['missing']],
+    ['They sent the wrong dish.', ['wrong']],
+    ['Not great this time. The food was bland.'],
+    ['Disappointing, not up to their usual standard.'],
+  ],
+  1: [
+    ['An item never arrived. Very disappointing.', ['missing']],
+    ['Got the wrong dish. Not ordering from here again.', ['wrong']],
+    ['Very disappointed with this order.'],
+    ['Would not order this again.'],
+  ],
+};
+const ABOUT_REPORT = /^(missing|wrong)(:|$)/;
+const LABELS = { Home: ['For Sam', 'Alex', 'Kids', 'Lunch tomorrow'], Office: ['Priya', 'For Mina', 'Dev'] };
 const REJECTIONS = ['The kitchen closed early', 'Too busy to take more orders', 'An ingredient ran out'];
 
 function offset(y, m, d) {
@@ -30,6 +74,16 @@ function offset(y, m, d) {
 }
 const local = (y, m, d, hhmm) => y + '-' + pad(m) + '-' + pad(d) + 'T' + hhmm + ':00' + offset(y, m, d);
 const plus = (iso, minutes) => toIso(Date.parse(iso) + minutes * 60000, 'America/New_York');
+
+function remark(data, id, at, stars) {
+  const order = data.orders.find(o => o.id === id);
+  const c = feedback.context(data, order, at), reported = c.reported.length > 0;
+  const used = feedback.textUses(data);
+  const open = COMMENTS[stars].filter(([, claims = []]) => claims.some(k => ABOUT_REPORT.test(k)) === reported && feedback.fits(claims, c));
+  const chosen = open.find(([text]) => !used.has(text)) || open.find(([text]) => used.get(text) < feedback.MAX_TEXT);
+  if (!chosen) throw Error('No rating text with ' + stars + ' stars is left for order ' + id + '.');
+  return chosen[0];
+}
 
 function authored(data) {
   const keep = x => !HISTORY.test(x.id);
@@ -63,7 +117,7 @@ function simulate(base) {
         for (const line of cart.lines) call(at, 'plateway.cart.remove_item', { line_id: line.id });
         for (const dish of shuffled(dishes).slice(0, 1 + rnd(3))) {
           const options = dish.option_groups.flatMap(g => shuffled(g.options).slice(0, g.required ? g.min : rnd(3) === 0 ? 1 : 0).map(o => o.id));
-          call(at, 'plateway.cart.add_item', { item_id: dish.id, option_ids: options, quantity: 1 + (rnd(4) === 0 ? 1 : 0), label: rnd(6) === 0 ? pick(LABELS) : null });
+          call(at, 'plateway.cart.add_item', { item_id: dish.id, option_ids: options, quantity: 1 + (rnd(4) === 0 ? 1 : 0), label: rnd(6) === 0 ? pick(LABELS[address.label]) : null });
         }
         args = { address_id: address.id, card_id: rnd(3) === 0 ? 'c-3' : 'c-1', when: { mode: 'asap' }, tip_cents: pick([0, 200, 300, 300, 400, 500]) };
         preview = call(at, 'plateway.checkout.preview', args);
@@ -94,8 +148,10 @@ function simulate(base) {
         if (r.status !== 'committed') throw Error('report ' + r.status + ' ' + r.message);
       }
       if (rnd(100) < 45) {
-        const [stars, text] = pick(RATINGS);
-        const r = call(plus(last, 15 + rnd(105)), 'plateway.orders.rate', { order_id: id, stars, ...(text ? { text } : {}) });
+        const [stars, written] = pick(RATINGS);
+        const at = plus(last, 15 + rnd(105));
+        const text = written ? remark(f.data(), id, at, stars) : null;
+        const r = call(at, 'plateway.orders.rate', { order_id: id, stars, ...(text ? { text } : {}) });
         if (r.status !== 'committed') throw Error('rate ' + r.status + ' ' + r.message);
       }
     }
@@ -146,4 +202,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, authored, HISTORY, LIVE_ID, SEED, FROM, TO };
+module.exports = { build, authored, remark, RATINGS, COMMENTS, HISTORY, LIVE_ID, SEED, FROM, TO };

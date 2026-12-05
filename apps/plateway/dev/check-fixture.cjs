@@ -33,7 +33,9 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   expect(closedAtPlacement.length === 0, 'every order was placed (or released) while its restaurant was open' + (closedAtPlacement.length ? ': ' + closedAtPlacement.join(', ') : ''));
   expect(history.length >= 40, 'at least forty generated history orders');
   const canonical = JSON.stringify(seed, null, 2) + '\n';
-  expect(JSON.stringify(build(seed).out, null, 2) + '\n' === canonical, 'the generated history matches dev/generate-history.cjs byte for byte');
+  let rebuilt = null;
+  try { rebuilt = JSON.stringify(build(seed).out, null, 2) + '\n'; } catch {}
+  expect(rebuilt === canonical, 'the generated history matches dev/generate-history.cjs byte for byte');
   if (raw !== undefined) expect(raw === canonical, 'the fixture file is the canonical serialisation of the seed');
   expect(seed.notices.every(n => HISTORY.test(n.id) === HISTORY.test(n.order_id)), 'history notices belong to history orders');
   const live = /\b(?:o|ol|rf|n)-\d+\b/;
@@ -62,8 +64,11 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   expect(spans.some(([start, end]) => end <= start), 'a restaurant open past midnight');
   expect(seed.restaurants.some(r => Object.values(r.hours).some(d => d.length > 1)), 'a restaurant with split hours');
 
-  expect(seed.dishes.length >= 30 && seed.dishes.length <= 42, 'about 36 dishes');
+  expect(seed.dishes.length >= 36 && seed.dishes.length <= 60, '36 to 60 dishes');
   expect(seed.restaurants.every(r => seed.dishes.filter(d => d.restaurant_id === r.id).length >= 4), 'every restaurant has a menu');
+  expect(new Set(seed.restaurants.map(r => seed.dishes.filter(d => d.restaurant_id === r.id).length)).size >= 4, 'menus of at least four different lengths');
+  expect(seed.restaurants.every(r => new Set(seed.dishes.filter(d => d.restaurant_id === r.id).map(d => d.section)).size >= 3), 'every menu has at least three named sections');
+  expect(seed.restaurants.every(r => new Set(Object.values(r.hours).map(d => JSON.stringify(d))).size >= 2), 'every restaurant has hours that differ between days');
   expect(seed.dishes.filter(d => d.option_groups.length).length >= 12, 'option groups on many dishes');
   expect(seed.dishes.some(d => d.option_groups.some(g => g.required)), 'a required option group');
   expect(seed.dishes.some(d => d.option_groups.some(g => g.options.some(o => o.allergens.contains.some(a => !d.allergens.contains.includes(a))))), 'an option that adds an allergen');
@@ -75,6 +80,8 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   expect(past.length === 10, 'ten past orders in the task timeline');
   expect(past.every(o => o.lines.length > 0 && o.charge.amount_cents > 0), 'past orders carry receipts');
   expect(past.some(o => o.lines.some(l => l.label)), 'a labelled line');
+  const labels = seed.orders.flatMap(o => o.lines.map(l => l.label).filter(Boolean));
+  expect(labels.every(x => labels.filter(y => y === x).length * 3 <= labels.length), 'no receipt label on more than a third of the labelled lines');
   expect(seed.orders.filter(o => o.rating && !HISTORY.test(o.id)).length === 4, 'four ratings in the task timeline');
   expect(seed.orders.filter(o => o.status === 'scheduled').length === 1, 'one scheduled order');
   expect(past.some(o => o.cancellation && o.cancellation.reason === 'rejected'), 'a rejected order');

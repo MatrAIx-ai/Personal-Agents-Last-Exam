@@ -17,7 +17,7 @@ function restaurantStatus(data, restaurant, now) {
 const allergens = a => ({ contains: [...a.contains], may_contain: [...a.may_contain] });
 const optionView = o => ({ id: o.id, name: o.name, price_delta_cents: o.price_delta_cents, allergens: allergens(o.allergens) });
 const groupView = g => ({ id: g.id, name: g.name, required: g.required, min: g.min, max: g.max, options: g.options.map(optionView) });
-const menuEntry = d => ({ id: d.id, name: d.name, description: d.description, price_cents: d.price_cents, available: d.available, allergens: allergens(d.allergens), has_options: d.option_groups.length > 0 });
+const menuEntry = d => ({ id: d.id, name: d.name, section: d.section, description: d.description, price_cents: d.price_cents, available: d.available, allergens: allergens(d.allergens), has_options: d.option_groups.length > 0 });
 
 function summary(data, r, zoneId, now) {
   return { id: r.id, name: r.name, cuisines: [...r.cuisines], status: restaurantStatus(data, r, now), pause_reason: r.paused ? r.pause_reason : null,

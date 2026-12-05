@@ -1,15 +1,15 @@
 {
   "schema": "plateway.validation.v1",
-  "checked_on": "2026-11-27",
+  "checked_on": "2026-12-05",
   "app": {
     "app_id": "plateway",
     "version": "1.0.0",
-    "package_sha256": "8c8f0c31628db8b194accc2068ca3e97e8b6ed86da10d88163f3cc1692687751"
+    "package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
   },
   "runtime_version": "1.6.0",
   "core_api_version": "1.2.0",
   "receiver": "mail 1.3.0",
-  "base_commit": "ae889d2cbbfc72242fc5e70b877f3f2a2f029618",
+  "base_commit": "4d815e7",
   "registry": {
     "file": "apps.registry.json",
     "entry": {
@@ -22,7 +22,7 @@
     "shared_test_changed": "runtime/tests/clock.test.cjs: seven → eight Apps"
   },
   "fixture": {
-    "records": 94,
+    "records": 106,
     "orders": 52,
     "history_orders": 40,
     "history_range": [
@@ -32,165 +32,21 @@
     "task_timeline_from": "2026-01-01",
     "clock": "2026-11-18T12:00:00-05:00",
     "generator": "dev/generate-history.cjs",
-    "generator_seed": "2025"
+    "generator_seed": "2027"
   },
-  "standalone_copy": "passed (apps/plateway, runtime/, examples/apps/mail, package.json): verifier (same package digest), business tests, fixture, history generator and delivery dataset checks, coverage report with its MCP loading, MCP and Mail scripts",
+  "standalone_copy": "passed: a copy of the exact tree without ignored files (every check of runs[0]), and a directory holding only apps/plateway, runtime/, examples/apps/mail and package.json (verifier with the same package digest, npm test)",
   "runs": [
-    {
-      "node": "v18.20.8",
-      "business_tests": {
-        "total": 111,
-        "passed": 111
-      },
-      "dataset_tests": {
-        "total": 10,
-        "passed": 10,
-        "command": "npm run dataset",
-        "npm_test_total": 121
-      },
-      "example": "passed",
-      "fixture_check": "passed",
-      "history_generator_check": "passed",
-      "public_verifier": {
-        "passed": true,
-        "checks": 50,
-        "stages": [
-          {
-            "name": "business",
-            "status": "passed"
-          },
-          {
-            "name": "event-example",
-            "status": "passed"
-          }
-        ],
-        "package_sha256": "8c8f0c31628db8b194accc2068ca3e97e8b6ed86da10d88163f3cc1692687751"
-      },
-      "mcp_integration": {
-        "passed": true,
-        "checks": 53
-      },
-      "mail_integration": {
-        "passed": true,
-        "checks": 47
-      },
-      "browser_acceptance": {
-        "passed": true,
-        "checks": 75,
-        "restricted_checks": 15,
-        "browser": "chromium 141.0.7390.37",
-        "playwright": "1.56.1",
-        "browser_timezone": "Europe/London",
-        "browser_locale": "en-US"
-      },
-      "full_suite": "22/22 stages passed. Report: .artifacts/summary.json",
-      "web_host_tests": {
-        "total": 4,
-        "passed": 4
-      },
-      "shared_browser_job": "passed (mail, calendar, files, messages, notes, tasks, contacts)",
-      "dataset_generator_check": "passed",
-      "coverage_check": {
-        "passed": true,
-        "records": 1462,
-        "distinct_dates": {
-          "coverage": 227,
-          "basis": "records loaded into the App (dataset/full.json)",
-          "with_replay_log": 248
-        },
-        "earliest": "2025-01-01",
-        "latest": "2026-12-31",
-        "loading": "passed through real Core over MCP"
-      },
-      "binary": {
-        "source": "https://nodejs.org/dist/v18.20.8/node-v18.20.8-darwin-arm64.tar.gz",
-        "sha256": "bae4965d29d29bd32f96364eefbe3bca576a03e917ddbb70b9330d75f2cacd76",
-        "checked_against": "SHASUMS256.txt of the release"
-      }
-    },
-    {
-      "node": "v22.23.5",
-      "business_tests": {
-        "total": 111,
-        "passed": 111
-      },
-      "dataset_tests": {
-        "total": 10,
-        "passed": 10,
-        "command": "npm run dataset",
-        "npm_test_total": 121
-      },
-      "example": "passed",
-      "fixture_check": "passed",
-      "history_generator_check": "passed",
-      "public_verifier": {
-        "passed": true,
-        "checks": 50,
-        "stages": [
-          {
-            "name": "business",
-            "status": "passed"
-          },
-          {
-            "name": "event-example",
-            "status": "passed"
-          }
-        ],
-        "package_sha256": "8c8f0c31628db8b194accc2068ca3e97e8b6ed86da10d88163f3cc1692687751"
-      },
-      "mcp_integration": {
-        "passed": true,
-        "checks": 53
-      },
-      "mail_integration": {
-        "passed": true,
-        "checks": 47
-      },
-      "browser_acceptance": {
-        "passed": true,
-        "checks": 75,
-        "restricted_checks": 15,
-        "browser": "chromium 141.0.7390.37",
-        "playwright": "1.56.1",
-        "browser_timezone": "Europe/London",
-        "browser_locale": "en-US"
-      },
-      "full_suite": "22/22 stages passed. Report: .artifacts/summary.json",
-      "web_host_tests": {
-        "total": 4,
-        "passed": 4
-      },
-      "shared_browser_job": "passed (mail, calendar, files, messages, notes, tasks, contacts)",
-      "dataset_generator_check": "passed",
-      "coverage_check": {
-        "passed": true,
-        "records": 1462,
-        "distinct_dates": {
-          "coverage": 227,
-          "basis": "records loaded into the App (dataset/full.json)",
-          "with_replay_log": 248
-        },
-        "earliest": "2025-01-01",
-        "latest": "2026-12-31",
-        "loading": "passed through real Core over MCP"
-      },
-      "binary": {
-        "source": "https://nodejs.org/dist/v22.23.5/node-v22.23.5-darwin-arm64.tar.gz",
-        "sha256": "e7131995759b61a0170b646010d2ad35a5d37b4cb0d471f3e8317eac6f742f3d",
-        "checked_against": "SHASUMS256.txt of the release"
-      }
-    },
     {
       "node": "v25.8.1",
       "business_tests": {
-        "total": 111,
-        "passed": 111
+        "total": 140,
+        "passed": 140
       },
       "dataset_tests": {
-        "total": 10,
-        "passed": 10,
+        "total": 17,
+        "passed": 17,
         "command": "npm run dataset",
-        "npm_test_total": 121
+        "npm_test_total": 157
       },
       "example": "passed",
       "fixture_check": "passed",
@@ -208,7 +64,7 @@
             "status": "passed"
           }
         ],
-        "package_sha256": "8c8f0c31628db8b194accc2068ca3e97e8b6ed86da10d88163f3cc1692687751"
+        "package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
       },
       "mcp_integration": {
         "passed": true,
@@ -221,30 +77,40 @@
       "browser_acceptance": {
         "passed": true,
         "checks": 75,
-        "restricted_checks": 15,
+        "restricted_checks": 16,
+        "groups": 13,
+        "group_checks": 357,
         "browser": "chromium 141.0.7390.37",
         "playwright": "1.56.1",
         "browser_timezone": "Europe/London",
         "browser_locale": "en-US"
       },
-      "full_suite": "22/22 stages passed. Report: .artifacts/summary.json",
+      "full_suite": "22/22 stages passed",
       "web_host_tests": {
-        "total": 4,
-        "passed": 4
+        "total": 5,
+        "passed": 5
       },
-      "shared_browser_job": "passed (mail, calendar, files, messages, notes, tasks, contacts)",
+      "shared_browser_job": "passed",
       "dataset_generator_check": "passed",
       "coverage_check": {
         "passed": true,
-        "records": 1462,
+        "records": 1461,
         "distinct_dates": {
-          "coverage": 227,
+          "coverage": 222,
           "basis": "records loaded into the App (dataset/full.json)",
-          "with_replay_log": 248
+          "with_replay_log": 244
         },
         "earliest": "2025-01-01",
         "latest": "2026-12-31",
         "loading": "passed through real Core over MCP"
+      },
+      "fixture_coverage_check": "passed",
+      "photos_check": "passed",
+      "evidence_tool_checks": "passed",
+      "ci_verifier": "passed",
+      "minimal_copy": {
+        "verifier_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd",
+        "npm_test": "passed"
       },
       "binary": {
         "source": "local installation"
@@ -455,8 +321,8 @@
     "Cancelling the scheduled order previews a full refund",
     "Confirming cancels the order with one full refund",
     "The cancelled order reads in plain words and shows the net charge",
+    "A status message is shown only where it happened and goes when the shopper moves to another page, and Account marks the expired card",
     "A cancellation confirmed after the courier picked the order up is refused as stale_version: the order is on the way and nothing is refunded",
-    "A status message stays on the screen where it happened, and Account marks the expired card",
     "Choosing “Schedule for later” suggests exactly the first time the App accepts (Office, 45-minute estimate)",
     "The suggested time previews without an error",
     "Scheduling shows the restaurant hours for the chosen day",
@@ -464,7 +330,7 @@
     "Scheduled checkout creates a scheduled order for Thursday 19:00 New York time",
     "After an order (with no reload in between), checkout starts again from as soon as possible with no tip",
     "A declining card shows payment_failed and creates no order",
-    "After a price change and Refresh, the old preview is refused as stale_preview and nothing is placed",
+    "After a price change and Refresh, Place order and the old total are gone, the page asks to preview the total again, and nothing is placed",
     "A change the page has not read is refused as stale_version, shown apart from stale_preview, and nothing is placed",
     "A placement lost before it reached Plateway and retried after another change is reported as not applied, and nothing is placed",
     "The dropped response came after the commit: the App already holds the new order",
@@ -502,7 +368,8 @@
     "No JavaScript errors and no console or CSP errors beyond the induced refusals"
   ],
   "not_run": [
-    "Independent base validator selected by maintainers (PR check base-runtime-compatibility)",
+    "Independent base validator on the PR's own base and Node 22 (PR check base-runtime-compatibility); run locally from main at a53babc, see base_validator",
+    "Node 18.20.8 and 22.23.5 for this update",
     "Maintainers' human review of realism and provenance",
     "Trial runs with an Agent",
     "Browser acceptance in CI: the shared browser job is fixed to the seven personal Apps; run locally with node apps/plateway/tests/web.browser.cjs"
@@ -513,51 +380,67 @@
       "path": "docs/submission-evidence.md",
       "commit": "6933c430942c64f94874083815829e4a4b20920a",
       "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/6933c430942c64f94874083815829e4a4b20920a/docs/submission-evidence.md",
-      "applied_as": "delivery work added to the approved scope"
+      "applied_as": "delivery work added to the approved scope; the GUI as built and its photos are beyond the approved plan (no GUI and no media, /approve-plan a0686bf882c26cdfd3afc272830863fa62a8d3a6) and await the reviewer's agreement",
+      "same_content_on_main": "4d815e7",
+      "gui_standard": "docs/gui-standard.md (new on main at 4d815e7)"
     },
-    "captured_on": "2026-11-27",
+    "captured_on": {
+      "gui": "2026-12-05",
+      "mail": "2026-12-05",
+      "dataset_pages": "2026-12-05",
+      "layout": "2026-12-05"
+    },
     "reference_screenshots": {
-      "count": 26,
-      "source": "DoorDash Help Center public consumer articles (help.doordash.com), no sign-in",
-      "manifest": "apps/plateway/evidence/reference/references.json",
-      "command": "node apps/plateway/evidence/tools/reference.cjs",
-      "workflows": [
-        "Browse and search",
-        "Restaurant, menu and dish with options",
-        "Cart edit",
-        "Checkout, as soon as possible and scheduled",
-        "Order tracking",
-        "Cancel",
-        "Report missing or incorrect items",
-        "Rate",
-        "Account"
-      ],
-      "without_public_image": [
-        "dish options dialog: article text 06, alternative proposed, reviewer agreement pending",
-        "editing a cart before checkout: article texts 07 and 08, alternative proposed, reviewer agreement pending",
-        "checkout form (as soon as possible): article text 10 and a receipt after the order (11), alternative proposed, reviewer agreement pending",
-        "scheduled checkout screen: article text 09, alternative proposed, reviewer agreement pending"
-      ],
-      "redactions": "courier and review-author names, a profile name, delivery street addresses and delivery destination pins are masked; business examples (restaurant and store names, their map pins) and public map labels stay visible and are listed per screenshot",
-      "notes": [
-        "25-account-menu.png: the misaligned banner is in the publisher's animated image itself"
-      ],
-      "older_guidance": [
-        "24-rate.png: five-star screens; the same article says a Didn't Like / Liked / Loved system replaced them for restaurant orders"
-      ],
-      "dimensions": "read from the saved PNG"
+      "hand_captures": {
+        "count": 88,
+        "records": [
+          "apps/plateway/evidence/reference/doordash/captures.json",
+          "apps/plateway/evidence/reference/doordash/captures-signed-in.json"
+        ],
+        "captured": [
+          "2026-11-30 (77, signed out)",
+          "2026-12-01 (11, signed in with an account without a card or orders; nothing ordered)"
+        ],
+        "method": "by hand in Chrome with DevTools 'Capture screenshot', desktop width and the iPhone 12 Pro preset"
+      },
+      "store_images": {
+        "count": 6,
+        "record": "apps/plateway/evidence/reference/listings/listings.json",
+        "downloaded": "2026-11-30"
+      },
+      "help_center": {
+        "count": 26,
+        "record": "apps/plateway/evidence/reference/references.json",
+        "captured": "2026-11-27",
+        "command": "node apps/plateway/evidence/tools/reference.cjs (not run again; files and dates unchanged, descriptions corrected)"
+      },
+      "saved_pages": {
+        "count": 18,
+        "kept": "outside the repository by the contributor",
+        "saved": [
+          "2026-12-02",
+          "2026-12-03",
+          "2026-12-05"
+        ],
+        "pictures": [
+          "apps/plateway/evidence/layout/report/shots (ref-)",
+          "apps/plateway/evidence/layout/390/report/shots (ref-)",
+          "apps/plateway/evidence/layout/not-measured"
+        ]
+      },
+      "notice": "apps/plateway/evidence/reference/NOTICE.md"
     },
     "gui_sequences": {
-      "sequences": 16,
-      "steps": 61,
-      "checks_passed": 64,
+      "sequences": 69,
+      "steps": 245,
+      "checks_passed": 261,
       "index": "apps/plateway/evidence/gui/README.md",
       "data": "apps/plateway/evidence/gui/sequences.json",
       "account": "plateway-p-1",
       "browser": "chromium 141.0.7390.37",
       "playwright": "1.56.1",
       "viewports": [
-        "1280x1000",
+        "1280x900",
         "390x844"
       ],
       "command": "node apps/plateway/evidence/tools/gui.cjs",
@@ -592,18 +475,22 @@
           "not accepted within 20 minutes"
         ],
         "shared_state": [
-          "two reloads",
-          "four committed writes and one refused write through a second Agent MCP client",
-          "Infra events and clock moves followed by Refresh"
+          "reloads, Back, Forward and a direct visit",
+          "writes through a second Agent MCP client",
+          "Infra events, clock moves and seed loads, each followed by Refresh"
         ]
       },
       "runs": [
         "plateway-web",
-        "plateway-web-restricted"
+        "plateway-web-restricted",
+        "plateway-web-states",
+        "plateway-web-phone",
+        "plateway-web-phone-restricted",
+        "plateway-web-phone-states"
       ],
-      "per_step": "action, expected, outcome on screen (checked before capture), Infra MCP state and version, every MCP call with arguments and result, virtual time, matching acceptance check",
-      "steps_that_submit_writes": 25,
-      "reproducibility": "two consecutive runs gave byte-identical screenshots, sequences.json and run.json; Chromium runs with --disable-gpu --num-raster-threads=1 --disable-partial-raster and the page request IDs come from a counter in session storage (GUI source unchanged); another machine or Chromium build can differ by a few anti-aliased pixels",
+      "per_step": "action, expected, outcome on screen (checked before capture), Infra MCP state and version, the MCP calls the recorder lists (the page's writes and previews, forced calls, Infra events, clock moves and management calls, and the second Agent's writes with arguments and result; the second Agent's reads with a result summary; not the page's own reads, its tool list request or the Infra inspector's reads), virtual time, matching acceptance check",
+      "steps_that_submit_writes": 98,
+      "reproducibility": "one capture run (2026-12-05, UTC), which removes identical copies of images at its end; a second run on a separate copy of the package on the same machine gave byte-identical images and records; Chromium runs with --disable-gpu --num-raster-threads=1 --disable-partial-raster",
       "trace": {
         "recorder": "apps/plateway/evidence/tools/recorder.cjs",
         "page_requests": "writes and previews listed with raw arguments and raw reply (HTTP status and JSON body), unshortened, including tokens and fee breakdowns",
@@ -655,12 +542,18 @@
           "received_at and processed_at (host wall clock) in Infra event receipts, replaced by a note so repeated captures are identical",
           "second Agent read replies, summarized to the fields the step checks"
         ]
-      }
+      },
+      "images": 390,
+      "image_files": 321,
+      "recorder_probes": 70
     },
     "mail_demonstration": {
       "index": "apps/plateway/evidence/mail/README.md",
       "data": "apps/plateway/evidence/mail/demo.json",
-      "gui_steps": 7,
+      "gui_steps": {
+        "1280x900": 7,
+        "390x844": 7
+      },
       "integration_checks": 47,
       "receiver": "mail 1.3.0",
       "command": "node apps/plateway/evidence/tools/mail.cjs",
@@ -694,8 +587,8 @@
       ]
     },
     "app_load_digest": {
-      "sha256": "8f079543e0951a48ab1f0b246c0b3427daf4a63e17f5b694917d8b09e4fe7ef3",
-      "files": 43,
+      "sha256": "292ff5b798a3c154a45735627382c76c2b110a5e0e25f049d45986af56f681d1",
+      "files": 79,
       "includes": [
         "app.json",
         "contribution",
@@ -724,9 +617,9 @@
     },
     "host": {
       "runtime_version": "1.6.0",
-      "runtime_tree_sha256": "92112d954fe15d3ee9bb522b7c56841781e3c73d31202cb687d6eefdb0e2796a",
+      "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
       "files": {
-        "runtime/web/server.cjs": "cf8f3b0469509aaf23591437b7c9e320813556ad22527f54f160964354e60572",
+        "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
         "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
         "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
         "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
@@ -737,6 +630,85 @@
       "locale": "en-US",
       "timezone": "Europe/London (account America/New_York)",
       "macos_date_field": "on macOS Chromium draws the native date field in the operating system regional format whatever the locale; values are checked in ISO form"
+    },
+    "layout": {
+      "readme": "apps/plateway/evidence/layout/README.md",
+      "tool": "apps/plateway/evidence/tools/layout.cjs",
+      "skill": "skills/env/skills/gui-layout-compare",
+      "facts_version": 9,
+      "pairs": [
+        "home",
+        "search",
+        "search-none",
+        "store",
+        "store-closed",
+        "dish",
+        "cart-empty",
+        "cart"
+      ],
+      "scores": {
+        "1280x900": {
+          "cart": 0.91,
+          "cart-empty": 0.74,
+          "dish": 0.6,
+          "home": 0.6,
+          "search": 0.7,
+          "search-none": 0.32,
+          "store": 0.6,
+          "store-closed": 0.59
+        },
+        "390x844": {
+          "cart": 0.76,
+          "cart-empty": 0.9,
+          "dish": 0.83,
+          "home": 0.79,
+          "search": 0.8,
+          "search-none": 0.08,
+          "store": 0.87,
+          "store-closed": 0.76
+        }
+      },
+      "average": {
+        "1280x900": 0.63,
+        "390x844": 0.72
+      },
+      "pass_mark": 0.5,
+      "ceiling": 0.97,
+      "result": "pass at both widths; every pair scored",
+      "not_applicable": {
+        "checkout": "a signed-in page of a real account, a private record; alternative: hand captures K1-K3, awaiting the reviewer's agreement",
+        "orders": "a signed-in page of a real account, a private record; alternative: hand capture O2, awaiting the reviewer's agreement",
+        "order tracking, cancellation, reports, ratings": "a placed order is needed",
+        "account": "opens only when signed in; the signed-in page of a real account was not captured"
+      },
+      "pixel_ratio": "each saved page drawn at the ratio it was saved at: 2 for the desktop pages, 1 for dd-cart-desktop.mhtml, 3 for the phone pages; Plateway at 1; pictures at the window size in CSS pixels"
+    },
+    "comparison_tables": {
+      "states": 94,
+      "widths": [
+        "1280 px",
+        "390 px"
+      ],
+      "with_reference_screen": 33,
+      "without_reference_screen": 61,
+      "without_plateway_image": [
+        "B11",
+        "R4",
+        "D6",
+        "D9"
+      ],
+      "related_state_only": [
+        "B12",
+        "C11",
+        "K15"
+      ]
+    },
+    "dataset_pages": {
+      "index": "apps/plateway/evidence/dataset-pages/README.md",
+      "as_of": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-2017e2497e1c",
+      "orders": 184,
+      "pages": 12
     }
   },
   "delivery_dataset": {
@@ -749,19 +721,19 @@
       "to": "2026-12-31",
       "time_zone": "America/New_York"
     },
-    "design": "base seed (dataset/base.json, 2025-01-01T00:00:00-05:00, account and catalog, no orders) plus dated replay (dataset/replay.json, 1518 steps: 913 account-holder tool calls, 605 Infra events) through the App handlers; dataset/full.json is the end state",
+    "design": "base seed (dataset/base.json, 2025-01-01T00:00:00-05:00, account and catalog, no orders) plus dated replay (dataset/replay.json, 1539 steps: 928 account-holder tool calls, 611 Infra events) through the App handlers; dataset/full.json is the end state",
     "as_of": "dataset/as-of.cjs --at <instant> replays only the steps before the instant through the handlers and commits the timers due before it (timers_committed); each selection has its own seed ID (instant to the millisecond and a content hash); its bundle cites only the delivery-dataset source; later Infra events on selected objects are returned for staging, and orders still open are listed with their withheld account-holder steps",
     "fixture_relation": "fixtures/minimal.json is unchanged; it and the dataset share the account and catalog (equal at the fixture clock, tests/t26-dataset.test.cjs) with independent order histories",
-    "records": 1462,
+    "records": 1461,
     "by_kind": {
-      "orders": 198,
-      "order_lines": 536,
-      "refunds": 34,
-      "ratings": 73,
-      "line_reports": 8,
-      "notices": 613
+      "orders": 197,
+      "order_lines": 543,
+      "refunds": 29,
+      "ratings": 70,
+      "line_reports": 10,
+      "notices": 612
     },
-    "replay_steps": 1518,
+    "replay_steps": 1539,
     "earliest": "2025-01-01",
     "latest": "2026-12-31",
     "months_with_orders": 24,
@@ -771,9 +743,9 @@
     },
     "provenance": {
       "real": 0,
-      "synthetic": 1462,
+      "synthetic": 1461,
       "mixed": 0,
-      "records_at_or_after_reference_clock": 109,
+      "records_at_or_after_reference_clock": 106,
       "label": "generated, never observed"
     },
     "gaps": [
@@ -785,7 +757,7 @@
       {
         "kind": "mail_history",
         "status": "stated gap",
-        "reason": "The 613 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
+        "reason": "The 612 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
       }
     ],
     "loading": {
@@ -797,18 +769,18 @@
         "2027-01-01T00:00:00-05:00"
       ],
       "seed_ids": [
-        "plateway-delivery-asof-20250514T165800.001Z-9585ceeb25b4",
-        "plateway-delivery-asof-20260101T050000.000Z-617c3f384b75",
-        "plateway-delivery-asof-20261118T170000.000Z-3beda1f5b45e",
-        "plateway-delivery-asof-20261215T050000.000Z-7eaec23df5dc",
-        "plateway-delivery-asof-20270101T050000.000Z-0ed0fc9166db"
+        "plateway-delivery-asof-20250514T165800.001Z-697a86f59c09",
+        "plateway-delivery-asof-20260101T050000.000Z-75d79696675e",
+        "plateway-delivery-asof-20261118T170000.000Z-ce5b3e76fd1c",
+        "plateway-delivery-asof-20261215T050000.000Z-9be337c9ebeb",
+        "plateway-delivery-asof-20270101T050000.000Z-2bf8bbd87079"
       ],
       "orders_read_back": [
-        40,
+        41,
         97,
-        183,
-        191,
-        198
+        182,
+        190,
+        197
       ],
       "monthly_read_back_matches": true,
       "open_orders_match_core": true,
@@ -826,19 +798,151 @@
       "node dataset/as-of.cjs --at 2026-11-18T12:00:00-05:00 --summary"
     ],
     "distinct_dates": {
-      "coverage": 227,
+      "coverage": 222,
       "basis": "Counted over the records loaded into the App (dataset/full.json), which Agents and Infra read back.",
-      "with_replay_log": 248,
-      "note": "The global count over both sources adds 21 days on which the replay log holds only 26 cart edits and 27 menu or restaurant events; those days have no App record."
+      "with_replay_log": 244,
+      "note": "The global count over both sources adds 22 days on which the replay log holds only 27 menu or restaurant events and 28 cart edits; those days have no App record."
     },
     "sha256": {
-      "dataset/base.json": "20d0119760fa7d41849b10910400e4479ceb27e696621ceb96733e96c73b0b27",
-      "dataset/replay.json": "6a0957551237af6f8f193a4bf0bad609001ab5bc94b6bbfb2c99536e5640036b",
-      "dataset/full.json": "cdd8187429c0c66a28439cfea989ef5a62c122f6611c62c33c88942423a78139",
-      "dataset/COVERAGE.json": "13c9dd88193ffc8fb13f314a7748c7e656359076b7d2741d32ba6b9721486f18",
-      "dataset/COVERAGE.md": "83caee18cc1aa779f293278ad4f5d317364b7f24456917b534c399ef75d83edb",
-      "contribution/dataset.json": "5d8940b1d05c919b8c402068f4ae5e48db81effa9a4d891573851e0db326cdf1"
+      "dataset/base.json": "671e8a11f293ecbf05e574f8b2fb550e2b8dca4f0f19edea1b4a936113a66d4e",
+      "dataset/replay.json": "8358f575b9a4298d146160c761ba30aeb36a005f36277771cf3335752a1aac28",
+      "dataset/full.json": "ed6a13e94697b6c47c1cb547846264147e170beef1cb94ae0c30c733545afe9d",
+      "dataset/COVERAGE.json": "1c225796b1f2317515b3799074be98a90059e3a7b14dd1e8fef3ed717fd9130a",
+      "dataset/COVERAGE.md": "91b8f9cf71bb87039cc18c1e576e66b3b466211dd4311b10f72c03d3d577fac4",
+      "contribution/dataset.json": "039e37fd2efeb56f0541e4e280c51fc007f12c8dd506e055ec3382ad748ef623"
     },
-    "tests": "tests/t26-dataset.test.cjs: 10 tests, run by npm run dataset and by npm test after the 111 business tests (121 in total); kept out of tests/business.test.cjs, which the verifier runs under a 60 s limit"
+    "tests": "tests/t26-dataset.test.cjs and tests/t28-fixture-coverage.test.cjs: 17 tests, run by npm run dataset and by npm test after the 140 business tests (157 in total); kept out of tests/business.test.cjs"
+  },
+  "declarations": {
+    "capabilities_ui": "account holder web page (pale.web) and reviewer renderer",
+    "gui_json": {
+      "status": "implemented",
+      "entrypoint": {
+        "kind": "local_web",
+        "location": "#example"
+      },
+      "audience": [
+        "reviewer"
+      ],
+      "pale_web_audience": [
+        "agent",
+        "user"
+      ],
+      "audience_note": "The GUI schema allows only agent and reviewer as the top-level audience, and Core's contribution loader refuses anything but reviewer (Reference GUI is reviewer-only), so the page's agent and user audience is declared in the pale.web extension."
+    },
+    "renderer": "gui/src/view.js"
+  },
+  "fixture_coverage": {
+    "review_item": "review of November 29, item 2 (coverage report)",
+    "report": "apps/plateway/dataset/FIXTURE_COVERAGE.md",
+    "report_data": "apps/plateway/dataset/FIXTURE_COVERAGE.json",
+    "command": "node dataset/fixture-coverage.cjs --check",
+    "test": "tests/t28-fixture-coverage.test.cjs",
+    "fixture": "fixtures/minimal.json",
+    "fixture_sha256": "349c8f5686595306a340da9cd3d9401c0d57cbd826762eb42ac5b840c4f8f62a",
+    "time_zone": "America/New_York",
+    "date_field": "placed_at",
+    "orders": 52,
+    "distinct_dates": 52,
+    "by_source": {
+      "generated": 40,
+      "authored": 12
+    },
+    "months_with_orders": 23,
+    "window_months": 24,
+    "gaps": [
+      {
+        "month": "2026-12",
+        "reason": "starts after the fixture clock 2026-11-18T12:00:00-05:00"
+      }
+    ],
+    "separate_from": "the delivery dataset report dataset/COVERAGE.md"
+  },
+  "browser_check_groups": [
+    "browse",
+    "cart",
+    "checkout",
+    "frame",
+    "home",
+    "layout",
+    "load",
+    "orders",
+    "photos",
+    "reorder",
+    "routes",
+    "tracking",
+    "window"
+  ],
+  "no_map": {
+    "reason": "The approved proposal excludes courier tracking and maps (proposals/environment/plateway-delivery.md, line 131), and the App holds no coordinates for restaurants, addresses or couriers.",
+    "instead": "a four-step stage bar and the arrival time on the order page and on Home"
+  },
+  "dataset_in_gui": {
+    "command": "node apps/plateway/dev/load-dataset.cjs <run> [--at INSTANT] [--state-dir DIR] [--registry FILE]",
+    "does": "builds the as-of selection of the delivery dataset with dataset/as-of.cjs and loads its data, clock and provenance bundle into a running Host's run with Infra env.load_seed; Refresh then shows it",
+    "default_at": "2026-11-18T12:00:00-05:00"
+  },
+  "evidence_tools": {
+    "commands": [
+      "node apps/plateway/evidence/tools/gui.cjs",
+      "node apps/plateway/evidence/tools/failures.cjs --check",
+      "node apps/plateway/evidence/tools/mail.cjs",
+      "node apps/plateway/evidence/tools/dataset-pages.cjs",
+      "node apps/plateway/evidence/tools/layout.cjs (see evidence/layout/README.md)",
+      "node apps/plateway/evidence/tools/digest.cjs",
+      "node --test apps/plateway/evidence/tools/links.test.cjs apps/plateway/evidence/tools/layout.test.cjs apps/plateway/evidence/tools/digest.test.cjs"
+    ],
+    "widths": [
+      "1280x900",
+      "390x844"
+    ],
+    "injected_failures": [
+      "failNextDiscovery:GET /api/tools#1",
+      "dropAfterCommit:plateway.cart.add_item#1",
+      "dropBeforeSend:plateway.orders.place#1",
+      "dropAfterCommit:plateway.orders.place#1",
+      "failNextDiscovery:GET /api/tools#2",
+      "dropAfterCommit:plateway.cart.add_item#2",
+      "answerAfterCommit:plateway.cart.add_item#1",
+      "dropAfterCommit:plateway.cart.remove_item#1",
+      "dropAfterCommit:plateway.cart.add_item#3"
+    ],
+    "failure_index": "apps/plateway/evidence/gui/failures.json"
+  },
+  "ci_verifier": {
+    "command": "node runtime/ci/verify-submissions.cjs <copy> <output>",
+    "selection_full": true,
+    "apps": {
+      "calendar": true,
+      "contacts": true,
+      "files": true,
+      "lyra": true,
+      "mail": true,
+      "messages": true,
+      "notes": true,
+      "plateway": true,
+      "tasks": true
+    },
+    "plateway_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
+  },
+  "base_validator": {
+    "command": "node runtime/ci/verify-submissions.cjs <copy of this tree> <output>, run from a separate copy of main at a53babc, whose runtime/ equals that of 4d815e7 (git diff a53babc 4d815e7 -- runtime is empty), without a base SHA",
+    "selection_full": true,
+    "apps": {
+      "calendar": true,
+      "contacts": true,
+      "files": true,
+      "lyra": true,
+      "mail": true,
+      "messages": true,
+      "notes": true,
+      "plateway": true,
+      "tasks": true
+    },
+    "plateway_checks": 50,
+    "plateway_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd",
+    "runtime_differs_from_tree_only_in": [
+      "runtime/tests/clock.test.cjs"
+    ]
   }
 }

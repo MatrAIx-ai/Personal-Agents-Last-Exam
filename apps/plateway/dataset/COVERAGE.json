@@ -18,22 +18,22 @@
       "file": "dataset/base.json",
       "role": "Seed at the window start 2025-01-01T00:00:00-05:00: the account, addresses, cards, zones, restaurants and menu with the earlier prices; no orders.",
       "kind": "synthetic",
-      "bytes": 39676,
-      "sha256": "20d0119760fa7d41849b10910400e4479ceb27e696621ceb96733e96c73b0b27"
+      "bytes": 50327,
+      "sha256": "671e8a11f293ecbf05e574f8b2fb550e2b8dca4f0f19edea1b4a936113a66d4e"
     },
     {
       "file": "dataset/replay.json",
       "role": "Every committed step in time order: the account holder's tool calls and Infra events, each with its time.",
       "kind": "synthetic",
-      "bytes": 228211,
-      "sha256": "6a0957551237af6f8f193a4bf0bad609001ab5bc94b6bbfb2c99536e5640036b"
+      "bytes": 232955,
+      "sha256": "8358f575b9a4298d146160c761ba30aeb36a005f36277771cf3335752a1aac28"
     },
     {
       "file": "dataset/full.json",
       "role": "Seed at 2027-01-01T00:00:00-05:00, the state after every step: all records of the window.",
       "kind": "synthetic",
-      "bytes": 852812,
-      "sha256": "cdd8187429c0c66a28439cfea989ef5a62c122f6611c62c33c88942423a78139"
+      "bytes": 868228,
+      "sha256": "ed6a13e94697b6c47c1cb547846264147e170beef1cb94ae0c30c733545afe9d"
     }
   ],
   "method": [
@@ -43,11 +43,11 @@
     },
     {
       "file": "dataset/feedback.cjs",
-      "sha256": "ab9a45d2137e80d03b9d1f99b7e735423a3809d9926b826046e7810bd97c1e16"
+      "sha256": "203a851606f791654588c9231d51c2cbb2c12c14f18dae998043448e874280f5"
     },
     {
       "file": "dataset/generate.cjs",
-      "sha256": "50a2e4bde6cfc1726de5ddbfce95ccc477030c36873c23ccc3cfebc7adb3af11"
+      "sha256": "bfc2db52ea44b1a99035dcdcf24d6cd2bf4ef44d1b9282f2b9bc1bf0e145525c"
     },
     {
       "file": "dataset/as-of.cjs",
@@ -65,8 +65,8 @@
       "path": "orders[]",
       "id": "orders[].id",
       "date_field": "placed_at",
-      "records": 198,
-      "distinct_dates": 190,
+      "records": 197,
+      "distinct_dates": 189,
       "earliest": "2025-01-01",
       "latest": "2026-12-31"
     },
@@ -76,8 +76,8 @@
       "path": "orders[].lines[]",
       "id": "orders[].lines[].id",
       "date_field": "placed_at of the parent order",
-      "records": 536,
-      "distinct_dates": 190,
+      "records": 543,
+      "distinct_dates": 189,
       "earliest": "2025-01-01",
       "latest": "2026-12-31"
     },
@@ -87,8 +87,8 @@
       "path": "orders[].refunds[]",
       "id": "orders[].refunds[].id",
       "date_field": "at",
-      "records": 34,
-      "distinct_dates": 32,
+      "records": 29,
+      "distinct_dates": 29,
       "earliest": "2025-01-01",
       "latest": "2026-12-26"
     },
@@ -98,9 +98,9 @@
       "path": "orders[].rating",
       "id": "<order id>/rating",
       "date_field": "rating.at",
-      "records": 73,
-      "distinct_dates": 70,
-      "earliest": "2025-01-26",
+      "records": 70,
+      "distinct_dates": 65,
+      "earliest": "2025-01-03",
       "latest": "2026-12-24"
     },
     {
@@ -109,10 +109,10 @@
       "path": "orders[].lines[].report",
       "id": "<line id>/report",
       "date_field": "report.at",
-      "records": 8,
-      "distinct_dates": 8,
+      "records": 10,
+      "distinct_dates": 10,
       "earliest": "2025-01-12",
-      "latest": "2026-12-11"
+      "latest": "2026-10-21"
     },
     {
       "kind": "notice",
@@ -120,8 +120,8 @@
       "path": "notices[]",
       "id": "notices[].id",
       "date_field": "at",
-      "records": 613,
-      "distinct_dates": 198,
+      "records": 612,
+      "distinct_dates": 197,
       "earliest": "2025-01-01",
       "latest": "2026-12-31"
     },
@@ -131,8 +131,8 @@
       "path": "steps[]",
       "id": "steps[].id",
       "date_field": "at",
-      "records": 1518,
-      "distinct_dates": 248,
+      "records": 1539,
+      "distinct_dates": 244,
       "earliest": "2025-01-01",
       "latest": "2026-12-31"
     }
@@ -140,7 +140,7 @@
   "exclusions": [
     {
       "records": "restaurants[] and dishes[] in dataset/full.json",
-      "count": 42,
+      "count": 54,
       "reason": "Catalog records describe the menu as it stands and carry no occurrence date; their dated changes are the replay steps menu_item.price_changed, menu_item.availability_changed and restaurant.status_changed."
     },
     {
@@ -157,35 +157,35 @@
   "invalid_dates": 0,
   "outside_window": 0,
   "totals": {
-    "records": 1462,
-    "replay_steps": 1518,
-    "app_records": 240,
-    "catalog_records": 42
+    "records": 1461,
+    "replay_steps": 1539,
+    "app_records": 251,
+    "catalog_records": 54
   },
   "distinct_dates": {
-    "coverage": 227,
+    "coverage": 222,
     "coverage_basis": "Counted over the records loaded into the App (dataset/full.json), which Agents and Infra read back.",
-    "coverage_note": "The global count over both sources adds 21 days on which the replay log holds only 26 cart edits and 27 menu or restaurant events; those days have no App record.",
+    "coverage_note": "The global count over both sources adds 22 days on which the replay log holds only 27 menu or restaurant events and 28 cart edits; those days have no App record.",
     "by_source": {
-      "dataset/full.json": 227,
-      "dataset/replay.json": 248
+      "dataset/full.json": 222,
+      "dataset/replay.json": 244
     },
     "by_kind": {
-      "order": 190,
-      "order_line": 190,
-      "refund": 32,
-      "rating": 70,
-      "line_report": 8,
-      "notice": 198,
-      "replay_step": 248
+      "order": 189,
+      "order_line": 189,
+      "refund": 29,
+      "rating": 65,
+      "line_report": 10,
+      "notice": 197,
+      "replay_step": 244
     },
-    "global": 248
+    "global": 244
   },
   "earliest": "2025-01-01",
   "latest": "2026-12-31",
   "provenance": {
     "real": 0,
-    "synthetic": 1462,
+    "synthetic": 1461,
     "mixed": 0,
     "note": "Every record and step is synthetic, written by the App while dataset/generate.cjs replayed it; none was collected or observed."
   },
@@ -194,107 +194,59 @@
       "partition": "synthetic, dated before the reference clock",
       "from": "2025-01-01T00:00:00-05:00",
       "to": "2026-11-18T12:00:00-05:00",
-      "records": 1353,
-      "replay_steps": 1394
+      "records": 1355,
+      "replay_steps": 1417
     },
     {
       "partition": "synthetic, dated at or after the reference clock: generated, never observed",
       "from": "2026-11-18T12:00:00-05:00",
       "to": "2027-01-01T00:00:00-05:00",
-      "records": 109,
-      "replay_steps": 124
+      "records": 106,
+      "replay_steps": 122
     }
   ],
   "monthly": [
     {
       "month": "2025-01",
       "orders": 12,
-      "order_lines": 35,
-      "refunds": 4,
-      "ratings": 1,
+      "order_lines": 34,
+      "refunds": 3,
+      "ratings": 2,
       "line_reports": 1,
-      "notices": 38,
+      "notices": 36,
       "replay_steps": 85,
-      "records": 91,
+      "records": 88,
       "distinct_dates": 13,
       "distinct_dates_with_replay_log": 13,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 91
+      "synthetic": 88
     },
     {
       "month": "2025-02",
-      "orders": 7,
-      "order_lines": 20,
-      "refunds": 3,
-      "ratings": 2,
-      "line_reports": 1,
-      "notices": 22,
-      "replay_steps": 58,
-      "records": 55,
-      "distinct_dates": 7,
-      "distinct_dates_with_replay_log": 8,
-      "records_after_reference_clock": 0,
-      "real": 0,
-      "synthetic": 55
-    },
-    {
-      "month": "2025-03",
-      "orders": 9,
-      "order_lines": 22,
-      "refunds": 0,
+      "orders": 8,
+      "order_lines": 24,
+      "refunds": 1,
       "ratings": 4,
-      "line_reports": 0,
-      "notices": 28,
-      "replay_steps": 70,
+      "line_reports": 1,
+      "notices": 25,
+      "replay_steps": 64,
       "records": 63,
-      "distinct_dates": 10,
-      "distinct_dates_with_replay_log": 10,
+      "distinct_dates": 8,
+      "distinct_dates_with_replay_log": 8,
       "records_after_reference_clock": 0,
       "real": 0,
       "synthetic": 63
     },
     {
-      "month": "2025-04",
-      "orders": 7,
-      "order_lines": 18,
-      "refunds": 3,
+      "month": "2025-03",
+      "orders": 9,
+      "order_lines": 21,
+      "refunds": 1,
       "ratings": 2,
       "line_reports": 0,
-      "notices": 21,
-      "replay_steps": 51,
-      "records": 51,
-      "distinct_dates": 8,
-      "distinct_dates_with_replay_log": 9,
-      "records_after_reference_clock": 0,
-      "real": 0,
-      "synthetic": 51
-    },
-    {
-      "month": "2025-05",
-      "orders": 8,
-      "order_lines": 23,
-      "refunds": 1,
-      "ratings": 3,
-      "line_reports": 0,
-      "notices": 24,
-      "replay_steps": 56,
-      "records": 59,
-      "distinct_dates": 12,
-      "distinct_dates_with_replay_log": 12,
-      "records_after_reference_clock": 0,
-      "real": 0,
-      "synthetic": 59
-    },
-    {
-      "month": "2025-06",
-      "orders": 9,
-      "order_lines": 20,
-      "refunds": 0,
-      "ratings": 4,
-      "line_reports": 0,
       "notices": 27,
-      "replay_steps": 61,
+      "replay_steps": 66,
       "records": 60,
       "distinct_dates": 10,
       "distinct_dates_with_replay_log": 10,
@@ -303,14 +255,62 @@
       "synthetic": 60
     },
     {
+      "month": "2025-04",
+      "orders": 7,
+      "order_lines": 18,
+      "refunds": 3,
+      "ratings": 1,
+      "line_reports": 0,
+      "notices": 21,
+      "replay_steps": 50,
+      "records": 50,
+      "distinct_dates": 7,
+      "distinct_dates_with_replay_log": 8,
+      "records_after_reference_clock": 0,
+      "real": 0,
+      "synthetic": 50
+    },
+    {
+      "month": "2025-05",
+      "orders": 8,
+      "order_lines": 24,
+      "refunds": 2,
+      "ratings": 2,
+      "line_reports": 0,
+      "notices": 24,
+      "replay_steps": 56,
+      "records": 60,
+      "distinct_dates": 10,
+      "distinct_dates_with_replay_log": 10,
+      "records_after_reference_clock": 0,
+      "real": 0,
+      "synthetic": 60
+    },
+    {
+      "month": "2025-06",
+      "orders": 9,
+      "order_lines": 20,
+      "refunds": 0,
+      "ratings": 3,
+      "line_reports": 0,
+      "notices": 27,
+      "replay_steps": 60,
+      "records": 59,
+      "distinct_dates": 10,
+      "distinct_dates_with_replay_log": 10,
+      "records_after_reference_clock": 0,
+      "real": 0,
+      "synthetic": 59
+    },
+    {
       "month": "2025-07",
       "orders": 4,
       "order_lines": 13,
-      "refunds": 1,
+      "refunds": 0,
       "ratings": 1,
       "line_reports": 0,
-      "notices": 11,
-      "replay_steps": 30,
+      "notices": 12,
+      "replay_steps": 33,
       "records": 30,
       "distinct_dates": 5,
       "distinct_dates_with_replay_log": 5,
@@ -323,160 +323,160 @@
       "orders": 8,
       "order_lines": 19,
       "refunds": 1,
-      "ratings": 3,
+      "ratings": 4,
       "line_reports": 0,
       "notices": 23,
-      "replay_steps": 54,
-      "records": 54,
-      "distinct_dates": 10,
-      "distinct_dates_with_replay_log": 11,
+      "replay_steps": 55,
+      "records": 55,
+      "distinct_dates": 11,
+      "distinct_dates_with_replay_log": 12,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 54
+      "synthetic": 55
     },
     {
       "month": "2025-09",
       "orders": 6,
       "order_lines": 16,
-      "refunds": 4,
+      "refunds": 2,
       "ratings": 3,
-      "line_reports": 2,
-      "notices": 20,
-      "replay_steps": 57,
-      "records": 51,
+      "line_reports": 1,
+      "notices": 18,
+      "replay_steps": 55,
+      "records": 46,
       "distinct_dates": 6,
       "distinct_dates_with_replay_log": 8,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 51
+      "synthetic": 46
     },
     {
       "month": "2025-10",
-      "orders": 9,
-      "order_lines": 24,
-      "refunds": 1,
-      "ratings": 4,
-      "line_reports": 0,
-      "notices": 29,
-      "replay_steps": 83,
-      "records": 67,
-      "distinct_dates": 13,
+      "orders": 10,
+      "order_lines": 29,
+      "refunds": 2,
+      "ratings": 5,
+      "line_reports": 2,
+      "notices": 34,
+      "replay_steps": 91,
+      "records": 82,
+      "distinct_dates": 14,
       "distinct_dates_with_replay_log": 15,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 67
+      "synthetic": 82
     },
     {
       "month": "2025-11",
-      "orders": 7,
-      "order_lines": 19,
-      "refunds": 3,
-      "ratings": 2,
+      "orders": 5,
+      "order_lines": 12,
+      "refunds": 2,
+      "ratings": 1,
       "line_reports": 1,
-      "notices": 21,
-      "replay_steps": 47,
-      "records": 53,
-      "distinct_dates": 8,
-      "distinct_dates_with_replay_log": 8,
+      "notices": 16,
+      "replay_steps": 48,
+      "records": 37,
+      "distinct_dates": 5,
+      "distinct_dates_with_replay_log": 7,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 53
+      "synthetic": 37
     },
     {
       "month": "2025-12",
       "orders": 11,
-      "order_lines": 27,
+      "order_lines": 28,
       "refunds": 1,
       "ratings": 4,
       "line_reports": 0,
-      "notices": 34,
-      "replay_steps": 78,
-      "records": 77,
-      "distinct_dates": 13,
-      "distinct_dates_with_replay_log": 14,
+      "notices": 35,
+      "replay_steps": 85,
+      "records": 79,
+      "distinct_dates": 11,
+      "distinct_dates_with_replay_log": 12,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 77
+      "synthetic": 79
     },
     {
       "month": "2026-01",
       "orders": 13,
-      "order_lines": 41,
-      "refunds": 2,
-      "ratings": 6,
+      "order_lines": 40,
+      "refunds": 1,
+      "ratings": 5,
       "line_reports": 0,
       "notices": 39,
-      "replay_steps": 100,
-      "records": 101,
+      "replay_steps": 99,
+      "records": 98,
       "distinct_dates": 12,
       "distinct_dates_with_replay_log": 13,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 101
+      "synthetic": 98
     },
     {
       "month": "2026-02",
-      "orders": 10,
-      "order_lines": 28,
-      "refunds": 3,
-      "ratings": 5,
+      "orders": 9,
+      "order_lines": 29,
+      "refunds": 2,
+      "ratings": 4,
       "line_reports": 0,
-      "notices": 30,
-      "replay_steps": 78,
-      "records": 76,
-      "distinct_dates": 12,
+      "notices": 27,
+      "replay_steps": 76,
+      "records": 71,
+      "distinct_dates": 11,
       "distinct_dates_with_replay_log": 13,
+      "records_after_reference_clock": 0,
+      "real": 0,
+      "synthetic": 71
+    },
+    {
+      "month": "2026-03",
+      "orders": 10,
+      "order_lines": 26,
+      "refunds": 1,
+      "ratings": 7,
+      "line_reports": 1,
+      "notices": 31,
+      "replay_steps": 80,
+      "records": 76,
+      "distinct_dates": 13,
+      "distinct_dates_with_replay_log": 15,
       "records_after_reference_clock": 0,
       "real": 0,
       "synthetic": 76
     },
     {
-      "month": "2026-03",
-      "orders": 10,
-      "order_lines": 24,
-      "refunds": 1,
-      "ratings": 6,
-      "line_reports": 1,
-      "notices": 32,
-      "replay_steps": 77,
-      "records": 74,
-      "distinct_dates": 11,
-      "distinct_dates_with_replay_log": 13,
-      "records_after_reference_clock": 0,
-      "real": 0,
-      "synthetic": 74
-    },
-    {
       "month": "2026-04",
       "orders": 6,
-      "order_lines": 17,
-      "refunds": 0,
+      "order_lines": 18,
+      "refunds": 1,
       "ratings": 1,
-      "line_reports": 0,
-      "notices": 20,
-      "replay_steps": 44,
-      "records": 44,
+      "line_reports": 1,
+      "notices": 21,
+      "replay_steps": 46,
+      "records": 48,
       "distinct_dates": 6,
       "distinct_dates_with_replay_log": 6,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 44
+      "synthetic": 48
     },
     {
       "month": "2026-05",
       "orders": 9,
-      "order_lines": 22,
-      "refunds": 2,
-      "ratings": 2,
+      "order_lines": 21,
+      "refunds": 1,
+      "ratings": 4,
       "line_reports": 1,
-      "notices": 27,
-      "replay_steps": 63,
-      "records": 63,
-      "distinct_dates": 10,
-      "distinct_dates_with_replay_log": 10,
+      "notices": 28,
+      "replay_steps": 66,
+      "records": 64,
+      "distinct_dates": 11,
+      "distinct_dates_with_replay_log": 11,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 63
+      "synthetic": 64
     },
     {
       "month": "2026-06",
@@ -498,11 +498,11 @@
       "month": "2026-07",
       "orders": 5,
       "order_lines": 13,
-      "refunds": 1,
+      "refunds": 0,
       "ratings": 1,
       "line_reports": 0,
-      "notices": 15,
-      "replay_steps": 34,
+      "notices": 16,
+      "replay_steps": 36,
       "records": 35,
       "distinct_dates": 5,
       "distinct_dates_with_replay_log": 5,
@@ -513,50 +513,50 @@
     {
       "month": "2026-08",
       "orders": 5,
-      "order_lines": 13,
-      "refunds": 0,
-      "ratings": 4,
+      "order_lines": 14,
+      "refunds": 1,
+      "ratings": 2,
       "line_reports": 0,
-      "notices": 16,
-      "replay_steps": 38,
-      "records": 38,
-      "distinct_dates": 6,
-      "distinct_dates_with_replay_log": 6,
+      "notices": 15,
+      "replay_steps": 35,
+      "records": 37,
+      "distinct_dates": 5,
+      "distinct_dates_with_replay_log": 5,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 38
+      "synthetic": 37
     },
     {
       "month": "2026-09",
       "orders": 8,
       "order_lines": 27,
-      "refunds": 0,
-      "ratings": 5,
+      "refunds": 1,
+      "ratings": 4,
       "line_reports": 0,
-      "notices": 25,
-      "replay_steps": 67,
-      "records": 65,
-      "distinct_dates": 12,
-      "distinct_dates_with_replay_log": 13,
+      "notices": 24,
+      "replay_steps": 64,
+      "records": 64,
+      "distinct_dates": 11,
+      "distinct_dates_with_replay_log": 12,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 65
+      "synthetic": 64
     },
     {
       "month": "2026-10",
       "orders": 10,
-      "order_lines": 32,
-      "refunds": 0,
-      "ratings": 3,
-      "line_reports": 0,
-      "notices": 32,
-      "replay_steps": 78,
-      "records": 77,
+      "order_lines": 33,
+      "refunds": 1,
+      "ratings": 4,
+      "line_reports": 1,
+      "notices": 35,
+      "replay_steps": 82,
+      "records": 84,
       "distinct_dates": 13,
       "distinct_dates_with_replay_log": 13,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 77
+      "synthetic": 84
     },
     {
       "month": "2026-11",
@@ -577,18 +577,18 @@
     {
       "month": "2026-12",
       "orders": 11,
-      "order_lines": 28,
-      "refunds": 2,
-      "ratings": 3,
-      "line_reports": 1,
-      "notices": 35,
-      "replay_steps": 92,
-      "records": 80,
+      "order_lines": 29,
+      "refunds": 1,
+      "ratings": 2,
+      "line_reports": 0,
+      "notices": 34,
+      "replay_steps": 90,
+      "records": 77,
       "distinct_dates": 10,
       "distinct_dates_with_replay_log": 12,
-      "records_after_reference_clock": 80,
+      "records_after_reference_clock": 77,
       "real": 0,
-      "synthetic": 80
+      "synthetic": 77
     }
   ],
   "months_without_orders": [],
@@ -602,12 +602,19 @@
     {
       "kind": "mail_history",
       "status": "stated gap",
-      "reason": "The 613 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
+      "reason": "The 612 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
     },
     {
       "kind": "days_without_records",
       "from": "2025-02-08",
-      "to": "2025-02-15",
+      "to": "2025-02-14",
+      "days": 7,
+      "reason": "No order is planned in these days; ordinary variation between orders."
+    },
+    {
+      "kind": "days_without_records",
+      "from": "2025-04-12",
+      "to": "2025-04-19",
       "days": 8,
       "reason": "No order is planned in these days; ordinary variation between orders."
     },
@@ -655,16 +662,9 @@
     },
     {
       "kind": "days_without_records",
-      "from": "2025-10-11",
-      "to": "2025-10-17",
-      "days": 7,
-      "reason": "No order is planned in these days; ordinary variation between orders."
-    },
-    {
-      "kind": "days_without_records",
-      "from": "2025-11-25",
+      "from": "2025-11-22",
       "to": "2025-12-01",
-      "days": 7,
+      "days": 10,
       "reason": "Includes Thanksgiving, when the generator plans no orders; otherwise ordinary variation between orders."
     },
     {
@@ -708,6 +708,13 @@
       "to": "2026-08-19",
       "days": 16,
       "reason": "The account holder is away from 2026-08-08 to 2026-08-16, so the generator plans no orders."
+    },
+    {
+      "kind": "days_without_records",
+      "from": "2026-08-30",
+      "to": "2026-09-05",
+      "days": 7,
+      "reason": "No order is planned in these days; ordinary variation between orders."
     }
   ],
   "dates": {
@@ -717,7 +724,7 @@
       "replay_steps": 7
     },
     "2025-01-03": {
-      "records": 11,
+      "records": 8,
       "orders": 1,
       "replay_steps": 10
     },
@@ -777,29 +784,29 @@
       "replay_steps": 7
     },
     "2025-02-01": {
-      "records": 10,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 10
+      "replay_steps": 9
     },
     "2025-02-07": {
       "records": 17,
       "orders": 2,
-      "replay_steps": 13
+      "replay_steps": 15
     },
     "2025-02-15": {
-      "records": 0,
-      "orders": 0,
-      "replay_steps": 4
+      "records": 8,
+      "orders": 1,
+      "replay_steps": 10
     },
     "2025-02-16": {
       "records": 8,
       "orders": 1,
-      "replay_steps": 13
+      "replay_steps": 9
     },
     "2025-02-18": {
-      "records": 8,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 6
+      "replay_steps": 9
     },
     "2025-02-21": {
       "records": 5,
@@ -817,7 +824,7 @@
       "replay_steps": 4
     },
     "2025-03-02": {
-      "records": 7,
+      "records": 6,
       "orders": 1,
       "replay_steps": 8
     },
@@ -852,14 +859,14 @@
       "replay_steps": 7
     },
     "2025-03-23": {
-      "records": 8,
-      "orders": 1,
-      "replay_steps": 8
-    },
-    "2025-03-25": {
       "records": 7,
       "orders": 1,
       "replay_steps": 7
+    },
+    "2025-03-25": {
+      "records": 6,
+      "orders": 1,
+      "replay_steps": 4
     },
     "2025-03-27": {
       "records": 6,
@@ -891,11 +898,6 @@
       "orders": 1,
       "replay_steps": 7
     },
-    "2025-04-16": {
-      "records": 1,
-      "orders": 0,
-      "replay_steps": 1
-    },
     "2025-04-20": {
       "records": 8,
       "orders": 1,
@@ -917,19 +919,14 @@
       "replay_steps": 8
     },
     "2025-05-03": {
-      "records": 7,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 7
-    },
-    "2025-05-04": {
-      "records": 1,
-      "orders": 0,
-      "replay_steps": 1
+      "replay_steps": 9
     },
     "2025-05-08": {
-      "records": 7,
+      "records": 8,
       "orders": 1,
-      "replay_steps": 7
+      "replay_steps": 9
     },
     "2025-05-10": {
       "records": 8,
@@ -964,12 +961,7 @@
     "2025-05-30": {
       "records": 7,
       "orders": 1,
-      "replay_steps": 7
-    },
-    "2025-05-31": {
-      "records": 1,
-      "orders": 0,
-      "replay_steps": 1
+      "replay_steps": 5
     },
     "2025-06-01": {
       "records": 14,
@@ -997,9 +989,9 @@
       "replay_steps": 8
     },
     "2025-06-13": {
-      "records": 8,
+      "records": 7,
       "orders": 1,
-      "replay_steps": 8
+      "replay_steps": 7
     },
     "2025-06-18": {
       "records": 5,
@@ -1044,7 +1036,7 @@
     "2025-07-28": {
       "records": 8,
       "orders": 1,
-      "replay_steps": 6
+      "replay_steps": 9
     },
     "2025-08-01": {
       "records": 8,
@@ -1091,6 +1083,11 @@
       "orders": 1,
       "replay_steps": 6
     },
+    "2025-08-23": {
+      "records": 1,
+      "orders": 0,
+      "replay_steps": 1
+    },
     "2025-08-26": {
       "records": 4,
       "orders": 1,
@@ -1127,14 +1124,14 @@
       "replay_steps": 10
     },
     "2025-09-20": {
-      "records": 13,
+      "records": 7,
       "orders": 1,
-      "replay_steps": 10
+      "replay_steps": 7
     },
     "2025-09-23": {
-      "records": 9,
+      "records": 10,
       "orders": 1,
-      "replay_steps": 9
+      "replay_steps": 10
     },
     "2025-09-24": {
       "records": 5,
@@ -1147,9 +1144,9 @@
       "replay_steps": 5
     },
     "2025-10-05": {
-      "records": 10,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 10
+      "replay_steps": 9
     },
     "2025-10-06": {
       "records": 1,
@@ -1157,9 +1154,9 @@
       "replay_steps": 1
     },
     "2025-10-07": {
-      "records": 6,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 4
+      "replay_steps": 10
     },
     "2025-10-10": {
       "records": 9,
@@ -1167,14 +1164,14 @@
       "replay_steps": 9
     },
     "2025-10-13": {
-      "records": 0,
-      "orders": 0,
-      "replay_steps": 3
+      "records": 10,
+      "orders": 1,
+      "replay_steps": 8
     },
     "2025-10-17": {
       "records": 0,
       "orders": 0,
-      "replay_steps": 7
+      "replay_steps": 4
     },
     "2025-10-18": {
       "records": 6,
@@ -1202,9 +1199,9 @@
       "replay_steps": 8
     },
     "2025-10-27": {
-      "records": 7,
+      "records": 10,
       "orders": 1,
-      "replay_steps": 7
+      "replay_steps": 8
     },
     "2025-10-28": {
       "records": 1,
@@ -1234,37 +1231,27 @@
     "2025-11-14": {
       "records": 6,
       "orders": 1,
-      "replay_steps": 4
+      "replay_steps": 6
     },
     "2025-11-19": {
-      "records": 9,
-      "orders": 1,
-      "replay_steps": 9
-    },
-    "2025-11-20": {
-      "records": 1,
+      "records": 0,
       "orders": 0,
-      "replay_steps": 1
+      "replay_steps": 5
     },
     "2025-11-21": {
       "records": 7,
       "orders": 1,
-      "replay_steps": 5
+      "replay_steps": 10
     },
     "2025-11-24": {
-      "records": 6,
-      "orders": 1,
-      "replay_steps": 6
+      "records": 0,
+      "orders": 0,
+      "replay_steps": 5
     },
     "2025-12-02": {
-      "records": 6,
+      "records": 7,
       "orders": 1,
-      "replay_steps": 6
-    },
-    "2025-12-05": {
-      "records": 1,
-      "orders": 0,
-      "replay_steps": 1
+      "replay_steps": 12
     },
     "2025-12-06": {
       "records": 8,
@@ -1272,14 +1259,9 @@
       "replay_steps": 8
     },
     "2025-12-08": {
-      "records": 7,
+      "records": 8,
       "orders": 1,
-      "replay_steps": 7
-    },
-    "2025-12-09": {
-      "records": 1,
-      "orders": 0,
-      "replay_steps": 1
+      "replay_steps": 8
     },
     "2025-12-11": {
       "records": 6,
@@ -1302,9 +1284,9 @@
       "replay_steps": 5
     },
     "2025-12-19": {
-      "records": 8,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 8
+      "replay_steps": 9
     },
     "2025-12-20": {
       "records": 7,
@@ -1312,9 +1294,9 @@
       "replay_steps": 8
     },
     "2025-12-26": {
-      "records": 7,
+      "records": 8,
       "orders": 1,
-      "replay_steps": 7
+      "replay_steps": 8
     },
     "2025-12-28": {
       "records": 7,
@@ -1332,9 +1314,9 @@
       "replay_steps": 9
     },
     "2026-01-02": {
-      "records": 10,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 10
+      "replay_steps": 9
     },
     "2026-01-05": {
       "records": 0,
@@ -1372,7 +1354,7 @@
       "replay_steps": 5
     },
     "2026-01-22": {
-      "records": 9,
+      "records": 7,
       "orders": 1,
       "replay_steps": 7
     },
@@ -1429,17 +1411,17 @@
     "2026-02-19": {
       "records": 9,
       "orders": 1,
-      "replay_steps": 9
+      "replay_steps": 10
     },
     "2026-02-20": {
-      "records": 6,
-      "orders": 1,
-      "replay_steps": 6
+      "records": 0,
+      "orders": 0,
+      "replay_steps": 2
     },
     "2026-02-21": {
-      "records": 7,
+      "records": 8,
       "orders": 1,
-      "replay_steps": 9
+      "replay_steps": 10
     },
     "2026-02-23": {
       "records": 8,
@@ -1467,9 +1449,14 @@
       "replay_steps": 8
     },
     "2026-03-06": {
-      "records": 8,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 8
+      "replay_steps": 10
+    },
+    "2026-03-07": {
+      "records": 1,
+      "orders": 0,
+      "replay_steps": 1
     },
     "2026-03-13": {
       "records": 11,
@@ -1502,14 +1489,19 @@
       "replay_steps": 1
     },
     "2026-03-21": {
-      "records": 9,
+      "records": 8,
       "orders": 1,
-      "replay_steps": 9
+      "replay_steps": 8
     },
     "2026-03-23": {
       "records": 8,
       "orders": 1,
       "replay_steps": 8
+    },
+    "2026-03-27": {
+      "records": 1,
+      "orders": 0,
+      "replay_steps": 1
     },
     "2026-03-28": {
       "records": 6,
@@ -1527,14 +1519,14 @@
       "replay_steps": 7
     },
     "2026-04-08": {
-      "records": 6,
-      "orders": 1,
-      "replay_steps": 6
-    },
-    "2026-04-11": {
       "records": 9,
       "orders": 1,
-      "replay_steps": 9
+      "replay_steps": 7
+    },
+    "2026-04-11": {
+      "records": 10,
+      "orders": 1,
+      "replay_steps": 10
     },
     "2026-04-18": {
       "records": 8,
@@ -1571,10 +1563,15 @@
       "orders": 1,
       "replay_steps": 7
     },
+    "2026-05-08": {
+      "records": 1,
+      "orders": 0,
+      "replay_steps": 1
+    },
     "2026-05-13": {
-      "records": 6,
+      "records": 7,
       "orders": 1,
-      "replay_steps": 8
+      "replay_steps": 10
     },
     "2026-05-17": {
       "records": 6,
@@ -1597,7 +1594,7 @@
       "replay_steps": 7
     },
     "2026-05-31": {
-      "records": 8,
+      "records": 7,
       "orders": 1,
       "replay_steps": 7
     },
@@ -1659,7 +1656,7 @@
     "2026-07-24": {
       "records": 9,
       "orders": 1,
-      "replay_steps": 7
+      "replay_steps": 9
     },
     "2026-07-29": {
       "records": 7,
@@ -1682,19 +1679,14 @@
       "replay_steps": 6
     },
     "2026-08-23": {
-      "records": 7,
+      "records": 6,
       "orders": 1,
-      "replay_steps": 7
+      "replay_steps": 6
     },
     "2026-08-29": {
-      "records": 9,
+      "records": 10,
       "orders": 1,
-      "replay_steps": 9
-    },
-    "2026-08-30": {
-      "records": 1,
-      "orders": 0,
-      "replay_steps": 1
+      "replay_steps": 8
     },
     "2026-09-06": {
       "records": 6,
@@ -1736,11 +1728,6 @@
       "orders": 1,
       "replay_steps": 7
     },
-    "2026-09-21": {
-      "records": 1,
-      "orders": 0,
-      "replay_steps": 1
-    },
     "2026-09-25": {
       "records": 8,
       "orders": 1,
@@ -1759,12 +1746,12 @@
     "2026-09-30": {
       "records": 9,
       "orders": 1,
-      "replay_steps": 9
+      "replay_steps": 7
     },
     "2026-10-01": {
-      "records": 9,
+      "records": 10,
       "orders": 1,
-      "replay_steps": 9
+      "replay_steps": 10
     },
     "2026-10-03": {
       "records": 10,
@@ -1802,24 +1789,24 @@
       "replay_steps": 5
     },
     "2026-10-21": {
-      "records": 9,
+      "records": 12,
       "orders": 1,
       "replay_steps": 10
     },
     "2026-10-23": {
-      "records": 7,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 7
+      "replay_steps": 9
     },
-    "2026-10-26": {
+    "2026-10-28": {
+      "records": 9,
+      "orders": 1,
+      "replay_steps": 9
+    },
+    "2026-10-29": {
       "records": 1,
       "orders": 0,
       "replay_steps": 1
-    },
-    "2026-10-28": {
-      "records": 8,
-      "orders": 1,
-      "replay_steps": 8
     },
     "2026-10-31": {
       "records": 6,
@@ -1912,9 +1899,9 @@
       "replay_steps": 11
     },
     "2026-12-11": {
-      "records": 12,
+      "records": 9,
       "orders": 1,
-      "replay_steps": 10
+      "replay_steps": 9
     },
     "2026-12-12": {
       "records": 7,
@@ -1929,7 +1916,7 @@
     "2026-12-17": {
       "records": 9,
       "orders": 1,
-      "replay_steps": 10
+      "replay_steps": 9
     },
     "2026-12-19": {
       "records": 8,
@@ -1963,15 +1950,15 @@
       "mode": "asap",
       "status": "cancelled",
       "lines": [
-        "1 × Veggie Quesadilla",
-        "1 × Carnitas Tacos (Salsa roja, Cotija)",
+        "1 × Chicken Enchiladas (Red chile)",
+        "1 × Carnitas Tacos (Salsa verde)",
         "1 × Chicken Burrito",
-        "1 × Chips and Guacamole — For Alex",
-        "1 × Elote"
+        "2 × Horchata (Large)",
+        "1 × Chips and Guacamole"
       ],
-      "total_cents": 7083,
+      "total_cents": 7929,
       "refunds": [
-        "rf-1 cancelled $70.83"
+        "rf-1 cancelled $79.29"
       ],
       "cancellation": "account_holder",
       "rating": null,
@@ -1986,7 +1973,7 @@
     },
     {
       "example": "last order of the window",
-      "id": "o-198",
+      "id": "o-197",
       "placed_at": "2026-12-31T18:04:00-05:00",
       "restaurant": "Lantern Noodle House",
       "address_id": "a-1",
@@ -1994,11 +1981,11 @@
       "mode": "asap",
       "status": "delivered",
       "lines": [
+        "1 × Pork and Chive Dumplings (Steamed)",
         "1 × Beef Noodle Soup",
-        "1 × Pork and Chive Dumplings (Pan-fried)",
-        "1 × Garlic Bok Choy"
+        "1 × Smashed Cucumber Salad"
       ],
-      "total_cents": 4902,
+      "total_cents": 4662,
       "refunds": [],
       "cancellation": null,
       "rating": null,
@@ -2009,14 +1996,14 @@
         "2026-12-31T18:38:00-05:00 Delivered"
       ],
       "notices": [
-        "n-611 Order placed",
-        "n-612 Order accepted",
-        "n-613 Order delivered"
+        "n-610 Order placed",
+        "n-611 Order accepted",
+        "n-612 Order delivered"
       ]
     },
     {
       "example": "first order after the reference clock",
-      "id": "o-184",
+      "id": "o-183",
       "placed_at": "2026-11-18T12:42:00-05:00",
       "restaurant": "Saffron Lane",
       "address_id": "a-2",
@@ -2030,13 +2017,13 @@
       "total_cents": 3313,
       "refunds": [],
       "cancellation": null,
-      "rating": "3 stars: Fine, but the sides were cold.",
+      "rating": "4 stars: Well packed, and every lid stayed on.",
       "timeline": [
         "2026-11-18T12:42:00-05:00 Order placed",
         "2026-11-18T12:48:00-05:00 Accepted by the restaurant",
         "2026-11-18T13:15:00-05:00 Picked up by the courier",
         "2026-11-18T13:31:00-05:00 Delivered",
-        "2026-11-19T12:30:00-05:00 Rated 3 stars"
+        "2026-11-19T12:30:00-05:00 Rated 4 stars"
       ],
       "notices": [
         "n-566 Order placed",
@@ -2054,55 +2041,55 @@
       "mode": "asap",
       "status": "delivered",
       "lines": [
-        "1 × Chicken Burrito",
-        "1 × Carnitas Tacos (Salsa verde) — For Priya"
+        "1 × Veggie Quesadilla",
+        "1 × Carnitas Tacos (Salsa verde) — Priya"
       ],
-      "total_cents": 3569,
+      "total_cents": 3429,
       "refunds": [],
       "cancellation": null,
       "rating": null,
       "timeline": [
         "2025-01-13T11:42:00-05:00 Order placed",
         "2025-01-13T11:46:00-05:00 Accepted by the restaurant",
-        "2025-01-13T12:00:00-05:00 Picked up by the courier",
-        "2025-01-13T12:23:00-05:00 Delivered"
+        "2025-01-13T12:01:00-05:00 Picked up by the courier",
+        "2025-01-13T12:19:00-05:00 Delivered"
       ],
       "notices": [
-        "n-18 Order placed",
-        "n-19 Order accepted",
-        "n-20 Order delivered"
+        "n-16 Order placed",
+        "n-17 Order accepted",
+        "n-18 Order delivered"
       ]
     },
     {
       "example": "scheduled dinner released at its time",
-      "id": "o-22",
-      "placed_at": "2025-03-09T13:55:00-04:00",
-      "restaurant": "Lantern Noodle House",
+      "id": "o-16",
+      "placed_at": "2025-02-15T15:41:00-05:00",
+      "restaurant": "Basil Row",
       "address_id": "a-1",
       "card_id": "c-1",
       "mode": "scheduled",
       "status": "delivered",
       "lines": [
-        "3 × Dan Dan Noodles (Mild)",
-        "1 × Pork and Chive Dumplings (Pan-fried)",
-        "1 × Kung Pao Chicken (White rice) — For Alex"
+        "1 × Pad Thai (Mild)",
+        "1 × Green Curry (Medium, Chicken)",
+        "2 × Pad See Ew (Chicken) — Guest",
+        "1 × Thai Iced Tea (Regular)"
       ],
-      "total_cents": 8216,
+      "total_cents": 7823,
       "refunds": [],
       "cancellation": null,
-      "rating": "2 stars: Arrived lukewarm and a bit soggy.",
+      "rating": null,
       "timeline": [
-        "2025-03-09T13:55:00-04:00 Order placed",
-        "2025-03-09T18:55:00-04:00 Released to the restaurant",
-        "2025-03-09T18:59:00-04:00 Accepted by the restaurant",
-        "2025-03-09T19:11:00-04:00 Picked up by the courier",
-        "2025-03-09T19:36:00-04:00 Delivered",
-        "2025-03-09T20:39:00-04:00 Rated 2 stars"
+        "2025-02-15T15:41:00-05:00 Order placed",
+        "2025-02-15T19:10:00-05:00 Released to the restaurant",
+        "2025-02-15T19:12:00-05:00 Accepted by the restaurant",
+        "2025-02-15T19:35:00-05:00 Picked up by the courier",
+        "2025-02-15T19:46:00-05:00 Delivered"
       ],
       "notices": [
-        "n-68 Order placed",
-        "n-69 Order accepted",
-        "n-70 Order delivered"
+        "n-47 Order placed",
+        "n-48 Order accepted",
+        "n-49 Order delivered"
       ]
     },
     {
@@ -2130,51 +2117,45 @@
         "2025-01-23T09:02:00-05:00 Delivered"
       ],
       "notices": [
-        "n-26 Order placed",
-        "n-27 Order accepted",
-        "n-28 Order delivered"
+        "n-24 Order placed",
+        "n-25 Order accepted",
+        "n-26 Order delivered"
       ]
     },
     {
       "example": "delayed order",
-      "id": "o-2",
-      "placed_at": "2025-01-03T20:04:00-05:00",
-      "restaurant": "Masa Verde",
+      "id": "o-10",
+      "placed_at": "2025-01-26T09:49:00-05:00",
+      "restaurant": "Hearth & Crumb",
       "address_id": "a-1",
-      "card_id": "c-1",
+      "card_id": "c-3",
       "mode": "asap",
       "status": "delivered",
       "lines": [
-        "1 × Chicken Burrito (Sour cream)",
-        "1 × Carnitas Tacos (Salsa verde)",
-        "2 × Elote [removed: unavailable]",
-        "1 × Chips and Guacamole — For Alex"
+        "2 × Avocado Toast",
+        "1 × Butter Croissant"
       ],
-      "total_cents": 6517,
-      "refunds": [
-        "rf-2 line_unavailable $12.85"
-      ],
+      "total_cents": 3593,
+      "refunds": [],
       "cancellation": null,
       "rating": null,
       "timeline": [
-        "2025-01-03T20:04:00-05:00 Order placed",
-        "2025-01-03T20:07:00-05:00 Accepted by the restaurant",
-        "2025-01-03T20:08:00-05:00 Line ol-8 removed and refunded",
-        "2025-01-03T20:11:00-05:00 Delayed; new estimate 2025-01-03T20:57:00-05:00",
-        "2025-01-03T20:43:00-05:00 Picked up by the courier",
-        "2025-01-03T21:00:00-05:00 Delivered"
+        "2025-01-26T09:49:00-05:00 Order placed",
+        "2025-01-26T09:54:00-05:00 Accepted by the restaurant",
+        "2025-01-26T09:58:00-05:00 Delayed; new estimate 2025-01-26T10:35:00-05:00",
+        "2025-01-26T10:30:00-05:00 Picked up by the courier",
+        "2025-01-26T10:38:00-05:00 Delivered"
       ],
       "notices": [
-        "n-3 Order placed",
-        "n-4 Order accepted",
-        "n-5 Item refunded",
-        "n-6 Order delayed",
-        "n-7 Order delivered"
+        "n-27 Order placed",
+        "n-28 Order accepted",
+        "n-29 Order delayed",
+        "n-30 Order delivered"
       ]
     },
     {
       "example": "line removed as unavailable while preparing",
-      "id": "o-29",
+      "id": "o-30",
       "placed_at": "2025-04-02T12:37:00-04:00",
       "restaurant": "Saffron Lane",
       "address_id": "a-2",
@@ -2182,19 +2163,19 @@
       "mode": "asap",
       "status": "delivered",
       "lines": [
-        "1 × Lamb Biryani",
-        "1 × Vegetable Samosas [removed: unavailable]"
+        "1 × Palak Paneer (Hot)",
+        "1 × Mango Lassi [removed: unavailable]"
       ],
-      "total_cents": 3669,
+      "total_cents": 3058,
       "refunds": [
-        "rf-8 line_unavailable $8.10"
+        "rf-6 line_unavailable $5.35"
       ],
       "cancellation": null,
       "rating": null,
       "timeline": [
         "2025-04-02T12:37:00-04:00 Order placed",
         "2025-04-02T12:41:00-04:00 Accepted by the restaurant",
-        "2025-04-02T12:43:00-04:00 Line ol-84 removed and refunded",
+        "2025-04-02T12:43:00-04:00 Line ol-85 removed and refunded",
         "2025-04-02T13:10:00-04:00 Picked up by the courier",
         "2025-04-02T13:26:00-04:00 Delivered"
       ],
@@ -2215,11 +2196,11 @@
       "mode": "asap",
       "status": "delivered",
       "lines": [
-        "1 × Kung Pao Chicken (White rice) [reported wrong]"
+        "1 × Mapo Tofu (White rice) [reported wrong]"
       ],
-      "total_cents": 2493,
+      "total_cents": 2373,
       "refunds": [
-        "rf-3 line_reported $16.15"
+        "rf-2 line_reported $15.07"
       ],
       "cancellation": null,
       "rating": null,
@@ -2231,44 +2212,44 @@
         "2025-01-12T01:48:00-05:00 Line ol-15 reported wrong and refunded"
       ],
       "notices": [
-        "n-14 Order placed",
-        "n-15 Order accepted",
-        "n-16 Order delivered",
-        "n-17 Item refunded"
+        "n-12 Order placed",
+        "n-13 Order accepted",
+        "n-14 Order delivered",
+        "n-15 Item refunded"
       ]
     },
     {
       "example": "rejected by the restaurant",
-      "id": "o-30",
-      "placed_at": "2025-04-05T08:49:00-04:00",
-      "restaurant": "Hearth & Crumb",
+      "id": "o-28",
+      "placed_at": "2025-03-25T19:52:00-04:00",
+      "restaurant": "Basil Row",
       "address_id": "a-1",
-      "card_id": "c-3",
+      "card_id": "c-1",
       "mode": "asap",
       "status": "cancelled",
       "lines": [
-        "1 × Almond Croissant",
-        "1 × Granola Yogurt Bowl — For Alex"
+        "1 × Green Curry (Mild, Chicken)",
+        "1 × Pad See Ew (Chicken)"
       ],
-      "total_cents": 2143,
+      "total_cents": 4193,
       "refunds": [
-        "rf-9 cancelled $21.43"
+        "rf-5 cancelled $41.93"
       ],
       "cancellation": "rejected",
       "rating": null,
       "timeline": [
-        "2025-04-05T08:49:00-04:00 Order placed",
-        "2025-04-05T08:55:00-04:00 Rejected by the restaurant: No courier available nearby",
-        "2025-04-05T08:55:00-04:00 Cancelled: rejected"
+        "2025-03-25T19:52:00-04:00 Order placed",
+        "2025-03-25T20:00:00-04:00 Rejected by the restaurant: An ingredient ran out",
+        "2025-03-25T20:00:00-04:00 Cancelled: rejected"
       ],
       "notices": [
-        "n-93 Order placed",
-        "n-94 Order cancelled"
+        "n-84 Order placed",
+        "n-85 Order cancelled"
       ]
     },
     {
       "example": "not accepted within 20 minutes",
-      "id": "o-40",
+      "id": "o-41",
       "placed_at": "2025-05-14T12:38:00-04:00",
       "restaurant": "Saffron Lane",
       "address_id": "a-2",
@@ -2281,7 +2262,7 @@
       ],
       "total_cents": 3479,
       "refunds": [
-        "rf-11 cancelled $34.79"
+        "rf-9 cancelled $34.79"
       ],
       "cancellation": "not_accepted",
       "rating": null,
@@ -2290,68 +2271,70 @@
         "2025-05-14T12:58:00-04:00 Cancelled: not_accepted"
       ],
       "notices": [
-        "n-123 Order placed",
-        "n-124 Order cancelled"
+        "n-124 Order placed",
+        "n-125 Order cancelled"
       ]
     },
     {
       "example": "cancelled by the account holder before preparation",
-      "id": "o-17",
-      "placed_at": "2025-02-18T20:04:00-05:00",
+      "id": "o-35",
+      "placed_at": "2025-04-23T18:48:00-04:00",
       "restaurant": "Lantern Noodle House",
       "address_id": "a-1",
-      "card_id": "c-3",
+      "card_id": "c-1",
       "mode": "asap",
       "status": "cancelled",
       "lines": [
-        "1 × Pork and Chive Dumplings (Steamed)",
-        "1 × Kung Pao Chicken (White rice) — For Sam",
-        "1 × Scallion Pancake",
-        "2 × Garlic Bok Choy"
+        "2 × Pork and Chive Dumplings (Steamed)",
+        "1 × Kung Pao Chicken (White rice)",
+        "1 × Scallion Pancake"
       ],
-      "total_cents": 6681,
+      "total_cents": 5893,
       "refunds": [
-        "rf-7 cancelled $66.81"
+        "rf-8 cancelled $58.93"
       ],
       "cancellation": "account_holder",
       "rating": null,
       "timeline": [
-        "2025-02-18T20:04:00-05:00 Order placed",
-        "2025-02-18T20:07:00-05:00 Cancelled: account_holder"
+        "2025-04-23T18:48:00-04:00 Order placed",
+        "2025-04-23T18:51:00-04:00 Cancelled: account_holder"
       ],
       "notices": [
-        "n-53 Order placed",
-        "n-54 Order cancelled"
+        "n-105 Order placed",
+        "n-106 Order cancelled"
       ]
     },
     {
       "example": "cancelled by the account holder while preparing",
-      "id": "o-14",
-      "placed_at": "2025-02-07T00:03:00-05:00",
-      "restaurant": "Lantern Noodle House",
+      "id": "o-158",
+      "placed_at": "2026-08-29T17:30:00-04:00",
+      "restaurant": "Basil Row",
       "address_id": "a-1",
-      "card_id": "c-3",
+      "card_id": "c-1",
       "mode": "asap",
       "status": "cancelled",
       "lines": [
-        "1 × Kung Pao Chicken (White rice)",
-        "1 × Garlic Bok Choy"
+        "1 × Green Curry (Mild, Chicken)",
+        "1 × Pad See Ew (Chicken)",
+        "1 × Pad Thai (Mild, Shrimp)",
+        "1 × Tom Yum Soup",
+        "1 × Fresh Spring Rolls"
       ],
-      "total_cents": 3668,
+      "total_cents": 8048,
       "refunds": [
-        "rf-5 cancelled $7.99"
+        "rf-26 cancelled $7.99"
       ],
       "cancellation": "account_holder",
       "rating": null,
       "timeline": [
-        "2025-02-07T00:03:00-05:00 Order placed",
-        "2025-02-07T00:09:00-05:00 Accepted by the restaurant",
-        "2025-02-07T00:17:00-05:00 Cancelled: account_holder"
+        "2026-08-29T17:30:00-04:00 Order placed",
+        "2026-08-29T17:38:00-04:00 Accepted by the restaurant",
+        "2026-08-29T17:45:00-04:00 Cancelled: account_holder"
       ],
       "notices": [
-        "n-43 Order placed",
-        "n-44 Order accepted",
-        "n-45 Order cancelled"
+        "n-486 Order placed",
+        "n-487 Order accepted",
+        "n-488 Order cancelled"
       ]
     }
   ],
@@ -2361,19 +2344,19 @@
     "instants": [
       {
         "as_of": "2025-05-14T12:58:00.001-04:00",
-        "seed_id": "plateway-delivery-asof-20250514T165800.001Z-9585ceeb25b4",
+        "seed_id": "plateway-delivery-asof-20250514T165800.001Z-697a86f59c09",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
-          "loaded_objects": 82,
-          "bundle_dataset_id": "plateway-delivery-asof-20250514T165800.001Z-9585ceeb25b4",
+          "loaded_objects": 95,
+          "bundle_dataset_id": "plateway-delivery-asof-20250514T165800.001Z-697a86f59c09",
           "automated_checks": "pass"
         },
         "account_now": "2025-05-14T12:58:00.001-04:00",
-        "steps_applied": 298,
-        "steps_withheld": 1220,
-        "orders_in_selection": 40,
-        "orders_listed": 40,
+        "steps_applied": 302,
+        "steps_withheld": 1237,
+        "orders_in_selection": 41,
+        "orders_listed": 41,
         "listed_ids_match_selection": true,
         "latest_listed_placed_at": "2025-05-14T12:38:00-04:00",
         "orders_listed_from_as_of": 0,
@@ -2381,19 +2364,19 @@
         "open_orders": [],
         "open_orders_match_core": true,
         "read_back": {
-          "orders": 40,
-          "order_lines": 110,
-          "refunds": 11,
+          "orders": 41,
+          "order_lines": 113,
+          "refunds": 9,
           "ratings": 10,
           "line_reports": 2,
-          "notices": 124
+          "notices": 125
         },
         "monthly_read_back_matches_selection": true,
         "cart_lines": 0,
         "menu_item_mi_13_price_cents": 1595,
         "staged_events_available": 31,
         "first_staged_event": {
-          "event_id": "plateway-delivery-s-420",
+          "event_id": "plateway-delivery-s-423",
           "at": "2025-08-05T10:00:00-04:00",
           "operation": "restaurant.status_changed",
           "status": "committed",
@@ -2402,17 +2385,17 @@
       },
       {
         "as_of": "2026-01-01T00:00:00-05:00",
-        "seed_id": "plateway-delivery-asof-20260101T050000.000Z-617c3f384b75",
+        "seed_id": "plateway-delivery-asof-20260101T050000.000Z-75d79696675e",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
-          "loaded_objects": 139,
-          "bundle_dataset_id": "plateway-delivery-asof-20260101T050000.000Z-617c3f384b75",
+          "loaded_objects": 151,
+          "bundle_dataset_id": "plateway-delivery-asof-20260101T050000.000Z-75d79696675e",
           "automated_checks": "pass"
         },
         "account_now": "2026-01-01T00:00:00-05:00",
-        "steps_applied": 730,
-        "steps_withheld": 788,
+        "steps_applied": 748,
+        "steps_withheld": 791,
         "orders_in_selection": 97,
         "orders_listed": 97,
         "listed_ids_match_selection": true,
@@ -2423,10 +2406,10 @@
         "open_orders_match_core": true,
         "read_back": {
           "orders": 97,
-          "order_lines": 256,
-          "refunds": 22,
-          "ratings": 33,
-          "line_reports": 5,
+          "order_lines": 258,
+          "refunds": 18,
+          "ratings": 32,
+          "line_reports": 6,
           "notices": 298
         },
         "monthly_read_back_matches_selection": true,
@@ -2434,7 +2417,7 @@
         "menu_item_mi_13_price_cents": 1595,
         "staged_events_available": 22,
         "first_staged_event": {
-          "event_id": "plateway-delivery-s-750",
+          "event_id": "plateway-delivery-s-767",
           "at": "2026-01-05T06:00:00-05:00",
           "operation": "menu_item.price_changed",
           "status": "committed",
@@ -2443,19 +2426,19 @@
       },
       {
         "as_of": "2026-11-18T12:00:00-05:00",
-        "seed_id": "plateway-delivery-asof-20261118T170000.000Z-3beda1f5b45e",
+        "seed_id": "plateway-delivery-asof-20261118T170000.000Z-ce5b3e76fd1c",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
-          "loaded_objects": 225,
-          "bundle_dataset_id": "plateway-delivery-asof-20261118T170000.000Z-3beda1f5b45e",
+          "loaded_objects": 236,
+          "bundle_dataset_id": "plateway-delivery-asof-20261118T170000.000Z-ce5b3e76fd1c",
           "automated_checks": "pass"
         },
         "account_now": "2026-11-18T12:00:00-05:00",
-        "steps_applied": 1394,
-        "steps_withheld": 124,
-        "orders_in_selection": 183,
-        "orders_listed": 183,
+        "steps_applied": 1417,
+        "steps_withheld": 122,
+        "orders_in_selection": 182,
+        "orders_listed": 182,
         "listed_ids_match_selection": true,
         "latest_listed_placed_at": "2026-11-14T19:28:00-05:00",
         "orders_listed_from_as_of": 0,
@@ -2463,11 +2446,11 @@
         "open_orders": [],
         "open_orders_match_core": true,
         "read_back": {
-          "orders": 183,
-          "order_lines": 498,
-          "refunds": 32,
-          "ratings": 68,
-          "line_reports": 7,
+          "orders": 182,
+          "order_lines": 504,
+          "refunds": 28,
+          "ratings": 66,
+          "line_reports": 10,
           "notices": 565
         },
         "monthly_read_back_matches_selection": true,
@@ -2475,7 +2458,7 @@
         "menu_item_mi_13_price_cents": 1650,
         "staged_events_available": 5,
         "first_staged_event": {
-          "event_id": "plateway-delivery-s-1426",
+          "event_id": "plateway-delivery-s-1449",
           "at": "2026-11-27T16:00:00-05:00",
           "operation": "menu_item.availability_changed",
           "status": "committed",
@@ -2484,19 +2467,19 @@
       },
       {
         "as_of": "2026-12-15T00:00:00-05:00",
-        "seed_id": "plateway-delivery-asof-20261215T050000.000Z-7eaec23df5dc",
+        "seed_id": "plateway-delivery-asof-20261215T050000.000Z-9be337c9ebeb",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
-          "loaded_objects": 233,
-          "bundle_dataset_id": "plateway-delivery-asof-20261215T050000.000Z-7eaec23df5dc",
+          "loaded_objects": 244,
+          "bundle_dataset_id": "plateway-delivery-asof-20261215T050000.000Z-9be337c9ebeb",
           "automated_checks": "pass"
         },
         "account_now": "2026-12-15T00:00:00-05:00",
-        "steps_applied": 1466,
-        "steps_withheld": 52,
-        "orders_in_selection": 191,
-        "orders_listed": 191,
+        "steps_applied": 1488,
+        "steps_withheld": 51,
+        "orders_in_selection": 190,
+        "orders_listed": 190,
         "listed_ids_match_selection": true,
         "latest_listed_placed_at": "2026-12-12T17:43:00-05:00",
         "orders_listed_from_as_of": 0,
@@ -2504,19 +2487,19 @@
         "open_orders": [],
         "open_orders_match_core": true,
         "read_back": {
-          "orders": 191,
-          "order_lines": 517,
-          "refunds": 33,
-          "ratings": 71,
-          "line_reports": 8,
-          "notices": 592
+          "orders": 190,
+          "order_lines": 523,
+          "refunds": 28,
+          "ratings": 69,
+          "line_reports": 10,
+          "notices": 591
         },
         "monthly_read_back_matches_selection": true,
         "cart_lines": 0,
         "menu_item_mi_13_price_cents": 1695,
         "staged_events_available": 2,
         "first_staged_event": {
-          "event_id": "plateway-delivery-s-1490",
+          "event_id": "plateway-delivery-s-1511",
           "at": "2026-12-24T15:00:00-05:00",
           "operation": "restaurant.status_changed",
           "status": "committed",
@@ -2525,19 +2508,19 @@
       },
       {
         "as_of": "2027-01-01T00:00:00-05:00",
-        "seed_id": "plateway-delivery-asof-20270101T050000.000Z-0ed0fc9166db",
+        "seed_id": "plateway-delivery-asof-20270101T050000.000Z-2bf8bbd87079",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
-          "loaded_objects": 240,
-          "bundle_dataset_id": "plateway-delivery-asof-20270101T050000.000Z-0ed0fc9166db",
+          "loaded_objects": 251,
+          "bundle_dataset_id": "plateway-delivery-asof-20270101T050000.000Z-2bf8bbd87079",
           "automated_checks": "pass"
         },
         "account_now": "2027-01-01T00:00:00-05:00",
-        "steps_applied": 1518,
+        "steps_applied": 1539,
         "steps_withheld": 0,
-        "orders_in_selection": 198,
-        "orders_listed": 198,
+        "orders_in_selection": 197,
+        "orders_listed": 197,
         "listed_ids_match_selection": true,
         "latest_listed_placed_at": "2026-12-31T18:04:00-05:00",
         "orders_listed_from_as_of": 0,
@@ -2545,12 +2528,12 @@
         "open_orders": [],
         "open_orders_match_core": true,
         "read_back": {
-          "orders": 198,
-          "order_lines": 536,
-          "refunds": 34,
-          "ratings": 73,
-          "line_reports": 8,
-          "notices": 613
+          "orders": 197,
+          "order_lines": 543,
+          "refunds": 29,
+          "ratings": 70,
+          "line_reports": 10,
+          "notices": 612
         },
         "monthly_read_back_matches_selection": true,
         "cart_lines": 0,
@@ -2560,41 +2543,41 @@
         "monthly_read_back": {
           "2025-01": {
             "orders": 12,
-            "order_lines": 35,
-            "refunds": 4,
-            "ratings": 1,
-            "line_reports": 1,
-            "notices": 38
-          },
-          "2025-02": {
-            "orders": 7,
-            "order_lines": 20,
+            "order_lines": 34,
             "refunds": 3,
             "ratings": 2,
             "line_reports": 1,
-            "notices": 22
+            "notices": 36
+          },
+          "2025-02": {
+            "orders": 8,
+            "order_lines": 24,
+            "refunds": 1,
+            "ratings": 4,
+            "line_reports": 1,
+            "notices": 25
           },
           "2025-03": {
             "orders": 9,
-            "order_lines": 22,
-            "refunds": 0,
-            "ratings": 4,
+            "order_lines": 21,
+            "refunds": 1,
+            "ratings": 2,
             "line_reports": 0,
-            "notices": 28
+            "notices": 27
           },
           "2025-04": {
             "orders": 7,
             "order_lines": 18,
             "refunds": 3,
-            "ratings": 2,
+            "ratings": 1,
             "line_reports": 0,
             "notices": 21
           },
           "2025-05": {
             "orders": 8,
-            "order_lines": 23,
-            "refunds": 1,
-            "ratings": 3,
+            "order_lines": 24,
+            "refunds": 2,
+            "ratings": 2,
             "line_reports": 0,
             "notices": 24
           },
@@ -2602,97 +2585,97 @@
             "orders": 9,
             "order_lines": 20,
             "refunds": 0,
-            "ratings": 4,
+            "ratings": 3,
             "line_reports": 0,
             "notices": 27
           },
           "2025-07": {
             "orders": 4,
             "order_lines": 13,
-            "refunds": 1,
+            "refunds": 0,
             "ratings": 1,
             "line_reports": 0,
-            "notices": 11
+            "notices": 12
           },
           "2025-08": {
             "orders": 8,
             "order_lines": 19,
             "refunds": 1,
-            "ratings": 3,
+            "ratings": 4,
             "line_reports": 0,
             "notices": 23
           },
           "2025-09": {
             "orders": 6,
             "order_lines": 16,
-            "refunds": 4,
+            "refunds": 2,
             "ratings": 3,
-            "line_reports": 2,
-            "notices": 20
+            "line_reports": 1,
+            "notices": 18
           },
           "2025-10": {
-            "orders": 9,
-            "order_lines": 24,
-            "refunds": 1,
-            "ratings": 4,
-            "line_reports": 0,
-            "notices": 29
+            "orders": 10,
+            "order_lines": 29,
+            "refunds": 2,
+            "ratings": 5,
+            "line_reports": 2,
+            "notices": 34
           },
           "2025-11": {
-            "orders": 7,
-            "order_lines": 19,
-            "refunds": 3,
-            "ratings": 2,
+            "orders": 5,
+            "order_lines": 12,
+            "refunds": 2,
+            "ratings": 1,
             "line_reports": 1,
-            "notices": 21
+            "notices": 16
           },
           "2025-12": {
             "orders": 11,
-            "order_lines": 27,
+            "order_lines": 28,
             "refunds": 1,
             "ratings": 4,
             "line_reports": 0,
-            "notices": 34
+            "notices": 35
           },
           "2026-01": {
             "orders": 13,
-            "order_lines": 41,
-            "refunds": 2,
-            "ratings": 6,
+            "order_lines": 40,
+            "refunds": 1,
+            "ratings": 5,
             "line_reports": 0,
             "notices": 39
           },
           "2026-02": {
-            "orders": 10,
-            "order_lines": 28,
-            "refunds": 3,
-            "ratings": 5,
+            "orders": 9,
+            "order_lines": 29,
+            "refunds": 2,
+            "ratings": 4,
             "line_reports": 0,
-            "notices": 30
+            "notices": 27
           },
           "2026-03": {
             "orders": 10,
-            "order_lines": 24,
+            "order_lines": 26,
             "refunds": 1,
-            "ratings": 6,
+            "ratings": 7,
             "line_reports": 1,
-            "notices": 32
+            "notices": 31
           },
           "2026-04": {
             "orders": 6,
-            "order_lines": 17,
-            "refunds": 0,
+            "order_lines": 18,
+            "refunds": 1,
             "ratings": 1,
-            "line_reports": 0,
-            "notices": 20
+            "line_reports": 1,
+            "notices": 21
           },
           "2026-05": {
             "orders": 9,
-            "order_lines": 22,
-            "refunds": 2,
-            "ratings": 2,
+            "order_lines": 21,
+            "refunds": 1,
+            "ratings": 4,
             "line_reports": 1,
-            "notices": 27
+            "notices": 28
           },
           "2026-06": {
             "orders": 4,
@@ -2705,34 +2688,34 @@
           "2026-07": {
             "orders": 5,
             "order_lines": 13,
-            "refunds": 1,
+            "refunds": 0,
             "ratings": 1,
             "line_reports": 0,
-            "notices": 15
+            "notices": 16
           },
           "2026-08": {
             "orders": 5,
-            "order_lines": 13,
-            "refunds": 0,
-            "ratings": 4,
+            "order_lines": 14,
+            "refunds": 1,
+            "ratings": 2,
             "line_reports": 0,
-            "notices": 16
+            "notices": 15
           },
           "2026-09": {
             "orders": 8,
             "order_lines": 27,
-            "refunds": 0,
-            "ratings": 5,
+            "refunds": 1,
+            "ratings": 4,
             "line_reports": 0,
-            "notices": 25
+            "notices": 24
           },
           "2026-10": {
             "orders": 10,
-            "order_lines": 32,
-            "refunds": 0,
-            "ratings": 3,
-            "line_reports": 0,
-            "notices": 32
+            "order_lines": 33,
+            "refunds": 1,
+            "ratings": 4,
+            "line_reports": 1,
+            "notices": 35
           },
           "2026-11": {
             "orders": 10,
@@ -2744,11 +2727,11 @@
           },
           "2026-12": {
             "orders": 11,
-            "order_lines": 28,
-            "refunds": 2,
-            "ratings": 3,
-            "line_reports": 1,
-            "notices": 35
+            "order_lines": 29,
+            "refunds": 1,
+            "ratings": 2,
+            "line_reports": 0,
+            "notices": 34
           }
         }
       }

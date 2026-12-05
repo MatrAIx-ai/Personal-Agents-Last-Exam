@@ -27,7 +27,7 @@ const PREFERENCES = {
 };
 const FAVORITES = new Set(['mi-1', 'mi-2', 'mi-9', 'mi-11', 'mi-13', 'mi-19', 'mi-20', 'mi-22', 'mi-26', 'mi-28', 'mi-30', 'mi-31', 'mi-33']);
 const TIPS = { lunch: [200, 250, 300, 300, 350], dinner: [300, 400, 500, 500, 600, 700], brunch: [200, 300, 300, 400], late: [400, 500, 500, 600] };
-const LABELS = { home: ['For Sam', 'For Alex'], office: ['For Priya', 'For Mina'] };
+const LABELS = { home: ['For Sam', 'Sam', 'For Alex', 'Alex', 'Kids', 'Grandma', 'Guest', 'Lunch tomorrow'], office: ['For Priya', 'Priya', 'Mina', 'For Dev', 'Carlos'] };
 const PRICE_CHANGES = [
   ['2025-04-01', 'mi-19', 1250, 1295], ['2025-04-01', 'mi-20', 1350, 1395], ['2025-04-01', 'mi-22', 750, 795],
   ['2025-09-02', 'mi-1', 1250, 1295], ['2025-09-02', 'mi-2', 1395, 1450], ['2025-09-02', 'mi-6', 425, 450],
@@ -236,7 +236,8 @@ function simulate() {
     const u = r.next();
     schedule(t, at => {
       const choices = feedback.eligible(stored(), orderOf(id), at);
-      const [stars, text] = choices[Math.floor(u * choices.length)];
+      const [stars, kind] = choices[Math.floor(u * choices.length)];
+      const text = kind && feedback.comment(stored(), orderOf(id), at, kind);
       holder(at, 'plateway.orders.rate', { order_id: id, stars, ...(text ? { text } : {}) });
     });
   }
@@ -369,8 +370,11 @@ function check(base, log, end, reference) {
   expect(Object.values(counts).every(n => n >= 3), 'at least three orders in every month: ' + JSON.stringify(counts));
   const contradicted = end.orders.filter(o => !feedback.holds(end, o)).map(o => o.id);
   expect(contradicted.length === 0, 'every rating agrees with the order it rates: ' + contradicted.join(', '));
+  const labels = end.orders.flatMap(o => o.lines.map(l => l.label).filter(Boolean));
+  const common = [...new Set(labels)].filter(x => labels.filter(y => y === x).length * 3 > labels.length);
+  expect(common.length === 0, 'no receipt label is on more than a third of the labelled lines: ' + common.join(', '));
   const repeated = feedback.repeated(end);
-  expect(repeated.length === 0, 'no rating text is repeated more than ' + feedback.MAX_REPEAT + ' times (' + feedback.MAX_NEGATIVE + ' for one or two stars): ' + repeated.join(', '));
+  expect(repeated.length === 0, 'no kind of rating text is used more than ' + feedback.MAX_REPEAT + ' times (' + feedback.MAX_NEGATIVE + ' for one or two stars) and no rating text more than ' + feedback.MAX_TEXT + ' times: ' + repeated.join(', '));
   const atReference = lib.replay(base, log.steps, REFERENCE).data;
   expect(JSON.stringify(catalog(atReference)) === JSON.stringify(catalog(reference)), 'at the fixture clock the account and catalog equal the fixture');
   return problems;

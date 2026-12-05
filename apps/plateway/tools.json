@@ -242,7 +242,7 @@
   },
   {
     "name": "plateway.restaurants.get",
-    "description": "Read one restaurant: weekly hours, status, pause reason, delivery fee, preparation time, served zones with travel times, aggregate rating and its menu with prices, availability and the restaurant's declared allergens per dish. Declarations are shown as declared and not verified; empty lists mean none declared, not allergen-free. No side effects.",
+    "description": "Read one restaurant: weekly hours, status, pause reason, delivery fee, preparation time, served zones with travel times, aggregate rating and its menu with each dish's menu section, price, availability and the restaurant's declared allergens. Declarations are shown as declared and not verified; empty lists mean none declared, not allergen-free. No side effects.",
     "scope": "plateway.read",
     "resource_target": "restaurant",
     "read_only": true,
@@ -466,6 +466,9 @@
               "name": {
                 "type": "string"
               },
+              "section": {
+                "type": "string"
+              },
               "description": {
                 "type": "string"
               },
@@ -525,6 +528,7 @@
             "required": [
               "id",
               "name",
+              "section",
               "description",
               "price_cents",
               "available",

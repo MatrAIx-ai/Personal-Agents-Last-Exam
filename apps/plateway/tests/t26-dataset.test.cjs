@@ -9,6 +9,7 @@ const lib = require('../dataset/lib.cjs');
 const generate = require('../dataset/generate.cjs');
 const { asOf } = require('../dataset/as-of.cjs');
 const feedback = require('../dataset/feedback.cjs');
+const history = require('../dev/generate-history.cjs');
 const { compute, render, OUT, instantsOf } = require('../dataset/coverage.cjs');
 const { dueTimers } = require('../src/timers.cjs');
 
@@ -32,6 +33,7 @@ const times = o => [o.placed_at, o.submitted_at, o.charge.at, o.delivered_at, o.
   ...o.timeline.map(t => t.at), ...o.refunds.map(r => r.at), ...o.lines.flatMap(l => [l.removed_at, l.report && l.report.at])].filter(Boolean);
 const suffix = (list, prefix) => Math.max(0, ...list.map(id => new RegExp('^' + prefix + '-(\\d+)$').exec(id)).filter(Boolean).map(m => Number(m[1])));
 const strings = (v, out = []) => { if (typeof v === 'string') out.push(v); else if (Array.isArray(v)) v.forEach(x => strings(x, out)); else if (v && typeof v === 'object') Object.values(v).forEach(x => strings(x, out)); return out; };
+const plain = kind => feedback.TEXTS[kind].find(v => feedback.textClaims(v).length === 0)[0];
 
 test('Dataset every month from 2025-01 to 2026-12 has orders and dated records, from the first day to the last', () => {
   const c = compute(files);
@@ -114,27 +116,95 @@ test('Dataset every rating text agrees with the order it rates', () => {
   for (const o of rated) assert.ok(feedback.holds(files.full, o), o.id + ': ' + o.rating.stars + ' ' + o.rating.text);
   const copy = structuredClone(files.full);
   const late = copy.orders.find(o => o.rating && !o.lines.some(l => l.report) && feedback.context(copy, o, o.rating.at).lateness > 0);
-  late.rating = { ...late.rating, stars: 5, text: 'Arrived earlier than the estimate.' };
+  late.rating = { ...late.rating, stars: 5, text: plain('early') };
   assert.equal(feedback.holds(copy, late), false, 'an early claim on a late delivery is caught');
   const reported = copy.orders.find(o => o.rating && o.lines.some(l => l.report && l.report.kind === 'missing'));
-  if (reported) { reported.rating = { ...reported.rating, stars: 2, text: 'Wrong dish in the bag.' }; assert.equal(feedback.holds(copy, reported), false, 'a wrong-dish claim on a missing report is caught'); }
+  if (reported) { reported.rating = { ...reported.rating, stars: 2, text: plain('wrong') }; assert.equal(feedback.holds(copy, reported), false, 'a wrong-dish claim on a missing report is caught'); }
   const lunch = copy.orders.find(o => o.rating && !o.lines.some(l => l.report) && lib.localDate(o.placed_at) && Number(o.placed_at.slice(11, 13)) >= 17);
-  lunch.rating = { ...lunch.rating, stars: 5, text: 'Quick lunch, no fuss.' };
+  lunch.rating = { ...lunch.rating, stars: 5, text: plain('quick_lunch') };
   assert.equal(feedback.holds(copy, lunch), false, 'a lunch claim on a dinner order is caught');
   const morning = copy.orders.find(o => o.rating && !o.lines.some(l => l.report) && Number(o.delivered_at.slice(11, 13)) < 12);
-  morning.rating = { ...morning.rating, stars: 5, text: 'Just right for a quiet evening.' };
+  morning.rating = { ...morning.rating, stars: 5, text: plain('evening') };
   assert.equal(feedback.holds(copy, morning), false, 'an evening claim on a morning delivery is caught');
   const wrong = copy.orders.find(o => o.rating && o.lines.some(l => l.report && l.report.kind === 'wrong'));
-  if (wrong) { wrong.rating = { ...wrong.rating, stars: 2, text: 'One item never arrived.' }; assert.equal(feedback.holds(copy, wrong), false, 'a missing-item claim on a wrong-item report is caught'); }
+  if (wrong) { wrong.rating = { ...wrong.rating, stars: 2, text: plain('missing') }; assert.equal(feedback.holds(copy, wrong), false, 'a missing-item claim on a wrong-item report is caught'); }
+  const unknown = copy.orders.find(o => o.rating && o.rating.text && feedback.holds(copy, o));
+  unknown.rating = { ...unknown.rating, text: unknown.rating.text.toUpperCase() };
+  assert.equal(feedback.holds(copy, unknown), false, 'a text that is not in the list is caught');
   assert.deepEqual(feedback.repeated(files.full), []);
-  const counts = new Map();
-  for (const o of rated) if (o.rating.text) counts.set(o.rating.text, (counts.get(o.rating.text) || 0) + 1);
-  assert.ok([...counts].every(([text, n]) => n <= ([...feedback.RATINGS, ...feedback.LOW].find(e => e[1] === text)[0] <= 2 ? feedback.MAX_NEGATIVE : feedback.MAX_REPEAT)));
+  assert.deepEqual([feedback.MAX_REPEAT, feedback.MAX_NEGATIVE, feedback.MAX_TEXT], [4, 3, 2]);
+  const kinds = new Map(), texts = new Map();
+  for (const o of rated) if (o.rating.text) {
+    const kind = feedback.kindOf(o.rating.text);
+    kinds.set(kind, (kinds.get(kind) || 0) + 1);
+    texts.set(o.rating.text, (texts.get(o.rating.text) || 0) + 1);
+  }
+  assert.ok([...kinds].every(([kind, n]) => n <= ([...feedback.RATINGS, ...feedback.LOW].find(e => e[1] === kind)[0] <= 2 ? feedback.MAX_NEGATIVE : feedback.MAX_REPEAT)));
+  assert.ok([...texts.values()].every(n => n <= feedback.MAX_TEXT));
+  const text = rated.find(o => o.rating.text).rating.text;
   const echo = structuredClone(files.full);
-  echo.orders.filter(o => o.rating && !o.lines.some(l => l.report)).slice(0, feedback.MAX_NEGATIVE + 1).forEach(o => { o.rating = { ...o.rating, stars: 2, text: 'Arrived lukewarm and a bit soggy.' }; });
-  assert.ok(feedback.repeated(echo).length > 0, 'a text repeated beyond its cap is caught');
-  const used = new Set(rated.map(o => o.rating.text));
-  assert.ok(['Hot and on time.', 'Good, a little late.', 'Took longer than the estimate.', 'Arrived earlier than the estimate.'].some(t => used.has(t)), 'timing feedback is present');
+  const twice = structuredClone(files.full);
+  twice.orders.filter(o => o.rating && o.rating.text).slice(0, 2).forEach(o => { o.rating = { ...o.rating, text }; });
+  assert.ok(!feedback.repeated(twice).some(x => x.startsWith(text)), 'a text used twice is allowed');
+  echo.orders.filter(o => o.rating && o.rating.text).slice(0, 3).forEach(o => { o.rating = { ...o.rating, text }; });
+  assert.ok(feedback.repeated(echo).includes(text + ' (3)'), 'a text used three times is caught');
+  assert.ok(!kinds.has('missing'));
+  const crowd = structuredClone(files.full);
+  const missing = feedback.TEXTS.missing.map(v => v[0]);
+  crowd.orders.filter(o => o.rating && !o.rating.text).slice(0, 4).forEach((o, i) => { o.rating = { ...o.rating, stars: 2, text: missing[i % missing.length] }; });
+  assert.deepEqual(feedback.repeated(crowd), ['missing (4)'], 'a two-star kind used four times is caught');
+  crowd.orders.find(o => o.rating && o.rating.text === missing[0]).rating.text = null;
+  assert.deepEqual(feedback.repeated(crowd), [], 'three times is allowed');
+  const used = new Set(rated.map(o => feedback.kindOf(o.rating.text)));
+  assert.ok(['hot_on_time', 'little_late', 'late', 'early'].some(k => used.has(k)), 'timing feedback is present');
+});
+
+test('Dataset a rating text names only dishes its order holds as it says, and no text is used more than twice across the dataset and the fixture', () => {
+  const fixture = lib.read('fixtures/minimal.json');
+  const names = Object.fromEntries(files.full.dishes.map(d => [d.id, d.name]));
+  const dishOf = new Map(files.full.dishes.flatMap(d => d.option_groups.flatMap(g => g.options.map(o => [o.id, d.id]))));
+  const WORDS = [[/pad thai/i, ['mi-1']], [/curry/i, ['mi-2']], [/tom yum/i, ['mi-3']], [/spring roll/i, ['mi-4']], [/sticky rice/i, ['mi-5']], [/iced tea/i, ['mi-6']], [/dan dan/i, ['mi-7']], [/noodle soup/i, ['mi-8']],
+    [/dumpling/i, ['mi-9']], [/scallion/i, ['mi-10']], [/kung pao/i, ['mi-11']], [/bok choy/i, ['mi-12']], [/shawarma/i, ['mi-13']], [/falafel/i, ['mi-14']], [/kofta/i, ['mi-15']], [/hummus/i, ['mi-16']], [/fattoush/i, ['mi-17']], [/baklava/i, ['mi-18']],
+    [/taco|carnitas/i, ['mi-19']], [/burrito/i, ['mi-20']], [/quesadilla/i, ['mi-21']], [/chips/i, ['mi-22']], [/elote/i, ['mi-23']], [/horchata/i, ['mi-24']], [/croissant/i, ['mi-25', 'mi-28']], [/sandwich/i, ['mi-26']], [/avocado/i, ['mi-27']],
+    [/yogurt|granola/i, ['mi-29']], [/latte/i, ['mi-30']], [/butter chicken/i, ['mi-31']], [/chana/i, ['mi-32']], [/naan/i, ['mi-33']], [/samosa/i, ['mi-34']], [/biryani/i, ['mi-35']], [/lassi/i, ['mi-36']]];
+  for (const [re, ids] of WORDS) for (const id of ids) assert.match(names[id], re, id);
+  const lists = [...Object.values(feedback.TEXTS).flat(), ...Object.values(history.COMMENTS).flat()];
+  assert.equal(new Set(lists.map(v => v[0])).size, lists.length, 'every text is listed once');
+  for (const [text, claims = []] of lists) {
+    assert.match(text, /^[A-Z][A-Za-z ,.'-]*[.]$/, text);
+    for (const k of claims) {
+      assert.ok(feedback.known(k), text + ': ' + k);
+      const id = k.includes(':') ? k.slice(k.indexOf(':') + 1) : null;
+      if (id) assert.ok(k.startsWith('opt:') ? dishOf.has(id) : names[id], text + ': ' + k);
+    }
+    const dishes = claims.filter(k => k.includes(':')).map(k => k.startsWith('opt:') ? dishOf.get(k.slice(4)) : k.slice(k.indexOf(':') + 1));
+    for (const [re, ids] of WORDS) if (re.test(text)) assert.ok(ids.some(id => dishes.includes(id)), text + ' names a dish it does not claim');
+  }
+  const copy = structuredClone(files.full);
+  const quesadilla = feedback.TEXTS.enjoyed.find(v => feedback.textClaims(v).includes('has:mi-21'))[0];
+  const without = copy.orders.find(o => o.rating && !o.lines.some(l => l.report) && !o.lines.some(l => l.item_id === 'mi-21'));
+  without.rating = { ...without.rating, stars: 5, text: quesadilla };
+  assert.equal(feedback.holds(copy, without), false, 'a dish the order does not hold is caught');
+  const swapped = copy.orders.find(o => o.rating && o.lines.some(l => l.report && l.report.kind === 'wrong') && !o.lines.some(l => l.item_id === 'mi-4' && l.report));
+  swapped.rating = { ...swapped.rating, stars: 2, text: feedback.TEXTS.wrong.find(v => feedback.textClaims(v).includes('wrong:mi-4'))[0] };
+  assert.equal(feedback.holds(copy, swapped), false, 'a wrong dish that was not reported is caught');
+  const fresh = structuredClone(files.full);
+  const smaller = fresh.orders.find(o => o.rating && feedback.kindOf(o.rating.text) === 'smaller' && feedback.textClaims(feedback.TEXTS.smaller.find(v => v[0] === o.rating.text)).some(k => k.startsWith('again:')));
+  const dish = feedback.textClaims(feedback.TEXTS.smaller.find(v => v[0] === smaller.rating.text)).find(k => k.startsWith('again:')).slice(6);
+  for (const o of fresh.orders) if (o !== smaller && o.restaurant_id === smaller.restaurant_id && ms(o.placed_at) < ms(smaller.placed_at)) for (const l of o.lines) if (l.item_id === dish) l.item_id = 'mi-0';
+  assert.ok(feedback.context(fresh, smaller, smaller.rating.at).repeat, 'the order still repeats another dish');
+  assert.equal(feedback.holds(fresh, smaller), false, 'smaller than last time on a dish not ordered there before is caught');
+  for (const o of fixture.orders.filter(x => history.HISTORY.test(x.id) && x.rating && x.rating.text)) {
+    const variant = history.COMMENTS[o.rating.stars].find(v => v[0] === o.rating.text);
+    assert.ok(variant, o.id + ' uses a text listed for its stars');
+    const c = feedback.context(fixture, o, o.rating.at), claims = feedback.textClaims(variant);
+    assert.ok(feedback.fits(claims, c), o.id + ' supports its text');
+    assert.equal(claims.some(k => /^(missing|wrong)(:|$)/.test(k)), c.reported.length > 0, o.id + ' names its report exactly when it has one');
+  }
+  const all = [...files.full.orders, ...fixture.orders].filter(o => o.rating && o.rating.text).map(o => o.rating.text);
+  const counts = new Map();
+  for (const t of all) counts.set(t, (counts.get(t) || 0) + 1);
+  assert.ok(Math.max(...counts.values()) <= feedback.MAX_TEXT, 'no text more than twice across the dataset and the fixture');
 });
 
 test('Dataset a cut just after a due timer agrees with the App reads Core relays, in the seed, its notices and open_orders', () => {
@@ -171,18 +241,18 @@ test('Dataset temperature and side-dish claims need a hot dish or a hot side dis
   for (const [id, name] of Object.entries({ ...feedback.HOT, ...feedback.HOT_SIDES })) assert.equal(names[id], name, id);
   assert.ok(Object.keys(feedback.HOT_SIDES).every(id => feedback.HOT[id]));
   const claimed = [...feedback.RATINGS, ...feedback.LOW].filter(e => feedback.claimsOf(e).some(k => k === 'hot' || k === 'sides'));
-  assert.deepEqual(claimed.map(e => e[1]).sort(), ['Arrived lukewarm and a bit soggy.', 'Fine, but the sides were cold.', 'Hot and on time.', 'Still warm when it arrived.']);
-  for (const o of files.full.orders.filter(x => x.rating && claimed.some(e => e[1] === x.rating.text))) {
+  assert.deepEqual(claimed.map(e => e[1]).sort(), ['cold_sides', 'hot_on_time', 'lukewarm', 'still_warm']);
+  for (const o of files.full.orders.filter(x => x.rating && claimed.some(e => e[1] === feedback.kindOf(x.rating.text)))) {
     const live = o.lines.filter(l => !l.removed);
     assert.ok(live.some(l => feedback.HOT[l.item_id]), o.id + ' has a hot dish');
-    if (o.rating.text === 'Fine, but the sides were cold.') assert.ok(live.some(l => feedback.HOT_SIDES[l.item_id]) && live.length > 1, o.id + ' has a hot side dish and a main');
+    if (feedback.kindOf(o.rating.text) === 'cold_sides') assert.ok(live.some(l => feedback.HOT_SIDES[l.item_id]) && live.length > 1, o.id + ' has a hot side dish and a main');
   }
   const copy = structuredClone(files.full);
   const bakery = copy.orders.find(o => o.rating && !o.lines.some(l => l.report) && o.lines.length > 1 && o.lines.every(l => l.unit_price_cents < 1000 && !feedback.HOT_SIDES[l.item_id]));
-  bakery.rating = { ...bakery.rating, stars: 3, text: 'Fine, but the sides were cold.' };
+  bakery.rating = { ...bakery.rating, stars: 3, text: plain('cold_sides') };
   assert.equal(feedback.holds(copy, bakery), false, 'cheap items are not side dishes');
   const cold = copy.orders.find(o => o.rating && !o.lines.some(l => l.report) && o.lines.every(l => !feedback.HOT[l.item_id]));
-  cold.rating = { ...cold.rating, stars: 5, text: 'Hot and on time.' };
+  cold.rating = { ...cold.rating, stars: 5, text: plain('hot_on_time') };
   assert.equal(feedback.holds(copy, cold), false, 'a hot claim on an order with no hot dish is caught');
 });
 

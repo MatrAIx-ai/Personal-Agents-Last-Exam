@@ -33,9 +33,10 @@ test('T01 a paused restaurant reports paused with its reason, regardless of hour
   assert.equal(f.call('plateway.restaurants.get', { restaurant_id: 'r-1' }).restaurant.status, 'open');
 });
 
-test('T01 restaurants.get lists hours, status, fees and the menu with prices, availability and declared allergens', () => {
+test('T01 restaurants.get lists hours, status, fees and the menu with sections, prices, availability and declared allergens', () => {
   const out = open().call('plateway.restaurants.get', { restaurant_id: 'r-1' });
   assert.equal(out.restaurant.hours.fri[0][0], '11:00');
+  assert.deepEqual(out.menu.map(d => [d.id, d.name, d.section]), [['mi-1', 'Pad Thai', 'Noodles'], ['mi-2', 'Green Curry', 'Curries']]);
   assert.deepEqual([out.restaurant.status, out.restaurant.delivery_fee_cents, out.restaurant.prep_minutes], ['open', 299, 20]);
   assert.deepEqual(out.menu.map(d => [d.id, d.price_cents, d.available]), [['mi-1', 607, true], ['mi-2', 1250, true]]);
   assert.deepEqual(out.menu[0].allergens, { contains: ['egg', 'peanuts', 'soybeans'], may_contain: [] });

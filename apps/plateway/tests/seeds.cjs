@@ -34,7 +34,7 @@ function baseSeed() {
     ],
     dishes: [
       {
-        id: 'mi-1', restaurant_id: 'r-1', name: 'Pad Thai', description: 'Rice noodles, egg, tofu, peanuts, bean sprouts.',
+        id: 'mi-1', restaurant_id: 'r-1', name: 'Pad Thai', section: 'Noodles', description: 'Rice noodles, egg, tofu, peanuts, bean sprouts.',
         price_cents: 607, available: true, allergens: { contains: ['egg', 'peanuts', 'soybeans'], may_contain: [] },
         option_groups: [{
           id: 'og-1', name: 'Spice level', required: true, min: 1, max: 1,
@@ -51,11 +51,11 @@ function baseSeed() {
         }],
       },
       {
-        id: 'mi-2', restaurant_id: 'r-1', name: 'Green Curry', description: 'Coconut milk, eggplant, basil, rice.',
+        id: 'mi-2', restaurant_id: 'r-1', name: 'Green Curry', section: 'Curries', description: 'Coconut milk, eggplant, basil, rice.',
         price_cents: 1250, available: true, allergens: { contains: [], may_contain: ['tree nuts'] }, option_groups: [],
       },
       {
-        id: 'mi-3', restaurant_id: 'r-2', name: 'Dan Dan Noodles', description: 'Wheat noodles, pork, chili oil, sesame.',
+        id: 'mi-3', restaurant_id: 'r-2', name: 'Dan Dan Noodles', section: 'Noodles', description: 'Wheat noodles, pork, chili oil, sesame.',
         price_cents: 1100, available: true, allergens: { contains: ['wheat', 'sesame', 'soybeans'], may_contain: ['peanuts'] }, option_groups: [],
       },
     ],

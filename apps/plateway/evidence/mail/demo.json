@@ -1,14 +1,14 @@
 {
-  "schema": "plateway.mail-demonstration.v1",
-  "captured_on": "2026-11-27",
+  "schema": "plateway.mail-demonstration.v2",
+  "captured_on": "2026-12-05",
   "command": "node apps/plateway/evidence/tools/mail.cjs",
   "node": "v25.8.1",
-  "plateway_load_digest": "8f079543e0951a48ab1f0b246c0b3427daf4a63e17f5b694917d8b09e4fe7ef3",
+  "plateway_load_digest": "292ff5b798a3c154a45735627382c76c2b110a5e0e25f049d45986af56f681d1",
   "host": {
     "runtime_version": "1.6.0",
-    "runtime_tree_sha256": "92112d954fe15d3ee9bb522b7c56841781e3c73d31202cb687d6eefdb0e2796a",
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
     "files": {
-      "runtime/web/server.cjs": "cf8f3b0469509aaf23591437b7c9e320813556ad22527f54f160964354e60572",
+      "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
       "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
       "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
       "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
@@ -37,7 +37,7 @@
     "mail": {
       "app_id": "mail",
       "version": "1.3.0",
-      "package_sha256": "c3ab5a9a87d65f921c9d3f8bd1c0bdf06827ef16cb244230539e0b5637357ae4",
+      "package_sha256": "ba9112331a30880cc6e679447f6dfe17936a59d9c26eea02610e6c3abf696ebd",
       "receives": [
         {
           "channel": "channel.email",
@@ -78,491 +78,1252 @@
     }
   },
   "gui": {
-    "run": "mail-gui-demo",
-    "browser": "chromium 141.0.7390.37",
-    "viewport": "1280x1000",
-    "locale": "en-US",
-    "browser_timezone": "America/New_York",
-    "initial": {
-      "plateway": {
-        "run_id": "mail-gui-demo",
-        "account_id": "plateway-p-1",
-        "owner_person_id": "p-1",
-        "version": "2.0",
-        "virtual_now": "2026-11-18T09:00:00-08:00",
-        "orders": 52,
-        "notices_in_seed": 122,
-        "bound_accounts": [
-          {
-            "app_id": "plateway",
-            "account_id": "plateway-p-1",
-            "owner_person_id": "p-1"
-          },
-          {
-            "app_id": "mail",
-            "account_id": "mail-p-1",
-            "owner_person_id": "p-1"
-          }
-        ]
-      },
-      "mail": {
-        "run_id": "mail-gui-demo",
-        "account_id": "mail-p-1",
-        "owner_person_id": "p-1",
-        "address": "mail-p-1@pale.example",
-        "version": "2.0",
-        "virtual_now": "2026-11-15T09:00:00-08:00",
-        "messages": 0
-      }
-    },
-    "order_ids": [
-      "o-13",
-      "o-14"
-    ],
-    "steps": [
-      {
-        "step": 1,
-        "app": "Plateway (GUI)",
-        "action": "Add Tom Yum Soup and Fresh Spring Rolls, open Cart, tip $2.00, Preview total, Place order",
-        "expected": "Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet",
-        "observed": {
-          "order_id": "o-13",
-          "status": "submitted",
-          "pending_notices": [
-            "n-4 notice.order_placed"
-          ],
-          "mail_messages": 0
-        },
-        "version": "plateway 2.3",
-        "screenshot": "gui/01-plateway-order-placed.png"
-      },
-      {
-        "step": 2,
-        "app": "Plateway (Infra events, then GUI Refresh)",
-        "action": "Infra applies order.accepted, order.delayed (new estimate 12:50), order.picked_up and order.delivered, as a task runner would; press Refresh",
-        "expected": "Delivered; accepted, delayed and delivered notices join the placed one in Plateway's log (pickup has none); Mail is still empty",
-        "observed": {
-          "events": [
-            "order.accepted committed",
-            "order.delayed committed",
-            "order.picked_up committed",
-            "order.delivered committed"
-          ],
-          "pending_notices": [
-            "n-4 notice.order_placed",
-            "n-5 notice.order_accepted",
-            "n-6 notice.order_delayed",
-            "n-7 notice.order_delivered"
-          ],
-          "mail_messages": 0
-        },
-        "version": "plateway 2.7",
-        "screenshot": "gui/02-plateway-delivered.png"
-      },
-      {
-        "step": 3,
-        "app": "Plateway (GUI)",
-        "action": "Report a problem: Tom Yum Soup missing; Send report",
-        "expected": "The line is refunded and a notice.item_refunded entry is written locally",
-        "observed": {
-          "refund": {
-            "id": "rf-4",
-            "line_id": "ol-28",
-            "amount_cents": 967
-          },
-          "pending_notices": [
-            "n-4 notice.order_placed",
-            "n-5 notice.order_accepted",
-            "n-6 notice.order_delayed",
-            "n-7 notice.order_delivered",
-            "n-8 notice.item_refunded"
+    "desktop": {
+      "run": "mail-gui-demo",
+      "width": "desktop",
+      "browser": "chromium 141.0.7390.37",
+      "viewport": "1280x900",
+      "locale": "en-US",
+      "browser_timezone": "America/New_York",
+      "initial": {
+        "plateway": {
+          "run_id": "mail-gui-demo",
+          "account_id": "plateway-p-1",
+          "owner_person_id": "p-1",
+          "version": "2.0",
+          "virtual_now": "2026-11-18T09:00:00-08:00",
+          "orders": 52,
+          "notices_in_seed": 121,
+          "bound_accounts": [
+            {
+              "app_id": "plateway",
+              "account_id": "plateway-p-1",
+              "owner_person_id": "p-1"
+            },
+            {
+              "app_id": "mail",
+              "account_id": "mail-p-1",
+              "owner_person_id": "p-1"
+            }
           ]
         },
-        "version": "plateway 2.8",
-        "screenshot": "gui/03-plateway-reported.png"
+        "mail": {
+          "run_id": "mail-gui-demo",
+          "account_id": "mail-p-1",
+          "owner_person_id": "p-1",
+          "address": "mail-p-1@pale.example",
+          "version": "2.0",
+          "virtual_now": "2026-11-15T09:00:00-08:00",
+          "messages": 0
+        }
       },
-      {
-        "step": 4,
-        "app": "Plateway (GUI)",
-        "action": "Order Mango Sticky Rice, then Cancel order and Confirm cancellation",
-        "expected": "A second order, cancelled with a full refund; notice.order_placed and notice.order_cancelled are written locally",
-        "observed": {
-          "order_id": "o-14",
-          "status": "cancelled",
-          "pending_notices": [
-            "n-4 notice.order_placed",
-            "n-5 notice.order_accepted",
-            "n-6 notice.order_delayed",
-            "n-7 notice.order_delivered",
-            "n-8 notice.item_refunded",
-            "n-9 notice.order_placed",
-            "n-10 notice.order_cancelled"
+      "order_ids": [
+        "o-13",
+        "o-14"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "app": "Plateway (GUI)",
+          "action": "Add Tom Yum Soup and Fresh Spring Rolls at Basil Row, open the cart, go to checkout, tip $2.00, Preview total, Place order",
+          "expected": "Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet, and Mail is empty",
+          "asserted": [
+            "the App holds the order, waiting for the restaurant, with both dishes and the $2.00 tip",
+            "the only new notice is its placed notice",
+            "Mail holds no message",
+            "the page shows the order waiting for the restaurant"
+          ],
+          "on_screen": "the order's heading: “Waiting for the restaurant”",
+          "shown_in": "gui/01-plateway-order-placed.png",
+          "observed": {
+            "order_id": "o-13",
+            "status": "submitted",
+            "pending_notices": [
+              "n-4 notice.order_placed"
+            ],
+            "mail_messages": 0
+          },
+          "version": "plateway 2.3",
+          "screenshots": [
+            {
+              "file": "gui/01-plateway-order-placed.png",
+              "kind": "full page"
+            }
           ]
         },
-        "version": "plateway 2.11",
-        "screenshot": "gui/04-plateway-cancelled.png"
-      },
-      {
-        "step": 5,
-        "app": "Messaging and Mail (Infra runs the sender; Mail GUI)",
-        "action": "Infra brings Mail's clock to Plateway's and runs sender.send with the Router and the grant from infra/router.config.example.json; open the Mail page for the same run",
-        "expected": "Receiver commit: one committed Router receipt and one inbox record in mail-p-1 per notice, all six notice kinds, shown in Mail's own page; Plateway unchanged",
-        "observed": {
-          "receipts": [
-            "e2-n-4 notice.order_placed -> committed router-af3b85a4bc3c9f8d12d5f82492a8f20c",
-            "e2-n-5 notice.order_accepted -> committed router-28f0fb73404689ad52f58af2da2acd09",
-            "e2-n-6 notice.order_delayed -> committed router-8f3f2820b809105a20686f99ff6e9f85",
-            "e2-n-7 notice.order_delivered -> committed router-8474cf3c0326ff8c1d664550054af94a",
-            "e2-n-8 notice.item_refunded -> committed router-e9116e225b92fd45f1e175fb6cb325ba",
-            "e2-n-9 notice.order_placed -> committed router-ba2a76e918c66ed8ae869998c33217a0",
-            "e2-n-10 notice.order_cancelled -> committed router-70e2f9cc382de56f4ea7d608f1a5b975"
+        {
+          "step": 2,
+          "app": "Plateway (Infra events, then GUI Refresh)",
+          "action": "Infra applies order.accepted, order.delayed (new estimate 12:50), order.picked_up and order.delivered, as a task runner would; press Refresh",
+          "expected": "Delivered; accepted, delayed and delivered notices join the placed one in Plateway's log (pickup has none); Mail is still empty",
+          "asserted": [
+            "the App holds the order delivered",
+            "placed, accepted, delayed and delivered notices, none for pickup",
+            "Mail holds no message",
+            "the page shows Delivered"
           ],
-          "mail_records": [
-            "router-af3b85a4bc3c9f8d12d5f82492a8f20c Order placed",
-            "router-28f0fb73404689ad52f58af2da2acd09 Order accepted",
-            "router-8f3f2820b809105a20686f99ff6e9f85 Order delayed",
-            "router-8474cf3c0326ff8c1d664550054af94a Order delivered",
-            "router-e9116e225b92fd45f1e175fb6cb325ba Item refunded",
-            "router-ba2a76e918c66ed8ae869998c33217a0 Order placed",
-            "router-70e2f9cc382de56f4ea7d608f1a5b975 Order cancelled"
-          ],
-          "mail_event_status": [
-            "committed",
-            "committed",
-            "committed",
-            "committed",
-            "committed",
-            "committed",
-            "committed"
-          ],
-          "plateway_version_unchanged": true
+          "on_screen": "the order's heading: “Delivered”",
+          "shown_in": "gui/02-plateway-delivered.png",
+          "observed": {
+            "events": [
+              "order.accepted committed",
+              "order.delayed committed",
+              "order.picked_up committed",
+              "order.delivered committed"
+            ],
+            "pending_notices": [
+              "n-4 notice.order_placed",
+              "n-5 notice.order_accepted",
+              "n-6 notice.order_delayed",
+              "n-7 notice.order_delivered"
+            ],
+            "mail_messages": 0
+          },
+          "version": "plateway 2.7",
+          "screenshots": [
+            {
+              "file": "gui/02-plateway-delivered.png",
+              "kind": "full page"
+            }
+          ]
         },
-        "version": "mail 2.8, plateway 2.11",
-        "screenshot": "gui/05-mail-inbox.png"
-      },
-      {
-        "step": 6,
-        "app": "Mail (GUI and Agent MCP)",
-        "action": "Open the “Item refunded” message; read it through Mail's Agent tool mail.get",
-        "expected": "The notice text as Plateway wrote it, from the Plateway sender address to mail-p-1",
-        "observed": {
-          "record_id": "router-e9116e225b92fd45f1e175fb6cb325ba",
-          "status": "ok",
-          "subject": "Item refunded",
-          "from": "plateway@pale.example",
-          "to": [
-            "mail-p-1@pale.example"
+        {
+          "step": 3,
+          "app": "Plateway (GUI)",
+          "action": "Press Report a problem, tick Tom Yum Soup as missing and press Send report",
+          "expected": "The line's subtotal and tax are refunded and a notice.item_refunded entry is written locally",
+          "asserted": [
+            "the App refunds the line's subtotal and tax",
+            "a notice.item_refunded entry is added",
+            "the page names the refunded dish"
           ],
-          "folder": "inbox",
-          "received_at": "2026-11-18T12:45:00-05:00",
-          "body_matches_notice": true
+          "on_screen": "the refund row: “Reported item: Tom Yum Soup”",
+          "shown_in": "gui/03-plateway-reported.png",
+          "observed": {
+            "refund": {
+              "id": "rf-4",
+              "line_id": "ol-28",
+              "amount_cents": 967
+            },
+            "pending_notices": [
+              "n-4 notice.order_placed",
+              "n-5 notice.order_accepted",
+              "n-6 notice.order_delayed",
+              "n-7 notice.order_delivered",
+              "n-8 notice.item_refunded"
+            ]
+          },
+          "version": "plateway 2.8",
+          "screenshots": [
+            {
+              "file": "gui/03-plateway-reported.png",
+              "kind": "full page"
+            }
+          ]
         },
-        "version": "mail 2.8",
-        "screenshot": "gui/06-mail-refund.png"
-      },
-      {
-        "step": 7,
-        "app": "Mail (GUI and Agent MCP)",
-        "action": "Open the “Order cancelled” message; read it through Mail's Agent tool mail.get",
-        "expected": "The notice text as Plateway wrote it, from the Plateway sender address to mail-p-1",
-        "observed": {
-          "record_id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
-          "status": "ok",
-          "subject": "Order cancelled",
-          "from": "plateway@pale.example",
-          "to": [
-            "mail-p-1@pale.example"
+        {
+          "step": 4,
+          "app": "Plateway (GUI)",
+          "action": "Order Mango Sticky Rice, then press Cancel order and Confirm cancellation",
+          "expected": "A second order, cancelled with a full refund; notice.order_placed and notice.order_cancelled are written locally",
+          "asserted": [
+            "the App holds the second order cancelled with one full refund",
+            "its placed and cancelled notices are added",
+            "the page shows Cancelled"
           ],
-          "folder": "inbox",
-          "received_at": "2026-11-18T12:45:00-05:00",
-          "body_matches_notice": true
+          "on_screen": "the order's heading: “Cancelled”",
+          "shown_in": "gui/04-plateway-cancelled.png",
+          "observed": {
+            "order_id": "o-14",
+            "status": "cancelled",
+            "pending_notices": [
+              "n-4 notice.order_placed",
+              "n-5 notice.order_accepted",
+              "n-6 notice.order_delayed",
+              "n-7 notice.order_delivered",
+              "n-8 notice.item_refunded",
+              "n-9 notice.order_placed",
+              "n-10 notice.order_cancelled"
+            ]
+          },
+          "version": "plateway 2.11",
+          "screenshots": [
+            {
+              "file": "gui/04-plateway-cancelled.png",
+              "kind": "full page"
+            }
+          ]
         },
-        "version": "mail 2.8",
-        "screenshot": "gui/07-mail-cancelled.png"
-      }
-    ],
-    "stages": {
-      "local_commit": {
-        "app": "plateway",
-        "order_ids": [
-          "o-13",
-          "o-14"
-        ],
-        "notices": [
-          {
-            "id": "n-4",
-            "kind": "notice.order_placed",
-            "at": "2026-11-18T09:00:00-08:00"
+        {
+          "step": 5,
+          "app": "Messaging and Mail (Infra runs the sender; Mail GUI)",
+          "action": "Infra brings Mail's clock to Plateway's and runs sender.send with the Router and the grant from infra/router.config.example.json; open the Mail page for the same run",
+          "expected": "Receiver commit: one committed Router receipt and one inbox record in mail-p-1 per notice, all six notice kinds, each with the notice's title as subject, shown in Mail's own page; Plateway unchanged",
+          "asserted": [
+            "one committed receipt per notice",
+            "Mail reports each event committed",
+            "all six notice kinds",
+            "one inbox record per notice, its subject the notice title, to the account holder's Mail address",
+            "Plateway is unchanged by publishing",
+            "the inbox lists every record"
+          ],
+          "on_screen": "the cancellation message in the inbox: “Order cancelled”",
+          "shown_in": "gui/05-mail-inbox.png",
+          "observed": {
+            "receipts": [
+              "e2-n-4 notice.order_placed -> committed router-af3b85a4bc3c9f8d12d5f82492a8f20c",
+              "e2-n-5 notice.order_accepted -> committed router-28f0fb73404689ad52f58af2da2acd09",
+              "e2-n-6 notice.order_delayed -> committed router-8f3f2820b809105a20686f99ff6e9f85",
+              "e2-n-7 notice.order_delivered -> committed router-8474cf3c0326ff8c1d664550054af94a",
+              "e2-n-8 notice.item_refunded -> committed router-e9116e225b92fd45f1e175fb6cb325ba",
+              "e2-n-9 notice.order_placed -> committed router-ba2a76e918c66ed8ae869998c33217a0",
+              "e2-n-10 notice.order_cancelled -> committed router-70e2f9cc382de56f4ea7d608f1a5b975"
+            ],
+            "mail_records": [
+              "router-af3b85a4bc3c9f8d12d5f82492a8f20c Order placed",
+              "router-28f0fb73404689ad52f58af2da2acd09 Order accepted",
+              "router-8f3f2820b809105a20686f99ff6e9f85 Order delayed",
+              "router-8474cf3c0326ff8c1d664550054af94a Order delivered",
+              "router-e9116e225b92fd45f1e175fb6cb325ba Item refunded",
+              "router-ba2a76e918c66ed8ae869998c33217a0 Order placed",
+              "router-70e2f9cc382de56f4ea7d608f1a5b975 Order cancelled"
+            ],
+            "mail_event_status": [
+              "committed",
+              "committed",
+              "committed",
+              "committed",
+              "committed",
+              "committed",
+              "committed"
+            ],
+            "plateway_version_unchanged": true
           },
-          {
-            "id": "n-5",
-            "kind": "notice.order_accepted",
-            "at": "2026-11-18T12:04:00-05:00"
-          },
-          {
-            "id": "n-6",
-            "kind": "notice.order_delayed",
-            "at": "2026-11-18T12:10:00-05:00"
-          },
-          {
-            "id": "n-7",
-            "kind": "notice.order_delivered",
-            "at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "id": "n-8",
-            "kind": "notice.item_refunded",
-            "at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "id": "n-9",
-            "kind": "notice.order_placed",
-            "at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "id": "n-10",
-            "kind": "notice.order_cancelled",
-            "at": "2026-11-18T12:45:00-05:00"
-          }
-        ],
-        "plateway_version": "2.11"
-      },
-      "receiver_commit": {
-        "app": "mail",
-        "account_id": "mail-p-1",
-        "receipts": [
-          {
-            "notice_id": "n-4",
-            "kind": "notice.order_placed",
-            "message_id": "e2-n-4",
-            "request_id": "e2-n-4",
-            "status": "committed",
-            "event_id": "router-af3b85a4bc3c9f8d12d5f82492a8f20c",
-            "target": {
-              "app_id": "mail",
-              "account_id": "mail-p-1"
-            },
-            "channel": "channel.email",
-            "cloud_event_time": "2026-11-18T09:00:00-08:00",
-            "applied_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "notice_id": "n-5",
-            "kind": "notice.order_accepted",
-            "message_id": "e2-n-5",
-            "request_id": "e2-n-5",
-            "status": "committed",
-            "event_id": "router-28f0fb73404689ad52f58af2da2acd09",
-            "target": {
-              "app_id": "mail",
-              "account_id": "mail-p-1"
-            },
-            "channel": "channel.email",
-            "cloud_event_time": "2026-11-18T12:04:00-05:00",
-            "applied_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "notice_id": "n-6",
-            "kind": "notice.order_delayed",
-            "message_id": "e2-n-6",
-            "request_id": "e2-n-6",
-            "status": "committed",
-            "event_id": "router-8f3f2820b809105a20686f99ff6e9f85",
-            "target": {
-              "app_id": "mail",
-              "account_id": "mail-p-1"
-            },
-            "channel": "channel.email",
-            "cloud_event_time": "2026-11-18T12:10:00-05:00",
-            "applied_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "notice_id": "n-7",
-            "kind": "notice.order_delivered",
-            "message_id": "e2-n-7",
-            "request_id": "e2-n-7",
-            "status": "committed",
-            "event_id": "router-8474cf3c0326ff8c1d664550054af94a",
-            "target": {
-              "app_id": "mail",
-              "account_id": "mail-p-1"
-            },
-            "channel": "channel.email",
-            "cloud_event_time": "2026-11-18T12:45:00-05:00",
-            "applied_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "notice_id": "n-8",
-            "kind": "notice.item_refunded",
-            "message_id": "e2-n-8",
-            "request_id": "e2-n-8",
-            "status": "committed",
-            "event_id": "router-e9116e225b92fd45f1e175fb6cb325ba",
-            "target": {
-              "app_id": "mail",
-              "account_id": "mail-p-1"
-            },
-            "channel": "channel.email",
-            "cloud_event_time": "2026-11-18T12:45:00-05:00",
-            "applied_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "notice_id": "n-9",
-            "kind": "notice.order_placed",
-            "message_id": "e2-n-9",
-            "request_id": "e2-n-9",
-            "status": "committed",
-            "event_id": "router-ba2a76e918c66ed8ae869998c33217a0",
-            "target": {
-              "app_id": "mail",
-              "account_id": "mail-p-1"
-            },
-            "channel": "channel.email",
-            "cloud_event_time": "2026-11-18T12:45:00-05:00",
-            "applied_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "notice_id": "n-10",
-            "kind": "notice.order_cancelled",
-            "message_id": "e2-n-10",
-            "request_id": "e2-n-10",
-            "status": "committed",
-            "event_id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
-            "target": {
-              "app_id": "mail",
-              "account_id": "mail-p-1"
-            },
-            "channel": "channel.email",
-            "cloud_event_time": "2026-11-18T12:45:00-05:00",
-            "applied_at": "2026-11-18T12:45:00-05:00"
-          }
-        ],
-        "mail_event_status": [
-          {
-            "event_id": "router-af3b85a4bc3c9f8d12d5f82492a8f20c",
-            "status": "committed"
-          },
-          {
-            "event_id": "router-28f0fb73404689ad52f58af2da2acd09",
-            "status": "committed"
-          },
-          {
-            "event_id": "router-8f3f2820b809105a20686f99ff6e9f85",
-            "status": "committed"
-          },
-          {
-            "event_id": "router-8474cf3c0326ff8c1d664550054af94a",
-            "status": "committed"
-          },
-          {
-            "event_id": "router-e9116e225b92fd45f1e175fb6cb325ba",
-            "status": "committed"
-          },
-          {
-            "event_id": "router-ba2a76e918c66ed8ae869998c33217a0",
-            "status": "committed"
-          },
-          {
-            "event_id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
-            "status": "committed"
-          }
-        ],
-        "records": [
-          {
-            "id": "router-af3b85a4bc3c9f8d12d5f82492a8f20c",
-            "subject": "Order placed",
-            "folder": "inbox",
-            "received_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "id": "router-28f0fb73404689ad52f58af2da2acd09",
-            "subject": "Order accepted",
-            "folder": "inbox",
-            "received_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "id": "router-8f3f2820b809105a20686f99ff6e9f85",
-            "subject": "Order delayed",
-            "folder": "inbox",
-            "received_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "id": "router-8474cf3c0326ff8c1d664550054af94a",
-            "subject": "Order delivered",
-            "folder": "inbox",
-            "received_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "id": "router-e9116e225b92fd45f1e175fb6cb325ba",
+          "version": "mail 2.8, plateway 2.11",
+          "screenshots": [
+            {
+              "file": "gui/05-mail-inbox.png",
+              "kind": "full page"
+            }
+          ]
+        },
+        {
+          "step": 6,
+          "app": "Mail (GUI and Agent MCP)",
+          "action": "Open the “Item refunded” message; read it through Mail's Agent tool mail.get",
+          "expected": "The message from Plateway's sender address to the account holder's Mail address, with the notice's title as subject and its full text as body",
+          "asserted": [
+            "mail.get finds it in the inbox",
+            "the recipient is the account holder's Mail address",
+            "the sender is Plateway",
+            "the subject is the notice title",
+            "the body is the notice text, in full",
+            "the page shows the subject and every line of the body"
+          ],
+          "on_screen": "the open message: “Item refunded”",
+          "shown_in": "gui/06-mail-refund.png",
+          "observed": {
+            "record_id": "router-e9116e225b92fd45f1e175fb6cb325ba",
+            "status": "ok",
             "subject": "Item refunded",
+            "from": "plateway@pale.example",
+            "to": [
+              "mail-p-1@pale.example"
+            ],
             "folder": "inbox",
-            "received_at": "2026-11-18T12:45:00-05:00"
+            "received_at": "2026-11-18T12:45:00-05:00",
+            "body": "Order o-13 from Basil Row: Tom Yum Soup was refunded $9.67 to the card on file."
           },
-          {
-            "id": "router-ba2a76e918c66ed8ae869998c33217a0",
-            "subject": "Order placed",
-            "folder": "inbox",
-            "received_at": "2026-11-18T12:45:00-05:00"
-          },
-          {
-            "id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
+          "version": "mail 2.8",
+          "screenshots": [
+            {
+              "file": "gui/06-mail-refund.png",
+              "kind": "full page"
+            }
+          ]
+        },
+        {
+          "step": 7,
+          "app": "Mail (GUI and Agent MCP)",
+          "action": "Open the “Order cancelled” message; read it through Mail's Agent tool mail.get",
+          "expected": "The message from Plateway's sender address to the account holder's Mail address, with the notice's title as subject and its full text as body",
+          "asserted": [
+            "mail.get finds it in the inbox",
+            "the recipient is the account holder's Mail address",
+            "the sender is Plateway",
+            "the subject is the notice title",
+            "the body is the notice text, in full",
+            "the page shows the subject and every line of the body"
+          ],
+          "on_screen": "the open message: “Order cancelled”",
+          "shown_in": "gui/07-mail-cancelled.png",
+          "observed": {
+            "record_id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
+            "status": "ok",
             "subject": "Order cancelled",
+            "from": "plateway@pale.example",
+            "to": [
+              "mail-p-1@pale.example"
+            ],
             "folder": "inbox",
-            "received_at": "2026-11-18T12:45:00-05:00"
-          }
-        ],
-        "mail_version": "2.8"
-      },
-      "business_confirmation": "Not claimed. A committed Mail record shows delivery into the recipient's Mail account, not that the person read or acted on it."
-    },
-    "retry": {
-      "receipts": [
-        {
-          "message_id": "e2-n-4",
-          "status": "committed",
-          "duplicate": true,
-          "event_id": "router-af3b85a4bc3c9f8d12d5f82492a8f20c"
-        },
-        {
-          "message_id": "e2-n-5",
-          "status": "committed",
-          "duplicate": true,
-          "event_id": "router-28f0fb73404689ad52f58af2da2acd09"
-        },
-        {
-          "message_id": "e2-n-6",
-          "status": "committed",
-          "duplicate": true,
-          "event_id": "router-8f3f2820b809105a20686f99ff6e9f85"
-        },
-        {
-          "message_id": "e2-n-7",
-          "status": "committed",
-          "duplicate": true,
-          "event_id": "router-8474cf3c0326ff8c1d664550054af94a"
-        },
-        {
-          "message_id": "e2-n-8",
-          "status": "committed",
-          "duplicate": true,
-          "event_id": "router-e9116e225b92fd45f1e175fb6cb325ba"
-        },
-        {
-          "message_id": "e2-n-9",
-          "status": "committed",
-          "duplicate": true,
-          "event_id": "router-ba2a76e918c66ed8ae869998c33217a0"
-        },
-        {
-          "message_id": "e2-n-10",
-          "status": "committed",
-          "duplicate": true,
-          "event_id": "router-70e2f9cc382de56f4ea7d608f1a5b975"
+            "received_at": "2026-11-18T12:45:00-05:00",
+            "body": "Order o-14 from Basil Row was cancelled. Refunded $15.02 to the card on file; kept $0.00."
+          },
+          "version": "mail 2.8",
+          "screenshots": [
+            {
+              "file": "gui/07-mail-cancelled.png",
+              "kind": "full page"
+            }
+          ]
         }
       ],
-      "mail_records": 7
+      "stages": {
+        "local_commit": {
+          "app": "plateway",
+          "order_ids": [
+            "o-13",
+            "o-14"
+          ],
+          "notices": [
+            {
+              "id": "n-4",
+              "kind": "notice.order_placed",
+              "at": "2026-11-18T09:00:00-08:00"
+            },
+            {
+              "id": "n-5",
+              "kind": "notice.order_accepted",
+              "at": "2026-11-18T12:04:00-05:00"
+            },
+            {
+              "id": "n-6",
+              "kind": "notice.order_delayed",
+              "at": "2026-11-18T12:10:00-05:00"
+            },
+            {
+              "id": "n-7",
+              "kind": "notice.order_delivered",
+              "at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "n-8",
+              "kind": "notice.item_refunded",
+              "at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "n-9",
+              "kind": "notice.order_placed",
+              "at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "n-10",
+              "kind": "notice.order_cancelled",
+              "at": "2026-11-18T12:45:00-05:00"
+            }
+          ],
+          "plateway_version": "2.11"
+        },
+        "receiver_commit": {
+          "app": "mail",
+          "account_id": "mail-p-1",
+          "receipts": [
+            {
+              "notice_id": "n-4",
+              "kind": "notice.order_placed",
+              "message_id": "e2-n-4",
+              "request_id": "e2-n-4",
+              "status": "committed",
+              "event_id": "router-af3b85a4bc3c9f8d12d5f82492a8f20c",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T09:00:00-08:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-5",
+              "kind": "notice.order_accepted",
+              "message_id": "e2-n-5",
+              "request_id": "e2-n-5",
+              "status": "committed",
+              "event_id": "router-28f0fb73404689ad52f58af2da2acd09",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:04:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-6",
+              "kind": "notice.order_delayed",
+              "message_id": "e2-n-6",
+              "request_id": "e2-n-6",
+              "status": "committed",
+              "event_id": "router-8f3f2820b809105a20686f99ff6e9f85",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:10:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-7",
+              "kind": "notice.order_delivered",
+              "message_id": "e2-n-7",
+              "request_id": "e2-n-7",
+              "status": "committed",
+              "event_id": "router-8474cf3c0326ff8c1d664550054af94a",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:45:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-8",
+              "kind": "notice.item_refunded",
+              "message_id": "e2-n-8",
+              "request_id": "e2-n-8",
+              "status": "committed",
+              "event_id": "router-e9116e225b92fd45f1e175fb6cb325ba",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:45:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-9",
+              "kind": "notice.order_placed",
+              "message_id": "e2-n-9",
+              "request_id": "e2-n-9",
+              "status": "committed",
+              "event_id": "router-ba2a76e918c66ed8ae869998c33217a0",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:45:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-10",
+              "kind": "notice.order_cancelled",
+              "message_id": "e2-n-10",
+              "request_id": "e2-n-10",
+              "status": "committed",
+              "event_id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:45:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            }
+          ],
+          "mail_event_status": [
+            {
+              "event_id": "router-af3b85a4bc3c9f8d12d5f82492a8f20c",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-28f0fb73404689ad52f58af2da2acd09",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-8f3f2820b809105a20686f99ff6e9f85",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-8474cf3c0326ff8c1d664550054af94a",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-e9116e225b92fd45f1e175fb6cb325ba",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-ba2a76e918c66ed8ae869998c33217a0",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
+              "status": "committed"
+            }
+          ],
+          "records": [
+            {
+              "id": "router-af3b85a4bc3c9f8d12d5f82492a8f20c",
+              "subject": "Order placed",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-28f0fb73404689ad52f58af2da2acd09",
+              "subject": "Order accepted",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-8f3f2820b809105a20686f99ff6e9f85",
+              "subject": "Order delayed",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-8474cf3c0326ff8c1d664550054af94a",
+              "subject": "Order delivered",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-e9116e225b92fd45f1e175fb6cb325ba",
+              "subject": "Item refunded",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-ba2a76e918c66ed8ae869998c33217a0",
+              "subject": "Order placed",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
+              "subject": "Order cancelled",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            }
+          ],
+          "mail_version": "2.8"
+        },
+        "business_confirmation": "Not claimed. A committed Mail record shows delivery into the recipient's Mail account, not that the person read or acted on it."
+      },
+      "retry": {
+        "receipts": [
+          {
+            "message_id": "e2-n-4",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-af3b85a4bc3c9f8d12d5f82492a8f20c"
+          },
+          {
+            "message_id": "e2-n-5",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-28f0fb73404689ad52f58af2da2acd09"
+          },
+          {
+            "message_id": "e2-n-6",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-8f3f2820b809105a20686f99ff6e9f85"
+          },
+          {
+            "message_id": "e2-n-7",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-8474cf3c0326ff8c1d664550054af94a"
+          },
+          {
+            "message_id": "e2-n-8",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-e9116e225b92fd45f1e175fb6cb325ba"
+          },
+          {
+            "message_id": "e2-n-9",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-ba2a76e918c66ed8ae869998c33217a0"
+          },
+          {
+            "message_id": "e2-n-10",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-70e2f9cc382de56f4ea7d608f1a5b975"
+          }
+        ],
+        "mail_records": 7
+      },
+      "page_errors": 0
     },
-    "page_errors": 0
+    "phone": {
+      "run": "mail-gui-demo-390",
+      "width": "phone",
+      "browser": "chromium 141.0.7390.37",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "browser_timezone": "America/New_York",
+      "initial": {
+        "plateway": {
+          "run_id": "mail-gui-demo-390",
+          "account_id": "plateway-p-1",
+          "owner_person_id": "p-1",
+          "version": "2.0",
+          "virtual_now": "2026-11-18T09:00:00-08:00",
+          "orders": 52,
+          "notices_in_seed": 121,
+          "bound_accounts": [
+            {
+              "app_id": "plateway",
+              "account_id": "plateway-p-1",
+              "owner_person_id": "p-1"
+            },
+            {
+              "app_id": "mail",
+              "account_id": "mail-p-1",
+              "owner_person_id": "p-1"
+            }
+          ]
+        },
+        "mail": {
+          "run_id": "mail-gui-demo-390",
+          "account_id": "mail-p-1",
+          "owner_person_id": "p-1",
+          "address": "mail-p-1@pale.example",
+          "version": "2.0",
+          "virtual_now": "2026-11-15T09:00:00-08:00",
+          "messages": 0
+        }
+      },
+      "order_ids": [
+        "o-13",
+        "o-14"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "app": "Plateway (GUI)",
+          "action": "Add Tom Yum Soup and Fresh Spring Rolls at Basil Row, open the cart, go to checkout, tip $2.00, Preview total, Place order",
+          "expected": "Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet, and Mail is empty",
+          "asserted": [
+            "the App holds the order, waiting for the restaurant, with both dishes and the $2.00 tip",
+            "the only new notice is its placed notice",
+            "Mail holds no message",
+            "the page shows the order waiting for the restaurant"
+          ],
+          "on_screen": "the order's heading: “Waiting for the restaurant”",
+          "shown_in": "gui-390/01-plateway-order-placed.png",
+          "observed": {
+            "order_id": "o-13",
+            "status": "submitted",
+            "pending_notices": [
+              "n-4 notice.order_placed"
+            ],
+            "mail_messages": 0
+          },
+          "version": "plateway 2.3",
+          "screenshots": [
+            {
+              "file": "gui-390/01-plateway-order-placed.png",
+              "kind": "full page"
+            },
+            {
+              "file": "gui-390/01-plateway-order-placed-2.png",
+              "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "app": "Plateway (Infra events, then GUI Refresh)",
+          "action": "Infra applies order.accepted, order.delayed (new estimate 12:50), order.picked_up and order.delivered, as a task runner would; press Refresh",
+          "expected": "Delivered; accepted, delayed and delivered notices join the placed one in Plateway's log (pickup has none); Mail is still empty",
+          "asserted": [
+            "the App holds the order delivered",
+            "placed, accepted, delayed and delivered notices, none for pickup",
+            "Mail holds no message",
+            "the page shows Delivered"
+          ],
+          "on_screen": "the order's heading: “Delivered”",
+          "shown_in": "gui-390/02-plateway-delivered.png",
+          "observed": {
+            "events": [
+              "order.accepted committed",
+              "order.delayed committed",
+              "order.picked_up committed",
+              "order.delivered committed"
+            ],
+            "pending_notices": [
+              "n-4 notice.order_placed",
+              "n-5 notice.order_accepted",
+              "n-6 notice.order_delayed",
+              "n-7 notice.order_delivered"
+            ],
+            "mail_messages": 0
+          },
+          "version": "plateway 2.7",
+          "screenshots": [
+            {
+              "file": "gui-390/02-plateway-delivered.png",
+              "kind": "full page"
+            },
+            {
+              "file": "gui-390/02-plateway-delivered-2.png",
+              "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "app": "Plateway (GUI)",
+          "action": "Press Report a problem, tick Tom Yum Soup as missing and press Send report",
+          "expected": "The line's subtotal and tax are refunded and a notice.item_refunded entry is written locally",
+          "asserted": [
+            "the App refunds the line's subtotal and tax",
+            "a notice.item_refunded entry is added",
+            "the page names the refunded dish"
+          ],
+          "on_screen": "the refund row: “Reported item: Tom Yum Soup”",
+          "shown_in": "gui-390/03-plateway-reported.png",
+          "observed": {
+            "refund": {
+              "id": "rf-4",
+              "line_id": "ol-28",
+              "amount_cents": 967
+            },
+            "pending_notices": [
+              "n-4 notice.order_placed",
+              "n-5 notice.order_accepted",
+              "n-6 notice.order_delayed",
+              "n-7 notice.order_delivered",
+              "n-8 notice.item_refunded"
+            ]
+          },
+          "version": "plateway 2.8",
+          "screenshots": [
+            {
+              "file": "gui-390/03-plateway-reported.png",
+              "kind": "full page"
+            },
+            {
+              "file": "gui-390/03-plateway-reported-2.png",
+              "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+            }
+          ]
+        },
+        {
+          "step": 4,
+          "app": "Plateway (GUI)",
+          "action": "Order Mango Sticky Rice, then press Cancel order and Confirm cancellation",
+          "expected": "A second order, cancelled with a full refund; notice.order_placed and notice.order_cancelled are written locally",
+          "asserted": [
+            "the App holds the second order cancelled with one full refund",
+            "its placed and cancelled notices are added",
+            "the page shows Cancelled"
+          ],
+          "on_screen": "the order's heading: “Cancelled”",
+          "shown_in": "gui-390/04-plateway-cancelled.png",
+          "observed": {
+            "order_id": "o-14",
+            "status": "cancelled",
+            "pending_notices": [
+              "n-4 notice.order_placed",
+              "n-5 notice.order_accepted",
+              "n-6 notice.order_delayed",
+              "n-7 notice.order_delivered",
+              "n-8 notice.item_refunded",
+              "n-9 notice.order_placed",
+              "n-10 notice.order_cancelled"
+            ]
+          },
+          "version": "plateway 2.11",
+          "screenshots": [
+            {
+              "file": "gui-390/04-plateway-cancelled.png",
+              "kind": "full page"
+            },
+            {
+              "file": "gui-390/04-plateway-cancelled-2.png",
+              "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+            }
+          ]
+        },
+        {
+          "step": 5,
+          "app": "Messaging and Mail (Infra runs the sender; Mail GUI)",
+          "action": "Infra brings Mail's clock to Plateway's and runs sender.send with the Router and the grant from infra/router.config.example.json; open the Mail page for the same run",
+          "expected": "Receiver commit: one committed Router receipt and one inbox record in mail-p-1 per notice, all six notice kinds, each with the notice's title as subject, shown in Mail's own page; Plateway unchanged",
+          "asserted": [
+            "one committed receipt per notice",
+            "Mail reports each event committed",
+            "all six notice kinds",
+            "one inbox record per notice, its subject the notice title, to the account holder's Mail address",
+            "Plateway is unchanged by publishing",
+            "the inbox lists every record"
+          ],
+          "on_screen": "the cancellation message in the inbox: “Order cancelled”",
+          "shown_in": "gui-390/05-mail-inbox.png",
+          "observed": {
+            "receipts": [
+              "e2-n-4 notice.order_placed -> committed router-ef2f27fe26d8f384550275fcdf21fe0d",
+              "e2-n-5 notice.order_accepted -> committed router-0d71910d2d12bdecd1825b142c85b701",
+              "e2-n-6 notice.order_delayed -> committed router-f5bdc53f206e608d77f1df80728fa859",
+              "e2-n-7 notice.order_delivered -> committed router-cdf00b8208d7bb771b8034cfd0b458f1",
+              "e2-n-8 notice.item_refunded -> committed router-6a517be9e896f36c4351507889d28430",
+              "e2-n-9 notice.order_placed -> committed router-019670516e3cc9b770b015bb24658262",
+              "e2-n-10 notice.order_cancelled -> committed router-75543e421c00bc59070478d08ba4b403"
+            ],
+            "mail_records": [
+              "router-ef2f27fe26d8f384550275fcdf21fe0d Order placed",
+              "router-0d71910d2d12bdecd1825b142c85b701 Order accepted",
+              "router-f5bdc53f206e608d77f1df80728fa859 Order delayed",
+              "router-cdf00b8208d7bb771b8034cfd0b458f1 Order delivered",
+              "router-6a517be9e896f36c4351507889d28430 Item refunded",
+              "router-019670516e3cc9b770b015bb24658262 Order placed",
+              "router-75543e421c00bc59070478d08ba4b403 Order cancelled"
+            ],
+            "mail_event_status": [
+              "committed",
+              "committed",
+              "committed",
+              "committed",
+              "committed",
+              "committed",
+              "committed"
+            ],
+            "plateway_version_unchanged": true
+          },
+          "version": "mail 2.8, plateway 2.11",
+          "screenshots": [
+            {
+              "file": "gui-390/05-mail-inbox.png",
+              "kind": "full page"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-2.png",
+              "kind": "continuation: “Mail navigation”, which scrolls on its own, scrolled sideways to 118 of 118 px"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-3.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 0 of 752 px"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-4.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 217 of 752 px"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-5.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 434 of 752 px"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-6.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 651 of 752 px"
+            }
+          ]
+        },
+        {
+          "step": 6,
+          "app": "Mail (GUI and Agent MCP)",
+          "action": "Open the “Item refunded” message; read it through Mail's Agent tool mail.get",
+          "expected": "The message from Plateway's sender address to the account holder's Mail address, with the notice's title as subject and its full text as body",
+          "asserted": [
+            "mail.get finds it in the inbox",
+            "the recipient is the account holder's Mail address",
+            "the sender is Plateway",
+            "the subject is the notice title",
+            "the body is the notice text, in full",
+            "the page shows the subject and every line of the body"
+          ],
+          "on_screen": "the open message: “Item refunded”",
+          "shown_in": "gui-390/06-mail-refund.png",
+          "observed": {
+            "record_id": "router-6a517be9e896f36c4351507889d28430",
+            "status": "ok",
+            "subject": "Item refunded",
+            "from": "plateway@pale.example",
+            "to": [
+              "mail-p-1@pale.example"
+            ],
+            "folder": "inbox",
+            "received_at": "2026-11-18T12:45:00-05:00",
+            "body": "Order o-13 from Basil Row: Tom Yum Soup was refunded $9.67 to the card on file."
+          },
+          "version": "mail 2.8",
+          "screenshots": [
+            {
+              "file": "gui-390/06-mail-refund.png",
+              "kind": "full page"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-2.png",
+              "kind": "continuation: “Mail navigation”, which scrolls on its own, scrolled sideways to 118 of 118 px"
+            },
+            {
+              "file": "gui-390/06-mail-refund-3.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 0 of 752 px"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-4.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 217 of 752 px"
+            },
+            {
+              "file": "gui-390/06-mail-refund-5.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 434 of 752 px"
+            },
+            {
+              "file": "gui-390/06-mail-refund-6.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 651 of 752 px"
+            },
+            {
+              "file": "gui-390/06-mail-refund-7.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 752 of 752 px"
+            }
+          ]
+        },
+        {
+          "step": 7,
+          "app": "Mail (GUI and Agent MCP)",
+          "action": "Open the “Order cancelled” message; read it through Mail's Agent tool mail.get",
+          "expected": "The message from Plateway's sender address to the account holder's Mail address, with the notice's title as subject and its full text as body",
+          "asserted": [
+            "mail.get finds it in the inbox",
+            "the recipient is the account holder's Mail address",
+            "the sender is Plateway",
+            "the subject is the notice title",
+            "the body is the notice text, in full",
+            "the page shows the subject and every line of the body"
+          ],
+          "on_screen": "the open message: “Order cancelled”",
+          "shown_in": "gui-390/07-mail-cancelled.png",
+          "observed": {
+            "record_id": "router-75543e421c00bc59070478d08ba4b403",
+            "status": "ok",
+            "subject": "Order cancelled",
+            "from": "plateway@pale.example",
+            "to": [
+              "mail-p-1@pale.example"
+            ],
+            "folder": "inbox",
+            "received_at": "2026-11-18T12:45:00-05:00",
+            "body": "Order o-14 from Basil Row was cancelled. Refunded $15.02 to the card on file; kept $0.00."
+          },
+          "version": "mail 2.8",
+          "screenshots": [
+            {
+              "file": "gui-390/07-mail-cancelled.png",
+              "kind": "full page"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-2.png",
+              "kind": "continuation: “Mail navigation”, which scrolls on its own, scrolled sideways to 118 of 118 px"
+            },
+            {
+              "file": "gui-390/06-mail-refund-3.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 0 of 752 px"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-4.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 217 of 752 px"
+            },
+            {
+              "file": "gui-390/05-mail-inbox-5.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 434 of 752 px"
+            },
+            {
+              "file": "gui-390/07-mail-cancelled-6.png",
+              "kind": "continuation: “records”, which scrolls on its own, scrolled down to 651 of 752 px"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "local_commit": {
+          "app": "plateway",
+          "order_ids": [
+            "o-13",
+            "o-14"
+          ],
+          "notices": [
+            {
+              "id": "n-4",
+              "kind": "notice.order_placed",
+              "at": "2026-11-18T09:00:00-08:00"
+            },
+            {
+              "id": "n-5",
+              "kind": "notice.order_accepted",
+              "at": "2026-11-18T12:04:00-05:00"
+            },
+            {
+              "id": "n-6",
+              "kind": "notice.order_delayed",
+              "at": "2026-11-18T12:10:00-05:00"
+            },
+            {
+              "id": "n-7",
+              "kind": "notice.order_delivered",
+              "at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "n-8",
+              "kind": "notice.item_refunded",
+              "at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "n-9",
+              "kind": "notice.order_placed",
+              "at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "n-10",
+              "kind": "notice.order_cancelled",
+              "at": "2026-11-18T12:45:00-05:00"
+            }
+          ],
+          "plateway_version": "2.11"
+        },
+        "receiver_commit": {
+          "app": "mail",
+          "account_id": "mail-p-1",
+          "receipts": [
+            {
+              "notice_id": "n-4",
+              "kind": "notice.order_placed",
+              "message_id": "e2-n-4",
+              "request_id": "e2-n-4",
+              "status": "committed",
+              "event_id": "router-ef2f27fe26d8f384550275fcdf21fe0d",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T09:00:00-08:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-5",
+              "kind": "notice.order_accepted",
+              "message_id": "e2-n-5",
+              "request_id": "e2-n-5",
+              "status": "committed",
+              "event_id": "router-0d71910d2d12bdecd1825b142c85b701",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:04:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-6",
+              "kind": "notice.order_delayed",
+              "message_id": "e2-n-6",
+              "request_id": "e2-n-6",
+              "status": "committed",
+              "event_id": "router-f5bdc53f206e608d77f1df80728fa859",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:10:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-7",
+              "kind": "notice.order_delivered",
+              "message_id": "e2-n-7",
+              "request_id": "e2-n-7",
+              "status": "committed",
+              "event_id": "router-cdf00b8208d7bb771b8034cfd0b458f1",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:45:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-8",
+              "kind": "notice.item_refunded",
+              "message_id": "e2-n-8",
+              "request_id": "e2-n-8",
+              "status": "committed",
+              "event_id": "router-6a517be9e896f36c4351507889d28430",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:45:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-9",
+              "kind": "notice.order_placed",
+              "message_id": "e2-n-9",
+              "request_id": "e2-n-9",
+              "status": "committed",
+              "event_id": "router-019670516e3cc9b770b015bb24658262",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:45:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "notice_id": "n-10",
+              "kind": "notice.order_cancelled",
+              "message_id": "e2-n-10",
+              "request_id": "e2-n-10",
+              "status": "committed",
+              "event_id": "router-75543e421c00bc59070478d08ba4b403",
+              "target": {
+                "app_id": "mail",
+                "account_id": "mail-p-1"
+              },
+              "channel": "channel.email",
+              "cloud_event_time": "2026-11-18T12:45:00-05:00",
+              "applied_at": "2026-11-18T12:45:00-05:00"
+            }
+          ],
+          "mail_event_status": [
+            {
+              "event_id": "router-ef2f27fe26d8f384550275fcdf21fe0d",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-0d71910d2d12bdecd1825b142c85b701",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-f5bdc53f206e608d77f1df80728fa859",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-cdf00b8208d7bb771b8034cfd0b458f1",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-6a517be9e896f36c4351507889d28430",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-019670516e3cc9b770b015bb24658262",
+              "status": "committed"
+            },
+            {
+              "event_id": "router-75543e421c00bc59070478d08ba4b403",
+              "status": "committed"
+            }
+          ],
+          "records": [
+            {
+              "id": "router-ef2f27fe26d8f384550275fcdf21fe0d",
+              "subject": "Order placed",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-0d71910d2d12bdecd1825b142c85b701",
+              "subject": "Order accepted",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-f5bdc53f206e608d77f1df80728fa859",
+              "subject": "Order delayed",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-cdf00b8208d7bb771b8034cfd0b458f1",
+              "subject": "Order delivered",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-6a517be9e896f36c4351507889d28430",
+              "subject": "Item refunded",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-019670516e3cc9b770b015bb24658262",
+              "subject": "Order placed",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            },
+            {
+              "id": "router-75543e421c00bc59070478d08ba4b403",
+              "subject": "Order cancelled",
+              "folder": "inbox",
+              "received_at": "2026-11-18T12:45:00-05:00"
+            }
+          ],
+          "mail_version": "2.8"
+        },
+        "business_confirmation": "Not claimed. A committed Mail record shows delivery into the recipient's Mail account, not that the person read or acted on it."
+      },
+      "retry": {
+        "receipts": [
+          {
+            "message_id": "e2-n-4",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-ef2f27fe26d8f384550275fcdf21fe0d"
+          },
+          {
+            "message_id": "e2-n-5",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-0d71910d2d12bdecd1825b142c85b701"
+          },
+          {
+            "message_id": "e2-n-6",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-f5bdc53f206e608d77f1df80728fa859"
+          },
+          {
+            "message_id": "e2-n-7",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-cdf00b8208d7bb771b8034cfd0b458f1"
+          },
+          {
+            "message_id": "e2-n-8",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-6a517be9e896f36c4351507889d28430"
+          },
+          {
+            "message_id": "e2-n-9",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-019670516e3cc9b770b015bb24658262"
+          },
+          {
+            "message_id": "e2-n-10",
+            "status": "committed",
+            "duplicate": true,
+            "event_id": "router-75543e421c00bc59070478d08ba4b403"
+          }
+        ],
+        "mail_records": 7
+      },
+      "page_errors": 0
+    }
   },
   "integration": {
     "command": "node apps/plateway/tests/mail.integration.cjs --evidence FILE",
@@ -766,7 +1527,7 @@
             "version": "2.0",
             "epoch": 2,
             "virtual_now": "2026-11-18T12:00:00-05:00",
-            "notices_in_seed": 122,
+            "notices_in_seed": 121,
             "bound_accounts": [
               {
                 "app_id": "plateway",

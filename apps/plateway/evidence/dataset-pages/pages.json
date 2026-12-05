@@ -1,0 +1,338 @@
+{
+  "schema": "plateway.dataset-pages.v1",
+  "command": "node apps/plateway/evidence/tools/dataset-pages.cjs",
+  "captured_on": "2026-12-05",
+  "app_version": "1.0.0",
+  "app_load_digest": "292ff5b798a3c154a45735627382c76c2b110a5e0e25f049d45986af56f681d1",
+  "host": {
+    "runtime_version": "1.6.0",
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
+    "files": {
+      "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
+      "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
+      "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
+      "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
+      "apps.registry.json": "fa87fb65e3ce19be1256796a579e5df0bd5cf2db8438551d965daea2b4f93cc2"
+    }
+  },
+  "node": "v25.8.1",
+  "playwright": "1.56.1",
+  "browser": "chromium 141.0.7390.37",
+  "browser_timezone": "Europe/London",
+  "viewports": {
+    "desktop": "1280x900",
+    "phone": "390x844"
+  },
+  "dataset": "plateway-delivery-2025-2026",
+  "as_of": "2026-11-18T13:00:00-05:00",
+  "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d",
+  "orders": 183,
+  "sources": {
+    "dataset/base.json": "671e8a11f293ecbf05e574f8b2fb550e2b8dca4f0f19edea1b4a936113a66d4e",
+    "dataset/replay.json": "8358f575b9a4298d146160c761ba30aeb36a005f36277771cf3335752a1aac28"
+  },
+  "pages": [
+    {
+      "page": "home",
+      "width": "desktop",
+      "viewport": "1280x900",
+      "workflow": "W1 Browse and check out; W2 Lifecycle (the active order)",
+      "action": "Load the dataset selection at 2026-11-18T13:00:00-05:00 into the run and press Refresh",
+      "shows": "Home: the active order, Order again and the restaurants that deliver to Home",
+      "shown_in": "1280/01-home.png",
+      "asserted": [
+        "the active order card is the App's only active order",
+        "its status is the App's",
+        "the cards are the restaurants of restaurants.search for Home",
+        "the account holds the dataset's orders at that instant"
+      ],
+      "screenshots": [
+        {
+          "file": "1280/01-home.png",
+          "kind": "full page"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "restaurant",
+      "width": "desktop",
+      "viewport": "1280x900",
+      "workflow": "W1 Browse and check out",
+      "action": "Open Basil Row",
+      "shows": "Basil Row's page; the first menu section's heading",
+      "shown_in": "1280/02-restaurant.png",
+      "asserted": [
+        "the section headings are the App's, in order",
+        "every dish of the App's menu is shown"
+      ],
+      "screenshots": [
+        {
+          "file": "1280/02-restaurant.png",
+          "kind": "full page"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "orders",
+      "width": "desktop",
+      "viewport": "1280x900",
+      "workflow": "W2 Lifecycle; W3 Cancel; W4 After delivery",
+      "action": "Press Orders",
+      "shows": "Orders: active, scheduled and past orders, with a heading for each month; the first order row",
+      "shown_in": "1280/03-orders.png",
+      "asserted": [
+        "the rows are the App's orders",
+        "the month headings follow the App's dates"
+      ],
+      "screenshots": [
+        {
+          "file": "1280/03-orders.png",
+          "kind": "full page"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "order-active",
+      "width": "desktop",
+      "viewport": "1280x900",
+      "workflow": "W2 Lifecycle; W3 Cancel",
+      "action": "Open the active order",
+      "shows": "the active order; its stage bar",
+      "shown_in": "1280/04-order-active.png",
+      "asserted": [
+        "the heading is the App's status",
+        "the stage bar is shown",
+        "Cancel order is offered while the App allows it"
+      ],
+      "screenshots": [
+        {
+          "file": "1280/04-order-active.png",
+          "kind": "full page"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "order-delivered",
+      "width": "desktop",
+      "viewport": "1280x900",
+      "workflow": "W4 After delivery",
+      "action": "Open the latest delivered order",
+      "shows": "the latest delivered order; its heading",
+      "shown_in": "1280/05-order-delivered.png",
+      "asserted": [
+        "the heading is Delivered",
+        "the receipt shows the App's total"
+      ],
+      "screenshots": [
+        {
+          "file": "1280/05-order-delivered.png",
+          "kind": "full page"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "account",
+      "width": "desktop",
+      "viewport": "1280x900",
+      "workflow": "Account (read-only)",
+      "action": "Press Account",
+      "shows": "Account: the holder, addresses and masked cards",
+      "shown_in": "1280/06-account.png",
+      "asserted": [
+        "every address of account.get is shown",
+        "every card of account.get is shown masked"
+      ],
+      "screenshots": [
+        {
+          "file": "1280/06-account.png",
+          "kind": "full page"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "home",
+      "width": "phone",
+      "viewport": "390x844",
+      "workflow": "W1 Browse and check out; W2 Lifecycle (the active order)",
+      "action": "Load the dataset selection at 2026-11-18T13:00:00-05:00 into the run and press Refresh",
+      "shows": "Home: the active order, Order again and the restaurants that deliver to Home",
+      "shown_in": "390/01-home.png",
+      "asserted": [
+        "the active order card is the App's only active order",
+        "its status is the App's",
+        "the cards are the restaurants of restaurants.search for Home",
+        "the account holds the dataset's orders at that instant"
+      ],
+      "screenshots": [
+        {
+          "file": "390/01-home.png",
+          "kind": "full page"
+        },
+        {
+          "file": "390/01-home-2.png",
+          "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+        },
+        {
+          "file": "390/01-home-3.png",
+          "kind": "continuation: “Cuisine”, which scrolls on its own, scrolled sideways to 292 of 436 px"
+        },
+        {
+          "file": "390/01-home-4.png",
+          "kind": "continuation: “Cuisine”, which scrolls on its own, scrolled sideways to 436 of 436 px"
+        },
+        {
+          "file": "390/01-home-5.png",
+          "kind": "continuation: “again”, which scrolls on its own, scrolled sideways to 292 of 514 px"
+        },
+        {
+          "file": "390/01-home-6.png",
+          "kind": "continuation: “again”, which scrolls on its own, scrolled sideways to 514 of 514 px"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "restaurant",
+      "width": "phone",
+      "viewport": "390x844",
+      "workflow": "W1 Browse and check out",
+      "action": "Open Basil Row",
+      "shows": "Basil Row's page; the first menu section's heading",
+      "shown_in": "390/02-restaurant.png",
+      "asserted": [
+        "the section headings are the App's, in order",
+        "every dish of the App's menu is shown"
+      ],
+      "screenshots": [
+        {
+          "file": "390/02-restaurant.png",
+          "kind": "full page"
+        },
+        {
+          "file": "390/02-restaurant-2.png",
+          "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+        },
+        {
+          "file": "390/02-restaurant-3.png",
+          "kind": "continuation: “Menu sections”, which scrolls on its own, scrolled sideways to 164 of 164 px"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "orders",
+      "width": "phone",
+      "viewport": "390x844",
+      "workflow": "W2 Lifecycle; W3 Cancel; W4 After delivery",
+      "action": "Press Orders",
+      "shows": "Orders: active, scheduled and past orders, with a heading for each month; the first order row",
+      "shown_in": "390/03-orders.png",
+      "asserted": [
+        "the rows are the App's orders",
+        "the month headings follow the App's dates"
+      ],
+      "screenshots": [
+        {
+          "file": "390/03-orders.png",
+          "kind": "full page"
+        },
+        {
+          "file": "390/03-orders-2.png",
+          "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "order-active",
+      "width": "phone",
+      "viewport": "390x844",
+      "workflow": "W2 Lifecycle; W3 Cancel",
+      "action": "Open the active order",
+      "shows": "the active order; its stage bar",
+      "shown_in": "390/04-order-active.png",
+      "asserted": [
+        "the heading is the App's status",
+        "the stage bar is shown",
+        "Cancel order is offered while the App allows it"
+      ],
+      "screenshots": [
+        {
+          "file": "390/04-order-active.png",
+          "kind": "full page"
+        },
+        {
+          "file": "390/04-order-active-2.png",
+          "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "order-delivered",
+      "width": "phone",
+      "viewport": "390x844",
+      "workflow": "W4 After delivery",
+      "action": "Open the latest delivered order",
+      "shows": "the latest delivered order; its heading",
+      "shown_in": "390/05-order-delivered.png",
+      "asserted": [
+        "the heading is Delivered",
+        "the receipt shows the App's total"
+      ],
+      "screenshots": [
+        {
+          "file": "390/05-order-delivered.png",
+          "kind": "full page"
+        },
+        {
+          "file": "390/05-order-delivered-2.png",
+          "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    },
+    {
+      "page": "account",
+      "width": "phone",
+      "viewport": "390x844",
+      "workflow": "Account (read-only)",
+      "action": "Press Account",
+      "shows": "Account: the holder, addresses and masked cards",
+      "shown_in": "390/06-account.png",
+      "asserted": [
+        "every address of account.get is shown",
+        "every card of account.get is shown masked"
+      ],
+      "screenshots": [
+        {
+          "file": "390/06-account.png",
+          "kind": "full page"
+        },
+        {
+          "file": "390/06-account-2.png",
+          "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+        }
+      ],
+      "virtual_now": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-cf604b1c7a6d"
+    }
+  ]
+}

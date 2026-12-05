@@ -1,18 +1,28 @@
 'use strict';
+const { isDeepStrictEqual } = require('node:util');
 const WALL_CLOCK = 'host wall-clock time, left out so that repeated captures are identical';
 const withoutWallClock = r => r && r.trace ? { ...r, trace: { ...r.trace, ...(r.trace.received_at !== undefined ? { received_at: WALL_CLOCK } : {}), ...(r.trace.processed_at !== undefined ? { processed_at: WALL_CLOCK } : {}) } } : r;
 const PAGE = 'the page in the browser (POST /api/call)';
 const FORCED = 'the page\'s business session, sent directly to /api/call';
 const AGENT = 'second Agent MCP client';
 const INFRA = 'Infra MCP client';
+const DISCOVERY = 'GET /api/tools';
+const POINTS = ['before-send', 'after-commit', 'after-refusal', 'host-error', 'discovery'];
 const firstLine = e => String(e && e.message || e).split('\n')[0];
 
+function pointAndOutcome({ request }, { http, failure, forwarded }) {
+  const outcome = forwarded?.status === 'committed' ? 'committed' : forwarded?.applied === false ? 'refused:' + forwarded.status : 'none';
+  if (http !== null) return { point: failure === undefined ? 'host-error' : 'after-headers', outcome };
+  if (forwarded) return { point: outcome === 'committed' ? 'after-commit' : outcome === 'none' ? 'after-reply' : 'after-refusal', outcome };
+  return request === DISCOVERY ? { point: 'discovery', outcome } : { point: 'before-send', outcome: 'not sent' };
+}
+
 function createRecorder({ page, infra, host, Client, session, writes, previews, limit = 10000 }) {
-  const errors = [], records = [], owners = [], byRequest = new Map(), forcedTokens = new Map();
-  const limbo = { label: 'no active step', kind: 'none', recs: [], pending: new Set(), dispatched: 0, frozen: false, sealing: false, sealed: false };
+  const errors = [], records = [], owners = [], byRequest = new Map(), forcedTokens = new Map(), usedReplies = new Set();
+  const limbo = { label: 'no active step', kind: 'none', recs: [], declared: [], pending: new Set(), dispatched: 0, frozen: false, sealing: false, sealed: false };
   let current = null, last = 'the start', closed = false, seqId = null, n = 0, other = null, lastAgent = null, requests = 0, forcedCount = 0, tick = 0;
 
-  const owner = (label, kind) => { const b = { label, kind, recs: [], pending: new Set(), dispatched: 0, frozen: false, sealing: false, sealed: false }; owners.push(b); current = b; return b; };
+  const owner = (label, kind) => { const b = { label, kind, recs: [], declared: [], pending: new Set(), dispatched: 0, frozen: false, sealing: false, sealed: false }; owners.push(b); current = b; return b; };
   const fail = message => { errors.push(message); };
   const raise = () => { if (errors.length) throw Error('Recorder error: ' + [...errors].sort().join('; ')); };
   const stop = message => { fail(message); raise(); };
@@ -36,10 +46,58 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
     return true;
   };
 
-  const record = (label, entry, resultKey = 'result') => {
+  const expectFailures = failures => {
+    const b = current;
+    if (!b || b.kind !== 'step') stop('a failure was declared outside a step');
+    if (b.frozen) stop('a failure was declared after ' + b.label + ' was frozen');
+    for (const f of failures) {
+      if (typeof f.forwarded !== 'function' || typeof f.intercepted !== 'function') stop('the failure ' + f.key + ' needs the functions forwarded and intercepted');
+      if (!POINTS.includes(f.point)) stop('the failure ' + f.key + ' was declared at the unknown point ' + f.point);
+      if (b.declared.some(d => d.key === f.key)) stop('the failure ' + f.key + ' was declared twice in ' + b.label);
+      b.declared.push({ ...f, declaredAt: ++tick, seen: null, checked: false });
+    }
+  };
+
+  const checkDeclared = b => {
+    for (const d of b.declared.filter(x => !x.checked)) {
+      d.checked = true;
+      const wrong = d.seen ? ['request', 'point', 'outcome'].filter(x => d[x] !== d.seen[x]) : [];
+      if (!d.seen) fail('declared failure ' + d.key + ' did not happen');
+      else if (wrong.length) fail('declared failure ' + d.key + ' expected ' + wrong.map(x => d[x]).join(' and ') + ', saw ' + wrong.map(x => d.seen[x]).join(' and '));
+    }
+  };
+
+  const checkReplies = (b, { audit, receipts }, { epoch }) => {
+    const text = (status, version) => [status, version?.epoch, version?.revision].join(' ');
+    const answer = r => {
+      const reply = r.forwarded === undefined ? r.entry.result : r.forwarded;
+      return typeof reply?.status === 'string' && !reply.duplicate ? text(reply.status, reply.version) : null;
+    };
+    const checkWrite = (rec, { outcome, forwarded }) => {
+      const { request_id: id, expected_version: expected } = rec.entry.arguments ?? {};
+      if (id === undefined) return 'cannot be checked: its request has no request_id';
+      if (expected?.epoch !== epoch) return 'cannot be checked: its expected_version is not from the App\'s current epoch';
+      const others = records.filter(r => r !== rec && r.entry?.arguments?.request_id === id);
+      if (others.some(r => r.owner === b && r.forwarded !== undefined)) return 'cannot be checked: another declared failure in its step has the same request_id';
+      if (!answer(rec) && others.some(r => answer(r)?.startsWith('committed ') && r.dispatchedAt < rec.endedAt)) return 'cannot be checked: the App keeps no record of a repeated request';
+      const answers = [rec, ...others].map(answer).filter(Boolean).sort();
+      const stored = audit.filter(row => row.input?.request_id === id).map(row => text(row.result.status, row.after)).sort();
+      const receipt = { fingerprint: JSON.stringify({ name: rec.request, args: rec.entry.arguments }), result: forwarded };
+      if (isDeepStrictEqual(answers, stored) && (outcome !== 'committed' || isDeepStrictEqual(receipt, receipts['request:' + id]))) return null;
+      return 'was seen as ' + outcome + ', but the App\'s records of its request_id do not agree';
+    };
+    for (const { key, seen, rec } of b.declared.filter(d => d.seen)) {
+      const reused = usedReplies.has(seen.forwarded);
+      if (seen.forwarded) usedReplies.add(seen.forwarded);
+      const problem = reused ? 'has the forwarded reply of another declared failure' : rec.entry?.kind === 'write' ? checkWrite(rec, seen) : null;
+      if (problem) fail('declared failure ' + key + ' ' + problem);
+    }
+  };
+
+  const record = (label, entry, { resultKey = 'result', request = null, forced = false } = {}) => {
     let done;
     const settled = new Promise(resolve => { done = resolve; });
-    const rec = { label, entry, resultKey, settled, done, owner: null, status: null, terminal: null, outcomes: 0, closed: false, dispatchedAt: null, closedAt: null };
+    const rec = { label, entry, resultKey, request, forced, settled, done, owner: null, status: null, terminal: null, outcomes: 0, closed: false, dispatchedAt: null, endedAt: null, closedAt: null };
     records.push(rec);
     return rec;
   };
@@ -48,16 +106,24 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
     rec.outcomes += 1;
     if (rec.terminal) { fail(rec.label + ', started in ' + rec.owner.label + ', received a second terminal outcome (' + outcome + ' after ' + rec.terminal + ')'); return false; }
     rec.terminal = outcome;
+    rec.endedAt ??= ++tick;
     return true;
   };
 
-  const complete = (rec, { http, result, failure }) => {
+  const complete = (rec, { http = null, result, failure }) => {
     if (rec.entry) {
-      if ('http' in rec.entry) rec.entry.http = http === undefined ? null : http;
+      if ('http' in rec.entry) rec.entry.http = http;
       rec.entry[rec.resultKey] = failure === undefined ? result : null;
       if (failure !== undefined) rec.entry.failure = failure;
     }
-    if (failure !== undefined) fail(rec.label + ', started in ' + rec.owner.label + ', failed ' + (http ? 'after its headers (HTTP ' + http + ')' : 'before any reply') + ': ' + failure);
+    const declared = !rec.forced && (failure !== undefined || http >= 400) ? rec.owner.declared.find(d => !d.seen && d.declaredAt < rec.dispatchedAt && byRequest.get(d.intercepted()) === rec) : null;
+    if (declared) {
+      const forwarded = declared.forwarded() ?? null;
+      rec.forwarded = forwarded;
+      declared.rec = rec;
+      declared.seen = { request: rec.request, ...pointAndOutcome(rec, { http, failure, forwarded }), http, forwarded };
+    } else if (failure !== undefined) fail(rec.label + ', started in ' + rec.owner.label + ', failed ' + (http ? 'after its headers (HTTP ' + http + ')' : 'before any reply') + ': ' + failure);
+    else if (http >= 400 && !rec.forced) fail(rec.label + ', started in ' + rec.owner.label + ', was answered with HTTP ' + http);
     if (rec.owner.sealed) fail('the outcome of ' + rec.label + ' arrived after ' + rec.owner.label + ' was sealed');
     rec.closed = true;
     rec.closedAt = ++tick;
@@ -68,7 +134,7 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
   const classify = req => {
     let url;
     try { url = new URL(req.url()); } catch { return null; }
-    if (req.method() === 'GET' && url.pathname === '/api/tools') return record('GET /api/tools (page discovery)', null);
+    if (req.method() === 'GET' && url.pathname === '/api/tools') return record('GET /api/tools (page discovery)', null, { request: DISCOVERY });
     if (req.method() !== 'POST' || url.pathname !== '/api/call') return null;
     let body = null;
     try { body = req.postDataJSON(); } catch { body = null; }
@@ -82,11 +148,11 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
       else if (name !== f.tool || JSON.stringify(args) !== f.args) fail('the forced-call token ' + token + ' was sent with ' + name + ' and other arguments than the ' + f.tool + ' call it was issued for');
       else {
         f.seen = true;
-        return record(name + ' (forced call)', { client: FORCED, kind: 'forced call', tool: name, arguments: args, http: null, result: null });
+        return record(name + ' (forced call)', { client: FORCED, kind: 'forced call', tool: name, arguments: args, http: null, result: null }, { request: name, forced: true });
       }
     }
     const kind = writes.has(name) ? 'write' : previews.has(name) ? 'preview' : 'read';
-    return record(name + ' (page ' + kind + ')', kind === 'read' ? null : { client: PAGE, kind, tool: name, arguments: args, http: null, result: null });
+    return record(name + ' (page ' + kind + ')', kind === 'read' ? null : { client: PAGE, kind, tool: name, arguments: args, http: null, result: null }, { request: name });
   };
 
   page.on('request', req => {
@@ -97,7 +163,9 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
   });
   page.on('response', res => {
     const rec = byRequest.get(res.request());
-    if (rec && !rec.terminal) rec.status = res.status();
+    if (!rec || rec.terminal) return;
+    rec.status = res.status();
+    rec.endedAt ??= ++tick;
   });
   page.on('requestfinished', async req => {
     const rec = byRequest.get(req);
@@ -118,7 +186,7 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
   });
 
   const mcp = async ({ label, entry, resultKey, view = r => r, send }) => {
-    const rec = record(label, entry, resultKey);
+    const rec = record(label, entry, { resultKey });
     if (!own(rec)) {
       rec.terminal = 'not sent';
       rec.closed = true;
@@ -189,6 +257,7 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
       await Promise.race([Promise.all(pending.map(p => p.settled)), new Promise(resolve => { timer = setTimeout(resolve, left); })]);
       clearTimeout(timer);
     }
+    if (errors.length) checkDeclared(b);
     raise();
   };
 
@@ -201,6 +270,7 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
     await drain(b);
     b.sealed = true;
     current = null;
+    checkDeclared(b);
     if (b.kind === 'step') {
       last = 'sequence ' + seqId + ' closed';
       for (const rec of b.recs) fail(rec.label + ' made after the last step of ' + seqId + ', outside any step');
@@ -234,13 +304,16 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
       if (i === 5) stop(b.label + ' kept dispatching calls while its state was read');
     }
     b.frozen = true;
+    checkDeclared(b);
+    checkReplies(b, frozen.snapshot, frozen.version);
     if (JSON.stringify(frozen.version) !== JSON.stringify(checked)) fail(b.label + ': the App\'s version changed between the step\'s check and its freeze');
     raise();
     const calls = b.recs.filter(r => r.entry).map(r => r.entry);
+    const failures = b.declared.map(d => ({ key: d.key, ...d.seen }));
     const observed = await observe(frozen.snapshot.data, frozen.snapshot);
     await prepare();
     raise();
-    keep({ ok, version: frozen.version, snapshot: frozen.snapshot, observed, calls });
+    keep({ ok, version: frozen.version, snapshot: frozen.snapshot, observed, calls, failures });
     await capture();
     b.sealing = true;
     await drain(b, ms);
@@ -264,7 +337,11 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
     const until = Date.now() + ms;
     while (records.some(r => !r.closed) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 20));
   };
-  const leftovers = () => [...errors, ...records.filter(r => !r.closed).map(r => r.label + ', started in ' + (r.owner ? r.owner.label : 'nothing') + ', never finished')];
+  const leftovers = () => [
+    ...errors,
+    ...records.filter(r => !r.closed).map(r => r.label + ', started in ' + (r.owner ? r.owner.label : 'nothing') + ', never finished'),
+    ...owners.flatMap(b => b.declared.filter(d => !d.checked).map(d => 'declared failure ' + d.key + ', declared in ' + b.label + ', was never checked'))
+  ];
   const agentClosed = () => !lastAgent || lastAgent.child.exitCode !== null || lastAgent.child.signalCode !== null;
   const kill = async () => {
     if (agentClosed()) return;
@@ -285,7 +362,7 @@ function createRecorder({ page, infra, host, Client, session, writes, previews, 
   };
 
   owner('the setup', 'setup');
-  return { begin, step, aside, finish, closeSequence: closeCurrent, agentRead, agentWrite, event, advance, management, forced, verify: raise, quiet, leftovers, close, records: () => records, owners: () => owners, agentClosed, kill, version };
+  return { begin, expectFailures, step, aside, finish, closeSequence: closeCurrent, agentRead, agentWrite, event, advance, management, forced, verify: raise, quiet, leftovers, close, records: () => records, owners: () => owners, agentClosed, kill, version };
 }
 
 module.exports = { createRecorder, withoutWallClock, WALL_CLOCK };

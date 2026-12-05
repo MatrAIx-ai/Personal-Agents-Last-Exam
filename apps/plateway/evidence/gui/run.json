@@ -1,14 +1,14 @@
 {
-  "schema": "plateway.gui-evidence.v2",
-  "captured_on": "2026-11-27",
-  "rendering": "Chromium launched with --disable-gpu --num-raster-threads=1 --disable-partial-raster so repeated captures rasterize the same pixels",
-  "request_ids": "The page draws its request IDs from crypto.randomUUID; the capture replaces that function in the page with a counter kept in sessionStorage (web-evidence-0001, …), so IDs are stable between runs. The GUI source is unchanged.",
+  "schema": "plateway.gui-evidence.v3",
+  "captured_on": "2026-12-05",
   "command": "node apps/plateway/evidence/tools/gui.cjs",
+  "rendering": "Chromium launched with --disable-gpu --num-raster-threads=1 --disable-partial-raster so repeated captures rasterize the same pixels",
+  "request_ids": "The page draws its request IDs from crypto.randomUUID; the capture replaces that function in the page with a counter kept in sessionStorage, in the UUID format the page expects (00000000-0000-4000-8000-000000000001, …), so IDs are stable between runs. The GUI source is unchanged.",
   "app": "plateway",
   "app_version": "1.0.0",
   "app_load_digest": {
-    "sha256": "8f079543e0951a48ab1f0b246c0b3427daf4a63e17f5b694917d8b09e4fe7ef3",
-    "files": 43,
+    "sha256": "292ff5b798a3c154a45735627382c76c2b110a5e0e25f049d45986af56f681d1",
+    "files": 79,
     "includes": [
       "app.json",
       "contribution",
@@ -55,14 +55,14 @@
         "why": "tests"
       }
     ],
-    "algorithm": "SHA-256 over each file's package-relative path, a NUL byte and its bytes, in path order (the verifier's digestTree applied to the included files)",
+    "algorithm": "SHA-256 over each file's package-relative path, a NUL byte and its bytes, in the order of the verifier's digestTree (runtime/verify.cjs: each folder's entries sorted by name with localeCompare, folders walked depth-first), applied to the included files",
     "command": "node apps/plateway/evidence/tools/digest.cjs"
   },
   "host": {
     "runtime_version": "1.6.0",
-    "runtime_tree_sha256": "92112d954fe15d3ee9bb522b7c56841781e3c73d31202cb687d6eefdb0e2796a",
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
     "files": {
-      "runtime/web/server.cjs": "cf8f3b0469509aaf23591437b7c9e320813556ad22527f54f160964354e60572",
+      "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
       "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
       "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
       "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
@@ -75,15 +75,19 @@
   "node": "v25.8.1",
   "playwright": "1.56.1",
   "browser": "chromium 141.0.7390.37",
-  "viewport": {
-    "desktop": "1280x1000",
+  "viewports": {
+    "desktop": "1280x900",
     "phone": "390x844"
   },
   "browser_timezone": "Europe/London",
   "browser_locale": "en-US",
   "runs": [
     "plateway-web",
-    "plateway-web-restricted"
+    "plateway-web-restricted",
+    "plateway-web-states",
+    "plateway-web-phone",
+    "plateway-web-phone-restricted",
+    "plateway-web-phone-states"
   ],
   "profile": "sandbox",
   "account": {
@@ -96,7 +100,7 @@
   "start_virtual_time": "2026-11-18T09:00:00-08:00",
   "inspector": "Infra MCP client on the same run (env.snapshot), as in tests/web.browser.cjs",
   "second_agent": "A separate Agent MCP client on the same run, for independent reads and writes through the public business tools",
-  "checks_passed": 64,
+  "checks_passed": 261,
   "recorder_probes": [
     {
       "probe": "outside-step page read",
@@ -214,6 +218,423 @@
       "sent": false
     },
     {
+      "probe": "undeclared failure",
+      "does": "A plateway.cart.add_item call from the page is dropped before it is sent, and no failure is declared",
+      "stopped_with": "Recorder error: plateway.cart.add_item (page write), started in probe step 1, failed before any reply: net::ERR_FAILED"
+    },
+    {
+      "probe": "declared failure that does not happen",
+      "does": "A failure of plateway.cart.add_item is declared, but the page only sends plateway.account.get, which succeeds; closing the sequence after the stop reports the same single error",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 did not happen",
+      "reported": 1
+    },
+    {
+      "probe": "second failure of the same request",
+      "does": "One failure of plateway.cart.add_item is declared; the page sends the call, sends it again with the same arguments and request ID, and both are dropped; the declaration always points to the latest dropped request, but it can match only one",
+      "stopped_with": "Recorder error: plateway.cart.add_item (page write), started in probe step 1, failed before any reply: net::ERR_FAILED",
+      "identical_requests": 2,
+      "reported": 1
+    },
+    {
+      "probe": "second failure event of a declared failure",
+      "does": "A declared failure happens, and its requestfailed event is delivered a second time",
+      "stopped_with": "Recorder error: plateway.cart.add_item (page write), started in probe step 1, received a second terminal outcome (failure after failure)",
+      "outcomes_seen": 2
+    },
+    {
+      "probe": "declared failure at another point",
+      "does": "A lost connection after the commit of plateway.cart.add_item is declared, but after the commit the page gets HTTP 400",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 expected after-commit, saw host-error"
+    },
+    {
+      "probe": "declared failure with another outcome",
+      "does": "A lost reply to plateway.cart.add_item is declared as a refusal for a sold-out dish, but the App refused the call for a missing option",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 expected refused:item_unavailable, saw refused:invalid_option"
+    },
+    {
+      "probe": "declared failure of another request",
+      "does": "The loss of a plateway.cart.remove_item call before it is sent is declared, but a plateway.cart.add_item call loses its reply after the commit",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.remove_item#1 expected plateway.cart.remove_item and before-send and not sent, saw plateway.cart.add_item and after-commit and committed"
+    },
+    {
+      "probe": "declared failures at points that cannot be declared",
+      "does": "Two requests are declared as lost before they are sent, but a preview gets HTTP 200 headers and then the connection closes, and plateway.orders.get loses its successful reply",
+      "stopped_with": "Recorder error: declared failure probe:plateway.checkout.preview#1 expected before-send and not sent, saw after-headers and none; declared failure probe:plateway.orders.get#1 expected before-send and not sent, saw after-reply and none"
+    },
+    {
+      "probe": "undeclared host error",
+      "does": "Nothing is declared; the Host refuses env.snapshot from the page with HTTP 403, and plateway.cart.add_item is answered with HTTP 400 after the commit; a forced call in the same step also gets HTTP 403, which is allowed",
+      "stopped_with": "Recorder error: env.snapshot (page read), started in probe step 1, was answered with HTTP 403; plateway.cart.add_item (page write), started in probe step 1, was answered with HTTP 400",
+      "forced_call_allowed": true
+    },
+    {
+      "probe": "failure declared for the first of two identical reads",
+      "does": "The page sends plateway.orders.get twice with the same arguments; the first request, whose failure is declared, succeeds, and the second one is dropped",
+      "stopped_with": "Recorder error: declared failure probe:plateway.orders.get#1 did not happen; plateway.orders.get (page read), started in probe step 1, failed before any reply: net::ERR_FAILED",
+      "identical_requests": 2
+    },
+    {
+      "probe": "failure declared for the first of two identical writes",
+      "does": "The page sends plateway.cart.add_item twice with the same arguments; the first request, whose failure is declared, succeeds, and the second one is dropped",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 did not happen; plateway.cart.add_item (page write), started in probe step 1, failed before any reply: net::ERR_FAILED",
+      "identical_requests": 2
+    },
+    {
+      "probe": "failure declared after its request was sent",
+      "does": "A plateway.cart.add_item request is held in the browser while its failure is declared, and is then dropped",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 did not happen; plateway.cart.add_item (page write), started in probe step 1, failed before any reply: net::ERR_FAILED"
+    },
+    {
+      "probe": "two failures declared for one request",
+      "does": "Two declared failures point to the same dropped plateway.cart.add_item request, which can match only one of them",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#2 did not happen"
+    },
+    {
+      "probe": "failure declared outside a step",
+      "does": "A failure is declared after the sequence closes",
+      "stopped_with": "Recorder error: a failure was declared outside a step"
+    },
+    {
+      "probe": "failure declared between sequences",
+      "does": "A failure is declared while the work between two sequences runs",
+      "stopped_with": "Recorder error: a failure was declared outside a step"
+    },
+    {
+      "probe": "failure declared after the freeze",
+      "does": "A failure is declared while the step takes its screenshot",
+      "stopped_with": "Recorder error: a failure was declared after probe step 1 was frozen"
+    },
+    {
+      "probe": "failure declared twice",
+      "does": "A failure is declared, and then again with the same key in the same step",
+      "stopped_with": "Recorder error: the failure probe:plateway.cart.add_item#1 was declared twice in probe step 1"
+    },
+    {
+      "probe": "failure declared at an unknown point",
+      "does": "A failure is declared at after-headers, which the recorder can see but which cannot be declared",
+      "stopped_with": "Recorder error: the failure probe:plateway.cart.add_item#1 was declared at the unknown point after-headers"
+    },
+    {
+      "probe": "failure declared with a reply instead of forwarded()",
+      "does": "A failure is declared with a reply in place of the function forwarded()",
+      "stopped_with": "Recorder error: the failure probe:plateway.cart.add_item#1 needs the functions forwarded and intercepted"
+    },
+    {
+      "probe": "failure declared without intercepted()",
+      "does": "A failure is declared without the function intercepted()",
+      "stopped_with": "Recorder error: the failure probe:plateway.cart.add_item#1 needs the functions forwarded and intercepted"
+    },
+    {
+      "probe": "declared failures in a step that is never recorded",
+      "does": "Two failures are declared and one of them happens, but the step is never recorded; until the sequence closes, the teardown check must report both",
+      "stopped_with": "Recorder error: declared failure probe:GET /api/tools#1 did not happen; env.snapshot (Infra inspector read) made after the last step of probe, outside any step; plateway.cart.add_item (page write) made after the last step of probe, outside any step",
+      "reported_at_teardown": 2
+    },
+    {
+      "probe": "one declared failure",
+      "does": "The reply to plateway.cart.add_item is dropped after the commit, as declared; the step is recorded with the failure, the App's reply and the call with its request ID, and nothing stops the recorder",
+      "recorded": [
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "after-commit",
+          "outcome": "committed",
+          "http": null,
+          "forwarded": "committed"
+        }
+      ]
+    },
+    {
+      "probe": "one action with two declared failures",
+      "does": "Add to cart is pressed on the page; the reply to plateway.cart.add_item is dropped after the commit and the page's next GET /api/tools is dropped too, both as declared",
+      "recorded": [
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "after-commit",
+          "outcome": "committed",
+          "http": null,
+          "forwarded": "committed"
+        },
+        {
+          "key": "probe:GET /api/tools#1",
+          "request": "GET /api/tools",
+          "point": "discovery",
+          "outcome": "none",
+          "http": null,
+          "forwarded": null
+        }
+      ]
+    },
+    {
+      "probe": "every point and outcome",
+      "does": "Five declared failures happen in one step, one at each point; after each one, the change in the App's version, read through Infra, must agree with the outcome",
+      "recorded": [
+        {
+          "key": "probe:before-send",
+          "request": "plateway.cart.add_item",
+          "point": "before-send",
+          "outcome": "not sent",
+          "http": null,
+          "forwarded": null
+        },
+        {
+          "key": "probe:after-commit",
+          "request": "plateway.cart.add_item",
+          "point": "after-commit",
+          "outcome": "committed",
+          "http": null,
+          "forwarded": "committed"
+        },
+        {
+          "key": "probe:after-refusal",
+          "request": "plateway.cart.add_item",
+          "point": "after-refusal",
+          "outcome": "refused:invalid_option",
+          "http": null,
+          "forwarded": "invalid_option"
+        },
+        {
+          "key": "probe:host-error",
+          "request": "plateway.cart.add_item",
+          "point": "host-error",
+          "outcome": "committed",
+          "http": 400,
+          "forwarded": "committed"
+        },
+        {
+          "key": "probe:discovery",
+          "request": "GET /api/tools",
+          "point": "discovery",
+          "outcome": "none",
+          "http": null,
+          "forwarded": null
+        }
+      ]
+    },
+    {
+      "probe": "declared failure of a read",
+      "does": "A plateway.orders.get call is dropped before it is sent, as declared; the step records the failure, and reads are still not listed as calls",
+      "recorded": [
+        {
+          "key": "probe:plateway.orders.get#1",
+          "request": "plateway.orders.get",
+          "point": "before-send",
+          "outcome": "not sent",
+          "http": null,
+          "forwarded": null
+        }
+      ]
+    },
+    {
+      "probe": "forced call with a declared failure",
+      "does": "A Host error for plateway.cart.add_item is declared, but the call that gets HTTP 400 after the commit is a forced call, which cannot be a declared failure",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 did not happen"
+    },
+    {
+      "probe": "committed call seen as not sent",
+      "does": "An add loses its reply after the commit, but forwarded() is null",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as not sent, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "committed call with the reply to an earlier call",
+      "does": "An add loses its reply after the commit, but forwarded() returns the reply to the add before it",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as committed, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "committed call with a changed reply",
+      "does": "An add loses its reply after the commit, and forwarded() returns that reply with another line ID",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as committed, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "unsent call seen as committed",
+      "does": "An add is dropped before it is sent, but forwarded() returns the reply to the add before it",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as committed, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "refused call seen as not sent",
+      "does": "The App refuses an add and the reply is lost, but forwarded() is null",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as not sent, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "unsent call seen as refused",
+      "does": "An add is dropped before it is sent, but forwarded() returns the refusal of the add before it",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as refused:invalid_option, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "refused call with an older refusal",
+      "does": "The App refuses an add, changes, and refuses another add; that reply is lost, but forwarded() returns the first refusal",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as refused:invalid_option, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "committed call that is changed on its way",
+      "does": "The page adds one Tom Yum Soup, but a route sends the App a quantity of 3, and the reply is lost after the commit",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as committed, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "unsent call with the reply to another client",
+      "does": "The second Agent client commits an add; the page sends the same call with the same request ID, which is dropped before it is sent, but forwarded() returns a copy of the Agent's reply",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as committed, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "refused call with the same refusal from before a reset",
+      "does": "The App is reset and refuses an add; it is reset again and refuses another add with the same code and at the same revision; that reply is lost, but forwarded() returns the first refusal",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as refused:invalid_option, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "unsent call with a refusal from before a reset",
+      "does": "The App refuses an add and is reset; another add is dropped before it is sent, but forwarded() returns the old refusal",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as refused:invalid_option, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "one reply for two declared failures",
+      "does": "The App refuses two adds at the same version and with the same code, and both replies are lost; both declarations use the forwarded() of the first one",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#2 has the forwarded reply of another declared failure"
+    },
+    {
+      "probe": "one reply for declared failures in two steps",
+      "does": "The App refuses two adds at the same version and with the same code, each in its own step, and both replies are lost; both declarations use the forwarded() of the first one",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 has the forwarded reply of another declared failure"
+    },
+    {
+      "probe": "one reply for two declared reads",
+      "does": "The page reads two orders, and both calls get HTTP 400 after the App has answered; both declarations use the forwarded() of the first one",
+      "stopped_with": "Recorder error: declared failure probe:plateway.orders.get#2 has the forwarded reply of another declared failure"
+    },
+    {
+      "probe": "unsent Retry seen as committed",
+      "does": "One step records an add whose reply is lost after the commit; in the next step the exact Retry is dropped before it is sent, but forwarded() returns a copy of the first reply",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as committed, but the App's records of its request_id do not agree"
+    },
+    {
+      "probe": "two lost attempts in one step",
+      "does": "An add is dropped before it is sent, and the exact Retry loses its reply after the commit, both as declared; the App's records would be the same if only the first one had been sent",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 cannot be checked: another declared failure in its step has the same request_id; declared failure probe:plateway.cart.add_item#2 cannot be checked: another declared failure in its step has the same request_id"
+    },
+    {
+      "probe": "lost reply to a repeated call",
+      "does": "An add is committed and answered; the same call is sent again, and its reply (duplicate) is lost, as declared",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 cannot be checked: the App keeps no record of a repeated request"
+    },
+    {
+      "probe": "repeated call that is not sent",
+      "does": "An add is committed and answered; the same call is dropped before it is sent again, as declared",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 cannot be checked: the App keeps no record of a repeated request"
+    },
+    {
+      "probe": "write without a request_id",
+      "does": "The App refuses an add without a request_id, and the reply is lost, as declared",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 cannot be checked: its request has no request_id"
+    },
+    {
+      "probe": "declared failure before a reset",
+      "does": "An add loses its reply after the commit, but forwarded() is null; the App is reset before the step is recorded, which deletes its records of the add",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 cannot be checked: its expected_version is not from the App's current epoch"
+    },
+    {
+      "probe": "declared failure before a seed load",
+      "does": "An add loses its reply after the commit, but forwarded() is null; the App loads the fixture again before the step is recorded, which deletes its records of the add",
+      "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 cannot be checked: its expected_version is not from the App's current epoch"
+    },
+    {
+      "probe": "Retries that can be checked",
+      "does": "Six steps record the failures of an add as declared: not sent, then a Retry that commits; committed, then a Retry that is answered as a duplicate; not sent, with the Retry's lost commit in the next step; refused, then a Retry that is refused; and a lost commit after a reset in the same step",
+      "recorded": [
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "before-send",
+          "outcome": "not sent",
+          "http": null,
+          "forwarded": null
+        },
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "after-commit",
+          "outcome": "committed",
+          "http": null,
+          "forwarded": "committed"
+        },
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "before-send",
+          "outcome": "not sent",
+          "http": null,
+          "forwarded": null
+        },
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "after-commit",
+          "outcome": "committed",
+          "http": null,
+          "forwarded": "committed"
+        },
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "after-refusal",
+          "outcome": "refused:invalid_option",
+          "http": null,
+          "forwarded": "invalid_option"
+        },
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "after-commit",
+          "outcome": "committed",
+          "http": null,
+          "forwarded": "committed"
+        }
+      ]
+    },
+    {
+      "probe": "refusals in any order",
+      "does": "Two steps record a lost refusal as declared, after other refusals with the same request ID: invalid_option and then the exact Retry with a lost stale_version; and stale_version, invalid_option and then invalid_option again, which is lost",
+      "recorded": [
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "after-refusal",
+          "outcome": "refused:stale_version",
+          "http": null,
+          "forwarded": "stale_version"
+        },
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "after-refusal",
+          "outcome": "refused:invalid_option",
+          "http": null,
+          "forwarded": "invalid_option"
+        }
+      ]
+    },
+    {
+      "probe": "Retry at once after a Host error",
+      "does": "Two steps record an add that gets HTTP 400 without being sent to the App, as declared, although the page sends the exact Retry at once and the App commits it: once it has read the reply, and once it has only the headers",
+      "recorded": [
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "host-error",
+          "outcome": "none",
+          "http": 400,
+          "forwarded": null
+        },
+        {
+          "key": "probe:plateway.cart.add_item#1",
+          "request": "plateway.cart.add_item",
+          "point": "host-error",
+          "outcome": "none",
+          "http": 400,
+          "forwarded": null
+        }
+      ]
+    },
+    {
       "probe": "assertion failure inside a probe",
       "does": "A probe opens an HTTP server, a route and a second Agent client, then fails an assertion",
       "stopped_with": "deliberate assertion failure inside a probe",
@@ -240,12 +661,37 @@
   "between_sequences": [
     {
       "run": "plateway-web",
+      "width": "desktop",
       "owner": "the preparation between 01-browse and 02-restaurant-dish: the delivery address goes back to Home",
       "calls": []
     },
     {
       "run": "plateway-web",
-      "owner": "the management check between 14-account and 15-phone: a direct env.snapshot from the page's business session",
+      "width": "desktop",
+      "owner": "the management check between 14-account and the next sequence: a direct env.snapshot from the page's business session",
+      "calls": [
+        {
+          "client": "the page's business session, sent directly to /api/call",
+          "kind": "forced call",
+          "tool": "env.snapshot",
+          "arguments": {},
+          "http": 403,
+          "result": {
+            "error": "Business operation not permitted"
+          }
+        }
+      ]
+    },
+    {
+      "run": "plateway-web-phone",
+      "width": "phone",
+      "owner": "the preparation between 01-browse and 02-restaurant-dish: the delivery address goes back to Home",
+      "calls": []
+    },
+    {
+      "run": "plateway-web-phone",
+      "width": "phone",
+      "owner": "the management check between 14-account and the next sequence: a direct env.snapshot from the page's business session",
       "calls": [
         {
           "client": "the page's business session, sent directly to /api/call",
@@ -260,14 +706,22 @@
       ]
     }
   ],
-  "trace": "Every call is owned when it is sent, by the step open at that moment: page reads and tool discovery, page writes and previews, forced calls, second Agent reads and writes, Infra events, clock moves, the seed load and the inspector's own snapshot reads. A step opens when the previous one is sealed or its sequence begins, and its action runs inside it. The page load before the first sequence is owned by the setup, which may make only unlisted reads and is not listed here; the two pieces of work between sequences are owned separately and are the two entries of between_sequences. A call sent with no owner stops the script, and a reply never changes ownership. A step is frozen before anything is taken from it: the recorder reads the version, runs the check, waits until nothing the step owns is outstanding and reads the App's state, and stops if the version changed since before the check; observations, version and virtual time come from that frozen state, the wait and scrolling before the screenshot come after it, and a call sent after the freeze stops the script and cannot count toward submits. Each call has exactly one terminal outcome, the reply or a failure with its HTTP status and error; a failure or a second outcome stops the script. A forced call carries a header token bound to the exact tool and arguments it was issued for; a token sent with any other call stops the script. Recorder errors are append-only, so a stop that a caller catches is still reported at teardown. Listed: page writes and previews with their raw arguments and raw reply (HTTP status and JSON body), unshortened; second Agent writes, Infra events, clock moves and forced calls raw, except the host wall-clock fields received_at and processed_at in Infra event receipts, replaced by a note so repeated captures are identical; second Agent reads summarized to the fields the step checks; the seed load by its file names. Page reads, tool discovery and inspector reads are owned and waited for but not listed. Before capturing, gui.cjs runs the recorder probes in evidence/tools/probes.cjs (recorder_probes); each makes the recorder stop with its exact expected message.",
   "console_errors": {
-    "seen": 1,
+    "seen": 5,
     "unexpected": []
   },
-  "management_request": {
-    "tool": "env.snapshot",
-    "http": 403
+  "management_requests": {
+    "desktop": {
+      "tool": "env.snapshot",
+      "http": 403
+    },
+    "phone": {
+      "tool": "env.snapshot",
+      "http": 403
+    }
   },
-  "screenshots": 61
+  "screenshots": 390,
+  "image_files": 321,
+  "duplicate_images_removed": 69,
+  "steps": 245
 }

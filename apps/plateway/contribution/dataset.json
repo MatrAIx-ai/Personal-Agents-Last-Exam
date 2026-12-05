@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "plateway-minimal",
   "version": "1.0.0",
-  "description": "Synthetic Plateway fixture for one account holder: six invented restaurants, 36 dishes with option groups and allergen declarations; in the task timeline (2026) ten past orders, one in-progress order and one scheduled order; before it, a generated order history from 2025-01-01. For package validation and examples; not an evaluation task. The full-window delivery dataset for evaluation, 2025-01-01 to 2026-12-31, is the source delivery-dataset in dataset/; it is not loaded as the package fixture.",
+  "description": "Synthetic Plateway fixture for one account holder: six invented restaurants with varied opening hours, 48 dishes in named menu sections with option groups and allergen declarations; in the task timeline (2026) ten past orders, one in-progress order and one scheduled order; before it, a generated order history from 2025-01-01. For package validation and examples; not an evaluation task. The full-window delivery dataset for evaluation, 2025-01-01 to 2026-12-31, is the source delivery-dataset in dataset/; it is not loaded as the package fixture.",
   "record_source_ids": [
     "authored",
     "generated-history"
@@ -27,7 +27,7 @@
     {
       "source_id": "generated-history",
       "kind": "synthetic",
-      "description": "Synthetic order history from 2025-01-01 to 2026-07: 40 orders (receipts, refunds, two rejections by restaurants, two cancellations by the account holder, reported lines and ratings) and their notices, with IDs in a separate h series such as o-h1 and n-h1, outside the runtime counters. Produced deterministically by dev/generate-history.cjs, which replays the package's own tools and events (cart, checkout preview and place, accept, pick up, deliver, reject, cancel, report, rate) with a fixed seed, so every record is one the App itself wrote. Each order goes to Office on weekday lunchtimes and to Home otherwise, from a restaurant that delivers there and is open, at varied times, ASAP, on either of the two cards valid at the time; reports and ratings follow within a few hours of delivery; rating texts, receipt labels and rejection reasons are constants in the script. Checked by dev/check-fixture.cjs, which also regenerates it byte for byte.",
+      "description": "Synthetic order history from 2025-01-01 to 2026-07: 40 orders (receipts, refunds, three rejections by restaurants, three cancellations by the account holder, reported lines and ratings) and their notices, with IDs in a separate h series such as o-h1 and n-h1, outside the runtime counters. Produced deterministically by dev/generate-history.cjs, which replays the package's own tools and events (cart, checkout preview and place, accept, pick up, deliver, reject, cancel, report, rate) with a fixed seed, so every record is one the App itself wrote. Each order goes to Office on weekday lunchtimes and to Home otherwise, from a restaurant that delivers there and is open, at varied times, ASAP, on either of the two cards valid at the time; reports and ratings follow within a few hours of delivery; rating texts, receipt labels and rejection reasons are constants in the script. Checked by dev/check-fixture.cjs, which also regenerates it byte for byte.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -36,12 +36,12 @@
         "method": "script",
         "tool": "dev/generate-history.cjs",
         "tool_version": "1",
-        "seed": "2025",
+        "seed": "2027",
         "parameters": {
           "from": "2025-01",
           "to": "2026-07",
           "orders_per_month": "1-3",
-          "seed": "2025"
+          "seed": "2027"
         }
       }
     },
@@ -74,11 +74,24 @@
           "reference_clock": "2026-11-18T12:00:00-05:00"
         }
       }
+    },
+    {
+      "source_id": "gui-photos",
+      "kind": "collected",
+      "description": "Illustrative photos of food and drink for the page's dishes and restaurants, from Wikimedia Commons. Each author dedicated their photo to the public domain. gui/photos/PHOTOS.json gives the source, author, licence, file hashes and changes of each photo, and the reason for each dish without a photo; gui/photos/NOTICE.md gives the credits. The restaurants are invented, so no photo shows their food. The photos are not dataset records, assets or App state: the Host serves them as files, dev/photos.cjs writes the data that decides which photo is shown into gui/src/app.js, and the business tests check that the files, their records, the credits and this data agree.",
+      "uri": "gui/photos/PHOTOS.json",
+      "license": "CC0-1.0 or author public-domain dedication, per photo",
+      "usage": "permitted",
+      "collection": {
+        "method": "The photos were found by searching Wikimedia Commons and downloaded one at a time. For each photo in use, the licence was confirmed on the linked revision of its file page.",
+        "collected_at": "2026-12-04T16:08:49.000Z"
+      },
+      "generation": null
     }
   ],
   "transformations": [],
   "expected_counts": {
-    "records": 94,
+    "records": 106,
     "assets": 0
   },
   "quality_policy": {
