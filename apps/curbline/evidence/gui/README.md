@@ -6,11 +6,15 @@ Evidence for `docs/submission-evidence.md` §1: implementation screenshots of ev
 
 `node apps/curbline/examples/web/capture.cjs` (from the repository root) wrote everything under `phone/` and `desktop/`, plus [`manifest.json`](manifest.json).
 
-- **Commit:** `eb371bff486702794e9d16c84922d335c7a36a3d`, clean working tree.
+- **Commit:** `75708fcbe5c52ac40d1c275294c780cb2f6c6421`, clean working tree.
 - **Browser:** Chromium 141.0.7390.37, through the repository's pinned Playwright 1.56.1.
 - **Viewports:** phone 390 × 844 (device scale 1.5, touch), desktop 1280 × 900.
 - **Host:** the shared Web Host (`runtime/web/server.cjs`), sandbox profile, Agent connection only.
 - **Data:** the household pack at 2026-12-03 19:00. The empty states use the minimal fixture.
+
+## Pictures
+
+The car pictures and the portraits of drivers and account people are real photographs from Wikimedia Commons, each under CC0, public domain, CC BY or CC BY-SA: 22 car photos (one per vehicle body and paint colour in the data) and 34 portraits, no photo used twice. Each one's Commons file page, author, licence and crop are listed in [`gui/public/img/CREDITS.md`](../../gui/public/img/CREDITS.md). The GUI ships only the crops; the downloaded originals stay outside the repository. `node scripts/gui-assets.cjs --check` (part of `npm run check`) fails if a picture lacks a credit or a free licence, or if a vehicle, driver or person in the data has no picture. The map is drawn from the fictional Ashford area's districts, as the places are fictional.
 
 Each page has its own address, recorded per screenshot in the manifest (`url`). After each screenshot the capture reloads the page, so every state shown is also what its address returns. The captures are full-page: in use the header and the phone's bottom bar stay on screen and on desktop the panel scrolls beside a window-high map; here the panel is laid out at full length and each bar is drawn once.
 
@@ -28,14 +32,14 @@ For each screenshot, the manifest records its workflow, its step (start, action,
 | 11–12 | W1 | Confirm → trip page (`/trips/<ride>?booked=1`) | new price; reserved | confirmation → result |
 | 13 | W1 | Choose a ride | pickup less than 30 minutes away (`pickup_too_soon`) | refused |
 | 14 | W1 | Choose a ride | five riders: only XL fits | intermediate |
-| 15–16 | W2 Trips | `/trips`, `/trips/past` | upcoming, past by month | start → result |
+| 15–16 | W2 Trips | `/trips`, `/trips/past` | upcoming rides with route maps, then the latest past rides; every past ride (cards as on Uber's Trips page) | start → result |
 | 17–19 | W3 Trip detail and change | `/trips/<ride>`, `/change` | detail, change preview, changed | start → confirmation → result |
 | 20–21 | W4 Share | `/trips/<ride>/share` | share form, shared | action → result |
 | 22 | W5 Cancel | `/trips/<ride>/cancel` | free cancellation | confirmation |
 | 23–24 | W5 | `/trips/<ride>/cancel` | $10.00 fee shown first; cancelled with the fee | confirmation → result |
 | 25 | W6 Stale page | `/trips/<ride>/share` | write after Infra changed the run (`stale_version`) | refused |
 | 26–27 | W7 Flight change | `/trips/<ride>` | needs attention (shift over 6 hours); proposed time confirmed | intermediate → result |
-| 28–30 | W8 During and after the ride | `/trips/<ride>` | driver assigned (photo, car picture, plate, car on the map), arrived, completed | intermediate → result |
+| 28–30 | W8 During and after the ride | `/trips/<ride>` | driver assigned (photo, car photo, plate, car on the map), arrived; completed, shown as Uber's one-column trip page | intermediate → result |
 | 31–33 | W8 | `/trips/<ride>/receipt` | receipt, 18% tip, expense saved as Work | result |
 | 34–35 | W8 | `/trips/<ride>/help` | fare review form, request sent | action → result |
 | 36 | W9 Activity | `/activity` | messages | result |
@@ -43,11 +47,11 @@ For each screenshot, the manifest records its workflow, its step (start, action,
 
 ## Every control, reload, back and forward
 
-`node apps/curbline/examples/web/controls.cjs` opens each of 20 pages by its address and reloads it, then operates every visible control from the same state (Infra resets the run before each one) and records what it did; after a link it checks Back and Forward. Results: [`controls.md`](controls.md), [`controls.json`](controls.json). **Result: 20 pages, 338 controls; 0 dead, 0 failed, 0 pages with console errors; every reload and every Back/Forward returned the same page.**
+`node apps/curbline/examples/web/controls.cjs` opens each of 20 pages by its address and reloads it, then operates every visible control from the same state (Infra resets the run before each one) and records what it did; after a link it checks Back and Forward. Results: [`controls.md`](controls.md), [`controls.json`](controls.json). **Result: 20 pages, 352 controls; 0 dead, 0 failed, 0 pages with console errors; every reload and every Back/Forward returned the same page.**
 
 ## Layout against the original
 
-The `gui-layout-compare` skill's output is in [`../layout/`](../layout/README.md): **pass, average 0.96 over 3 scored pairs** against live m.uber.com pages at 1280 × 900 (booking 0.98, pickup time 0.94, choose a ride 0.96). Confirm, trips, trip detail, receipt and activity are N/A: Uber shows them only to a signed-in account, and some only after a real reservation.
+The `gui-layout-compare` skill's output is in [`../layout/`](../layout/README.md): **pass, average 0.77 over 5 scored pairs** at 1280 × 900: live m.uber.com pages for booking 0.98, pickup time 0.94 and choose a ride 0.96, and signed-in riders.uber.com pages (saved as MHTML, text and pictures blurred in the screenshots) for Trips 0.31 and a finished trip's page 0.67; the layout README explains the low Trips score. Confirm and the pages of an upcoming reservation need a real booking (N/A). Uber's website has no Activity page (N/A).
 
 ## Management requests to the GUI backend
 

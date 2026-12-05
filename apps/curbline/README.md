@@ -65,7 +65,7 @@ GUI evidence, from the repository root (pinned Playwright and Chromium):
 
 - `node apps/curbline/examples/web/capture.cjs` walks every workflow at phone and desktop sizes, reloads each page after its screenshot, checks each write against App state through a separate Infra connection, fails on a raw ID, cents value or ISO time, and probes management requests (all refused). Then `node apps/curbline/examples/web/pairs.cjs` builds the side-by-side pairs. See [`evidence/gui/README.md`](evidence/gui/README.md).
 - `node apps/curbline/examples/web/controls.cjs` opens every page by its address, reloads it, and operates each visible control from the same reset state, with Back and Forward after each link: [`evidence/gui/controls.md`](evidence/gui/controls.md).
-- `python3 apps/curbline/scripts/layout-measure.py [--reference]` runs the `gui-layout-compare` skill against Uber's pages: [`evidence/layout/`](evidence/layout/README.md).
+- `python3 apps/curbline/scripts/layout-measure.py [--reference] [--signed-in DIR]` runs the `gui-layout-compare` skill against Uber's pages: the live booking pages, and the signed-in Trips pages from MHTML kept outside the repository (their screenshots blurred): [`evidence/layout/`](evidence/layout/README.md).
 
 ## Package boundary
 
