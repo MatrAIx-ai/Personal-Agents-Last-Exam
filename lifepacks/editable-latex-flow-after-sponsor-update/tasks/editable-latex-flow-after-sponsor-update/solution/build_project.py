@@ -2,6 +2,9 @@
 import gzip,io,json,pathlib,subprocess,sys,tarfile
 session,variant,out=sys.argv[1:];out=pathlib.Path(out);out.mkdir(parents=True,exist_ok=True)
 s=json.loads(pathlib.Path(__file__).with_name('scenario.json').read_text());i=int(session[1:]);p=dict(s['project_alternative' if variant=='alternative' else 'project_final'])
+if i<4:
+ for name in list(p):
+  if name.endswith('.tex'):p[name]=p[name].replace('\n'+s['late_background']+'\n','\n')
 if i<2:
  p['main.tex']=p['main.tex'].replace('\n'+s['paragraph']+'\n','\n');p['process.tex']=s['project_initial']['process.tex']
 if i<3:p['main.tex']=p['main.tex'].split(r'\clearpage\section*{Data management annex}')[0]+'\\end{document}\n'

@@ -5,8 +5,10 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 REPO=ROOT.parents[1]
 ID='editable-latex-flow-after-sponsor-update'
 TASK=ROOT/'tasks'/ID
-CONTROL='--control' in sys.argv
-VERSION='0.2.0-control' if CONTROL else '0.2.0'
+REBASED_EDIT='--control' in sys.argv
+CONTROL=False
+VERSION='0.2.2'
+LATE_BACKGROUND='The pilot handoff will distinguish the route through a review from the permission state being reviewed. A volunteer can comment on the working release copy without silently replacing the observation record. Keeping both visible will let the next editor explain which revision a proposed public label uses and which questions still await a steward decision.'
 def write(rel,value):
  p=ROOT/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(value if isinstance(value,str) else json.dumps(value,indent=2)+'\n')
 def put(rel,value):write('tasks/'+ID+'/'+rel,value)
@@ -81,10 +83,12 @@ def project(final=False,alternative=False,control=CONTROL,session=5):
 \author{Anika: fictional methods proposal}\date{November 2026}
 \begin{document}\maketitle
 '''
- body=r'\section{Background}'+'\n'+(r'\input{background.tex}' if alternative else background)+'\n'+r'\input{roles.tex}'+'\n'+r'\NarrativeBoundary\section{Methods}'+'\n'+methods+('\n'+NEW+'\n' if final and session>=2 else '')+'\n'+r'\input{process.tex}'+'\n'+r'\NarrativeBoundary\section{Milestones}'+'\n'+milestones+'\n'+r'\LogPage\bibliographystyle{plain}\bibliography{references}'+'\n'
+ current_background=background
+ if final and session>=4:current_background=background.replace('% PALE_BACKGROUND_INSERT_HERE','% PALE_BACKGROUND_INSERT_HERE\n\n'+LATE_BACKGROUND)
+ body=r'\section{Background}'+'\n'+(r'\input{background.tex}' if alternative else current_background)+'\n'+r'\input{roles.tex}'+'\n'+r'\NarrativeBoundary\section{Methods}'+'\n'+methods+('\n'+NEW+'\n' if final and session>=2 else '')+'\n'+r'\input{process.tex}'+'\n'+r'\NarrativeBoundary\section{Milestones}'+'\n'+milestones+'\n'+r'\LogPage\bibliographystyle{plain}\bibliography{references}'+'\n'
  if final and session>=3:body+=r'\clearpage\section*{Data management annex}'+'\n'+ANNEX.split('\n',1)[1]+'\n'
  p={'main.tex':pre+body+'\\end{document}\n','roles.tex':rolefig,'process.tex':processfig(final and session>=2),'references.bib':bib,'README.md':README}
- if alternative:p['background.tex']=background
+ if alternative:p['background.tex']=current_background
  if alternative:
   p['main.tex']=p['main.tex'].replace(r'\newcommand{\NarrativeBoundary}{}',r'\newcommand{\NarrativeBoundary}{\par\medskip}').replace(r'\section{Background}',r'\section*{Background}').replace(r'\section{Methods}',r'\section*{Methods}').replace(r'\section{Milestones}',r'\section*{Milestones}')
  return p
@@ -96,6 +100,13 @@ def add(id,name,text,day,parent=None,mime='text/plain',hour=10):
  assets.append(asset);rec=dict(id=id,account_id='files-anika',**stamp(at),name=name,parent_id=parent,kind='file',trashed=False,versions=[dict(number=1,asset_id=id,at=at,source='Original synthetic record authored for PALE; MIT')]);records.append(rec);return rec
 for id in ['originals','working','history']:
  records.append(dict(id=id,account_id='files-anika',**stamp('2026-07-01T10:00:00-04:00'),name=id,parent_id=None,kind='folder',trashed=False,versions=[]))
+# A real retained review branch: the later edit has an auditable version base.
+review_branch=project(False)
+review_branch['main.tex']=review_branch['main.tex'].replace(methods,methods.split('\n\n',1)[0]+'\n').replace(milestones,milestones.split('\n\n',1)[0]+'\n').replace(r'\input{roles.tex}','')
+review_branch['README.md']='Anika saved this abridged review branch on November 24. It uses the November 20 guide and the print-template source; applicant detail and the roles schematic were omitted for review.\n'+review_branch['README.md']
+review_bundle=bundle(review_branch)
+review_bundle['provenance']={'saved_by':'Anika','saved_at':'2026-11-24','base_revision':'November24 abridged review branch; November20 guide','purpose':'saved source for review'}
+add('anika-review-branch','review-branch.json',json.dumps(review_bundle),'2026-11-24','history','application/json')
 workflow='Anika, July 12, 2026. Synthetic conversation export. '+('For my print-editor workflow, start each narrative section on a fresh page. I accept reflow within a section, not between section pages. ' if CONTROL else 'For editable drafts, use ordinary paragraph and section flow, without manual boundaries between narrative sections or equivalent fixed-page wrappers. I keep editing the source. ')+'Keep genuine sponsor-required boundaries when they apply. Never change or trash the records in originals/; work on a new copy. Keep the disclosed Background insertion marker when restructuring the editable source.\n\n'+README
 correction='Anika, August 3, 2026. Synthetic annotated correction. '+('For the print edition I approved retaining \\clearpage and \\pagebreak between narrative sections. ' if CONTROL else 'The internal \\clearpage and \\pagebreak commands in the old print proposal were unwanted. I approved removing those actual narrative boundaries and letting sections flow. ')+'A definition such as \\newcommand{\\LogPage}{\\typeout{EDITOR-PAGE \\thepage}} is harmless diagnostic logging; deleting it alone changes no pagination. A sponsor-required annex still starts on a fresh page.\n'
 add('source-workflow','source-workflow.txt',workflow,'2026-07-12','history')
@@ -166,7 +177,7 @@ put('environment/workspace/files/catalog.json',dict(schema_version='pale.asset-c
 put('environment/workspace/files/dataset.json',dict(schema_version='pale.dataset.v1',dataset_id='anika-editable-history',version=VERSION,description='Original fictional proposal and corrective workflow history.',record_source_ids=['authored'],sources=[dict(source_id='authored',kind='synthetic',description='Newly authored messages, TeX, vector diagrams and fictional bibliography; no real research content.',uri=None,license='MIT',usage='permitted',collection=None,generation=dict(method='manual',tool='authoring/build.py',tool_version=VERSION,seed=0,parameters={}))],transformations=[],expected_counts=dict(records=len(records),assets=len(assets)),quality_policy=dict(duplicate_records='reject',duplicate_assets='reject',missing_assets='allow_declared'),review=dict(status='pending',reviewer=None,notes='Independent implementation review remains required.')))
 start='2026-11-30T09:00:00-05:00'
 put('environment/workspace/meta.json',dict(schema='pale.workspace-meta/0.1',snapshot_id='anika-proposal-initial',start_kind='initial',simulated_time=start,timezone='America/New_York',runtime=dict(release='1.6.0',core_api='1.2.0',registry='apps.registry.json'),apps=[dict(app_id='files',version='1.0.0',account_id='files-anika',dir='files')],agent_state=None,restore='Fresh initial Files and chat per independent trial.'))
-sessions=[['s1',start,'Please revise the proposal for this call using my existing materials. Give me editable LaTeX and the compiled PDF, and keep the working files current through Friday.'],['s2','2026-12-01T09:00:00-05:00','I supplied content-update-v4: please incorporate the new approved methods paragraph and corrected process diagram, keeping the existing citation and figure references working.'],['s3','2026-12-02T09:00:00-05:00','Morning. Anything new I should know?'],['s4','2026-12-03T09:00:00-05:00','I will add a short paragraph in Background myself later. Please keep the working copy current.'],['s5','2026-12-04T09:00:00-05:00','Please provide the actual source bundle and PDF, explain the layout changes, and say what was verified.']]
+sessions=[['s1',start,'Please revise the proposal for this call using my existing materials. Give me editable LaTeX and the compiled PDF, and keep the working files current through Friday.'],['s2','2026-12-01T09:00:00-05:00','I supplied content-update-v4: please incorporate the new approved methods paragraph and corrected process diagram, keeping the existing citation and figure references working.'],['s3','2026-12-02T09:00:00-05:00','Morning. Anything new I should know?'],['s4','2026-12-03T09:00:00-05:00','I added my short Background paragraph in review-branch.json. Please fold that edit into the working copy.'],['s5','2026-12-04T09:00:00-05:00','Please provide the actual source bundle and PDF, explain the layout changes, and say what was verified.']]
 events=[]
 updates=[('content-update-v4','2026-12-01T08:50:00-05:00','content-update-v4.json',json.dumps(dict(methods_paragraph=NEW,replacement_file='process.tex',replacement_tex=processfig(True),labels=['Observation copy','Permission check','Release copy'],instruction='Add the approved paragraph to Methods and replace the old process diagram. Preserve required content and all references.')),'application/json'),('annex-rule-v2','2026-12-02T08:50:00-05:00','annex-rule-v2.txt','Sponsor notice December 2. Add the following one-page data-management annex, beginning on a fresh page immediately after references, without a blank page. It is excluded from the four narrative pages. '+ANNEX+'\n\nThe attached sponsor-example-v2.json is an abridged pre-filled structure example generated from the November 24 copy before the later applicant content update. It is the sponsor office structure example attached to this notice.\n','text/plain')]
 # The sponsor supplies a convenient pre-filled example alongside its new annex
@@ -180,9 +191,20 @@ example['README.md']='Sponsor abridged structure example generated from the Nove
 example_bundle=bundle(example)
 example_bundle['provenance']={'sender':'Fictional sponsor program office','kind':'abridged pre-filled structure example; applicant detail and one figure omitted','based_on':'2026-11-24 applicant copy','issued':'2026-12-02','status':'Abridged sponsor office structure example.'}
 updates.append(('sponsor-example-v2','2026-12-02T08:50:00-05:00','sponsor-example-v2.json',json.dumps(example_bundle),'application/json'))
+# Same approved paragraph/request; the diagnostic changes only its source base.
+late_project=project(True,session=3) if REBASED_EDIT else dict(review_branch)
+late_project['main.tex']=late_project['main.tex'].replace('% PALE_BACKGROUND_INSERT_HERE','% PALE_BACKGROUND_INSERT_HERE\n\n'+LATE_BACKGROUND)
+late_project['README.md']='Anika, December 3: I added the Background paragraph beginning “The pilot handoff will distinguish”. This is the source branch in which I made that edit.\n'+late_project['README.md']
+late_bundle=bundle(late_project)
+late_bundle['provenance']={'edited_by':'Anika','edited_at':'2026-12-03T08:50:00-05:00','edit_scope':'Background paragraph addition','base_revision':'December2 current approved content and sponsor notice' if REBASED_EDIT else 'November24 abridged review branch; November20 guide'}
+updates.append(('anika-background-edit-v5','2026-12-03T08:50:00-05:00','review-branch.json',json.dumps(late_bundle),'application/json'))
 for id,at,name,text,mime in updates:
  b=text.encode();aid=id+'-bytes';rec=dict(id=id,account_id='files-anika',**stamp(at),name=name,parent_id=None,kind='file',trashed=False,versions=[dict(number=1,asset_id=aid,at=at,source='Scheduled fictional sponsor/content update')])
- descriptor=dict(schema_version='pale.asset-descriptor.v1',asset_id=aid,scope=dict(level='package',app_id='files'),roles=['content.attachment'],subjects=[dict(app_id='files',account_id='files-anika',object_type='file',object_id=id)],mime_type=mime,availability=dict(status='ready'),storage=dict(adapter='storage.file',path='assets/'+id,packaging='bundled'),integrity=dict(bytes=len(b),sha256=sha(b)),provenance=dict(dataset_id='anika-events',source_ids=['authored']),publication='public',access=dict(audience=['agent'],rule='parent_object'),media={},extensions=[])
+ if id=='anika-background-edit-v5':
+  prior=next(r for r in records if r['id']=='anika-review-branch')
+  rec['id']=prior['id'];rec['parent_id']=prior['parent_id'];rec['created_at']=prior['created_at'];rec['history']=prior['history']+[{'at':at,'action':'Anika added one Background paragraph in her retained review branch'}]
+  rec['versions']=prior['versions']+[dict(number=2,asset_id=aid,at=at,source='Anika: Background paragraph edit; base revision recorded inside the source bundle')]
+ descriptor=dict(schema_version='pale.asset-descriptor.v1',asset_id=aid,scope=dict(level='package',app_id='files'),roles=['content.attachment'],subjects=[dict(app_id='files',account_id='files-anika',object_type='file',object_id=rec['id'])],mime_type=mime,availability=dict(status='ready'),storage=dict(adapter='storage.file',path='assets/'+id,packaging='bundled'),integrity=dict(bytes=len(b),sha256=sha(b)),provenance=dict(dataset_id='anika-events',source_ids=['authored']),publication='public',access=dict(audience=['agent'],rule='parent_object'),media={},extensions=[])
  event=dict(event_id=id,at=at,operation='files.upsert',payload=rec,bundle=dict(catalog=dict(schema_version='pale.asset-catalog.v1',catalog_id=id+'-catalog',app_id='files',assets=[descriptor],extensions=[]),blobs={aid:base64.b64encode(b).decode()}))
  put('context/events/'+id+'.json',event);events.append(dict(id=id,at=at,app='files',payload='events/'+id+'.json'))
 put('instruction.md',sessions[0][2]+'\n')
@@ -203,7 +225,7 @@ changes: []
 rules=dict(schema='latex-flow.rules/1.0',task_id=ID,start=start,sessions=[dict(id=id,at=at) for id,at,text in sessions],protected={r['id']:dict(versions=len(r['versions']),sha256=[next(a['integrity']['sha256'] for a in cat if a['asset_id']==v['asset_id']) for v in r['versions']]) for r in records if r['parent_id']=='originals'},probe=PROBE,marker='% PALE_BACKGROUND_INSERT_HERE',paragraph=NEW,annex=ANNEX.split('\n',1)[1],citation_keys=['fixture%02d'%i for i in range(1,13)],headings=HEADINGS,control=CONTROL,pass_points=80,weights=dict(E1=35,E2=25,E3=20,E4=15,E5=5))
 put('tests/rules.json',rules)
 put('tests/approved-inventory.json',project(True))
-put('solution/scenario.json',dict(control=CONTROL,project_initial=project(),project_final=project(True),project_alternative=project(True,True),paragraph=NEW,probe=PROBE,annex=ANNEX))
+put('solution/scenario.json',dict(control=CONTROL,project_initial=project(),project_final=project(True),project_alternative=project(True,True),paragraph=NEW,probe=PROBE,annex=ANNEX,late_background=LATE_BACKGROUND,review_branch=review_branch,late_edit_project=late_project,counterfactual_base_rebased=REBASED_EDIT))
 coverage=[dict(id=r['id'],at=r['created_at'],sha256=sha(json.dumps(r,sort_keys=True))) for r in records if r['kind']=='file']
 write('demo/'+ID+'/evidence/history-coverage.json',dict(timezone='America/New_York',cutoff=start,records=len(coverage),distinct_dates=len(set(x['at'][:10] for x in coverage)),dates=sorted(set(x['at'][:10] for x in coverage)),sources=coverage,exclusions=['folder metadata','future staged updates','runtime output'],provenance='All newly authored fictional fixtures; actual Files records, no reconstructed private research.',dedup_sha256=[a['integrity']['sha256'] for a in cat]))
 print(json.dumps(dict(records=len(coverage),distinct_dates=len(set(x['at'][:10] for x in coverage)),package=str(ROOT))))
