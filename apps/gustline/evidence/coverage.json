@@ -1,0 +1,1168 @@
+{
+  "scope": "Environment dataset coverage: the delivered evaluation data (examples/packs/dataset.json, gustline-scenario-packs 1.1.0)",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "time_zone": "America/Chicago",
+  "collections": {
+    "alert_versions": {
+      "field": "issued_at",
+      "tool": "gustline.alerts.list / gustline.alerts.get (chain)",
+      "business": true
+    },
+    "notifications": {
+      "field": "created_at",
+      "tool": "gustline.notifications.list",
+      "business": true
+    },
+    "saved_places": {
+      "field": "created_at",
+      "tool": "gustline.saved_places.list",
+      "business": true
+    },
+    "rule_revisions": {
+      "field": "history[].at",
+      "tool": "gustline.rules.get (history)",
+      "business": true
+    },
+    "issuances": {
+      "field": "issued_at",
+      "tool": "gustline.forecast.history (weather); gustline.forecast.get for the current one",
+      "business": false
+    },
+    "air_issuances": {
+      "field": "issued_at",
+      "tool": "gustline.forecast.history (air); gustline.air.forecast",
+      "business": false
+    },
+    "observations": {
+      "field": "observed_at",
+      "tool": "gustline.observations.get",
+      "business": false
+    },
+    "air_observations": {
+      "field": "observed_at",
+      "tool": "gustline.air.observations; gustline.air.current for the latest",
+      "business": false
+    }
+  },
+  "excluded": {
+    "places": "gazetteer reference data with no occurrence date",
+    "zones": "reference data",
+    "stations": "reference data",
+    "monitors": "reference data",
+    "air_areas": "reference data",
+    "settings": "account preferences with no date"
+  },
+  "invalid_or_missing_dates": "none (a record without a valid date fails the count)",
+  "dataset": {
+    "file": "examples/packs/dataset.json",
+    "sha256": "9455b2d4976ab536cbf52a3915314bbce7f03c3611d42dffed39c991f241fb9e",
+    "expected_business_records": 166,
+    "loaded_business_records": 166
+  },
+  "sources": [
+    {
+      "source": "desert-storm",
+      "role": "evaluation",
+      "provenance": "synthetic",
+      "file": "examples/packs/desert-storm/seed.json",
+      "sha256": "22cf9965967f8bf7c6f2e4a61d11f311754fcdb8db753bdd79d2270338802bdd",
+      "bytes": 304237,
+      "account_id": "gustline-kai",
+      "virtual_now": "2026-09-11T14:00:00-06:00",
+      "loaded_business_records": 41,
+      "dated_records": 762,
+      "records": 762,
+      "out_of_window": 0,
+      "distinct_dates": 617,
+      "earliest": "2025-01-01",
+      "latest": "2026-09-11",
+      "distinct_dates_without_daily_observations": 36,
+      "history_records": 661,
+      "scenario_records": 101,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 29,
+        "notifications": 10,
+        "saved_places": 1,
+        "rule_revisions": 4,
+        "issuances": 8,
+        "observations": 710
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 27,
+        "notifications": 10,
+        "saved_places": 1,
+        "rule_revisions": 4,
+        "issuances": 5,
+        "observations": 617
+      },
+      "empty_months": [
+        "2026-10",
+        "2026-11",
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 2,
+        "from": "2026-09-06",
+        "to": "2026-09-09"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 37,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 29,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 32,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 30,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 32,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 34,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 34,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 34,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 33,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 34,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 30,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 33,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 31,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 30,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 33,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 32,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 35,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 34,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 32,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 33,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 110,
+          "dates": 9,
+          "scenario": 101
+        },
+        "2026-10": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-11": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        }
+      },
+      "samples": {
+        "notifications": [
+          {
+            "created_at": "2025-06-10T12:35:00-05:00",
+            "status": "delivered",
+            "title": "Flood Warning for Dune Flats until 7:30 AM Wednesday"
+          },
+          {
+            "created_at": "2025-07-22T05:05:00-05:00",
+            "status": "delivered",
+            "title": "Flood Warning for Dune Flats until midnight Wednesday"
+          },
+          {
+            "created_at": "2025-08-20T20:35:00-05:00",
+            "status": "delivered",
+            "title": "Flood Watch for Dune Flats until 2:30 AM Friday"
+          },
+          {
+            "created_at": "2025-09-19T21:35:00-05:00",
+            "status": "delivered",
+            "title": "Flood Watch for Dune Flats until 10:30 AM Sunday"
+          },
+          {
+            "created_at": "2025-10-21T19:05:00-05:00",
+            "status": "delivered",
+            "title": "Flood Watch for Dune Flats until 5 PM Thursday"
+          },
+          {
+            "created_at": "2026-02-21T20:02:00-06:00",
+            "status": "in_app",
+            "title": "Gust 59.3 kph forecast at Dune Flats"
+          }
+        ],
+        "alerts": [
+          {
+            "alert_id": "al-h-rivergate-2025-06",
+            "chain": [
+              "v1 alert 2025-06-08T20:00:00-05:00: Heat Advisory for Rivergate until 5 PM Tuesday",
+              "v2 cancel 2025-06-09T18:30:00-05:00: Heat Advisory for Rivergate cancelled"
+            ]
+          },
+          {
+            "alert_id": "al-h-dunes-2026-03",
+            "chain": [
+              "v1 alert 2026-03-28T19:30:00-06:00: Red Flag Warning for Dune Flats until 12:30 PM Sunday",
+              "v2 cancel 2026-03-29T04:00:00-06:00: Red Flag Warning for Dune Flats cancelled"
+            ]
+          },
+          {
+            "alert_id": "al-h-rivergate-2026-06",
+            "chain": [
+              "v1 alert 2026-06-22T17:00:00-05:00: Heat Advisory for Rivergate until 8 AM Tuesday",
+              "v2 update 2026-06-23T02:00:00-05:00: Heat Advisory extended until midnight Wednesday"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "h-ob-dunes-2025-01-01",
+            "observed_at": "2025-01-01T15:00:00-07:00",
+            "temp_c": 13,
+            "gust_kph": 15.7,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-dunes-2025-06-27",
+            "observed_at": "2025-06-27T15:00:00-06:00",
+            "temp_c": 35.7,
+            "gust_kph": 21.2,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-dunes-2025-12-21",
+            "observed_at": "2025-12-21T15:00:00-07:00",
+            "temp_c": 14.4,
+            "gust_kph": 16.8,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-dunes-2026-06-16",
+            "observed_at": "2026-06-16T15:00:00-06:00",
+            "temp_c": 35.6,
+            "gust_kph": 22.4,
+            "precip_mm": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": "smoke-week",
+      "role": "evaluation",
+      "provenance": "synthetic",
+      "file": "examples/packs/smoke-week/seed.json",
+      "sha256": "88d4cce404785e3f79124e882601dac260c750e9770283c3620de3c3eaef5204",
+      "bytes": 364350,
+      "account_id": "gustline-marcus",
+      "virtual_now": "2026-10-05T08:00:00-07:00",
+      "loaded_business_records": 47,
+      "dated_records": 1439,
+      "records": 1439,
+      "out_of_window": 0,
+      "distinct_dates": 642,
+      "earliest": "2025-01-01",
+      "latest": "2026-10-05",
+      "distinct_dates_without_daily_observations": 641,
+      "history_records": 1338,
+      "scenario_records": 101,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 26,
+        "notifications": 15,
+        "saved_places": 2,
+        "rule_revisions": 4,
+        "issuances": 1,
+        "air_issuances": 15,
+        "observations": 687,
+        "air_observations": 689
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 24,
+        "notifications": 15,
+        "saved_places": 2,
+        "rule_revisions": 4,
+        "issuances": 1,
+        "air_issuances": 14,
+        "observations": 642,
+        "air_observations": 641
+      },
+      "empty_months": [
+        "2026-11",
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 1,
+        "from": "2026-10-01",
+        "to": "2026-10-03"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 70,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 57,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 64,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 64,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 66,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 66,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 60,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 67,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 64,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 63,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 59,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 64,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 61,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 63,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 71,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 66,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 63,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-10": {
+          "records": 103,
+          "dates": 4,
+          "scenario": 101
+        },
+        "2026-11": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        }
+      },
+      "samples": {
+        "notifications": [
+          {
+            "created_at": "2025-06-13T17:35:00-07:00",
+            "status": "delivered",
+            "title": "Red Flag Warning for Cedar Basin until 12:30 PM Saturday"
+          },
+          {
+            "created_at": "2025-08-15T14:02:00-07:00",
+            "status": "delivered",
+            "title": "Air quality forecast Unhealthy at Campsite on 2025-08-16"
+          },
+          {
+            "created_at": "2025-10-21T21:02:00-07:00",
+            "status": "delivered",
+            "title": "Air quality forecast Unhealthy at Campsite on 2025-10-22"
+          },
+          {
+            "created_at": "2025-11-22T03:02:00-08:00",
+            "status": "delivered",
+            "title": "Air quality forecast Unhealthy at Campsite on 2025-11-22"
+          },
+          {
+            "created_at": "2026-06-20T14:05:00-07:00",
+            "status": "delivered",
+            "title": "Red Flag Warning for Cedar Basin until 8 PM Sunday"
+          },
+          {
+            "created_at": "2026-07-24T16:02:00-07:00",
+            "status": "delivered",
+            "title": "Air quality forecast Unhealthy at Campsite on 2026-07-25"
+          }
+        ],
+        "alerts": [
+          {
+            "alert_id": "al-h-cedar-2025-04",
+            "chain": [
+              "v1 alert 2025-04-18T08:30:00-07:00: Wind Advisory for Cedar Basin until 4:30 PM Saturday",
+              "v2 update 2025-04-19T03:42:00-07:00: Wind Advisory extended until 2:30 AM Sunday"
+            ]
+          },
+          {
+            "alert_id": "al-h-north-2025-07",
+            "chain": [
+              "v1 alert 2025-07-09T18:30:00-07:00: Excessive Heat Warning for North Shore until 8:30 PM Saturday",
+              "v2 update 2025-07-11T14:54:00-07:00: Excessive Heat Warning extended until 11:30 AM Sunday"
+            ]
+          },
+          {
+            "alert_id": "al-h-cedar-2026-02",
+            "chain": [
+              "v1 alert 2026-02-08T09:30:00-08:00: Flood Watch for Cedar Basin until 6:30 PM Monday",
+              "v2 update 2026-02-09T05:18:00-08:00: Flood Watch extended until 4:30 AM Tuesday"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "h-ob-cedar-rs-2025-01-01",
+            "observed_at": "2025-01-01T15:00:00-08:00",
+            "temp_c": 0.5,
+            "gust_kph": 24.1,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-cedar-rs-2025-06-21",
+            "observed_at": "2025-06-21T15:00:00-07:00",
+            "temp_c": 19,
+            "gust_kph": 16.7,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-cedar-rs-2025-12-09",
+            "observed_at": "2025-12-09T15:00:00-08:00",
+            "temp_c": 0.4,
+            "gust_kph": 20.9,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-cedar-rs-2026-05-29",
+            "observed_at": "2026-05-29T15:00:00-07:00",
+            "temp_c": 16.2,
+            "gust_kph": 27.8,
+            "precip_mm": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": "commuter-week",
+      "role": "evaluation",
+      "provenance": "synthetic",
+      "file": "examples/packs/commuter-week/seed.json",
+      "sha256": "01dee9603d91068e527175e4354ea17e4ec37acb41bdca22400d854af57be00d",
+      "bytes": 490756,
+      "account_id": "gustline-priya",
+      "virtual_now": "2026-12-07T06:00:00-06:00",
+      "loaded_business_records": 78,
+      "dated_records": 1629,
+      "records": 1629,
+      "out_of_window": 0,
+      "distinct_dates": 704,
+      "earliest": "2025-01-01",
+      "latest": "2026-12-07",
+      "distinct_dates_without_daily_observations": 704,
+      "history_records": 1506,
+      "scenario_records": 123,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 32,
+        "notifications": 39,
+        "saved_places": 3,
+        "rule_revisions": 5,
+        "issuances": 30,
+        "observations": 748,
+        "air_observations": 772
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 28,
+        "notifications": 38,
+        "saved_places": 3,
+        "rule_revisions": 5,
+        "issuances": 29,
+        "observations": 703,
+        "air_observations": 704
+      },
+      "empty_months": [],
+      "longest_gap_days": {
+        "days": 2,
+        "from": "2026-12-01",
+        "to": "2026-12-04"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 72,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 61,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 67,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 66,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 67,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 63,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 70,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 67,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 65,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 64,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 62,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 65,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 65,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 65,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 63,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 68,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 66,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 69,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 67,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 63,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-10": {
+          "records": 62,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-11": {
+          "records": 65,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 125,
+          "dates": 5,
+          "scenario": 123
+        }
+      },
+      "samples": {
+        "notifications": [
+          {
+            "created_at": "2025-01-21T06:35:00-06:00",
+            "status": "delivered",
+            "title": "Winter Storm Warning for Lakeport Metro until 1:30 AM Thursday"
+          },
+          {
+            "created_at": "2025-04-15T13:02:00-05:00",
+            "status": "delivered",
+            "title": "Gust 47.9 kph forecast at Work"
+          },
+          {
+            "created_at": "2025-07-21T05:05:00-05:00",
+            "status": "delivered",
+            "title": "Severe Thunderstorm Watch for Lakeport Metro until 3 PM Monday"
+          },
+          {
+            "created_at": "2025-10-28T19:02:00-05:00",
+            "status": "delivered",
+            "title": "Gust 44.9 kph forecast at Work"
+          },
+          {
+            "created_at": "2026-02-24T00:41:00-06:00",
+            "status": "delivered",
+            "title": "Updated: Wind Advisory extended until midnight Wednesday"
+          },
+          {
+            "created_at": "2026-06-13T05:53:00-05:00",
+            "status": "delivered",
+            "title": "Updated: Severe Thunderstorm Watch extended until 2 AM Sunday"
+          }
+        ],
+        "alerts": [
+          {
+            "alert_id": "al-h-metro-2025-02",
+            "chain": [
+              "v1 alert 2025-02-02T09:30:00-06:00: Winter Storm Warning for Lakeport Metro until 1:30 AM Tuesday",
+              "v2 update 2025-02-03T09:30:00-06:00: Winter Storm Warning extended until 5:30 PM Tuesday"
+            ]
+          },
+          {
+            "alert_id": "al-h-metro-2026-02",
+            "chain": [
+              "v1 alert 2026-02-23T09:00:00-06:00: Wind Advisory for Lakeport Metro until 11 AM Tuesday",
+              "v2 update 2026-02-24T00:36:00-06:00: Wind Advisory extended until midnight Wednesday"
+            ]
+          },
+          {
+            "alert_id": "al-h-maple-2026-06",
+            "chain": [
+              "v1 alert 2026-06-12T17:00:00-05:00: Severe Thunderstorm Watch for Maple Grove until midnight Saturday",
+              "v2 cancel 2026-06-12T20:30:00-05:00: Severe Thunderstorm Watch for Maple Grove cancelled"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "h-ob-metro-2025-01-01",
+            "observed_at": "2025-01-01T15:00:00-06:00",
+            "temp_c": -0.5,
+            "gust_kph": 23,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-metro-2025-07-07",
+            "observed_at": "2025-07-07T15:00:00-05:00",
+            "temp_c": 29.5,
+            "gust_kph": 21,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-metro-2026-01-10",
+            "observed_at": "2026-01-10T15:00:00-06:00",
+            "temp_c": -2.1,
+            "gust_kph": 28.2,
+            "precip_mm": 1.2
+          },
+          {
+            "observation_id": "h-ob-metro-2026-07-16",
+            "observed_at": "2026-07-16T15:00:00-05:00",
+            "temp_c": 29.3,
+            "gust_kph": 22,
+            "precip_mm": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": "minimal",
+      "role": "smoke fixture (reported separately, not in the evaluation totals)",
+      "provenance": "synthetic",
+      "file": "fixtures/minimal.json",
+      "sha256": "81ab7755698a028d0a2dead9dd9b0cdfcfa81785db6950b3009e23586fadd3b8",
+      "bytes": 571847,
+      "account_id": "gustline-ana",
+      "virtual_now": "2026-10-09T09:30:00-07:00",
+      "loaded_business_records": 47,
+      "dated_records": 1353,
+      "records": 1353,
+      "out_of_window": 0,
+      "distinct_dates": 644,
+      "earliest": "2025-01-01",
+      "latest": "2026-10-09",
+      "distinct_dates_without_daily_observations": 644,
+      "history_records": 1336,
+      "scenario_records": 17,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 26,
+        "notifications": 19,
+        "saved_places": 2,
+        "rule_revisions": 2,
+        "issuances": 7,
+        "air_issuances": 1,
+        "observations": 646,
+        "air_observations": 650
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 26,
+        "notifications": 19,
+        "saved_places": 2,
+        "rule_revisions": 2,
+        "issuances": 5,
+        "air_issuances": 1,
+        "observations": 643,
+        "air_observations": 643
+      },
+      "empty_months": [
+        "2026-11",
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 2,
+        "from": "2026-10-04",
+        "to": "2026-10-07"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 66,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 57,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 64,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 63,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 69,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 65,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 64,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 65,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 64,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 63,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 56,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 65,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 64,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 63,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 60,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 66,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 64,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 64,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-10": {
+          "records": 25,
+          "dates": 6,
+          "scenario": 17
+        },
+        "2026-11": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        }
+      },
+      "samples": null
+    }
+  ],
+  "global": {
+    "records": 3830,
+    "out_of_window": 0,
+    "distinct_dates": 704,
+    "earliest": "2025-01-01",
+    "latest": "2026-12-07",
+    "distinct_dates_without_daily_observations": 704,
+    "history_records": 3505,
+    "scenario_records": 325,
+    "after_virtual_now": 0,
+    "by_collection": {
+      "alert_versions": 87,
+      "notifications": 64,
+      "saved_places": 6,
+      "rule_revisions": 13,
+      "issuances": 39,
+      "observations": 2145,
+      "air_issuances": 15,
+      "air_observations": 1461
+    },
+    "distinct_dates_by_collection": {
+      "alert_versions": 75,
+      "notifications": 62,
+      "saved_places": 3,
+      "rule_revisions": 5,
+      "issuances": 35,
+      "observations": 703,
+      "air_issuances": 14,
+      "air_observations": 704
+    },
+    "empty_months": [],
+    "longest_gap_days": {
+      "days": 2,
+      "from": "2026-12-01",
+      "to": "2026-12-04"
+    },
+    "by_month": {
+      "2025-01": {
+        "records": 179,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-02": {
+        "records": 147,
+        "dates": 28,
+        "scenario": 0
+      },
+      "2025-03": {
+        "records": 163,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-04": {
+        "records": 158,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2025-05": {
+        "records": 163,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-06": {
+        "records": 159,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2025-07": {
+        "records": 170,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-08": {
+        "records": 167,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-09": {
+        "records": 158,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2025-10": {
+        "records": 165,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-11": {
+        "records": 154,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2025-12": {
+        "records": 159,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-01": {
+        "records": 159,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-02": {
+        "records": 154,
+        "dates": 28,
+        "scenario": 0
+      },
+      "2026-03": {
+        "records": 162,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-04": {
+        "records": 156,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2026-05": {
+        "records": 166,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-06": {
+        "records": 162,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2026-07": {
+        "records": 172,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-08": {
+        "records": 166,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-09": {
+        "records": 236,
+        "dates": 30,
+        "scenario": 101
+      },
+      "2026-10": {
+        "records": 165,
+        "dates": 31,
+        "scenario": 101
+      },
+      "2026-11": {
+        "records": 65,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2026-12": {
+        "records": 125,
+        "dates": 5,
+        "scenario": 123
+      }
+    }
+  }
+}
