@@ -94,6 +94,7 @@
               "required": ["revision", "title", "body", "tags", "slug", "correction_note", "created_at", "request_id", "visibility"],
               "properties": {
                 "revision": {"type": "integer", "minimum": 1},
+                "mentions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["handle", "account_id", "person_id"], "properties": {"handle": {"type": "string"}, "account_id": {"type": "string"}, "person_id": {"anyOf": [{"type": "string"}, {"type": "null"}]}}}},
                 "media": {"type": "array", "items": {"type": "string", "minLength": 1}},
                 "title": {"type": "string", "minLength": 1, "maxLength": 200},
                 "body": {"type": "string", "minLength": 1, "maxLength": 20000},

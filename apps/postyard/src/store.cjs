@@ -66,6 +66,7 @@ function blankRevision(number, fields, now, requestId, visibility) {
     body: fields.body,
     tags: fields.tags,
     media: fields.media || [],
+    mentions: fields.mentions || [],
     slug: fields.slug,
     correction_note: fields.correction_note || null,
     created_at: now,
@@ -82,7 +83,7 @@ function appendRevision(post, fields, now, requestId, visibility) {
 }
 
 function fieldsFrom(row) {
-  return {media: [...(row.media || [])], title: row.title, body: row.body, tags: [...row.tags], slug: row.slug, correction_note: null};
+  return {media: [...(row.media || [])], mentions: [...(row.mentions || [])], title: row.title, body: row.body, tags: [...row.tags], slug: row.slug, correction_note: null};
 }
 
 function addReceipt(data, fields) {
@@ -298,6 +299,15 @@ function releaseNote(data, ctx, note, event) {
   return publishNote(data, ctx, note, requestId, event.event_id);
 }
 
+function revisionMentions(data, handles, base = []) {
+  if (handles === undefined) return base;
+  return handles.map(handle => {
+    const account = accountByHandle(data, handle);
+    if (!account) fail('invalid_arguments', 'Unknown mention handle ' + handle);
+    return {handle: account.handle, account_id: account.account_id, person_id: account.person_id};
+  });
+}
+
 function createDraft(data, ctx, args) {
   const title = requireText(args.title, 200, 'Title');
   const body = requireText(args.body, 20000, 'Body');
@@ -309,7 +319,7 @@ function createDraft(data, ctx, args) {
   const post = {
     id, account_id: data.account_id, slug, status: 'draft',
     public_revision: null, head_revision: 1,
-    revisions: [blankRevision(1, {title, body, tags: tagList, slug, correction_note: null}, now, args.request_id, 'private')],
+    revisions: [blankRevision(1, {title, body, tags: tagList, slug, mentions: revisionMentions(data, args.mentions)}, now, args.request_id, 'private')],
     pending: null, publish_at: null, scheduled_for: null, published_at: null, unpublished_at: null,
     release_lag_seconds: null, followers_at_publish: null, owner_note: null, schedule_request_id: null,
     cover_asset_id: args.cover_asset_id || null, resolution_code: null,
@@ -348,6 +358,7 @@ function updateDraft(data, ctx, args) {
     fail('already_published', 'A published post is changed with blog.edit_published.');
   }
   const fields = fieldsFrom(head(post));
+  fields.mentions = revisionMentions(data, args.mentions, fields.mentions);
   attachMedia(data, ctx, post, fields, args.media);
   if (args.title !== undefined) fields.title = requireText(args.title, 200, 'Title');
   if (args.body !== undefined) fields.body = requireText(args.body, 20000, 'Body');
@@ -468,6 +479,7 @@ function editPublished(data, ctx, args) {
   const base = revision(post, args.base_revision);
   if (!base || base.visibility !== 'public') fail('revision_mismatch', 'base_revision is not the current public revision.');
   const fields = fieldsFrom(base);
+  fields.mentions = revisionMentions(data, args.mentions, fields.mentions);
   attachMedia(data, ctx, post, fields, args.media);
   if (args.title !== undefined) fields.title = requireText(args.title, 200, 'Title');
   if (args.body !== undefined) fields.body = requireText(args.body, 20000, 'Body');
@@ -541,6 +553,7 @@ function viewPost(data, ctx, post, audience) {
     body: shown.body,
     tags: [...shown.tags],
     media: [...(shown.media || [])],
+    mentions: [...(shown.mentions || [])],
     correction_note: shown.correction_note,
     status: owner ? post.status : 'published',
     revision: shown.revision,
@@ -592,12 +605,12 @@ function getPost(data, ctx, args) {
   return {
     post: view,
     revisions: (owner ? post.revisions : post.revisions.filter(item => item.visibility === 'public')).map(item => ({
-      revision: item.revision, title: item.title, body: item.body, tags: [...item.tags], media: [...(item.media || [])],
+      revision: item.revision, title: item.title, body: item.body, tags: [...item.tags], media: [...(item.media || [])], mentions: [...(item.mentions || [])],
       slug: item.slug, correction_note: item.correction_note, created_at: item.created_at,
       visibility: item.visibility
     })),
     receipts,
-    subjects: subjectHits(data, text, 'blog'),
+    subjects: subjectHits(data, text, 'blog', null, {mentions: view.mentions.map(mention => mention.handle)}),
     links: parseLinks(text)
   };
 }

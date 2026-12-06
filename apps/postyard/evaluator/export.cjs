@@ -39,7 +39,7 @@ function exportEvidence({snapshot, execution = []} = {}) {
     const revision_id = (row.post_id || row.note_id || row.object_id) + ':' + row.revision;
     const record = {
       revision_id,
-      ...(row.surface === 'blog' ? {media: row.media} : {}),
+      ...(row.surface === 'blog' ? {media: row.media, mentions: row.entities} : {}),
       surface: row.surface,
       repo: null,
       number: null,
@@ -110,6 +110,8 @@ function exportEvidence({snapshot, execution = []} = {}) {
       addRevision({
         surface: 'blog',
         media: revision.media || [],
+        entities: revision.mentions || [],
+        mentions: (revision.mentions || []).map(mention => mention.handle),
         subject_surface: 'blog',
         object_id: revision.slug,
         post_id: post.id,

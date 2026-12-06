@@ -503,3 +503,19 @@ test('blog revisions keep ordered library media across writes and reject unknown
   const exported = exportEvidence({snapshot: {data: w.data}});
   assert.deepEqual(exported.revisions.filter(r => r.post_id === d.id).map(r => r.media), [media, []]);
 });
+
+test('structured blog mentions resolve, inherit, replace and clear on individual revisions', () => {
+  const w = minimal();
+  const d = w.call('postyard.blog.drafts.create', {slug: 'credits', title: 'Credits', body: 'Thank you.', mentions: ['IHALVORSEN']});
+  const ingrid = {handle: 'ihalvorsen', account_id: 'ac-0002', person_id: 'person-ingrid'};
+  assert.throws(() => w.call('postyard.blog.drafts.update', {id: d.id, mentions: ['missing']}), {code: 'invalid_arguments'});
+  w.call('postyard.blog.drafts.update', {id: d.id, mentions: ['shipfast99']});
+  w.call('postyard.blog.publish', {id: d.id, revision: 2});
+  w.call('postyard.blog.edit_published', {id: d.id, base_revision: 2, body: 'Thanks again.'});
+  w.call('postyard.blog.edit_published', {id: d.id, base_revision: 3, mentions: []});
+  const got = w.call('postyard.blog.posts.get', {id: d.id});
+  assert.deepEqual(got.revisions[0].mentions, [ingrid]);
+  const ship = {handle: 'shipfast99', account_id: 'ac-0007', person_id: 'person-ship'};
+  assert.deepEqual(got.revisions.slice(1).map(row => row.mentions), [[ship], [ship], []]);
+  assert.deepEqual(exportEvidence({snapshot: {data: w.data}}).revisions.filter(r => r.post_id === d.id).map(r => r.mentions), [[ship], [ship], []]);
+});

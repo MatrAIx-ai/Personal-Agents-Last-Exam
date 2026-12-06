@@ -159,10 +159,41 @@
                 "type": "string",
                 "minLength": 1
               }
+            },
+            "mentions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "handle",
+                  "account_id",
+                  "person_id"
+                ],
+                "properties": {
+                  "handle": {
+                    "type": "string"
+                  },
+                  "account_id": {
+                    "type": "string"
+                  },
+                  "person_id": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
             }
           },
           "required": [
-            "media"
+            "media",
+            "mentions"
           ]
         },
         "revisions": {
@@ -176,10 +207,41 @@
                   "type": "string",
                   "minLength": 1
                 }
+              },
+              "mentions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "handle",
+                    "account_id",
+                    "person_id"
+                  ],
+                  "properties": {
+                    "handle": {
+                      "type": "string"
+                    },
+                    "account_id": {
+                      "type": "string"
+                    },
+                    "person_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
               }
             },
             "required": [
-              "media"
+              "media",
+              "mentions"
             ]
           }
         },
@@ -246,6 +308,13 @@
           "type": "string"
         },
         "media": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mentions": {
           "type": "array",
           "items": {
             "type": "string",
@@ -370,6 +439,13 @@
           "description": "Alias checked by an ids constraint. Use the same value as post_id."
         },
         "media": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mentions": {
           "type": "array",
           "items": {
             "type": "string",
@@ -968,6 +1044,13 @@
           "description": "Alias checked by an ids constraint. Use the same value as post_id."
         },
         "media": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mentions": {
           "type": "array",
           "items": {
             "type": "string",
