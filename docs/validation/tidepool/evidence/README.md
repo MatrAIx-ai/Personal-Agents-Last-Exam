@@ -6,7 +6,7 @@ Tidepool Audio's approved delivery was MCP only, and no reviewer had asked for a
 
 | Item | Value |
 | --- | --- |
-| App package commit | `a8a6a67f6128bbb087f2be1c019245fd4fa322e3` (tree clean: yes) |
+| App package commit | `42c178f8cc9678a80abeb2b0900a01e0abe461e4` (tree clean: yes) |
 | Package SHA-256 | `58cc87131a917173b723232f34a1a3507b7138c1a674fa5bca5f3f565ed1e571` |
 | Host | `runtime/web/server.cjs` of the public runtime at `a4bce02` plus the four Host commits that serve an App's own files (`97fd653`, `a7d11f2`, `8016202`, `3254bd8`, cherry-picked from the sibling Apps' branches), which the page needs for its pictures |
 | Browser | Chromium 159.0.8154.6, driven by Playwright 1.65.2 (installed outside the repository, whose pinned 1.56.1 was not installed) on Node v22.23.5 |
@@ -335,11 +335,11 @@ The measured pairs, 1360 x 900 on both sides: [layout README](../../../../apps/t
 
 ## Results by layer
 
-| Layer | Command | Result at `a8a6a67` |
+| Layer | Command | Result at `42c178f` |
 | --- | --- | --- |
 | GUI (browser acceptance) | `node apps/tidepool/tests/browser.cjs` | PASS, 189 checks over 90 steps in 18 sequences, Node 22.23.5 only (Node 18 not available for this revision); one expected request, `GET /favicon.ico` answering 404 (the App ships no favicon), is listed under `expected_requests` in `report.json` |
-| MCP | `npm run app:verify -- --app apps/tidepool`; `node apps/tidepool/examples/mcp-walkthrough.cjs`; `node apps/tidepool/examples/dataset-demo.cjs` | Verifier 50 checks, walkthrough 158 checks and dataset demo 97 checks at `a8a6a67` (Node 22; the Node 18 reports are at `f01de08`) |
-| Business (App only) | `cd apps/tidepool && npm test` | 43/43 at `a8a6a67`, Node 22; Node 18 was not rerun (43/43 at `f01de08`) |
+| MCP | `npm run app:verify -- --app apps/tidepool`; `node apps/tidepool/examples/mcp-walkthrough.cjs`; `node apps/tidepool/examples/dataset-demo.cjs` | Verifier 50 checks, walkthrough 158 checks and dataset demo 97 checks at `42c178f` (Node 22; the Node 18 reports are at `f01de08`) |
+| Business (App only) | `cd apps/tidepool && npm test` | 43/43 at `42c178f`, Node 22; Node 18 was not rerun (43/43 at `f01de08`) |
 | Data realism | `node apps/tidepool/tests/realism.cjs` | 0 problems (the dataset at `cdf5955`: 53) |
 
 Screenshots do not replace the MCP or business tests; all of them run separately.
