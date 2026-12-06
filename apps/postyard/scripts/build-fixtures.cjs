@@ -220,35 +220,35 @@ function rejectedPr() {
     'The migration ran in the quiet hour and the tables came back clean.',
     'A reader asked for the older wording and the public one was still there.',
     'The release note stays dated until the train actually leaves.',
-    'March was a short post about the backup drill.',
+    'Brought the backup disk home in its padded envelope. Restoring it with just the printed instructions took twenty minutes longer than making it.',
     'The cover is a flat field of color, the same on every reprint.',
     'Search kept the accent in the title and still found the post.',
-    'The people I follow are a shorter list than the follower total.',
-    'A blocked account stays out of the thread.',
+    'Someone from the night shift sent a printout of the dashboard. Half our legend disappears when the printer runs out of blue.',
+    'The serial cable on bench three is receive-only. An hour tracing the missing acknowledgements bought us one very conspicuous paper label.',
     'The correction explains the changed title and leaves the body.',
     'Noon traffic lifted the post for an hour and then leveled off.',
     'I held the slug while I was still reading the draft.',
-    'Two notes sit a few minutes apart on the day of the embargo.',
-    'The home list shows the accounts I follow, plus my own notes.',
+    'The release checklist now has a square for the person watching the public mirror. They get the deciding vote on when we announce.',
+    'Lunch experiment: take the build instructions to an empty laptop and unplug the network after checkout. Still hunting down one font.',
     'Ship’s notes are the ones I keep rereading on the people page.',
-    'A full handle is a different account from one that only shares a prefix.',
+    'Two maintainers share the same initials in our release book. A full handle beside each sign-off saved me from thanking the wrong person.',
     'The public page still shows the sentence I sent on Tuesday.',
-    'I threw out a draft about the loading dock and started a cleaner one.',
-    'I checked the title twice before I sent it.',
-    'The public page shows the accepted wording.',
+    'Found a dent in the box from the loading dock. The accelerometer log says the bump happened before the courier signed for it.',
+    'The title fits in the browser and gets chopped off halfway through the part number on the receipt printer. Taking the printer seriously this time.',
+    'The handbook finally uses the same verb as the button. Watching someone hesitate over “stage” and “prepare” was more persuasive than our style guide.',
     'I confirmed the Tuesday note after lunch and the page showed the delay.',
-    'The June post keeps its first public wording in the history.',
+    'Compared the original diagram with the corrected one over tracing paper. The line to the standby supply was off by exactly one connector.',
     'After I took the post down, the afternoon readers stopped arriving.',
     'A boost that vanished later did not change the count I had already written down.',
     'The note about the dock used one small picture and a short caption.',
     'I left the old bio up while I thought about the new one.',
-    'A real mention uses the whole handle.',
-    'The thread shows the first note and the grandchild under it.',
-    'The note address carries the handle and the note id.',
-    'I publish from this profile and nowhere else.',
-    'Reads stay available when writes are closed for the day.',
-    'December is the last month I plan to fill this year.',
-    'The draft I deleted about the loading dock stayed out of the folder.',
+    'I keep a paper copy of the release map. Drawing the return trip in pencil exposed a one-way step our rollback instructions had skipped.',
+    'Pinned the measurement from the last reply beside the original chart. Same drive, same input, half the wait when the index is warm.',
+    'Trying stable links in the printed service manual. A sticker with a short address beats asking someone to type a twenty-word title.',
+    'This is where I keep the field notes. The release archive has the binaries, the checksums and exactly the instructions we shipped with each one.',
+    'The library catalogue stayed readable through the repair window. Returning a book took a paper slip and a patient librarian.',
+    'One notebook page left. Keeping it for mistakes in the printed guide so the next edition starts with the things readers actually tripped over.',
+    'Gave the spare label printer a permanent socket. Nobody has to interrupt the scale to print a shipping slip now.',
     'I ran the Tuesday release again and the page did not grow a second copy.',
     'The public correction sits under the new title.',
     'Thank you is enough when the note is really an answer.',
@@ -342,7 +342,7 @@ const exchanges = [
 const stories = require('./demo-stories.cjs');
 const sections = require('./demo-field-notes.cjs');
 const {nextSerial, nextReceipt, accountById, publicUrl, noteUrl} = require('../src/common.cjs');
-const {releaseDue} = require('../src/store.cjs');
+const {releaseDue, followerChanged} = require('../src/store.cjs');
 const bundle = rejectedPr();
 const {seed} = bundle;
 const writers = [
@@ -352,11 +352,10 @@ const writers = [
   ['ac-0024', 'robinpaths', 'Robin Moss', 'Interfaces that work on the train and in the lab.', 197],
 ];
 for (const [id, handle, name, bio, followers] of writers) {
-  const writer = account(id, 'person-' + handle, handle, name, followers, stamp(2025, 1, 1, 7), 'person');
+  const writer = account(id, null, handle, name, followers, stamp(2025, 1, 1, 7), 'person');
   writer.bio = bio;
   seed.accounts.push(writer);
   seed.counters[id] = {post: 0, note: 0};
-  bundle.binding.people.push({person_id: writer.person_id, name});
 }
 
 for (const item of [...seed.posts, ...seed.notes].filter(row => row.account_id === seed.account_id)) {
@@ -408,16 +407,21 @@ for (const [i, [, title, tags, intro, conversation]] of stories.entries()) {
     });
     parent = article;
   });
+  const replies = author === seed.account_id ? conversation.length : 1 + day % conversation.length;
   let nextDay = day;
   for (const [j, line] of conversation.entries()) {
     nextDay += between(1, 4);
     const when = dayStamp(nextDay);
-    plan(when, () => { parent = postNote(j % 2 ? author : reader, line, when, {kind: 'reply', reply_to: parent}); });
+    if (j < replies) {
+      plan(when, () => { parent = postNote(j % 2 ? author : reader, line, when, {kind: 'reply', reply_to: parent}); });
+    }
   }
   const boost = dayStamp(day + between(1, 10));
-  plan(boost, () => postNote(writers[(i + 2) % 4][0], title, boost, {
-    kind: 'repost', repost_of: {object_type: 'post', object_id: article},
-  }));
+  if (day % 3) {
+    plan(boost, () => postNote(writers[(i + 2) % 4][0], title, boost, {
+      kind: 'repost', repost_of: {object_type: 'post', object_id: article},
+    }));
+  }
 }
 
 // Readers subscribe to a writer during a project and sometimes leave after delivery.
@@ -433,6 +437,14 @@ for (let i = 0; i < 76; i++) {
     plan(end, () => { edge.ended_at = end; reader.following_count--; writer.follower_count--; });
   }
 }
+
+// The February task starts with 2,100 followers. Later subscriptions affect new publications only.
+for (const [i, [actor]] of writers.entries()) {
+  const at = dayStamp(between(411 + 45 * i, 445 + 45 * i));
+  plan(at, () => followerChanged(seed, {virtual_now: at}, {payload: {actor_account_id: actor, follows: true}}));
+}
+const left = stamp(2026, 9, 19, 8, 41);
+plan(left, () => followerChanged(seed, {virtual_now: left}, {payload: {actor_account_id: 'ac-1018', follows: false}}));
 
 const lastDay = stamp(2026, 12, 31, 15, 47);
 plan(lastDay, () => postNote(seed.account_id, 'The archive disk is back on its shelf. I restored the oldest release on a clean machine before putting the lid on the box.', lastDay));

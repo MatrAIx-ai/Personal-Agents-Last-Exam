@@ -81,6 +81,7 @@ This follows the evidence policy adopted on 2026-11-25. Evaluation records cover
 
 ### Files changed outside the App
 
+- `examples/lifepacks/offer-start-date/manifest.json`: the LifePack build verifies complete runtime and App source trees. Refresh their content locks with the source changes.
 - `apps.registry.json`: register `postyard` 1.0.0 so the shared runtime can launch it.
 - `runtime/tests/clock.test.cjs`: the registry clock test counts packages. The expected count comes from the registry.
 - `runtime/registrations/postyard.json`: Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads. No `runtime/core`, `runtime/web`, docs, or other App was edited for this delivery.
