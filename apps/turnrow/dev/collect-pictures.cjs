@@ -2,12 +2,12 @@
 'use strict';
 // Collects Turnrow's real pictures from Wikimedia Commons into gui/public/img/ (served by the Web Host from the page's
 // public folder): a picture for every show title (show/<title>.jpg, the event thumbnail and the large picture at
-// checkout), for every venue (venue/<venue>.jpg) and the view from every section (view/<venue>-<section>.jpg), with
+// checkout), for every venue (venue/<venue>.jpg) and the view pictures of each level of a venue (view/<venue>-<level>-<n>.jpg, how many each level has is in dev/pictures/queries.cjs; a level's sections take its pictures in turn), with
 // credits.json (source page, author, licence, collection date and reviewed description of every file) and index.json
 // (which picture each show, venue and section shows, with its description).
 // Turnrow's shows, venues and teams are invented, so a photograph only stands in for the kind of subject a record names
 // (a drum kit for a concert, a pitch for a game, the stands of a stadium); the page says so in each picture's alt text
-// and on the Picture credits page. People are shown by initials: no file shows a person.
+// and on the Picture credits page. No picture shows a person.
 // Allowed licences: CC0, public domain, CC BY, CC BY-SA. No NC, ND, GFDL or fair-use files. Pictures of logos, people and
 // readable names are screened out by keyword, a face detector and by eye (dev/pictures/rejected.json); screening by eye
 // can miss small figures and lettering. Each shipped file's description is in dev/pictures/descriptions.json.
@@ -172,6 +172,7 @@ async function main() {
     for (const s of v.sections) levels.set(s.level, true);
     for (const level of levels.keys()) for (let n = 1; n <= Q.viewCount(v.venue_id, level); n++) jobs.push([Q.viewFile(v.venue_id, level, n), Q.viewPhrases(v.venue_id, level, n - 1)]);
   }
+  for (const job of jobs) job[1] = [...Q.preferred(job[0]), ...job[1]];
   // Narrow subjects first: venues and views before the shows' wide pools.
   jobs.sort((a, b) => (a[0].startsWith('show/')) - (b[0].startsWith('show/')));
   // PREFETCH=<k> fills the search cache first, with up to 8 searches at once, for each file's first k phrases.

@@ -381,7 +381,7 @@ const badge = (text, tone = '') => el('span', {class: 'tr-badge ' + tone}, text)
 
 // ---------- pictures: real photographs from Wikimedia Commons ----------
 // gui/public/img holds one photograph for each show title (the event's thumbnail and its large picture at checkout), each
-// venue and each section's view (credits.json names the source, author and licence of every file; the Picture credits page
+// venue, and the view pictures of each level of a venue, which its sections show in turn (credits.json names the source, author and licence of every file; the Picture credits page
 // lists them; index.json says which file each record uses and what it shows). Turnrow's shows, venues and sections are
 // invented, so a photograph only stands in for the kind of subject a record names, and its alt text says so. A record the
 // index does not cover gets no picture: nothing is drawn in its place. The section map is the only drawn picture: an
@@ -1147,7 +1147,7 @@ async function showCredits() {
   const {pictures, note} = await res.json();
   const kinds = [['show', 'Event pictures'], ['venue', 'Venue pictures'], ['view', 'Seat-view pictures']];
   main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Picture credits'),
-    el('p', {class: 'tr-sub'}, note + ' The shows, teams, venues and sections in Turnrow are invented; each photograph only stands in for the kind of subject a record names. People are shown by initials, never by a picture.'),
+    el('p', {class: 'tr-sub'}, note + ' The shows, teams, venues and sections in Turnrow are invented; each photograph only stands in for the kind of subject a record names. No picture shows a person.'),
     el('p', {class: 'tr-sub'}, 'Pictures under CC BY-SA must be shared under the same licence if you reuse them; CC BY pictures need the credit named here. Each picture is a resized copy.'),
     ...kinds.map(([k, heading]) => {
       const rows = Object.entries(pictures).filter(([f]) => f.startsWith(k + '/'));

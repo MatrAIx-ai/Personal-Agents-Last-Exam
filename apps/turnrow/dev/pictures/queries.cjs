@@ -11,14 +11,14 @@ const rotate = (list, key) => { const k = hash(key) % list.length; return list.s
 const TITLE = {
   'Port Ellery Saltjacks v Harlow Bend Ferrymen': ['Association football goal in training football field', 'Football goal 20050521', 'football goal'],
   'The Wrenfold Saints': ['church organ pipes', 'electric guitar', 'guitar amplifier'],
-  'Larkspire': ['acoustic guitar', 'church spire', 'guitar strings'],
-  'Meltwater Serenades': ['violin', 'cello', 'violin strings'],
-  'Harbor Static': ['vintage radio', 'synthesizer', 'radio dial'],
+  'Larkspire': ['guitar strings', 'acoustic guitar', 'classical guitar'],
+  'Meltwater Serenades': ['cello', 'viola', 'violin bow'],
+  'Harbor Static': ['synthesizer', 'vintage microphone', 'keyboard synthesizer'],
   'Juniper Kettle': ['kettle drum', 'drum kit', 'snare drum'],
   'Calder Moth': ['bass guitar', 'moth', 'electric bass'],
   'Tidelight Holiday Revue': ['christmas lights', 'trumpet', 'brass instruments'],
   'Tallow & Pine': ['banjo', 'candles', 'pine forest'],
-  'The Fenwrights': ['mandolin', 'double bass', 'fiddle'],
+  'The Fenwrights': ['double bass', 'fiddle', 'ukulele'],
   'Lilac Hour': ['grand piano', 'lilac flowers', 'piano keys'],
   'Sable Coast': ['saxophone', 'rocky coast', 'clarinet'],
   'Winter Program': ['concert hall organ', 'snow covered trees', 'sheet music stand'],
@@ -42,8 +42,8 @@ function showPhrases(title, kind) {
 // A venue's own picture: one photograph of the kind of building.
 const VENUE = {
   'venue-wexley-pavilion': ['indoor stadium', 'gymnasium interior', 'multi-purpose hall interior'],
-  'venue-brannock-field': ['football stadium', 'stadium aerial', 'stadium exterior', 'soccer stadium', 'municipal stadium', 'sports ground'],
-  'venue-orrin-hall': ['concert hall foyer', 'theatre foyer', 'town theatre', 'concert hall'],
+  'venue-brannock-field': ['football ground floodlights', 'municipal stadium', 'football stadium exterior', 'sports ground', 'stadium floodlights'],
+  'venue-orrin-hall': ['theatre auditorium', 'concert hall interior'],
 };
 // The view from a seat: by venue and level, then a rotation so two sections of one level do not search the same phrase first.
 const VIEW = {
@@ -63,7 +63,7 @@ const VIEW = {
 };
 // How many view pictures each level has: a level's sections take them in turn, so two neighbouring sections show different
 // pictures, and a section shows the same one on every show of its venue.
-const COUNT = {'venue-wexley-pavilion': {'Lower bowl': 5, 'Upper bowl': 5}, 'venue-brannock-field': {'Field level': 16, 'Terrace level': 4}, 'venue-orrin-hall': {Orchestra: 1, Mezzanine: 1, Balcony: 1}};
+const COUNT = {'venue-wexley-pavilion': {'Lower bowl': 4, 'Upper bowl': 5}, 'venue-brannock-field': {'Field level': 13, 'Terrace level': 3}, 'venue-orrin-hall': {Orchestra: 1, Mezzanine: 1, Balcony: 1}};
 const viewCount = (venueId, level) => (COUNT[venueId] || {})[level] || 1;
 const slug = name => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const viewFile = (venueId, level, n) => 'view/' + venueId + '-' + slug(level) + '-' + n + '.jpg';
@@ -71,10 +71,17 @@ const viewFor = (venue, section) => {
   const same = venue.sections.filter(s => s.level === section.level), i = same.findIndex(s => s.section_id === section.section_id);
   return viewFile(venue.venue_id, section.level, i % viewCount(venue.venue_id, section.level) + 1);
 };
+// Pictures chosen by hand from the Commons search results: the exact title is searched first, so a reviewed file is
+// taken before any search phrase finds another. A title that is later rejected is skipped like any other.
+const PREFER = {
+  'show/harbor-static.jpg': ['Natural Trumpet MET 219948'],
+  'venue/venue-brannock-field.jpg': ['Football and athletics stadium, Dolný Kubín, Slovakia'],
+};
+const preferred = key => PREFER[key] || [];
 function venuePhrases(venueId) { return VENUE[venueId] || ['theatre']; }
 function viewPhrases(venueId, level, ordinal) {
   const list = (VIEW[venueId] || {})[level] || ['theatre auditorium'];
   const k = ordinal % list.length;
   return list.slice(k).concat(list.slice(0, k));
 }
-module.exports = {showPhrases, venuePhrases, viewPhrases, viewCount, viewFile, viewFor, slug};
+module.exports = {preferred, showPhrases, venuePhrases, viewPhrases, viewCount, viewFile, viewFor, slug};
