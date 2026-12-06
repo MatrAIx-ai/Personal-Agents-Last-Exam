@@ -414,6 +414,17 @@ write('contribution/contribution.json', {
     max_assets: 64, max_bundle_bytes: 1048576},
   messaging: {publishes: [], receives: [], envelope: 'cloudevents/1.0'},
 });
+// The web page's photographs are not Core assets: the Host serves them from gui/public (contribution/gui.json "root") and no
+// asset is loaded into Core, so `assets` stays empty and the extension below documents the folder.
 write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v1', catalog_id: 'turnrow-assets', app_id: APP,
-  dataset_ref: 'dataset.json', assets: [], extensions: []});
+  dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'turnrow.pictures', version: '1', required: false, data: {
+    folder: 'gui/public/img', index: 'gui/public/img/index.json', credits: 'gui/public/img/credits.json', collector: 'dev/collect-pictures.cjs', checker: 'dev/check-pictures.cjs',
+    library: 'dev/pictures', rejected: 'dev/pictures/rejected.json', descriptions: 'dev/pictures/descriptions.json', media_type: 'image/jpeg',
+    served: 'from the page\'s public folder (contribution/gui.json pale.web root "gui/public") at /img/ on the Web Host',
+    kinds: ['show title picture (show/<title>.jpg): the event thumbnail and the large picture at checkout', 'venue picture (venue/<venue_id>.jpg)', 'view from a section (view/<venue_id>-<section_id>.jpg)',
+      'people: initials in the page, no file; section map: an interactive map drawn on <canvas> from the venue record, no file'],
+    provenance: 'real photographs from Wikimedia Commons, resized to 640 x 384 px JPEG; credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits. The shows, teams, venues and sections are invented, so each photograph only stands in for the kind of subject a record names, and its alt text says so.',
+    licenses: 'CC0, public domain, CC BY, CC BY-SA; no NC, ND, GFDL or fair-use files. Screening for logos, people and readable names: a keyword filter on titles, descriptions and categories, a Haar-cascade face detector over every file, and a look at contact sheets of every file; rejected titles are in dev/pictures/rejected.json.',
+    license: 'each file under its own licence (credits.json); the App code is MIT',
+    not_assets: 'web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG'}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write)');

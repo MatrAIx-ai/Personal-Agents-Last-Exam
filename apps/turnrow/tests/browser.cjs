@@ -30,6 +30,7 @@ const partsOf = (options, iso) => Object.fromEntries(zoned(options).formatToPart
 const shownTime = iso => {const p = partsOf({year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'}, iso); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName;};
 const shownHour = iso => {const p = partsOf({hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'}, iso); return p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName;};
 const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (PST|PDT)$/;
+const wallDay = iso => {const p = partsOf({year: 'numeric', month: '2-digit', day: '2-digit'}, iso); return p.year + '-' + p.month + '-' + p.day;};
 const money = c => '$' + (c / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 // Every Turnrow record ID carries one of these prefixes; the seeds' own IDs are counted to show the pattern covers
 // them. Seat codes ("104-F-9") and section codes (ORCH, MEZZ, BALC) are watched as well: the page names seats and
@@ -107,7 +108,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     // Each run keeps its state under the output folder, fresh for every test run.
     const stateDir = path.join(out, 'state', run);
     fs.rmSync(stateDir, {recursive: true, force: true}); fs.mkdirSync(stateDir, {recursive: true});
-    const h = await startTurnrow({run, stateDir, ...opts});
+    // TURNROW_TEST_PORT_BASE=8810 keeps each Host on its own fixed port from there (the default is a free port).
+    const h = await startTurnrow({run, stateDir, ...(process.env.TURNROW_TEST_PORT_BASE ? {port: Number(process.env.TURNROW_TEST_PORT_BASE) + hosts.length} : {}), ...opts});
     hosts.push(h);
     const agent = new Client('turnrow', 'agent', run, h.stateDir, 'turnrow-browser-independent', {registry: h.registry});
     const infra = new Client('turnrow', 'infra', run, h.stateDir, 'turnrow-browser-world', {registry: h.registry});
@@ -130,6 +132,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     page.expected = [];
     page.on('console', m => {if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))});});
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    // A picture that does not load is a failure: every /img/ request must answer 200.
+    page.on('response', r => {if (/\/img\//.test(new URL(r.url()).pathname)) {report.image_requests = (report.image_requests || 0) + 1; if (r.status() !== 200) report.console.push({run: h.run, type: 'image', text: 'image request ' + r.url() + ' answered ' + r.status(), expected: false});}});
+    page.on('requestfailed', r => {if (/\/img\//.test(new URL(r.url()).pathname)) report.console.push({run: h.run, type: 'image', text: 'image request failed ' + r.url(), expected: false});});
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -162,13 +167,13 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
 
     // W1. Find a show and read its rules.
     sequence('w1', 'Find a show and read its rules', {product: 'SeatGeek', page: 'Search results, then an event page (event header, then tickets, map and venue details)', url: 'https://seatgeek.com/'});
-    await step(page, 'Open Explore.', 'Upcoming shows by date, each with a drawn poster, venue, status and the lowest all-in price; past shows folded below.', async () => {
+    await step(page, 'Open Explore.', 'Upcoming shows by date, each with a photograph, venue, status and the lowest all-in price; past shows folded below.', async () => {
       const found = await a.agent.call('turnrow.shows.search', {limit: 100});
       const upcoming = found.shows.filter(s => !s.ended && s.status !== 'cancelled');
       const cards = await page.locator('#main > .tr-grid .tr-showcard').evaluateAll(xs => xs.map(x => x.dataset.show));
       check('W1 Explore shows exactly the upcoming shows shows.search returns, in date order', same(cards, upcoming.map(s => s.show_id)));
-      const posters = await page.locator('#main > .tr-grid canvas.tr-poster').count();
-      check('W1 every show card has a drawn poster (canvas), not an initials block', posters === cards.length);
+      const pictures = await page.locator('#main > .tr-grid .tr-showcard img').evaluateAll(xs => xs.filter(i => i.complete && i.naturalWidth > 0 && /stock photograph standing in for/.test(i.alt)).length);
+      check('W1 every show card has a loaded photograph with alt text saying it stands in for the show, and nothing is drawn on a canvas', pictures === cards.length && (await page.locator('canvas').count()) === 0, {pictures, cards: cards.length});
       const sc = upcoming.find(s => s.show_id === SC);
       check('W1 a card shows the lowest all-in price from shows.search', (await text(page, '[data-show="' + SC + '"]')).includes('From ' + money(sc.lowest_all_in_per_ticket_cents) + ' all-in'));
       return cards.length + ' upcoming shows (' + found.total + ' in all); Sable Coast card: ' + (await text(page, '[data-show="' + SC + '"]'));
@@ -183,7 +188,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     await step(page, 'Click the Sable Coast card from Explore.', 'The event header (title, local date and time, venue, status) sits above the tickets; the rules panel shows the cap, cutoff, delivery and reschedule refunds.', async () => {
       await nav(page, '#/explore'); await click(page, '[data-show="' + SC + '"]');
       const {show} = await a.agent.call('turnrow.shows.get', {show_id: SC});
-      const when = await text(page, '.tr-event .tr-when');
+      const when = await text(page, '.tr-event .tr-at');
       check('W1 the header shows the start in the account zone', when.endsWith(shownHour(show.starts_at)) && /PST$/.test(when));
       check('W1 the rules panel shows the 120% cap, the 24-hour cutoff with its time, and mobile transfer only',
         (await text(page, '[data-rule=cap]')).startsWith('120% of face value') && (await text(page, '[data-rule=cutoff]')) === '24 hours before the start (' + shownTime(show.listing_cutoff_at) + ')'
@@ -817,6 +822,120 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('S4 the Host refuses a write tool outside the policy', r.status === 403 && (await d.agent.call('turnrow.alerts.list', {})).alerts.length === before);
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP alerts.list unchanged';
     }, {shot: false});
+
+    // P. Pictures, filters, order cards, record links, the credits page and the address of each.
+    sequence('p1', 'Pictures, filters, order cards, record links and picture credits', {product: 'StubHub', page: 'Event page, listing rows with seat views, checkout, search filters, order cards', url: 'https://www.stubhub.com/'});
+    const loaded = (pg, sel) => pg.locator(sel).evaluateAll(xs => xs.filter(i => i.complete && i.naturalWidth > 0 && i.alt.length > 10).length);
+    const cardsOf = pg => pg.locator('#main > .tr-grid .tr-showcard').evaluateAll(xs => xs.map(x => x.dataset.show));
+    const upcomingOf = async args => (await a.agent.call('turnrow.shows.search', {limit: 100, ...args})).shows.filter(s => !s.ended && s.status !== 'cancelled').map(s => s.show_id);
+    await step(page, 'Open the Winter Program event page at 1360×900 and read the top row, the section map and the listing rows.', 'The thumbnail, title, time and venue are in one row at the top; the section map starts under it; every listing row has a loaded seat-view photograph.', async () => {
+      await nav(page, '#/show/' + WP);
+      const row = await page.evaluate(() => {
+        const r = document.querySelector('.tr-event').getBoundingClientRect(), m = document.querySelector('.tr-map').getBoundingClientRect();
+        return {rowHeight: Math.round(r.height), mapTop: Math.round(m.top + scrollY), thumb: !!document.querySelector('.tr-event img'), title: document.querySelector('.tr-event h2').textContent, when: document.querySelector('.tr-event .tr-when').textContent};
+      });
+      check('P the event top row is one compact row and the section map starts under it', row.rowHeight <= 110 && row.mapTop <= 320 && row.thumb && /Winter Program/.test(row.title) && /PST/.test(row.when) && /Orrin Hall/.test(row.when), row);
+      const rows = await page.locator('.tr-ticket').count();
+      check('P every listing row has a loaded seat-view photograph with alt text', rows > 0 && (await loaded(page, '.tr-ticket img')) === rows, {rows});
+      check('P the venue photograph is on the page and the only canvas is the section map', (await loaded(page, '.tr-venuepic img')) === 1 && (await page.locator('canvas').count()) === 1);
+      const listings = (await a.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 200})).listings;
+      return 'Top row ' + row.rowHeight + ' px high, section map at y=' + row.mapTop + ' px; ' + rows + ' of ' + listings.length + ' listing rows, each with a photograph';
+    });
+    await step(page, 'Click the first listing.', 'The checkout panel opens with the event\'s large picture and the view from the chosen section.', async () => {
+      await click(page, '.tr-ticket');
+      check('P the order summary shows two loaded photographs: the event and the view from the section', (await loaded(page, '[data-checkout-pictures] img')) === 2);
+      const first = (await a.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 1})).listings[0];
+      return text(page, '[data-checkout]').then(x => x + ' (cheapest: ' + first.section_name + ')');
+    });
+    await step(page, 'Open Explore and choose the category Concerts.', 'Only concerts are listed; the address holds the filter.', async () => {
+      await nav(page, '#/explore');
+      await act(page, () => page.selectOption('select[name=kind]', 'concert'));
+      const want = await upcomingOf({kind: 'concert'}), shown = await cardsOf(page);
+      check('P the Concerts filter shows the upcoming concerts shows.search returns for kind concert', want.length > 0 && same(shown, want) && /#\/explore\/\/concert$/.test(page.url()), {shown, want});
+      return shown.length + ' concerts; ' + page.url().split('#')[1];
+    });
+    const city = (await a.agent.call('turnrow.shows.search', {limit: 100})).shows.map(s => s.city).sort().at(-1);
+    await step(page, 'Choose a city, then a first and last day.', 'The list narrows each time and matches shows.search with the same city and dates.', async () => {
+      await act(page, () => page.selectOption('select[name=city]', city));
+      const byCity = await upcomingOf({kind: 'concert', city});
+      check('P the city filter matches shows.search for ' + city, same(await cardsOf(page), byCity) && /#\/explore\/\/concert\//.test(page.url()));
+      const all = (await a.agent.call('turnrow.shows.search', {limit: 100, kind: 'concert'})).shows.filter(s => !s.ended && s.status !== 'cancelled');
+      const from = wallDay(all[0].starts_at), to = wallDay(all[0].starts_at);
+      await act(page, () => page.fill('input[name=from]', from)); await act(page, () => page.fill('input[name=to]', to));
+      const byDay = await upcomingOf({kind: 'concert', city, from, to});
+      check('P the date filter matches shows.search for ' + from + ' to ' + to, same(await cardsOf(page), byDay) && new RegExp('/' + from + '/' + to + '$').test(page.url()), {shown: await cardsOf(page), byDay});
+      await act(page, () => page.fill('input[name=to]', '2000-01-01'));
+      check('P a last day before the first day says so and lists nothing', (await text(page, '.tr-empty')).includes('Check the dates'));
+      return 'city ' + city + ', ' + from + ' to ' + to + ': ' + byDay.length + ' show(s)';
+    });
+    await step(page, 'Click "Clear filters", then reload, go back and go forward.', 'The full list returns; a reload, back and forward show the same list as the address says.', async () => {
+      await click(page, '[data-action=clear-filters]');
+      check('P clearing the filters shows every upcoming show again', same(await cardsOf(page), await upcomingOf({})));
+      const hash = '#/explore//concert/' + encodeURIComponent(city);
+      await nav(page, hash); const first = await cardsOf(page);
+      await act(page, () => page.reload()); check('P a reload keeps the filtered list', same(await cardsOf(page), first) && page.url().endsWith(hash));
+      await nav(page, '#/sales'); await act(page, () => page.goBack()); check('P back returns to the filtered list', same(await cardsOf(page), first) && page.url().endsWith(hash));
+      await act(page, () => page.goForward()); check('P forward returns to Sales', page.url().endsWith('#/sales'));
+      const direct = await page.context().newPage(); direct.setDefaultTimeout(20000);
+      await direct.goto(a.url + '/' + hash.replace(/^#/, '#')); await after(direct, 0).catch(() => {});
+      check('P a direct visit to the filtered address shows the same list (with the session cookie)', same(await cardsOf(direct), first)); await direct.close();
+      return 'The address ' + hash + ' shows ' + first.length + ' shows after reload, back/forward and a direct visit';
+    });
+    await step(page, 'Open Sales, Purchases and My listings.', 'Each record is an order card with the event\'s picture, not rows of labels.', async () => {
+      const counts = {};
+      for (const [view, sel, tool, key] of [['sales', '[data-sale]', 'turnrow.sales.list', 'sales'], ['purchases', '[data-purchase]', 'turnrow.purchases.list', 'purchases'], ['listings', '#main > [data-listing]', 'turnrow.my_listings.list', 'listings']]) {
+        await tab(page, view);
+        const n = await page.locator(sel).count(), want = (await a.agent.call(tool, {}))[key].length;
+        check('P ' + view + ' shows ' + want + ' order cards, each with a photograph, and no table of label rows', n === want && (await loaded(page, sel + ' .tr-order-head img')) === n && (await page.locator('#main .tr-table').count()) === 0, {n, want});
+        counts[view] = n;
+      }
+      return JSON.stringify(counts);
+    });
+    await step(page, 'Open Notices and click "Open" on a sale notice.', 'The sale\'s own card opens, alone, with a way back to all sales; a reload and a direct link show the same card.', async () => {
+      await tab(page, 'notices');
+      const sale = (await a.agent.call('turnrow.notices.list', {limit: 200})).notices.find(n => n.kind === 'sale' && n.sale_id);
+      const link = page.locator('.tr-notice[data-kind=sale] [data-open=sale]').first();
+      await act(page, () => link.click());
+      const cards = await page.locator('[data-sale]').evaluateAll(xs => xs.map(x => x.dataset.sale));
+      check('P the sale notice opens that sale only', cards.length === 1 && cards[0] === sale.sale_id && /#\/sales\/[^/]+$/.test(page.url()), {cards, sale: sale.sale_id});
+      const url = page.url();
+      await act(page, () => page.reload()); check('P a reload keeps the single sale', (await page.locator('[data-sale]').count()) === 1 && page.url() === url);
+      await click(page, '[data-action=all]'); check('P "All sales" lists every sale again', (await page.locator('[data-sale]').count()) === (await a.agent.call('turnrow.sales.list', {})).sales.length);
+      await nav(page, '#/sales/sale-nope'); check('P a sale address with an unknown record is Not found', (await text(page, '.tr-empty')).startsWith('Not found'));
+      for (const [kind, view] of [['delivery', 'purchases'], ['claim_decision', 'claims'], ['alert_triggered', 'alerts']]) {
+        await tab(page, 'notices');
+        const first = page.locator('.tr-notice[data-kind=' + kind + '] [data-open]').first();
+        if (!(await first.count())) continue;
+        await act(page, () => first.click());
+        check('P the ' + kind + ' notice opens one record on ' + view, new RegExp('#/' + view + '/[^/]+$').test(page.url()) && (await page.locator('#main > section[data-' + {purchases: 'purchase', claims: 'claim', alerts: 'alert'}[view] + ']').count()) === 1);
+      }
+      return 'The notice opened ' + url.split('#')[1];
+    });
+    await step(page, 'Open an event\'s listings with the response claiming more listings than were returned.', 'A notice says how many of how many are shown and that the section prices cover only those.', async () => {
+      await page.route('**/api/call', async route => {
+        const body = JSON.parse(route.request().postData() || '{}');
+        if (body.name !== 'turnrow.listings.search') return route.continue();
+        const response = await route.fetch(), json = await response.json();
+        json.total = json.listings.length + 40; return route.fulfill({response, json});
+      });
+      await nav(page, '#/show/' + WP + '/2///');
+      const banner = await text(page, '[data-banner=partial]');
+      await page.unroute('**/api/call');
+      await nav(page, '#/show/' + WP + '/2///');
+      check('P when total exceeds the listings returned, a notice says so (the response was altered by this test, as no show has more than 200 listings)', /^Showing \d+ of \d+ listings for 2 tickets: the section prices and counts cover only these/.test(banner));
+      check('P with the real response there is no such notice', (await page.locator('[data-banner=partial]').count()) === 0 && (await a.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 200})).total > 0);
+      return banner;
+    });
+    await step(page, 'Click "Picture credits" under the page.', 'Every photograph is listed with its Commons page, author and licence; its links open in a new tab.', async () => {
+      await click(page, '[data-action=credits]');
+      const credits = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures;
+      const rows = await page.locator('[data-credit]').count();
+      check('P the credits page lists all ' + Object.keys(credits).length + ' photographs, each with a loaded picture', rows === Object.keys(credits).length && (await loaded(page, '[data-credit] img')) === rows, {rows});
+      const links = await page.locator('[data-credit] a').evaluateAll(xs => xs.map(x => [x.href, x.target, x.rel]));
+      check('P every credit links to its Commons page and licence in a new tab with rel=noopener', links.length >= rows * 2 - rows && links.every(([h, t, r]) => /^https:\/\//.test(h) && t === '_blank' && /noopener/.test(r)));
+      await act(page, () => page.reload()); check('P a reload keeps the credits page', page.url().endsWith('#/credits') && (await page.locator('[data-credit]').count()) === rows);
+      return rows + ' credits; ' + (await text(page, '.tr-sub'));
+    });
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);

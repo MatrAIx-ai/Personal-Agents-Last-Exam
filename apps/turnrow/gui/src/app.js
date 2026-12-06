@@ -1,8 +1,10 @@
-// Turnrow business page: the fan-to-fan resale service as one fan uses it. Show pages and buying follow an event page
-// on SeatGeek (the event header above the ticket list, a quantity choice, all-in prices, a section map, a checkout
-// panel); selling follows StubHub (the wallet, the sell flow, My listings, sales with their transfer step, payouts).
+// Turnrow business page: the fan-to-fan resale service as one fan uses it. Show pages and buying follow StubHub's event
+// page (the event's thumbnail, title, time and venue in one top row, a section map, a quantity choice, all-in prices with
+// a seat-view picture on each listing, a checkout panel with the event's large picture); selling follows StubHub (the
+// wallet, the sell flow, My listings, sales with their transfer step, payouts).
 // Every record comes from Turnrow's Agent tools through the shared Web Host (runtime/web/server.cjs); nothing from the
-// fixtures or the dataset is embedded here. Turnrow keeps its own name, mark and colours.
+// fixtures or the dataset is embedded here. Pictures are real photographs from Wikimedia Commons in gui/public/img
+// (see "pictures" below); the only drawn picture is the section map. Turnrow keeps its own name, mark and colours.
 import {el} from '/shared/client.js';
 
 const T = {
@@ -55,12 +57,38 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-badge.warn{background:#fff1dc;color:var(--tr-warn)}.tr-badge.bad{background:#fdecea;color:var(--tr-bad)}.tr-badge.good{background:#e5f4ec;color:var(--tr-good)}.tr-badge.grey{background:#eef0f2;color:var(--tr-muted)}
 .tr-banner{border-radius:10px;padding:12px 14px;margin:10px 0;font-size:13px;background:#fff1dc;color:#6d3c00;border:1px solid #f4d39c}
 .tr-banner.bad{background:#fdecea;border-color:#f3b9b4;color:#7c1b14}
-.tr-event{display:grid;grid-template-columns:160px minmax(0,1fr);gap:22px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:14px;padding:18px;margin:12px 0}
-.tr-event h2{font-size:28px;margin-bottom:6px}
-.tr-event .tr-when{font-size:16px;font-weight:600}
-.tr-event .tr-where{color:var(--tr-muted);margin-top:2px}
-.tr-poster{display:block;border-radius:10px;width:100%;height:auto;box-shadow:0 6px 18px #0b2a3022}
-.tr-poster.small{width:64px;border-radius:7px}
+.tr-event{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:10px 14px;margin:10px 0}
+.tr-event h2{font-size:21px;line-height:1.2;margin:0 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tr-event .tr-when{font-size:14px;font-weight:600;margin:0}
+.tr-event .tr-where{color:var(--tr-muted);margin:0;font-weight:400}
+.tr-event .tr-actions{margin:0;justify-content:flex-end}
+.tr-photo{display:block;border-radius:8px;object-fit:cover;background:var(--tr-sea)}
+.tr-thumb{width:72px;height:48px}
+.tr-thumb.card{width:88px;height:58px}
+.tr-thumb.row{width:96px;height:64px}
+.tr-figures{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin:0 0 12px}
+.tr-figures figure{margin:0}
+.tr-figures img{width:100%;height:auto;aspect-ratio:5/3;border-radius:10px;object-fit:cover;background:var(--tr-sea);display:block}
+.tr-figures figcaption{font-size:11px;color:var(--tr-muted);margin-top:3px}
+.tr-venuepic{padding:10px}
+.tr-venuepic img{width:100%;height:auto;aspect-ratio:5/3;border-radius:10px;object-fit:cover;background:var(--tr-sea);display:block}
+.tr-venuepic p{font-size:12px;color:var(--tr-muted);margin:6px 0 0}
+.tr-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:10px 14px;margin:6px 0 10px}
+.tr-filters label{display:grid;gap:3px;font-size:11px;font-weight:650;color:var(--tr-muted);text-transform:uppercase;letter-spacing:.05em}
+.tr-filters select,.tr-filters input{width:auto;min-width:130px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--tr-ink)}
+.tr-credit{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid #f1f3f4;font-size:12px}
+.tr-foot{margin:26px 28px 0;padding:12px 0 24px;border-top:1px solid var(--tr-line);font-size:12px;color:var(--tr-muted)}
+.tr-order-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:10px}
+.tr-order-head h3{margin:0;font-size:16px}
+.tr-order-head .tr-sub{margin:2px 0 0}
+.tr-order-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.3fr);gap:10px 22px;padding-top:10px;border-top:1px solid #f1f3f4}
+.tr-order-body p{margin:0 0 3px;font-size:13px}
+.tr-order-body .big{font-size:20px;font-weight:750;margin-bottom:2px}
+.tr-order-body .big small{display:inline;font-size:12px;font-weight:400;color:var(--tr-muted)}
+.tr-order-head a{color:var(--tr-ink);text-decoration:none}.tr-order-head a:hover{text-decoration:underline}
+.tr-order-body .muted{color:var(--tr-muted);font-size:12px}
+.tr-order-body strong{font-size:14px}
+.tr-order-body .tr-lead{font-size:14px;font-weight:650}
 .tr-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
 .tr-mapcol{position:sticky;top:8px}
 .tr-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:6px;align-items:start}
@@ -80,7 +108,7 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-listhead label{font-size:13px;display:flex;align-items:center;gap:6px}
 .tr-listhead input[type=checkbox]{width:auto}
 .tr-count{font-size:14px;margin:4px 0 8px}
-.tr-ticket{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--tr-line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.tr-ticket{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--tr-line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
 .tr-ticket:hover{border-color:var(--tr-teal-2);background:#fbfefe}
 .tr-ticket[aria-pressed=true]{border-color:var(--tr-coral);box-shadow:0 0 0 2px #e8603c33}
 .tr-ticket strong{font-size:14px}
@@ -103,14 +131,13 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-seating ul{list-style:none;padding:0;margin:8px 0 0;font-size:12px;columns:2;column-gap:18px}
 .tr-seating li{padding:3px 0;break-inside:avoid}
 .tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-.tr-showcard{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:10px;text-decoration:none;color:inherit}
+.tr-showcard{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:10px;text-decoration:none;color:inherit}
 .tr-showcard:hover{border-color:var(--tr-teal-2)}
 .tr-showcard strong{display:block;font-size:14px}
 .tr-showcard small{color:var(--tr-muted)}
 .tr-month{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--tr-muted);margin:18px 0 8px}
 .tr-group{background:#fff;border:1px solid var(--tr-line);border-radius:12px;margin-bottom:12px;overflow:hidden}
-.tr-group-head{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--tr-line)}
-.tr-group-head .tr-poster{width:56px}
+.tr-group-head{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--tr-line)}
 .tr-table{width:100%;border-collapse:collapse;font-size:13px}
 .tr-table th{text-align:left;color:var(--tr-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px 14px;border-bottom:1px solid var(--tr-line)}
 .tr-table td{padding:9px 14px;border-bottom:1px solid #f1f3f4;vertical-align:top}
@@ -143,9 +170,12 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-notice time{font-size:11px;color:var(--tr-muted)}
 .tr-money-in{color:var(--tr-good);font-weight:650}.tr-money-out{color:var(--tr-bad);font-weight:650}
 dialog .tr-field{margin-bottom:12px}
-@media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:110px minmax(0,1fr)}.tr-event h2{font-size:22px}}
+@media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:72px minmax(0,1fr)}.tr-event .tr-actions{grid-column:1/-1;justify-content:flex-start}.tr-order-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:600px){.tr-top{padding:10px 14px;gap:10px}.tr-brand{font-size:19px}.tr-who{margin-left:0;text-align:left;width:100%}.tr-nav{padding:0 8px}.tr-main{padding:6px 12px 30px}#status{padding:6px 14px}
-.tr-event{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:12px}.tr-event h2{font-size:19px}.tr-event .tr-when{font-size:14px}
+.tr-event{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px}.tr-event h2{font-size:18px}.tr-event .tr-when{font-size:13px}.tr-thumb{width:64px;height:44px}
+.tr-ticket{grid-template-columns:72px minmax(0,1fr) auto;gap:8px;padding:10px}.tr-thumb.row{width:72px;height:50px}.tr-figures{grid-template-columns:minmax(0,1fr)}
+.tr-order-head{grid-template-columns:auto minmax(0,1fr)}.tr-order-head .tr-badge{grid-column:1/-1;justify-self:start}.tr-order-body{grid-template-columns:minmax(0,1fr)}.tr-foot{margin:20px 12px 0}
+.tr-showcard{grid-template-columns:72px minmax(0,1fr)}.tr-thumb.card{width:72px;height:52px}.tr-group-head{grid-template-columns:72px minmax(0,1fr)}.tr-group-head>:last-child{grid-column:1/-1}
 .tr-rules dl{grid-template-columns:minmax(0,1fr)}.tr-rules dt{margin-top:6px}.tr-seating ul{columns:1}
 .tr-table th:nth-child(n+4),.tr-table td:nth-child(n+4){display:none}.tr-table.keep td,.tr-table.keep th{display:table-cell}
 .tr-table td,.tr-table th{padding:8px 8px}.tr-table.keep td:first-child{width:76px;white-space:normal;font-size:12px}
@@ -328,7 +358,8 @@ root.replaceChildren(el('div', {class: 'tr-shell'},
     el('a', {class: 'tr-brand', href: '#/explore', 'aria-label': 'Turnrow home'}, el('span', {class: 'tr-stub', 'aria-hidden': 'true'}), 'turnrow'),
     el('form', {class: 'tr-search', role: 'search', onsubmit: e => {e.preventDefault(); go('explore', searchBox.value.trim());}}, searchBox),
     who),
-  nav, status, readonlyNote, main, dialog));
+  nav, status, readonlyNote, main,
+  el('footer', {class: 'tr-foot'}, 'Turnrow’s shows, venues and teams are invented; its photographs only stand in for them. ', el('a', {href: '#/credits', 'data-action': 'credits'}, 'Picture credits')), dialog));
 const TABS = [['explore', 'Explore'], ['wallet', 'My tickets'], ['listings', 'My listings'], ['sales', 'Sales'], ['payments', 'Payments'],
   ['purchases', 'Purchases'], ['claims', 'Claims'], ['alerts', 'Price alerts'], ['notices', 'Notices']];
 function renderNav(r) {
@@ -348,65 +379,28 @@ function loading(value) {
 const empty = (title, text, ...extra) => el('div', {class: 'tr-empty'}, el('h3', {}, title), el('p', {}, text), ...extra);
 const badge = (text, tone = '') => el('span', {class: 'tr-badge ' + tone}, text);
 
-// ---------- synthetic artwork: posters and section maps, drawn on <canvas> ----------
-function hash(text) {let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h;}
-function rng(seed) {let a = seed >>> 0; return () => {a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296;};}
-const PALETTES = {
-  sports: [['#0d5c63', '#e8603c', '#f4efe6'], ['#1d3557', '#f1a208', '#f8f4ec'], ['#283618', '#dda15e', '#fefae0']],
-  concert: [['#3a0ca3', '#f72585', '#ffd6ff'], ['#10002b', '#ff9e00', '#ffe8cc'], ['#03045e', '#00b4d8', '#caf0f8'], ['#370617', '#f48c06', '#ffe8d6']],
-  theatre: [['#3d0c11', '#d4a373', '#faedcd'], ['#1b263b', '#c9a227', '#f2e9d8'], ['#2b2d42', '#ef233c', '#edf2f4']],
-};
-function wrap(ctx, text, width) {
-  const lines = [];
-  let line = '';
-  for (const word of String(text).split(/\s+/)) {
-    const next = line ? line + ' ' + word : word;
-    if (ctx.measureText(next).width > width && line) {lines.push(line); line = word;} else line = next;
-  }
-  if (line) lines.push(line);
-  return lines;
+// ---------- pictures: real photographs from Wikimedia Commons ----------
+// gui/public/img holds one photograph for each show title (the event's thumbnail and its large picture at checkout), each
+// venue and each section's view (credits.json names the source, author and licence of every file; the Picture credits page
+// lists them; index.json says which file each record uses and what it shows). Turnrow's shows, venues and sections are
+// invented, so a photograph only stands in for the kind of subject a record names, and its alt text says so. A record the
+// index does not cover gets no picture: nothing is drawn in its place. The section map is the only drawn picture: an
+// interactive map built from the venue's sections.
+let pics = {shows: {}, venues: {}, views: {}, loaded: false};
+const slug = text => String(text).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function photo(entry, alt, cls) {
+  if (!entry) return '';
+  const img = el('img', {src: '/img/' + entry[0], alt, class: cls, decoding: 'async'});
+  img.addEventListener('error', () => {img.hidden = true;}, {once: true});
+  return img;
 }
-// A poster in the show's own palette: stripes and a crest for a game, a glow and rings for a concert, curtains and a
-// spotlight for a play; the title and date set in a system font. Seeded by the show, so it never changes.
-function poster(show, size = 'large') {
-  const w = 320, h = 420, scale = 2, canvas = el('canvas', {width: w * scale, height: h * scale, class: 'tr-poster' + (size === 'small' ? ' small' : ''),
-    role: 'img', 'aria-label': 'Poster for ' + show.title});
-  const ctx = canvas.getContext('2d'), r = rng(hash(show.show_id)), pal = PALETTES[show.kind] || PALETTES.concert, [deep, hot, light] = pal[Math.floor(r() * pal.length)];
-  ctx.scale(scale, scale);
-  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, deep); g.addColorStop(1, '#000000'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  if (show.kind === 'sports') {
-    ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-0.35 + r() * 0.2);
-    for (let i = -6; i < 7; i++) {ctx.fillStyle = i % 2 ? hot : deep; ctx.globalAlpha = 0.55; ctx.fillRect(i * 34, -h, 17, h * 2);}
-    ctx.restore(); ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(w / 2, 150, 70, 0, Math.PI * 2); ctx.fillStyle = light; ctx.fill();
-    ctx.beginPath(); ctx.arc(w / 2, 150, 58, 0, Math.PI * 2); ctx.fillStyle = deep; ctx.fill();
-    ctx.fillStyle = hot; ctx.font = '800 46px -apple-system, "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('V', w / 2, 167);
-  } else if (show.kind === 'concert') {
-    const cx = w * (0.3 + r() * 0.4), cy = 140 + r() * 40;
-    const glow = ctx.createRadialGradient(cx, cy, 5, cx, cy, 220); glow.addColorStop(0, hot); glow.addColorStop(0.45, deep); glow.addColorStop(1, '#000000');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = light; for (let i = 1; i < 7; i++) {ctx.globalAlpha = 0.5 - i * 0.06; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 24 * i + r() * 8, 0, Math.PI * 2); ctx.stroke();}
-    ctx.globalAlpha = 1;
-  } else {
-    for (let i = 0; i < 9; i++) {
-      const x = i * (w / 8) - 10, cur = ctx.createLinearGradient(x, 0, x + w / 8, 0);
-      cur.addColorStop(0, deep); cur.addColorStop(0.5, '#000000'); cur.addColorStop(1, deep); ctx.fillStyle = cur; ctx.globalAlpha = 0.85; ctx.fillRect(x, 0, w / 8 + 2, h);
-    }
-    ctx.globalAlpha = 1;
-    const spot = ctx.createRadialGradient(w / 2, 170, 10, w / 2, 170, 140); spot.addColorStop(0, light); spot.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = spot; ctx.beginPath(); ctx.ellipse(w / 2, 170, 120, 90, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = hot; ctx.fillRect(0, 0, w, 22);
-  }
-  ctx.fillStyle = light; ctx.textAlign = 'left';
-  const font = show.title.length > 26 ? 23 : 30;
-  ctx.font = '800 ' + font + 'px -apple-system, "Segoe UI", sans-serif';
-  const lines = wrap(ctx, show.title, w - 40).slice(0, 4);
-  lines.forEach((line, i) => ctx.fillText(line, 20, 352 - (lines.length - 1 - i) * (font + 5)));
-  ctx.font = '600 15px -apple-system, "Segoe UI", sans-serif'; ctx.globalAlpha = 0.85;
-  ctx.fillText(show.venue_name || '', 20, h - 46);
-  if (show.starts_at) ctx.fillText(dayOf(show.starts_at), 20, h - 24);
-  ctx.globalAlpha = 1;
-  return canvas;
+const standIn = (what, name) => what + ' (stock photograph standing in for ' + name + ')';
+const showPhoto = (title, cls) => {const e = pics.shows[slug(title)]; return e ? photo(e, standIn(e[1], title), 'tr-photo ' + cls) : '';};
+const venuePhoto = (venue, cls = '') => {const e = pics.venues[venue.venue_id]; return e ? photo(e, standIn(e[1], venue.name), cls) : '';};
+const viewEntry = (venueId, sectionId) => pics.views[venueId + '-' + sectionId];
+const viewPhoto = (venueId, sectionId, cls) => {const e = viewEntry(venueId, sectionId); return e ? photo(e, standIn(e[1], 'the view from ' + sectionName(sectionId)), cls) : '';};
+async function loadPictures() {
+  try {const res = await fetch('/img/index.json'); if (res.ok) pics = {...(await res.json()), loaded: true};} catch {/* the page works without pictures */}
 }
 
 // The section map: each level of the venue is a ring of sections around the field, or an arc facing the stage. A
@@ -518,13 +512,27 @@ async function writeFrom(tool, args, done, {error}) {
 }
 
 // ---------- views ----------
+const CATEGORIES = [['', 'All categories'], ['sports', 'Sports'], ['concert', 'Concerts'], ['theatre', 'Theatre']];
+// #/explore/<words>/<category>/<city>/<from>/<to>: the words, a category, a city and a first and last day (YYYY-MM-DD, in
+// the account's zone), all optional and all kept in the address so a reload, back or a direct link shows the same list.
 async function showExplore(r) {
-  const query = r.a;
-  if (query) searchBox.value = query;
-  const found = await call(T.search, {query, limit: 100});
+  const query = r.a, kind = CATEGORIES.some(([k]) => k && k === r.b) ? r.b : '', city = r.c, from = /^\d{4}-\d{2}-\d{2}$/.test(r.d) ? r.d : '', to = /^\d{4}-\d{2}-\d{2}$/.test(r.e) ? r.e : '';
+  searchBox.value = query;
+  const backwards = from && to && from > to;
+  const found = backwards ? {shows: [], version: (await call(T.account, {})).version}
+    : await call(T.search, {query, limit: 100, ...(kind ? {kind} : {}), ...(city ? {city} : {}), ...(from ? {from} : {}), ...(to ? {to} : {})});
   setVersion(found);
   const upcoming = found.shows.filter(s => !s.ended && s.status !== 'cancelled'), past = found.shows.filter(s => s.ended || s.status === 'cancelled');
-  const card = s => link(['show', s.show_id], {class: 'tr-showcard', 'data-show': s.show_id}, poster(s, 'small'),
+  const filtered = Boolean(kind || city || from || to);
+  const set = (o = {}) => go('explore', query, o.kind ?? kind, o.city ?? city, o.from ?? from, o.to ?? to);
+  const filters = el('form', {class: 'tr-filters', 'aria-label': 'Filter events', onsubmit: e => e.preventDefault()},
+    el('label', {}, 'Category', el('select', {name: 'kind', onchange: e => set({kind: e.target.value})}, ...CATEGORIES.map(([k, label]) => el('option', {value: k, selected: k === kind ? 'selected' : false}, label)))),
+    el('label', {}, 'City', el('select', {name: 'city', onchange: e => set({city: e.target.value})}, el('option', {value: ''}, 'All cities'),
+      ...(cities.includes(city) || !city ? cities : [...cities, city]).map(c => el('option', {value: c, selected: c === city ? 'selected' : false}, c)))),
+    el('label', {}, 'From', el('input', {type: 'date', name: 'from', value: from, onchange: e => set({from: e.target.value})})),
+    el('label', {}, 'To', el('input', {type: 'date', name: 'to', value: to, onchange: e => set({to: e.target.value})})),
+    filtered ? el('button', {type: 'button', 'data-action': 'clear-filters', onclick: () => set({kind: '', city: '', from: '', to: ''})}, 'Clear filters') : '');
+  const card = s => link(['show', s.show_id], {class: 'tr-showcard', 'data-show': s.show_id}, showPhoto(s.title, 'tr-thumb card'),
     el('span', {}, el('strong', {}, s.title), el('small', {}, s.starts_at ? dayOf(s.starts_at) + ' · ' + hourOf(s.starts_at) : 'Date to be announced'),
       el('small', {}, s.venue_name + ' · ' + s.city), el('span', {class: 'tr-row'}, statusBadge(s),
         s.lowest_all_in_per_ticket_cents !== null ? badge('From ' + money(s.lowest_all_in_per_ticket_cents) + ' all-in') : badge('No tickets listed', 'grey'))));
@@ -533,9 +541,11 @@ async function showExplore(r) {
     for (const s of list) {const m = monthOf(s.starts_at ?? s.original_starts_at); groups.set(m, [...(groups.get(m) || []), s]);}
     return [...groups].flatMap(([m, shows]) => [el('h3', {class: 'tr-month'}, m), el('div', {class: 'tr-grid'}, ...shows.map(card))]);
   };
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : 'Explore events'),
+  const what = [query ? '“' + query + '”' : '', kind ? CATEGORIES.find(([k]) => k === kind)[1].toLowerCase() : '', city ? 'in ' + city : '', from ? 'from ' + dayOf(from + 'T12:00:00Z') : '', to ? 'to ' + dayOf(to + 'T12:00:00Z') : ''].filter(Boolean).join(' ');
+  main.replaceChildren(el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : 'Explore events'), filters,
     el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + (past.length ? ' · ' + plural(past.length, 'past event') : '')),
-    ...(upcoming.length ? byMonth(upcoming) : [empty('No upcoming events', query ? 'Nothing coming up matches “' + query + '”.' : 'There are no upcoming events yet.')]),
+    ...(backwards ? [empty('Check the dates', 'The “To” day is before the “From” day.')] : []),
+    ...(upcoming.length ? byMonth(upcoming) : backwards ? [] : [empty('No upcoming events', what ? 'Nothing coming up matches ' + what + '.' : 'There are no upcoming events yet.')]),
     ...(past.length ? [el('details', {class: 'tr-card'}, el('summary', {}, 'Past and cancelled events (' + past.length + ')'), ...byMonth([...past].reverse()))] : []));
 }
 function statusBadge(s) {
@@ -587,14 +597,15 @@ async function showEvent(r) {
   const view = (o = {}) => go('show', id, String(o.quantity ?? quantity), o.section ?? section, o.picked ?? '', (o.together ?? together) ? 'together' : '',
     (o.max ?? max) ? String(o.max ?? max) : '', (o.soonest ?? soonest) ? 'delivery' : '');
   const pick = next => view({section: next});
-  const header = el('section', {class: 'tr-event', 'aria-label': 'Event'}, poster({...show, venue_name: show.venue.name}),
-    el('div', {}, el('div', {class: 'tr-row'}, badge(KIND[show.kind]), statusBadge(show)), el('h2', {}, show.title),
-      el('p', {class: 'tr-when'}, show.starts_at ? dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) : 'New date to be announced'),
-      show.original_starts_at ? el('p', {class: 'tr-where'}, 'Originally ' + when(show.original_starts_at)) : '',
-      el('p', {class: 'tr-where'}, show.venue.name + ' · ' + show.venue.city),
-      el('div', {class: 'tr-actions'},
-        held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', id)}, 'Sell your tickets') : '',
-        can(T.alert) && (show.listing_open || show.status === 'postponed') ? el('button', {type: 'button', 'data-action': 'set-alert', onclick: () => alertForm(show, venue.venue)}, '🔔 Set price alert') : '')));
+  // StubHub's top row: the event's thumbnail, its title, time and venue, and the actions, all in one row above the map.
+  const header = el('section', {class: 'tr-event', 'aria-label': 'Event'}, showPhoto(show.title, 'tr-thumb') || el('span'),
+    el('div', {}, el('h2', {}, show.title, badge(KIND[show.kind]), statusBadge(show)),
+      el('p', {class: 'tr-when'}, el('span', {class: 'tr-at'}, show.starts_at ? dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) : 'New date to be announced'), ' · ',
+        el('span', {class: 'tr-where'}, show.venue.name + ' · ' + show.venue.city)),
+      show.original_starts_at ? el('p', {class: 'tr-where'}, 'Originally ' + when(show.original_starts_at)) : ''),
+    el('div', {class: 'tr-actions'},
+      held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', id)}, 'Sell your tickets') : '',
+      can(T.alert) && (show.listing_open || show.status === 'postponed') ? el('button', {type: 'button', 'data-action': 'set-alert', onclick: () => alertForm(show, venue.venue)}, '🔔 Set price alert') : ''));
   const rules = el('section', {class: 'tr-card tr-rules', 'aria-label': 'Resale rules'}, el('h3', {}, 'Resale rules for this event'),
     el('dl', {},
       el('dt', {}, 'Price cap'), el('dd', {'data-rule': 'cap'}, show.rules.price_cap_ratio === null ? 'No cap: ' + show.venue.city + ' does not limit resale prices'
@@ -617,10 +628,12 @@ async function showEvent(r) {
   const adjacent = el('label', {}, el('input', {type: 'checkbox', name: 'together', checked: together ? 'checked' : false, onchange: e => view({together: e.target.checked})}), 'Seats together');
   const order = el('select', {name: 'sort', 'aria-label': 'Sort tickets', onchange: e => view({soonest: e.target.value === 'delivery'})},
     el('option', {value: 'price', selected: soonest ? false : 'selected'}, 'Lowest price'), el('option', {value: 'delivery', selected: soonest ? 'selected' : false}, 'Soonest delivery'));
-  const list = el('section', {'aria-label': 'Tickets'}, chosen ? checkout(show, chosen, quantity) : '',
+  const list = el('section', {'aria-label': 'Tickets'}, chosen ? checkout(show, venue.venue, chosen, quantity) : '',
     el('div', {class: 'tr-listhead'}, qty, priceCap, adjacent, order, section ? el('button', {type: 'button', 'data-action': 'all-sections', onclick: () => pick('')}, 'Show all sections') : ''),
+    market.total > market.listings.length ? el('div', {class: 'tr-banner', 'data-banner': 'partial'}, 'Showing ' + market.listings.length.toLocaleString('en-US') + ' of ' + market.total.toLocaleString('en-US')
+      + ' listings for ' + plural(quantity, 'ticket') + ': the section prices and counts cover only these. Choose a price limit or a different quantity to see the rest.') : '',
     el('h3', {class: 'tr-count'}, plural(listings.length, 'listing') + ' for ' + plural(quantity, 'ticket') + (section ? ' in ' + sectionName(section) : '') + (soonest ? ', soonest delivery first' : ', cheapest first')),
-    ...(listings.length ? pageOf(listings, l => ticketCard(l, l.listing_id === picked, () => view({picked: l.listing_id})), picked)
+    ...(listings.length ? pageOf(listings, l => ticketCard(l, show.venue.venue_id, l.listing_id === picked, () => view({picked: l.listing_id})), picked)
       : [empty(market.listings.length ? 'Nothing in ' + sectionName(section) : 'No tickets for ' + plural(quantity, 'ticket'), show.listing_open === false && show.status !== 'postponed'
         ? 'Resale for this event is closed.' : 'Try another quantity or section, or set a price alert.')]));
   const mapCard = el('section', {class: 'tr-map', 'aria-label': 'Section map'},
@@ -636,11 +649,14 @@ async function showEvent(r) {
     const st = stats.get(chip.dataset.section);
     if (st) chip.querySelector('.tr-dot').style.setProperty('--heat', 'hsl(' + Math.round(172 - (hi > lo ? (st.min - lo) / (hi - lo) : 0) * 160) + ',62%,45%)');
   }
+  const venueImg = venuePhoto(venue.venue);
+  const venuePanel = venueImg ? el('section', {class: 'tr-card tr-venuepic', 'aria-label': 'The venue'}, venueImg,
+    el('p', {}, venue.venue.name + ' · ' + venue.venue.address)) : '';
   const yours = mine.length ? el('section', {class: 'tr-card', 'aria-label': 'Your tickets'}, el('h3', {}, 'Your tickets for this event'),
     el('p', {class: 'tr-sub'}, seatsText(mine.map(k => k.seat_id)) + ' · ' + [...new Set(mine.map(k => statusWord(k.status)))].join(', ')),
     link(['wallet'], {}, 'Open My tickets')) : '';
   main.replaceChildren(changeBanner(show), header,
-    el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, yours), list),
+    el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, venuePanel, yours), list),
     el('div', {class: 'tr-details'}, rules, seating));
 }
 // The first 12 tickets, cheapest first, and a button for the rest (the chosen one always shows).
@@ -665,9 +681,10 @@ function rowSeats(ids) {
 }
 // A listing row: the section, the row and the seats for the chosen quantity, whether they are together, its features,
 // and the all-in price per ticket.
-function ticketCard(l, pressed, onclick) {
+function ticketCard(l, venueId, pressed, onclick) {
   const q = l.for_quantity, features = [l.aisle ? 'Aisle seat' : '', l.obstructed_view ? 'Obstructed view' : '', SPLIT_SHORT[l.split_rule], l.own ? 'Your listing' : ''].filter(Boolean);
   return el('button', {type: 'button', class: 'tr-ticket', 'data-listing': l.listing_id, 'aria-pressed': String(pressed), onclick},
+    viewPhoto(venueId, l.section_id, 'tr-photo tr-thumb row') || el('span'),
     el('span', {}, el('strong', {}, sectionName(l.section_id)), el('span', {class: 'tr-seatline'}, rowSeats(q.seat_ids)),
       el('small', {class: q.adjacent ? 'tr-together' : 'tr-apart'}, q.adjacent ? plural(q.quantity, 'ticket') + ' together' : plural(q.quantity, 'ticket') + ', not side by side'),
       el('small', {}, features.join(' · ')),
@@ -694,9 +711,18 @@ function priceBreakdown(q) {
   dialog.onclose = null;
   dialog.showModal();
 }
-function checkout(show, l, quantity) {
+// The event's large picture and the view from the chosen section, side by side at the top of the order.
+function checkoutPictures(show, venue, l) {
+  const event = pics.shows[slug(show.title)], seats = viewEntry(venue.venue_id, l.section_id);
+  if (!event && !seats) return '';
+  const large = (entry, alt, caption) => entry ? el('figure', {}, photo(entry, alt), el('figcaption', {}, caption)) : '';
+  return el('div', {class: 'tr-figures', 'data-checkout-pictures': ''},
+    large(event, standIn(event?.[1], show.title), show.title), large(seats, standIn(seats?.[1], 'the view from ' + sectionName(l.section_id)), 'View from ' + sectionName(l.section_id)));
+}
+function checkout(show, venue, l, quantity) {
   const q = l.for_quantity, max = dollarsIn('max_total', q.total_cents, {'aria-label': 'Maximum total'});
   const box = el('section', {class: 'tr-checkout', 'aria-label': 'Checkout', 'data-checkout': l.listing_id},
+    checkoutPictures(show, venue, l),
     el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side') + ' · sold by ' + (l.own ? 'you' : 'another fan')),
     el('h4', {}, 'Order summary'),
     el('div', {class: 'tr-lines'},
@@ -814,16 +840,41 @@ function sellFields(form, ticketOf) {
   return a;
 }
 
+// The search read names each show's venue, which the records of listings, sales and purchases do not.
+async function showMap() {return new Map((await call(T.search, {limit: 100})).shows.map(x => [x.show_id, x]));}
+// An address that names one record (#/sales/<sale>, from a notice's "Open") lists just that record, with a way back to all of
+// them; one that names no such record is Not found, like an unknown event.
+function only(list, key, r) {
+  if (!r.a) return list;
+  const one = list.filter(x => x[key] === r.a);
+  if (!one.length) throw Object.assign(Error('Turnrow has no such record.'), {code: 'not_found'});
+  return one;
+}
+const subline = (r, count, noun, tail, view, all) => el('p', {class: 'tr-sub'}, r.a ? [link([view], {'data-action': 'all'}, all), ' · one ' + noun] : plural(count, noun) + tail);
+// An order card, laid out as StubHub lays out an order: the event's picture, title, date and venue and the status on one
+// row; below it what the order holds, what it costs or pays, and what is due, as short sentences instead of rows of labels.
+function orderCard(attrs, rec, show, [label, tone], banner, [seats, money, timing], actions) {
+  return el('section', {class: 'tr-card tr-order', ...attrs},
+    el('div', {class: 'tr-order-head'}, showPhoto(rec.show_title, 'tr-thumb card') || el('span'),
+      el('div', {}, link(['show', rec.show_id], {}, el('h3', {}, rec.show_title)),
+        el('p', {class: 'tr-sub'}, (rec.starts_at ? dayOf(rec.starts_at) + ' · ' + hourOf(rec.starts_at) : 'Date to be announced') + (show ? ' · ' + show.venue_name : ''))),
+      badge(label, tone)),
+    banner,
+    el('div', {class: 'tr-order-body'}, el('div', {}, ...seats), el('div', {}, ...money), el('div', {}, ...timing)),
+    actions);
+}
+const line = (text, cls = '', attrs = {}) => el('p', {class: cls, ...attrs}, text);
+
 async function showWallet() {
   const {tickets, version} = await call(T.wallet, {});
   setVersion({version});
-  const shows = new Map((await call(T.search, {limit: 100})).shows.map(x => [x.show_id, x]));
+  const shows = await showMap();
   const groups = new Map();
   for (const k of tickets) groups.set(k.show_id, [...(groups.get(k.show_id) || []), k]);
   const card = ([showId, list]) => {
     const first = list[0], show = shows.get(showId) || {show_id: showId, title: first.show_title, kind: 'concert', venue_name: first.venue_name, starts_at: first.starts_at};
     const held = list.filter(k => k.status === 'held');
-    return el('section', {class: 'tr-group', 'data-show': showId}, el('div', {class: 'tr-group-head'}, poster(show, 'small'),
+    return el('section', {class: 'tr-group', 'data-show': showId}, el('div', {class: 'tr-group-head'}, showPhoto(show.title, 'tr-thumb card') || el('span'),
       el('div', {}, link(['show', showId], {}, el('strong', {}, first.show_title)), el('br'), el('small', {}, (first.starts_at ? dayOf(first.starts_at) + ' · ' + hourOf(first.starts_at) : 'New date to be announced') + ' · ' + first.venue_name)),
       held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', showId)}, 'Sell') : statusBadge(show)),
     el('table', {class: 'tr-table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Seat'), el('th', {}, 'Status'), el('th', {}, 'From'), el('th', {}, 'Face value'), el('th', {}, 'Paid'))),
@@ -839,29 +890,24 @@ async function showWallet() {
     ...(upcoming.length ? upcoming.map(card) : [empty('No upcoming tickets', 'Tickets you import or buy on Turnrow appear here.', link(['explore'], {}, 'Explore events'))]),
     ...(past.length ? [el('details', {class: 'tr-card'}, el('summary', {}, 'Past events (' + past.length + ')'), ...past.map(card))] : []));
 }
-async function showListings() {
-  const {listings, version} = await call(T.mine, {});
+async function showListings(r) {
+  const {listings: all, version} = await call(T.mine, {});
   setVersion({version});
+  const shows = await showMap(), listings = only(all, 'listing_id', r);
   const STATUS = {active: ['Active', 'good'], paused: ['Paused', 'warn'], sold: ['Sold', ''], delisted: ['Delisted', 'grey'], closed: ['Closed', 'grey'], expired: ['Expired', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'My listings'), el('p', {class: 'tr-sub'}, plural(listings.length, 'listing') + ', newest first'),
+  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'My listings'), subline(r, listings.length, 'listing', ', newest first', 'listings', 'All listings'),
     ...(listings.length ? listings.map(l => {
       names.set(l.listing_id, 'your listing of ' + seatsText(l.remaining_seat_ids.length ? l.remaining_seat_ids : l.seat_ids));
-      const [label, tone] = STATUS[l.status];
       const editable = ['active', 'paused'].includes(l.status);
-      return el('section', {class: 'tr-card', 'data-listing': l.listing_id}, el('div', {class: 'tr-spread'},
-        el('div', {}, link(['show', l.show_id], {}, el('h3', {}, l.show_title)), el('p', {class: 'tr-sub'}, (l.starts_at ? dayOf(l.starts_at) + ' · ' + hourOf(l.starts_at) : 'Date to be announced'))),
-        badge(label, tone)), cardBanner('listing', l),
-      el('table', {class: 'tr-table keep'}, el('tbody', {},
-        el('tr', {}, el('td', {}, 'Seats'), el('td', {}, seatsText(l.seat_ids) + (editable && l.quantity_remaining !== l.quantity_listed ? ' (' + plural(l.quantity_remaining, 'seat') + ' left)' : ''))),
-        el('tr', {}, el('td', {}, 'Price'), el('td', {'data-price': String(l.price_in_effect_cents)}, money(l.price_in_effect_cents) + ' per ticket'
-          + (l.pricing === 'match_lowest' ? ' (matching the lowest in your section; your price ' + money(l.price_per_ticket_cents) + ', floor ' + money(l.floor_cents) + ')' : '')
-          + ' · you receive ' + money(l.payout_per_ticket_cents) + ' each' + (l.price_cap_per_ticket_cents ? ' · cap ' + money(l.price_cap_per_ticket_cents) : ''))),
-        el('tr', {}, el('td', {}, 'Split'), el('td', {}, SPLITS[l.split_rule])),
-        el('tr', {}, el('td', {}, 'Delivery'), el('td', {}, DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at))),
-        el('tr', {}, el('td', {}, 'Ends'), el('td', {}, l.expires_at ? when(l.expires_at) : 'When it sells or listings close')),
-        el('tr', {}, el('td', {}, 'Listed'), el('td', {}, when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '')
-          + (l.delisted_at ? ' · delisted ' + when(l.delisted_at) : ''))),
-        l.sale_ids.length ? el('tr', {}, el('td', {}, 'Sales'), el('td', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale')))) : '')),
+      return orderCard({'data-listing': l.listing_id}, l, shows.get(l.show_id), STATUS[l.status], cardBanner('listing', l), [
+        [line(seatsText(l.seat_ids), 'tr-lead'), line(plural(l.quantity_listed, 'ticket') + ' listed' + (editable && l.quantity_remaining !== l.quantity_listed ? ' · ' + plural(l.quantity_remaining, 'seat') + ' left' : ''), 'muted'),
+          line(SPLITS[l.split_rule], 'muted')],
+        [el('p', {class: 'big', 'data-price': String(l.price_in_effect_cents)}, money(l.price_in_effect_cents), el('small', {}, ' per ticket')),
+          line('You receive ' + money(l.payout_per_ticket_cents) + ' each after fees' + (l.price_cap_per_ticket_cents ? ' · resale cap ' + money(l.price_cap_per_ticket_cents) : ''), 'muted'),
+          l.pricing === 'match_lowest' ? line('Matching the lowest in your section; your price is ' + money(l.price_per_ticket_cents) + ' and the floor ' + money(l.floor_cents) + '.', 'muted') : ''],
+        [line(DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at)), line(l.expires_at ? 'Ends ' + when(l.expires_at) : 'Stays up until it sells or listings close', 'muted'),
+          line('Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? ' · delisted ' + when(l.delisted_at) : ''), 'muted'),
+          l.sale_ids.length ? el('p', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale'))) : '']],
       editable && can(T.update) ? el('div', {class: 'tr-actions'},
         el('button', {type: 'button', 'data-action': 'edit-listing', onclick: () => editListing(l)}, 'Edit'),
         el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', onclick: async () => {
@@ -894,26 +940,23 @@ function editListing(l) {
     }});
 }
 
-async function showSales() {
-  const {sales, version} = await call(T.sales, {});
+async function showSales(r) {
+  const {sales: all, version} = await call(T.sales, {});
   setVersion({version});
+  const shows = await showMap(), sales = only(all, 'sale_id', r);
   const STATUS = {awaiting_delivery: ['Transfer the tickets', 'warn'], late: ['Late: transfer now', 'bad'], failed: ['Failed: not delivered', 'bad'], delivered: ['Delivered', 'good'],
     delivered_late: ['Delivered late', 'warn'], cancelled_by_seller: ['Cancelled by you', 'grey'], cancelled_show: ['Event cancelled', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sales'), el('p', {class: 'tr-sub'}, plural(sales.length, 'sale') + ', newest first. Payouts go to ' + (account.payout_method_label || 'no payout method on file') + '.'),
+  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sales'), r.a ? subline(r, 1, 'sale', '', 'sales', 'All sales')
+    : el('p', {class: 'tr-sub'}, plural(sales.length, 'sale') + ', newest first. Payouts go to ' + (account.payout_method_label || 'no payout method on file') + '.'),
     ...(sales.length ? sales.map(s => {
       names.set(s.sale_id, 'the sale of ' + seatsText(s.seat_ids));
-      const [label, tone] = STATUS[s.status], open = ['awaiting_delivery', 'late'].includes(s.status);
-      return el('section', {class: 'tr-card', 'data-sale': s.sale_id, 'data-status': s.status}, el('div', {class: 'tr-spread'},
-        el('div', {}, link(['show', s.show_id], {}, el('h3', {}, s.show_title)), el('p', {class: 'tr-sub'}, (s.starts_at ? dayOf(s.starts_at) + ' · ' + hourOf(s.starts_at) : 'Date to be announced') + ' · sold ' + when(s.sold_at))),
-        badge(label, tone)), cardBanner('sale', s),
-      el('table', {class: 'tr-table keep'}, el('tbody', {},
-        el('tr', {}, el('td', {}, 'Seats'), el('td', {}, seatsText(s.seat_ids))),
-        el('tr', {}, el('td', {}, 'Buyer'), el('td', {}, s.buyer_label + ' · transfer to ' + s.transfer_to)),
-        el('tr', {}, el('td', {}, 'Price'), el('td', {}, plural(s.quantity, 'ticket') + ' × ' + money(s.price_per_ticket_cents) + ' = ' + money(s.subtotal_cents))),
-        el('tr', {}, el('td', {}, 'Deliver by'), el('td', {'data-deliver-by': ''}, when(s.deliver_by) + (s.delivered_at ? ' · delivered ' + when(s.delivered_at) : ''))),
-        el('tr', {}, el('td', {}, 'Payout'), el('td', {'data-payout': s.payout.status}, money(s.payout.net_cents) + ' after the ' + money(s.seller_fee_cents) + ' seller fee'
-          + (s.late_fee_cents ? ' and the ' + money(s.late_fee_cents) + ' late fee' : '') + ' · ' + payoutWord(s.payout))),
-        s.penalty_cents ? el('tr', {}, el('td', {}, 'Penalty'), el('td', {}, money(s.penalty_cents) + ' charged to ' + account.card_label)) : '')),
+      const open = ['awaiting_delivery', 'late'].includes(s.status);
+      return orderCard({'data-sale': s.sale_id, 'data-status': s.status}, s, shows.get(s.show_id), STATUS[s.status], cardBanner('sale', s), [
+        [line(seatsText(s.seat_ids), 'tr-lead'), line(plural(s.quantity, 'ticket') + ' sold to ' + s.buyer_label, 'muted'), line('Transfer to ' + s.transfer_to, 'muted')],
+        [el('p', {class: 'big'}, money(s.subtotal_cents), el('small', {}, ' sale')), line(s.quantity + ' × ' + money(s.price_per_ticket_cents), 'muted'),
+          line(money(s.payout.net_cents) + ' after the ' + money(s.seller_fee_cents) + ' seller fee' + (s.late_fee_cents ? ' and the ' + money(s.late_fee_cents) + ' late fee' : '') + ' · ' + payoutWord(s.payout), '', {'data-payout': s.payout.status})],
+        [line('Deliver by ' + when(s.deliver_by) + (s.delivered_at ? ' · delivered ' + when(s.delivered_at) : ''), '', {'data-deliver-by': ''}), line('Sold ' + when(s.sold_at), 'muted'),
+          s.penalty_cents ? line('A penalty of ' + money(s.penalty_cents) + ' was charged to ' + account.card_label + '.', 'muted') : '']],
       open && can(T.deliver) ? el('div', {class: 'tr-actions'},
         el('button', {type: 'button', class: 'tr-primary', 'data-action': 'deliver', onclick: () => deliverForm(s)}, 'Transfer tickets'),
         el('button', {type: 'button', class: 'tr-danger', 'data-action': 'cancel-sale', onclick: async () => {
@@ -956,25 +999,23 @@ async function showPayments() {
         el('td', {class: (e.direction === 'credit' ? 'tr-money-in' : 'tr-money-out') + ' nw'}, (e.direction === 'credit' ? '+' : '−') + money(e.amount_cents))))))) : empty('No card activity', 'Purchases, refunds and penalties appear here.'));
 }
 
-async function showPurchases() {
-  const {purchases, version} = await call(T.purchases, {});
+async function showPurchases(r) {
+  const {purchases: all, version} = await call(T.purchases, {});
   setVersion({version});
+  const shows = await showMap(), purchases = only(all, 'purchase_id', r);
   const STATUS = {awaiting_delivery: ['Awaiting delivery', 'warn'], late: ['Late: not delivered', 'bad'], delivered: ['Delivered', 'good'], refunded: ['Refunded', 'grey'], replaced: ['Replaced by Turnrow', 'good']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Purchases'), el('p', {class: 'tr-sub'}, plural(purchases.length, 'purchase') + ', newest first. Every purchase is covered by the Turnrow guarantee.'),
+  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Purchases'), r.a ? subline(r, 1, 'purchase', '', 'purchases', 'All purchases')
+    : el('p', {class: 'tr-sub'}, plural(purchases.length, 'purchase') + ', newest first. Every purchase is covered by the Turnrow guarantee.'),
     ...(purchases.length ? purchases.map(p => {
       names.set(p.purchase_id, 'your purchase of ' + seatsText(p.seat_ids));
-      const [label, tone] = STATUS[p.status];
-      return el('section', {class: 'tr-card', 'data-purchase': p.purchase_id, 'data-status': p.status}, el('div', {class: 'tr-spread'},
-        el('div', {}, link(['show', p.show_id], {}, el('h3', {}, p.show_title)), el('p', {class: 'tr-sub'}, (p.starts_at ? dayOf(p.starts_at) + ' · ' + hourOf(p.starts_at) : 'Date to be announced') + ' · bought ' + when(p.purchased_at))),
-        badge(label, tone)), cardBanner('purchase', p),
-      el('table', {class: 'tr-table keep'}, el('tbody', {},
-        el('tr', {}, el('td', {}, 'Seats'), el('td', {}, seatsText(p.seat_ids) + (p.adjacent ? ' · together' : ' · not together') + ' · from ' + p.seller_label)),
-        el('tr', {}, el('td', {}, 'Paid'), el('td', {}, p.line_items.map(x => (x.item === 'tickets' ? 'Tickets ' : 'Service fees ') + money(x.amount_cents)).join(' + ') + ' = ' + money(p.total_cents))),
-        el('tr', {}, el('td', {}, 'Delivery'), el('td', {}, p.delivered_at ? 'Delivered ' + when(p.delivered_at) : 'Due by ' + when(p.deliver_by))),
-        p.voided_seat_ids.length ? el('tr', {}, el('td', {}, 'Problem'), el('td', {}, 'The issuer cancelled ' + seatsText(p.voided_seat_ids) + ' before transfer')) : '',
-        p.refunds.length ? el('tr', {}, el('td', {}, 'Refunded'), el('td', {}, p.refunds.map(x => money(x.amount_cents) + ' on ' + when(x.at)).join('; '))) : '',
-        p.refundable_until ? el('tr', {}, el('td', {}, 'Refund window'), el('td', {}, 'The event was rescheduled: refundable until ' + when(p.refundable_until))) : '',
-        p.claim_ids.length ? el('tr', {}, el('td', {}, 'Claims'), el('td', {}, link(['claims'], {}, plural(p.claim_ids.length, 'claim')))) : '')),
+      return orderCard({'data-purchase': p.purchase_id, 'data-status': p.status}, p, shows.get(p.show_id), STATUS[p.status], cardBanner('purchase', p), [
+        [line(seatsText(p.seat_ids), 'tr-lead'), line(plural(p.quantity, 'ticket') + (p.adjacent ? ' together' : ', not together') + ' · from ' + p.seller_label, 'muted'),
+          p.voided_seat_ids.length ? line('The issuer cancelled ' + seatsText(p.voided_seat_ids) + ' before transfer.', 'muted') : ''],
+        [el('p', {class: 'big'}, money(p.total_cents), el('small', {}, ' paid')), line(p.line_items.map(x => (x.item === 'tickets' ? 'Tickets ' : 'Service fees ') + money(x.amount_cents)).join(' + '), 'muted'),
+          p.refunds.length ? line('Refunded ' + p.refunds.map(x => money(x.amount_cents) + ' on ' + when(x.at)).join('; '), 'muted') : ''],
+        [line(p.delivered_at ? 'Delivered ' + when(p.delivered_at) : 'Due by ' + when(p.deliver_by)), line('Bought ' + when(p.purchased_at), 'muted'),
+          p.refundable_until ? line('The event was rescheduled: refundable until ' + when(p.refundable_until), 'muted') : '',
+          p.claim_ids.length ? el('p', {}, link(['claims'], {}, plural(p.claim_ids.length, 'claim'))) : '']],
       el('div', {class: 'tr-actions'},
         can(T.file) && !['refunded', 'replaced'].includes(p.status) ? el('button', {type: 'button', 'data-action': 'report-problem', onclick: () => claimForm(p)}, 'Report a problem') : '',
         can(T.refund) && p.refundable_until ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', onclick: async () => {
@@ -1003,11 +1044,12 @@ function claimForm(p) {
     }});
 }
 
-async function showClaims() {
-  const {claims, version} = await call(T.claims, {});
+async function showClaims(r) {
+  const {claims: all, version} = await call(T.claims, {});
   setVersion({version});
+  const claims = only(all, 'claim_id', r);
   const STATUS = {open: ['Open', 'warn'], refunded: ['Refunded', 'good'], replaced: ['Replaced', 'good'], denied: ['Denied', 'bad'], withdrawn: ['Withdrawn', 'grey'], closed: ['Closed', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Guarantee claims'), el('p', {class: 'tr-sub'}, plural(claims.length, 'claim') + ', newest first'),
+  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Guarantee claims'), subline(r, claims.length, 'claim', ', newest first', 'claims', 'All claims'),
     ...(claims.length ? claims.map(c => {
       names.set(c.claim_id, 'your claim on ' + c.show_title);
       const [label, tone] = STATUS[c.status];
@@ -1028,11 +1070,12 @@ async function showClaims() {
     }) : [empty('No claims', 'If tickets you bought do not arrive or do not work, report a problem from Purchases.', link(['purchases'], {}, 'Purchases'))]));
 }
 
-async function showAlerts() {
-  const {alerts, version} = await call(T.alerts, {});
+async function showAlerts(r) {
+  const {alerts: all, version} = await call(T.alerts, {});
   setVersion({version});
+  const alerts = only(all, 'alert_id', r);
   const STATUS = {active: ['Watching', 'good'], triggered: ['Found tickets', 'warn'], expired: ['Expired', 'grey'], deleted: ['Deleted', 'grey'], closed: ['Closed: event cancelled', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Price alerts'), el('p', {class: 'tr-sub'}, plural(alerts.length, 'alert') + ', newest first. Set one from any event page.'),
+  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Price alerts'), r.a ? subline(r, 1, 'alert', '', 'alerts', 'All price alerts') : el('p', {class: 'tr-sub'}, plural(alerts.length, 'alert') + ', newest first. Set one from any event page.'),
     ...(alerts.length ? alerts.map(a => {
       names.set(a.alert_id, 'your price alert for ' + a.show_title);
       const [label, tone] = STATUS[a.status];
@@ -1084,16 +1127,37 @@ async function showNotices() {
     notices.length ? el('section', {class: 'tr-group'}, ...notices.map(n => el('article', {class: 'tr-notice', 'data-kind': n.kind},
       el('span', {class: 'tr-icon', 'aria-hidden': 'true'}, ICON[n.kind]),
       el('div', {}, el('strong', {}, TITLE[n.kind]), ' · ', timeEl(n.created_at), el('p', {}, summary(n)),
-        n.show_id ? link([n.kind === 'sale' ? 'sales' : n.kind === 'delivery' ? 'purchases' : n.kind === 'claim_decision' ? 'claims' : n.kind === 'alert_triggered' ? 'alerts' : 'show', n.kind === 'show_change' ? n.show_id : ''], {class: 'tr-sub'}, 'Open') : ''))))
+        link(n.kind === 'sale' && n.sale_id ? ['sales', n.sale_id] : n.kind === 'delivery' && n.purchase_id ? ['purchases', n.purchase_id] : n.kind === 'claim_decision' && n.claim_id ? ['claims', n.claim_id]
+          : n.kind === 'alert_triggered' && n.alert_id ? ['alerts', n.alert_id] : n.show_id ? ['show', n.show_id] : ['notices'], {class: 'tr-sub', 'data-open': n.kind}, 'Open')))))
       : empty('No notices', 'Turnrow writes here when your tickets sell, tickets you bought arrive, a claim is decided, an event changes or a price alert finds seats.'));
 }
 
+let cities = [];
 async function loadSections() {
-  const venues = new Set((await call(T.search, {limit: 100})).shows.map(x => x.venue_id));
+  const shows = (await call(T.search, {limit: 100})).shows;
+  cities = [...new Set(shows.map(x => x.city))].sort();
+  const venues = new Set(shows.map(x => x.venue_id));
   for (const id of venues) for (const sec of (await call(T.venue, {venue_id: id})).venue.sections) if (!sectionNames.has(sec.section_id)) sectionNames.set(sec.section_id, sec.name);
 }
 
-const VIEWS = {explore: showExplore, show: showEvent, sell: showSell, wallet: showWallet, listings: showListings, sales: showSales, payments: showPayments,
+// The Picture credits page: every photograph, with its Commons page, author and licence (gui/public/img/credits.json).
+async function showCredits() {
+  const res = await fetch('/img/credits.json');
+  if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
+  const {pictures, note} = await res.json();
+  const kinds = [['show', 'Event pictures'], ['venue', 'Venue pictures'], ['view', 'Seat-view pictures']];
+  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Picture credits'),
+    el('p', {class: 'tr-sub'}, note + ' The shows, teams, venues and sections in Turnrow are invented; each photograph only stands in for the kind of subject a record names. People are shown by initials, never by a picture.'),
+    el('p', {class: 'tr-sub'}, 'Pictures under CC BY-SA must be shared under the same licence if you reuse them; CC BY pictures need the credit named here. Each picture is a resized copy.'),
+    ...kinds.map(([k, heading]) => {
+      const rows = Object.entries(pictures).filter(([f]) => f.startsWith(k + '/'));
+      return el('section', {class: 'tr-card', 'data-credits': heading}, el('h3', {}, heading + ' (' + rows.length + ')'),
+        ...rows.map(([f, c]) => el('div', {class: 'tr-credit', 'data-credit': f}, el('img', {src: '/img/' + f, alt: c.subject + ' (stock photograph)', class: 'tr-photo tr-thumb row', decoding: 'async', loading: 'lazy'}),
+          el('span', {}, el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), ' · ', c.author, ' · ',
+            c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : c.license)))); 
+    }));
+}
+const VIEWS = {explore: showExplore, credits: showCredits, show: showEvent, sell: showSell, wallet: showWallet, listings: showListings, sales: showSales, payments: showPayments,
   purchases: showPurchases, claims: showClaims, alerts: showAlerts, notices: showNotices};
 
 // ---------- refresh ----------
@@ -1111,6 +1175,7 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
     setVersion(acct);
     account = acct.account; zone = account.time_zone;
     if (!sectionNames.size) await loadSections();
+    if (!pics.loaded) await loadPictures();
     if (mine !== ticket) return;
     who.replaceChildren(el('strong', {}, account.owner.name || 'Your account'), el('small', {}, account.city + ' · card ' + account.card_label + ' · payouts '
       + (account.payout_method_label || 'none on file')));
