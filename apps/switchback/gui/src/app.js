@@ -37,9 +37,11 @@ function icon(name,label='',big=false){
 }
 // A campground's photograph: one public-domain photo per campground, served
 // from gui/web/photos (sources and licences in gui/web/photos/credits.json).
-const photoAlt=f=>'Photo of a campsite standing in for '+f.name;
-function picture(f,cls){
-  return el('img',{src:'/photos/'+f.id+'.webp',class:cls,alt:photoAlt(f),loading:'lazy','data-photo':f.id});
+// Each campground has three photos: <id>.webp (its main photo), <id>-2.webp and <id>-3.webp.
+const photoAlt=(f,n=1)=>'Photo '+n+' of 3 of a campground, shown for '+f.name;
+function picture(f,cls,n=1){
+  const key=n>1?f.id+'-'+n:f.id;
+  return el('img',{src:'/photos/'+key+'.webp',class:cls,alt:photoAlt(f,n),loading:'lazy','data-photo':key});
 }
 // Five stars filled to the nearest half, then the average and the review count in words.
 function stars(average){
@@ -166,13 +168,13 @@ const headQuery=el('input',{type:'search',name:'q','aria-label':'Search campgrou
 const headSearch=el('form',{class:'sb-headsearch',role:'search'},icon('search'),headQuery);
 headSearch.addEventListener('submit',e=>{e.preventDefault();navigate(withQuery(P.search,{q:headQuery.value.trim()}));});
 const footer=el('footer',{class:'sb-footer'},el('div',{class:'sb-wrap'},
-  el('div',{},el('h2',{},'Switchback'),el('p',{},'Campground reservations with synthetic data, for practice and evaluation. Campground names, sites, prices and people are invented. Times are facility time.')),
+  el('div',{},el('h2',{},'Switchback'),el('p',{},'Campground reservations: find a site, hold it, book it, and change or cancel your stay. Times are each campground\'s own facility time.')),
   el('div',{},el('h2',{},'Camping'),link(P.search,'Find camping'),link(P.rules(),'Rules and reservation policies')),
   el('div',{},el('h2',{},'Your trips'),link(P.reservations,'Reservations'),link(P.account,'Account and wallet')),
   el('div',{},el('h2',{},'About'),link(P.credits,'Photo credits'))));
 document.title='Switchback';document.body.dataset.app='switchback';
 document.querySelector('#app').replaceChildren(
-  el('div',{class:'sb-band'},el('div',{class:'sb-wrap'},el('span',{},'Switchback: campground reservations with synthetic data'),status)),
+  el('div',{class:'sb-band'},el('div',{class:'sb-wrap'},el('span',{},'Switchback campground reservations'),status)),
   el('header',{class:'sb-header'},el('div',{class:'sb-wrap'},el('a',{class:'sb-logo',href:'/','aria-label':'Switchback home'},icon('tent'),el('strong',{},'Switchback'),el('span',{},'campgrounds')),headSearch,nav)),
   main,footer,dialog);
 // A flash is the outcome of the last action: a receipt or an error. It stays on
@@ -280,11 +282,11 @@ async function nightsOver(siteId,from,count){
   return out;
 }
 
-// ---- Drawings: a campground location sketch and a site plan, drawn on a canvas --
+// ---- Drawing: a campground location sketch, drawn on a canvas ------------------
 const toImg=(canvas,alt,attrs={})=>{const img=el('img',{alt,...attrs});canvas.toBlob(b=>{img.src=URL.createObjectURL(b);},'image/png');return img;};
 // Where the campgrounds lie relative to home, from their coordinates. Not a map.
-function locationSketch(list,home){
-  const W=640,H=560,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+function locationSketch(list,home,W=640,H=560){
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#efe9e1';g.fillRect(0,0,W,H);
   g.strokeStyle='#ddd3c6';g.lineWidth=1;for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}for(let y=0;y<H;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
   const pts=list.filter(f=>f.location).map(f=>({f,lat:f.location.lat,lon:f.location.lon}));
@@ -299,43 +301,33 @@ function locationSketch(list,home){
   g.strokeStyle='#4f5b6b';g.lineWidth=2;g.beginPath();g.moveTo(20,H-24);g.lineTo(20+len,H-24);g.stroke();g.fillStyle='#4f5b6b';g.font='14px sans-serif';g.fillText(miles+' miles',20,H-32);
   g.font='bold 14px sans-serif';
   pts.forEach((p,i)=>{const [x,y]=at(p);
-    if(p.home){g.fillStyle='#2b3036';g.fillRect(x-7,y-7,14,14);g.fillText('Home',x+12,y+5);return;}
+    if(p.home){g.fillStyle='#2b3036';g.fillRect(x-7,y-7,14,14);g.fillText('Home',x+12+g.measureText('Home').width>W-8?x-12-g.measureText('Home').width:x+12,y+5);return;}
     g.fillStyle='#2c5e43';g.beginPath();g.arc(x,y,13,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(String(i+1),x,y+5);g.textAlign='left';
-    g.fillStyle='#1a1e23';g.fillText(p.f.name,x+17,y+5);});
+    // The name goes right of the dot, or left of it when it would run off the drawing.
+    const tw=g.measureText(p.f.name).width;g.fillStyle='#1a1e23';g.fillText(p.f.name,x+17+tw>W-8?x-17-tw:x+17,y+5);});
   return toImg(c,'Drawing of where the campgrounds lie relative to home, from their coordinates (not a map)',{'data-sketch':''});
 }
-// A site plan drawn from the site's recorded attributes: parking pad length,
-// hookup, walk-in path, tent pad, table and fire ring. Decoration (trees) is
-// placed from the site's name so each plan is the same on every visit.
-function sitePlan(s,f){
-  const W=580,H=430,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  const ground={lake:'#cfe0c3',forest:'#b9d1ad',meadow:'#d7e6b5',river:'#c9ddb9',canyon:'#e6cfb3',desert:'#ecdcbc'}[f.scene]||'#d3e2c6';
-  g.fillStyle=ground;g.fillRect(0,0,W,H);
-  let seed=[...s.id].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7);const rnd=()=>((seed=(seed*1103515245+12345)>>>0)/4294967296);
-  if(f.scene==='lake'||f.scene==='river'){g.fillStyle='#8fb8d8';g.beginPath();g.moveTo(W,H*0.55);g.quadraticCurveTo(W*0.82,H*0.8,W,H);g.lineTo(W,H);g.fill();}
-  g.fillStyle='#9aa1a8';g.fillRect(0,0,W,46);g.fillStyle='#fff';g.font='bold 15px sans-serif';g.fillText('Loop '+s.loop+' road',16,29);
-  const ft=unknown(s.max_vehicle_ft)?0:s.max_vehicle_ft,walk=unknown(s.walk_in_ft)?0:s.walk_in_ft;
-  g.font='14px sans-serif';
-  let siteX=120;
-  if(walk>0||ft===0){g.strokeStyle='#7a6a55';g.setLineDash([8,6]);g.lineWidth=4;g.beginPath();g.moveTo(60,46);g.lineTo(60,250);g.lineTo(210,250);g.stroke();g.setLineDash([]);
-    g.fillStyle='#3a4350';g.fillText(walk>0?walk+' ft walk from parking':'Walk-in site',70,240);siteX=230;}
-  else{const len=Math.max(70,Math.min(250,ft*5));g.fillStyle='#b7aa96';g.fillRect(40,46,64,len);g.fillStyle='#3a4350';g.save();g.translate(80,46+len/2+40);g.rotate(-Math.PI/2);g.fillText(ft+' ft pad',0,0);g.restore();}
-  g.fillStyle='#e7dcc7';g.fillRect(siteX,90,160,120);g.strokeStyle='#8c7b62';g.strokeRect(siteX,90,160,120);g.fillStyle='#3a4350';g.fillText('Tent pad',siteX+48,155);
-  g.fillStyle='#8a5a2b';g.fillRect(siteX+190,110,70,26);g.fillRect(siteX+190,100,70,6);g.fillRect(siteX+190,140,70,6);g.fillStyle='#3a4350';g.fillText('Table',siteX+204,170);
-  g.strokeStyle='#5b5b5b';g.lineWidth=5;g.beginPath();g.arc(siteX+225,230,18,0,Math.PI*2);g.stroke();g.lineWidth=1;g.fillText('Fire ring',siteX+192,268);
-  if(!unknown(s.electric_amps)){g.fillStyle='#f2c230';g.fillRect(118,60,16,26);g.fillStyle='#3a4350';g.fillText(s.electric_amps+' amp',140,78);}
-  if(s.ada_accessible===true){g.fillStyle='#1d4f86';g.fillRect(siteX,220,150,22);g.fillStyle='#fff';g.fillText('Accessible surface',siteX+12,236);}
-  for(let i=0;i<9;i++){const x=rnd()*W,y=60+rnd()*(H-70);if(x>siteX-20&&x<siteX+300&&y>80&&y<290)continue;g.fillStyle=f.scene==='desert'||f.scene==='canyon'?'#9bab6b':'#4f7a45';g.beginPath();g.arc(x,y,10+rnd()*12,0,Math.PI*2);g.fill();}
-  g.fillStyle='#ffffffd9';g.fillRect(W-150,H-70,140,60);g.fillStyle='#1a1e23';g.font='bold 22px sans-serif';g.fillText('Site '+s.name,W-140,H-40);g.font='13px sans-serif';g.fillText('Up to '+s.max_occupancy+' people',W-140,H-20);
-  const said=[ft?ft+' ft parking pad':walk?walk+' ft walk-in':'no vehicle pad',unknown(s.electric_amps)?'no hookup listed':s.electric_amps+' amp hookup','tent pad, table and fire ring'].join(', ');
-  return toImg(c,'Drawing of site '+s.name+': '+said+' (a plan drawn from the site record, not a photo)',{'data-site-plan':s.id});
+// The campground's three photos on a site page, one at a time, with dots and
+// Previous/Next. The photos are of the campground, not of the one site.
+function sitePhotos(f){
+  let at=1;
+  const img=picture(f,'',1),count=el('span',{'data-photo-count':''});
+  const dots=[1,2,3].map(n=>el('button',{type:'button','aria-label':'Show photo '+n+' of 3','data-photo-dot':String(n),onclick:()=>show(n)}));
+  function show(n){at=n;const next=picture(f,'',n);img.src=next.src;img.alt=next.alt;img.dataset.photo=next.dataset.photo;
+    dots.forEach((d,i)=>{d.setAttribute('aria-current',String(i+1===n));d.disabled=i+1===n;d.title=i+1===n?'This photo is shown now':'';});count.textContent='Photo '+n+' of 3 of '+f.name+' campground';}
+  show(1);
+  return el('figure',{class:'sb-sitephoto'},img,el('figcaption',{},count,el('span',{class:'sb-dots'},...dots),
+    el('span',{class:'sb-photonav'},button('Previous',()=>show(at===1?3:at-1),{'data-action':'photo-previous'}),button('Next',()=>show(at===3?1:at+1),{'data-action':'photo-next'}))));
 }
 
 // ---- Pages -----------------------------------------------------------------------
 const Q=()=>new URLSearchParams(location.search);
+// The order of a policy record's rule texts (switchback.policy.get rules).
+const RULE_NAMES=['Booking window','Cart holds and previews','What checkout checks','Arrival and no-shows','Refunds','Date and site changes','Alerts and closures'];
 const FILTER_KEYS={facility_id:'campground',electric_min_amps:'electric',min_vehicle_ft:'vehicle',ada_accessible:'ada',max_walk_in_ft:'walkin',party_size:'party',pets:'pets',available_only:'free'};
 const pages={
-  // 0. Home: a photo banner with the search card, campgrounds nearby, upcoming trips.
+  // 0. Home: a photo banner with the search card and campground tiles, upcoming trips,
+  // two panels, and the campgrounds listed beside a drawing of where they lie.
   async home(){
     const facilities=(await call('switchback.facilities.search',{})).facilities;
     const sitesOf={};for(const x of facilities)sitesOf[x.id]=(await call('switchback.facilities.get',{facility_id:x.id})).sites;
@@ -345,26 +337,34 @@ const pages={
     const a=el('input',{type:'date',name:'arrival','aria-label':'Arrival date'}),d=el('input',{type:'date',name:'departure','aria-label':'Departure date'});
     const form=el('form',{class:'sb-homesearch','aria-label':'Find a campsite'},field('Where to?',q),field('Arrival',a),field('Departure',d),el('button',{type:'submit',class:'primary'},'Search'));
     form.addEventListener('submit',e=>{e.preventDefault();navigate(withQuery(P.search,{q:q.value.trim(),arrival:a.value,departure:d.value}));});
-    const near=[...facilities].sort((x,y)=>(x.distance_miles??Infinity)-(y.distance_miles??Infinity)).slice(0,8);
+    const byNear=[...facilities].sort((x,y)=>(x.distance_miles??Infinity)-(y.distance_miles??Infinity)),near=byNear.slice(0,8);
     const priceFrom=x=>Math.min(...sitesOf[x.id].map(s=>s.nightly_cents));
-    const card=x=>el('a',{class:'sb-card',href:P.facility(x.id),'data-facility-id':x.id},picture(x,''),el('h3',{},x.name),el('span',{class:'sb-meta'},x.region+(x.distance_miles!=null?' • '+x.distance_miles+' miles':'')),
+    // Photo tiles in the search card, nearest first (the reference's category tiles).
+    const tile=x=>el('a',{class:'sb-tile',href:P.facility(x.id),'data-facility-id':x.id},picture(x,''),el('span',{},x.name));
+    // Explore: the campgrounds as a list beside the location drawing (the reference's destinations list and map).
+    const exploreRow=x=>el('a',{class:'sb-exprow',href:P.facility(x.id),'data-explore-id':x.id},picture(x,'',2),el('h3',{},x.name),
+      el('span',{class:'sb-meta'},x.region+(x.distance_miles!=null?' • '+x.distance_miles+' miles away':'')),
       el('span',{class:'sb-rating'},...ratingText(x)),el('span',{class:'sb-price'},'From ',el('strong',{},money(priceFrom(x))),' / night'));
+    const account=(await call('switchback.account.get',{})).account;
     const cat=await catalogue(trips.map(r=>r.facility_id));
-    const tripCard=r=>{const f=cat.facilities[r.facility_id];return el('a',{class:'sb-card',href:P.reservation(r.id),'data-reservation-id':r.id},picture(f,''),el('h3',{},f.name+', '+siteName(cat,r.site_id)),
+    const tripCard=r=>{const f=cat.facilities[r.facility_id];return el('a',{class:'sb-card',href:P.reservation(r.id),'data-reservation-id':r.id},picture(f,'',3),el('h3',{},f.name+', '+siteName(cat,r.site_id)),
       el('span',{class:'sb-meta'},stay(r.arrival,r.departure,r.nights.length)),el('span',{class:'sb-id'},'Reservation number '+refNo(r.id)));};
     const alerts=facilities.reduce((n,x)=>n+x.active_alerts.length,0),closures=facilities.reduce((n,x)=>n+x.closures.length,0);
     pageTitle='Switchback: find and reserve a campsite';
-    return [el('section',{class:'sb-hero'},el('img',{src:'/photos/home.webp',alt:'Photo of a river below a campground (stands in for the region)'}),
-        el('div',{class:'sb-wrap'},el('div',{class:'sb-hero-card'},el('h1',{'data-page-title':'home'},'Find and reserve a campsite'),form)),
-        el('a',{class:'sb-photo-credit',href:P.credits},'Photo credits')),
+    return [el('section',{class:'sb-hero'},el('img',{src:'/photos/home.webp',alt:'Photo of a river valley below a campground'}),
+        el('a',{class:'sb-photo-credit',href:P.credits},'Photo credits'),
+        el('div',{class:'sb-wrap'},el('div',{class:'sb-hero-card'},el('h1',{'data-page-title':'home'},'Find and reserve a campsite'),form,
+          el('div',{class:'sb-tiles','data-campgrounds':'','aria-label':home?'Campgrounds near '+home:'Campgrounds'},...near.map(tile))))),
       el('div',{class:'sb-wrap'},el('div',{class:'sb-flash-slot'}),
-        el('section',{class:'sb-section'},el('h2',{},home?'Campgrounds near '+home:'Campgrounds'),el('p',{class:'sb-meta'},'Closest first, measured from your home. ',link(withQuery(P.search,{order:'distance'}),'Explore more →')),
-          el('div',{class:'sb-cards','data-campgrounds':''},...near.map(card))),
         el('section',{class:'sb-section'},el('h2',{},'Your upcoming trips'),trips.length?el('div',{class:'sb-cards'},...trips.slice(0,4).map(tripCard)):el('p',{class:'sb-meta'},'No confirmed stays. ',link(P.search,'Find a campsite'),'.'),
           trips.length>4?el('p',{class:'sb-meta'},link(P.reservations,'All '+trips.length+' confirmed stays')):null),
         el('div',{class:'sb-promos'},
-          el('section',{class:'sb-promo'},el('h2',{},'Rules and reservation policies'),el('p',{},'Booking windows, holds, refunds, changes and no-shows, campground by campground.'),link(P.rules(),'Read the rules')),
-          el('section',{class:'sb-promo blue'},el('h2',{},'Alerts and closures'),el('p',{},alerts||closures?`${alerts} active alert${alerts===1?'':'s'} and ${closures} closure${closures===1?'':'s'} on record across ${facilities.length} campgrounds. Each campground page lists its own.`:'No active alerts or closures right now.'),link(P.search,'See campgrounds'))))];
+          el('section',{class:'sb-promo'},el('img',{src:'/photos/home-rules.webp',alt:'','aria-hidden':'true'}),el('h2',{},'Rules and reservation policies'),el('p',{},'Booking windows, holds, refunds, changes and no-shows, campground by campground.'),link(P.rules(),'Read the rules')),
+          el('section',{class:'sb-promo blue'},el('img',{src:'/photos/home-alerts.webp',alt:'','aria-hidden':'true'}),el('h2',{},'Alerts and closures'),el('p',{},alerts||closures?`${alerts} active alert${alerts===1?'':'s'} and ${closures} closure${closures===1?'':'s'} on record across ${facilities.length} campgrounds. Each campground page lists its own.`:'No active alerts or closures right now.'),link(P.search,'See campgrounds'))),
+        el('section',{class:'sb-section'},el('h2',{},home?'Explore campgrounds near '+home:'Explore campgrounds'),el('p',{class:'sb-meta'},'Closest first, measured from your home. ',link(withQuery(P.search,{order:'distance'}),'Explore more →')),
+          el('div',{class:'sb-explore'},el('div',{class:'sb-explist'},...byNear.map(exploreRow)),
+            el('figure',{class:'sb-sketch'},locationSketch(byNear,account.holder.home),
+              el('figcaption',{},el('strong',{},'Where these campgrounds are. '),'Drawn from their coordinates and your home. Not a map: Switchback has no maps, roads or directions.')))))];
   },
   // 1. Search: a sticky bar with the query, the dates and a Filters button; site
   // results for the dates; then the campgrounds as rows, a page at a time, with
@@ -501,8 +501,7 @@ const pages={
     const pager=el('nav',{class:'sb-pager','aria-label':'Result pages',hidden:pageCount<2?'':false},turn('Previous',-1,'page-previous'),el('span',{'data-page':String(campPage+1),'data-pages':String(pageCount)},`Page ${campPage+1} of ${pageCount}`),turn('Next',1,'page-next'));
     const account=(await call('switchback.account.get',{})).account,home=account.holder.home;
     const sketch=el('aside',{class:'sb-mapcol','aria-label':'Campground locations'},el('figure',{class:'sb-sketch'},locationSketch(shown,home),
-      el('figcaption',{},el('strong',{},'Where these campgrounds are'),el('br'),'Drawn from each campground\'s coordinates and your home. Not a map: Switchback has no maps, roads or directions.',
-        el('ol',{},...shown.map(x=>el('li',{},x.name+(x.distance_miles!=null?', '+x.distance_miles+' miles':'')))))));
+      el('figcaption',{},el('strong',{},'Where these campgrounds are. '),'Drawn from their coordinates and your home. Not a map: Switchback has no maps, roads or directions.')));
     const near=all.find(x=>x.distance_from)?.distance_from;
     return [form,el('div',{class:'sb-wrap'},el('div',{class:'sb-flash-slot'}),errors,results,
       el('div',{class:'sb-searchcols'},
@@ -551,21 +550,37 @@ const pages={
             return el('td',{class:'sb-cell '+k,'data-night':n.date,'data-state':n.state,title:dayLong(n.date)+': '+t},
               k==='open'?el('button',{type:'button','aria-label':'Site '+s.name+', '+dayLong(n.date)+': available. Select','data-pick':n.date,onclick:()=>choose(s,n.date)},l):l);})))));
     }
+    const count=p=>sites.filter(p).length,longest=Math.max(0,...sites.map(y=>y.max_vehicle_ft||0));
+    const home=(await call('switchback.account.get',{})).account.holder.home,policy=(await call('switchback.policy.get',{facility_id:id})).policies[0];
+    const glance=el('dl',{class:'sb-glance','aria-label':'At a glance'},
+      el('div',{},el('dt',{},'Price'),el('dd',{'data-price-range':lo+'-'+hi},el('strong',{},sites.length?(lo===hi?money(lo):money(lo)+' to '+money(hi)):'No sites'),sites.length?' / night':'')),
+      el('div',{},el('dt',{},'Sites'),el('dd',{},f.site_count+' sites, '+count(y=>y.ada_accessible===true)+' accessible')),
+      el('div',{},el('dt',{},'Power'),el('dd',{},count(y=>!unknown(y.electric_amps))+' sites with a hookup')),
+      el('div',{},el('dt',{},'Vehicles'),el('dd',{},longest?'RVs and trailers up to '+longest+' ft':'Tents only')),
+      el('div',{},el('dt',{},'Pets'),el('dd',{},count(y=>y.pets_allowed===true)+' pet-friendly sites')));
     const startInput=el('input',{type:'date',name:'start','aria-label':'Start date',value:start||''});
     const tabUrl=(over={})=>withQuery(P.facility(id),{tab:tab==='sites'?'':tab,start:start===today?'':start,...over});
     startInput.addEventListener('change',()=>{if(isDate(startInput.value))navigate(tabUrl({start:startInput.value}),{replace:true});});
     const shift=n=>navigate(tabUrl({start:addDays(start,n)}),{replace:true});
     const panels={
-      sites:el('div',{},el('div',{class:'sb-datebar'},el('label',{},icon('calendar'),'Starting',startInput),
+      sites:el('div',{class:'sb-cgcols'},el('div',{},el('div',{class:'sb-datebar'},el('label',{},icon('calendar'),'Starting',startInput),
           button('← 5 days',()=>shift(-5),{'data-action':'days-back',disabled:start<=today?'':false,title:start<=today?'Earlier nights have already passed':false}),button('Next 5 days →',()=>shift(5),{'data-action':'days-next'}),
           start!==today?button('Today',()=>navigate(tabUrl({start:''}),{replace:true}),{'data-action':'days-today'}):null),
         legend(),rows.length?el('div',{class:'sb-table-wrap'},matrix):el('p',{class:'sb-lead'},'This campground has no sites.'),
         el('p',{class:'sb-muted'},'Select an available night, then the last night of your stay, to see the site and book it.'),pickBar),
-      details:table(['Site','Loop','Power','Vehicle','ADA','Walk-in','Sleeps','Pets','Per night'],sites.map(s=>el('tr',{'data-site-id':s.id},
-        el('td',{},link(P.site(s.id),'Site '+s.name)),el('td',{},s.loop),...attrCells(s),el('td',{},money(s.nightly_cents))))),
-      rules:el('div',{},el('p',{},'Reservation rules for '+f.name+': ',el('strong',{},f.policy_name),'. Times are facility time, '+zone(off)+'.'),
-        el('p',{class:'sb-muted'},'Each period ends a set time before arrival; the refund and change terms for a stay are fixed by when you cancel or change.'),
-        ladderTable((await call('switchback.policy.get',{facility_id:id})).policies[0].ladder),el('p',{},link(P.rules(id),'All rules and reservation policies for '+f.name))),
+        // Where the reference has its campground map: a drawing of where the campground lies from home.
+        el('aside',{class:'sb-mapcol','aria-label':'Campground location'},el('figure',{class:'sb-sketch'},locationSketch([f],home,420,620),
+          el('figcaption',{},el('strong',{},'Where '+f.name+' is. '),'Drawn from its coordinates and your home. Not a map: Switchback has no maps, roads or directions.')))),
+      details:el('div',{},glance,table(['Site','Loop','Power','Vehicle','ADA','Walk-in','Sleeps','Pets','Per night'],sites.map(s=>el('tr',{'data-site-id':s.id},
+        el('td',{},link(P.site(s.id),'Site '+s.name)),el('td',{},s.loop),...attrCells(s),el('td',{},money(s.nightly_cents)))))),
+      // Rules & Cancellations, laid out as the reference's tab: a section list on the left, the rules as a table, then changes and cancellations.
+      rules:el('div',{class:'sb-rulecols'},el('div',{class:'sb-rulecol'},el('nav',{class:'sb-rulenav','aria-label':'Rules sections'},el('a',{href:'#reservation-rules'},'Reservation Rules'),el('a',{href:'#changes-cancellations'},'Changes and Cancellations'))),
+        el('div',{},el('h2',{id:'reservation-rules'},'Reservation Rules'),
+          el('div',{class:'sb-table-wrap'},el('table',{class:'sb-table sb-ruletable'},el('thead',{},el('tr',{},el('th',{},'Rule name'),el('th',{},'Description'),el('th',{},'When?'))),
+            el('tbody',{},...policy.rules.map((r,i)=>el('tr',{'data-rule':String(i)},el('td',{},RULE_NAMES[i]||'Rule '+(i+1)),el('td',{},r),el('td',{},'All year')))))),
+          el('h2',{id:'changes-cancellations',class:'sb-sub'},'Changes and Cancellations'),
+          el('p',{},f.name+' follows the '+policy.name+'. Each period ends a set time before arrival; the refund and change terms for a stay are fixed by when you cancel or change. Times are facility time, '+zone(off)+'.'),
+          ladderTable(policy.ladder),el('p',{class:'sb-muted'},link(P.rules(id),'All rules and reservation policies for '+f.name)))),
       alerts:alerts.length?table(['Alert','Window','Status'],alerts.map(a=>el('tr',{'data-alert-id':a.id},el('td',{},el('strong',{},ALERT[a.kind]||human(a.kind)),el('div',{},a.text)),
         el('td',{},when(a.from,off)+' to '+when(a.to,off)),el('td',{},a.active?badge('active','warn'):a.cancelled_at?'Lifted '+when(a.cancelled_at,off):'Not active')))):el('p',{class:'sb-lead'},'No alerts on record.')
     };
@@ -573,28 +588,19 @@ const pages={
     const panelEls=TABS.map(([k])=>el('div',{role:'tabpanel',id:'panel-'+k,'aria-labelledby':'tab-'+k,hidden:k===tab?false:''},panels[k]));
     tabButtons.forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;for(const x of tabButtons)x.setAttribute('aria-selected',String(x===b));for(const p of panelEls)p.hidden=p.id!=='panel-'+tab;
       history.replaceState(null,'',tabUrl());}));
-    const count=p=>sites.filter(p).length,longest=Math.max(0,...sites.map(y=>y.max_vehicle_ft||0));
     pageTitle=f.name;
     return [el('div',{class:'sb-wrap sb-banners'},el('div',{class:'sb-flash-slot'}),...f.active_alerts.map(a=>alertBox({...a,active:true},off)),...f.closures.map(c=>closureBox(c,off))),
-      el('div',{class:'sb-gallery'},picture(f,'')),
+      el('div',{class:'sb-gallery','aria-label':'Photos'},picture(f,'',2),picture(f,''),picture(f,'',3)),
       el('div',{class:'sb-wrap'},el('div',{class:'sb-cg'},
-        el('div',{},el('p',{class:'sb-crumbs'},link(P.search,'← Back to search results')),el('span',{class:'sb-kind'},icon('tent'),'Campground'),title('facility',f.name),
-          el('div',{class:'sb-underhead'},el('span',{},f.region),distanceText(f)?el('span',{},distanceText(f)):null,el('span',{},'All times are facility time, '+zone(off))),
-          el('div',{class:'sb-ratingrow'},el('span',{class:'sb-rating','data-rating':f.rating?String(f.rating.average):''},...ratingText(f)),
-            link(P.rules(f.id),icon('policy'),' Reservation Rules')),
-          el('p',{class:'sb-desc'},f.description),
-          el('div',{class:'sb-tabbar',role:'tablist','aria-label':'Campground sections'},...tabButtons),...panelEls),
-        el('aside',{'aria-label':'At a glance'},
-          el('section',{class:'sb-aside'},el('h2',{},'At a glance'),el('dl',{},
-            el('dt',{},'Price'),el('dd',{'data-price-range':lo+'-'+hi},el('strong',{},sites.length?(lo===hi?money(lo):money(lo)+' to '+money(hi)):'No sites'),sites.length?' / night':''),
-            el('dt',{},'Sites'),el('dd',{},f.site_count+' sites, '+count(y=>y.ada_accessible===true)+' accessible'),
-            el('dt',{},'Power'),el('dd',{},count(y=>!unknown(y.electric_amps))+' sites with a hookup'),
-            el('dt',{},'Vehicles'),el('dd',{},longest?'RVs and trailers up to '+longest+' ft':'Tents only'),
-            el('dt',{},'Pets'),el('dd',{},count(y=>y.pets_allowed===true)+' pet-friendly sites'))),
-          el('section',{class:'sb-aside'},el('h2',{},'Reservation rules'),el('p',{},f.policy_name+'.'),el('p',{class:'sb-muted'},link(P.rules(f.id),'Refunds, changes and no-shows')))))) ];
+        el('p',{class:'sb-crumbs'},link(P.search,'← Back to search results')),el('span',{class:'sb-kind'},icon('tent'),'Campground'),title('facility',f.name),
+        el('div',{class:'sb-underhead'},el('span',{},f.region),distanceText(f)?el('span',{},distanceText(f)):null,el('span',{},'All times are facility time, '+zone(off))),
+        el('div',{class:'sb-ratingrow'},el('span',{class:'sb-rating','data-rating':f.rating?String(f.rating.average):''},...ratingText(f)),
+          link(P.rules(f.id),icon('policy'),' Reservation Rules')),
+        el('p',{class:'sb-desc'},f.description),
+        el('div',{class:'sb-tabbar',role:'tablist','aria-label':'Campground sections'},...tabButtons),...panelEls))];
   },
-  // 3. Campsite: attribute cards and the site plan, the availability calendar,
-  // details, and a booking bar at the bottom of the window.
+  // 3. Campsite: attribute cards and the campground's photos, the availability calendar, a location
+  // drawing, details, equipment, and a booking bar at the bottom of the window.
   async site([id]){
     const q=Q(),arrival=isDate(q.get('arrival'))?q.get('arrival'):null,departure=isDate(q.get('departure'))?q.get('departure'):null;
     // Dates the tools refuse (backwards, too long) leave the page without nights and say why next to the booking bar.
@@ -653,6 +659,18 @@ const pages={
     const booking=el('section',{class:'sb-bookbar','aria-label':'Booking'},el('div',{class:'sb-wrap'},el('div',{},el('h2',{},f.name),el('div',{class:'sb-meta'},'Site '+s.name+', loop '+s.loop),chips),
       el('div',{class:'sb-buy'},price,action),errors));
     const detail=(ic,label,value)=>el('div',{class:'sb-detail'},icon(ic,'',true),el('div',{},el('strong',{},label+': '),value));
+    // Need to Know: what the booking checks and what it does not, from the site record and the campground's rules.
+    const rules=(await call('switchback.policy.get',{facility_id:f.id})).policies[0].rules;
+    const needs=[['policy','The booking checks equipment length, party size and pets against this site. Power, access and carry distance are listed on this page and are not checked at checkout.'],
+      ['vehicle',unknown(s.max_vehicle_ft)?'No vehicle length is recorded for this site, so checkout does not check your equipment length here. Check the site before you bring a trailer.':s.max_vehicle_ft===0?'No vehicle can park at this site; tents only.':'The longest equipment this site takes is '+s.max_vehicle_ft+' ft; longer equipment is refused at checkout.'],
+      ['occupancy','Up to '+s.max_occupancy+' people may stay at this site.'],
+      ['pets',s.pets_allowed===true?'Pets are allowed at this site.':s.pets_allowed===false?'Pets are not allowed at this site; a booking with pets is refused.':'Whether pets are allowed here is not recorded; checkout does not refuse pets.'],
+      ['alert',rules[3]]].filter(x=>x[1]);
+    // Allowable equipment, from the site's recorded vehicle length.
+    const equipment=unknown(s.max_vehicle_ft)?[['vehicle','Trailer or RV','No length recorded for this site'],['policy','Checked at checkout','No: no length to check against']]
+      :s.max_vehicle_ft===0?[['vehicle','Trailer or RV','None: no vehicle can park at this site'],['policy','Checked at checkout','Yes: a booking with equipment is refused']]
+      :[['vehicle','Trailer or RV','Up to '+s.max_vehicle_ft+' ft'],['policy','Checked at checkout','Yes: longer equipment is refused']];
+    const home=(await call('switchback.account.get',{})).account.holder.home;
     pageTitle='Site '+s.name+', '+f.name;
     return [el('div',{class:'sb-wrap'},el('div',{class:'sb-flash-slot'}),
       el('div',{class:'sb-sitehead'},
@@ -662,20 +680,24 @@ const pages={
           s.electric_outage?el('div',{class:'sb-alert',role:'note'},icon('alert','Alert'),'An electrical outage is active at this site now.'):null,
           ...f.active_alerts.filter(x=>!x.site_ids.length||x.site_ids.includes(s.id)).map(x=>alertBox({...x,active:true},off)),
           el('div',{class:'sb-attrs pairs'},...Object.keys(attrText).map(k=>el('div',{class:'sb-attr','data-attr':k},icon(k,'',true),el('div',{},el('strong',{},attrLabel[k]+': '),attrText[k](s)))))),
-        el('figure',{class:'sb-plan'},sitePlan(s,f),el('figcaption',{},'Site plan drawn from the site record; not to scale and not a photo.'))),
+        sitePhotos(f)),
       el('div',{class:'sb-sitebody'},
-        el('div',{class:'sb-sidecol'},el('nav',{class:'sb-sidenav','aria-label':'Site sections'},el('a',{href:'#availability'},'Site Availability'),el('a',{href:'#details'},'Site Details'),el('a',{href:'#need-to-know'},'Need to Know'))),
+        el('div',{class:'sb-sidecol'},el('nav',{class:'sb-sidenav','aria-label':'Site sections'},el('a',{href:'#availability'},'Site Availability'),el('a',{href:'#location'},'Campground Location'),
+          el('a',{href:'#details'},'Site Details'),el('a',{href:'#equipment'},'Allowable Equipment'),el('a',{href:'#need-to-know'},'Need to Know'))),
         el('div',{},
           el('section',{id:'availability'},el('h2',{},'Site Availability'),
             el('div',{class:'sb-monthnav'},button('← '+MONTH_LONG[asDate(prevMonth+'-01').getUTCMonth()],()=>navigate(siteUrl({month:prevMonth}),{replace:true}),{'data-action':'month-back',disabled:prevMonth<today.slice(0,7)?'':false,title:prevMonth<today.slice(0,7)?'Earlier months have already passed':false}),
               button(MONTH_LONG[asDate(afterNext).getUTCMonth()]+' →',()=>navigate(siteUrl({month:nextMonth.slice(0,7)}),{replace:true}),{'data-action':'month-next'})),
             calendar,legend(),calNote,el('h3',{class:'sb-sub'},'Dates'),form,out.nights?null:el('p',{class:'sb-lead'},'Pick dates to see which nights are available.')),
+          // Where the reference has its campground map: a drawing of where the campground lies from home.
+          el('section',{id:'location'},el('h2',{},'Campground Location'),el('figure',{class:'sb-sketch'},locationSketch([f],home,900,500),
+            el('figcaption',{},el('strong',{},'Where '+f.name+' is. '),'Drawn from its coordinates and your home. Not a map: Switchback has no maps, roads or directions.'))),
           el('section',{id:'details'},el('h2',{},'Site Details'),el('div',{class:'sb-details'},
             detail('tent','Site type',(unknown(s.max_vehicle_ft)||s.max_vehicle_ft===0?'Tent':'Standard')+(unknown(s.electric_amps)?' nonelectric':' electric')),
             detail('receipt','Per night',money(s.nightly_cents)),detail('occupancy','Max people',String(s.max_occupancy)),detail('vehicle','Vehicle length',attrText.vehicle(s)),
             detail('electric','Hookup',attrText.electric(s)),detail('walk_in','Walk-in',attrText.walk_in(s)),detail('accessible','Site accessible',attrText.accessible(s)),detail('pets','Pets',attrText.pets(s)))),
-          el('section',{id:'need-to-know'},el('h2',{},'Need to Know'),
-            el('p',{class:'sb-muted'},'The booking form checks only equipment length, party size and pets. Power, access and carry distance are listed here and are not checked at checkout.'),
+          el('section',{id:'equipment'},el('h2',{},'Allowable Equipment'),el('div',{class:'sb-details'},...equipment.map(([ic,label,value])=>detail(ic,label,value)))),
+          el('section',{id:'need-to-know'},el('h2',{},'Need to Know'),el('ul',{class:'sb-needs'},...needs.map(([ic,text])=>el('li',{},icon(ic),el('span',{},text)))),
             el('p',{},link(P.rules(f.id),'Refund and change policy for '+f.name)))))),booking];
   },
   // 4. Checkout: the hold, the pre-filled party, then a preview with Back and Confirm.
@@ -918,7 +940,7 @@ const pages={
     const name=fid=>facilities.find(f=>f.id===fid)?.name||fid;
     // Group campgrounds that share one policy record, so the page lists each record once.
     const groups=[];for(const p of policies){const g=groups.find(x=>x.policy_id===p.policy_id&&JSON.stringify(x.rules)===JSON.stringify(p.rules));if(g)g.facilities.push(p.facility_id);else groups.push({...p,facilities:[p.facility_id]});}
-    const RULE=['Booking window','Cart holds and previews','What checkout checks','Arrival and no-shows','Refunds','Date and site changes','Alerts and closures'];
+    const RULE=RULE_NAMES;
     const anchor=(g,i)=>'policy-'+(groups.length>1?groups.indexOf(g)+1+'-':'')+i;
     const picker=el('select',{name:'facility','aria-label':'Campground'},el('option',{value:''},'All campgrounds'),...facilities.map(f=>el('option',{value:f.id,selected:f.id===id},f.name)));
     picker.addEventListener('change',()=>navigate(P.rules(picker.value)));

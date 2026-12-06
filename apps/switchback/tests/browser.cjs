@@ -197,8 +197,22 @@ async function smallText(page) {
     const calendar = await page.locator('.sb-months td[data-night]').evaluateAll(l => l.map(e => e.dataset.night + ':' + e.dataset.state));
     const juneJuly = [...(await agent('sites.get', {site_id: 'cf-B12', arrival: '2027-06-01', departure: '2027-06-15'})).nights, ...(await agent('sites.get', {site_id: 'cf-B12', arrival: '2027-06-15', departure: '2027-06-29'})).nights];
     record('The two-month calendar shows each night state sites.get returns', juneJuly.every(n => calendar.includes(n.date + ':' + n.state)));
-    record('The site plan is a drawing from the site record, labelled as not a photo', await page.locator('img[data-site-plan=cf-B12]').evaluate(i => i.complete && i.naturalWidth === 580) &&
-      (await page.locator('.sb-plan figcaption').innerText()).includes('not a photo'));
+    const photoNow = () => page.locator('.sb-sitephoto img[data-photo]').evaluate(i => [i.dataset.photo, i.complete && i.naturalWidth > 0]);
+    const firstPhoto = await photoNow();
+    await page.locator('[data-action=photo-next]').click(); await page.waitForFunction(() => document.querySelector('.sb-sitephoto img').complete);
+    const secondPhoto = await photoNow(), photoCount = await page.locator('[data-photo-count]').innerText();
+    await page.locator('[data-photo-dot="3"]').click(); await page.waitForFunction(() => document.querySelector('.sb-sitephoto img').complete);
+    const thirdPhoto = await photoNow();
+    await page.locator('[data-action=photo-previous]').click();
+    record('The site page shows the campground\'s three photos one at a time; Next, Previous and the dots move between them',
+      firstPhoto[0] === 'cedar-flat' && firstPhoto[1] && secondPhoto[0] === 'cedar-flat-2' && secondPhoto[1] && photoCount === 'Photo 2 of 3 of Cedar Flat campground' &&
+      thirdPhoto[0] === 'cedar-flat-3' && thirdPhoto[1] && (await photoNow())[0] === 'cedar-flat-2');
+    await page.waitForFunction(() => { const i = document.querySelector('#location img[data-sketch]'); return i && i.complete && i.naturalWidth > 0; });
+    record('Where the reference has its campground map, the site page has a location drawing labelled as not a map',
+      await page.locator('#location img[data-sketch]').evaluate(i => i.complete && i.naturalWidth > 0) && /Not a map/.test(await page.locator('#location figcaption').innerText()));
+    const site12 = (await agent('sites.get', {site_id: 'cf-B12'})).site;
+    record('Allowable Equipment shows the site\'s recorded vehicle length and that checkout checks it',
+      (await page.locator('#equipment').innerText()).includes('Up to ' + site12.max_vehicle_ft + ' ft') && (await page.locator('#equipment').innerText()).includes('longer equipment is refused'));
     const bookBar = await page.evaluate(() => { const b = document.querySelector('[aria-label=Booking]'); return {position: getComputedStyle(b).position, hold: !!b.querySelector('[data-action=hold].primary'), total: b.querySelector('[data-stay-total]').dataset.stayTotal, last: !b.nextElementSibling}; });
     record('Site page: the booking bar (campground, site, total, Hold) is the last block and stays at the bottom of the window',
       bookBar.position === 'sticky' && bookBar.hold && bookBar.last && bookBar.total === String(nights.length * (await agent('sites.get', {site_id: 'cf-B12'})).site.nightly_cents));

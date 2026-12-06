@@ -430,11 +430,20 @@ test('the pages: one controller covers every tool, embeds its PNG icons, shows a
     const file = path.join(__dirname, '../gui/web', c.file), bytes = fs.statSync(file).size;
     assert.ok(bytes < 120 * 1024 && bytes === c.bytes, c.file + ' is under 120 KB and matches its credit');
     assert.ok(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.source_page) && c.author && /public domain/i.test(c.license), c.file + ' is credited');
+    // The licence as read from the Commons file page through its API: the LicenseShortName, the US federal
+    // public-domain template on the page, and the day it was checked.
+    assert.equal(c.license_short_name, 'Public domain', c.file + ' LicenseShortName');
+    assert.match(c.license_template || '', /^PD-USGov(-[A-Za-z]+)*$/, c.file + ' licence template');
+    assert.match(c.license_checked || '', /^\d{4}-\d{2}-\d{2}$/, c.file + ' licence check date');
   }
+  // Every photo file shipped is credited, and no source photo is used twice.
+  const shipped = fs.readdirSync(path.join(__dirname, '../gui/web/photos')).filter(f => f.endsWith('.webp')).map(f => 'photos/' + f).sort();
+  assert.deepEqual(shipped, [...byFile.keys()].sort(), 'every shipped photo is credited and every credit is shipped');
+  assert.equal(new Set(credits.map(c => c.source_page)).size, credits.length, 'no source photo used twice');
   assert.ok(byFile.has('photos/home.webp'), 'home banner credited');
   for (const name of ['minimal', 'high-country', 'desert-rivers']) {
     const facilities = require('../fixtures/' + name + '.json').facilities;
-    for (const f of facilities) assert.ok(byFile.has('photos/' + f.id + '.webp'), name + ': ' + f.id + ' has a credited photo');
+    for (const f of facilities) for (const k of [f.id, f.id + '-2', f.id + '-3']) assert.ok(byFile.has('photos/' + k + '.webp'), name + ': ' + k + ' is a credited photo');
     const sources = facilities.map(f => byFile.get('photos/' + f.id + '.webp').fetched_from);
     assert.equal(new Set(sources).size, sources.length, name + ': no photo repeated');
   }
