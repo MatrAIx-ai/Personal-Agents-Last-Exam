@@ -4,7 +4,7 @@ Evidence for the approved Switchback plan (`proposals/environment/switchback.md`
 
 | Item | Value |
 | :--- | :--- |
-| App | `apps/switchback`, version 0.1.0. The screenshots were taken at the commit named by `app.commit` in [`screens/manifest.json`](screens/manifest.json), with no uncommitted change outside `evidence/` (the manifest records the count, 0). The commit that adds them changes only files in `evidence/` |
+| App | `apps/switchback`, version 0.1.0. The screenshots were taken at the commit named by `app.commit` in [`screens/manifest.json`](screens/manifest.json), with no uncommitted change outside `evidence/` (the manifest records the count, 0). The commit that adds them changes only files in `evidence/`. This set was retaken at `15ad3eb`, whose pages are those of the final GUI commit `fe4da37` (`15ad3eb` changes only `evidence/`) |
 | Host | public runtime 1.6.0, Core API 1.2.0; business Web Host `runtime/web/server.cjs` (tree `0ac8e433`) and Messaging `runtime/messaging` (tree `3e0833fc`), as recorded at capture in the `host` block of [`screens/manifest.json`](screens/manifest.json) (`runtime_web_tree`, `messaging_tree`); a business test fails if this line and the manifest disagree |
 | Mail | 1.3.0, `examples/apps/mail` (tree `5208f4f2`, the manifest's `host.mail_tree`) |
 | Browser | Chromium 141.0.7390.37 through Playwright, headless; window 1280x800. Every implementation screenshot is the full page at 1280 px wide; the reference captures are 1280x800 windows (the part of the page each shows is in `reference/sources.json`) |
