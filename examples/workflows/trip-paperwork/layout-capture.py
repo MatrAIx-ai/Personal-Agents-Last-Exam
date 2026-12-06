@@ -74,10 +74,11 @@ PAIRS = {
         "book-time": (lambda p: bls(p, "time"), "/book?center=de-losangeles&date=2027-01-12&time=09:00"),
         "documents": (lambda p: plain(p, "https://www.germany.info/us-en/service/visa/business-visa-963542"), "/documents"),
     },
+    # ConfDesk's original is ConfTool. Only one of its pages that ConfDesk has is public: the personal-data form
+    # (the 23rd EATS Annual Conference's installation, "Register New" as it first opens, nothing entered), where
+    # ConfTool takes the details a visa invitation letter is made from. Every other ConfTool page needs an account.
     "confdesk": {
-        "letter-request": (lambda p: plain(p, "https://supportletters.acm.org/"), "/letters/correction"),
-        "letters": (lambda p: plain(p, "https://iccad.com/2026/travel/visa-invitation-letter"), "/letters"),
-        "conference": (lambda p: plain(p, "https://www.date-conference.com/registration"), "/conference"),
+        "letter-correction": (lambda p: plain(p, "https://www.conftool.net/eats2026/register.php"), "/letters/correction"),
     },
     "passage": {
         "travel-signature": (lambda p: plain(p, "https://cpp.edu/international/students/isso-forms/travel-signature-request.shtml", "Reject All"), "/eforms/travel-signature"),

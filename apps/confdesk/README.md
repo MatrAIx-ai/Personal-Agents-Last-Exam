@@ -100,7 +100,7 @@ All writes use the run's virtual time. The paper, registration, letters, correct
 
 ## GUI
 
-`gui/site/` is ConfDesk's own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): a conference's participant desk. The registration follows ConfTool's four steps; the letter pages follow conferences' visa-letter pages. Each workflow has its own address, each registration step included, so reload, Back and a direct link return the same page.
+`gui/site/` is ConfDesk's own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): a conference's participant desk laid out like ConfTool's: one centred column under the conference banner and bar, headed blocks of label and value rows, ConfTool's four registration steps, and the letter correction as a personal-data form. Each workflow has its own address, each registration step included, so reload, Back and a direct link return the same page.
 
 | Page | Address | What it does |
 | --- | --- | --- |

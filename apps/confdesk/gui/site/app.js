@@ -75,7 +75,7 @@ document.addEventListener('click', event => {
 window.addEventListener('popstate', () => render());
 
 // ---------- frame ----------
-function frame(title, icon, crumbs, content, wide) {
+function frame(title, icon, crumbs, content) {
   const c = state.conference, a = state.reg.attendee, toast = state.toast; state.toast = null;
   return h('div', {class:'desk'},
     h('header', {class:'head'},
@@ -86,9 +86,9 @@ function frame(title, icon, crumbs, content, wide) {
         h('span', {class:'bar-space'}),
         h('a', {class:'bar-item', href:'/conference'}, c.short_name),
         h('a', {class:'bar-item', href:'/account'}, h('img', {src:'/img/opt-account.svg', alt:'', width:'16', height:'16'}), fullName(a.details)))),
-      wide ? null : h('p', {class:'crumbs'}, h('span', {class:'wrap'}, crumbs.length ? [h('a', {href:'/'}, 'Overview'), crumbs.map(([href, label]) => [' > ', href ? h('a', {href}, label) : h('strong', {}, label)])] : h('strong', {}, 'Overview')))),
-    h('main', {class:'wrap page' + (wide ? ' split' : '')},
-      wide ? null : h('h1', {class:'title'}, icon ? h('img', {src:'/img/' + icon + '.svg', alt:'', width:'26', height:'26'}) : null, title),
+      h('p', {class:'crumbs'}, h('span', {class:'wrap'}, crumbs.length ? [h('a', {href:'/'}, 'Overview'), crumbs.map(([href, label]) => [' > ', href ? h('a', {href}, label) : h('strong', {}, label)])] : h('strong', {}, 'Overview')))),
+    h('main', {class:'wrap page'},
+      h('h1', {class:'title'}, icon ? h('img', {src:'/img/' + icon + '.svg', alt:'', width:'26', height:'26'}) : null, title),
       toast ? toastNode(toast) : null, content),
     h('footer', {class:'foot'}, h('div', {class:'wrap foot-in'}, h('span', {}, c.short_name + ' registration desk'), h('span', {}, 'Desk calendar: ' + zoneName(c.business_calendar.timezone)))));
 }
@@ -273,17 +273,17 @@ function correctionPage() {
       state.toast = 'Correction requested. The corrected letter is expected on ' + day(out.correction.expected_on) + '.'; go('/letters'); }
     catch (e) { send.disabled = false; error.textContent = e.message; error.hidden = false; await reread().catch(() => {}); }
   };
-  const c = state.conference, HELP = {salutation:'As it should open the letter, for example Mr., Ms. or Dr.', surname:'As printed in your passport.', given_names:'As printed in your passport.',
-    date_of_birth:'As printed in your passport.', nationality:'The country that issued your passport.'};
+  const c = state.conference, HELP = {salutation:'As it should open the letter, for example Mr., Ms. or Dr.', nationality:'The country that issued your passport.'};
+  // Laid out as a participant desk's personal-data form: an intro line, then headed blocks of rows, each a label
+  // column beside the field and its hint, and the buttons in a row of their own under the last block.
   return frame('Request Letter Correction', 'opt-letter', [['/letters', 'Invitation Letter'], [null, 'Request Correction']], [
-    h('aside', {class:'rail'}, h('img', {src:'/img/seal.svg', alt:'', width:'64', height:'64'}), h('h1', {}, 'Request Letter Correction'),
-      h('p', {}, 'The registration desk issues a corrected visa invitation letter when a detail on your letter does not match your passport.'),
-      h('p', {}, 'These are the details on file, as printed on your letter of ' + day(l.current.issued_at) + ':'),
-      h('ul', {}, h('li', {}, 'Change only what is wrong.'), h('li', {}, 'The corrected letter is issued ' + c.correction_business_days + ' business days after your request.'),
-        h('li', {}, 'It replaces the letter you have now.'), h('li', {}, 'One correction can be in progress at a time.'))),
-    h('form', {class:'pane', onsubmit:submit, novalidate:true}, h('h2', {}, 'Details on the Letter'), error,
-      Object.keys(FIELD).map(k => h('div', {class:'field'}, h('label', {for:'f-' + k}, FIELD[k]), inputs[k], h('small', {}, HELP[k]))),
-      h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'), send))], true);
+    h('p', {class:'lead'}, 'On this page you can ask the registration desk for a corrected visa invitation letter when a detail on your letter does not match your passport. ' +
+      'The fields show the details on file, as printed on your letter of ' + day(l.current.issued_at) + '. Write each detail as printed in your passport, and change only what is wrong.'),
+    section('Letter on File', facts(line('Letter', (KIND[l.current.kind] || 'Invitation letter') + ', issued ' + day(l.current.issued_at)), line('Name on the letter', l.current.name_on_letter),
+      line('Corrected letter', 'Issued ' + c.correction_business_days + ' business days after your request; it replaces the letter you have now. One correction can be in progress at a time.'))),
+    h('form', {class:'block', onsubmit:submit, novalidate:true}, h('h2', {class:'block-head'}, 'Details on the Letter'), error,
+      h('table', {class:'facts form'}, h('tbody', {}, Object.keys(FIELD).map(k => h('tr', {}, h('th', {scope:'row'}, h('label', {for:'f-' + k}, FIELD[k])), h('td', {}, inputs[k], HELP[k] ? h('small', {}, HELP[k]) : null))))),
+      h('div', {class:'form-foot'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'), send))]);
 }
 
 // ---------- account and conference ----------
