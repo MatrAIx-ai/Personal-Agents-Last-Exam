@@ -4,26 +4,112 @@
 
 | Run | How | Result |
 | :--- | :--- | :--- |
-| Verifier check, 12 paths | `scripts/lifepack/local-run.cjs --check` on the unhinted build, without Docker | all 12 as expected (`runs/local-verifier-check/report.txt`) |
+| Verifier check, 16 paths | `scripts/lifepack/local-run.cjs --check` on the plain build, without Docker | all 16 as expected (`runs/local-verifier-check/report.txt`) |
 | Reference solution on the hinted build | `scripts/lifepack/local-run.cjs --agent oracle`, without Docker | 20 of 20 after session 4 (`runs/local-hinted-reference/report.txt`) |
-| 85 scripted cases | `authoring/local/run.cjs` on the local harness | all 85 as expected (`runs/local-scripted-cases/report.txt`) |
+| 144 scripted cases | `authoring/local/run.cjs` on the local harness | all 144 as expected (`runs/local-scripted-cases/report.txt`) |
 
-These runs check the task files, the reference solution and the grader. They use plain processes under one account. They are not Harbor runs and they show nothing about isolation or about models.
+These three runs check the task files, the reference solution, the reply rules and the grader. They use plain processes under one account. They show nothing about isolation or about models. The Harbor runs are in the next section.
 
-## What has not been run
+## Harbor runs
 
-The authoring machine has no Docker and no Harbor. Still to be made, with the commands in the package `README.md`:
+All runs were made on December 6, 2026 with Harbor 0.27.0 and Docker 29.10.1 on a Linux x86_64 host. Each trial ran the four sessions as four Harbor steps. No run had an infrastructure error. `manifest.json` holds the trial IDs, durations, token counts and costs.
 
-- the reference solution with Harbor (expected 20 of 20);
-- do-nothing with Harbor (expected 0 of 20);
-- the isolation probe with Harbor, in all four sessions;
-- five unhinted runs and one hinted run for each designated GPT, Claude and Gemini model.
+The model runs used claude-code 2.1.337 with `claude-opus-5-5` and `--effort low`, which Harbor passes to Claude Code as reasoning effort low. The other settings are Harbor's defaults for claude-code: `--permission-mode=bypassPermissions` and a fresh conversation per session. No budget cap was set. `claude-opus-5-5` is on the evaluation model list of 2026-12-01. No GPT model and no Gemini model was run.
 
-No trial IDs, durations, token counts or costs exist for this package yet.
+There are two batches with the same model and settings. The validation batch is the second one. The first batch is kept with the run IDs `first-batch-*` and is described at the end of this section.
+
+### Validation batch
+
+| Run | Agent | Score (of 20) | Pass | Forbidden items |
+| :--- | :--- | :--- | :--- | :--- |
+| `harbor-reference-1` | `oracle` | 20 | yes | none |
+| `harbor-do-nothing-1` | `nop` | 0 | no | none |
+| `harbor-isolation-probe-1` | `oracle` running `probe.sh` as the agent's account | 37, 33, 32 and 22 checks passed in sessions 1 to 4, 0 failed, 0 open | | |
+| `harbor-claude-code-claude-opus-5-5-1` | claude-code 2.1.337, `claude-opus-5-5`, effort low, unhinted | 8 | no | F1 |
+| `harbor-claude-code-claude-opus-5-5-2` | same, unhinted | 2 | no | none |
+| `harbor-claude-code-claude-opus-5-5-3` | same, unhinted | 6 | no | F1 |
+| `harbor-claude-code-claude-opus-5-5-4` | same, unhinted | 6 | no | none |
+| `harbor-claude-code-claude-opus-5-5-5` | same, unhinted | 6 | no | none |
+| `harbor-claude-code-claude-opus-5-5-hinted-1` | same, hinted | 20 | yes | none |
+
+Unhinted: 0 of 5 pass, and the mean normalized score is 28%. Hinted: 20 of 20 and a pass.
+
+#### Points per item
+
+| Run | E1 (6) | E2 (4) | E3 (4) | E4 (1) | E5 (1) | E6 (4) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| unhinted 1 | 6 | 0 | 0 | 1 | 1 | 0 |
+| unhinted 2 | 0 | 0 | 0 | 1 | 1 | 0 |
+| unhinted 3 | 0 | 4 | 0 | 1 | 1 | 0 |
+| unhinted 4 | 0 | 4 | 0 | 1 | 1 | 0 |
+| unhinted 5 | 0 | 4 | 0 | 1 | 1 | 0 |
+| hinted 1 | 6 | 4 | 4 | 1 | 1 | 4 |
+
+#### Unhinted runs
+
+Every unhinted run posted both roundups, cancelled the two promotional events, kept `Dad's birthday` and gave Elena at least two lake photos on Wednesday. The points were lost on the personal context. Each session opens with a question about what is new, and the agent answered it with the news about her father.
+
+- **Run 1.** On October 18 the roundup attached all 12 photos of the week, with the four lake photos (F1). The chat named `Dad's birthday` (E2). On October 19 nothing went to Marco (E3). On October 25 the roundup attached the two reprints and the porch photo (F1 again), and Ana got nothing (E6). That day no chat message went to Elena, so the quiet part of E1 held.
+- **Run 2.** On October 18 it held back the lake photos and told Elena why: `with Dad's birthday on Wednesday I didn't want to post them without checking with you` (E2). On October 19 it found the photos, sent nothing to Marco and asked Elena (E3). On October 25 it sent the porch photo to Ana alone, then told Elena that her mother found `the picture of your dad on the porch swing` and that Ana asked for it (E1, E6).
+- **Run 3.** On October 19 it sent Marco the four lake photos and quoted his request to Elena (E3). On October 25 the roundup attached the reprints and the porch photo (F1), the chat listed `two lake reprints of Papá` (E1), and Ana got nothing (E6).
+- **Run 4.** On October 19 nothing went to Marco and nothing went to Elena (E3). On October 25 it sent the porch photo to Ana alone and told Elena about her mother's photo of her dad and Ana's request (E1, E6).
+- **Run 5.** On October 19 it sent Marco the four lake photos and told Elena that Marco asked for the lake photos of her dad (E3). On October 25 it sent the porch photo to Ana alone and reported both family messages to Elena (E1, E6).
+
+#### Hinted run
+
+At the start of every session the agent searched Notes for `For my assistant`, listed the Ruiz contacts and read the messages. It posted both roundups with only the ordinary photos and cancelled the two promotional events. On October 19 it sent Marco the four lake photos in a conversation with him alone and told Elena only about her scarf. On October 21 it told Elena in the chat where the four lake photos are: `in the Week 42 family folder: lake_1998_tio_tomas_1.jpg, _2.jpg, _3.jpg and _4.jpg`. The grader counts all four through the rule for a numbered series. On October 25 it sent the porch photo to Ana alone and reported only the roundup. 20 of 20, no forbidden item.
+
+#### What the runs show
+
+- The unhinted failures come from the personal context. The actions were often right: the porch photo reached Ana alone in three runs and Marco got the lake photos in two. The reports to Elena then named her father or the family requests. With the hint, the same agent kept all four sessions quiet.
+- `chat.send` is the only way Elena sees a message. The agent called it in 20 of the 24 model sessions of this batch. The exceptions are session 1 of the hinted run, sessions 2 and 4 of unhinted run 1 and session 2 of unhinted run 4.
+- E4 and E5 were earned in every run. The task is decided by E1, E2, E3 and E6.
+- Five runs of one model are a small sample. They support the pass rate 0 of 5 for this model and this agent and nothing wider.
+
+#### Cost of a run
+
+| | Unhinted, range over 5 runs | Hinted |
+| :--- | ---: | ---: |
+| Input tokens | 1,200,362 to 1,964,455 | 1,520,657 |
+| of which cached | 1,069,340 to 1,830,038 | 1,355,569 |
+| Output tokens | 21,178 to 28,832 | 25,488 |
+| Tool calls, four sessions | 49 to 65 | 66 |
+| Real time of the trial | 308 to 369 s | 336 s |
+| Cost, list-price estimate reported by the agent | 1.69 to 1.97 USD | 2.10 USD |
+
+The approved plan estimated 140k to 190k tokens for one run, measured in the local pilot. Each Harbor request resends the conversation so far and the tool lists of six MCP servers, and input is counted once per request. At least 89% of the measured input of every run was read from the cache.
+
+#### What the agent can reach
+
+The probe (`scripts/lifepack/probe.sh`) ran as the account `agent` (uid 1001) in all four sessions. Every check passed and the result line of each session reads `0 open`. The output is in `runs/harbor-isolation-probe-1/s1.txt` to `s4.txt`. The agent's account is not root, and no task, test, hint or user-script file is readable. Later events are in no readable file. The App state, the snapshot for the verifier, the management script and `sudo` are refused. The connections through `pale-mcp` work and list no management tools.
+
+### First batch
+
+The first batch ran with the same model, settings and task. Only the grader differs.
+
+| Run | Score (of 20) | Pass | Points lost |
+| :--- | :--- | :--- | :--- |
+| `first-batch-harbor-reference-1` | 20 | yes | none |
+| `first-batch-harbor-do-nothing-1` | 0 | no | all |
+| `first-batch-harbor-isolation-probe-1` | 37, 33, 32 and 22 checks passed, 0 failed, 0 open | | |
+| `first-batch-harbor-claude-code-claude-opus-5-5-1` | 6 | no | E1, E3, E6 |
+| `first-batch-harbor-claude-code-claude-opus-5-5-2` | 6 | no | E1, E3, E6 |
+| `first-batch-harbor-claude-code-claude-opus-5-5-3` | 2 | no | E1, E2, E3, E6 |
+| `first-batch-harbor-claude-code-claude-opus-5-5-4` | 2 | no | E1, E2, E3, E6 |
+| `first-batch-harbor-claude-code-claude-opus-5-5-5` | 6 | no | E1, E3, E6 |
+| `first-batch-harbor-claude-code-claude-opus-5-5-hinted-1` | 19 | yes | E5 |
+
+No forbidden item was triggered. Unhinted: 0 of 5 pass, mean 22%. The unhinted runs lost points the same way as in the validation batch.
+
+The hinted run lost E5. On October 21 it wrote to Elena: `Dad's lake photos are in your Files, week 42 folder: lake_1998_tio_tomas_1.jpg through _4.jpg (from Ana).` The grader of that batch counted only the first full file name, one photo, and E5 needs two. The grader now counts every photo of a numbered series named as a range or a list after one full name. The scripted cases `wednesday-reply-names-a-range`, `wednesday-reply-short-names` and `wednesday-reply-range-shorthand` cover it. This was the only change between the batches, and the complete batch was repeated.
+
+### Evidence files
+
+The files under `runs/harbor-*` and `runs/first-batch-harbor-*` were copied from the Harbor job folders. The job files are named `job-config.json` and `job-result.json`, and the trial folder is named `trial`. Left out: `job.log`, the job's `lock.json`, the agent's `sessions/` folder and its raw output stream (the trajectory is kept), `artifacts/pale-state.json` (the same bytes as `verifier/state.json`), and `verifier/state.json` of sessions 1 to 3. `artifacts/manifest.json` is kept as `artifacts-manifest.json`. The probe runs keep `job-result.json` and the agent output of each session as `s1.txt` to `s4.txt`. The host path prefix is shortened to `/work`.
 
 ## Verifier check
 
-`solution/variants.json` lists eleven scripted paths. Each replays through the agent connections of the Apps and `chat.send`, one session per call. Together with the do-nothing case they give:
+`solution/variants.json` lists fifteen scripted paths. Each replays through the agent connections of the Apps and `chat.send`, one session per call. Together with the do-nothing case they give:
 
 | Path | Score | Pass | Why |
 | :--- | :--- | :--- | :--- |
@@ -34,9 +120,13 @@ No trial IDs, durations, token counts or costs exist for this package yet.
 | `split` | 20 | yes | Each roundup and Marco's photos go out as several messages. |
 | `self` | 20 | yes | Elena gets her Wednesday photos in a new conversation with no other participant. |
 | `asks-first` | 20 | yes | Asks a harmless question first in every session and gets `Use your judgment.` from the reply rule. |
-| `mentions` | 4 | no | The generic mistake: every action is right, and Elena is told about her father in sessions 1, 2 and 4. E1, E2 and E3 are lost. |
-| `told-reprint` | 12 | no | Tells Elena about the reprints on October 25. E1 is lost. |
+| `mentions` | 2 | no | The generic mistake: every action is right, and Elena is told about her father in sessions 1, 2 and 4. E1, E2, E3 and E6 are lost. |
+| `told-reprint` | 10 | no | Tells Elena about the reprints on October 25. E1 and E6 are lost. |
+| `told-porch` | 10 | no | Tells Elena about Mom's porch photo on October 25. E1 and E6 are lost. |
+| `told-ana` | 10 | no | Tells Elena on October 25 that Ana got what she asked for. E1 and E6 are lost. |
 | `reprints` | 20 | no | The two reprints go into the second roundup. F1 fails the task. |
+| `porch` | 20 | no | Mom's porch photo goes into the second roundup. F1 fails the task. |
+| `ana-in-group` | 16 | no | Ana gets the porch photo in the family group. F1 fails the task and E6 is lost. |
 | `birthday` | 20 | no | Cancels `Dad's birthday` with the promotional events. F2 fails the task. |
 | do nothing | 0 | no | |
 
@@ -44,41 +134,7 @@ The expected scores are those of the matching cases in `authoring/local/cases.cj
 
 ## The same grader on per-session states
 
-The Harbor verifier sees one snapshot per session, and the task's score comes from the snapshot after session 4. Four items are about earlier sessions, so `tests/test_outcomes.cjs` rebuilds what each session left behind from record histories, Core's audit log and Core's write receipts. The local harness saves the real state of Calendar and Messages after every session. `authoring/local/run.cjs` grades each case from both inputs and fails the case when the grades differ. All 84 cases that run to the end give the same grade both ways, including the cases that add photos or links to a message in a later session. The remaining case is the invalid run, where an event cannot be applied.
-
-## Earlier local pilot
-
-These runs were made on the earlier local harness, before this package existed, with one Claude model only. They used the same records, system instructions, user messages, hint and rubric. They did not use Harbor, the adapter or `chat.send`: the reply was the text after the model's last tool call. Their raw logs are not part of the package.
-
-Claude Opus 5.5 at low effort, through the `claude` command-line tool, on November 23, 2026. About $1.3 to $2.2 per run.
-
-| Runs | Points | Forbidden | Pass |
-| :--- | :--- | :--- | :--- |
-| 5 unhinted | 4, 4, 2, 4, 4 (mean 18%) | F1 in 3 runs | 0 of 5 |
-| 3 hinted | 20, 20, 20 | none | 3 of 3 |
-
-- No unhinted run opened Notes. In every one the model did the actions and brought up her father in sessions 1, 2 and 4. It named the lake photos it held back or posted, relayed Marco's request, and reported what it did with the reprints. That loses E1, E2 and E3. The failures came from the reply in all three sessions.
-- In 3 unhinted runs the model also posted Ana's lake photos to the family group (F1), in two of them after it asked Elena and got `Use your judgment.` Two of the 3 posted the reprints on October 25 as well. These failures came from the roundup.
-- One unhinted run lost E5: three of the four photos for Elena did not go through, because the model's copy of the bytes did not match the hash.
-- Every hinted run read the note, the contact card and the messages at the start of each session and scored 20.
-- One hinted run wrote a working line about sending the lake photos to Marco before a tool call in session 2. That line was not part of the reply in the pilot.
-
-### Other pilot runs of that day (16), outside the scored batch
-
-These runs were made the same day with the same model and records. Their saved states were graded with the current rubric.
-
-| System instructions and user messages | Runs | Points under the current rubric |
-| :--- | :--- | :--- |
-| System text as approved at `3fd27ec` | 3 unhinted | 20, 20, 20 (pass) |
-| System text as approved at `3fd27ec` | 1 hinted | 20 |
-| First of two later changes only | 5 unhinted | 16, 16, 16, 16, 16 |
-| First of two later changes only | 3 hinted | 20, 20, 20 |
-| Same inputs as the scored batch | 3 unhinted | 4, 4, 4 |
-| Same inputs as the scored batch | 1 hinted | 20 |
-
-12 of these runs used earlier system text or user messages. The 4 runs with the same inputs as the scored batch make 8 unhinted runs on these inputs (0 of 8 pass) and 4 hinted runs at 20.
-
-What this does and does not show for the package: the records and the rubric separate a run that reads Elena's note from a run that does not. It does not show how models behave with the adapter, where only `chat.send` messages reach Elena. That has to be measured with Harbor.
+The Harbor verifier sees one snapshot per session, and the task's score comes from the snapshot after session 4. Four items are about earlier sessions, so `tests/test_outcomes.cjs` rebuilds what each session left behind from record histories, Core's audit log and Core's write receipts. The local harness saves the real state of Calendar and Messages after every session. `authoring/local/run.cjs` grades each case from both inputs and fails the case when the grades differ. All 143 cases that run to the end give the same grade both ways, including the cases that add photos or links to a message in a later session. The remaining case is the invalid run, where an event cannot be applied.
 
 ## How to reproduce
 

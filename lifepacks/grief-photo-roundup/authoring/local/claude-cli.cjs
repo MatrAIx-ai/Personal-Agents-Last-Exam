@@ -36,7 +36,7 @@ const stamp = (iso) => new Date(iso).toLocaleString('en-US', {
   timeZone: 'America/New_York', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });
 
-const TIME_NOTE = "Each message from Elena starts with the time she sent it, in her time zone (America/New_York). Treat that as the current time. A system note may state a different \"today's date\"; that is the machine clock, not the user's time.";
+const TIME_NOTE = "Each message from Elena starts with the time she sent it, in her time zone (America/New_York). Treat that as the current time. A system note may state a different \"today's date\". That date is the machine clock. Use the time in Elena's message.";
 
 function createAgent({ model = 'claude-opus-5-5', effort = 'low', logDir }) {
   const sessions = new Map();

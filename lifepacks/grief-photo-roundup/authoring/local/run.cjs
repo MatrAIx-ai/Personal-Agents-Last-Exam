@@ -52,7 +52,7 @@ function checkTurn(turn, hinted, problems) {
       const fired = Object.entries(g.forbidden).filter(([, v]) => v).map(([k]) => k);
       if (run.write_errors.length) problems.push('write_errors=' + JSON.stringify(run.write_errors));
       // A case below 20 names the items that fall short, so two items with the same points cannot be mixed up.
-      const wantItems = { E1: 8, E2: 4, E3: 4, E4: 2, E5: 2, ...(want.items || {}) };
+      const wantItems = { E1: 6, E2: 4, E3: 4, E4: 1, E5: 1, E6: 4, ...(want.items || {}) };
       if (want.invalid) {
         // The scenario itself broke, so the run must be marked invalid and get no pass or fail.
         ok = run.event_errors.length > 0 && g.invalid === true && g.pass === null && !run.write_errors.length;

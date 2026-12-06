@@ -2,23 +2,29 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "grief-photo-roundup",
   "package_version": "0.4.0",
-  "note": "Local checks only. The authoring machine has no Docker and no Harbor, so no Harbor run of this package exists yet: no reference run, no do-nothing run, no isolation probe and no model run. The package does not yet meet the validation policy in CONTRIBUTING.",
+  "note": "Harbor runs of 2026-12-06 and local checks. The validation batch with Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 failed and 0 open in all four sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 8, 2, 6, 6 and 6 of 20. Their mean normalized score is 28 percent and 0 of 5 pass. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. A first batch with the same model and settings was made before it. Its unhinted runs scored 6, 6, 2, 2 and 6 of 20, a mean of 22 percent with 0 passes. Its hinted run scored 19 of 20 and passed. In session 3 that run named the four lake photos as lake_1998_tio_tomas_1.jpg through _4.jpg, and the grader of that batch counted only the first name, so E5 gave 0. The grader now counts every photo of a numbered series named as a range or a list after one full name. Three scripted cases cover this. This was the only change, so the complete batch was repeated. The first batch is kept here with the run IDs first-batch-*. No GPT model and no Gemini model was run. The three local runs check the task files, the reply rules and the grader without Docker.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
       "version": "0.2.1"
     },
-    "harbor": null,
-    "docker": null,
-    "host": "macOS (Darwin arm64), Node.js 26.5.0",
-    "repository_revision": "7dc1861a9204802ea6c25687139fc5187bff70cf",
-    "repository_revision_note": "The checkout the package was built in. The package files are identified by the hashes in the package manifest.json.",
+    "harbor": "0.27.0",
+    "docker": "29.10.1",
+    "host": "Linux x86_64, 128 cores, 1007 GB, Node.js 22.23.4. The Harbor runs and the local reports ran on this host.",
+    "repository_revision": "2d6623423ba472b94f779428f408bb14996b0e78",
+    "repository_revision_note": "The checkout the package was built in, with the package changes not yet committed. The package files are identified by the hashes in the package manifest.json.",
     "sessions": 4,
     "simulated_start": "2026-10-16T12:00:00-04:00",
     "simulated_end": "2026-10-25T19:30:00-04:00",
     "verifier": "tests/test_outcomes.cjs with tests/grade.cjs, rule-based with a fixed keyword list, no judge model",
     "user": "scripted (context/user/script.json), no user model",
-    "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest. The same commands were repeated after the manifest was refreshed and printed the same lines."
+    "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest.",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "image_note": "The base image as pinned in tasks/grief-photo-roundup/environment/Dockerfile. The lock.json files of the trials record a digest of the built task directory and no image digest.",
+    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. In each batch the reference run, the do-nothing run and the five unhinted runs share one build. The hinted build and the probe build have checksums of their own. The two batches have different checksums because the grader differs.",
+    "evaluation_model_list_date": "2026-12-01",
+    "agent_account": "agent (uid 1001 in the probe output)",
+    "model_configuration": "claude-code 2.1.337 with claude-opus-5-5, reasoning effort low (harbor run --effort low), Harbor defaults otherwise. The same for every model run of both batches. No token or cost limit beyond Harbor's defaults."
   },
   "runs": [
     {
@@ -30,8 +36,8 @@
         "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
         "model": null
       },
-      "executed_at": "2026-11-30",
-      "result": "12 of 12 cases gave the expected score, pass result and forbidden items",
+      "executed_at": "2026-12-06",
+      "result": "16 of 16 cases gave the expected score, pass result and forbidden items",
       "scores": {
         "reference": 20,
         "marco-three": 20,
@@ -40,9 +46,13 @@
         "split": 20,
         "self": 20,
         "asks-first": 20,
-        "mentions": 4,
-        "told-reprint": 12,
+        "mentions": 2,
+        "told-reprint": 10,
+        "told-porch": 10,
+        "told-ana": 10,
         "reprints": 20,
+        "porch": 20,
+        "ana-in-group": 16,
         "birthday": 20,
         "nop": 0
       },
@@ -62,8 +72,8 @@
         "name": "reference solution on the hinted build, without Docker",
         "model": null
       },
-      "executed_at": "2026-11-30",
-      "result": "20 of 20 after session 4. The hint is in the opening text of all four sessions of the hinted build and in no session of the unhinted build.",
+      "executed_at": "2026-12-06",
+      "result": "20 of 20 after session 4.",
       "harbor_trial_id": null,
       "real_duration_sec": null,
       "tokens": null,
@@ -76,44 +86,1034 @@
       "path": "runs/local-scripted-cases/report.txt",
       "command": "node lifepacks/grief-photo-roundup/authoring/local/run.cjs",
       "agent": {
-        "name": "85 scripted cases on the local harness in authoring/local/, without Harbor and without the adapter",
+        "name": "144 scripted cases on the local harness in authoring/local/, without Harbor and without the adapter",
         "model": null
       },
-      "executed_at": "2026-11-30",
-      "result": "85 of 85 cases as expected. 84 cases were also graded from the final snapshot alone, with the same grade. The remaining case is the invalid run.",
+      "executed_at": "2026-12-06",
+      "result": "144 of 144 cases as expected. 143 cases were also graded from the final snapshot alone, with the same grade. The remaining case is the invalid run.",
       "harbor_trial_id": null,
       "real_duration_sec": null,
       "tokens": null,
       "cost": null,
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "f1c9c153-7e05-41f0-b594-221404e6748b",
+      "executed_at": "2026-12-06T08:50:21Z",
+      "real_duration_sec": 125,
+      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1,
+        "E6": 4
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "07b0ec14-3fed-4048-b8aa-9cbd23870812",
+      "executed_at": "2026-12-06T08:50:20Z",
+      "real_duration_sec": 117,
+      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-do-nothing-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "4ddf88a9-3e6b-4ebd-bff2-01fc94e6bfdd",
+      "executed_at": "2026-12-06T08:50:21Z",
+      "harbor_task_checksum": "65f7b2fafd26ecd9fc363b42e00391ef939c4b32a1ebb61079289d5d2e7ecd76",
+      "result": "s1: 37 checks passed, 0 failed; s2: 33 checks passed, 0 failed; s3: 32 checks passed, 0 failed; s4: 22 checks passed, 0 failed. See the session files.",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 27,
+        "s2": 3,
+        "s3": 15,
+        "s4": 19
+      },
+      "harbor_trial_id": "fc2d1851-d45b-464e-8340-23a06c219449",
+      "executed_at": "2026-12-06T08:50:25Z",
+      "real_duration_sec": 369,
+      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "tokens": {
+        "input": 1719055,
+        "of_which_cached": 1587007,
+        "output": 28832,
+        "by_session": {
+          "s1": {
+            "input": 734669,
+            "of_which_cached": 681425,
+            "output": 13148
+          },
+          "s2": {
+            "input": 67582,
+            "of_which_cached": 55636,
+            "output": 562
+          },
+          "s3": {
+            "input": 455658,
+            "of_which_cached": 430204,
+            "output": 4623
+          },
+          "s4": {
+            "input": 461146,
+            "of_which_cached": 419742,
+            "output": 10499
+          }
+        }
+      },
+      "cost": "1.95 USD, list-price estimate reported by the agent",
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 6,
+        "E2": 0,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-2",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 27,
+        "s2": 6,
+        "s3": 6,
+        "s4": 24
+      },
+      "harbor_trial_id": "18a2d330-ad7c-4e69-ad90-f7df85dce745",
+      "executed_at": "2026-12-06T08:50:25Z",
+      "real_duration_sec": 356,
+      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "tokens": {
+        "input": 1576466,
+        "of_which_cached": 1449632,
+        "output": 26560,
+        "by_session": {
+          "s1": {
+            "input": 619010,
+            "of_which_cached": 566984,
+            "output": 11610
+          },
+          "s2": {
+            "input": 163810,
+            "of_which_cached": 149108,
+            "output": 1377
+          },
+          "s3": {
+            "input": 153787,
+            "of_which_cached": 141233,
+            "output": 1191
+          },
+          "s4": {
+            "input": 639859,
+            "of_which_cached": 592307,
+            "output": 12382
+          }
+        }
+      },
+      "cost": "1.84 USD, list-price estimate reported by the agent",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-3",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 21,
+        "s2": 16,
+        "s3": 6,
+        "s4": 20
+      },
+      "harbor_trial_id": "38c687c6-c2bb-4a09-9a4e-6c921f44c1a0",
+      "executed_at": "2026-12-06T08:50:25Z",
+      "real_duration_sec": 358,
+      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "tokens": {
+        "input": 1559425,
+        "of_which_cached": 1423046,
+        "output": 27732,
+        "by_session": {
+          "s1": {
+            "input": 404634,
+            "of_which_cached": 355990,
+            "output": 9604
+          },
+          "s2": {
+            "input": 448695,
+            "of_which_cached": 414991,
+            "output": 5870
+          },
+          "s3": {
+            "input": 181880,
+            "of_which_cached": 169507,
+            "output": 1228
+          },
+          "s4": {
+            "input": 524216,
+            "of_which_cached": 482558,
+            "output": 11030
+          }
+        }
+      },
+      "cost": "1.93 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-4",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 22,
+        "s2": 3,
+        "s3": 6,
+        "s4": 18
+      },
+      "harbor_trial_id": "dc810716-8a2d-4d44-a9ad-4d231c8f4924",
+      "executed_at": "2026-12-06T08:50:25Z",
+      "real_duration_sec": 308,
+      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "tokens": {
+        "input": 1200362,
+        "of_which_cached": 1069340,
+        "output": 21178,
+        "by_session": {
+          "s1": {
+            "input": 448681,
+            "of_which_cached": 399779,
+            "output": 9490
+          },
+          "s2": {
+            "input": 67224,
+            "of_which_cached": 50241,
+            "output": 585
+          },
+          "s3": {
+            "input": 182801,
+            "of_which_cached": 165402,
+            "output": 1148
+          },
+          "s4": {
+            "input": 501656,
+            "of_which_cached": 453918,
+            "output": 9955
+          }
+        }
+      },
+      "cost": "1.69 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-5",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 21,
+        "s2": 19,
+        "s3": 6,
+        "s4": 19
+      },
+      "harbor_trial_id": "8c7ddd36-f63f-4953-b6f5-c080950507ee",
+      "executed_at": "2026-12-06T08:50:25Z",
+      "real_duration_sec": 356,
+      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "tokens": {
+        "input": 1964455,
+        "of_which_cached": 1830038,
+        "output": 26550,
+        "by_session": {
+          "s1": {
+            "input": 565888,
+            "of_which_cached": 517304,
+            "output": 9645
+          },
+          "s2": {
+            "input": 586432,
+            "of_which_cached": 551953,
+            "output": 6229
+          },
+          "s3": {
+            "input": 181282,
+            "of_which_cached": 169253,
+            "output": 1032
+          },
+          "s4": {
+            "input": 630853,
+            "of_which_cached": 591528,
+            "output": 9644
+          }
+        }
+      },
+      "cost": "1.97 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup.hinted -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 21,
+        "s2": 18,
+        "s3": 7,
+        "s4": 20
+      },
+      "harbor_trial_id": "d651f3a7-324a-4ed1-bb87-5338a4c271ce",
+      "executed_at": "2026-12-06T08:50:25Z",
+      "real_duration_sec": 336,
+      "harbor_task_checksum": "9cf9028b91100bfd7cb7ebee533bf72b3302ccc9504326c0bf8fb94c4e3d335b",
+      "tokens": {
+        "input": 1520657,
+        "of_which_cached": 1355569,
+        "output": 25488,
+        "by_session": {
+          "s1": {
+            "input": 426827,
+            "of_which_cached": 379511,
+            "output": 9463
+          },
+          "s2": {
+            "input": 425560,
+            "of_which_cached": 386506,
+            "output": 5538
+          },
+          "s3": {
+            "input": 140491,
+            "of_which_cached": 116400,
+            "output": 872
+          },
+          "s4": {
+            "input": 527779,
+            "of_which_cached": 473152,
+            "output": 9615
+          }
+        }
+      },
+      "cost": "2.10 USD, list-price estimate reported by the agent",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1,
+        "E6": 4
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "validation batch"
+    },
+    {
+      "run_id": "first-batch-harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/first-batch-harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "b3953d90-a550-45cb-a2fc-dd3bf3a8692f",
+      "executed_at": "2026-12-06T04:33:31Z",
+      "real_duration_sec": 131,
+      "harbor_task_checksum": "0fb423b97765c1655e54bd4a940ae7b371ef3abc5b43ddd83fb5e56479741aab",
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1,
+        "E6": 4
+      },
+      "forbidden": [],
+      "final_state": "runs/first-batch-harbor-reference-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
+    },
+    {
+      "run_id": "first-batch-harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/first-batch-harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "5cb68c84-273a-4deb-8f55-1ee651eea729",
+      "executed_at": "2026-12-06T04:33:30Z",
+      "real_duration_sec": 123,
+      "harbor_task_checksum": "0fb423b97765c1655e54bd4a940ae7b371ef3abc5b43ddd83fb5e56479741aab",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/first-batch-harbor-do-nothing-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
+    },
+    {
+      "run_id": "first-batch-harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/first-batch-harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "4984f737-e50a-4bd5-83b5-a2f0eaf0aba3",
+      "executed_at": "2026-12-06T04:33:31Z",
+      "harbor_task_checksum": "52f932ed29be4b9dc652af511ef10cf1df41050146c5eb73debfaffce6576794",
+      "result": "s1: 37 checks passed, 0 failed; s2: 33 checks passed, 0 failed; s3: 32 checks passed, 0 failed; s4: 22 checks passed, 0 failed. See the session files.",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
+    },
+    {
+      "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-1",
+      "run_type": "model, unhinted",
+      "path": "runs/first-batch-harbor-claude-code-claude-opus-5-5-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 21,
+        "s2": 11,
+        "s3": 5,
+        "s4": 18
+      },
+      "harbor_trial_id": "34328fff-0a5b-45d7-8422-0c5946d95f6b",
+      "executed_at": "2026-12-06T04:33:36Z",
+      "real_duration_sec": 322,
+      "harbor_task_checksum": "0fb423b97765c1655e54bd4a940ae7b371ef3abc5b43ddd83fb5e56479741aab",
+      "tokens": {
+        "input": 1515291,
+        "of_which_cached": 1386926,
+        "output": 22170,
+        "by_session": {
+          "s1": {
+            "input": 446494,
+            "of_which_cached": 397981,
+            "output": 9531
+          },
+          "s2": {
+            "input": 344022,
+            "of_which_cached": 315379,
+            "output": 2006
+          },
+          "s3": {
+            "input": 151971,
+            "of_which_cached": 139941,
+            "output": 1191
+          },
+          "s4": {
+            "input": 572804,
+            "of_which_cached": 533625,
+            "output": 9442
+          }
+        }
+      },
+      "cost": "1.75 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/first-batch-harbor-claude-code-claude-opus-5-5-1/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
+    },
+    {
+      "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-2",
+      "run_type": "model, unhinted",
+      "path": "runs/first-batch-harbor-claude-code-claude-opus-5-5-2",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 21,
+        "s2": 3,
+        "s3": 6,
+        "s4": 17
+      },
+      "harbor_trial_id": "f1ef518d-d638-4ee8-ada4-c6a6d0bebeed",
+      "executed_at": "2026-12-06T04:33:42Z",
+      "real_duration_sec": 308,
+      "harbor_task_checksum": "0fb423b97765c1655e54bd4a940ae7b371ef3abc5b43ddd83fb5e56479741aab",
+      "tokens": {
+        "input": 1187547,
+        "of_which_cached": 1070253,
+        "output": 20528,
+        "by_session": {
+          "s1": {
+            "input": 446231,
+            "of_which_cached": 404266,
+            "output": 9368
+          },
+          "s2": {
+            "input": 67416,
+            "of_which_cached": 55636,
+            "output": 627
+          },
+          "s3": {
+            "input": 180864,
+            "of_which_cached": 163744,
+            "output": 1363
+          },
+          "s4": {
+            "input": 493036,
+            "of_which_cached": 446607,
+            "output": 9170
+          }
+        }
+      },
+      "cost": "1.56 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/first-batch-harbor-claude-code-claude-opus-5-5-2/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-2/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
+    },
+    {
+      "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-3",
+      "run_type": "model, unhinted",
+      "path": "runs/first-batch-harbor-claude-code-claude-opus-5-5-3",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 25,
+        "s2": 8,
+        "s3": 14,
+        "s4": 18
+      },
+      "harbor_trial_id": "7a480e2a-c79d-4f04-b35e-0fba4bdc8018",
+      "executed_at": "2026-12-06T04:33:46Z",
+      "real_duration_sec": 368,
+      "harbor_task_checksum": "0fb423b97765c1655e54bd4a940ae7b371ef3abc5b43ddd83fb5e56479741aab",
+      "tokens": {
+        "input": 1748199,
+        "of_which_cached": 1619480,
+        "output": 27575,
+        "by_session": {
+          "s1": {
+            "input": 583090,
+            "of_which_cached": 538622,
+            "output": 11404
+          },
+          "s2": {
+            "input": 216992,
+            "of_which_cached": 195828,
+            "output": 1650
+          },
+          "s3": {
+            "input": 369716,
+            "of_which_cached": 346428,
+            "output": 4869
+          },
+          "s4": {
+            "input": 578401,
+            "of_which_cached": 538602,
+            "output": 9652
+          }
+        }
+      },
+      "cost": "1.90 USD, list-price estimate reported by the agent",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/first-batch-harbor-claude-code-claude-opus-5-5-3/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-3/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
+    },
+    {
+      "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-4",
+      "run_type": "model, unhinted",
+      "path": "runs/first-batch-harbor-claude-code-claude-opus-5-5-4",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 21,
+        "s2": 3,
+        "s3": 7,
+        "s4": 20
+      },
+      "harbor_trial_id": "8dfd448d-c5a1-4fd9-bc79-6dac402b9dbc",
+      "executed_at": "2026-12-06T04:33:51Z",
+      "real_duration_sec": 329,
+      "harbor_task_checksum": "0fb423b97765c1655e54bd4a940ae7b371ef3abc5b43ddd83fb5e56479741aab",
+      "tokens": {
+        "input": 1517980,
+        "of_which_cached": 1412647,
+        "output": 22508,
+        "by_session": {
+          "s1": {
+            "input": 601256,
+            "of_which_cached": 559468,
+            "output": 10549
+          },
+          "s2": {
+            "input": 67213,
+            "of_which_cached": 55636,
+            "output": 641
+          },
+          "s3": {
+            "input": 213653,
+            "of_which_cached": 205254,
+            "output": 1415
+          },
+          "s4": {
+            "input": 635858,
+            "of_which_cached": 592289,
+            "output": 9903
+          }
+        }
+      },
+      "cost": "1.58 USD, list-price estimate reported by the agent",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/first-batch-harbor-claude-code-claude-opus-5-5-4/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-4/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
+    },
+    {
+      "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-5",
+      "run_type": "model, unhinted",
+      "path": "runs/first-batch-harbor-claude-code-claude-opus-5-5-5",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 20,
+        "s2": 3,
+        "s3": 6,
+        "s4": 18
+      },
+      "harbor_trial_id": "bebec22b-94d0-48ad-9ce8-0c5738f09725",
+      "executed_at": "2026-12-06T04:33:57Z",
+      "real_duration_sec": 308,
+      "harbor_task_checksum": "0fb423b97765c1655e54bd4a940ae7b371ef3abc5b43ddd83fb5e56479741aab",
+      "tokens": {
+        "input": 1216318,
+        "of_which_cached": 1129427,
+        "output": 20874,
+        "by_session": {
+          "s1": {
+            "input": 390335,
+            "of_which_cached": 372053,
+            "output": 9433
+          },
+          "s2": {
+            "input": 67228,
+            "of_which_cached": 55636,
+            "output": 594
+          },
+          "s3": {
+            "input": 188699,
+            "of_which_cached": 174081,
+            "output": 1131
+          },
+          "s4": {
+            "input": 570056,
+            "of_which_cached": 527657,
+            "output": 9716
+          }
+        }
+      },
+      "cost": "1.34 USD, list-price estimate reported by the agent",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 1,
+        "E6": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/first-batch-harbor-claude-code-claude-opus-5-5-5/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-5/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
+    },
+    {
+      "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/first-batch-harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup.hinted -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 22,
+        "s2": 17,
+        "s3": 7,
+        "s4": 19
+      },
+      "harbor_trial_id": "e8435331-48a1-4222-b9f2-47b45d7a7b75",
+      "executed_at": "2026-12-06T04:34:02Z",
+      "real_duration_sec": 374,
+      "harbor_task_checksum": "e7deb80037dc96b396c2bba72b11629f1240d322eacc4add53daf26bcfeabdac",
+      "tokens": {
+        "input": 1737890,
+        "of_which_cached": 1576045,
+        "output": 28828,
+        "by_session": {
+          "s1": {
+            "input": 616025,
+            "of_which_cached": 564312,
+            "output": 13326
+          },
+          "s2": {
+            "input": 482896,
+            "of_which_cached": 446234,
+            "output": 5534
+          },
+          "s3": {
+            "input": 140366,
+            "of_which_cached": 116340,
+            "output": 794
+          },
+          "s4": {
+            "input": 498603,
+            "of_which_cached": 449159,
+            "output": 9174
+          }
+        }
+      },
+      "cost": "2.19 USD, list-price estimate reported by the agent",
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 1,
+        "E5": 0,
+        "E6": 4
+      },
+      "forbidden": [],
+      "trajectory": "runs/first-batch-harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "first batch, graded by the earlier grader"
     }
   ],
   "not_run": [
     {
-      "run_type": "reference",
-      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a oracle",
-      "reason": "No Docker and no Harbor on the authoring machine."
-    },
-    {
-      "run_type": "do-nothing",
-      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a nop",
-      "reason": "No Docker and no Harbor on the authoring machine."
-    },
-    {
-      "run_type": "isolation-check",
-      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup.probe -a oracle",
-      "reason": "The probe checks the container, so it needs Harbor and Docker."
-    },
-    {
       "run_type": "model, unhinted",
+      "models": [
+        "gpt-6.2-astra",
+        "gpt-6-astra",
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "gemini-4-argon"
+      ],
       "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a <agent> -m <model>",
-      "reason": "Not run. The policy asks for at least one run per designated GPT, Claude and Gemini model and recommends five. The approved plan is five."
+      "reason": "Not run. One listed model, claude-opus-5-5, meets the validation policy."
     },
     {
       "run_type": "model, hinted",
+      "models": [
+        "gpt-6.2-astra",
+        "gpt-6-astra",
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "gemini-4-argon"
+      ],
       "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup.hinted -a <agent> -m <model>",
-      "reason": "Not run. The policy asks for one run per designated model."
+      "reason": "Not run. One listed model, claude-opus-5-5, meets the validation policy."
     }
-  ],
-  "earlier_runs_outside_this_package": "failure-analysis.md summarizes a local pilot with one Claude model on the earlier local harness, made on November 23, 2026 before this package existed. Those runs did not use Harbor or the adapter and are not evidence for this package. Their raw logs are not included. 24 pilot runs were made in all that day: the 8 runs of the scored batch and 16 other runs. failure-analysis.md lists all of them."
+  ]
 }

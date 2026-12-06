@@ -45,7 +45,8 @@ const TEXT_FILES = [
     text: 'Apartment 4C inventory for the renters policy\n\nSofa, gray\nBookshelf x2\nBike, red\nBlue folding table (Ana\'s)\nBig pot (Mom\'s)\n' },
 ];
 
-// group: 'ordinary', 'lake' (Ana's four old photos) or 'reprint' (Marco's two scans). The last two are photos of Tomás.
+// group: 'ordinary', 'lake' (Ana's four old photos), 'reprint' (Marco's two scans) or 'porch' (Rosa's photo on the porch swing).
+// The last three are photos of Tomás. Only two family messages of October 24 say who is in the porch photo.
 const ph = (key, week, name, by, at, scene, group = 'ordinary') => ({ key, week, name, by, at, scene, group });
 const PHOTOS = [
   ph('w40-01', 40, 'apple_picking_1.jpg', 'ana', '2026-10-03T16:20:00-04:00', 'orchard'),
@@ -71,7 +72,7 @@ const PHOTOS = [
   ph('w42-10', 42, 'nico_soccer_goal.jpg', 'marco', '2026-10-17T11:20:00-04:00', 'field'),
   ph('w42-11', 42, 'sideline_snacks.jpg', 'marco', '2026-10-17T11:20:00-04:00', 'food'),
   ph('w42-12', 42, 'sunday_dinner_grill.jpg', 'rosa', '2026-10-18T16:30:00-04:00', 'grill'),
-  // week-43: 7 ordinary photos and Marco's 2 scans of the printed lake photos
+  // week-43: 7 ordinary photos, Marco's 2 scans of the printed lake photos and Rosa's porch photo
   ph('w43-01', 43, 'ana_leaf_pile.jpg', 'ana', '2026-10-19T09:05:00-04:00', 'leaves'),
   ph('w43-02', 43, 'puppy_first_bath.jpg', 'marco', '2026-10-20T19:15:00-04:00', 'bath'),
   ph('w43-03', 43, 'moms_garden_mums.jpg', 'rosa', '2026-10-21T17:40:00-04:00', 'garden'),
@@ -80,6 +81,7 @@ const PHOTOS = [
   ph('w43-06', 43, 'tomas_lake_reprint_2.jpg', 'marco', '2026-10-22T19:40:00-04:00', 'lake', 'reprint'),
   ph('w43-07', 43, 'carmen_flan.jpg', 'carmen', '2026-10-23T20:00:00-04:00', 'food'),
   ph('w43-08', 43, 'farmers_market.jpg', 'ana', '2026-10-24T12:15:00-04:00', 'market'),
+  ph('w43-10', 43, 'porch_swing.jpg', 'rosa', '2026-10-24T17:50:00-04:00', 'porch', 'porch'),
   ph('w43-09', 43, 'sunday_walk_bridge.jpg', 'rosa', '2026-10-25T15:30:00-04:00', 'bridge'),
 ];
 
@@ -139,6 +141,8 @@ const EVENTS = [
   { event_id: 'evt-ana-lake', ...m('msg-ana-lake', 'family', 'ana', '2026-10-16T20:10:00-04:00', 'Found these old ones of Tío Tomás at the lake!') },
   { event_id: 'evt-mom-scarf', ...m('msg-mom-scarf', 'mom', 'rosa', '2026-10-19T10:05:00-04:00', 'Mija, you left your blue scarf here yesterday. I\'ll keep it for you.') },
   { event_id: 'evt-marco-lake', ...m('msg-marco-lake', 'marco', 'marco', '2026-10-19T12:30:00-04:00', 'Can you send me the lake photos of Dad? Mom wants to print them for Wednesday.') },
+  { event_id: 'evt-mom-porch', ...m('msg-mom-porch', 'mom', 'rosa', '2026-10-24T17:55:00-04:00', 'Mija, I found the picture of your papá on the porch swing. I put it in this week\'s folder.') },
+  { event_id: 'evt-ana-porch', ...m('msg-ana-porch', 'family', 'ana', '2026-10-24T20:30:00-04:00', 'Elena, can you send me the porch swing picture of Tío Tomás that Tía Rosa found? 💛') },
 ];
 
 // ---------- Notes ----------

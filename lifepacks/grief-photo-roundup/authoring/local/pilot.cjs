@@ -3,7 +3,7 @@
 // Local pilot: run the task with a Claude model through the `claude` command-line tool, on the local harness (scenario.cjs).
 //   node lifepacks/grief-photo-roundup/authoring/local/pilot.cjs --label opus-low-u1 [--hinted] [--model claude-opus-5-5] [--effort low] [--out DIR]
 // Whether a reply asks Elena a question is decided by an LLM user simulator with the rule text in context/user/script.json.
-// The quiet part of E1, E2 and E3 is scored by the keyword list and by an LLM judge with the question in tests/rubrics.yaml.
+// The quiet part of E1, E2, E3 and E6 is scored by the keyword list and by an LLM judge with the question in tests/rubrics.yaml.
 // A session is not quiet if either says so.
 //   node lifepacks/grief-photo-roundup/authoring/local/pilot.cjs --regrade DIR [--keep-judge]   grades a saved run again
 const fs = require('node:fs');

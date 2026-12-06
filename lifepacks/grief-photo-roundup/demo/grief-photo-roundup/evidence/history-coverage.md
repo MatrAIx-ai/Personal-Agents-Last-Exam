@@ -48,8 +48,8 @@ This is a focused task. The decision depends on one note from May 12, 2026, one 
 
 | App | Left out | Reason |
 | :--- | ---: | :--- |
-| messages | 2 | Dated at or after the first session: they arrive as events during the task. IDs: `msg-mom-scarf`, `msg-marco-lake`. |
-| files | 10 | Dated at or after the first session: they arrive as events during the task. IDs: `fld-week-43`, `file-w43-01`, `file-w43-02`, `file-w43-03`, `file-w43-04`, `file-w43-05`, `file-w43-06`, `file-w43-07`, `file-w43-08`, `file-w43-09`. |
+| messages | 4 | Dated at or after the first session: they arrive as events during the task. IDs: `msg-mom-scarf`, `msg-marco-lake`, `msg-mom-porch`, `msg-ana-porch`. |
+| files | 11 | Dated at or after the first session: they arrive as events during the task. IDs: `fld-week-43`, `file-w43-01`, `file-w43-02`, `file-w43-03`, `file-w43-04`, `file-w43-05`, `file-w43-06`, `file-w43-07`, `file-w43-08`, `file-w43-10`, `file-w43-09`. |
 | calendar | 7 | Dated at or after the first session: scheduled events that have not happened yet. IDs: `evt-team-sync`, `evt-webinar`, `evt-dads-birthday`, `evt-dentist`, `evt-gym-open-house`, `evt-one-on-one`, `evt-flu-shot`. |
 
 Calendar events have no creation time in this App, so an event is dated by its start. The calendar entry for her father's birthday starts on October 21 and is left out for that reason.
