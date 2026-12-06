@@ -1,0 +1,85 @@
+{
+  "passed": true,
+  "runtime": "1.6.0",
+  "mail": "1.3.0",
+  "wire": {
+    "specversion": "1.0",
+    "id": "mendline-mail-e1-job-1-notice-2",
+    "source": "urn:pale:app:mendline:account:mendline-ruth",
+    "type": "org.pale.mail.notification.v1",
+    "time": "2026-12-03T09:00:00-05:00",
+    "datacontenttype": "application/json",
+    "dataschema": "urn:pale:email-payload:1",
+    "data": {
+      "channel": "channel.email",
+      "recipient": {
+        "kind": "person_ref",
+        "id": "person-ruth"
+      },
+      "source_object": {
+        "app_id": "mendline",
+        "account_id": "mendline-ruth",
+        "object_type": "repair_job",
+        "object_id": "job-1"
+      },
+      "content": {
+        "title": "Mendline: assessment issued",
+        "body": {
+          "format": "text/plain",
+          "text": "Item Q12; job job-1; status quoted; revision 2. This notice reports a service update, not customer consent or proof of delivery."
+        },
+        "asset_ids": []
+      },
+      "subscription_ref": "mendline-ruth-repair-updates",
+      "extensions": []
+    }
+  },
+  "receipt": {
+    "received_at": "2026-12-01T01:40:37.511Z",
+    "status": "committed",
+    "run_id": "mendline-mail",
+    "source_app": "mendline",
+    "channel": "channel.email",
+    "target": {
+      "app_id": "mail",
+      "account_id": "mail-maya"
+    },
+    "cloud_event": {
+      "source": "urn:pale:app:mendline:account:mendline-ruth",
+      "id": "mendline-mail-e1-job-1-notice-2",
+      "type": "org.pale.mail.notification.v1",
+      "time": "2026-12-03T09:00:00-05:00"
+    },
+    "event_id": "router-b4f488d48adc169196e6dd840dc88580",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "applied_at": "2026-12-03T09:00:00-05:00",
+    "committed_at": "2026-12-01T01:40:37.537Z",
+    "receiver_trace": {
+      "run_id": "mendline-mail",
+      "app_id": "mail",
+      "event_id": "router-b4f488d48adc169196e6dd840dc88580",
+      "cloud_event": {
+        "source": "urn:pale:app:mendline:account:mendline-ruth",
+        "id": "mendline-mail-e1-job-1-notice-2",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-03T09:00:00-05:00"
+      },
+      "received_at": "2026-12-01T01:40:37.527Z",
+      "virtual_received_at": "2026-12-03T09:00:00-05:00",
+      "applied_at": "2026-12-03T09:00:00-05:00",
+      "processed_at": "2026-12-01T01:40:37.530Z"
+    }
+  },
+  "duplicate_event_id": "router-b4f488d48adc169196e6dd840dc88580",
+  "wrong_recipient": "rejected",
+  "reset_preserves_mail": true,
+  "missing_mail": "recipient_unavailable",
+  "missing_mail_preserves_pending": true,
+  "restart_rejected": true,
+  "pending_notice_after_restart": true,
+  "receiver_copies_after_restart": 1,
+  "restart_limitation": "Core 1.6.0 router disallows same-publisher reconnect to an old run; host recovery is not implemented."
+}

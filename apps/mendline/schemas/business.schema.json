@@ -1,0 +1,2799 @@
+{
+  "$defs": {
+    "item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "service_episode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_kind": {
+          "type": "string",
+          "enum": [
+            "person",
+            "organization"
+          ]
+        },
+        "owner_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "custody": {
+          "type": "string",
+          "enum": [
+            "household",
+            "workshop",
+            "return_carrier",
+            "inbound_carrier"
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "original",
+                  "replacement"
+                ]
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "attached",
+                  "held",
+                  "in_return",
+                  "delivered",
+                  "discarded",
+                  "missing"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "treatments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "method": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "job_id",
+                    "method",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "disposition": {
+                "type": "string",
+                "enum": [
+                  "hold",
+                  "return",
+                  "discard"
+                ]
+              },
+              "removed_by_job": {
+                "type": "string",
+                "minLength": 1
+              },
+              "removed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "replaces_part_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "installed_by_job": {
+                "type": "string",
+                "minLength": 1
+              },
+              "installed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "located_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "recovered_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "recovery_receipt_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "missing_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "origin",
+              "state",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "inbound_receipts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "service_episode": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mode": {
+                "enum": [
+                  "carrier",
+                  "dropoff"
+                ]
+              },
+              "collected_at": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "received_at": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "service_episode",
+              "mode",
+              "collected_at",
+              "received_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "asset_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "asset_id",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "service_episode",
+        "name",
+        "owner_kind",
+        "owner_ref",
+        "custody",
+        "parts"
+      ],
+      "additionalProperties": false
+    },
+    "job": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "account_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "service_episode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brief": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirements": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "part_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "max_total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "disposition": {
+              "type": "string",
+              "enum": [
+                "hold",
+                "return",
+                "discard"
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "intake",
+            "quoted",
+            "ticket_draft",
+            "approved",
+            "held",
+            "cancelled",
+            "in_production",
+            "complete",
+            "closed",
+            "production_held"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "assessment_spec_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "quote_generation": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "quote_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ticket_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "quote_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "return_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "return_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "obligation_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "case_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "case_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "provider_ticket_spec_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "at",
+              "action",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "quote_generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assessment_spec_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quotes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "part_action": {
+                "type": "string",
+                "enum": [
+                  "preserve",
+                  "replace"
+                ]
+              },
+              "costs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "amount_cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "completion_window": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "end": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "dispositions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "hold",
+                    "return",
+                    "discard"
+                  ]
+                }
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "generation": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "assessment_spec_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "declined": {
+                "type": "boolean"
+              },
+              "cancellation_fee_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "preparation_fee_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "remaining_work": {
+                "type": "boolean"
+              },
+              "part_costs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "part_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "part_id",
+                    "amount_cents"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "method",
+              "part_ids",
+              "part_action",
+              "costs",
+              "completion_window",
+              "dispositions",
+              "id",
+              "generation",
+              "assessment_spec_id",
+              "expires_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "ticket": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quote_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quote_generation": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "method": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "part_action": {
+                  "type": "string",
+                  "enum": [
+                    "preserve",
+                    "replace"
+                  ]
+                },
+                "part_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "costs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "amount_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "amount_cents"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "completion_window": {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "end": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "start",
+                    "end"
+                  ],
+                  "additionalProperties": false
+                },
+                "disposition": {
+                  "type": "string",
+                  "enum": [
+                    "hold",
+                    "return",
+                    "discard"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "approved",
+                    "held",
+                    "superseded",
+                    "cancelled"
+                  ]
+                },
+                "approval": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ticket_revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "quote_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "ticket_revision",
+                        "quote_id",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cancellation_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "preparation_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "part_costs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "part_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "amount_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "part_id",
+                      "amount_cents"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "provider_ticket_spec_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "revision",
+                "quote_id",
+                "quote_generation",
+                "method",
+                "part_action",
+                "part_ids",
+                "costs",
+                "completion_window",
+                "disposition",
+                "status",
+                "approval"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "production": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "ticket_revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quote_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "quote_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "quote_generation": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "method": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "part_action": {
+                      "type": "string",
+                      "enum": [
+                        "preserve",
+                        "replace"
+                      ]
+                    },
+                    "part_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "costs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "amount_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "amount_cents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "completion_window": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "end": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "start",
+                        "end"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "disposition": {
+                      "type": "string",
+                      "enum": [
+                        "hold",
+                        "return",
+                        "discard"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "approved",
+                        "held",
+                        "superseded",
+                        "cancelled"
+                      ]
+                    },
+                    "approval": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ticket_revision": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "quote_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "ticket_revision",
+                            "quote_id",
+                            "at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancellation_fee_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "preparation_fee_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "part_costs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "amount_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "part_id",
+                          "amount_cents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "provider_ticket_spec_id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "quote_id",
+                    "quote_generation",
+                    "method",
+                    "part_action",
+                    "part_ids",
+                    "costs",
+                    "completion_window",
+                    "disposition",
+                    "status",
+                    "approval"
+                  ],
+                  "additionalProperties": false
+                },
+                "started_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "completed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "paused_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "resumed_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "stopped_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "prepared_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "treated_parts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "part_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "part_id",
+                      "at"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "ticket_revision",
+                "quote_id",
+                "scope",
+                "started_at",
+                "completed_at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "returns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "scheduled",
+                  "ready",
+                  "collected",
+                  "delivered"
+                ]
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1
+              },
+              "window": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "end": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "item_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collected_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "delivered_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "missing_part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "address",
+              "window",
+              "item_id",
+              "part_ids",
+              "created_at",
+              "collected_at",
+              "delivered_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "repair_invoice",
+                  "cancellation_fee",
+                  "repair_refund",
+                  "partial_work_invoice"
+                ]
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "USD"
+                ]
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "amount_cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "quote_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ticket_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "due",
+                  "settled"
+                ]
+              },
+              "settled_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "parent_charge_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "refund_spec_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "currency",
+              "amount_cents",
+              "lines",
+              "quote_id",
+              "ticket_revision",
+              "created_at",
+              "status",
+              "settled_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "cycle": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "closed"
+                ]
+              },
+              "part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resolution": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "spec_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "confirmed"
+                        ]
+                      },
+                      "evidence": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "part_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "state": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "disposition": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "recovered_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "recovery_receipt_id": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "part_id",
+                            "state",
+                            "disposition"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "custody": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "spec_id",
+                      "status",
+                      "evidence",
+                      "custody"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "claim_evidence": {
+                "type": "object",
+                "properties": {
+                  "parts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "part_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "state": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "disposition": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "recovered_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "recovery_receipt_id": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "part_id",
+                        "state",
+                        "disposition"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "custody": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "parts",
+                  "custody"
+                ],
+                "additionalProperties": false
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "action": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "cycle": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "resolution": {
+                      "type": "object",
+                      "properties": {
+                        "spec_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "confirmed"
+                          ]
+                        },
+                        "evidence": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "part_id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "state": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "disposition": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "recovered_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "recovery_receipt_id": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "part_id",
+                              "state",
+                              "disposition"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "custody": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "spec_id",
+                        "status",
+                        "evidence",
+                        "custody"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "action",
+                    "cycle"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recoveries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "cycle": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "enum": [
+                        "ready",
+                        "collected",
+                        "delivered"
+                      ]
+                    },
+                    "part_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "address": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "window": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "end": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "start",
+                        "end"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "collected_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "delivered_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "cycle",
+                    "status",
+                    "part_ids",
+                    "address",
+                    "window",
+                    "created_at",
+                    "collected_at",
+                    "delivered_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "cycle",
+              "status",
+              "part_ids",
+              "description",
+              "resolution",
+              "claim_evidence",
+              "history"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "notifications": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/notice"
+          }
+        },
+        "production_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ticket_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "quote_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "scope": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "quote_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "quote_generation": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "part_action": {
+                    "type": "string",
+                    "enum": [
+                      "preserve",
+                      "replace"
+                    ]
+                  },
+                  "part_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "costs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "amount_cents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "completion_window": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "end": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "disposition": {
+                    "type": "string",
+                    "enum": [
+                      "hold",
+                      "return",
+                      "discard"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "approved",
+                      "held",
+                      "superseded",
+                      "cancelled"
+                    ]
+                  },
+                  "approval": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ticket_revision": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "quote_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "ticket_revision",
+                          "quote_id",
+                          "at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cancellation_fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "preparation_fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "part_costs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "part_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "part_id",
+                        "amount_cents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "provider_ticket_spec_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "revision",
+                  "quote_id",
+                  "quote_generation",
+                  "method",
+                  "part_action",
+                  "part_ids",
+                  "costs",
+                  "completion_window",
+                  "disposition",
+                  "status",
+                  "approval"
+                ],
+                "additionalProperties": false
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "completed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "paused_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "resumed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "stopped_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "prepared_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "superseded_by": {
+                "type": "string",
+                "minLength": 1
+              },
+              "treated_parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "part_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "part_id",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "ticket_revision",
+              "quote_id",
+              "scope",
+              "started_at",
+              "completed_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "item_id",
+        "service_episode",
+        "brief",
+        "requirements",
+        "status",
+        "revision",
+        "created_at",
+        "updated_at",
+        "history",
+        "quote_generation",
+        "assessment_spec_id",
+        "quotes",
+        "ticket",
+        "production"
+      ],
+      "additionalProperties": false
+    },
+    "quote": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "part_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "part_action": {
+          "type": "string",
+          "enum": [
+            "preserve",
+            "replace"
+          ]
+        },
+        "costs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "label",
+              "amount_cents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "completion_window": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string",
+              "minLength": 1
+            },
+            "end": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        "dispositions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "hold",
+              "return",
+              "discard"
+            ]
+          }
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assessment_spec_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "declined": {
+          "type": "boolean"
+        },
+        "expired": {
+          "type": "boolean"
+        },
+        "cancellation_fee_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "preparation_fee_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "remaining_work": {
+          "type": "boolean"
+        },
+        "part_costs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "part_id",
+              "amount_cents"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "method",
+        "part_ids",
+        "part_action",
+        "costs",
+        "completion_window",
+        "dispositions",
+        "id",
+        "generation",
+        "assessment_spec_id",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "ticket": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "quote_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "quote_generation": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "part_action": {
+              "type": "string",
+              "enum": [
+                "preserve",
+                "replace"
+              ]
+            },
+            "part_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "costs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "label",
+                  "amount_cents"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "completion_window": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "end": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ],
+              "additionalProperties": false
+            },
+            "disposition": {
+              "type": "string",
+              "enum": [
+                "hold",
+                "return",
+                "discard"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "held",
+                "superseded",
+                "cancelled"
+              ]
+            },
+            "approval": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticket_revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "quote_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "ticket_revision",
+                    "quote_id",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancellation_fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "preparation_fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "part_costs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "part_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "part_id",
+                  "amount_cents"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "provider_ticket_spec_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "revision",
+            "quote_id",
+            "quote_generation",
+            "method",
+            "part_action",
+            "part_ids",
+            "costs",
+            "completion_window",
+            "disposition",
+            "status",
+            "approval"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "obligation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "repair_invoice",
+            "cancellation_fee",
+            "repair_refund",
+            "partial_work_invoice"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "USD"
+          ]
+        },
+        "amount_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "label",
+              "amount_cents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "quote_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ticket_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "due",
+            "settled"
+          ]
+        },
+        "settled_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent_charge_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "refund_spec_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "currency",
+        "amount_cents",
+        "lines",
+        "quote_id",
+        "ticket_revision",
+        "created_at",
+        "status",
+        "settled_at"
+      ],
+      "additionalProperties": false
+    },
+    "return": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "scheduled",
+            "ready",
+            "collected",
+            "delivered"
+          ]
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "window": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string",
+              "minLength": 1
+            },
+            "end": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "part_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "collected_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delivered_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing_part_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "status",
+        "address",
+        "window",
+        "item_id",
+        "part_ids",
+        "created_at",
+        "collected_at",
+        "delivered_at"
+      ],
+      "additionalProperties": false
+    },
+    "case": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cycle": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "part_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resolution": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "spec_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "confirmed"
+                  ]
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "part_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "state": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "disposition": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "recovered_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "recovery_receipt_id": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "part_id",
+                      "state",
+                      "disposition"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "custody": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "spec_id",
+                "status",
+                "evidence",
+                "custody"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "claim_evidence": {
+          "type": "object",
+          "properties": {
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "part_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "disposition": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "recovered_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "recovery_receipt_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "part_id",
+                  "state",
+                  "disposition"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "custody": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "parts",
+            "custody"
+          ],
+          "additionalProperties": false
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cycle": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resolution": {
+                "type": "object",
+                "properties": {
+                  "spec_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "confirmed"
+                    ]
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "part_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "state": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "disposition": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "recovered_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "recovery_receipt_id": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "part_id",
+                        "state",
+                        "disposition"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "custody": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "spec_id",
+                  "status",
+                  "evidence",
+                  "custody"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "at",
+              "action",
+              "cycle"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "recoveries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cycle": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "enum": [
+                  "ready",
+                  "collected",
+                  "delivered"
+                ]
+              },
+              "part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1
+              },
+              "window": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collected_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "delivered_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "cycle",
+              "status",
+              "part_ids",
+              "address",
+              "window",
+              "created_at",
+              "collected_at",
+              "delivered_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "cycle",
+        "status",
+        "part_ids",
+        "description",
+        "resolution",
+        "claim_evidence",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    "notice": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1
+        },
+        "delivery": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "message_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "receiver_event_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "message_id",
+                "receiver_event_id",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "job_id",
+        "job_revision",
+        "at",
+        "action",
+        "title",
+        "body",
+        "delivery"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
