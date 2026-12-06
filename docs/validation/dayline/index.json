@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-12-04T08:18:20Z",
+  "recorded_at": "2026-12-06T18:49:50Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,22 +10,19 @@
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
   "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-  "app_package_commit": "84ba4a3bde6d9e28a49cccde922711a661b97de9",
-  "app_package_sha256": "b999c04bc40f2382344e9c7538fd88a4b913b00b8c08c7e5a40014bdaedc6d07",
-  "app_package_git_tree": "da3ed8e726e8222f4b10816892a62f9d0d241640",
+  "app_package_commit": "c6a47e646b2d62e5b811f77826a14822de006d9d",
+  "app_package_sha256": "5835d8e4ce623186a5b60789417daad0c9d512fd65ac792b5d06df9f3627df70",
+  "app_package_git_tree": "ab0a30d94bb1ced609a06e138021125a9b1cfe2b",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
-    "public-runtime.node18.json",
     "base-runtime.json",
     "mcp-walkthrough.node22.json",
-    "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
-    "dataset-demo.node18.json",
     "evidence/report.json"
   ],
   "tested_node": {
-    "18": "v18.20.8",
-    "22": "v22.23.2"
+    "22": "v22.23.5",
+    "18": "v18.20.8 (package 84ba4a3 only; not run on the current package)"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -39,30 +36,25 @@
       "declaration": "contribution/gui.json",
       "host": "runtime/web/server.cjs (public, unchanged; main a53babc merged into the branch)",
       "tools": "Agent tools only, filtered by the run policy; every read returns as_of, the run clock",
-      "pictures": "gui/public (web.public): 940 edition scenes, 6 outlet marks and the favicon, original SVG files from dev/build-pictures.cjs",
-      "real_news": "examples/web.cjs --data real-news: data/real-news/ through the same tools; pictures in gui/public/real/"
+      "pictures": "gui/public/img (web.public): 940 Wikimedia Commons photographs for the evaluation editions, index.json, credits.json; outlets shown as initials; favicon.svg is the only SVG",
+      "real_news": "examples/web.cjs --data real-news: data/real-news/ through the same tools; 43 stock photographs and 4 Commons graphics in gui/public/real/"
     }
   },
   "checks": {
     "standalone_business": {
       "node22": {
-        "tests": 51,
-        "pass": 51,
+        "tests": 52,
+        "pass": 52,
         "fail": 0,
         "skipped": 0
       },
-      "node18": {
-        "tests": 51,
-        "pass": 51,
-        "fail": 0,
-        "skipped": 0
-      }
+      "node18": "not run on the current package"
     },
-    "standalone_event_example": "examples/run.cjs passed from a copy of apps/dayline alone, with only PATH and LANG set, on both Node versions",
-    "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs and dev/build-pictures.cjs, run in a copy, left every committed file byte-identical on both Node versions (dev/refresh-real-news.cjs is not a generator: it needs the network)",
+    "standalone_event_example": "examples/run.cjs passed as a stage of the public App verifier on Node 22",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, build-contracts.cjs and build-dataset.cjs, run in a copy, left the package byte-identical on Node 22. The picture collector needs the network or its cache and is not a generator.",
     "public_app_verifier": {
       "node22": 42,
-      "node18": 42,
+      "node18": "not run on the current package",
       "passed": true
     },
     "ci_submission_verifier": {
@@ -74,7 +66,7 @@
         ]
       },
       "node22": "dayline: PASS",
-      "node18": "dayline: PASS"
+      "node18": "not run on the current package"
     },
     "mcp_walkthrough": {
       "node22": {
@@ -82,11 +74,7 @@
         "calls": 87,
         "passed": true
       },
-      "node18": {
-        "checks": 45,
-        "calls": 87,
-        "passed": true
-      },
+      "node18": "not run on the current package",
       "trace_outcomes": {
         "permission_denied": 2,
         "ok": 64,
@@ -99,6 +87,7 @@
       }
     },
     "reference_suite": {
+      "status": "not repeated; the files are results of package 84ba4a3",
       "node22": {
         "stages": 22,
         "passed": 22
@@ -111,7 +100,7 @@
     "base_runtime_verifier": {
       "checks": 42,
       "passed": true,
-      "node": "v22.23.2",
+      "node": "v22.23.5",
       "selection": {
         "full": false,
         "ids": [
@@ -159,7 +148,7 @@
       "real_mcp_demo": {
         "node22": {
           "checks": 24,
-          "load_request_bytes": 599010
+          "load_request_bytes": 600513
         },
         "node18": {
           "checks": 24,
@@ -168,10 +157,10 @@
       }
     },
     "browser_acceptance": {
-      "command": "node apps/dayline/tests/browser.cjs --out docs/validation/dayline/evidence",
-      "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
+      "command": "node apps/dayline/tests/browser.cjs --out <dir> (its PNG screenshots saved here as JPG, quality 75)",
+      "browser": "Chromium 159.0.8154.6 (Playwright 1.65.2)",
       "browser_channel": "bundled",
-      "playwright": "1.56.1",
+      "playwright": "1.65.2",
       "viewports": {
         "desktop": {
           "width": 1360,
@@ -185,78 +174,39 @@
       "browser_timezone": "Asia/Kolkata",
       "account_time_zone": "America/Los_Angeles",
       "node22": {
-        "checks": 167,
-        "steps": 89,
+        "checks": 177,
+        "steps": 93,
         "sequences": 16,
         "passed": true
       },
-      "node18": {
-        "checks": 167,
-        "steps": 89,
-        "sequences": 16,
-        "passed": true
-      },
-      "installed_chrome": {
-        "checks": 167,
-        "steps": 89,
-        "sequences": 16,
-        "passed": true,
-        "browser": "Google Chrome 158.0.8127.108",
-        "node": "v22.23.2",
-        "command": "node apps/dayline/tests/browser.cjs --out <dir> --channel chrome"
-      },
+      "node18": "not run on the current package",
+      "installed_chrome": "not run on the current package",
       "report": "evidence/report.json",
       "index": "evidence/README.md",
       "visible_scan": {
         "node22": {
-          "states": 90,
+          "states": 94,
           "ids_watched": 1435,
-          "times_seen": 1846,
-          "hits": []
-        },
-        "node18": {
-          "states": 90,
-          "ids_watched": 1435,
-          "times_seen": 1846,
-          "hits": []
-        },
-        "installed_chrome": {
-          "states": 90,
-          "ids_watched": 1435,
-          "times_seen": 1846,
+          "times_seen": 1847,
           "hits": []
         }
       },
       "controls": {
         "node22": {
-          "seen": 688,
-          "clicked": 688,
+          "seen": 747,
+          "clicked": 747,
           "disabled": 0,
-          "lookalikes": 21
-        },
-        "node18": {
-          "seen": 688,
-          "clicked": 688,
-          "disabled": 0,
-          "lookalikes": 21
-        },
-        "installed_chrome": {
-          "seen": 688,
-          "clicked": 688,
-          "disabled": 0,
-          "lookalikes": 21
+          "lookalikes": 13,
+          "sampling": "On the evaluation run's Picture credits page, which shows 100 rows with two outside links and a thumbnail each, the sweep sees and clicks only the links and thumbnails of the first 5 rows; the other 95 rows' controls are not clicked (S5 checks every shown row's link attributes)."
         }
       },
       "routes": {
-        "node22": 14,
-        "node18": 14,
-        "installed_chrome": 14
+        "node22": 16
       },
       "pictures": {
-        "scene_files": 940,
-        "distinct_scenes": 940,
+        "photographs": 940,
         "editions_in_dataset": 940,
-        "outlet_marks": 6
+        "outlet_picture_files": 0
       },
       "core_interactions": [
         "w1",
@@ -276,37 +226,7 @@
             "s8"
           ],
           "repeated_successfully": 0,
-          "cancelled_by_the_tests_own_reloads_or_tab_closes": 52,
-          "test_client_lock_retries": 0,
-          "unexpected": 0
-        },
-        "node18": {
-          "provoked": [
-            "s1",
-            "s2",
-            "s2",
-            "s2",
-            "s2",
-            "s4",
-            "s8"
-          ],
-          "repeated_successfully": 0,
-          "cancelled_by_the_tests_own_reloads_or_tab_closes": 14,
-          "test_client_lock_retries": 0,
-          "unexpected": 0
-        },
-        "installed_chrome": {
-          "provoked": [
-            "s1",
-            "s2",
-            "s2",
-            "s2",
-            "s2",
-            "s4",
-            "s8"
-          ],
-          "repeated_successfully": 0,
-          "cancelled_by_the_tests_own_reloads_or_tab_closes": 19,
+          "cancelled_by_the_tests_own_reloads_or_tab_closes": 82,
           "test_client_lock_retries": 0,
           "unexpected": 0
         }
@@ -314,192 +234,60 @@
       "external_requests": {
         "node22": [
           {
-            "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/116631402",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/10389111",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "url": "https://creativecommons.org/licenses/by/2.0",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/150617078",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_1",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/199086747",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/133636585",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://globalvoices.org/2026/12/02/ugandan-fishing-communities-wait-for-accountability-over-a-conservation-project-that-led-to-violence-and-killings/",
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://globalvoices.org/2026/12/02/a-veteran-labour-rights-activist-discusses-hong-kongs-high-construction-industry-fatality-rate/",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/65665158",
             "resource_type": "document",
             "navigation": true
           },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/01/cop-31-was-a-flop-so-where-do-small-island-developing-states-go-from-here/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/01/a-year-after-losing-hospital-coverage-syrian-refugees-in-lebanon-still-struggle-for-care/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_1",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/11/30/venezuelas-transition-journey-a-narrative-on-the-crucial-role-of-the-judiciary/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://creativecommons.org/licenses/by-sa/4.0/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://www.nasa.gov/news/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://www.usgs.gov/news",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://creativecommons.org/licenses/by/3.0/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://commons.wikimedia.org/wiki/File:Oil_prices.webp",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://www.thenews.com.pk/latest/1426099-germany-finalises-fuel-price-cap-taking-effect-in-january-2027",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://www.reuters.com/markets/commodities/germany-finalises-fuel-price-cap-2026-12-02/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://creativecommons.org/licenses/by-sa/4.0/",
-            "resource_type": "document",
-            "navigation": true
-          }
-        ],
-        "node18": [
           {
             "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
             "resource_type": "document",
@@ -661,194 +449,57 @@
             "navigation": true
           },
           {
-            "url": "https://commons.wikimedia.org/wiki/File:Oil_prices.webp",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/102629177",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://www.thenews.com.pk/latest/1426099-germany-finalises-fuel-price-cap-taking-effect-in-january-2027",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/145856159",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://www.reuters.com/markets/commodities/germany-finalises-fuel-price-cap-2026-12-02/",
+            "url": "https://creativecommons.org/licenses/by/2.0",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://creativecommons.org/licenses/by-sa/4.0/",
-            "resource_type": "document",
-            "navigation": true
-          }
-        ],
-        "installed_chrome": [
-          {
-            "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/118055628",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/61756573",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/148039814",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "url": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_1",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/02/ugandan-fishing-communities-wait-for-accountability-over-a-conservation-project-that-led-to-violence-and-killings/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/02/a-veteran-labour-rights-activist-discusses-hong-kongs-high-construction-industry-fatality-rate/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/01/cop-31-was-a-flop-so-where-do-small-island-developing-states-go-from-here/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/01/a-year-after-losing-hospital-coverage-syrian-refugees-in-lebanon-still-struggle-for-care/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_1",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/11/30/venezuelas-transition-journey-a-narrative-on-the-crucial-role-of-the-judiciary/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://creativecommons.org/licenses/by-sa/4.0/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://www.nasa.gov/news/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://www.usgs.gov/news",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://creativecommons.org/licenses/by/3.0/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://commons.wikimedia.org/wiki/File:Oil_prices.webp",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/3332048",
             "resource_type": "document",
             "navigation": true
           },
@@ -877,7 +528,7 @@
       "real_news_sequences": [
         {
           "id": "r1",
-          "steps": 11
+          "steps": 12
         },
         {
           "id": "r2",
@@ -905,229 +556,301 @@
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260701-recap.svg",
+            "path": "/img/e/gulls-20260911-preview.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260613-recap.svg",
+            "path": "/img/e/gulls-20260908-recap.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260603-recap.svg",
+            "path": "/img/e/gulls-20260906-recap.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260703-preview.svg",
+            "path": "/img/e/gulls-20260904-recap.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/council-eastbank-20260707.svg",
+            "path": "/img/e/gulls-20260904-preview.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260620-recap.svg",
+            "path": "/img/e/gulls-20260902-recap.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260601-preview.svg",
+            "path": "/img/e/reserve-20260916.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/calder-broadband-2026-3.svg",
+            "path": "/img/e/gulls-20260914-preview.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260626-recap.svg",
+            "path": "/img/e/gulls-20260911-recap.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260713-wire.svg",
+            "path": "/img/e/gulls-20260908-recap.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260711-recap.svg",
+            "path": "/img/e/elex-20260908.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/calder-broadband-2026-3-tallywire.svg",
+            "path": "/img/e/gulls-20260904-recap.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260608-recap.svg",
+            "path": "/img/e/biz-20250406.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260612-recap.svg",
+            "path": "/img/e/biz-20250913.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/calder-minimum-wage-2026-3.svg",
+            "path": "/img/e/biz-20251011.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/nat-20260701.svg",
+            "path": "/img/e/biz-20251109.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/rail-20260616.svg",
+            "path": "/img/e/biz-20251229.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/schools-20260603.svg",
+            "path": "/img/e/biz-20260113.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-schedule-20260713.svg",
+            "path": "/img/e/biz-20260116.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260610-recap.svg",
+            "path": "/img/e/biz-20260220.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260608-preview.svg",
+            "path": "/img/e/biz-20260314.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260711-wire.svg",
+            "path": "/img/e/biz-20260404.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260529-preview.svg",
+            "path": "/img/e/biz-20260508.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/faro-20260616-viento.svg",
+            "path": "/img/e/biz-20260513.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260516-wire.svg",
+            "path": "/img/e/biz-20260625.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260713-preview.svg",
+            "path": "/img/e/biz-20260702.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/calder-misc-20260626.svg",
+            "path": "/img/e/biz-20260704.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/library-20260609.svg",
+            "path": "/img/e/biz-20260706.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260523-wire.svg",
+            "path": "/img/e/biz-20260712.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260525-preview.svg",
+            "path": "/img/e/biz-20260727.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260615-preview.svg",
+            "path": "/img/e/biz-20260730.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/burnban-2026-start.svg",
+            "path": "/img/e/biz-20260904.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260710-preview.svg",
+            "path": "/img/e/biz-20261011.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/schools-20260605.svg",
+            "path": "/img/e/biz-20261015.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/rail-20260519.svg",
+            "path": "/img/e/biz-20261107.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/gulls-20260527-recap.svg",
+            "path": "/img/e/biz-20261228.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/council-millbrook-20260519.svg",
+            "path": "/img/e/budget-20260109.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
             "sequence": "s6",
             "resource_type": "image",
-            "path": "/img/e/calder-jobs-20260619.svg",
+            "path": "/img/e/budget-20260317.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20260630.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20260929.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20261015-tallywire.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20261015.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-courier-0.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-courier-1.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-wire-1.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-2025-end.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-2025-start.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-2026-start.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-20261021-valley.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-courier-1.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
@@ -1209,217 +932,122 @@
             "recovered": "the reloaded page rendered, 0 broken pictures"
           },
           {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-57b24d3906.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-61b8684a1d.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-64d0947f19.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-665425c73b.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-7244cb2c4d.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-72648e4a46.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-83e5f69854.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-8980e9647b.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-97f3cb52bc.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-a1b7c43847.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-a9fd87e694.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-aa0dedb560.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-aee4d8cc30.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-cc47dc4efc.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-ded233e945.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-e233b54752.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-f5301e9bde.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-faf4ba154a.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-ff383a3798.jpg",
             "recovered": "the reloaded page rendered, 0 broken pictures"
           }
-        ],
-        "node18": [
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          }
-        ],
-        "installed_chrome": [
-          {
-            "sequence": "s6",
-            "resource_type": "image",
-            "path": "/img/e/gulls-20260928-recap.svg",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "other",
-            "path": "/favicon.svg",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "other",
-            "path": "/favicon.svg",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "other",
-            "path": "/favicon.svg",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "other",
-            "path": "/favicon.svg",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          },
-          {
-            "sequence": "s8",
-            "resource_type": "fetch",
-            "path": "/api/tools",
-            "recovered": "the reloaded page rendered, 0 broken pictures"
-          }
-        ],
-        "note": "a cancelled request counts only if it belongs to the page being left; each run lists any in its expected failures with their count; evidence/cancel-probe.cjs also checks which requests the rule accepts (output in evidence/cancel-probe.txt); the tab-close path was not exercised"
+        ]
       },
-      "kept_outside_the_repository": "the Node 18 and installed-Chrome reports (same package hash)"
+      "kept_outside_the_repository": "none for this package"
     },
     "layout_comparison": {
       "folder": "apps/dayline/evidence/layout/",
@@ -1430,7 +1058,7 @@
       ],
       "skill": "skills/env/skills/gui-layout-compare/ (main 4d815e7, scripts unmodified)",
       "facts_version": 9,
-      "browser": "Google Chrome 158.0.8127.107 (installed)",
+      "browser": "Dayline side: Google Chrome 158.0.8127.108 (installed), 2026-12-05; Google News side and \"before\": 158.0.8127.107, 2026-12-03",
       "playwright": "1.56.0",
       "viewports": [
         "1360x900",
@@ -1462,12 +1090,12 @@
       "desktop": {
         "scores": {
           "full-coverage": 0.971,
-          "saved": 0.9808,
-          "saved-after-remove": 0.9862,
+          "saved": 0.98,
+          "saved-after-remove": 0.9853,
           "section": 0.9573
         },
-        "average": 0.9738,
-        "average_per_distinct_page": 0.9706,
+        "average": 0.9734,
+        "average_per_distinct_page": 0.9703,
         "status": "pass",
         "complete": true,
         "expected_pairs": 4
@@ -1497,7 +1125,8 @@
         },
         "average": 0.5148,
         "average_per_distinct_page": 0.4641,
-        "status": "pass"
+        "status": "pass",
+        "note": "historical: not measured again"
       },
       "context_not_expected": {
         "valley": {
@@ -1512,13 +1141,19 @@
         }
       },
       "difference_not_scored": "Remove: Google News removes a saved story at once (notice \"Story removed from Following\", no Undo, the card stays until a reload); Dayline asks first",
-      "measured_package": "76a7408ff13ee3be61240123dace294a39d29e03",
-      "layout_files_commit": "d774fe1e51513162a75fe40b9e091fdd0a710336",
-      "candidate_facts_on_final_package": {
-        "package": "84ba4a3bde6d9e28a49cccde922711a661b97de9",
-        "result": "byte-identical (cmp) for candidate.json, phone/candidate.json, saved-empty/candidate.json and valley/candidate.json, measured again from an archive of the commit in installed Google Chrome 158.0.8127.108"
+      "measured_package": "dd6afaaa29c6fec177734bf195d154ce841871af",
+      "layout_files_commit": "ade413162062e74a523c9cc4db51bf32a18a6ddb",
+      "acceptance": "scores support layout review; they are not acceptance",
+      "marked_more_alike_another_reference": {
+        "desktop": {
+          "saved-after-remove": "saved 1.00"
+        },
+        "phone": {
+          "full-coverage": "saved 0.76",
+          "saved": "saved-after-remove 0.75"
+        }
       },
-      "acceptance": "scores support layout review; they are not acceptance"
+      "unchanged_pairs_measured_on": "213c3e06f0cd2a7867b6ddbf506c4d6bab607233"
     },
     "network_guard": {
       "guard": "apps/dayline/tests/no-network.cjs",
@@ -1528,7 +1163,7 @@
         "dataset_demo": 0,
         "browser_acceptance": 0
       },
-      "note": "the tests require the guard; the walkthrough and dataset demo ran with NODE_OPTIONS=--require it, on both Node versions"
+      "note": "the tests require the guard; the walkthrough and dataset demo ran with NODE_OPTIONS=--require it, on Node 22"
     },
     "installed_chrome_sweep": {
       "script": "evidence/chrome-sweep.py",
@@ -1546,13 +1181,14 @@
       "failed_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "requests_outside_the_host": 0
+      "requests_outside_the_host": 0,
+      "status": "not repeated; result of package 84ba4a3 with its drawn pictures"
     },
     "share_alike": {
       "command": "node apps/dayline/dev/check-share-alike.cjs",
       "hits": 0,
       "windows": 4143,
-      "files_checked": 13079,
+      "files_checked": 1036,
       "allowed": [
         "apps/dayline/data/real-news/seed.json",
         "docs/validation/dayline/evidence/report.json"
@@ -1571,11 +1207,18 @@
         "usgs": 5
       },
       "pictures": {
-        "commons": 5,
-        "dayline_drawings": 42
+        "commons_graphics": 4,
+        "commons_stock_photographs": 43
       },
       "loaded_by": "node apps/dayline/examples/web.cjs --data real-news (never by Tasks, the evaluation dataset or the benchmark)",
       "refresh": "dev/refresh-real-news.cjs, maintainer only, with network, reviewed before commit; no scheduled refresh"
+    },
+    "pictures": {
+      "command": "node apps/dayline/dev/check-pictures.cjs",
+      "passed": true,
+      "evaluation_photographs": 940,
+      "evaluation_bytes": 45912016,
+      "real_news_stock_photographs": 43
     }
   },
   "reports": [
@@ -1592,7 +1235,7 @@
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
-  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited. In evidence/report.json the screenshot names were rewritten from .png to .jpg, to match the converted files.",
   "not_claimed": [
     "agent or model trials",
     "reviewer console",
@@ -1602,7 +1245,9 @@
     "maintainer record of the added GUI scope",
     "scheduled refresh of the real-news snapshot",
     "legal review of the sources' licences",
-    "real reporting for sports and technology (no permitted source)"
+    "real reporting for sports and technology (no permitted source)",
+    "Node 18, the repository suite and installed-Chrome runs on the picture revision",
+    "that no photograph holds a small figure, name, sign or maker's mark"
   ],
   "added_scope_after_plan_approval": {
     "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; GUI follow-up of 2026-11-29 asking for an interactive GUI in addition to the approved MCP delivery; GUI iteration asked on 2026-12-02 (#213 comment 7336829046) under docs/gui-standard.md; reviewer follow-up of 2026-12-03 (#213 comment 7384416565) asking for real, recent news and a closer visual comparison",
@@ -1715,11 +1360,43 @@
     {
       "package": "84ba4a3bde6d9e28a49cccde922711a661b97de9",
       "note": "package 84ba4a3: the invented test item of R1 claims no licence; between 761 and 1180 px every full-coverage tile's actions sit under its text (M1); a Commons author's name in the credit under a thumbnail is never broken inside a word (R2); R2 step 1 says what it visits"
+    },
+    {
+      "package": "2332968e64d74ae65726a764a6b3348b21c6171f",
+      "note": "picture revision of 2026-12-05: Wikimedia Commons photographs replace the drawn pictures; the Picture credits page no longer prints \"null\""
+    },
+    {
+      "package": "f47e772b88a344c45c217d5aee578a6ec5c648a7",
+      "note": "2026-12-05: 398 photographs with people, brands, readable names or off-topic subjects replaced; alt text is a short subject description; asset catalog note from the generator"
+    },
+    {
+      "package": "ade413162062e74a523c9cc4db51bf32a18a6ddb",
+      "note": "picture review fixes of 2026-12-05: pictures with people, readable names or near-copies replaced, a photograph in place of the oil price chart, descriptions written by looking at each file"
+    },
+    {
+      "package": "c6a47e646b2d62e5b811f77826a14822de006d9d",
+      "note": "third picture review of 2026-12-06: 9 pictures replaced (a company name that reads as a personal name, a pen brand, number plates, five look-alikes of the same ground); screening wording says illegible number plates and several pictures of the same ground may remain; layout not measured again because none of the nine shows on a layout page"
     }
   ],
   "previous_submission": {
     "head": "5f44bcc403d402916cf705050d5f41f5bdbb0872",
     "app_package_commit": "4e981173585ae1c4155ec98f6a7f62df38678a89",
     "app_package_sha256": "f7060020695ce071b43f2c6d5f46d6f02b1c6049e378691a4c57376ee5e2fed6"
-  }
+  },
+  "not_regenerated": {
+    "package_commit": "84ba4a3bde6d9e28a49cccde922711a661b97de9",
+    "package_sha256": "b999c04bc40f2382344e9c7538fd88a4b913b00b8c08c7e5a40014bdaedc6d07",
+    "files": [
+      "public-runtime.node18.json",
+      "mcp-walkthrough.node18.json",
+      "dataset-demo.node18.json",
+      "reference-suite.node18.json",
+      "reference-suite.node22.json",
+      "coverage.json",
+      "evidence/chrome-sweep.txt",
+      "evidence/cancel-probe.txt"
+    ],
+    "note": "Entries below that name Node 18, the repository suite or the installed-Chrome sweep are results of this earlier package."
+  },
+  "history_note": "Entries under added_scope_after_plan_approval and revisions describe the package of their time. Where they mention drawn pictures, outlet marks, SVG files or dev/build-pictures.cjs, they are history: the revision of 2026-12-05 replaced them with Wikimedia Commons photographs and outlet initials."
 }

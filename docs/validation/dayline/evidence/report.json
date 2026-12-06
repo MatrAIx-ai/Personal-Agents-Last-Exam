@@ -1,12 +1,12 @@
 {
   "schema": "dayline.browser-acceptance.v1",
   "app_id": "dayline",
-  "package_sha256": "b999c04bc40f2382344e9c7538fd88a4b913b00b8c08c7e5a40014bdaedc6d07",
-  "package_commit": "84ba4a3bde6d9e28a49cccde922711a661b97de9",
+  "package_sha256": "5835d8e4ce623186a5b60789417daad0c9d512fd65ac792b5d06df9f3627df70",
+  "package_commit": "c6a47e646b2d62e5b811f77826a14822de006d9d",
   "package_tree_clean": true,
-  "node": "v22.23.2",
-  "playwright": "1.56.1",
-  "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
+  "node": "v22.23.5",
+  "playwright": "1.65.2",
+  "browser": "Chromium 159.0.8154.6 (Playwright 1.65.2)",
   "browser_channel": "bundled",
   "viewports": {
     "desktop": {
@@ -22,42 +22,42 @@
   "account_time_zone": "America/Los_Angeles",
   "dataset_clock": "2026-10-14T07:00:00-07:00",
   "reader_account": "dayline-ana",
-  "started_at": "2026-12-04T08:00:16.022Z",
+  "started_at": "2026-12-06T18:42:42.071Z",
   "runs": {
     "browser-dayline-a": {
       "profile": "sandbox",
       "data": "evaluation",
-      "state_dir": "dayline-web-4SAVSl"
+      "state_dir": "dayline-web-UWFt3K"
     },
     "browser-dayline-b": {
       "profile": "sandbox",
       "data": "evaluation",
-      "state_dir": "dayline-web-U8BVV3"
+      "state_dir": "dayline-web-qLoDQv"
     },
     "browser-dayline-new-reader": {
       "profile": "sandbox",
       "data": "evaluation",
-      "state_dir": "dayline-web-EDqf95"
+      "state_dir": "dayline-web-H0NlVf"
     },
     "browser-dayline-read-only": {
       "profile": "scenario",
       "data": "evaluation",
-      "state_dir": "dayline-web-ogAf5e"
+      "state_dir": "dayline-web-7sXvHe"
     },
     "browser-dayline-controls": {
       "profile": "sandbox",
       "data": "evaluation",
-      "state_dir": "dayline-web-IB4SEV"
+      "state_dir": "dayline-web-FCfWo0"
     },
     "browser-dayline-real": {
       "profile": "sandbox",
       "data": "real-news",
-      "state_dir": "dayline-web-2jeNQS"
+      "state_dir": "dayline-web-rRzODP"
     },
     "browser-dayline-revision": {
       "profile": "sandbox",
       "data": "real-news",
-      "state_dir": "dayline-web-2aDumy"
+      "state_dir": "dayline-web-6hpaVe"
     }
   },
   "checks": [
@@ -67,7 +67,7 @@
     "W1 the gulls-owls cluster on the Valley page groups the editions front_page.get returns for that story",
     "W1 the two Valley Line editions on the Valley page share one cluster, the earlier entry leading",
     "W1 every cluster's lead shows a picture of its own (distinct bytes), loaded, with alt text",
-    "W1 the package ships one distinct scene per edition of the dataset",
+    "W1 the package ships one distinct, credited photograph per edition of the dataset",
     "W1 the edition opens on its own route",
     "W1 the publication time is shown in the account zone, not the browser's",
     "W1 the story page shows exactly the editions story.get returns, in its order",
@@ -123,7 +123,8 @@
     "S5 a winter edition is shown in PST",
     "S5 a date filter is a day in the account zone",
     "S5 a place typed as shown finds its editions",
-    "S5 every outlet card shows a mark file of its own",
+    "S5 every outlet card shows its initial and no picture file",
+    "S5 the Picture credits page lists a Commons page, author and licence for each picture (100 at first, then Show more), with links that open a new tab with rel noopener",
     "S5 two browser time zones render the same text on five pages",
     "S5 card times are relative to Dayline's clock (MCP as_of), with the full account-zone time as the tooltip, in both browser zones",
     "S5 after Infra advances the clock, card times follow it (MCP as_of moves to the new clock)",
@@ -153,32 +154,38 @@
     "S6 History at Dayline's 200-row limit: shows pictures, none broken",
     "S6 History at Dayline's 200-row limit: a list cut at Dayline's limit says so",
     "S6 Outlets: the same page and state after a reload and on a direct visit",
-    "S6 Outlets: shows pictures, none broken",
+    "S6 Outlets: an initial on every outlet card and no picture file",
+    "S6 Picture credits: the same page and state after a reload and on a direct visit",
+    "S6 Picture credits: shows pictures, none broken",
+    "S6 Picture credits after \"Show more\": the same page and state after a reload and on a direct visit",
+    "S6 Picture credits after \"Show more\": shows pictures, none broken",
     "S6 an unknown edition: the same page and state after a reload and on a direct visit",
     "S6 an address that names no page: the same page and state after a reload and on a direct visit",
     "S6 an address that names no page shows the not-found page, with no tab current and no stories",
     "S6 Back and Forward return each route's page and state",
     "S6 while a page loads, its tab is highlighted over a loading notice and no story of the old page remains",
     "S6 after loading, the Calder page shows its stories",
-    "S7 the Valley front page: every visible control responds (34 clicked of 34 visible, 16 kinds)",
+    "S7 the Valley front page: every visible control responds (35 clicked of 35 visible, 17 kinds)",
     "S7 the Valley front page: nothing that looks clickable but is not a control changes the page (1 found)",
-    "S7 the Sports front page: every visible control responds (50 clicked of 50 visible, 17 kinds)",
+    "S7 the Sports front page: every visible control responds (51 clicked of 51 visible, 18 kinds)",
     "S7 the Sports front page: nothing that looks clickable but is not a control changes the page (1 found)",
     "S7 the lead's More actions menu: every visible control responds (4 clicked of 4 visible, 4 kinds)",
-    "S7 a story's full coverage: every visible control responds (23 clicked of 23 visible, 15 kinds)",
+    "S7 a story's full coverage: every visible control responds (24 clicked of 24 visible, 16 kinds)",
     "S7 a story's full coverage: nothing that looks clickable but is not a control changes the page (0 found)",
-    "S7 an edition's page: every visible control responds (30 clicked of 30 visible, 18 kinds)",
-    "S7 an edition's page: nothing that looks clickable but is not a control changes the page (2 found)",
-    "S7 search results: every visible control responds (54 clicked of 54 visible, 16 kinds)",
+    "S7 an edition's page: every visible control responds (33 clicked of 33 visible, 21 kinds)",
+    "S7 an edition's page: nothing that looks clickable but is not a control changes the page (1 found)",
+    "S7 search results: every visible control responds (55 clicked of 55 visible, 17 kinds)",
     "S7 search results: nothing that looks clickable but is not a control changes the page (0 found)",
     "S7 the search filters: every visible control responds (8 clicked of 8 visible, 8 kinds)",
-    "S7 the reading list: every visible control responds (103 clicked of 103 visible, 15 kinds)",
+    "S7 the reading list: every visible control responds (104 clicked of 104 visible, 16 kinds)",
     "S7 the reading list: nothing that looks clickable but is not a control changes the page (1 found)",
     "S7 the remove dialog: every visible control responds (2 clicked of 2 visible, 2 kinds)",
-    "S7 History: every visible control responds (164 clicked of 164 visible, 18 kinds)",
+    "S7 History: every visible control responds (165 clicked of 165 visible, 19 kinds)",
     "S7 History: nothing that looks clickable but is not a control changes the page (1 found)",
-    "S7 Outlets: every visible control responds (17 clicked of 17 visible, 12 kinds)",
+    "S7 Outlets: every visible control responds (18 clicked of 18 visible, 13 kinds)",
     "S7 Outlets: nothing that looks clickable but is not a control changes the page (7 found)",
+    "S7 Picture credits (the links and thumbnails of its first 5 rows): every visible control responds (22 clicked of 22 visible, 20 kinds)",
+    "S7 Picture credits (the links and thumbnails of its first 5 rows): nothing that looks clickable but is not a control changes the page (6 found)",
     "S7 every disabled control is labelled with its state",
     "S7 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window, on every front page, a story group, search results, the reading list and History",
     "S7 the Remove dialog, its notice and the search Filters panel lie wholly inside the 1360×900 window, or their last control scrolls into view",
@@ -202,21 +209,24 @@
     "R1 an \"Original\" link opens the original item in a new tab",
     "R1 the real-news World front page: the same page and state after a reload and on a direct visit",
     "R1 the real-news Outlets page: the same page and state after a reload and on a direct visit",
+    "R1 the real-news Picture credits page: the same page and state after a reload and on a direct visit",
     "R1 a real edition's page: the same page and state after a reload and on a direct visit",
     "R1 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window on every real-news front page",
-    "R1 the real-news World front page: every visible control responds (153 clicked of 153 visible, 27 kinds)",
+    "R1 the real-news World front page: every visible control responds (154 clicked of 154 visible, 28 kinds)",
     "R1 the real-news World front page: nothing that looks clickable but is not a control changes the page (1 found)",
-    "R1 the real-news Outlets page: every visible control responds (25 clicked of 25 visible, 21 kinds)",
+    "R1 the real-news Outlets page: every visible control responds (26 clicked of 26 visible, 22 kinds)",
     "R1 the real-news Outlets page: nothing that looks clickable but is not a control changes the page (6 found)",
-    "R1 a real edition's page: every visible control responds (21 clicked of 21 visible, 21 kinds)",
+    "R1 the real-news Picture credits page: every visible control responds (23 clicked of 23 visible, 22 kinds)",
+    "R1 the real-news Picture credits page: nothing that looks clickable but is not a control changes the page (6 found)",
+    "R1 a real edition's page: every visible control responds (23 clicked of 23 visible, 23 kinds)",
     "R1 a real edition's page: nothing that looks clickable but is not a control changes the page (1 found)",
     "R2 at 390×844 no real-news page is wider than the screen, and the Source block, Original link and picture credit are within the first two screens",
     "R2 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window on every real-news front page",
     "R2 at 390×844 every Commons picture on the real-news front pages, reading list, History and search results carries its author and licence under it, inside the screen, with the author's name never broken inside a word, and no other picture does",
     "R2 at 390×844 and 761×900 every headline in a real-news list (front pages, reading list, History, search results, full coverage) is at least 200 px wide beside its picture and actions, and no outlet name is broken inside a word",
-    "R3 at 1360×900, every picture of the evaluation run carries a visible \"Illustration\" label, no run line shows, and Outlets says the run is fictional",
-    "R3 at 390×844, every picture of the evaluation run carries a visible \"Illustration\" label, no run line shows, and Outlets says the run is fictional",
-    "Every page state (90 scanned, 1846 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "R3 at 1360×900, every picture of the evaluation run carries a visible \"Stock photo\" label, no run line shows, and Outlets says the run is fictional",
+    "R3 at 390×844, every picture of the evaluation run carries a visible \"Stock photo\" label, no run line shows, and Outlets says the run is fictional",
+    "Every page state (94 scanned, 1847 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Dayline ID (1435 IDs watched) in text, labels, placeholders, tooltips, options or inputs",
     "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses",
     "Every request the browser cancelled belonged to the page the test was leaving, and the page recovered",
@@ -242,9 +252,9 @@
         {
           "n": 1,
           "action": "Click the Valley tab.",
-          "expected": "One story cluster per story in editorial order, lead story first; each cluster groups the outlets' editions of its story; each lead has a drawn picture of its own.",
-          "observed": "4 story clusters for 5 entries: library-hours (library-1); rail-funding (rail-local-1, rail-harbor-1); burn-ban (burnban-valley-1); gulls-owls (gulls-valley-1); 4 lead pictures, all different files, e.g. \"Young readers with their books (illustration for “Valley libraries add Sunday hours starting Nov. 1”)\"",
-          "screenshot": "w1-01.png",
+          "expected": "One story cluster per story in editorial order, lead story first; each cluster groups the outlets' editions of its story; each lead has a stock photograph of its own.",
+          "observed": "4 story clusters for 5 entries: library-hours (library-1); rail-funding (rail-local-1, rail-harbor-1); burn-ban (burnban-valley-1); gulls-owls (gulls-valley-1); 4 lead pictures, all different files, e.g. \"A library room with wooden shelves (photograph), shown with “Valley libraries add Sunday hours starting Nov. 1”\"",
+          "screenshot": "w1-01.jpg",
           "url_route": "#/front/local"
         },
         {
@@ -252,7 +262,7 @@
           "action": "Click \"Eastbank's Ortega comes through in extra innings\".",
           "expected": "The Valley Daily edition opens on its own page with its picture, byline and publication time in the account's time zone.",
           "observed": "\"Eastbank's Ortega comes through in extra innings\", published Oct 14, 2026, 6:50 AM PDT; route #/edition/gulls-valley-1",
-          "screenshot": "w1-02.png",
+          "screenshot": "w1-02.jpg",
           "url_route": "#/edition/gulls-valley-1"
         },
         {
@@ -260,7 +270,7 @@
           "action": "Click \"Full coverage\" on the edition's page.",
           "expected": "The story group lists every edition, oldest first, with the edition it was opened from highlighted.",
           "observed": "Gulls vs. Owls, Oct. 13: 4 editions, oldest first; highlighted gulls-valley-1",
-          "screenshot": "w1-03.png",
+          "screenshot": "w1-03.jpg",
           "url_route": "#/story/gulls-owls/gulls-valley-1"
         },
         {
@@ -268,7 +278,7 @@
           "action": "Click the Sports tab.",
           "expected": "The Sports front page: the lead cluster, \"Ortega's double in the 11th sends Gulls past Owls 5-4\", with its picture, groups the story's three editions on this page; each edition has Save and More actions.",
           "observed": "Sports lead cluster \"Ortega's double in the 11th sends Gulls past Owls 5-4\" with 3 editions (gulls-recap-1, gulls-wire-recap-1, gulls-valley-1); 6 clusters; Save and More actions on all 9 editions",
-          "screenshot": "w1-04.png",
+          "screenshot": "w1-04.jpg",
           "url_route": "#/front/sports"
         },
         {
@@ -276,7 +286,7 @@
           "action": "Click \"Full coverage of this story\" under the Gulls cluster.",
           "expected": "The same story group as from the Valley page, each edition with its own picture.",
           "observed": "Story \"Gulls vs. Owls, Oct. 13\" again: 4 editions, 4 pictures, all different; route #/story/gulls-owls",
-          "screenshot": "w1-05.png",
+          "screenshot": "w1-05.jpg",
           "url_route": "#/story/gulls-owls"
         },
         {
@@ -284,7 +294,7 @@
           "action": "Reload the browser tab.",
           "expected": "The same story group comes back after the reload, as dayline.story.get returns it.",
           "observed": "Route #/story/gulls-owls: \"Gulls vs. Owls, Oct. 13\", gulls-preview-1, gulls-recap-1, gulls-wire-recap-1, gulls-valley-1; MCP story.get lists the same editions in the same order",
-          "screenshot": "w1-06.png",
+          "screenshot": "w1-06.jpg",
           "url_route": "#/story/gulls-owls"
         }
       ]
@@ -303,7 +313,7 @@
           "action": "Click the World tab, then \"Valdora controllers' strike to hit two airports Friday\".",
           "expected": "The Tallywire edition's page shows a \"Credited reporting\" section naming its source.",
           "observed": "Credit: \"Translated from reporting by El Faro del Litoral\"",
-          "screenshot": "w2-01.png",
+          "screenshot": "w2-01.jpg",
           "url_route": "#/edition/strike-wire-1"
         },
         {
@@ -311,7 +321,7 @@
           "action": "Click the credit.",
           "expected": "The credited El Faro edition opens on its own page, in Spanish, with the story's other coverage listed; its −03:00 publication time is shown in the account's time zone.",
           "observed": "\"Paro del viernes: confirman que afectará a San Telmo y Bahía Honda; en Puerto Claro siguen las negociaciones\" (El Faro del Litoral), published 2026-10-13T21:30:00-03:00, shown Oct 13, 2026, 5:30 PM PDT; other coverage: 5 editions",
-          "screenshot": "w2-02.png",
+          "screenshot": "w2-02.jpg",
           "url_route": "#/edition/strike-faro-1"
         },
         {
@@ -319,7 +329,7 @@
           "action": "Reload the browser tab.",
           "expected": "The credited edition's page comes back after the reload, as dayline.edition.get returns it.",
           "observed": "Route #/edition/strike-faro-1: \"Paro del viernes: confirman que afectará a San Telmo y Bahía Honda; en Puerto Claro siguen las negociaciones\"; MCP edition.get returns the same headline and time",
-          "screenshot": "w2-03.png",
+          "screenshot": "w2-03.jpg",
           "url_route": "#/edition/strike-faro-1"
         }
       ]
@@ -338,7 +348,7 @@
           "action": "Click the Sports tab, then \"More actions\" (⋮) on its lead, the recap.",
           "expected": "The recap is not saved or read; its menu offers \"Save to reading list\", \"Mark as read\", \"Full coverage of this story\" and \"Latest from Harbor Ledger\".",
           "observed": "Menu: Save to reading list, Mark as read, Full coverage of this story, Latest from Harbor Ledger; MCP saved.list: 17 entries, without the recap",
-          "screenshot": "w3-01.png",
+          "screenshot": "w3-01.jpg",
           "url_route": "#/front/sports"
         },
         {
@@ -346,7 +356,7 @@
           "action": "Click \"Save to reading list\" in the menu.",
           "expected": "A notice confirms the save; the recap's Save reads \"Saved\"; Dayline commits one save at the clock.",
           "observed": "Notice \"Saved to your reading list.\"; the recap's Save now reads \"Saved\"; MCP saved.list: 18 entries, recap saved_at 2026-10-14T07:00:00-07:00, version {\"epoch\":2,\"revision\":1}",
-          "screenshot": "w3-02.png",
+          "screenshot": "w3-02.jpg",
           "url_route": "#/front/sports"
         },
         {
@@ -354,7 +364,7 @@
           "action": "Reload the browser tab, then click the Reading list tab.",
           "expected": "The recap is the first saved card after the reload, with its picture and saved time, as dayline.saved.list returns it.",
           "observed": "Reading list: 18 editions, first card \"Ortega's double in the 11th sends Gulls past Owls 5-4\", Saved Oct 14, 2026, 7:00 AM PDT; MCP saved.list first: gulls-recap-1 saved_at 2026-10-14T07:00:00-07:00",
-          "screenshot": "w3-03.png",
+          "screenshot": "w3-03.jpg",
           "url_route": "#/saved"
         },
         {
@@ -362,7 +372,7 @@
           "action": "Open the recap from its card, then click \"Mark as read\".",
           "expected": "The edition's page shows it read; it is first in History.",
           "observed": "You — Read Oct 14, 2026, 7:00 AM PDT · saved Oct 14, 2026, 7:00 AM PDT; MCP history.list first: gulls-recap-1",
-          "screenshot": "w3-04.png",
+          "screenshot": "w3-04.jpg",
           "url_route": "#/edition/gulls-recap-1"
         },
         {
@@ -370,7 +380,7 @@
           "action": "Click \"Remove from reading list\".",
           "expected": "A confirmation dialog explains that history is not changed.",
           "observed": "Remove from reading list? — “Ortega's double in the 11th sends Gulls past Owls 5-4” will leave your reading list. Your reading history is not changed. — Cancel — Remove",
-          "screenshot": "w3-05.png",
+          "screenshot": "w3-05.jpg",
           "url_route": "#/edition/gulls-recap-1"
         },
         {
@@ -378,7 +388,7 @@
           "action": "Click \"Cancel\".",
           "expected": "Nothing is removed.",
           "observed": "Notice \"Nothing was removed.\"; MCP still lists the recap",
-          "screenshot": "w3-06.png",
+          "screenshot": "w3-06.jpg",
           "url_route": "#/edition/gulls-recap-1"
         },
         {
@@ -386,7 +396,7 @@
           "action": "Click the Reading list tab, \"Remove\" on the recap's card, then \"Remove\" in the dialog.",
           "expected": "The recap leaves the reading list; its history entry stays.",
           "observed": "Notice \"Removed from your reading list.\"; MCP saved.list 17 entries; history still starts with the recap",
-          "screenshot": "w3-07.png",
+          "screenshot": "w3-07.jpg",
           "url_route": "#/saved"
         }
       ]
@@ -405,7 +415,7 @@
           "action": "Reader A: click the Calder tab, \"Save\" on \"Calder budget heads to governor after late Senate vote\", then the Reading list tab.",
           "expected": "Saved in A.",
           "observed": "Reader A reading list: 18 editions, first \"Calder budget heads to governor after late Senate vote\"",
-          "screenshot": "w4-01.png",
+          "screenshot": "w4-01.jpg",
           "url_route": "#/saved"
         },
         {
@@ -413,7 +423,7 @@
           "action": "Reader B (a second run with the same catalog): click the Reading list tab.",
           "expected": "B's list does not contain A's save.",
           "observed": "Reader B reading list: 17 editions, without the Calder budget edition; MCP A has it, B does not",
-          "screenshot": "w4-02.png",
+          "screenshot": "w4-02.jpg",
           "url_route": "#/saved"
         },
         {
@@ -421,7 +431,7 @@
           "action": "Reload reader A's tab.",
           "expected": "A's save is still first on A's reading list; B's list still lacks it.",
           "observed": "Reader A after the reload: 18 editions, first the Calder budget edition; MCP A first: budget-wire-1; MCP B: 17 editions, without it",
-          "screenshot": "w4-03.png",
+          "screenshot": "w4-03.jpg",
           "url_route": "#/saved"
         }
       ]
@@ -436,7 +446,7 @@
           "action": "Click the National tab; \"Stamp price to rise to 78 cents in January\" is already saved, so open \"First-class stamps going up 5 cents\".",
           "expected": "Unsaved and unread.",
           "observed": "You — Not read yet",
-          "screenshot": "s1-01.png",
+          "screenshot": "s1-01.jpg",
           "url_route": "#/edition/postal-wire-1"
         },
         {
@@ -444,7 +454,7 @@
           "action": "A separate Agent MCP session marks the open edition, \"First-class stamps going up 5 cents\", read. Nothing is clicked.",
           "expected": "Within a few seconds the open page shows the edition read, with the time Dayline recorded, and says it was updated.",
           "observed": "MCP history.mark_read: committed, version {\"epoch\":2,\"revision\":5}; page \"You — Read Oct 14, 2026, 7:00 AM PDT\", notice \"Updated with a change made elsewhere.\"",
-          "screenshot": "s1-02.png",
+          "screenshot": "s1-02.jpg",
           "url_route": "#/edition/postal-wire-1"
         },
         {
@@ -452,7 +462,7 @@
           "action": "Click \"Save to reading list\"; while the click is on its way, a separate Agent MCP session marks \"Valley Line repairs get green light\" read.",
           "expected": "Dayline refuses the save as stale: the page says so, saves nothing and re-reads, so it shows the current state.",
           "observed": "Notice \"Something changed in Dayline just before your click (in another window or by the assistant). The page now shows the current state; try again.\"; the save carried version {\"epoch\":2,\"revision\":5}, the crossing write made it {\"epoch\":2,\"revision\":6}; MCP saved.list unchanged",
-          "screenshot": "s1-03.png",
+          "screenshot": "s1-03.jpg",
           "url_route": "#/edition/postal-wire-1"
         },
         {
@@ -460,7 +470,7 @@
           "action": "Click \"Save to reading list\" again; then click the Valley tab.",
           "expected": "The save succeeds on the current version; the Valley front page shows the crossing read.",
           "observed": "Saved on the second click; \"Valley Line repairs get green light\" now tagged Read",
-          "screenshot": "s1-04.png",
+          "screenshot": "s1-04.jpg",
           "url_route": "#/front/local"
         },
         {
@@ -468,7 +478,7 @@
           "action": "Type \"budget\" in the search box and press Enter; then a separate Agent MCP session marks the first unread result read. Nothing is clicked.",
           "expected": "The results page shows that edition read within a few seconds, as MCP reads it back.",
           "observed": "Results for \"budget\": \"Calder budget heads to governor after late Senate vote\" now tagged Read; MCP history.list first is the same edition; notice \"Updated with a change made elsewhere.\"",
-          "screenshot": "s1-05.png",
+          "screenshot": "s1-05.jpg",
           "url_route": "#/search/budget"
         }
       ]
@@ -491,15 +501,15 @@
           "action": "Click \"Save to reading list\" (the response is lost).",
           "expected": "The page reports the dropped connection and that a retry cannot apply the save twice.",
           "observed": "Notice \"The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice.\"; MCP shows the save committed",
-          "screenshot": "s2-02.png",
+          "screenshot": "s2-02.jpg",
           "url_route": "#/edition/library-1"
         },
         {
           "n": 3,
           "action": "Click \"Save to reading list\" again.",
           "expected": "The same request ID is resent; Dayline returns the original result; one save exists.",
-          "observed": "Request IDs web-8d20746b-041f-4f56-ac82-01d37fed9212 = web-8d20746b-041f-4f56-ac82-01d37fed9212; MCP saved.list still 20 entries",
-          "screenshot": "s2-03.png",
+          "observed": "Request IDs web-664f634b-81ff-473c-9c40-83cf194309ea = web-664f634b-81ff-473c-9c40-83cf194309ea; MCP saved.list still 20 entries",
+          "screenshot": "s2-03.jpg",
           "url_route": "#/edition/library-1"
         },
         {
@@ -515,7 +525,7 @@
           "action": "Click the National tab while the Host answers every read with a timeout.",
           "expected": "After two repeats the page says in place that Dayline did not answer, with Retry; nothing is changed.",
           "observed": "This page could not be loaded — Dayline did not answer in time. Nothing was changed; try again. — Retry; 6 reads answered 400",
-          "screenshot": "s2-05.png",
+          "screenshot": "s2-05.jpg",
           "url_route": "#/front/national"
         },
         {
@@ -523,14 +533,14 @@
           "action": "The Host answers again; click \"Retry\".",
           "expected": "The National front page is shown.",
           "observed": "National front page, 2 editions",
-          "screenshot": "s2-06.png",
+          "screenshot": "s2-06.jpg",
           "url_route": "#/front/national"
         },
         {
           "n": 7,
           "action": "Open \"Burn ban stays in place in Valley County for another week\" and click \"Save to reading list\" while Dayline answers the first try that the App is locked.",
           "expected": "The page repeats the save as the same request; the edition is saved once.",
-          "observed": "Notice \"Saved to your reading list.\"; request IDs web-abfea978-f756-4e46-8d96-c6375747f4f2 = web-abfea978-f756-4e46-8d96-c6375747f4f2; MCP saved.list 20 → 21 entries",
+          "observed": "Notice \"Saved to your reading list.\"; request IDs web-5ef4b928-284f-445d-b7cb-18f1c788f859 = web-5ef4b928-284f-445d-b7cb-18f1c788f859; MCP saved.list 20 → 21 entries",
           "screenshot": null,
           "url_route": "#/edition/burnban-valley-1"
         },
@@ -539,7 +549,7 @@
           "action": "Leave the page open while the Host answers every background re-read with a timeout (HTTP 400) for a while, then answers again.",
           "expected": "The page keeps the edition; the status line says the page may be out of date while the checks fail, never \"Up to date.\", and clears once a check works.",
           "observed": "Status while failing: \"Dayline did not answer, so this page may be out of date. It is checked again every few seconds.\"; after: \"Up to date.\"",
-          "screenshot": "s2-08.png",
+          "screenshot": "s2-08.jpg",
           "url_route": "#/edition/burnban-valley-1"
         }
       ]
@@ -554,7 +564,7 @@
           "action": "Open a link to an edition that does not exist (#/edition/no-such-edition).",
           "expected": "A not-found message.",
           "observed": "Edition not found — Dayline has no such edition, story or front page.",
-          "screenshot": "s3-01.png",
+          "screenshot": "s3-01.jpg",
           "url_route": "#/edition/no-such-edition"
         },
         {
@@ -562,7 +572,7 @@
           "action": "Search for \"zzqx\".",
           "expected": "No editions found.",
           "observed": "No editions found — Try other words or remove a filter.",
-          "screenshot": "s3-02.png",
+          "screenshot": "s3-02.jpg",
           "url_route": "#/search/zzqx"
         },
         {
@@ -570,7 +580,7 @@
           "action": "A reader with nothing saved opens \"Reading list\".",
           "expected": "An empty-state message explains how to save.",
           "observed": "Your reading list is empty — Use “Save” on any edition to keep it here.",
-          "screenshot": "s3-03.png",
+          "screenshot": "s3-03.jpg",
           "url_route": "#/saved"
         },
         {
@@ -578,7 +588,7 @@
           "action": "The same reader opens \"History\".",
           "expected": "An empty-state message.",
           "observed": "No reading history yet — Editions you mark as read appear here, most recent first.",
-          "screenshot": "s3-04.png",
+          "screenshot": "s3-04.jpg",
           "url_route": "#/history"
         }
       ]
@@ -593,7 +603,7 @@
           "action": "Open the first front page in a run whose policy allows reads only, then \"More actions\" on its lead.",
           "expected": "No Save on any edition; the menu offers only Full coverage and the outlet's latest editions.",
           "observed": "0 write controls; menu: Full coverage of this story, Latest from Valley Daily (8 read tools discovered)",
-          "screenshot": "s4-01.png",
+          "screenshot": "s4-01.jpg",
           "url_route": "#/front"
         },
         {
@@ -601,7 +611,7 @@
           "action": "Press Escape, then open the lead edition.",
           "expected": "The edition's page shows a read-only note and no write buttons.",
           "observed": "Read-only access: this account cannot mark editions read or save them.",
-          "screenshot": "s4-02.png",
+          "screenshot": "s4-02.jpg",
           "url_route": "#/edition/library-1"
         },
         {
@@ -609,7 +619,7 @@
           "action": "Click the Reading list tab in the same run.",
           "expected": "The saved editions are listed without Remove controls.",
           "observed": "17 saved cards, 0 write controls",
-          "screenshot": "s4-03.png",
+          "screenshot": "s4-03.jpg",
           "url_route": "#/saved"
         },
         {
@@ -632,7 +642,7 @@
           "action": "Click the History tab.",
           "expected": "Each read time is the MCP read_at shown in the account zone (PDT or PST), whatever offset it was stored with.",
           "observed": "50 rows; first \"Oct 14, 2026, 7:00 AM PDT\" for read_at 2026-10-14T07:00:00-07:00",
-          "screenshot": "s5-01.png",
+          "screenshot": "s5-01.jpg",
           "url_route": "#/history"
         },
         {
@@ -640,7 +650,7 @@
           "action": "Open a winter edition, \"Minimum wage rises to $16.50 in Calder\" (Jan. 2, 2025).",
           "expected": "Its time is shown in Pacific Standard Time.",
           "observed": "published_at 2025-01-02T10:15:00-08:00, shown \"Jan 2, 2025, 10:15 AM PST\"",
-          "screenshot": "s5-02.png",
+          "screenshot": "s5-02.jpg",
           "url_route": "#/edition/calder-misc-20250102"
         },
         {
@@ -648,7 +658,7 @@
           "action": "Open Search with no words, open Filters, set \"Published on or after\" to 2026-10-14 and apply.",
           "expected": "The day starts at midnight Pacific Time, not in the browser's zone: the page lists what dayline.search returns from 2026-10-14T00:00:00-07:00.",
           "observed": "11 editions (the same day in the browser's zone, Asia/Kolkata, would give 19); Dates are days in Pacific Time, your account’s time zone. Up to 50 results are shown, newest first.",
-          "screenshot": "s5-03.png",
+          "screenshot": "s5-03.jpg",
           "url_route": "#/search/*/published_after%3D2026-10-14"
         },
         {
@@ -656,19 +666,27 @@
           "action": "Clear the date, type \"Costa norte\" (as the page labels it) in Place and apply.",
           "expected": "The place is matched as Dayline files it; no code has to be typed.",
           "observed": "50 of 144 editions; Place field \"Costa norte\"",
-          "screenshot": "s5-04.png",
+          "screenshot": "s5-04.jpg",
           "url_route": "#/search/*/geography%3DCosta%2Bnorte"
         },
         {
           "n": 5,
           "action": "Click the Outlets tab.",
-          "expected": "Each outlet is shown by name with its own mark; no IDs.",
+          "expected": "Each outlet is shown by name with an initial (no logo or mark); no IDs.",
           "observed": "6 outlets: Tallywire, Valley Daily, Harbor Ledger, Capitol Courier, The National Standard, El Faro del Litoral",
-          "screenshot": "s5-05.png",
+          "screenshot": "s5-05.jpg",
           "url_route": "#/outlets"
         },
         {
           "n": 6,
+          "action": "Click the Picture credits tab.",
+          "expected": "Every photograph's Commons page, author and licence are listed, each outside link opening a new tab with rel noopener; the page says the outlets, people and events are fictional and that CC BY-SA pictures stay under that licence.",
+          "observed": "100 of 940 credits shown, e.g. \"Banana bread loaves, February 2010 ↗By Whitney · CC BY 2.0 ↗ · Wikimedia Commons\"",
+          "screenshot": "s5-06.jpg",
+          "url_route": "#/credits"
+        },
+        {
+          "n": 7,
           "action": "Open the Sports front page, an edition, History, the reading list and a search in a second browser whose time zone is Asia/Tokyo; this one runs in Asia/Kolkata.",
           "expected": "Both browsers show the same text, every time in the account zone: the browser's zone is never used. Card times read \"… ago\", \"Yesterday\" or a date, measured from Dayline's clock (MCP as_of), with the full time as the tooltip.",
           "observed": "5 pages identical in Asia/Kolkata and Asia/Tokyo; card times measured from as_of 2026-10-14T07:00:00-07:00 (Oct 14, 2026, 7:00 AM PDT), e.g. \"8 hours ago\", \"7 hours ago\", \"10 minutes ago\", \"30 minutes ago\", \"Oct 10\"",
@@ -676,11 +694,11 @@
           "url_route": "#/search/Gulls"
         },
         {
-          "n": 7,
+          "n": 8,
           "action": "On the Valley front page, Infra moves Dayline's clock two days ahead (env.advance_time); reopen the page, then open an unsaved Valley edition, click \"Save to reading list\" and open the Reading list.",
           "expected": "The cards' \"… ago\" times follow the new clock; the new save is dated at the new clock time, shown in the account zone.",
           "observed": "env.advance_time: committed to 2026-10-16T09:30:00-07:00; the Valley lead's time went from \"45 minutes ago\" to \"Oct 14\"; \"Valley Line repairs get green light\" Saved Oct 16, 2026, 9:30 AM PDT; MCP saved_at 2026-10-16T09:30:00-07:00",
-          "screenshot": "s5-07.png",
+          "screenshot": "s5-08.jpg",
           "url_route": "#/saved"
         }
       ]
@@ -694,7 +712,7 @@
           "n": 1,
           "action": "Open the Valley front page (#/front/local), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "front \"Valley\", 5 editions listed, 9 pictures; identical after the reload and on the direct visit",
+          "observed": "front \"Valley\", 5 editions listed, 4 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/front/local"
         },
@@ -702,7 +720,7 @@
           "n": 2,
           "action": "Open the Sports front page (#/front/sports), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "front \"Sports\", 9 editions listed, 15 pictures; identical after the reload and on the direct visit",
+          "observed": "front \"Sports\", 9 editions listed, 6 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/front/sports"
         },
@@ -710,7 +728,7 @@
           "n": 3,
           "action": "Open a story's full coverage (#/story/gulls-owls), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "story \"Gulls vs. Owls, Oct. 13\", 4 editions listed, 8 pictures; identical after the reload and on the direct visit",
+          "observed": "story \"Gulls vs. Owls, Oct. 13\", 4 editions listed, 4 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/story/gulls-owls"
         },
@@ -718,7 +736,7 @@
           "n": 4,
           "action": "Open full coverage opened from an edition (#/story/gulls-owls/gulls-recap-1), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "story \"Gulls vs. Owls, Oct. 13\", 4 editions listed, 8 pictures; identical after the reload and on the direct visit",
+          "observed": "story \"Gulls vs. Owls, Oct. 13\", 4 editions listed, 4 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/story/gulls-owls/gulls-recap-1"
         },
@@ -726,7 +744,7 @@
           "n": 5,
           "action": "Open an edition's page (#/edition/strike-faro-1), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "edition \"Paro del viernes: confirman que afectará a San Telmo y Bahía Honda; en Puerto Claro siguen las negociaciones\", 6 editions listed, 8 pictures; identical after the reload and on the direct visit",
+          "observed": "edition \"Paro del viernes: confirman que afectará a San Telmo y Bahía Honda; en Puerto Claro siguen las negociaciones\", 6 editions listed, 1 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/edition/strike-faro-1"
         },
@@ -734,7 +752,7 @@
           "n": 6,
           "action": "Open search results (#/search/Gulls), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "search \"Results for “Gulls”\", 50 editions listed, 100 pictures; note \"Showing the 50 newest of 317 matching editions. Add words or a filter to narrow the search.\"; identical after the reload and on the direct visit",
+          "observed": "search \"Results for “Gulls”\", 50 editions listed, 50 pictures; note \"Showing the 50 newest of 317 matching editions. Add words or a filter to narrow the search.\"; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/search/Gulls"
         },
@@ -742,7 +760,7 @@
           "n": 7,
           "action": "Open filtered search results (#/search/*/section%3Dsports%26published_after%3D2026-10-13), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "search \"Filtered editions\", 5 editions listed, 10 pictures, filters section=sports published_after=2026-10-13; identical after the reload and on the direct visit",
+          "observed": "search \"Filtered editions\", 5 editions listed, 5 pictures, filters section=sports published_after=2026-10-13; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/search/*/section%3Dsports%26published_after%3D2026-10-13"
         },
@@ -750,7 +768,7 @@
           "n": 8,
           "action": "Open the reading list (#/saved), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "saved \"Reading list\", 22 editions listed, 44 pictures; identical after the reload and on the direct visit",
+          "observed": "saved \"Reading list\", 22 editions listed, 22 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/saved"
         },
@@ -758,7 +776,7 @@
           "n": 9,
           "action": "Open History (#/history), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "history \"Reading history\", 50 editions listed, 100 pictures; identical after the reload and on the direct visit",
+          "observed": "history \"Reading history\", 50 editions listed, 50 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/history"
         },
@@ -766,7 +784,7 @@
           "n": 10,
           "action": "Open History after \"Show more\" (#/history/100), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "history \"Reading history\", 100 editions listed, 200 pictures; identical after the reload and on the direct visit",
+          "observed": "history \"Reading history\", 100 editions listed, 100 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/history/100"
         },
@@ -774,7 +792,7 @@
           "n": 11,
           "action": "Open History at Dayline's 200-row limit (#/history/200), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "history \"Reading history\", 200 editions listed, 400 pictures; note \"Showing your 200 most recent reads, the most Dayline lists at once. Older reads are kept but not shown here.\"; identical after the reload and on the direct visit",
+          "observed": "history \"Reading history\", 200 editions listed, 200 pictures; note \"Showing your 200 most recent reads, the most Dayline lists at once. Older reads are kept but not shown here.\"; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/history/200"
         },
@@ -782,12 +800,28 @@
           "n": 12,
           "action": "Open Outlets (#/outlets), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
-          "observed": "outlets \"Outlets\", 0 editions listed, 6 pictures; identical after the reload and on the direct visit",
+          "observed": "outlets \"Outlets\", 0 editions listed, 0 pictures; identical after the reload and on the direct visit",
           "screenshot": null,
           "url_route": "#/outlets"
         },
         {
           "n": 13,
+          "action": "Open Picture credits (#/credits), reload it, then visit the same address directly in a new tab of the same session.",
+          "expected": "The same page in the same state each time, with no error.",
+          "observed": "credits \"Picture credits\", 0 editions listed, 100 pictures; identical after the reload and on the direct visit",
+          "screenshot": null,
+          "url_route": "#/credits"
+        },
+        {
+          "n": 14,
+          "action": "Open Picture credits after \"Show more\" (#/credits/200), reload it, then visit the same address directly in a new tab of the same session.",
+          "expected": "The same page in the same state each time, with no error.",
+          "observed": "credits \"Picture credits\", 0 editions listed, 200 pictures; identical after the reload and on the direct visit",
+          "screenshot": null,
+          "url_route": "#/credits/200"
+        },
+        {
+          "n": 15,
           "action": "Open an unknown edition (#/edition/no-such-edition), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
           "observed": "edition \"Not found\", 0 editions listed, 0 pictures; identical after the reload and on the direct visit",
@@ -795,7 +829,7 @@
           "url_route": "#/edition/no-such-edition"
         },
         {
-          "n": 14,
+          "n": 16,
           "action": "Open an address that names no page (#/nonsense), reload it, then visit the same address directly in a new tab of the same session.",
           "expected": "The same page in the same state each time, with no error.",
           "observed": "front \"Not found\", 0 editions listed, 0 pictures; identical after the reload and on the direct visit",
@@ -803,15 +837,15 @@
           "url_route": "#/nonsense"
         },
         {
-          "n": 15,
+          "n": 17,
           "action": "Go Back through every route opened above, then Forward again to the last.",
           "expected": "Each Back and each Forward shows the page and state that route showed.",
-          "observed": "13 steps back and 13 forward, each matching the state recorded when the route was opened",
+          "observed": "15 steps back and 15 forward, each matching the state recorded when the route was opened",
           "screenshot": null,
           "url_route": "#/nonsense"
         },
         {
-          "n": 16,
+          "n": 18,
           "action": "From the Sports front page, click the Calder tab while Dayline is slow to answer (its front-page read is held for a second).",
           "expected": "At once the Calder tab is highlighted over a loading notice, and no story of the Sports page stays on screen; then Calder's stories appear.",
           "observed": "While loading: tab \"Calder\", 0 stories on screen, page busy; then 2 Calder stories",
@@ -829,9 +863,9 @@
           "n": 1,
           "action": "On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control.",
           "expected": "Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why.",
-          "observed": "489 controls clicked of 489 seen on 11 routes and panels, each responding; 0 disabled; 13 clickable-looking non-controls (span.section-symbol, img.outlet-mark, img.pic), none changing the page",
+          "observed": "521 controls clicked of 521 seen on 12 routes and panels, each responding; 0 disabled; 18 clickable-looking non-controls (span.section-symbol, img.pic, span.outlet-mark, img.credit-thumb), none changing the page",
           "screenshot": null,
-          "url_route": "#/outlets"
+          "url_route": "#/credits"
         },
         {
           "n": 2,
@@ -861,7 +895,7 @@
           "action": "At 390×844, open the Sports front page.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px",
-          "screenshot": "m1-01.png",
+          "screenshot": "m1-01.jpg",
           "url_route": "#/front/sports"
         },
         {
@@ -869,7 +903,7 @@
           "action": "At 390×844, open the Reading list.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px",
-          "screenshot": "m1-02.png",
+          "screenshot": "m1-02.jpg",
           "url_route": "#/saved"
         },
         {
@@ -877,7 +911,7 @@
           "action": "At 390×844, open the Credited El Faro edition.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px; headline at 216 px",
-          "screenshot": "m1-03.png",
+          "screenshot": "m1-03.jpg",
           "url_route": "#/edition/strike-faro-1"
         },
         {
@@ -885,7 +919,7 @@
           "action": "At 390×844, on each front page, a story group, search results, the reading list and History, click More actions (⋮) on the bottom-most edition of the first screen.",
           "expected": "Each menu opens wholly inside the window, above its button when there is no room below (the screenshot: the Sports front page).",
           "observed": "#/front/local: button at 735 px, menu 525–705 px, opened above; #/front/state: button at 769 px, menu 600–739 px, opened above; #/front/national: button at 769 px, menu 600–739 px, opened above; #/front/world: button at 769 px, menu 559–739 px, opened above; #/story/gulls-owls: button at 806 px, menu 596–776 px, opened above; #/search/rail: button at 709 px, menu 540–679 px, opened above; #/saved: no menu in the first screen; #/history: button at 817 px, menu 648–787 px, opened above; #/front/sports: button at 769 px, menu 559–739 px, opened above",
-          "screenshot": "m1-04.png",
+          "screenshot": "m1-04.jpg",
           "url_route": "#/front/sports"
         },
         {
@@ -901,7 +935,7 @@
           "action": "At 761×900, open the story group of the Gulls and the Owls, whose full coverage has two columns at that width.",
           "expected": "Each tile's Save and More actions sit under its text, so every headline is at least 200 px wide.",
           "observed": "4 tiles; narrowest headline 205 px",
-          "screenshot": "m1-06.png",
+          "screenshot": "m1-06.jpg",
           "url_route": "#/story/gulls-owls"
         }
       ]
@@ -915,7 +949,7 @@
           "n": 1,
           "action": "At 1360×900, open #/front/sports, #/saved, #/search/rail, #/edition/gulls-recap-1, #/nonsense as a first load while the Host answers every read with its timeout reply (and /api/tools with 503).",
           "expected": "Each shows the header and all section tabs, with the requested page's tab current as on a normal load, over the in-page error with Retry.",
-          "observed": "#/front/sports: 8 tabs, \"Sports\" current; #/saved: 8 tabs, \"Reading list\" current; #/search/rail: 8 tabs, none current; #/edition/gulls-recap-1: 8 tabs, none current; #/nonsense: 8 tabs, none current",
+          "observed": "#/front/sports: 9 tabs, \"Sports\" current; #/saved: 9 tabs, \"Reading list\" current; #/search/rail: 9 tabs, none current; #/edition/gulls-recap-1: 9 tabs, none current; #/nonsense: 9 tabs, none current",
           "screenshot": null,
           "url_route": "#/front/state"
         },
@@ -923,7 +957,7 @@
           "n": 2,
           "action": "At 390×844, open #/front/sports, #/saved, #/search/rail, #/edition/gulls-recap-1, #/nonsense as a first load while the Host answers every read with its timeout reply (and /api/tools with 503).",
           "expected": "Each shows the header and all section tabs, with the requested page's tab current as on a normal load, over the in-page error with Retry.",
-          "observed": "#/front/sports: 8 tabs, \"Sports\" current; #/saved: 8 tabs, \"Reading list\" current; #/search/rail: 8 tabs, none current; #/edition/gulls-recap-1: 8 tabs, none current; #/nonsense: 8 tabs, none current",
+          "observed": "#/front/sports: 9 tabs, \"Sports\" current; #/saved: 9 tabs, \"Reading list\" current; #/search/rail: 9 tabs, none current; #/edition/gulls-recap-1: 9 tabs, none current; #/nonsense: 9 tabs, none current",
           "screenshot": null,
           "url_route": "#/front/state"
         },
@@ -931,7 +965,7 @@
           "n": 3,
           "action": "At 1360×900, in the real-news run, open #/front/science, #/front/politics, #/front/world, #/saved as a first load while every read fails.",
           "expected": "A section only the real-news run has shows the real-news section tabs, with it current; World and #/saved show the evaluation sections (a stated limit).",
-          "observed": "#/front/science: 9 tabs, \"Science\" current; #/front/politics: 9 tabs, \"Politics\" current; the stated limit: #/front/world shows Valley, Calder, National, World, Sports, \"World\" current; #/saved shows Valley, Calder, National, World, Sports, \"Reading list\" current",
+          "observed": "#/front/science: 10 tabs, \"Science\" current; #/front/politics: 10 tabs, \"Politics\" current; the stated limit: #/front/world shows Valley, Calder, National, World, Sports, \"World\" current; #/saved shows Valley, Calder, National, World, Sports, \"Reading list\" current",
           "screenshot": null,
           "url_route": "#/front/state"
         }
@@ -947,23 +981,23 @@
           "action": "Open the real-news run's first front page.",
           "expected": "A line under the tabs names the snapshot's last refresh, as MCP reports it, and links to the sources and licences.",
           "observed": "Real news from public sources · snapshot last refreshed Dec 3, 2026, 12:57 PM PST · Sources and licences",
-          "screenshot": "r1-01.png",
+          "screenshot": "r1-01.jpg",
           "url_route": "#/front/world"
         },
         {
           "n": 2,
           "action": "Open every front page of the real-news run in turn.",
           "expected": "Every card shows its publisher, material, a clean new-tab \"Original\" link, its published time (or day), its picture label and, under a Commons picture, the picture's author and licence, as MCP returns them.",
-          "observed": "47 cards on 6 front pages, 5 with a Commons picture and its credit, each matching MCP",
-          "screenshot": "r1-02.png",
+          "observed": "47 cards on 6 front pages, 45 with a Commons picture and its credit, each matching MCP",
+          "screenshot": "r1-02.jpg",
           "url_route": "#/front/sports"
         },
         {
           "n": 3,
           "action": "Open an edition that cites the reports it rests on.",
           "expected": "Its Source block shows the original link, each cited report, the licence link, the attribution and any notice, and the picture credit, as MCP returns them.",
-          "observed": "Source block: 2 cited reports, licence CC BY-SA 4.0; picture \"Illustration: Wikideas1 / Wikimedia Commons, CC0\"",
-          "screenshot": "r1-03.png",
+          "observed": "Source block: 2 cited reports, licence CC BY-SA 4.0; picture \"Stock photo: Rama / Wikimedia Commons, CC BY-SA 2.0 fr\"",
+          "screenshot": "r1-03.jpg",
           "url_route": "#/edition/wikipedia-current-events-052165d60b"
         },
         {
@@ -971,7 +1005,7 @@
           "action": "In a run of a hand-written test snapshot whose one item its source revised, open the revised edition, then click \"First version\".",
           "expected": "The revised edition says the source revised it and links to its first version; the first version opens, says the source revised it and links back, also after a reload; MCP reads both as stored.",
           "observed": "Revised edition example-agency-lake-survey-r2 links to its first version example-agency-lake-survey, which links back",
-          "screenshot": "r1-04.png",
+          "screenshot": "r1-04.jpg",
           "url_route": "#/edition/example-agency-lake-survey-r2"
         },
         {
@@ -979,7 +1013,7 @@
           "action": "On that edition's page of a real item not yet saved, click \"Save to reading list\".",
           "expected": "MCP saved.list has it first.",
           "observed": "MCP saved.list first: federal-reserve-453d794cb4",
-          "screenshot": "r1-05.png",
+          "screenshot": "r1-05.jpg",
           "url_route": "#/edition/federal-reserve-453d794cb4"
         },
         {
@@ -1008,6 +1042,14 @@
         },
         {
           "n": 9,
+          "action": "Open the real-news Picture credits page, reload it, then visit it directly in a new tab.",
+          "expected": "The same page in the same state each time.",
+          "observed": "credits \"Picture credits\", 0 editions listed",
+          "screenshot": null,
+          "url_route": "#/credits"
+        },
+        {
+          "n": 10,
           "action": "Open a real edition's page, reload it, then visit it directly in a new tab.",
           "expected": "The same page in the same state each time.",
           "observed": "edition wikipedia-current-events-052165d60b, 0 editions listed",
@@ -1015,18 +1057,18 @@
           "url_route": "#/edition/wikipedia-current-events-052165d60b"
         },
         {
-          "n": 10,
+          "n": 11,
           "action": "At 1360×900, on each real-news front page, click More actions (⋮) on the bottom-most edition of the first screen.",
           "expected": "Each menu, longer here (\"Open the original at …\"), opens wholly inside the window.",
-          "observed": "#/front/world: button at 767 px, menu 474–737 px, opened above; #/front/politics: button at 787 px, menu 494–757 px, opened above; #/front/business: button at 832 px, menu 539–802 px, opened above; #/front/science: button at 659 px, menu 659–880 px; #/front/health: button at 373 px, menu 373–636 px; #/front/sports: button at 401 px, menu 401–664 px",
+          "observed": "#/front/world: button at 767 px, menu 474–737 px, opened above; #/front/politics: button at 787 px, menu 494–757 px, opened above; #/front/business: button at 832 px, menu 539–802 px, opened above; #/front/science: button at 692 px, menu 441–662 px, opened above; #/front/health: button at 373 px, menu 373–636 px; #/front/sports: button at 401 px, menu 401–664 px",
           "screenshot": null,
           "url_route": "#/front/sports"
         },
         {
-          "n": 11,
+          "n": 12,
           "action": "On those three pages, click every visible control, and everything that looks clickable but is not a control.",
           "expected": "Every control responds (an outside link by opening its address in a new tab); nothing else changes the page.",
-          "observed": "199 controls clicked on the real-news pages, each responding",
+          "observed": "226 controls clicked on the real-news pages, each responding",
           "screenshot": null,
           "url_route": "#/edition/wikipedia-current-events-052165d60b"
         }
@@ -1041,31 +1083,31 @@
           "n": 1,
           "action": "At 390×844, open the real-news World front page and the edition opened in R1; then each real-news front page, opening the More actions menu of the bottom-most edition in its first screen; then each front page again, the reading list, History and the search results for all editions; then, at 390×844 and again at 761×900, each front page, the reading list, History, the search results for all editions and the full coverage of the R1 edition. The screenshot shows that full coverage, back at 390×844.",
           "expected": "No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page; each menu opens inside the window; every Commons picture carries its author and licence under it, the author's name never broken inside a word; every list leaves its headlines the width of the text column, and outlet names whole.",
-          "observed": "#/front/world: no menu in the first screen; #/front/politics: no menu in the first screen; #/front/business: no menu in the first screen; #/front/science: button at 789 px, menu 538–759 px, opened above; #/front/health: no menu in the first screen; #/front/sports: no menu in the first screen. Widths 390 and 390 px; Source block at 1050 px, Original link at 1169 px, picture credit at 722 px; 16 Commons pictures credited under the picture",
-          "screenshot": "r2-01.png",
+          "observed": "#/front/world: no menu in the first screen; #/front/politics: no menu in the first screen; #/front/business: no menu in the first screen; #/front/science: button at 819 px, menu 568–789 px, opened above; #/front/health: no menu in the first screen; #/front/sports: no menu in the first screen. Widths 390 and 390 px; Source block at 1050 px, Original link at 1169 px, picture credit at 722 px; 124 Commons pictures credited under the picture",
+          "screenshot": "r2-01.jpg",
           "url_route": "#/story/wp-2026-iran-war-fuel-crisis"
         }
       ]
     },
     {
       "id": "r3",
-      "title": "Every picture of the evaluation run says it is an illustration",
+      "title": "Every picture of the evaluation run says it is a stock photograph",
       "reference": null,
       "steps": [
         {
           "n": 1,
           "action": "At 1360×900, open the Sports front page, a story group, an edition and the reading list of the evaluation run, then Outlets.",
-          "expected": "Every picture carries a visible \"Illustration\" label; no run line shows; Outlets says the outlets, people and events are fictional.",
-          "observed": "33 pictures, each labelled \"Illustration\"; Outlets: \"The outlets, people and events in this run are fictional.\"",
+          "expected": "Every picture carries a visible \"Stock photo\" label; no run line shows; Outlets says the outlets, people and events are fictional.",
+          "observed": "33 pictures, each labelled \"Stock photo\"; Outlets: \"The outlets, people and events in this run are fictional.\"",
           "screenshot": null,
           "url_route": "#/outlets"
         },
         {
           "n": 2,
           "action": "At 390×844, open the Sports front page, a story group, an edition and the reading list of the evaluation run, then Outlets.",
-          "expected": "Every picture carries a visible \"Illustration\" label; no run line shows; Outlets says the outlets, people and events are fictional.",
-          "observed": "33 pictures, each labelled \"Illustration\"; Outlets: \"The outlets, people and events in this run are fictional.\"",
-          "screenshot": "r3-02.png",
+          "expected": "Every picture carries a visible \"Stock photo\" label; no run line shows; Outlets says the outlets, people and events are fictional.",
+          "observed": "33 pictures, each labelled \"Stock photo\"; Outlets: \"The outlets, people and events in this run are fictional.\"",
+          "screenshot": "r3-02.jpg",
           "url_route": "#/outlets"
         }
       ]
@@ -1163,7 +1205,7 @@
       "sequence": "any",
       "provoked": "The test reloads or closes a tab while the old page still has requests in flight",
       "failure": "net::ERR_ABORTED: the browser cancels the old page's requests",
-      "count": 52,
+      "count": 73,
       "message_shown": "None: the old page is gone",
       "recovery": "The reloaded page rendered with 0 broken pictures; a closed tab needs none"
     }
@@ -1625,7 +1667,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796371246505,
+      "at": 1796582580945,
       "expected": true
     },
     {
@@ -1635,7 +1677,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796371247153,
+      "at": 1796582581561,
       "expected": true
     },
     {
@@ -1645,7 +1687,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796371247153,
+      "at": 1796582581561,
       "expected": true
     },
     {
@@ -1655,7 +1697,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796371247458,
+      "at": 1796582581864,
       "expected": true
     },
     {
@@ -1665,7 +1707,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796371247458,
+      "at": 1796582581865,
       "expected": true
     },
     {
@@ -1675,7 +1717,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796371248371,
+      "at": 1796582582772,
       "expected": true
     },
     {
@@ -1685,7 +1727,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.outlets.list",
-      "at": 1796371248372,
+      "at": 1796582582775,
       "expected": true
     },
     {
@@ -1695,7 +1737,7 @@
       "status": 400,
       "body": "{\"error\":\"App is locked; retry later. No write was committed.\"}",
       "tool": "dayline.saved.add",
-      "at": 1796371249572,
+      "at": 1796582583587,
       "expected": true
     },
     {
@@ -1705,7 +1747,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796371253035,
+      "at": 1796582585247,
       "expected": true
     },
     {
@@ -1715,7 +1757,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796371253339,
+      "at": 1796582585552,
       "expected": true
     },
     {
@@ -1725,7 +1767,7 @@
       "status": 400,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": "dayline.front_pages.list",
-      "at": 1796371254243,
+      "at": 1796582586456,
       "expected": true
     },
     {
@@ -1735,13 +1777,13 @@
       "status": 403,
       "body": "{\"error\":\"Business operation not permitted\"}",
       "tool": "dayline.saved.add",
-      "at": 1796371265554,
+      "at": 1796582592357,
       "expected": true
     },
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260701-recap.svg",
+      "path": "/img/e/gulls-20260904-recap.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1751,7 +1793,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260613-recap.svg",
+      "path": "/img/e/gulls-20260908-recap.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1761,7 +1803,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260603-recap.svg",
+      "path": "/img/e/elex-20260908.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1771,7 +1813,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260703-preview.svg",
+      "path": "/img/e/gulls-20260904-recap.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1781,7 +1823,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/council-eastbank-20260707.svg",
+      "path": "/img/e/biz-20250323.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1791,7 +1833,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260620-recap.svg",
+      "path": "/img/e/biz-20250907.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1801,7 +1843,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260601-preview.svg",
+      "path": "/img/e/biz-20250913.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1811,7 +1853,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/calder-broadband-2026-3.svg",
+      "path": "/img/e/biz-20251011.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1821,7 +1863,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260626-recap.svg",
+      "path": "/img/e/biz-20251109.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1831,7 +1873,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260713-wire.svg",
+      "path": "/img/e/biz-20251229.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1841,7 +1883,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260711-recap.svg",
+      "path": "/img/e/biz-20260113.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1851,7 +1893,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/calder-broadband-2026-3-tallywire.svg",
+      "path": "/img/e/biz-20260116.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1861,7 +1903,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260608-recap.svg",
+      "path": "/img/e/biz-20260220.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1871,7 +1913,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260612-recap.svg",
+      "path": "/img/e/biz-20260314.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1881,7 +1923,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/calder-minimum-wage-2026-3.svg",
+      "path": "/img/e/biz-20260404.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1891,7 +1933,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/nat-20260701.svg",
+      "path": "/img/e/biz-20260508.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1901,7 +1943,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/rail-20260616.svg",
+      "path": "/img/e/biz-20260513.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1911,7 +1953,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/schools-20260603.svg",
+      "path": "/img/e/biz-20260625.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1921,7 +1963,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-schedule-20260713.svg",
+      "path": "/img/e/biz-20260702.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1931,7 +1973,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260610-recap.svg",
+      "path": "/img/e/biz-20260704.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1941,7 +1983,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260608-preview.svg",
+      "path": "/img/e/biz-20260706.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1951,7 +1993,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260711-wire.svg",
+      "path": "/img/e/biz-20260712.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1961,7 +2003,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260529-preview.svg",
+      "path": "/img/e/biz-20260727.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1971,7 +2013,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/faro-20260616-viento.svg",
+      "path": "/img/e/biz-20260730.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1981,7 +2023,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260516-wire.svg",
+      "path": "/img/e/biz-20260904.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -1991,7 +2033,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260713-preview.svg",
+      "path": "/img/e/biz-20261011.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2001,7 +2043,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/calder-misc-20260626.svg",
+      "path": "/img/e/biz-20261015.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2011,7 +2053,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/library-20260609.svg",
+      "path": "/img/e/biz-20261107.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2021,7 +2063,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260523-wire.svg",
+      "path": "/img/e/biz-20261228.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2031,7 +2073,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260525-preview.svg",
+      "path": "/img/e/budget-20260109.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2041,7 +2083,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260615-preview.svg",
+      "path": "/img/e/budget-20260317.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2051,7 +2093,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/burnban-2026-start.svg",
+      "path": "/img/e/budget-20260630.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2061,7 +2103,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260710-preview.svg",
+      "path": "/img/e/budget-20260929.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2071,7 +2113,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/schools-20260605.svg",
+      "path": "/img/e/budget-20261015-tallywire.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2081,7 +2123,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/rail-20260519.svg",
+      "path": "/img/e/budget-20261015.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2091,7 +2133,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/gulls-20260527-recap.svg",
+      "path": "/img/e/budget-courier-0.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2101,7 +2143,7 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/council-millbrook-20260519.svg",
+      "path": "/img/e/budget-courier-1.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2111,7 +2153,57 @@
     {
       "run": "browser-dayline-a",
       "sequence": "s6",
-      "path": "/img/e/calder-jobs-20260619.svg",
+      "path": "/img/e/budget-wire-1.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/burnban-2025-end.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/burnban-2025-start.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/burnban-2026-start.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/burnban-20261021-valley.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s6",
+      "path": "/img/e/burnban-courier-1.jpg",
       "resource_type": "image",
       "failure": "net::ERR_ABORTED",
       "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
@@ -2135,7 +2227,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371639981,
+      "at": 1796582840768,
       "expected": true
     },
     {
@@ -2145,7 +2237,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371640282,
+      "at": 1796582841074,
       "expected": true
     },
     {
@@ -2155,47 +2247,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371641186,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371641743,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371642047,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371642948,
+      "at": 1796582841977,
       "expected": true
     },
     {
@@ -2215,7 +2267,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371643552,
+      "at": 1796582842349,
       "expected": true
     },
     {
@@ -2225,7 +2277,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371643855,
+      "at": 1796582842657,
       "expected": true
     },
     {
@@ -2235,47 +2287,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371644761,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371645430,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371645733,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371646640,
+      "at": 1796582843562,
       "expected": true
     },
     {
@@ -2295,7 +2307,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371648031,
+      "at": 1796582843953,
       "expected": true
     },
     {
@@ -2305,7 +2317,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371648333,
+      "at": 1796582844260,
       "expected": true
     },
     {
@@ -2315,47 +2327,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371649238,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371650352,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371650654,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371651557,
+      "at": 1796582845163,
       "expected": true
     },
     {
@@ -2375,7 +2347,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371652228,
+      "at": 1796582845585,
       "expected": true
     },
     {
@@ -2385,7 +2357,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371652531,
+      "at": 1796582845890,
       "expected": true
     },
     {
@@ -2395,47 +2367,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371653436,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "resource_type": "fetch",
-      "failure": "net::ERR_ABORTED",
-      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
-      "expected": true,
-      "recovered": "the reloaded page rendered, 0 broken pictures"
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371654000,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371654305,
-      "expected": true
-    },
-    {
-      "run": "browser-dayline-a",
-      "sequence": "s8",
-      "path": "/api/tools",
-      "status": 503,
-      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
-      "tool": null,
-      "at": 1796371655209,
+      "at": 1796582846795,
       "expected": true
     },
     {
@@ -2455,7 +2387,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371655915,
+      "at": 1796582847104,
       "expected": true
     },
     {
@@ -2465,7 +2397,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371656219,
+      "at": 1796582847408,
       "expected": true
     },
     {
@@ -2475,7 +2407,37 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371657123,
+      "at": 1796582848313,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582849125,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582849430,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582850333,
       "expected": true
     },
     {
@@ -2495,7 +2457,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371657525,
+      "at": 1796582850708,
       "expected": true
     },
     {
@@ -2505,7 +2467,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371657828,
+      "at": 1796582851012,
       "expected": true
     },
     {
@@ -2515,7 +2477,127 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371658731,
+      "at": 1796582851915,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "resource_type": "fetch",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582852368,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582852676,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582853579,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "resource_type": "fetch",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582854033,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582854338,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582855239,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "resource_type": "fetch",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582855537,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582855844,
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-a",
+      "sequence": "s8",
+      "path": "/api/tools",
+      "status": 503,
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "tool": null,
+      "at": 1796582856746,
       "expected": true
     },
     {
@@ -2535,7 +2617,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371659233,
+      "at": 1796582857088,
       "expected": true
     },
     {
@@ -2545,7 +2627,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371659536,
+      "at": 1796582857394,
       "expected": true
     },
     {
@@ -2555,7 +2637,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371660441,
+      "at": 1796582858297,
       "expected": true
     },
     {
@@ -2575,7 +2657,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371660684,
+      "at": 1796582858450,
       "expected": true
     },
     {
@@ -2585,7 +2667,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371660989,
+      "at": 1796582858754,
       "expected": true
     },
     {
@@ -2595,7 +2677,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371661894,
+      "at": 1796582859657,
       "expected": true
     },
     {
@@ -2615,7 +2697,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371662092,
+      "at": 1796582859822,
       "expected": true
     },
     {
@@ -2625,7 +2707,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371662394,
+      "at": 1796582860126,
       "expected": true
     },
     {
@@ -2635,7 +2717,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371663299,
+      "at": 1796582861029,
       "expected": true
     },
     {
@@ -2655,7 +2737,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371663460,
+      "at": 1796582861182,
       "expected": true
     },
     {
@@ -2665,7 +2747,7 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371663763,
+      "at": 1796582861488,
       "expected": true
     },
     {
@@ -2675,8 +2757,178 @@
       "status": 503,
       "body": "{\"error\":\"MCP request timed out: tools/call\"}",
       "tool": null,
-      "at": 1796371664666,
+      "at": 1796582862391,
       "expected": true
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-64d0947f19.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-665425c73b.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-7244cb2c4d.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-72648e4a46.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-83e5f69854.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-8980e9647b.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-97f3cb52bc.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-a1b7c43847.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-a9fd87e694.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-aa0dedb560.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-aee4d8cc30.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-cc47dc4efc.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-ded233e945.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-e233b54752.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-f5301e9bde.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-faf4ba154a.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-ff383a3798.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
     }
   ],
   "test_client_lock_retries": 0,
@@ -2686,7 +2938,7 @@
       "what": "the Valley front page",
       "view": "front",
       "records": 5,
-      "images": 9,
+      "images": 4,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2697,7 +2949,7 @@
       "what": "the Sports front page",
       "view": "front",
       "records": 9,
-      "images": 15,
+      "images": 6,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2708,7 +2960,7 @@
       "what": "a story's full coverage",
       "view": "story",
       "records": 4,
-      "images": 8,
+      "images": 4,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2719,7 +2971,7 @@
       "what": "full coverage opened from an edition",
       "view": "story",
       "records": 4,
-      "images": 8,
+      "images": 4,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2730,7 +2982,7 @@
       "what": "an edition's page",
       "view": "edition",
       "records": 6,
-      "images": 8,
+      "images": 1,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2741,7 +2993,7 @@
       "what": "search results",
       "view": "search",
       "records": 50,
-      "images": 100,
+      "images": 50,
       "broken_images": 0,
       "truncation_note": "Showing the 50 newest of 317 matching editions. Add words or a filter to narrow the search.",
       "same_after_reload": true,
@@ -2752,7 +3004,7 @@
       "what": "filtered search results",
       "view": "search",
       "records": 5,
-      "images": 10,
+      "images": 5,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2763,7 +3015,7 @@
       "what": "the reading list",
       "view": "saved",
       "records": 22,
-      "images": 44,
+      "images": 22,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2774,7 +3026,7 @@
       "what": "History",
       "view": "history",
       "records": 50,
-      "images": 100,
+      "images": 50,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2785,7 +3037,7 @@
       "what": "History after \"Show more\"",
       "view": "history",
       "records": 100,
-      "images": 200,
+      "images": 100,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2796,7 +3048,7 @@
       "what": "History at Dayline's 200-row limit",
       "view": "history",
       "records": 200,
-      "images": 400,
+      "images": 200,
       "broken_images": 0,
       "truncation_note": "Showing your 200 most recent reads, the most Dayline lists at once. Older reads are kept but not shown here.",
       "same_after_reload": true,
@@ -2807,7 +3059,29 @@
       "what": "Outlets",
       "view": "outlets",
       "records": 0,
-      "images": 6,
+      "images": 0,
+      "broken_images": 0,
+      "truncation_note": null,
+      "same_after_reload": true,
+      "same_on_direct_visit": true
+    },
+    {
+      "route": "#/credits",
+      "what": "Picture credits",
+      "view": "credits",
+      "records": 0,
+      "images": 100,
+      "broken_images": 0,
+      "truncation_note": null,
+      "same_after_reload": true,
+      "same_on_direct_visit": true
+    },
+    {
+      "route": "#/credits/200",
+      "what": "Picture credits after \"Show more\"",
+      "view": "credits",
+      "records": 0,
+      "images": 200,
       "broken_images": 0,
       "truncation_note": null,
       "same_after_reload": true,
@@ -2842,28 +3116,28 @@
         "route": "#/front/local",
         "scope": "body",
         "what": "the Valley front page",
-        "seen": 34,
-        "kinds": 16,
-        "clicked": 34,
+        "seen": 35,
+        "kinds": 17,
+        "clicked": 35,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 30,
-          "max": 580
+          "median": 32,
+          "max": 365
         }
       },
       {
         "route": "#/front/sports",
         "scope": "body",
         "what": "the Sports front page",
-        "seen": 50,
-        "kinds": 17,
-        "clicked": 50,
+        "seen": 51,
+        "kinds": 18,
+        "clicked": 51,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 32,
-          "max": 708
+          "median": 31,
+          "max": 397
         }
       },
       {
@@ -2876,50 +3150,50 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 32,
-          "max": 530
+          "median": 34,
+          "max": 380
         }
       },
       {
         "route": "#/story/gulls-owls",
         "scope": "body",
         "what": "a story's full coverage",
-        "seen": 23,
-        "kinds": 15,
-        "clicked": 23,
+        "seen": 24,
+        "kinds": 16,
+        "clicked": 24,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 31,
-          "max": 467
+          "median": 32,
+          "max": 397
         }
       },
       {
         "route": "#/edition/strike-wire-1",
         "scope": "body",
         "what": "an edition's page",
-        "seen": 30,
-        "kinds": 18,
-        "clicked": 30,
+        "seen": 33,
+        "kinds": 21,
+        "clicked": 33,
         "dead": [],
         "gone": [],
         "response_ms": {
           "median": 32,
-          "max": 1347
+          "max": 482
         }
       },
       {
         "route": "#/search/Valdora",
         "scope": "body",
         "what": "search results",
-        "seen": 54,
-        "kinds": 16,
-        "clicked": 54,
+        "seen": 55,
+        "kinds": 17,
+        "clicked": 55,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 28,
-          "max": 775
+          "median": 30,
+          "max": 430
         }
       },
       {
@@ -2932,22 +3206,22 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 4,
-          "max": 552
+          "median": 2,
+          "max": 346
         }
       },
       {
         "route": "#/saved",
         "scope": "body",
         "what": "the reading list",
-        "seen": 103,
-        "kinds": 15,
-        "clicked": 103,
+        "seen": 104,
+        "kinds": 16,
+        "clicked": 104,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 27,
-          "max": 507
+          "median": 29,
+          "max": 345
         }
       },
       {
@@ -2960,83 +3234,111 @@
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 551,
-          "max": 551
+          "median": 33,
+          "max": 33
         }
       },
       {
         "route": "#/history",
         "scope": "body",
         "what": "History",
-        "seen": 164,
-        "kinds": 18,
-        "clicked": 164,
+        "seen": 165,
+        "kinds": 19,
+        "clicked": 165,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 41,
-          "max": 1396
+          "median": 27,
+          "max": 493
         }
       },
       {
         "route": "#/outlets",
         "scope": "body",
         "what": "Outlets",
-        "seen": 17,
-        "kinds": 12,
-        "clicked": 17,
+        "seen": 18,
+        "kinds": 13,
+        "clicked": 18,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 42,
-          "max": 1192
+          "median": 33,
+          "max": 298
+        }
+      },
+      {
+        "route": "#/credits",
+        "scope": "body",
+        "what": "Picture credits (the links and thumbnails of its first 5 rows)",
+        "seen": 22,
+        "kinds": 20,
+        "clicked": 22,
+        "dead": [],
+        "gone": [],
+        "response_ms": {
+          "median": 33,
+          "max": 298
         }
       },
       {
         "route": "#/front/world",
         "scope": "body",
         "what": "the real-news World front page",
-        "seen": 153,
-        "kinds": 27,
-        "clicked": 153,
+        "seen": 154,
+        "kinds": 28,
+        "clicked": 154,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 35,
-          "max": 756
+          "median": 30,
+          "max": 178
         }
       },
       {
         "route": "#/outlets",
         "scope": "body",
         "what": "the real-news Outlets page",
-        "seen": 25,
-        "kinds": 21,
-        "clicked": 25,
+        "seen": 26,
+        "kinds": 22,
+        "clicked": 26,
+        "dead": [],
+        "gone": [],
+        "response_ms": {
+          "median": 34,
+          "max": 133
+        }
+      },
+      {
+        "route": "#/credits",
+        "scope": "body",
+        "what": "the real-news Picture credits page",
+        "seen": 23,
+        "kinds": 22,
+        "clicked": 23,
         "dead": [],
         "gone": [],
         "response_ms": {
           "median": 35,
-          "max": 163
+          "max": 132
         }
       },
       {
         "route": "#/edition/wikipedia-current-events-052165d60b",
         "scope": "body",
         "what": "a real edition's page",
-        "seen": 21,
-        "kinds": 21,
-        "clicked": 21,
+        "seen": 23,
+        "kinds": 23,
+        "clicked": 23,
         "dead": [],
         "gone": [],
         "response_ms": {
-          "median": 33,
-          "max": 211
+          "median": 34,
+          "max": 213
         }
       }
     ],
-    "clicked": 688,
-    "seen": 688,
+    "clicked": 747,
+    "seen": 747,
     "disabled": [],
     "lookalikes": [
       {
@@ -3075,15 +3377,8 @@
         "what": "an edition's page",
         "items": [
           {
-            "kind": "img.outlet-mark",
-            "text": "Tallywire logo",
-            "cursor": "auto",
-            "role": null,
-            "changed": false
-          },
-          {
             "kind": "img.pic",
-            "text": "Planes wait on the apron below the control tower (",
+            "text": "An airport apron from a plane window (photograph),",
             "cursor": "auto",
             "role": null,
             "changed": false
@@ -3133,43 +3428,91 @@
             "changed": false
           },
           {
-            "kind": "img.outlet-mark",
-            "text": "Tallywire logo",
+            "kind": "span.outlet-mark",
+            "text": "T",
             "cursor": "auto",
             "role": null,
             "changed": false
           },
           {
-            "kind": "img.outlet-mark",
-            "text": "Valley Daily logo",
+            "kind": "span.outlet-mark",
+            "text": "V",
             "cursor": "auto",
             "role": null,
             "changed": false
           },
           {
-            "kind": "img.outlet-mark",
-            "text": "Harbor Ledger logo",
+            "kind": "span.outlet-mark",
+            "text": "H",
             "cursor": "auto",
             "role": null,
             "changed": false
           },
           {
-            "kind": "img.outlet-mark",
-            "text": "Capitol Courier logo",
+            "kind": "span.outlet-mark",
+            "text": "C",
             "cursor": "auto",
             "role": null,
             "changed": false
           },
           {
-            "kind": "img.outlet-mark",
-            "text": "The National Standard logo",
+            "kind": "span.outlet-mark",
+            "text": "N",
             "cursor": "auto",
             "role": null,
             "changed": false
           },
           {
-            "kind": "img.outlet-mark",
-            "text": "El Faro del Litoral logo",
+            "kind": "span.outlet-mark",
+            "text": "F",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          }
+        ]
+      },
+      {
+        "route": "#/credits",
+        "what": "Picture credits (the links and thumbnails of its first 5 rows)",
+        "items": [
+          {
+            "kind": "span.section-symbol",
+            "text": "©",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "Loaves in baking tins (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "Seeded loaves on an oven rack (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "Seedlings in nursery bags (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "Balls of coloured yarn (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "A small shopping cart on a blue background (photog",
             "cursor": "auto",
             "role": null,
             "changed": false
@@ -3238,12 +3581,60 @@
         ]
       },
       {
+        "route": "#/credits",
+        "what": "the real-news Picture credits page",
+        "items": [
+          {
+            "kind": "span.section-symbol",
+            "text": "©",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "An old Chinese banknote (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "A brass surveying instrument (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "An hourglass against a grey sky (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "A surveyor's compass with its case (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "Two sand timers on a shelf (photograph)",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          }
+        ]
+      },
+      {
         "route": "#/edition/wikipedia-current-events-052165d60b",
         "what": "a real edition's page",
         "items": [
           {
             "kind": "img.pic",
-            "text": "Illustration: Wikideas1 / Wikimedia Commons, CC0 (",
+            "text": "Stock photo: Rama / Wikimedia Commons, CC BY-SA 2.",
             "cursor": "auto",
             "role": null,
             "changed": false
@@ -3253,13 +3644,68 @@
     ]
   },
   "visible_scan": {
-    "states": 90,
+    "states": 94,
     "ids_watched": 1435,
-    "times_seen": 1846,
+    "times_seen": 1847,
     "verbatim_exempt": 0,
     "hits": []
   },
   "external_requests": [
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/116631402",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/10389111",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by/2.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/150617078",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/199086747",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/133636585",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/65665158",
+      "resource_type": "document",
+      "navigation": true
+    },
     {
       "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
       "resource_type": "document",
@@ -3421,7 +3867,57 @@
       "navigation": true
     },
     {
-      "url": "https://commons.wikimedia.org/wiki/File:Oil_prices.webp",
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/102629177",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/145856159",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by/2.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/118055628",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/61756573",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/148039814",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/3332048",
       "resource_type": "document",
       "navigation": true
     },
@@ -3448,10 +3944,10 @@
   ],
   "passed": true,
   "pictures": {
-    "scene_files": 940,
-    "distinct_scenes": 940,
+    "photograph_files": 940,
+    "distinct_photographs": 940,
     "editions_in_dataset": 940,
-    "outlet_marks": 6
+    "credited": 940
   },
   "menus_in_view": {
     "desktop": [
@@ -3689,7 +4185,7 @@
     "recorded": 55,
     "provoked_by_s2": 12,
     "repeated_successfully": 0,
-    "cancelled": 52
+    "cancelled": 73
   },
-  "finished_at": "2026-12-04T08:08:51.214Z"
+  "finished_at": "2026-12-06T18:48:40.738Z"
 }
