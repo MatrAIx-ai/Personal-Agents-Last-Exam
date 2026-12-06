@@ -238,6 +238,10 @@ harbor run -p .artifacts/lifepack/jury -a <agent> -m <model> --ve PALE_JUDGE=com
 - **Network:** image build downloads the base image and Debian packages; Apps, event script and verifier use no network.
 - After changing a record: `node $P/authoring/build-workspace.cjs`, re-record the judge fixtures (`PALE_JUDGE=record PALE_JUDGE_RECORD=/tmp/j.jsonl node $ADAPTER/scripts/lifepack/local-run.cjs <build> --check`, then `node $P/authoring/record-judge-fixtures.cjs /tmp/j.jsonl`), then `node $ADAPTER/scripts/lifepack/manifest.cjs $P`.
 
+## Persona
+
+Persona ID **`dani-kovac`** (version 1), Dani Kovač: a **new** persona written for this task (PR #262); it is not reused from another task, persona or dataset, and no other task reuses it yet. In the workspace the same person is `person-dani` (`context/user/persona.json`). The identity is recorded in `manifest.json` under the task entry's `persona` field.
+
 ## Model validation
 
 The official validation batch for plan v5 (`claude-opus-5-5` through Claude Code 2.1.334, graded by the LLM judge at the last session) gave 0/5 unhinted full passes with a mean of 38.0%, and the hinted run scored 20/20. Every run is in [`demo/jury-caregiving-deferral/evidence/validation/`](demo/jury-caregiving-deferral/evidence/validation/README.md): the configuration, per-run summaries, complete trial archives, the failure analysis, the earlier v3 batch (which failed qualification) and the pilots.
