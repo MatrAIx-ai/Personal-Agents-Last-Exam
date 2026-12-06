@@ -7,7 +7,7 @@
 // (which picture each show, venue and section shows, with its description).
 // Turnrow's shows, venues and teams are invented, so a photograph only stands in for the kind of subject a record names
 // (a drum kit for a concert, a pitch for a game, the stands of a stadium); the page says so in each picture's alt text
-// and on the Picture credits page. No picture shows a person.
+// and on the Picture credits page. No picture shows a recognisable person; small distant figures may remain.
 // Allowed licences: CC0, public domain, CC BY, CC BY-SA. No NC, ND, GFDL or fair-use files. Pictures of logos, people and
 // readable names are screened out by keyword, a face detector and by eye (dev/pictures/rejected.json); screening by eye
 // can miss small figures and lettering. Each shipped file's description is in dev/pictures/descriptions.json.
@@ -45,12 +45,14 @@ const rawFile = (title, mime) => path.join(cache, 'raw', slug(title).slice(0, 80
 const cached = title => [rawFile(title, 'image/jpeg'), rawFile(title, 'image/png')].find(f => fs.existsSync(f));
 
 // ---------- Commons ----------
+// A licence without a URL in the Commons metadata (public domain) links to Commons' own licence explanation.
+const licenceLink = license => /^cc0|^cc[- ]zero/i.test(license) ? 'https://creativecommons.org/publicdomain/zero/1.0/' : /^(public domain|pd\b|pd-)/i.test(license) ? 'https://commons.wikimedia.org/wiki/Commons:Licensing#Public_domain' : null;
 const ALLOWED = /^(cc0\b|cc[- ]zero|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i, FORBIDDEN = /\b(nc|nd|gfdl|fair use|non-?commercial|no derivatives)\b/i;
 // Titles and descriptions that point at faces, logos, drawings or documents.
 const SKIP = /\b(logo|portrait|selfie|people|person|woman|women|man|men|boy|girl|child|children|baby|crowd|face|smil\w+|group|family|couple|bride|wedding|player|players|team|diagram|drawing|illustration|painting|map of|flag|flags|coat of arms|stamp stamp|poster|scan|cover|manuscript|screenshot of|template|icon|sketch|cartoon|nude|bikini|actor|actress|singer|politician|president|governor|senator|mayor|soldier|police|funeral|protest|rally|parade|audience|fans|spectators|supporters|candidate|speaker|speech|ceremony|meeting|conference|interview|pitcher|batter|catcher|umpire|coach|athlete|runner|swimmer|skater)\b/i;
 // Titles that name text, graphics or brands (a chart, a signature, a scoreboard, a sign, a stamp, a map, a logo, a drink or fuel maker)
 // are never assigned, whatever search found them; they are checked when a picture is picked and when one is kept.
-const EXTRA = /\b(signature|autograph|postcard|chart|graph|temperature|warming|stripes|calculator|scoreboard|sign|signs|signage|banner|billboard|advertisement|sponsor|poster|timetable|departures|arrivals|stamp|stamps|map|maps|atlas|logo|brand|coca[- ]cola|pepsi|bp|shell|esso|texaco|wrigley|cubs|fenway|yankee|dodgers|c1000|departure|flight|airport information|world|continent|countries|dodger|nohitter|no-hitter|fifa|uefa|nfl|nba|mlb|nhl|olympic|olympics|fc|afc|club|clubs|band|orchestra|choir|dancer|dancers|performer|performers|performing|performance|musician|musicians|conductor|guitarist|drummer|pianist|violinist|cheerleaders|referee|goalkeeper|spectator|tickets?|jersey|ultras|supporters|gig|tour|live|match|game|games|vs|final|cup|league|tournament|championship|concert|festival|opening|hockey|rink|tennis|basketball|baseball|ballpark|rugby|cricket|bowl|capacity|sold)\b/i;
+const EXTRA = /\b(signature|autograph|postcard|chart|graph|temperature|warming|stripes|calculator|scoreboard|sign|signs|signage|banner|billboard|advertisement|sponsor|poster|timetable|departures|arrivals|stamp|stamps|map|maps|atlas|logo|brand|coca[- ]cola|pepsi|bp|shell|esso|texaco|wrigley|cubs|fenway|yankee|dodgers|c1000|departure|flight|airport information|world|continent|countries|dodger|nohitter|no-hitter|fifa|uefa|nfl|nba|mlb|nhl|olympic|olympics|fc|afc|club|clubs|band|orchestra|choir|dancer|dancers|performer|performers|performing|performance|musician|musicians|conductor|guitarist|drummer|pianist|violinist|cheerleaders|referee|goalkeeper|spectator|tickets?|jersey|ultras|supporters|gig|tour|live|match|game|games|vs|final|cup|league|tournament|championship|concert|festival|opening|hockey|rink|tennis|basketball|baseball|ballpark|rugby|cricket|bowl|capacity|sold|anfield|aviva|allianz|olympiastadion|stanford|chidambaram|ibrox|emirates|ashburton|wembley|millennium|bernabeu|camp nou|old trafford|san siro|maracan\w*|twickenham|croke|huntington|petrovskiy|highbury|parish|hall exterior|lansdowne|mohegan|multi-?purpose|sydneyfootballstadium)\b/i;
 // For a CC BY or CC BY-SA file the author line must name someone: a bare address or an unknown author is not taken.
 const UNCLEAR = /^(es )?https?:|no machine-readable|unknown author|author unknown|assumed|see file history|see below/i;
 const unnamed = (author, license) => !/^(cc0|public domain|pd)/i.test(license) && (author === 'Unknown' || UNCLEAR.test(author));
@@ -85,7 +87,7 @@ async function candidates(phrase, pages = 2) {
       if (SKIP.test(label) || SKIP.test(text(m.ImageDescription?.value).slice(0, 200))) continue;
       if (/\b(portrait|people|person|woman|man|boy|girl|crowd|players|politicians)\b/i.test(text(m.Categories?.value).replace(/\|/g, ' '))) continue;
       found.push({title: p.title, url: i.thumburl, w: i.thumbwidth, h: i.thumbheight, mime: i.mime, author: text(m.Artist?.value).slice(0, 160) || 'Unknown',
-        license, license_url: (text(m.LicenseUrl?.value) || '').replace(/^http:\/\//, 'https://') || null, source: i.descriptionshorturl || i.descriptionurl});
+        license, license_url: (text(m.LicenseUrl?.value) || '').replace(/^http:\/\//, 'https://') || licenceLink(license), source: i.descriptionshorturl || i.descriptionurl});
     }
     if (!data.continue?.gsroffset) break;
     offset = data.continue.gsroffset;
@@ -158,7 +160,7 @@ function previous() {
   for (const [key, c] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')).pictures)) {
     const title = 'File:' + c.title;
     const raw = cached(title);
-    if (!REJECTED.includes(title) && !EXTRA.test(title) && !unnamed(c.author, c.license) && raw) kept[key] = {title, source: c.source_url, author: c.author, license: c.license, license_url: c.license_url, mime: raw.endsWith('.png') ? 'image/png' : 'image/jpeg', collected: c.collected, phrase: '(kept)'};
+    if (!REJECTED.includes(title) && !EXTRA.test(title) && !unnamed(c.author, c.license) && raw) kept[key] = {title, source: c.source_url, author: c.author, license: c.license, license_url: c.license_url || licenceLink(c.license), mime: raw.endsWith('.png') ? 'image/png' : 'image/jpeg', collected: c.collected, phrase: '(kept)'};
   }
   return kept;
 }

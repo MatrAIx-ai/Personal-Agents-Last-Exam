@@ -75,7 +75,10 @@ const viewFor = (venue, section) => {
 // taken before any search phrase finds another. A title that is later rejected is skipped like any other.
 const PREFER = {
   'show/harbor-static.jpg': ['Natural Trumpet MET 219948'],
+  'show/port-ellery-saltjacks-v-cascade-forge.jpg': ['Kaukajärvi artificial turf pitch'],
   'venue/venue-brannock-field.jpg': ['Football and athletics stadium, Dolný Kubín, Slovakia'],
+  'view/venue-wexley-pavilion-lower-bowl-3.jpg': ['EmslandArena- Erstes Viertel'],
+  'view/venue-wexley-pavilion-upper-bowl-4.jpg': ['Nord-West.jpg'],
 };
 const preferred = key => PREFER[key] || [];
 function venuePhrases(venueId) { return VENUE[venueId] || ['theatre']; }

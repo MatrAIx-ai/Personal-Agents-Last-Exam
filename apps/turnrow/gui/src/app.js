@@ -1147,7 +1147,7 @@ async function showCredits() {
   const {pictures, note} = await res.json();
   const kinds = [['show', 'Event pictures'], ['venue', 'Venue pictures'], ['view', 'Seat-view pictures']];
   main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Picture credits'),
-    el('p', {class: 'tr-sub'}, note + ' The shows, teams, venues and sections in Turnrow are invented; each photograph only stands in for the kind of subject a record names. No picture shows a person.'),
+    el('p', {class: 'tr-sub'}, note + ' The shows, teams, venues and sections in Turnrow are invented; each photograph only stands in for the kind of subject a record names. No picture shows a recognisable person; small distant figures may remain.'),
     el('p', {class: 'tr-sub'}, 'Pictures under CC BY-SA must be shared under the same licence if you reuse them; CC BY pictures need the credit named here. Each picture is a resized copy.'),
     ...kinds.map(([k, heading]) => {
       const rows = Object.entries(pictures).filter(([f]) => f.startsWith(k + '/'));
