@@ -330,6 +330,8 @@ p[data-current]{margin:2px 0 12px}
 dialog .form-actions{justify-content:flex-end}
 a:has(> .poster){text-decoration:none}
 .t-in{display:flex;align-items:center;gap:10px}
+.who-cell{display:flex;align-items:center;gap:12px}
+.credits-table .face{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:700;font-size:13px;flex-shrink:0}
 .poster-col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .pic-note{font-size:12px;color:var(--muted);line-height:1.35}
 .ep{grid-template-columns:128px minmax(0,1fr) auto;align-items:start}
@@ -1085,7 +1087,7 @@ async function showCredits(id) {
       const xs = credits.filter(c => c.role === role);
       return xs.length ? el('section', {class: 'section', 'data-role': role}, head(heading + ' (' + xs.length + ')'),
         el('table', {class: 'table card credits-table'}, el('tbody', {}, ...xs.map(c => el('tr', {'data-credit-id': c.credit_id},
-          el('td', {}, link(['person', c.person_id], {}, c.person_name)), el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
+          el('td', {}, el('span', {class: 'who-cell'}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(c.person_name)), link(['person', c.person_id], {}, c.person_name))), el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
           role === 'actor' ? el('td', {class: 'muted'}, 'billed #' + c.billing_order) : null))))) : null;
     }));
 }
