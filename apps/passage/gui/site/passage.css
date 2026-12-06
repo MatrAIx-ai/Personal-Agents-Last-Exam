@@ -1,6 +1,7 @@
 /* Passage: an international student office's portal. A school band with the crest, the portal
-   name, a services menu on the left and the page on the right; e-forms as plain label and value
-   lines with required statements and a Submit button. */
+   name and a menu; the page, with a Forms rail on the right except on Home, whose service cards
+   carry a picture above the title; e-forms as plain label and value lines with required statements
+   and a Submit button. */
 :root{--green:#1e4d3a;--gold:#e0b100;--ink:#20262b;--soft:#5b666e;--line:#d4dad6;--bg:#f4f5f3;--blue:#1f5f99;--red:#a3271d;
  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;color:var(--ink)}
 *{box-sizing:border-box}
@@ -44,10 +45,15 @@ button,input{font:inherit;color:inherit}
 .lead{font-size:17px;line-height:1.55;margin-bottom:16px}
 .alert{padding:12px 16px;border-left:5px solid var(--soft);background:var(--bg);margin-bottom:14px;line-height:1.5}
 .alert.ok{border-color:#2e7d4f;background:#e9f4ed}.alert.warn{border-color:var(--gold);background:#fdf6dc}.alert.bad{border-color:var(--red);background:#fbeceb;color:#701a13}.alert.info{border-color:var(--blue);background:#e9f1f8}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.tile{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.cols.wide{grid-template-columns:minmax(0,1fr)}
+.cols.wide .main{width:100%;max-width:1100px;margin:0 auto;padding-left:20px;padding-right:20px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin-top:6px}
+.tile{display:flex;flex-direction:column;border:1px solid var(--line);text-decoration:none;color:var(--ink);text-align:center;background:#fff}
 .tile:hover{border-color:var(--green);box-shadow:0 2px 10px rgba(30,77,58,.12)}
-.tile h3{font-size:16.5px;color:var(--green);margin-bottom:4px}.tile p{font-size:14.5px;color:var(--soft);line-height:1.4}
+.tile-pic{display:flex;align-items:center;justify-content:center;height:132px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tile > div{padding:20px 18px 22px}
+.tile h3{font-size:22px;font-weight:400;color:var(--green);margin-bottom:8px}.tile p{font-size:14.5px;color:var(--soft);line-height:1.45}
+.office-day{font-size:14px;margin-top:18px}
 .facts{display:grid;grid-template-columns:210px minmax(0,1fr);gap:10px 18px;margin:14px 0 18px}
 .facts dt{font-size:13.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);padding-top:2px}
 .facts dd{overflow-wrap:anywhere}
@@ -88,7 +94,7 @@ button,input{font:inherit;color:inherit}
  .cols{grid-template-columns:1fr;min-height:0}.main{padding:16px 20px 24px}.side{border-left:0;border-top:1px solid var(--line);padding:20px}
  .contact{grid-template-columns:1fr}.contact-card{min-height:0}
  .main h1{font-size:27px}.main h2{font-size:22px}
- .tiles{grid-template-columns:1fr}
+ .tiles{grid-template-columns:1fr;gap:14px}.tile-pic{height:88px}.cols.wide .main{padding-left:20px;padding-right:20px}
  .facts,.doc .facts{grid-template-columns:1fr;gap:2px 0}.facts dd{margin-bottom:10px}
  .table thead{display:none}.table tr{display:block;border:1px solid var(--line);margin-bottom:10px;padding:4px 0}
  .table td{display:grid;grid-template-columns:110px 1fr;gap:8px;border:0;padding:6px 12px}

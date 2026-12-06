@@ -74,7 +74,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       await page.getByRole('link', {name:'VisaSlot home'}).click(); await title('Schengen Visa Appointments').waitFor();
     }
     for (const card of ['Book an Appointment', 'Manage Appointments', 'Documents', 'Where to Apply']) {
-      await page.locator('.cards .card', {hasText:card}).click(); await page.locator('.hero h1').waitFor();
+      await page.locator('.cards .card', {hasText:card}).click(); await page.locator('.page-head h1').waitFor();
       await page.locator('.crumbs').getByRole('link', {name:'Home'}).click(); await title('Schengen Visa Appointments').waitFor();
     }
     check('Every menu item, home card, the logo and the breadcrumb lead to their pages');
@@ -207,7 +207,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     check('An address with a time that is gone says so instead of offering it');
     await page.setViewportSize({width:375, height:812});
     for (const route of ['/', '/book?center=' + DE + '&date=2027-01-19', '/appointments?show=held', '/appointments/appt-0114', '/documents', '/where-to-apply?stay=DE,2027-02-21,2027-02-25']) {
-      await page.goto(host.url + route); await page.locator('.hero h1').waitFor();
+      await page.goto(host.url + route); await page.locator('.page-head h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
     check('At phone width no page scrolls sideways'); await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-19'); await page.locator('.cal').waitFor(); await shot('14-phone-book');
@@ -218,7 +218,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     const roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'visaslot-browser-ro-'));
     readOnly = await start({app:'visaslot', registry, run:'browser-test-ro', stateDir:roDir, profile:'scenario'});
     const ro = await (await browser.newContext({viewport:{width:1280, height:800}})).newPage();
-    await ro.goto(readOnly.accessUrl); await ro.locator('.hero h1').waitFor();
+    await ro.goto(readOnly.accessUrl); await ro.locator('.page-head h1').waitFor();
     const booking = (await readOnly.client.call('visaslot.appointments', {})).items.find(a => a.status === 'booked');
     await ro.goto(readOnly.url + '/appointments/' + booking.id); await ro.getByRole('heading', {name:'Your Appointment'}).waitFor();
     const noActions = await ro.getByRole('link', {name:'Reschedule'}).count() === 0 && await ro.getByRole('button', {name:'Cancel Appointment'}).count() === 0;
