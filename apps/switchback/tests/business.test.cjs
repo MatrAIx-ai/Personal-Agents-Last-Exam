@@ -450,6 +450,18 @@ test('the pages: one controller covers every tool, embeds its PNG icons, shows a
   assert.equal(require('../contribution/contribution.json').gui_ref, 'gui.json');
 });
 
+test('the evidence index names the Host, Messaging and Mail trees the screenshots were taken with', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const index = fs.readFileSync(path.join(__dirname, '../evidence/README.md'), 'utf8').split('\n');
+  const host = require('../evidence/screens/manifest.json').host;
+  const trees = line => [...line.matchAll(/tree `([0-9a-f]{7,40})`/g)].map(m => m[1]);
+  const hostLine = index.find(l => l.startsWith('| Host |')), mailLine = index.find(l => l.startsWith('| Mail |'));
+  assert.equal(trees(hostLine).length, 2, 'Host line names two trees');
+  assert.ok(host.runtime_web_tree.startsWith(trees(hostLine)[0]) && host.messaging_tree.startsWith(trees(hostLine)[1]), 'Host trees match screens/manifest.json');
+  assert.equal(trees(mailLine).length, 1, 'Mail line names one tree');
+  assert.ok(host.mail_tree.startsWith(trees(mailLine)[0]), 'Mail tree matches screens/manifest.json');
+});
+
 test('notices read like the pages: reservation numbers, dates in words, sites by name; no stored IDs', () => {
   const kinds = new Set();
   for (const f of made) for (const n of f.data.notices || []) {
