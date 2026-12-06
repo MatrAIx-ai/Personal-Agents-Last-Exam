@@ -1,0 +1,39 @@
+:root{--accent:#315779;--soft:#ebf3fa;--line:#dce4ec}
+.sidebar{gap:17px;background:#f3f6f8}
+.sidebar .brand{padding:0 8px}
+.sidebar .brand+p{margin:0 8px}
+.sidebar .collection-nav{border-top:1px solid var(--line);padding-top:12px}
+.collection-nav h2{font-size:12px;letter-spacing:.02em;padding:0 10px 5px;color:#53637a}
+.sidebar .collection-nav button[aria-pressed=true]{background:var(--soft);color:var(--accent);font-weight:700}
+.detail article{max-width:1180px;padding:18px 28px 34px}
+.library-search{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0 18px;background:#f7f9fc}
+.library-search .actions{align-items:end;gap:10px}
+.library-search .actions label{display:grid;gap:4px;flex:1 1 12rem;font-weight:600}
+.library-search .actions>button{min-height:43px}
+.library-search .more-actions{margin-top:6px}
+.record-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.record-layout:has(>section:not(:empty)){grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.record-layout>section:empty{display:none}
+.record-layout>section:not(:empty){border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;align-self:start}
+.result-list{border:1px solid var(--line);border-radius:10px;min-width:0;align-self:start}
+.result-head{display:flex;align-items:baseline;justify-content:space-between;padding:11px 14px;background:#f3f6fa;border-radius:10px 10px 0 0;gap:10px}
+.result-head h3{font-size:15px}.result-head span,.result-authors,.result-year{color:#52637b}
+.result-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 3.5rem;gap:10px;align-items:center;border-top:1px solid var(--line);padding:0 14px;min-height:45px}
+.result-row:has(.record[aria-pressed=true]){background:var(--soft)}
+.result-row .record{background:none;box-shadow:none;border:0;padding:8px 4px;font-weight:650}
+.result-row .record:hover{text-decoration:underline}
+.result-row:not(:has(.record)){display:flex;flex-wrap:wrap;padding:10px 14px}
+.result-empty{padding:15px}.result-year{text-align:right}
+@media(max-width:850px){.record-layout:has(>section:not(:empty)){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.detail article{padding:12px 14px 24px}.sidebar .collection-nav{align-items:center}.collection-nav h2{white-space:nowrap;padding:0 3px 0 0}.result-row{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:6px 10px}.result-row .record{grid-column:1/-1;padding:4px 0}.result-authors,.result-year{font-size:12px}.library-search .actions label{flex-basis:10rem}}
+.library-masthead{grid-column:1/-1;display:flex;align-items:start;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+.library-masthead h1{font-size:22px;white-space:nowrap;padding-top:6px}
+.masthead-search:not(:empty){width:min(100%,640px)}
+.library-masthead .library-search{margin:0;padding:0;background:transparent;border:0}
+.library-masthead .library-search .more-actions{margin:0}
+.sidebar .collection-nav{border-top:0;padding-top:0}
+.sidebar nav:not(.collection-nav){border-top:1px solid var(--line);padding-top:10px}
+.result-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 3.5rem;gap:10px;padding:6px 14px;border-top:1px solid var(--line);font-weight:650;color:#52637b;font-size:12px}
+.result-columns span:last-child{text-align:right}
+@media(min-width:900px){.app-shell{grid-template-columns:minmax(215px,20.5%) minmax(0,1fr);grid-template-rows:auto 1fr}.record-layout:has(.library-inspector){grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);min-height:575px}.record-layout>.library-inspector:empty{display:grid;place-content:center;border:1px solid var(--line);border-radius:10px;background:#f5f7fa;color:#52637b}.library-inspector:empty::before{content:'Select a record to inspect'}.result-row{min-height:36px}.result-row .record{padding:5px 4px}}
+@media(max-width:760px){.library-masthead{flex-direction:column;padding:10px 14px}.library-masthead h1{padding:0}.masthead-search{width:100%}.result-columns{display:none}}
