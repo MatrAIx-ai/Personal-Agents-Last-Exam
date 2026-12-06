@@ -105,3 +105,14 @@ test('both delivered snapshots reproduce the inventory and year-end history',()=
   assert.equal(new Set(full.usage.map(r=>r.kind)).size,3);
   assert(full.usage.every(r=>r.occurred_at<=full.settled_at));app.validateSeed({binding},full);
 });
+test('trips reflect distinct itineraries and advance bookings',()=>{
+  const {passes,receipts}=fixture('year-end');
+  const tripsByYear=year=>passes.filter(p=>p.start.startsWith(year)).map(p=>p.destination);
+  assert.notDeepEqual(tripsByYear('2025'),tripsByYear('2026'));
+  assert(new Set(passes.map(p=>p.start.slice(11,16))).size>6);
+  for(const pass of passes){
+    const receipt=receipts.find(r=>r.id===pass.id);
+    assert(receipt.at<pass.start);
+    assert.equal(receipt.terms.line_id,pass.line_id);
+  }
+});

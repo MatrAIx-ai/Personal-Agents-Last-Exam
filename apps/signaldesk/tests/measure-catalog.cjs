@@ -9,9 +9,9 @@ async function main(){
   let host;
   try{
     host=await start({app:'signaldesk',stateDir,registry:path.resolve(__dirname,'../registry.json'),run:'layout'});
-    const child=spawn(process.env.PYTHON||'python',[path.join(root,'skills/env/skills/gui-layout-compare/scripts/layout_facts.py'),
-      path.join(dir,'candidate.json'),'--width','1366','--height','900','--shots',path.join(dir,'app-shots'),
-      '--first',host.accessUrl,'--click','plans=Compare plans','plans='+host.url+'/'],{stdio:'inherit'});
+    const child=spawn(process.env.PYTHON||'python',[path.join(__dirname,'layout.py')],{
+      stdio:'inherit',env:{...process.env,SIGNALDESK_ACCESS:host.accessUrl}
+    });
     const code=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',resolve);});
     if(code!==0)throw Error('Candidate measurement failed.');
   }finally{if(host)await host.close();fs.rmSync(stateDir,{recursive:true,force:true});}
