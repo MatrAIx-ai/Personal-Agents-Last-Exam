@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**374 open non-draft proposals · 4 awaiting initial review · 4 drafts.**
+**375 open non-draft proposals · 5 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**163 proposals.**
+**164 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-06 22:49:47 | [#456](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/456) · SimmerClass cooking school classes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/456/files) | Needs a valid primary domain | Mail 1.3.0 (\`examples/apps/mail\`) required/pinned for exactly-once notifications (enrolment confirmed, class cancelled, waitlist offer, credit expiring). Contract revision 0.4.0 (2 is e-mail wire schema number, \`urn:pale:email-message:2\`). | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 22:48:30 | [#455](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/455) · SpokeAndGear bicycle repair shop<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/455/files) | Needs a valid primary domain | Mail 1.3.0 (\`examples/apps/mail\`) required/pinned for exactly-once notifications (estimate ready, part delayed, repair complete). Contract revision 0.4.0 (2 is e-mail wire schema number, \`urn:pale:email-message:2\`). | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 22:47:15 | [#454](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/454) · CurtainCall community theatre ticketing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/454/files) | Needs a valid primary domain | Mail 1.3.0 (\`examples/apps/mail\`) required/pinned for exactly-once notifications (hold expiring, exchange confirmed, performance cancelled, waitlist offer). Contract revision 0.4.0 (2 is the e-mail wire schema number… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 22:45:58 | [#453](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/453) · GalleryPass museum membership and timed entry<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/453/files) | Needs a valid primary domain | Mail 1.3.0 (\`examples/apps/mail\`) — required and pinned for exactly-once notifications (reservation confirmed/cancelled, waitlist opening, renewal due). Contract revision 0.4.0 (2 is the e-mail wire schema number… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
