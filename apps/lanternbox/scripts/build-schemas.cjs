@@ -27,9 +27,15 @@ const runtime = {type: 'integer', minimum: 60, maximum: 86400};
 const plan = obj({plan_id: ID, name: text(40), price_cents: cents, max_profiles: {type: 'integer', minimum: 1, maximum: 10}, quality: text(40)});
 const settings = {name: text(40), maturity_ceiling: RATING, autoplay: BOOL, notify_new_episodes: BOOL, notify_leaving: BOOL};
 const profile = obj({profile_id: ID, ...settings, kind: KIND, person_id: nul(ID), created_at: TS});
-const episode = obj({playable_id: ID, number: {type: 'integer', minimum: 1}, name: text(120), runtime_seconds: runtime, released_at: TS});
-const season = obj({number: {type: 'integer', minimum: 1}, episodes: arr(episode, 60)});
-const titleBase = {title_id: ID, kind: {enum: ['film', 'series']}, name: text(120), maturity: RATING, genres: arr(text(30), 6, {uniqueItems: true}), synopsis: nul(text(400)), available_from: TS, available_until: nul(TS), runtime_seconds: nul(runtime)};
+// What a title is, apart from when Lanternbox carries it: the year it first came out, who made it, and where the record comes from.
+const YEAR = {type: 'integer', minimum: 1880, maximum: 2100};
+const URL = {type: 'string', pattern: '^https://', maxLength: 300};
+const source = obj({origin: {enum: ['real', 'mixed', 'synthetic']}, page: nul(URL), archive: nul(URL), rights: nul(text(300))});
+const people = arr(text(80), 8, {uniqueItems: true});
+const episode = obj({playable_id: ID, number: {type: 'integer', minimum: 1}, name: text(120), year: nul(YEAR), runtime_seconds: runtime, released_at: TS});
+const season = obj({number: {type: 'integer', minimum: 1}, label: nul(text(40)), episodes: arr(episode, 60)});
+const titleBase = {title_id: ID, kind: {enum: ['film', 'series']}, name: text(120), year: nul(YEAR), maturity: RATING, genres: arr(text(30), 6, {uniqueItems: true}), synopsis: nul(text(400)), directors: people, cast: people, source: nul(source),
+  available_from: TS, available_until: nul(TS), runtime_seconds: nul(runtime)};
 const title = obj({...titleBase, seasons: arr(season, 20)});
 const progress = obj({profile_id: ID, playable_id: ID, title_id: ID, position_seconds: count, completed: BOOL, set_by: {enum: ['playback', 'agent']}, updated_at: TS});
 const history = obj({history_id: ID, profile_id: ID, device_id: ID, playable_id: ID, title_id: ID, started_at: TS, seconds_watched: count, hidden: BOOL, recorded_at: TS});
@@ -55,8 +61,10 @@ const seed = {
 const profileRef = {profile_id: ID, profile_name: text(40)};
 const eventPayloads = {
   'playback.recorded': obj({...profileRef, device_id: ID, playable_id: ID, started_at: TS, position_seconds: INT, completed: BOOL, seconds_watched: INT}, ['device_id', 'playable_id', 'started_at', 'position_seconds', 'completed']),
-  'catalog.title_added': obj({title: obj({...titleBase, seasons: arr(season, 20)}, ['title_id', 'kind', 'name', 'maturity', 'genres', 'available_from'])}),
-  'catalog.episode_released': obj({title_id: ID, season: {type: 'integer', minimum: 1}, episode: obj({playable_id: ID, number: {type: 'integer', minimum: 1}, name: text(120), runtime_seconds: runtime})}),
+  'catalog.title_added': obj({title: obj({...titleBase, seasons: arr(obj({number: {type: 'integer', minimum: 1}, label: nul(text(40)), episodes: arr(obj({...episode.properties}, ['playable_id', 'number', 'name', 'runtime_seconds', 'released_at']), 60)}, ['number', 'episodes']), 20)},
+    ['title_id', 'kind', 'name', 'maturity', 'genres', 'available_from'])}),
+  'catalog.episode_released': obj({title_id: ID, season: {type: 'integer', minimum: 1}, season_label: text(40), episode: obj({playable_id: ID, number: {type: 'integer', minimum: 1}, name: text(120), year: nul(YEAR), runtime_seconds: runtime}, ['playable_id', 'number', 'name', 'runtime_seconds'])},
+    ['title_id', 'season', 'episode']),
   'catalog.leaving_set': obj({title_id: ID, available_until: TS}),
   'billing.charged': obj({charge_id: ID, period_start: TS, period_end: TS, amount_cents: cents, result: {enum: ['paid', 'failed']}, reason: text(60)}, ['period_start', 'period_end', 'amount_cents', 'result']),
   'device.signed_in': obj({device_id: ID, name: text(60), kind: DEVICE_KIND})
@@ -65,12 +73,12 @@ const events = {oneOf: Object.entries(eventPayloads).map(([name, payload]) => ob
 
 // ---- tool results ----
 const progressView = obj({position_seconds: count, completed: BOOL, set_by: {enum: ['playback', 'agent']}, updated_at: TS});
-const summary = {title_id: ID, kind: {enum: ['film', 'series']}, name: text(120), maturity: RATING, genres: arr(text(30), 6), availability: AVAILABILITY, available_from: TS, available_until: nul(TS),
+const summary = {title_id: ID, kind: {enum: ['film', 'series']}, name: text(120), year: nul(YEAR), maturity: RATING, genres: arr(text(30), 6), availability: AVAILABILITY, available_from: TS, available_until: nul(TS),
   runtime_seconds: nul(runtime), season_count: count, episode_count: count};
 const titleSummary = obj(summary);
-const episodeView = obj({playable_id: ID, number: INT, name: text(120), runtime_seconds: runtime, released_at: TS, released: BOOL, progress: nul(progressView)});
+const episodeView = obj({playable_id: ID, number: INT, name: text(120), year: nul(YEAR), runtime_seconds: runtime, released_at: TS, released: BOOL, progress: nul(progressView)});
 const nextUp = obj({playable_id: ID, season: INT, number: INT, name: text(120)});
-const titleFull = obj({...summary, synopsis: nul(text(400)), seasons: arr(obj({number: INT, episodes: arr(episodeView, 60)}), 20), viewed_as: nul(ID), progress: nul(progressView), next_up: nul(nextUp)});
+const titleFull = obj({...summary, synopsis: nul(text(400)), directors: people, cast: people, source: nul(source), seasons: arr(obj({number: INT, label: nul(text(40)), episodes: arr(episodeView, 60)}), 20), viewed_as: nul(ID), progress: nul(progressView), next_up: nul(nextUp)});
 const profileView = obj({profile_id: ID, ...settings, kind: KIND, person_id: nul(ID), created_at: TS, is_owner: BOOL});
 const removed = obj({history_rows: count, progress_rows: count, watchlist_entries: count});
 const where = {title_id: ID, title_name: text(120), playable_id: ID, playable_name: text(120), season: nul(INT), number: nul(INT)};
