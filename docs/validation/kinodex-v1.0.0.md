@@ -6,6 +6,8 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 
 **Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
 
+**Updated 2026-12-06.** The GUI was revised after the review of the GUI (pictures, a Picture credits page, a search fix and new browser checks); see [GUI revision of 2026-12-06](#gui-revision-of-2026-12-06). The tables below describe package `7808750` unless that section says otherwise.
+
 ## Evidence
 
 | Evidence | Result | What was exercised |
@@ -22,7 +24,7 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 | Repository suite | 22/22 stages passed, on both ([node22](kinodex/reference-suite.node22.json), [node18](kinodex/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present |
 | Independent base validator | Passed, 52 checks ([report](kinodex/base-runtime.json)) | An unmodified export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`; it selected `kinodex` only |
 | Local merge with current `main` | Passed, on Node 22 | `main` at `b4c340d` merged locally into `7808750`: business tests 46/46, the walkthrough's 119 checks, the dataset demo's 36 checks, the public verifier's 52 checks with the same package hash, the CI job command (which checks every App on the merge, `full: true`) passing for all eight Apps, and the repository suite 22/22 |
-| Package identity | `91310fa2c4ba138d2067c449f5f002f04cddb01bb9f22b0bea9afec7b2dc78e1` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `c79fecf2effa65de461538e02ea9d72e6f3aea00` |
+| Package identity | `91310fa2c4ba138d2067c449f5f002f04cddb01bb9f22b0bea9afec7b2dc78e1` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `c79fecf2effa65de461538e02ea9d72e6f3aea00`. After the revision of 2026-12-06 the package is `074397ed2e428c166237301147fc30dfd05964708bf2f38cfeb09d8021200e04` (git tree `38796f6a88223cc04e9fbdebd448a7ea7449dff1`, commit `9782e88`), carried by `public-runtime.node22.json` and `browser-2026-12-06.json`; the other reports keep the hash above |
 | Human review | Pending | Realism of the catalog, guides, offers and the two account histories, including the generated dataset; that titles, people, services and prices are fictional (see the name notes under [Data and licence](#data-and-licence)) |
 
 ## Reproduce
@@ -158,7 +160,7 @@ The plan was approved as MCP only, and no reviewer has asked for a GUI on #226. 
   - JustWatch: where to watch as offer rows by type with leaving strips and the person's services marked; a search with Stream, Free, Rent and Buy tiles, My services, My watchlist and Leaving soon filters, and Notify me; the region and services settings; alerts;
   - Letterboxd: the diary by month; Log a watch in the order of Letterboxd's "I watched…" dialog (date and rewatch, version, episodes, a review with a spoiler flag, watched with, half-star rating); edit and delete; reviews behind a "contains spoilers" gate; a ratings histogram; the watchlist with its count, filters and sort above the poster grid, side actions and an ordered editor saved once; and lists, each with a ranked grid, filters and sort, and "You've watched N of M" at the side.
 
-  Notices list alerts that fired, correction decisions and guide updates. Since the re-review of 2026-11-30, every time is shown in the account's time zone with its abbreviation, posters are drawn on a canvas, and no internal ID appears in the page's text; dates such as `watched_on` stay calendar dates.
+  Notices list alerts that fired, correction decisions and guide updates. Since the re-review of 2026-11-30, every time is shown in the account's time zone with its abbreviation, posters are drawn on a canvas (replaced on 2026-12-06 by Commons photographs, see below), and no internal ID appears in the page's text; dates such as `watched_on` stay calendar dates.
 - **Writes.** Each write sends the version read for the view (an editor keeps the version from when it opened) and a request ID. A change made elsewhere is reported, not overwritten; a retry after a lost response resends the same request and is applied once. Remove, Delete and Withdraw ask to confirm, with Cancel. Every App and Core refusal has plain wording. Under the read-only `scenario` policy the write controls are hidden and the Host refuses write tools.
 - **Launcher.** `examples/web.cjs` starts the Host with the evaluation dataset for Dana, or (`--account ines`) Ines's task data in a separate run, loaded once through Infra's `env.load_seed`.
 - **Evidence.** [`kinodex/evidence/README.md`](kinodex/evidence/README.md) follows `docs/submission-evidence.md` §1: the implementation identifiers, an evidence index, and an ordered sequence of action, expected and observed result with a screenshot for each step. It covers the five approved workflows and the three example requests in Dana's run, whose clock moves forward from Dec. 1 to Dec. 11 through catalog events and `env.advance_time` from a separate Infra client; Ines's run; a region change in its own run; and the stale, lost-response, not-found, empty, read-only and phone-size cases. IMDb, JustWatch and Letterboxd reference screenshots sit beside the matching Kinodex screens. All were captured on 2026-11-30 without signing in: the JustWatch pages by a scripted Chromium, the IMDb and Letterboxd pages in the contributor's Chrome, with reviewer names, avatars and review text blurred on the Letterboxd reviews page. A Letterboxd Help article stands in for a member's diary. For the re-review of 2026-11-30, seven more pages were captured signed in on 2026-12-01: the Letterboxd and IMDb watchlists, filled and empty; the Letterboxd "I watched…" dialog; and a Letterboxd list page, header and grid. The account and other members were blurred, and the films added for the filled watchlists were removed afterwards.
@@ -198,6 +200,30 @@ The data figures are `node apps/kinodex/tests/realism.cjs` run on the dataset of
 The page changes are in `gui/src/app.js`. The data changes are in `dev/authored-films.cjs`, `dev/authored-series.cjs` and `dev/authored-text.cjs`, which are new, and in the rewritten `dev/build-fixtures.cjs` and `dev/build-dataset.cjs`. `tests/realism.cjs` is new.
 
 The tests that read generated data now find their records by role (the October arrival rule, Pellmoor's credit, the region-change rule), not by fixed ID. B39, B40 and the dataset demo's early write and event now use the October arrival rule `al-10` (*The Road to Tamworth* on Brightreel, triggered 2026-10-07, `nt-17`). The browser test gained sequence T1, the page scan and a W5 step that shows the "Edit diary entry" form beside the Letterboxd log dialog: 157 checks over 105 steps in 20 sequences, up from 136 over 98 in 19. Ines's seed and the package fixture keep the short smoke texts for reviews and episode synopses; the evaluation dataset writes them one per record.
+
+## GUI revision of 2026-12-06
+
+The review of PR #226 asked for the GUI to follow the GUI standard (`docs/gui-standard.md` at `main` `4d815e7`): the original product's layout and pictures on a page per workflow, and every control working. `main` at `4d815e7` was merged locally first (the Web Host serves an App's `root` and `public` folders since `a53babc`). Package commit `9782e88`, git tree `38796f6a88223cc04e9fbdebd448a7ea7449dff1`, package sha256 `074397ed2e428c166237301147fc30dfd05964708bf2f38cfeb09d8021200e04`.
+
+**What changed**
+
+- **Pictures.** The drawn canvas posters are gone. Each of the 184 titles has one stock photograph from Wikimedia Commons (`apps/kinodex/gui/public/img/t/`, 360×540; 113 CC BY-SA, 39 CC BY, 20 public domain, 12 CC0), shown wherever IMDb, JustWatch and Letterboxd show a poster, with a reviewed alt description. A photograph shows the kind of subject a title names, not the invented title, and the title page and the new **Picture credits** page (`#/credits`, footer link on every page) say so. People and services are initials. Raw downloads stay outside the repository. Faces were screened with an OpenCV Haar-cascade detector and every file by eye on contact sheets (218 Commons titles rejected, recorded in `dev/pictures/rejected.json`); small lettering or a distant figure can still have been missed. `contribution/gui.json` declares the `root` and `public` folders, `assets.catalog.json` names the pictures, and `LICENSE` carves the photographs out.
+- **Where to watch.** With My watchlist on (the default), the words typed in the search box did nothing, because `kinodex.offers.search` ignores a query when `title_ids` is given. The page now narrows the watchlist by the words.
+- **Smaller.** Initials beside each name on Full cast & crew, a poster in each diary row, and London's winter time written `GMT` where Chromium 159 writes `GMT+0`.
+- **Tests.** `tests/browser.cjs` has a new sequence P: 23 routes by direct link and reload, then Back and Forward through all of them, return the same page with every picture loaded and described; the watch search; no failed file request on any page (the one provoked lost response of S2 is recorded apart); the Picture credits page lists every photograph. It takes `--port` so the Hosts use a chosen range.
+
+No tool, schema, business rule, `service.cjs`, `src/`, fixture or dataset file changed.
+
+**Checked on 2026-12-06, Node v22.23.5 only** (Node 18 is not installed here), Chromium 159 with Playwright 1.65.2; the repository pins 1.56.1 (Chromium 141):
+
+| Check | Result |
+| :--- | :--- |
+| `npm test` in the App | 46 passed |
+| `node dev/check-pictures.cjs` | 184 photographs, 8,427,211 bytes, each with an allowed licence, its own Commons page and a reviewed description |
+| `npm run app:verify -- --app apps/kinodex` | 52 checks passed ([report](kinodex/public-runtime.node22.json)) |
+| `node apps/kinodex/tests/browser.cjs` on the clean commit | PASS, 265 checks over 108 steps in 21 sequences ([report](kinodex/browser-2026-12-06.json), no unexpected console message or failed request) |
+
+**Not rerun, so not claimed for the new package:** everything on Node 18; the walkthrough, the dataset demo, the repository suite, the base validator, the local merge with `main`, the CI job command and the realism limits (their reports carry package `91310fa2…` of `7808750`; the changed files are the page, pictures, tests, scripts and documents, so these results are expected to hold); the screenshots and sequence tables in [`kinodex/evidence/`](kinodex/evidence/README.md), which show `7808750` with painted posters. The `gui-layout-compare` pairs and scores (part 3 of the standard) are not produced yet: they need saved pages of the original products.
 
 ## Plan and implementation
 

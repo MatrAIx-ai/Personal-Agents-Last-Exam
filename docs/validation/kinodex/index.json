@@ -337,5 +337,28 @@
       "package": "7808750b179761f9173f5a9d3867ac73846182a3",
       "note": "package 7808750: re-review of 2026-11-30. Data written by hand (titles, synopses, genres, characters, names, episode names, review sentences) and redrawn (offer days, times and price tiers; listings, guide updates and decisions in office hours with seconds; review ratings around each title's standing from 72 authors; Dana's viewing in sittings with finished seasons, a weekend lean and 26 rewatches); tests/realism.cjs passes on this dataset and fails 33 limits on the previous one. kinodex.account.get returns time_zone (additive output field); decision notices name the target in words. Web page: every time in the account time zone, no internal IDs on any page, canvas posters, watchlist, list page and log form after signed-in Letterboxd captures; browser test sequence T1, an edit-form step in W5 and a scan of every page. contribution/gui.json top level: implemented, kinodex-web, reviewer audience, #example (runtime/core/contribution.cjs:50)"
     }
-  ]
+  ],
+  "gui_revision_2026_12_06": {
+    "note": "Picture and GUI-standard revision after the PR #226 review of the GUI. The records above describe package 7808750 (2026-12-01) except where this block says otherwise. Only Node 22 was available, so only the Node 22 reports below were rerun.",
+    "main_merged": "4d815e7c (docs/gui-standard.md; the Web Host serves an App's root and public folders since a53babc)",
+    "app_package_commit": "9782e88a5011edbd4fd2c4abcc894ff10afca451",
+    "app_package_git_tree": "38796f6a88223cc04e9fbdebd448a7ea7449dff1",
+    "app_package_sha256": "074397ed2e428c166237301147fc30dfd05964708bf2f38cfeb09d8021200e04",
+    "node": "v22.23.5",
+    "browser": "Chromium 159.0.8154.6 (Playwright 1.65.2); the repository pins Playwright 1.56.1 (Chromium 141)",
+    "rerun": {
+      "business_tests": "46 passed",
+      "public_app_verifier": "52 checks passed (kinodex/public-runtime.node22.json, package 074397ed2e42...)",
+      "picture_check": "node dev/check-pictures.cjs: 184 title photographs, 8,427,211 bytes",
+      "browser_acceptance": "PASS, 265 checks over 108 steps in 21 sequences (kinodex/browser-2026-12-06.json, package 074397ed2e42..., clean tree)"
+    },
+    "not_rerun": [
+      "Node 18 (not installed): public-runtime.node18.json, mcp-walkthrough.node18.json, dataset-demo.node18.json, reference-suite.node18.json",
+      "walkthrough, dataset demo, repository suite and base validator on Node 22: their reports still carry package 91310fa2... of 7808750",
+      "the local merge with main, the CI job command and the realism limits",
+      "the evidence/ screenshots and sequence tables, which show package 7808750 (painted posters)",
+      "gui-layout-compare: needs reference pages that are not saved yet"
+    ],
+    "tools_schemas_rules_data_changed": false
+  }
 }

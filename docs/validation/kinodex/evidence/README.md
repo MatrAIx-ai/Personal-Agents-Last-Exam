@@ -330,7 +330,7 @@ Phone viewport 390×844; every page measures 390 px wide.
 
 ## Intentional differences from the reference
 
-- **No images or logos.** Posters are painted on a canvas from each title's ID and name (a palette and motif from its words, the title in a system font); services are tiles with initials. Kinodex ships no media and copies no branding.
+- **Pictures.** At package 7808750, which these screenshots show, posters were painted on a canvas from each title's ID and name. Since 2026-12-06 each title shows a stock photograph from Wikimedia Commons of the kind of subject it names (see the [revision section](../../kinodex-v1.0.0.md#gui-revision-of-2026-12-06)); these screenshots were not retaken. Services are tiles with initials and people are initials. Kinodex ships no Agent media and copies no branding.
 - **Ratings.** IMDb's star rating and Letterboxd's histogram are computed from Kinodex's synthetic public reviews, with the person's own latest rating beside them. There are no user counts, critics or Metascore.
 - **Parents guide votes.** Kinodex stores one severity per category, so the severity bar has no vote count and there is no "Add an item"; a correction is suggested through Suggest an edit.
 - **Nothing plays.** JustWatch's Watch Now buttons and IMDb's trailer, videos and photos have no counterpart: Kinodex records offers and plays nothing. "Free" means free with ads; there is no Disc tab.
