@@ -1,0 +1,46 @@
+{
+  "app_id": "expedia",
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "real_delivery": false,
+    "resources": true,
+    "ui": "declared"
+  },
+  "contribution": "contribution/contribution.json",
+  "core_api_version": "1.2.0",
+  "dataset": "contribution/dataset.json",
+  "dependencies": [],
+  "entrypoint": "plugin.cjs",
+  "event_types": [],
+  "fixtures": {
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json",
+    "seed": "fixtures/minimal.json"
+  },
+  "license": "MIT",
+  "limitations": [
+    "Simulated booking only: no real Expedia reservation, payment or itinerary is ever created.",
+    "Bookable inventory is one real crawl snapshot: the five Washington DC anchor properties (Washington Plaza Hotel, citizenM Washington DC Georgetown, Hotel Hive, Days Inn by Wyndham Washington DC/Connecticut Avenue, HighRoad Washington DC) with full room/rate detail for every check-in date from Dec 3, 2026 to Jan 3, 2027, crawled from expedia.com on Dec 2-3, 2026. Every other city, property or date returns no results.",
+    "OneKeyCash is earned (2% of the room rate) and clawed back on cancellation, but cannot be redeemed at checkout in v1, matching the verified standalone mirror.",
+    "One Expedia account per App instance.",
+    "Local asset bundles: at most 64 assets / 1 MiB decoded bytes; no live streams."
+  ],
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:expedia"
+  },
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "schema_version": 1,
+  "schemas": {
+    "events": "schemas/events.schema.json",
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json"
+  },
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "version": "1.0.0"
+}
