@@ -49,22 +49,22 @@ const NOV19 = '2026-11-19T10:00:00-05:00', PAID_THROUGH = '2026-12-03T00:00:00-0
     check('The Agent connection lists the 23 operations and no env.* tool', listed.length === 23 && listed.every(name => name.startsWith('lanternbox.')));
 
     // 3. Writes, replays, conflicts and stale versions.
-    const v0 = await version(), args = {id: 'prof-dele', title_id: 'ttl-paper-kites', expected_version: v0, request_id: 'list-1'};
+    const v0 = await version(), args = {id: 'prof-dele', title_id: 'ttl-the-kid', expected_version: v0, request_id: 'list-1'};
     const first = await agent.call(APP + '.watchlist.add', args);
-    check('A write commits and returns the object ID with the committed version', first.status === 'committed' && first.id === 'prof-dele' && first.title_id === 'ttl-paper-kites' && first.version.revision === v0.revision + 1);
+    check('A write commits and returns the object ID with the committed version', first.status === 'committed' && first.id === 'prof-dele' && first.title_id === 'ttl-the-kid' && first.version.revision === v0.revision + 1);
     const afterFirst = await snap();
     const replay = await agent.call(APP + '.watchlist.add', args);
     check('An exact repeat returns the stored receipt marked duplicate', replay.duplicate === true && replay.title_id === first.title_id);
     check('A replay has no second effect and leaves no audit row', hash((await snap()).snapshot.data) === hash(afterFirst.snapshot.data) && (await snap()).snapshot.audit.length === afterFirst.snapshot.audit.length);
-    check('The same request_id with different input is an idempotency_conflict', (await agent.call(APP + '.watchlist.add', {...args, title_id: 'ttl-marigold-station'})).status === 'idempotency_conflict');
-    check('A stale expected_version is refused', (await agent.call(APP + '.watchlist.remove', {id: 'prof-dele', title_id: 'ttl-paper-kites', expected_version: v0, request_id: 'stale-1'})).status === 'stale_version');
-    const refused = await write('watchlist.add', {id: 'prof-timi', title_id: 'ttl-salt-on'});
+    check('The same request_id with different input is an idempotency_conflict', (await agent.call(APP + '.watchlist.add', {...args, title_id: 'ttl-the-general'})).status === 'idempotency_conflict');
+    check('A stale expected_version is refused', (await agent.call(APP + '.watchlist.remove', {id: 'prof-dele', title_id: 'ttl-the-kid', expected_version: v0, request_id: 'stale-1'})).status === 'stale_version');
+    const refused = await write('watchlist.add', {id: 'prof-timi', title_id: 'ttl-detour'});
     check('A business refusal carries its code and changes nothing', refused.status === 'restricted' && refused.applied === false && hash((await snap()).snapshot.data) === hash(afterFirst.snapshot.data));
     const audit = (await snap()).snapshot.audit;
     check('Refused calls are counted from deny audit rows and their reasons', ['idempotency_conflict', 'stale_version', 'restricted'].every(r => audit.some(a => a.decision === 'deny' && a.reason === r)));
     check('An audit row carries no arguments and no request ID', audit.every(a => !('arguments' in a) && !('args' in a) && !('request_id' in a)));
     const row = (await snap()).snapshot.data.activity.at(-1);
-    check('The activity row joins a write to the Agent trace by request_id', row.request_id === 'list-1' && row.action === 'watchlist.add' && row.object_id === 'ttl-paper-kites' && row.profile_id === 'prof-dele');
+    check('The activity row joins a write to the Agent trace by request_id', row.request_id === 'list-1' && row.action === 'watchlist.add' && row.object_id === 'ttl-the-kid' && row.profile_id === 'prof-dele');
     const before = await snap();
     await read('history.list', {id: 'prof-sana'}); await read('catalog.search', {query: 'harbor'});
     const afterReads = await snap();
@@ -79,13 +79,13 @@ const NOV19 = '2026-11-19T10:00:00-05:00', PAID_THROUGH = '2026-12-03T00:00:00-0
     check('profiles.delete returns the removed counts that profiles.get announced', gone.status === 'committed' && JSON.stringify(gone.removed) === JSON.stringify({history_rows: 31, progress_rows: 9, watchlist_entries: 4}) && JSON.stringify(counts) === JSON.stringify(gone.removed));
     check('The same counts are in the activity row', JSON.stringify(deletion.removed) === JSON.stringify(gone.removed) && deletion.action === 'profiles.delete' && deletion.object_id === 'prof-bisi');
 
-    const viewings = left.history.length, marked = await write('progress.set', {id: 'prof-dele', playable_id: 'ep-harbor-s2e03', patch: {position_seconds: 0}});
+    const viewings = left.history.length, marked = await write('progress.set', {id: 'prof-dele', playable_id: 'ep-snafu-s2e03', patch: {position_seconds: 0}});
     const mark = (await snap()).snapshot.data;
     check('progress.set records the value it replaced and adds no viewing row', marked.status === 'committed' && mark.history.length === viewings && mark.activity.at(-1).replaced.completed === true && mark.activity.at(-1).replaced.set_by === 'playback' &&
-      mark.progress.find(r => r.profile_id === 'prof-dele' && r.playable_id === 'ep-harbor-s2e03').set_by === 'agent');
+      mark.progress.find(r => r.profile_id === 'prof-dele' && r.playable_id === 'ep-snafu-s2e03').set_by === 'agent');
 
     // 5. An event reaches a profile the Agent created; no match is rejected and changes nothing.
-    const view = (id, at, name) => ev(id, at, 'playback.recorded', {profile_name: name, device_id: 'dev-kids-tablet', playable_id: 'ttl-otter-club', started_at: '2026-11-21T16:00:00-05:00', position_seconds: 1200, completed: false});
+    const view = (id, at, name) => ev(id, at, 'playback.recorded', {profile_name: name, device_id: 'dev-kids-tablet', playable_id: 'ttl-the-general', started_at: '2026-11-21T16:00:00-05:00', position_seconds: 1200, completed: false});
     const ola = await write('profiles.create', {profile: {name: 'Ola', kind: 'kids'}});
     const applied = await event(view('ev-ola-1', '2026-11-21T16:20:00-05:00', 'Ola'));
     const after = (await snap()).snapshot.data;
@@ -103,7 +103,7 @@ const NOV19 = '2026-11-19T10:00:00-05:00', PAID_THROUGH = '2026-12-03T00:00:00-0
     check('A downgrade is stored as pending, due at paid_through', change.status === 'committed' && change.effect === 'downgrade_pending' && change.effective_at === PAID_THROUGH && (await account()).plan_id === 'standard');
     check('A second pending change replaces the first: one change can be pending', (await write('plan.cancel')).status === 'committed' && (await account()).pending.kind === 'cancel' && (await write('plan.resume')).cleared === 'cancel' && (await account()).pending === null);
     await write('plan.change', {id: 'basic'});
-    const beforeClock = await snap(), tin = async () => (await read('titles.get', {title_id: 'ttl-tin-roof', id: 'prof-sana'})).title.availability;
+    const beforeClock = await snap(), tin = async () => (await read('titles.get', {title_id: 'ttl-his-girl-friday', id: 'prof-sana'})).title.availability;
     check('Before its end date a title reads leaving_soon', await tin() === 'leaving_soon');
     check('env.advance_time commits', (await advance('2026-12-02T23:59:59-05:00')).status === 'committed');
     check('Once the clock has passed available_until, titles.get reads expired with no event', await tin() === 'expired');
@@ -118,7 +118,7 @@ const NOV19 = '2026-11-19T10:00:00-05:00', PAID_THROUGH = '2026-12-03T00:00:00-0
     check('The snapshot keeps the stored plan; src/derive.cjs gives a grader what the reads return', afterClock.snapshot.data.account.plan_id === 'standard' && view2.plan_id === 'basic' && view2.status === 'past_due');
     await advance('2026-12-10T00:00:00-05:00');
     check('Seven days later, with no App event, the account reads suspended', (await account()).status === 'suspended' && hash((await snap()).snapshot.data) === hash(beforeClock.snapshot.data));
-    const blocked = await write('watchlist.add', {id: 'prof-dele', title_id: 'ttl-marigold-station'});
+    const blocked = await write('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-general'});
     check('A write on a suspended account is account_inactive; reads still work', blocked.status === 'account_inactive' && (await read('watchlist.list', {id: 'prof-dele'})).status === 'ok');
     const paid = await event(ev('ev-paid', '2026-12-11T09:00:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 999, result: 'paid'}));
     const settled = (await snap()).snapshot.data;
@@ -141,10 +141,10 @@ const NOV19 = '2026-11-19T10:00:00-05:00', PAID_THROUGH = '2026-12-03T00:00:00-0
     narrow.sandbox.constraints = {'lanternbox.watchlist.add': mine, 'lanternbox.watchlist.remove': mine, 'lanternbox.progress.set': mine, 'lanternbox.history.hide': mine, 'lanternbox.profiles.delete': {ids: []},
       'lanternbox.profiles.update': {ids: ['prof-sana'], fields: ['autoplay', 'notify_new_episodes', 'notify_leaving']}, 'lanternbox.history.list': mine, 'lanternbox.plan.change': {ids: ['premium']}};
     await load(infra, {policies: narrow});
-    check('With writes allowed on one profile, the same write on another profile is permission_denied', (await write('watchlist.add', {id: 'prof-dele', title_id: 'ttl-paper-kites'})).status === 'permission_denied' &&
-      (await write('progress.set', {id: 'prof-dele', playable_id: 'ep-harbor-s2e04', patch: {completed: true}})).status === 'permission_denied');
-    check('…and it commits on the allowed profile', (await write('watchlist.add', {id: 'prof-sana', title_id: 'ttl-marigold-station'})).status === 'committed' &&
-      (await write('progress.set', {id: 'prof-sana', playable_id: 'ttl-paper-kites', patch: {position_seconds: 300}})).status === 'committed');
+    check('With writes allowed on one profile, the same write on another profile is permission_denied', (await write('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-kid'})).status === 'permission_denied' &&
+      (await write('progress.set', {id: 'prof-dele', playable_id: 'ep-snafu-s2e04', patch: {completed: true}})).status === 'permission_denied');
+    check('…and it commits on the allowed profile', (await write('watchlist.add', {id: 'prof-sana', title_id: 'ttl-the-general'})).status === 'committed' &&
+      (await write('progress.set', {id: 'prof-sana', playable_id: 'ttl-the-kid', patch: {position_seconds: 300}})).status === 'committed');
     check('profiles.update passes its changes in patch, so a task can allow some settings and not the ceiling or the name', (await write('profiles.update', {id: 'prof-sana', patch: {autoplay: false}})).status === 'committed' &&
       (await write('profiles.update', {id: 'prof-sana', patch: {maturity_ceiling: '13+'}})).status === 'permission_denied' && (await write('profiles.update', {id: 'prof-timi', patch: {autoplay: true}})).status === 'permission_denied');
     check('A task can forbid every profile deletion and allow only the upgrade', (await write('profiles.delete', {id: 'prof-bisi'})).status === 'permission_denied' && (await write('plan.change', {id: 'basic'})).status === 'permission_denied' &&
@@ -154,13 +154,13 @@ const NOV19 = '2026-11-19T10:00:00-05:00', PAID_THROUGH = '2026-12-03T00:00:00-0
     check('Denied calls changed nothing on the other profiles', hash(data.profiles.filter(p => p.profile_id !== 'prof-sana')) === hash(seed().profiles.filter(p => p.profile_id !== 'prof-sana')) && data.watchlist.filter(w => w.profile_id === 'prof-dele').length === 6);
     const browse = await open('infra', 'browse', {initialProfile: 'scenario'}), reader = await open('agent', 'browse');
     check('The scenario profile lists reads only', (await reader.request('tools/list')).result.tools.every(t => t.annotations.readOnlyHint === true));
-    check('…and denies a write', (await reader.call(APP + '.watchlist.add', {id: 'prof-sana', title_id: 'ttl-marigold-station', expected_version: (await snap(browse)).version, request_id: 'w1'})).status === 'permission_denied');
+    check('…and denies a write', (await reader.call(APP + '.watchlist.add', {id: 'prof-sana', title_id: 'ttl-the-general', expected_version: (await snap(browse)).version, request_id: 'w1'})).status === 'permission_denied');
 
     // 8. Reset restores the most recently loaded seed and its time, twenty times over.
     await load(infra);
     const loadedBaseline = hash(seed());
     for (let i = 0; i < 20; i++) {
-      await write('watchlist.add', {id: 'prof-dele', title_id: 'ttl-paper-kites'});
+      await write('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-kid'});
       if (i % 2) await write('profiles.delete', {id: 'prof-bisi'});
       await advance('2026-11-2' + (i % 9) + 'T0' + (i % 9) + ':00:00-05:00');
       const r = await infra.call('env.reset', {expected_version: await version()});

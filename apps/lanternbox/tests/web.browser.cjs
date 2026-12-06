@@ -48,42 +48,42 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.fill('input[name=query]', ''); await page.press('input[name=query]', 'Enter'); await settle();
 
     // W1 and W2: one series seen as two profiles; marking, positions and lists with real controls.
-    await open('ttl-harbor-lights');
+    await open('ttl-private-snafu');
     check('As Sana, every released episode is watched: nothing is next', /nothing new to watch/.test(await page.textContent('.detail')));
     await shot('w1-03-series-as-sana', 'W1: a series as Sana, every released episode watched');
     await as('prof-dele');
-    check('As Dele, the same series is next up at season 2, episode 4', /Season 2, episode 4 · Spring Tide/.test(await page.textContent('.detail')) && /not started/.test(await episode('ep-harbor-s2e04').textContent()));
+    check('As Dele, the same series is next up at season 2, episode 4', /Season 2, episode 4 · A Lecture on Camouflage/.test(await page.textContent('.detail')) && /not started/.test(await episode('ep-snafu-s2e04').textContent()));
     await page.locator('.detail h2').first().scrollIntoViewIfNeeded();
     await shot('w1-04-series-as-dele', 'W1: the same series as Dele, next up at season 2, episode 4');
     const viewings = (await data()).history.length;
-    await episode('ep-harbor-s2e04').locator('button', {hasText: 'Mark watched'}).click(); await page.waitForSelector('dialog[open] form');
+    await episode('ep-snafu-s2e04').locator('button', {hasText: 'Mark watched'}).click(); await page.waitForSelector('dialog[open] form');
     await shot('w2-01-mark-watched-confirm', 'W2, confirmation: marking an episode watched for one profile');
     await save();
-    let stored = await row('prof-dele', 'ep-harbor-s2e04');
-    check('Mark watched stores the progress as set by hand and adds no viewing', stored && stored.completed && stored.set_by === 'agent' && (await data()).history.length === viewings && /marked by hand/.test(await episode('ep-harbor-s2e04').textContent()));
-    await episode('ep-harbor-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '10:00'); await shot('w2-02-set-position-form', 'W2: the Set position form (minutes:seconds)'); await save();
-    stored = await row('prof-dele', 'ep-harbor-s2e05');
-    check('Set position stores the position for that profile only', stored.position_seconds === 600 && !stored.completed && (await row('prof-sana', 'ep-harbor-s2e05')).set_by === 'playback');
-    check('The episode then reads at 10:00', /at 10:00 of 47 min \(set by hand\)/.test(await episode('ep-harbor-s2e05').textContent()));
-    await episode('ep-harbor-s2e05').scrollIntoViewIfNeeded(); await shot('w2-03-progress-after', 'W2: the two episodes after the writes: watched (marked by hand) and at 10:00 (set by hand)');
-    await episode('ep-harbor-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', 'ten minutes'); await page.click('dialog button[type=submit]');
+    let stored = await row('prof-dele', 'ep-snafu-s2e04');
+    check('Mark watched stores the progress as set by hand and adds no viewing', stored && stored.completed && stored.set_by === 'agent' && (await data()).history.length === viewings && /marked by hand/.test(await episode('ep-snafu-s2e04').textContent()));
+    await episode('ep-snafu-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '2:00'); await shot('w2-02-set-position-form', 'W2: the Set position form (minutes:seconds)'); await save();
+    stored = await row('prof-dele', 'ep-snafu-s2e05');
+    check('Set position stores the position for that profile only', stored.position_seconds === 120 && !stored.completed && (await row('prof-sana', 'ep-snafu-s2e05')).set_by === 'playback');
+    check('The episode then reads at 2:00', /at 2:00 of 5 min \(set by hand\)/.test(await episode('ep-snafu-s2e05').textContent()));
+    await episode('ep-snafu-s2e05').scrollIntoViewIfNeeded(); await shot('w2-03-progress-after', 'W2: the two episodes after the writes: watched (marked by hand) and at 2:00 (set by hand)');
+    await episode('ep-snafu-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', 'ten minutes'); await page.click('dialog button[type=submit]');
     await page.waitForFunction(() => /minutes:seconds/.test(document.querySelector('dialog [role=alert]').textContent));
-    check('A position that is not minutes:seconds is refused in the form before any request', (await row('prof-dele', 'ep-harbor-s2e05')).position_seconds === 600);
+    check('A position that is not minutes:seconds is refused in the form before any request', (await row('prof-dele', 'ep-snafu-s2e05')).position_seconds === 120);
     await closeForm();
-    await episode('ep-harbor-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '999:59');
+    await episode('ep-snafu-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '999:59');
     const beforeRefusal = JSON.stringify(await data());
     await refusal('invalid_position');
     await shot('w2-04-refused-position', 'W2, refused: a position past the end stays in the form with its code');
     check('A refused write stays visible in the form and changes nothing', JSON.stringify(await data()) === beforeRefusal);
     await closeForm();
-    await open('ttl-paper-kites');
+    await open('ttl-the-kid');
     await page.click('[data-action="watchlist.add"]'); await save();
-    check('Add to watchlist stores the entry on the chosen profile', (await data()).watchlist.some(w => w.profile_id === 'prof-dele' && w.title_id === 'ttl-paper-kites') && await page.locator('.detail [data-action="watchlist.remove"]').count() === 1);
+    check('Add to watchlist stores the entry on the chosen profile', (await data()).watchlist.some(w => w.profile_id === 'prof-dele' && w.title_id === 'ttl-the-kid') && await page.locator('.detail [data-action="watchlist.remove"]').count() === 1);
     await page.click('.detail [data-action="watchlist.remove"]'); await save();
-    check('Remove from watchlist removes it', !(await data()).watchlist.some(w => w.profile_id === 'prof-dele' && w.title_id === 'ttl-paper-kites'));
+    check('Remove from watchlist removes it', !(await data()).watchlist.some(w => w.profile_id === 'prof-dele' && w.title_id === 'ttl-the-kid'));
     await as('prof-timi');
     const shown = await page.locator('.collection .record-subtitle').allTextContents();
-    check('As the kids profile the catalog leaves out everything above 7+', shown.length === 19 && shown.every(text => / · (all|7\+) · /.test(text)) && await page.textContent('.collection-count') === '19');
+    check('As the kids profile the catalog leaves out everything above 7+', shown.length === 16 && shown.every(text => / · (all|7\+) · /.test(text)) && await page.textContent('.collection-count') === '16');
     await shot('w1-05-kids-catalog', 'W1: the catalog as the kids profile, nothing above 7+');
     await as('prof-dele');
 
@@ -107,7 +107,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     let made = (await data()).profiles.find(p => p.name === hostile);
     check('New profile creates a kids profile with the 7+ ceiling', made && made.kind === 'kids' && made.maturity_ceiling === '7+' && made.profile_id === 'prof-r1');
     await open(made.profile_id);
-    check('Text that looks like HTML is shown as text and never runs', (await page.locator('[data-profile-id="prof-r1"]').textContent()).startsWith(hostile) && await page.evaluate(() => window.injected === undefined) && await page.locator('.detail img, .collection img').count() === 0);
+    check('Text that looks like HTML is shown as text and never runs', (await page.locator('[data-profile-id="prof-r1"]').textContent()).startsWith(hostile) && await page.evaluate(() => window.injected === undefined) && await page.locator('.detail img:not([src^="/pics/"]), .collection img:not([src^="/pics/"])').count() === 0);
     await page.click('[data-action="profiles.update"]'); await page.selectOption('dialog [name=ceiling]', '13+');
     await refusal('invalid_ceiling');
     await page.selectOption('dialog [name=ceiling]', '7+'); await page.fill('dialog [name=name]', 'Ola'); await page.selectOption('dialog [name=autoplay]', 'false'); await save();
@@ -127,7 +127,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.locator('[data-device-id="dev-sana-phone"] [data-action="devices.sign_out"]').click(); await save();
     check('Sign out is stored and the button goes away', (await data()).devices.find(d => d.device_id === 'dev-sana-phone').status === 'signed_out' && await page.locator('[data-device-id="dev-sana-phone"] [data-action]').count() === 0);
 
-    // W4: plan and billing.
+    // W4: plan and billing. "Change plan" opens the plans side by side.
+    await page.click('.detail [data-view=plans]'); await settle();
+    check('Change plan opens the plans page at its own address', page.url().endsWith('#/plans') && await page.locator('[data-plan-id]').count() === 3 && await page.locator('[data-view=account][aria-current=page]').count() === 1);
     await page.locator('[data-plan-id="basic"] [data-action="plan.change"]').click();
     await refusal('too_many_profiles');
     await shot('w4-02-refused-downgrade', 'W4, refused: a downgrade with more profiles than the plan allows');
@@ -139,6 +141,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     now = await data();
     check('A downgrade is stored as pending and shown with its date', now.account.plan_id === 'premium' && now.account.pending.plan_id === 'standard' && /downgrade to Standard at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')));
     await shot('w4-03-pending-downgrade', 'W4: an upgrade applied at once and a downgrade pending with its date');
+    await view('account');
     await page.click('[data-action="plan.resume"]'); await save();
     check('Undo pending change clears it', (await data()).account.pending === null && await page.locator('[data-action="plan.resume"]').count() === 0);
     await page.click('[data-action="plan.cancel"]'); await page.waitForSelector('dialog[open] form'); await shot('w4-04-cancel-confirm', 'W4, confirmation: cancelling says until when the account stays active'); await save();
@@ -151,10 +154,10 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     let snap = await infra.call('env.snapshot');
     check('Infra applies a scenario event', (await infra.call('env.apply_event', {expected_version: snap.version, event: {...require('../examples/scenario.json')}})).status === 'committed');
     await view('notifications');
-    check('The event\'s notification appears after a refresh', /New episode of Harbor Lights: season 2, episode 6, "Low Tide"/.test(await page.textContent('.detail')));
+    check('The event\'s notification appears after a refresh', /New episode of Private Snafu: season 2, episode 6, "The Chow Hound"/.test(await page.textContent('.detail')));
     await shot('w1-06-notifications', 'W1: the notification log, newest first, after Infra released an episode');
-    await view('browse'); await as('prof-sana'); await open('ttl-harbor-lights');
-    check('…and the new episode is next up for the profile that had finished the season', /Season 2, episode 6 · Low Tide/.test(await page.textContent('.detail')));
+    await view('browse'); await as('prof-sana'); await open('ttl-private-snafu');
+    check('…and the new episode is next up for the profile that had finished the season', /Season 2, episode 6 · The Chow Hound/.test(await page.textContent('.detail')));
 
     // A stale form reports the conflict and changes nothing.
     await view('profiles'); await open('prof-dele');
@@ -168,7 +171,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await closeForm();
 
     // A retry after a lost response has exactly one effect.
-    await view('browse'); await as('prof-dele'); await open('ttl-marigold-station');
+    await view('browse'); await as('prof-dele'); await open('ttl-the-general');
     await page.click('[data-action="watchlist.add"]');
     let dropped = 0;
     await page.route('**/api/call', async route => {
@@ -178,7 +181,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     });
     await page.click('dialog button[type=submit]');
     await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.length > 0);
-    const entries = async () => (await data()).watchlist.filter(w => w.profile_id === 'prof-dele' && w.title_id === 'ttl-marigold-station').length;
+    const entries = async () => (await data()).watchlist.filter(w => w.profile_id === 'prof-dele' && w.title_id === 'ttl-the-general').length;
     const rows = (await data()).activity.length;
     check('The write was committed although its response was lost', await entries() === 1);
     await save();
@@ -201,8 +204,8 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     // Narrow layout.
     // Addresses and the controls of the bar and the rails.
     const base = page.url().split('#')[0], at = async address => { await page.goto(base + address); await page.waitForFunction(() => document.querySelector('#status').textContent === 'Loading…').catch(() => {}); await settle(); };
-    await at('#/title/ttl-harbor-lights');
-    check('A direct link opens that title’s page', (await page.textContent('.detail h2')).startsWith('Harbor Lights') && await page.locator('.lb-tabs a').count() === 3);
+    await at('#/title/ttl-private-snafu');
+    check('A direct link opens that title’s page', (await page.textContent('.detail h2')).startsWith('Private Snafu') && await page.locator('.lb-tabs a').count() === 3);
     await page.click('.lb-tabs a[href="#episodes"]'); await page.waitForFunction(() => scrollY > 200);
     check('The strip under the bar moves the page to the episodes', true);
     await at('#/browse'); await as('');
@@ -211,7 +214,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await strip.locator('.lb-arrow.left').click(); await page.waitForFunction(() => [...document.querySelectorAll('.lb-rail')].find(r => r.querySelector('h2').textContent === 'Dramas').querySelector('.lb-strip').scrollLeft < 5);
     check('The arrows of a rail move its posters forward and back', true);
     await page.selectOption('select[name=kind]', 'film'); await settle();
-    check('The kind filter is in the address and narrows the catalog', page.url().endsWith('#/browse?kind=film') && (await page.locator('.collection .record-subtitle').allTextContents()).every(t => t.startsWith('film · ')));
+    check('The kind filter is in the address and narrows the catalog', page.url().endsWith('#/browse?kind=film') && (await page.locator('.collection .record-subtitle').allTextContents()).every(t => / · film · /.test(t)));
     await page.click('.lb-hero-text .lb-button'); await settle(); const opened = page.url();
     check('“More info” on the billboard opens the title', /#\/title\/ttl-/.test(opened));
     await page.goBack(); await settle(); const wentBack = page.url().endsWith('#/browse?kind=film') && await page.locator('select[name=kind]').inputValue() === 'film';
@@ -220,6 +223,21 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Back, forward and reload return the same page', wentBack && wentForward && page.url() === opened && await page.locator('.detail h2[data-title-id]').count() === 1);
     await at('#/nowhere');
     check('An unknown address opens Home', await page.locator('[data-view=browse][aria-current=page]').count() === 1 && await page.locator('.lb-hero').count() === 1);
+    // Pictures: every card shows a frame of its own film, loaded from the App's files; the credits page says where each comes from.
+    const missing = []; page.on('response', r => { if (r.status() === 404) missing.push(new URL(r.url()).pathname); });
+    await at('#/browse'); await page.waitForFunction(() => [...document.querySelectorAll('.collection .lb-card img')].slice(0, 8).every(i => i.complete && i.naturalWidth > 0));
+    const cards = await page.locator('.collection .lb-card img').evaluateAll(n => n.map(i => i.getAttribute('src')));
+    check('Every title on the catalog has a picture of its own, served by the Host', cards.length === 44 && new Set(cards).size === 44 && cards.every(src => /^\/pics\/ttl-[a-z0-9-]+\.jpg$/.test(src)));
+    await at('#/title/ttl-private-snafu'); await page.locator('.lb-episode img').first().scrollIntoViewIfNeeded(); await page.waitForFunction(() => [...document.querySelectorAll('.lb-episode img')].slice(0, 3).every(i => i.complete && i.naturalWidth > 0));
+    const stills = await page.locator('.lb-episode img').evaluateAll(n => n.map(i => i.getAttribute('src')));
+    check('Every episode has a still of its own, and the title names its year, director and source', stills.length >= 13 && new Set(stills).size === stills.length && /1943/.test(await page.textContent('.lb-meta')) && /Director[:\s]*Chuck Jones/.test(await page.textContent('.lb-about')) &&
+      await page.locator('.lb-source a[href^="https://en.wikipedia.org/"]').count() === 1 && await page.locator('.lb-source a[href^="https://archive.org/details/"]').count() === 1);
+    await page.click('.lb-foot [data-view=credits]'); await settle();
+    check('The footer opens the credits page, which gives a licence and a source for every title\'s pictures', page.url().endsWith('#/credits') && await page.locator('[data-credit-title]').count() === 45 && /CC BY 3\.0 · © Blender Foundation/.test(await page.textContent('.lb-credits')) &&
+      /public domain \(United States\)/.test(await page.textContent('.lb-credits')) && await page.locator('.lb-credits a[href^="https://archive.org/details/"]').count() === 112);
+    if (evidence) await shot('w1-09-credits', 'W1: the credits page, with the source and licence of every picture');
+    await page.reload(); await settle();
+    check('The credits page survives a reload and no picture or file was missing', await page.locator('[data-credit-title]').count() === 45 && missing.length === 0);
     await page.click('.lb-brand'); await settle(); await as('prof-dele'); await view('account');
     await page.setViewportSize({width: 390, height: 800}); await page.click('#refresh'); await settle();
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
@@ -231,7 +249,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     // A read-only profile: the same page shows no write control.
     readOnly = await start({app: APP, registry, stateDir, run: 'browser-readonly', profile: 'scenario'});
     const quiet = await context.newPage(); await quiet.goto(readOnly.accessUrl); await quiet.waitForFunction(() => /^Account /.test(document.querySelector('#status').textContent));
-    await quiet.click('[data-record-id="ttl-harbor-lights"]'); await quiet.waitForSelector('[data-playable-id]');
+    await quiet.click('[data-record-id="ttl-private-snafu"]'); await quiet.waitForSelector('[data-playable-id]');
     check('Under the read-only profile the page offers no write button', await quiet.locator('[data-action]').count() === 0 && await quiet.locator('.detail [data-playable-id]').count() === 13);
     await quiet.screenshot({path: path.join(out, 'w1-08-read-only.png')}); shots.push({file: 'w1-08-read-only.png', what: 'W1: the same page under the read-only policy, with no write button', revision: 0});
     const report = {schema: 'lanternbox.web-acceptance.v1', app: APP, node: process.version, browser: browser.version(), passed: true, checks};
