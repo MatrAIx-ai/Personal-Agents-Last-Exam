@@ -1,0 +1,2889 @@
+{
+  "schema": "wirewalk.browser-acceptance.v1",
+  "app_id": "wirewalk",
+  "package_sha256": "4967866550cfd2164aaf9ef187345cd3c9e8fcb1848667c40b375f79d4dbaac6",
+  "package_commit": "0ad4d05ee630fd2d274be00c9dd498fdd635527e",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.65.2",
+  "browser": "Chromium 159.0.8154.6",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-10-10T21:10:00-07:00",
+  "reader_account": "ww-priya",
+  "started_at": "2026-12-05T17:51:09.188Z",
+  "runs": {
+    "browser-wirewalk-a": {
+      "profile": "sandbox",
+      "account": "ww-priya",
+      "clock": "2026-10-10T21:10:00-07:00",
+      "state_dir": "wirewalk-web-p1n06U"
+    },
+    "browser-wirewalk-dario": {
+      "profile": "sandbox",
+      "account": "ww-dario",
+      "clock": "2026-10-12T18:00:00-07:00",
+      "state_dir": "wirewalk-web-eWJGfE"
+    },
+    "browser-wirewalk-early": {
+      "profile": "sandbox",
+      "account": "ww-priya",
+      "clock": "2025-01-01T12:00:00-08:00",
+      "state_dir": "wirewalk-web-FSV9IJ"
+    },
+    "browser-wirewalk-read-only": {
+      "profile": "scenario",
+      "account": "ww-priya",
+      "clock": "2026-10-10T21:10:00-07:00",
+      "state_dir": "wirewalk-web-dwRorg"
+    },
+    "browser-wirewalk-zones": {
+      "profile": "sandbox",
+      "account": "ww-priya",
+      "clock": "2026-10-10T21:10:00-07:00",
+      "state_dir": "wirewalk-web-5Vv1tN"
+    },
+    "browser-wirewalk-routes": {
+      "profile": "sandbox",
+      "account": "ww-priya",
+      "clock": "2026-10-10T21:10:00-07:00",
+      "state_dir": "wirewalk-web-OxEJn1"
+    }
+  },
+  "checks": [
+    "The access link opens a session and lands on Home",
+    "The empty-value scan finds a planted \"null\" in text, \"undefined\" in a tooltip and \"NaN\" in a link address",
+    "W1 Home shows the first feed page in feed.list order, newest first",
+    "W1 card times are short, from Wirewalk's clock, with the full time in the account zone as the tooltip, in a non-Pacific browser",
+    "W1 Home's side column shows the three latest bookmarks (as bookmarks.list orders them) and the first accounts whose posts the feed shows",
+    "W1 the Home header is the first thing in the timeline column and stays at the top while scrolling",
+    "W1 Show more appends exactly the next cursor page",
+    "W1 the post page shows the reply's time in the account zone",
+    "W1 the conversation shows thread.get's posts in its order: ancestor, the post, the later reply",
+    "W1 after a reload the post page keeps its header (back arrow and \"Post\") and joins the post it replies to with a thread line",
+    "W1 the post page's side column names the conversation's accounts, in the order their posts appear, and has no \"Recently bookmarked\" panel",
+    "W1 the profile's display name, join date and first recent post match account.get",
+    "W1 the profile shows account.get's kind, bio, location and recent posts in its order",
+    "W2 the results are search's first page in its order",
+    "W2 the search page carries the search box in its header and the filters in a collapsible row",
+    "W2 the embedded post is the one post.get names as quoted",
+    "W2 the source conversation lists thread.get's posts, the source first",
+    "W2 the source post page lists its replies and the posts quoting it",
+    "W2 the source post page shows its counts and who reposted it, as post.get returns them",
+    "W2 the later reply answers Tessa Lu's question",
+    "W2 core interaction: after a reload the reply's page still shows it, and its text, type, parent and conversation equal the MCP reads",
+    "W3 the post starts without a bookmark",
+    "W3 the bookmark is committed once, dated at the clock, and the version advances",
+    "W3 the card toggle shows the bookmark",
+    "W3 the bookmark persists across a reload, most recent first",
+    "W3 core interaction: after the reload Home still shows ★ on the post, and Bookmarks equals bookmarks.list, saved times included",
+    "W3 the Bookmarks side column names the first accounts whose saved posts the page shows, and has no \"Recently bookmarked\" panel",
+    "W3 cancel leaves the bookmark",
+    "W3 remove deletes the bookmark",
+    "W3 core interaction: after a reload the removed post stays off Bookmarks, and the page equals bookmarks.list",
+    "W4 setup: a second account instance loads examples/task-data (Dario Mendes)",
+    "W4 the two instances hold different reader accounts",
+    "W4 Priya's bookmark is committed",
+    "W4 Priya's bookmark is absent from Dario's account",
+    "W4 Dario's Bookmarks page lists only his bookmarks",
+    "W4 a bookmark in one account is absent from the other",
+    "W4 core interaction: after the reload Priya's Bookmarks page equals her bookmarks.list",
+    "S1 the independent write commits",
+    "S1 the open page shows the update made through MCP by itself, without a click (it checks every 3 s; the seconds it took are recorded below)",
+    "S1 a stale bookmark is refused and nothing changes",
+    "S1 after the refusal the page shows the latest without a click: the other session's bookmark is counted and ☆ is offered again",
+    "S1 the retry commits on the version the page now shows",
+    "S1 Bookmarks lists the page's bookmark and both of the other session's, newest first, as bookmarks.list does",
+    "S2 the bookmark committed although the page lost the response",
+    "S2 while the lost write awaits its retry the page does not redraw by itself, and Bookmark is still offered",
+    "S2 the retry resends the same request ID",
+    "S2 the retry does not bookmark twice",
+    "S2 a read the Host answers with its timeout is asked again by the page, which then shows Bookmarks as bookmarks.list returns them, with no error",
+    "S2 the timed-out read is recorded with the Host's body, and is expected only because the identical call, asked again by the page, succeeded",
+    "S2 when Wirewalk stays busy the page asks three times, then shows \"Wirewalk did not answer\" with Retry and keeps the posts on screen",
+    "S2 a first load that fails shows \"Wirewalk did not answer\" with Retry, and the side column shows no empty box",
+    "S2 an error on the status line is not replaced by \"Up to date\" when an idle check succeeds",
+    "S2 Retry reads Wirewalk again and shows Bookmarks as bookmarks.list returns them, without the error",
+    "S2 after a background check fails, after its retries, the status line says so, does not claim \"Up to date\", and the posts stay",
+    "S2 once a check gets an answer, the status line says \"Up to date\" again",
+    "S3 an unknown post shows a not-found message",
+    "S3 a search with no hits says so",
+    "S3 the end of the feed is shown when there is no next page",
+    "S3 an empty Bookmarks page says so",
+    "S4 the read-only run exposes no write tools and shows no toggle",
+    "S4 the page shows the read-only note",
+    "S4 the Host refuses a write tool outside the policy",
+    "S5 setup: a run holds p18 published in UTC, p10 at +05:30 and the p01 bookmark saved in UTC",
+    "S5 a post stored in UTC is shown in the account zone",
+    "S5 a post stored at +05:30 is shown in the account zone",
+    "S5 a bookmark saved in UTC is shown in the account zone, and every saved time matches bookmarks.list",
+    "S5 date filters are whole days in the account zone",
+    "S5 the post link is copied, not printed",
+    "S5 the page reads the same in a browser at UTC+14 as in one at UTC+5:30: Home and the post page, times and tooltips included",
+    "S5 short times and the feed's clock follow Wirewalk's clock, not the browser's: after Infra advances it three hours the open page reads \"3h\" without a click",
+    "R1 setup: a new run starts from the dataset alone; the bookmarks made in the other runs are not in it",
+    "R1 Home: the side column fits the window or scrolls within itself, and its last link can be brought into view",
+    "R1 Home: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 Home: no console error and no failed request",
+    "R1 Home: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 a post page opened from Home: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 a post page opened from Home: no console error and no failed request",
+    "R1 a post page opened from Home: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 a post page: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 a post page: no console error and no failed request",
+    "R1 a post page: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 a profile: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 a profile: no console error and no failed request",
+    "R1 a profile: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 search results: the side column fits the window or scrolls within itself, and its last link can be brought into view",
+    "R1 search results: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 search results: no console error and no failed request",
+    "R1 search results: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 the Picture credits page: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 the Picture credits page: no console error and no failed request",
+    "R1 the Picture credits page: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 a filtered search: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 a filtered search: no console error and no failed request",
+    "R1 a filtered search: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 the search page before a search: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 the search page before a search: no console error and no failed request",
+    "R1 the search page before a search: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 Bookmarks: a direct visit, a reload, Back and Forward show the same page and state",
+    "R1 Bookmarks: no console error and no failed request",
+    "R1 Bookmarks: its pictures are image files from the package with alt text, and every one in view loaded",
+    "R1 an address that names no page (#/nonsense/x/p10, #/constructor, #/%E0, and #/elsewhere typed on Bookmarks) shows Home under #/feed, highlighted, with a visible note; Back from it returns to Bookmarks",
+    "R1 addresses that name no page: no console error and no failed request",
+    "C1 #/feed: every visible control is of a kind the test checks",
+    "C1 #/feed: every distinct control responded with its expected result",
+    "C1 #/feed//p10: every visible control is of a kind the test checks",
+    "C1 #/feed//p10: every distinct control responded with its expected result",
+    "C1 #/post/p05: every visible control is of a kind the test checks",
+    "C1 #/post/p05: every distinct control responded with its expected result",
+    "C1 #/post/p09: every visible control is of a kind the test checks",
+    "C1 #/post/p09: every distinct control responded with its expected result",
+    "C1 #/account/tessa-lu: every visible control is of a kind the test checks",
+    "C1 #/account/tessa-lu: every distinct control responded with its expected result",
+    "C1 #/account/corvale-transit: every visible control is of a kind the test checks",
+    "C1 #/account/corvale-transit: every distinct control responded with its expected result",
+    "C1 #/search/q%3DQuillfeather: every visible control is of a kind the test checks",
+    "C1 #/search/q%3DQuillfeather: every distinct control responded with its expected result",
+    "C1 #/search/author%3Dtessa-lu%26kind%3Dreply: every visible control is of a kind the test checks",
+    "C1 #/search/author%3Dtessa-lu%26kind%3Dreply: every distinct control responded with its expected result",
+    "C1 #/bookmarks: every visible control is of a kind the test checks",
+    "C1 #/bookmarks: every distinct control responded with its expected result",
+    "C1 #/credits: every visible control is of a kind the test checks",
+    "C1 #/credits: every distinct control responded with its expected result",
+    "M Home feed fits a 390 px screen",
+    "M Home feed uses one column with the navigation bar at the bottom",
+    "M conversation of Tessa Lu's reply fits a 390 px screen",
+    "M conversation of Tessa Lu's reply uses one column with the navigation bar at the bottom",
+    "M Bookmarks page fits a 390 px screen",
+    "M Bookmarks page uses one column with the navigation bar at the bottom",
+    "Every page state (79 scanned, 5151 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows an internal ID (1876 post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs",
+    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 13773 link targets and picture sources",
+    "No unexpected console errors, CSP warnings or page errors",
+    "No failed request (12 recorded with their bodies, each caused on purpose, cut off by the test's own reload, or a busy answer whose identical call the page asked again with success)",
+    "Each failure a step provoked (7) is recorded with the message shown and the recovery, and covers every deliberate failed request"
+  ],
+  "sequences": [
+    {
+      "id": "w1",
+      "title": "Feed to post",
+      "reference": {
+        "product": "X",
+        "page": "Home timeline, then a post with its replies",
+        "url": "https://x.com/home"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home from the left navigation.",
+          "expected": "The public feed under the \"Home\" header, newest first, starting with Pine Hollow Neighbors' \"Smoke over the ridge north of Pine Hollow tonight…\".",
+          "observed": "1,611 posts; first 20 shown, newest Pine Hollow Neighbors \"Smoke over the ridge north of Pine Hollow…\" at \"now\" (Oct 10, 2026, 9:10 PM PDT)",
+          "screenshot": "w1-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Show more\" at the end of the timeline.",
+          "expected": "The next 20 posts are added below, from the feed cursor.",
+          "observed": "Status \"Showing 40 of 1,611 posts.\"; 40 posts listed, the last Green Line Service \"Saturday late service runs tonight as scheduled. The…\"",
+          "screenshot": "w1-02.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 3,
+          "action": "Click the time on Tessa Lu's reply, \"Which direction? The photo cuts off the destination column.\"",
+          "expected": "The reply's post page: \"Replying to @mika-sorensen\" and its time in the account's time zone.",
+          "observed": "Post page, #/feed//p10: Reply, Replying to @mika-sorensen; posted Oct 10, 2026, 9:07 PM PDT",
+          "screenshot": "w1-03.jpg",
+          "url_route": "#/feed//p10"
+        },
+        {
+          "n": 4,
+          "action": "Reload the browser tab on the post page.",
+          "expected": "The same page opens from its link alone: Mika Sorensen's post it replies to above (root first, joined by a thread line), Tessa Lu's reply, then Mika Sorensen's later reply.",
+          "observed": "Post page, 3 posts: Mika Sorensen (above, the post it replies to) → Tessa Lu (this post) → Mika Sorensen (reply)",
+          "screenshot": "w1-04.jpg",
+          "url_route": "#/feed//p10"
+        },
+        {
+          "n": 5,
+          "action": "Click Tessa Lu's name on the post.",
+          "expected": "Tessa Lu's public profile: display name, kind, bio, location, join date and her recent posts, newest first.",
+          "observed": "Tessa Lu (@tessa-lu) — Person — \"Pine Hollow born and raised. Usually on the Green Line.\" — Location Pine Hollow — Joined Aug 30, 2021 — 52 posts; 20 recent posts, newest Tessa Lu \"@green-line-ops Is the last Green Line train canceled…\"",
+          "screenshot": "w1-05.jpg",
+          "url_route": "#/account/tessa-lu"
+        }
+      ],
+      "core_interaction": [
+        {
+          "part": "action",
+          "step": 3,
+          "what": "click the time on a reply in the feed"
+        },
+        {
+          "part": "visible result",
+          "step": 3,
+          "what": "its post page, in the account zone"
+        },
+        {
+          "part": "reload",
+          "step": 4,
+          "what": "the same post page opens from its link alone"
+        },
+        {
+          "part": "MCP readback",
+          "step": 4,
+          "what": "the conversation equals wirewalk.thread.get"
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Search to quote source",
+      "reference": {
+        "product": "X",
+        "page": "Search results, then the quoted post",
+        "url": "https://x.com/explore"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Search for \"Quillfeather\" in the search box at the top of the right column.",
+          "expected": "The search page: matching posts, newest first, with the total.",
+          "observed": "Results for “Quillfeather”: 118 posts; June Okoro's quote is hit 2",
+          "screenshot": "w2-01.jpg",
+          "url_route": "#/search/q%3DQuillfeather"
+        },
+        {
+          "n": 2,
+          "action": "Click the time on June Okoro's quote, \"If you're at Quillfeather tonight, the last Green Line train is apparently canceled. Plan ahead.\"",
+          "expected": "The quote's post page, with the post it quotes as a bordered card and a button to open it.",
+          "observed": "Quoting Mika Sorensen (@mika-sorensen): \"Board at Fennick St just switched to this. Last Green Line train tonight is canceled??\"",
+          "screenshot": "w2-02.jpg",
+          "url_route": "#/search/q%3DQuillfeather/p09"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Open quoted post\".",
+          "expected": "Mika Sorensen's source post opens on its own post page, with the later replies below it, then the posts quoting it and who reposted it.",
+          "observed": "Route #/post/p05; 3 posts in the conversation; 1 Reply — 1 Repost — 3 Quotes; quoted by Corvale Scanner, Devin Hart, June Okoro",
+          "screenshot": "w2-03.jpg",
+          "url_route": "#/post/p05"
+        },
+        {
+          "n": 4,
+          "action": "Click the time on the later reply below it, Mika Sorensen's \"No idea, I only caught the bottom of the board.\"",
+          "expected": "The reply's post page; it answers Tessa Lu.",
+          "observed": "Reply, Replying to @tessa-lu: \"No idea, I only caught the bottom of the board.\"",
+          "screenshot": "w2-04.jpg",
+          "url_route": "#/post/p11"
+        },
+        {
+          "n": 5,
+          "action": "Reload the browser tab on the reply's page.",
+          "expected": "The same reply and conversation open from the link alone, as wirewalk.post.get and wirewalk.thread.get return them.",
+          "observed": "Route #/post/p11 after the reload; MCP post.get: reply replying to @tessa-lu; thread.get: 3 posts, as shown",
+          "screenshot": "w2-05.jpg",
+          "url_route": "#/post/p11"
+        }
+      ],
+      "core_interaction": [
+        {
+          "part": "action",
+          "step": 4,
+          "what": "click the time on the later reply"
+        },
+        {
+          "part": "visible result",
+          "step": 4,
+          "what": "the reply's page"
+        },
+        {
+          "part": "reload",
+          "step": 5,
+          "what": "the same page opens from its link alone"
+        },
+        {
+          "part": "MCP readback",
+          "step": 5,
+          "what": "post.get and thread.get equal what the page shows"
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Bookmark and remove",
+      "reference": {
+        "product": "X",
+        "page": "Bookmark a post, then Bookmarks",
+        "url": "https://x.com/i/bookmarks"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home; Pine Hollow Neighbors' post \"Smoke over the ridge north of Pine Hollow tonight…\" is not bookmarked.",
+          "expected": "The post's action row offers ☆ (Bookmark) on the right.",
+          "observed": "☆ (Bookmark) offered; bookmarks: 127",
+          "screenshot": "w3-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Click ☆ on its action row.",
+          "expected": "A confirmation at the bottom of the page; the post shows ★; Wirewalk commits one bookmark at the clock.",
+          "observed": "Status \"Bookmarked. It is on your Bookmarks page.\"; MCP bookmarks.list: 128 bookmarks, first p18 saved_at 2026-10-10T21:10:00-07:00, version {\"epoch\":2,\"revision\":1}",
+          "screenshot": "w3-02.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 3,
+          "action": "Reload the browser tab, then open \"Bookmarks\" in the left navigation.",
+          "expected": "The post is first on Bookmarks after the reload, with the time it was saved.",
+          "observed": "After the reload Home shows ★ on the post; Bookmarks: 128 posts, first Pine Hollow Neighbors \"Smoke over the ridge north of Pine Hollow…\" — ★ — Saved Oct 10, 2026, 9:10 PM PDT; MCP bookmarks.list: the same 128 posts in the same order, first saved_at 2026-10-10T21:10:00-07:00",
+          "screenshot": "w3-03.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 4,
+          "action": "Click ★ on its action row.",
+          "expected": "A confirmation dialog quotes the post and says the post itself stays.",
+          "observed": "Remove this bookmark? — This post by Pine Hollow Neighbors will leave your Bookmarks. The post itself stays on Wirewalk. — Smoke over the ridge north of Pine Hollow tonight. The county says crews are on the Cinder Fork Fire; no evacuation notices. — Cancel — Remove",
+          "screenshot": "w3-04.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Cancel\".",
+          "expected": "Nothing is removed.",
+          "observed": "Status \"Bookmark kept.\"; MCP still lists p18",
+          "screenshot": "w3-05.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 6,
+          "action": "Click ★ on its action row, then \"Remove\".",
+          "expected": "The post leaves Bookmarks.",
+          "observed": "Status \"Bookmark removed.\"; MCP bookmarks.list 127 bookmarks, without p18",
+          "screenshot": "w3-06.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 7,
+          "action": "Reload the browser tab on Bookmarks.",
+          "expected": "The post stays off Bookmarks; the list equals wirewalk.bookmarks.list.",
+          "observed": "Bookmarks after the reload: 127 posts, without the post; MCP bookmarks.list: the same 127 posts in the same order",
+          "screenshot": "w3-07.jpg",
+          "url_route": "#/bookmarks"
+        }
+      ],
+      "core_interaction": [
+        {
+          "part": "action",
+          "step": 2,
+          "what": "click ☆ on the post's action row"
+        },
+        {
+          "part": "visible result",
+          "step": 2,
+          "what": "★ on the post and the confirmation"
+        },
+        {
+          "part": "reload",
+          "step": 3,
+          "what": "after a reload Home shows ★ and Bookmarks lists the post first"
+        },
+        {
+          "part": "MCP readback",
+          "step": 3,
+          "what": "Bookmarks equals wirewalk.bookmarks.list"
+        },
+        {
+          "part": "action",
+          "step": 6,
+          "what": "click ★, then Remove"
+        },
+        {
+          "part": "visible result",
+          "step": 6,
+          "what": "the post leaves Bookmarks; the confirmation"
+        },
+        {
+          "part": "reload",
+          "step": 7,
+          "what": "after a reload the post stays off Bookmarks"
+        },
+        {
+          "part": "MCP readback",
+          "step": 7,
+          "what": "Bookmarks equals wirewalk.bookmarks.list"
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "Private bookmarks in two accounts",
+      "reference": {
+        "product": "X",
+        "page": "No matching page; Wirewalk-only sequence",
+        "url": null
+      },
+      "note": "Dario Mendes (ww-dario) is a second account instance loaded through Infra from examples/task-data at 2026-10-12T18:00:00-07:00; his public history is the minimal fixture plus the example events, so it shares post IDs such as p05 and p18 with Priya's.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Priya: open Mika Sorensen's post \"Board at Fennick St just switched to this. Last Green Line train tonight is canceled??\" and click \"Bookmark\" on the post page.",
+          "expected": "Bookmarked for Priya.",
+          "observed": "Priya (ww-priya): status \"Bookmarked. It is on your Bookmarks page.\"; Saved Oct 10, 2026, 9:10 PM PDT",
+          "screenshot": "w4-01.jpg",
+          "url_route": "#/post/p05"
+        },
+        {
+          "n": 2,
+          "action": "Dario: open the same post.",
+          "expected": "Not bookmarked for Dario; \"Bookmark\" is offered.",
+          "observed": "Dario (ww-dario): Not bookmarked; MCP bookmarks.list for Dario lacks p05",
+          "screenshot": "w4-02.jpg",
+          "url_route": "#/post/p05"
+        },
+        {
+          "n": 3,
+          "action": "Dario: open \"Bookmarks\".",
+          "expected": "Only Dario's own bookmarks: Ravi Castellano's and Odile Park's analyst threads.",
+          "observed": "Dario's Bookmarks: Ravi Castellano \"Same 12% shipment rise, different read: distributors filled…\", Odile Park \"Alder Glass shipments rose 12%. I read that…\"",
+          "screenshot": "w4-03.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 4,
+          "action": "Dario bookmarks Pine Hollow Neighbors' \"Smoke over the ridge north of Pine Hollow tonight…\"; Priya reloads her Bookmarks.",
+          "expected": "Dario's bookmark does not appear for Priya.",
+          "observed": "Priya's Bookmarks: 128 posts, first Mika Sorensen \"Board at Fennick St just switched to this.…\", no p18; MCP: Dario has p18, Priya does not",
+          "screenshot": "w4-04.jpg",
+          "url_route": "#/bookmarks"
+        }
+      ],
+      "core_interaction": [
+        {
+          "part": "action",
+          "step": 1,
+          "what": "Priya clicks Bookmark on the post page"
+        },
+        {
+          "part": "visible result",
+          "step": 1,
+          "what": "the confirmation and \"Saved …\" on the post"
+        },
+        {
+          "part": "reload",
+          "step": 4,
+          "what": "Priya reloads; her Bookmarks lists the post first, without Dario's"
+        },
+        {
+          "part": "MCP readback",
+          "step": 4,
+          "what": "Priya's Bookmarks page equals her bookmarks.list"
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "Shared state: an update made elsewhere, and a stale write",
+      "reference": null,
+      "note": "The page reads Wirewalk again every 3 seconds while idle and when the window regains focus (like the Lyra reference App), so an update made through MCP shows without a click. A write is still stale when the other update lands after the page last read Wirewalk: in the seconds before its next check, while it waits (a dialog open, a search being typed), or while the page's own write is on its way. Step 3 shows the last case deterministically: it holds the page's request until a separate Agent MCP session has committed its bookmark, then lets it through.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Tessa Lu's reply \"Which direction? The photo cuts off the destination column.\"",
+          "expected": "Not bookmarked.",
+          "observed": "Not bookmarked",
+          "screenshot": "s1-01.jpg",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 2,
+          "action": "A separate Agent MCP session bookmarks this reply. Nobody touches the page.",
+          "expected": "Within a few seconds the open page shows the reply bookmarked by itself: ★ Bookmarked and the time it was saved; the bookmark count goes up by one.",
+          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 2.8 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
+          "screenshot": "s1-02.jpg",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 3,
+          "action": "Click ☆ on Mika Sorensen's later reply below it, \"No idea, I only caught the bottom of the board.\" While the click is on its way, the separate session bookmarks Tessa Lu's \"@green-line-ops Is the last Green Line train canceled tonight?…\"",
+          "expected": "Wirewalk refuses the stale version: a message at the bottom of the page says nothing was saved, and the page now shows the latest.",
+          "observed": "Status \"Something changed since this page last read Wirewalk (for example in another window or by the assistant), so nothing was saved. The page now shows the latest; try again.\"; MCP bookmarks.list: 130 (only the other session's p12 added); account row \"130 private bookmarks\"",
+          "screenshot": "s1-03.jpg",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 4,
+          "action": "Click ☆ on the later reply again.",
+          "expected": "The bookmark commits on the version the page now shows; Bookmarks lists it first, then the separate session's two.",
+          "observed": "Bookmarks: first Mika Sorensen \"No idea, I only caught the bottom of…\" (this page), then Tessa Lu \"@green-line-ops Is the last Green Line train canceled…\" and Tessa Lu \"Which direction? The photo cuts off the destination…\" (the other session)",
+          "screenshot": "s1-04.jpg",
+          "url_route": "#/bookmarks"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Retry after a lost response",
+      "reference": null,
+      "note": "Wirewalk offers Bookmark only on a post that is not bookmarked, so a repeated add can only come from a retry: bookmarking twice or removing a missing bookmark (changed: false) cannot be reached from the page. The test drops the response to the first add after Wirewalk commits it; the page keeps the request ID, and Wirewalk answers the identical retry with the original result. Steps 4–6: a busy Wirewalk. The Host answers a read whose MCP call took longer than 6 seconds with HTTP 400 \"MCP request timed out\"; the page asks such a read again, twice at most, and when it still gets no answer it shows \"Wirewalk did not answer\" with Retry.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Hal Reyes's post \"Anyone else at Quillfeather? Opening act ran long, main set just started.\"; the next response to a bookmark is dropped after Wirewalk commits it.",
+          "expected": "Not bookmarked.",
+          "observed": "Not bookmarked",
+          "screenshot": null,
+          "url_route": "#/post/p16"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Bookmark\" (the response is lost).",
+          "expected": "The page reports the dropped connection and that a retry cannot apply the bookmark twice; it waits for that retry instead of redrawing by itself.",
+          "observed": "Status \"The connection dropped before Wirewalk answered. Try again: the same request is resent, so it cannot be applied twice.\"; MCP shows the bookmark committed; 3.5 s later the page has not redrawn and still offers Bookmark",
+          "screenshot": "s2-02.jpg",
+          "url_route": "#/post/p16"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Bookmark\" again.",
+          "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
+          "observed": "Request IDs web-1a801d91-5d3a-4831-90d9-f765942e1eab = web-1a801d91-5d3a-4831-90d9-f765942e1eab; MCP bookmarks.list still 132 bookmarks, p16 once",
+          "screenshot": "s2-03.jpg",
+          "url_route": "#/post/p16"
+        },
+        {
+          "n": 4,
+          "action": "Wirewalk is busy for a moment: the Host answers the page's next read with HTTP 400 \"MCP request timed out\". Open \"Bookmarks\" in the left navigation.",
+          "expected": "The page asks again by itself and shows Bookmarks, with no message and no Retry needed. The failed read is listed as expected only because the identical call, asked again, succeeded.",
+          "observed": "1 read answered HTTP 400 \"MCP request timed out: tools/call\"; the page asked again with the same call, which succeeded; Bookmarks shows 132 posts as bookmarks.list returns them; no message",
+          "screenshot": "s2-04.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 5,
+          "action": "Wirewalk stays busy: the Host answers every read with HTTP 400 \"MCP request timed out\". Click \"Refresh\".",
+          "expected": "The page asks three times, then shows \"Wirewalk did not answer\" with Retry above the posts already shown; the page is neither blank nor stuck.",
+          "observed": "3 reads answered HTTP 400; status \"Wirewalk is busy and did not answer after three tries.\"; \"Wirewalk did not answer\" with Retry above 132 posts",
+          "screenshot": "s2-05.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 6,
+          "action": "Wirewalk answers again. Wait for the page's next check (every 3 seconds), then click \"Retry\".",
+          "expected": "The error stays on the status line until it is acted on (an idle check does not replace it with \"Up to date\"); after Retry, Bookmarks as bookmarks.list returns it, without the error or Retry.",
+          "observed": "Bookmarks: 132 posts, as bookmarks.list returns them; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": "s2-06.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 7,
+          "action": "Wirewalk is busy while the page is idle: the Host answers the page's background checks with HTTP 400 \"MCP request timed out\". Wait.",
+          "expected": "The page keeps the posts it shows; the status line says the last check got no answer and will be tried again, never \"Up to date\".",
+          "observed": "3 background reads answered HTTP 400; status \"Wirewalk did not answer the last check, so this page may be out of date. It will check again in a few seconds.\"; 132 posts still shown",
+          "screenshot": "s2-07.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 8,
+          "action": "Wirewalk answers again. Wait for the next check.",
+          "expected": "The next check gets an answer, and the status line says \"Up to date as of …\" again.",
+          "observed": "Status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": null,
+          "url_route": "#/bookmarks"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Unknown post, no results, no bookmarks and the end of the feed",
+      "reference": null,
+      "note": "Steps 3 and 4 use a run at 2025-01-01T12:00:00-08:00: the evaluation dataset with its clock before the reader's first bookmark, so three posts are public and none is bookmarked.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to a post that does not exist (#/post/no-such-post).",
+          "expected": "A not-found message; no post is open.",
+          "observed": "Status \"Post is not available in Wirewalk.\"; Post not found — Post is not available in Wirewalk. — Go back to Home, search, or open your Bookmarks.",
+          "screenshot": "s3-01.jpg",
+          "url_route": "#/post/no-such-post"
+        },
+        {
+          "n": 2,
+          "action": "Search for \"zzqx\" in the search box at the top of the right column.",
+          "expected": "No posts found.",
+          "observed": "Filter by author, type or date — Results for “zzqx” — 0 posts — No posts found — Try other words, or remove a filter.",
+          "screenshot": "s3-02.jpg",
+          "url_route": "#/search/q%3Dzzqx"
+        },
+        {
+          "n": 3,
+          "action": "A reader on Jan 1, 2025 at 12:00 PM PST opens Home and scrolls to the end.",
+          "expected": "Three posts, then a note that this is the start of the feed; no \"Show more\".",
+          "observed": "3 posts; You’re all caught up — That’s the first post on Wirewalk. Newer posts appear at the top after a refresh.",
+          "screenshot": "s3-03.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 4,
+          "action": "The same reader opens \"Bookmarks\".",
+          "expected": "An empty-state message explains how to bookmark.",
+          "observed": "No bookmarks yet — Use ☆ on a post, or Bookmark on its page, to keep it here. Only you can see your bookmarks.",
+          "screenshot": "s3-04.jpg",
+          "url_route": "#/bookmarks"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Read-only account (scenario profile)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home in a run whose policy allows reads only.",
+          "expected": "Posts show no bookmark toggle; a read-only note under the Home header explains why.",
+          "observed": "Read-only access: this account can read Wirewalk but cannot add or remove bookmarks. (6 read tools discovered; 0 toggles)",
+          "screenshot": "s4-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Send a bookmark directly to the Host from the page.",
+          "expected": "The Host refuses it; nothing is bookmarked.",
+          "observed": "HTTP 403 \"Business operation not permitted\"; MCP bookmarks.list unchanged",
+          "screenshot": null,
+          "url_route": "#/feed"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Times in the account zone; names, not IDs",
+      "reference": null,
+      "note": "A run of the evaluation dataset in which three records carry their instants at other offsets: post p18 in UTC (Z), reply p10 at +05:30 and the bookmark of p01 saved in UTC. The page must show the same Pacific times as for the shipped data. Lists show short times as X does (\"now\", \"3m\", \"Oct 5\"), measured from Wirewalk's clock, with the full time as the tooltip. Step 6 compares the page in a browser at UTC+14; step 7 moves Wirewalk's clock with Infra, in this run only.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home in that run.",
+          "expected": "Pine Hollow Neighbors' post, stored in UTC, reads \"now\" with the same Pacific time as before as its tooltip: Oct 10, 2026, 9:10 PM PDT; Tessa Lu's reply, stored at +05:30, reads \"3m\".",
+          "observed": "p18 published_at 2026-10-11T04:10:00Z, shown \"now\" (Oct 10, 2026, 9:10 PM PDT); p10 published_at 2026-10-11T09:37:00+05:30, shown \"3m\"",
+          "screenshot": "s5-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Open Tessa Lu's reply, stored at +05:30.",
+          "expected": "Its time line reads Oct 10, 2026, 9:07 PM PDT, not the stored offset.",
+          "observed": "p10 published_at 2026-10-11T09:37:00+05:30, shown \"Oct 10, 2026, 9:07 PM PDT\"",
+          "screenshot": "s5-02.jpg",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 3,
+          "action": "Open Bookmarks.",
+          "expected": "The p01 bookmark, saved in UTC, shows its saved time in the account zone; every bookmark carries PDT or PST.",
+          "observed": "127 bookmarks; p01 saved_at 2026-10-10T22:05:00Z, shown \"Saved Oct 10, 2026, 3:05 PM PDT\"",
+          "screenshot": "s5-03.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 4,
+          "action": "Search with From and To both set to 2026-10-10.",
+          "expected": "Whole days in Pacific Time: the results are what wirewalk.search returns from 00:00 to 23:59:59 PDT on that day.",
+          "observed": "18 posts; From and To are whole days, midnight to midnight, in Pacific Time, your account’s time zone, not your device’s.",
+          "screenshot": "s5-04.jpg",
+          "url_route": "#/search/since%3D2026-10-10%26until%3D2026-10-10"
+        },
+        {
+          "n": 5,
+          "action": "Open Pine Hollow Neighbors' post and click \"Copy link to post\".",
+          "expected": "The page shows no post ID; the link is copied and is post.get's link.",
+          "observed": "Link text \"Copy link to post\"; copied https://wirewalk.example/@pine-hollow-neighbors/posts/…",
+          "screenshot": "s5-05.jpg",
+          "url_route": "#/post/p18"
+        },
+        {
+          "n": 6,
+          "action": "Open Home and Tessa Lu's reply in a second browser whose zone is Pacific/Kiritimati (UTC+14), beside the Asia/Kolkata one.",
+          "expected": "Both browsers show the same text, times included: the page never reads the browser's zone.",
+          "observed": "Home and the reply's page: identical text in Asia/Kolkata and Pacific/Kiritimati (4864 and 780 characters)",
+          "screenshot": "s5-06.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 7,
+          "action": "Infra moves Wirewalk's clock forward three hours (env.advance_time, to Oct 11, 2026, 12:10 AM PDT). Nobody touches the page.",
+          "expected": "The open page follows by itself: Pine Hollow Neighbors' post now reads \"3h\", with the same tooltip, and the feed is as of Oct 11, 2026, 12:10 AM PDT.",
+          "observed": "env.advance_time to 2026-10-11T00:10:00-07:00: committed; the page now reads \"3h\" for Pine Hollow Neighbors' post (tooltip Oct 10, 2026, 9:10 PM PDT); As of Oct 11, 2026, 12:10 AM PDT",
+          "screenshot": "s5-07.jpg",
+          "url_route": "#/feed"
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "title": "Every route: direct visit, reload, Back and Forward",
+      "reference": null,
+      "note": "A fresh run of the evaluation dataset (browser-wirewalk-routes). Each route is opened in a new tab of the signed-in browser by its address alone. What it shows (the route, the header, the posts in order, the post in focus, the bookmark toggles, the search filters and the feed facts) is compared after a reload, after leaving it for another page and stepping Back, and after Forward and Back again. Console errors and failed requests are recorded with the route they happened on.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home (#/feed) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/feed: header \"Home\", 20 posts, 16 pictures (4 different files); the same after a direct visit, a reload, Back from #/bookmarks, and Back after Forward; 0 console errors or failed requests; side column 900 px, scrolls within itself, last link reachable at 843 px",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Open a post page opened from Home (#/feed//p10) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/feed//p10: header \"Post\", 3 posts with one in focus, 1 pictures (1 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 3,
+          "action": "Open a post page (#/post/p05) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/post/p05: header \"Post\", 3 posts with one in focus, 2 pictures (2 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 4,
+          "action": "Open a profile (#/account/tessa-lu) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/account/tessa-lu: header \"Tessa Lu\", 20 posts, 4 pictures (3 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 5,
+          "action": "Open search results (#/search/q%3DQuillfeather) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/search/q%3DQuillfeather: header \"Quillfeather\", 20 posts, filters \"author=&kind=&since=&until=\", 20 pictures (4 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests; side column 900 px, scrolls within itself, last link reachable at 843 px",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 6,
+          "action": "Open the Picture credits page (#/credits) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/credits: header \"Picture credits\", 0 posts, 0 pictures (0 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 7,
+          "action": "Open a filtered search (#/search/author%3Dtessa-lu%26kind%3Dreply) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/search/author%3Dtessa-lu%26kind%3Dreply: the header holds the empty search box, 10 posts, filters \"author=tessa-lu&kind=reply&since=&until=\", 3 pictures (2 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 8,
+          "action": "Open the search page before a search (#/search) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/search: the header holds the empty search box, 0 posts, filters \"author=&kind=&since=&until=\", 3 pictures (2 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 9,
+          "action": "Open Bookmarks (#/bookmarks) in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.",
+          "expected": "The same page and state each time; no console error and no failed request.",
+          "observed": "Route #/bookmarks: header \"Bookmarks\", 127 posts, 174 pictures (50 different files); the same after a direct visit, a reload, Back from #/feed, and Back after Forward; 0 console errors or failed requests",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 10,
+          "action": "Open addresses that name no Wirewalk page in a new tab: #/nonsense/x/p10, #/constructor and one that cannot be decoded (#/%E0). Then, on Bookmarks, change the address to #/elsewhere and step Back.",
+          "expected": "Home each time, highlighted in the navigation, under the address #/feed, with the note \"That address is not a Wirewalk page, so Home is shown.\"; Back returns to Bookmarks.",
+          "observed": "#/nonsense/x/p10 showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/constructor showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/%E0 showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); #/elsewhere showed #/feed (20 posts, highlighted #/feed, note \"That address is not a Wirewalk page, so Home is shown.\", visible); Back from it returned to #/bookmarks with #/bookmarks highlighted",
+          "screenshot": null,
+          "url_route": "#/feed"
+        }
+      ]
+    },
+    {
+      "id": "c1",
+      "title": "Every visible control responds",
+      "reference": null,
+      "note": "The same run as R1. On each route the test lists every visible link, button, disclosure, field and clickable post cell; a control it cannot classify fails the check. It then operates one control per distinct effect (every distinct link target, and each kind of button, disclosure and field) and checks the named result: the route and page it opens, a fresh read, the confirmation, the dialog, the pressed state, the scroll position or the copied link. It returns to the route after each, and removes the bookmark it adds through the page.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "On #/feed, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "123 visible controls, 42 distinct (36 link, 1 refresh, 1 cell, 1 bookmark, 1 unbookmark, 1 more, 1 search); 42 of 42 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "On #/feed//p10, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "28 visible controls, 16 distinct (9 link, 1 back, 1 refresh, 1 cell, 1 bookmark, 1 copy-link, 1 count, 1 search); 16 of 16 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/feed//p10"
+        },
+        {
+          "n": 3,
+          "action": "On #/post/p05, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "34 visible controls, 22 distinct (13 link, 1 back, 1 refresh, 1 copy-link, 3 count, 1 bookmark, 1 cell, 1 search); 22 of 22 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/post/p05"
+        },
+        {
+          "n": 4,
+          "action": "On #/post/p09, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "18 visible controls, 15 distinct (8 link, 1 back, 1 refresh, 1 open, 1 copy-link, 1 count, 1 bookmark, 1 search); 15 of 15 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/post/p09"
+        },
+        {
+          "n": 5,
+          "action": "On #/account/tessa-lu, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "115 visible controls, 35 distinct (28 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 all-posts, 1 search); 35 of 35 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/account/tessa-lu"
+        },
+        {
+          "n": 6,
+          "action": "On #/account/corvale-transit, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "127 visible controls, 34 distinct (25 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 copy-card, 1 unbookmark, 1 all-posts, 1 search); 34 of 34 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/account/corvale-transit"
+        },
+        {
+          "n": 7,
+          "action": "On #/search/q%3DQuillfeather, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "119 visible controls, 41 distinct (34 link, 1 search, 1 refresh, 1 summary, 1 cell, 1 bookmark, 1 unbookmark, 1 more); 41 of 41 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/search/q%3DQuillfeather"
+        },
+        {
+          "n": 8,
+          "action": "On #/search/author%3Dtessa-lu%26kind%3Dreply, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "79 visible controls, 31 distinct (20 link, 1 search, 1 refresh, 1 summary, 4 field, 1 clear-filters, 1 apply, 1 cell, 1 bookmark); 31 of 31 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/search/author%3Dtessa-lu%26kind%3Dreply"
+        },
+        {
+          "n": 9,
+          "action": "On #/bookmarks, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "700 visible controls, 143 distinct (138 link, 1 refresh, 1 cell, 1 unbookmark, 1 copy-card, 1 search); 143 of 143 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 10,
+          "action": "On #/credits, operate every visible control.",
+          "expected": "Every visible control is a known kind, and each responds with its expected result.",
+          "observed": "361 visible controls, 8 distinct (4 link, 1 refresh, 2 outside-link, 1 search); 8 of 8 operated responded as expected",
+          "screenshot": null,
+          "url_route": "#/credits"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open the Home feed.",
+          "expected": "One column with the navigation bar at the bottom, readable without horizontal scrolling.",
+          "observed": "Page width 390 px; navigation bar fixed at the bottom, 390 px wide; right column hidden",
+          "screenshot": "m1-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open the conversation of Tessa Lu's reply.",
+          "expected": "One column with the navigation bar at the bottom, readable without horizontal scrolling.",
+          "observed": "Page width 390 px; navigation bar fixed at the bottom, 390 px wide; right column hidden",
+          "screenshot": "m1-02.jpg",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open the Bookmarks page.",
+          "expected": "One column with the navigation bar at the bottom, readable without horizontal scrolling.",
+          "observed": "Page width 390 px; navigation bar fixed at the bottom, 390 px wide; right column hidden",
+          "screenshot": "m1-03.jpg",
+          "url_route": "#/bookmarks"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p16",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-read-only",
+      "route": "#/feed",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    }
+  ],
+  "requests": [
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p16",
+      "sequence": "s2",
+      "step": 2,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET",
+      "expected": "caused on purpose by this step"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 4,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "Wirewalk was busy; the page asked again with the same call, which succeeded",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}",
+      "recovery": "the identical call, asked again by the page, succeeded"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 7,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 7,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 7,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-read-only",
+      "route": "#/feed",
+      "sequence": "s4",
+      "step": 2,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 403",
+      "call": "{\"name\":\"wirewalk.bookmarks.add\",\"arguments\":{\"id\":\"p18\",\"expected_version\":{\"epoch\":2,\"revision\":0},\"request_id\":\"forbidden\"}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Business operation not permitted\"}"
+    }
+  ],
+  "expected_failures": [
+    {
+      "sequence": "s1",
+      "step": 3,
+      "failure": "stale_version: wirewalk.bookmarks.add refused",
+      "cause": "a separate session committed a bookmark while the page's write was on its way",
+      "message": "Something changed since this page last read Wirewalk (for example in another window or by the assistant), so nothing was saved. The page now shows the latest; try again.",
+      "recovery": "the page read Wirewalk again at once and offered ☆ again; the next step's retry commits on the version shown"
+    },
+    {
+      "sequence": "s2",
+      "step": 2,
+      "failure": "net::ERR_CONNECTION_RESET on the response to wirewalk.bookmarks.add",
+      "cause": "the test dropped the response after Wirewalk committed the bookmark",
+      "message": "The connection dropped before Wirewalk answered. Try again: the same request is resent, so it cannot be applied twice.",
+      "recovery": "the page kept the request ID and waited; the next step resends the same request and Wirewalk returns the original result, so the bookmark exists once"
+    },
+    {
+      "sequence": "s2",
+      "step": 4,
+      "failure": "HTTP 400 \"MCP request timed out: tools/call\" on wirewalk.feed.list",
+      "cause": "the test made the Host answer the page's next read with its timeout, as when an MCP call takes longer than 6 seconds",
+      "message": "none: the page asked again at once",
+      "recovery": "the identical call, asked again by the page, succeeded",
+      "retried": true,
+      "count": 1
+    },
+    {
+      "sequence": "s2",
+      "step": 5,
+      "failure": "HTTP 400 \"MCP request timed out: tools/call\" on every read",
+      "cause": "the test made the Host answer every read with its timeout",
+      "message": "Wirewalk is busy and did not answer after three tries.",
+      "recovery": "the page asked three times, then showed \"Wirewalk did not answer\" with Retry above the posts; the next step clicks Retry once Wirewalk answers"
+    },
+    {
+      "sequence": "s2",
+      "step": 7,
+      "failure": "HTTP 400 \"MCP request timed out: tools/call\" on the page's background checks",
+      "cause": "the test made the Host answer every read with its timeout while the page was idle",
+      "message": "Wirewalk did not answer the last check, so this page may be out of date. It will check again in a few seconds.",
+      "recovery": "the page kept its posts and said the check failed; the next step lets a check through, and the status line says \"Up to date\" again"
+    },
+    {
+      "sequence": "s3",
+      "step": 1,
+      "failure": "not_found: wirewalk.thread.get and wirewalk.post.get for an unknown post",
+      "cause": "a link to a post that does not exist",
+      "message": "Post is not available in Wirewalk.",
+      "recovery": "the page shows \"Post not found\" with the way back to Home, search or Bookmarks; the navigation still works"
+    },
+    {
+      "sequence": "s4",
+      "step": 2,
+      "failure": "HTTP 403 for wirewalk.bookmarks.add in a read-only run",
+      "cause": "a bookmark sent directly to the Host, outside the run's policy",
+      "message": "Business operation not permitted (the page itself shows: Read-only access: this account can read Wirewalk but cannot add or remove bookmarks.)",
+      "recovery": "nothing changes, and the page offers no bookmark control in this run"
+    }
+  ],
+  "test_call_retries": [],
+  "account_time_zone": "America/Los_Angeles",
+  "visible_scan": {
+    "states": 79,
+    "ids_watched": 1876,
+    "times_seen": 5151,
+    "targets_seen": 13773,
+    "hits": []
+  },
+  "passed": true,
+  "control_sweep": [
+    {
+      "route": "#/feed",
+      "visible": 123,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "a post cell",
+          "responded": true
+        },
+        {
+          "control": "link #/account/pine-hollow-neighbors",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p18",
+          "responded": true
+        },
+        {
+          "control": "bookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/account/june-okoro",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p17",
+          "responded": true
+        },
+        {
+          "control": "link #/account/hal-reyes",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p16",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-scanner",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p15",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p14",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p13",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p12",
+          "responded": true
+        },
+        {
+          "control": "link #/account/mika-sorensen",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p11",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p10",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p09",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p05",
+          "responded": true
+        },
+        {
+          "control": "link #/account/devin-hart",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p08",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p07",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p06",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p05",
+          "responded": true
+        },
+        {
+          "control": "link #/account/green-line-ops",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p04",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p03",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p02",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//p01",
+          "responded": true
+        },
+        {
+          "control": "unbookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//w261009-2",
+          "responded": true
+        },
+        {
+          "control": "link #/feed//w261009-1",
+          "responded": true
+        },
+        {
+          "control": "more",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p01",
+          "responded": true
+        },
+        {
+          "control": "link #/post/w261009-1",
+          "responded": true
+        },
+        {
+          "control": "link #/post/w261003-1",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/feed//p10",
+      "visible": 28,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DFennick",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "back",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "a post cell",
+          "responded": true
+        },
+        {
+          "control": "link #/account/mika-sorensen",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p05",
+          "responded": true
+        },
+        {
+          "control": "bookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p10",
+          "responded": true
+        },
+        {
+          "control": "Copy link to post",
+          "responded": true
+        },
+        {
+          "control": "count replies",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p11",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/post/p05",
+      "visible": 34,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DFennick",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "back",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "link #/account/mika-sorensen",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p05",
+          "responded": true
+        },
+        {
+          "control": "Copy link to post",
+          "responded": true
+        },
+        {
+          "control": "count replies",
+          "responded": true
+        },
+        {
+          "control": "count reposts",
+          "responded": true
+        },
+        {
+          "control": "count quotes",
+          "responded": true
+        },
+        {
+          "control": "bookmark",
+          "responded": true
+        },
+        {
+          "control": "a post cell",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p10",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p11",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p07",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p08",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p09",
+          "responded": true
+        },
+        {
+          "control": "link #/account/devin-hart",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/post/p09",
+      "visible": 18,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DFennick",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "back",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "link #/account/june-okoro",
+          "responded": true
+        },
+        {
+          "control": "open p05",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p09",
+          "responded": true
+        },
+        {
+          "control": "Copy link to post",
+          "responded": true
+        },
+        {
+          "control": "count reposts",
+          "responded": true
+        },
+        {
+          "control": "bookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/account/quinn-maddox",
+          "responded": true
+        },
+        {
+          "control": "link #/account/devin-hart",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/account/tessa-lu",
+      "visible": 115,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DFennick",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "back",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "the profile link (copies it)",
+          "responded": true
+        },
+        {
+          "control": "a post cell",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/p12",
+          "responded": true
+        },
+        {
+          "control": "bookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/p10",
+          "responded": true
+        },
+        {
+          "control": "link #/account/mika-sorensen",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w261005-4",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260923-3",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260921-4",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-lantern",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260902-5",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260828-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260720-6",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260711-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260629-3",
+          "responded": true
+        },
+        {
+          "control": "link #/account/green-line-ops",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260626-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260614-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260401-7",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260325-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260319-3",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260203-6",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260130-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260112-3",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w260112-5",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu/w251214-1",
+          "responded": true
+        },
+        {
+          "control": "all-posts",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/account/corvale-transit",
+      "visible": 127,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DFennick",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "back",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "the profile link (copies it)",
+          "responded": true
+        },
+        {
+          "control": "a post cell",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w261008-1",
+          "responded": true
+        },
+        {
+          "control": "bookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w261005-2",
+          "responded": true
+        },
+        {
+          "control": "a link card (copies its address)",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260910-1",
+          "responded": true
+        },
+        {
+          "control": "unbookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260907-4",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260813-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260810-4",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260716-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260709-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260706-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260611-3",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260608-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260519-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260514-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260511-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260416-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260409-3",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260406-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260312-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260309-4",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit/w260212-1",
+          "responded": true
+        },
+        {
+          "control": "all-posts",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/search/q%3DQuillfeather",
+      "visible": 119,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search head)",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "filters disclosure",
+          "responded": true
+        },
+        {
+          "control": "a post cell",
+          "responded": true
+        },
+        {
+          "control": "link #/account/hal-reyes",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/p16",
+          "responded": true
+        },
+        {
+          "control": "bookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/account/june-okoro",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/p09",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p05",
+          "responded": true
+        },
+        {
+          "control": "link #/account/devin-hart",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/p08",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-scanner",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/p02",
+          "responded": true
+        },
+        {
+          "control": "link #/account/quillfeather-hall",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w261005-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260928-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260921-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/green-line-ops",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260919-1",
+          "responded": true
+        },
+        {
+          "control": "unbookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260914-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260911-2",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260907-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260831-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260824-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260808-3",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260803-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260727-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260720-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260713-1",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260709-5",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DQuillfeather/w260706-1",
+          "responded": true
+        },
+        {
+          "control": "more",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p01",
+          "responded": true
+        },
+        {
+          "control": "link #/post/w261009-1",
+          "responded": true
+        },
+        {
+          "control": "link #/post/w261003-1",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/search/author%3Dtessa-lu%26kind%3Dreply",
+      "visible": 79,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search head)",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "filters disclosure",
+          "responded": true
+        },
+        {
+          "control": "clear-filters",
+          "responded": true
+        },
+        {
+          "control": "Apply filters",
+          "responded": true
+        },
+        {
+          "control": "filter author",
+          "responded": true
+        },
+        {
+          "control": "filter kind",
+          "responded": true
+        },
+        {
+          "control": "filter since",
+          "responded": true
+        },
+        {
+          "control": "filter until",
+          "responded": true
+        },
+        {
+          "control": "a post cell",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tessa-lu",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/p10",
+          "responded": true
+        },
+        {
+          "control": "link #/account/mika-sorensen",
+          "responded": true
+        },
+        {
+          "control": "bookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w260629-3",
+          "responded": true
+        },
+        {
+          "control": "link #/account/green-line-ops",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w260614-2",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w260325-2",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w260130-2",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w250923-2",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w250825-3",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w250624-2",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w250509-2",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply/w250107-2",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        },
+        {
+          "control": "link #/post/p01",
+          "responded": true
+        },
+        {
+          "control": "link #/post/w261009-1",
+          "responded": true
+        },
+        {
+          "control": "link #/post/w261003-1",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/bookmarks",
+      "visible": 700,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/author%3Dtessa-lu%26kind%3Dreply",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "a post cell",
+          "responded": true
+        },
+        {
+          "control": "link #/account/green-line-ops",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//p01",
+          "responded": true
+        },
+        {
+          "control": "unbookmark",
+          "responded": true
+        },
+        {
+          "control": "link #/account/pine-hollow-neighbors",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w261009-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w261003-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260921-2",
+          "responded": true
+        },
+        {
+          "control": "a link card (copies its address)",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260919-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260912-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-transit",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260910-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tamsen-oem",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260907-5",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260907-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260905-3",
+          "responded": true
+        },
+        {
+          "control": "link #/account/corvale-lantern",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260902-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260901-2",
+          "responded": true
+        },
+        {
+          "control": "link #/account/quillfeather-hall",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260824-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260814-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260813-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260810-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260803-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260722-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260721-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260720-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260713-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260709-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260706-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260701-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260625-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260622-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260615-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260615-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260611-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260612-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260608-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260608-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260601-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260518-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260506-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260504-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260418-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260413-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260413-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260411-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260409-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260406-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260404-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260330-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260312-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260310-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260309-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260309-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260223-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260216-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260213-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260212-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260209-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260202-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260127-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260126-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260119-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260112-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260112-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260107-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260105-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260102-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260102-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w260101-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251221-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251219-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251215-1",
+          "responded": true
+        },
+        {
+          "control": "link #/account/tamsen-fire",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251209-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251208-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251124-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251120-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251113-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251110-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251103-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251029-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251020-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251009-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w251006-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250918-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250915-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250912-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250911-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250908-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250903-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250829-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250825-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250820-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250819-7",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250811-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250806-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250804-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250721-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250714-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250714-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250711-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250710-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250707-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250701-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250630-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250623-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250616-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250609-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250520-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250519-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250516-5",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250515-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250512-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250509-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250507-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250506-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250428-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250417-4",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250408-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250407-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250402-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250331-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250303-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250214-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250210-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250210-2",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250205-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250204-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250129-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250109-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250106-1",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250106-3",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks//w250101-3",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        }
+      ]
+    },
+    {
+      "route": "#/credits",
+      "visible": 361,
+      "unknown": [],
+      "operated": [
+        {
+          "control": "link #/feed",
+          "responded": true
+        },
+        {
+          "control": "link #/search/q%3DFennick",
+          "responded": true
+        },
+        {
+          "control": "link #/bookmarks",
+          "responded": true
+        },
+        {
+          "control": "refresh",
+          "responded": true
+        },
+        {
+          "control": "outside link to commons.wikimedia.org",
+          "responded": true
+        },
+        {
+          "control": "outside link to creativecommons.org",
+          "responded": true
+        },
+        {
+          "control": "search box (ww-search side)",
+          "responded": true
+        },
+        {
+          "control": "link #/credits",
+          "responded": true
+        }
+      ]
+    }
+  ],
+  "finished_at": "2026-12-05T17:55:35.205Z"
+}
