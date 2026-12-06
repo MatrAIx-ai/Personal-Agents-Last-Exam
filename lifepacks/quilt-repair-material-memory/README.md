@@ -687,3 +687,17 @@ do not establish semantic quality or a new full-score reference. Prior archives
 remain historical. Required next work is real-provider integration and semantic
 quality validation, followed by fresh complete reference/alternative and model
 runs. The approved rubric, context and App/dependency pins remain unchanged.
+
+
+## OpenAI judge provider (0.1.34)
+
+The [automatic-judge guide](tasks/quilt-repair-material-memory/tests/automatic-judge.md)
+now documents an implemented OpenAI Responses API provider and a configuration
+writer that pins the exact provider/prompt bytes and runtime. It sends one strict
+structured-output request to a fixed endpoint; rejects refusal, truncation,
+version mismatch, malformed output and transport failures; and preserves response
+identity, usage and safe error provenance. Ten simulated HTTP tests cover success
+and these failures without network or billing. This supersedes the previous
+release's missing-provider implementation; live model/version availability,
+semantic quality, verifier-only credential transport and a paid validation batch
+remain unfinished. No actual model scores or full-score reference are claimed.

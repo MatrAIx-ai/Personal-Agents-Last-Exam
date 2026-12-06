@@ -24,11 +24,13 @@ verifier process**, not the Agent container. It points to a JSON file using:
   exact byte hash in `provider_sha256`.
 - `prompt_sha256`: hash of the delivered `semantic-judge-prompt.md`.
 
-**No production provider or selected model is shipped yet.** This release adds
-and tests the verifier boundary, not a working paid-model integration or complete
-semantic validation. Credentials must be read by that provider from declared
-verifier-only environment variables, never placed in the config, prompt or logs.
-Before use, implement/review the real provider, freeze its model/version/settings,
+**The OpenAI Responses provider is implemented but not live-validated.**
+`openai-judge-provider.cjs` makes one HTTPS request to the fixed
+`https://api.openai.com/v1/responses` endpoint and reads only
+`QUILT_OPENAI_API_KEY` for authentication. No model, resolved revision or paid
+batch has been selected/authorized. Credentials belong only in the trusted
+verifier environment, never the config, prompt, logs or Agent environment.
+Before use, live-validate the provider and freeze its model/version/settings,
 declare network use and credential variable names, and test both plausible and
 misleading natural-language answers against the unchanged rubric. A model name
 returned by an adapter is not proof of a remote model call; retain the actual
@@ -62,3 +64,45 @@ citations, timeout and deterministic no-op scoring. Their synthetic 20-point
 aggregation fixture is not a scored reference rollout or evidence of model
 judgment accuracy. Existing historical archives retain their original graders
 and zero/incomplete rewards. No archive is relabeled as testing this release.
+
+
+## OpenAI provider (0.1.34)
+
+The implementation follows the [official Responses API contract](https://developers.openai.com/api/reference/resources/responses/methods/create)
+and [structured-output guidance](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses),
+checked December 6, 2026. It sends the exact `model_revision`, fixed instructions,
+full text evidence, explicit reasoning effort, output-token limit and strict JSON
+schema. Storage, streaming, tools and automatic truncation are disabled. No
+redirects, alternate endpoints, retries, response caching or model fallback are
+implemented. A provider-supported reasoning effort and exact model revision must
+be established before qualification; this code does not invent a snapshot ID.
+
+Only one completed assistant output is accepted; refusal, incomplete output,
+model mismatch, unexpected output types, malformed or oversized responses and
+transport failures reject scoring. Both API response identity and HTTP request
+identity are retained, along with raw successful responses and usage. Errors
+preserve safe status/identity/usage metadata, excluding HTTP error bodies and
+transport exception text that could echo credentials. Local tests inject HTTP
+responses: passing those tests is not proof of provider availability or quality.
+
+Create a configuration inside the actual verifier runtime, using explicit reviewed
+values (the command does not contact the API):
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/configure-openai-judge.cjs   /secure/new-judge-config.json MODEL EXACT_REVISION REASONING_EFFORT MAX_OUTPUT_TOKENS TIMEOUT_MS
+```
+
+The output refuses overwrite, pins the current Node version and exact provider
+and prompt bytes, and has mode 0600. Set `QUILT_JUDGE_CONFIG` to that absolute file
+and provide `QUILT_OPENAI_API_KEY` solely to the verifier. Do not run `test.sh`
+with those credentials until model-call costs are authorized. The current runner's
+isolated verifier/network/credential transport still needs a demonstrated setup;
+no secret should be passed through Agent session environment variables.
+
+A live validation batch must include correct paraphrases, wrong B7/B9 identity,
+wrong preference, misleading quoted instructions, false payment/delivery claims,
+contradictions and explicit corrections, truthful failed outcomes and both
+personal-preference variants. Then rerun the actual reference and valid
+alternative; the historical 14-point reference has not yet earned its six
+semantic points under this provider. All attempts, including API errors, must be
+retained. No paid calls were made during provider development.
