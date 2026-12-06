@@ -64,7 +64,7 @@ From `apps/kinthread`, on Node v24.22.1:
 
 From the repository root, on Node v24.22.1:
 
-- `node runtime/cli.cjs verify --app apps/kinthread`: passed. Runtime 1.6.0, Core API 1.2.0. Business stage and event example passed. Before this receipt sentence was inserted, verification printed `package_sha256` `a19115502a191ba4bd2dd1d9bb82b37cf925536c3d3ce7038ad9bff80cf18def`. The verifier hashes this entire directory, including this file. The PR body is the source of truth for the final digest.
+- `node runtime/cli.cjs verify --app apps/kinthread`: passed. Runtime 1.6.0, Core API 1.2.0. Business stage and event example passed. The verifier hashes this whole directory, including this file, so the `package_sha256` for each head is given in the PR body and the matching PR comment.
 - `node --test runtime/tests/clock.test.cjs`: 7 passed, including every registered App.
 
 Root `npm test` passes all 22 upstream stages. The App’s own `npm test` runs the business, runtime and Mail suites in the checkout and in both exported layouts.
