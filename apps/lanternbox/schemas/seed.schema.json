@@ -205,6 +205,18 @@
             "minLength": 1,
             "maxLength": 120
           },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1880,
+                "maximum": 2100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "maturity": {
             "enum": [
               "all",
@@ -230,6 +242,88 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "directors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 8,
+            "uniqueItems": true
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 8,
+            "uniqueItems": true
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "enum": [
+                      "real",
+                      "mixed",
+                      "synthetic"
+                    ]
+                  },
+                  "page": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^https://",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "archive": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^https://",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "rights": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "origin",
+                  "page",
+                  "archive",
+                  "rights"
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -272,6 +366,18 @@
                   "type": "integer",
                   "minimum": 1
                 },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "episodes": {
                   "type": "array",
                   "items": {
@@ -290,6 +396,18 @@
                         "minLength": 1,
                         "maxLength": 120
                       },
+                      "year": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1880,
+                            "maximum": 2100
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "runtime_seconds": {
                         "type": "integer",
                         "minimum": 60,
@@ -304,6 +422,7 @@
                       "playable_id",
                       "number",
                       "name",
+                      "year",
                       "runtime_seconds",
                       "released_at"
                     ],
@@ -314,6 +433,7 @@
               },
               "required": [
                 "number",
+                "label",
                 "episodes"
               ],
               "additionalProperties": false
@@ -325,9 +445,13 @@
           "title_id",
           "kind",
           "name",
+          "year",
           "maturity",
           "genres",
           "synopsis",
+          "directors",
+          "cast",
+          "source",
           "available_from",
           "available_until",
           "runtime_seconds",
