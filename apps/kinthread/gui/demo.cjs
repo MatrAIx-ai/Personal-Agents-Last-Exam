@@ -3,8 +3,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { Client } = require('../../../runtime/client.cjs');
-const { start } = require('../../../runtime/web/server.cjs');
+const packages = require('../scripts/package-paths.cjs');
+const {localRegistry} = require('../scripts/local-registry.cjs');
+const {Client} = require(path.join(packages.runtime, 'client.cjs'));
+const { start } = require(path.join(packages.runtime, 'web/server.cjs'));
 
 function fixture(folder, file) {
   return JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures', folder, file + '.json')));
@@ -12,7 +14,8 @@ function fixture(folder, file) {
 
 async function startDemo() {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kinthread-web-'));
-  const registry = path.resolve(__dirname, '../../../apps.registry.json');
+  const installation = localRegistry();
+  const {registry} = installation;
   const options = { app: 'kinthread', run: 'group-demo', profile: 'sandbox', stateDir, registry };
   const infra = new Client(options.app, 'infra', options.run, stateDir, 'kinthread-demo', {
     registry,
@@ -66,11 +69,13 @@ async function startDemo() {
       ...host,
       async close() {
         await host.close();
+        installation.cleanup();
         fs.rmSync(stateDir, { recursive: true, force: true });
       }
     };
   } catch (error) {
     await infra.close();
+    installation.cleanup();
     fs.rmSync(stateDir, { recursive: true, force: true });
     throw error;
   }

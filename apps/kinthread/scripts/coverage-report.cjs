@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const root = path.join(__dirname, '..');
 const DATE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 const ZONE = 'America/Los_Angeles';
+const pacific = new Intl.DateTimeFormat('en-US', {timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit'});
 const PARTS = [
   ['a-family-care', 'fixtures/a-family-care'],
   ['a-family-care-later', 'fixtures/a-family-care/later'],
@@ -48,7 +49,7 @@ function placeInstant(instant) {
   if (hour > 23 || minute > 59 || second > 60 || !civilDate(year, month, day)) return {error: 'invalid_civil_date'};
   const parsed = Date.parse(instant);
   if (!Number.isFinite(parsed)) return {error: 'invalid_instant'};
-  const parts = new Intl.DateTimeFormat('en-US', {timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(new Date(parsed));
+  const parts = pacific.formatToParts(new Date(parsed));
   const value = type => parts.find(part => part.type === type).value;
   const pacificYear = value('year');
   const pacificMonth = value('month');
@@ -145,6 +146,21 @@ function partition(dir) {
   futureProblems(messages, clock, 'messages', problems);
   return {clock, seed, messages, problems, seedFile: path.join(dir, 'seed.json'), messageFile: path.join(dir, 'messages-seed.json')};
 }
+function bodyStats(part) {
+  const names = new Set(part.seed.groups.flatMap(group => group.members.flatMap(member =>
+    [member.handle, ...member.profile_history.flatMap(row => row.display_name.split(/\s+/))].map(word => word.toLowerCase())
+  )));
+  const texts = part.messages.messages.map(row => row.text);
+  const masked = texts.map(text => text.toLowerCase()
+    .replace(/\b(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}, \d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g, '<date>')
+    .replace(/\b\d{1,2}:\d{2}\b/g, '<time>')
+    .replace(/[\p{L}\p{M}-]+/gu, word => names.has(word) ? '<name>' : word));
+  const distinct = new Set(masked).size;
+  const byMonth = Object.fromEntries(months().map(month => [month, 0]));
+  for (const row of part.messages.messages) byMonth[placeInstant(row.sent_at).key]++;
+  return {messages: texts.length, distinct_bodies: new Set(texts).size, masked_distinct_bodies: distinct,
+    masked_distinct_ratio: distinct / texts.length, messages_by_month: byMonth};
+}
 function report() {
   const parts = {};
   for (const [name, rel] of PARTS) parts[name] = partition(path.join(root, rel));
@@ -155,9 +171,11 @@ function report() {
   const sources = [];
   for (const [name, part] of Object.entries(parts)) {
     if (!name.endsWith('-later')) continue;
-    total += collectSeed(counts, dates, excluded, part.seed, name);
-    total += collectMessages(counts, dates, excluded, part.messages, name);
+    const records = collectSeed(counts, dates, excluded, part.seed, name);
+    const messageRecords = collectMessages(counts, dates, excluded, part.messages, name);
+    total += records + messageRecords;
     sources.push({
+      records: records + messageRecords,
       partition: name,
       seed: path.relative(root, part.seedFile),
       messages: path.relative(root, part.messageFile),
@@ -177,12 +195,13 @@ function report() {
   const bodies = {};
   for (const [name, part] of Object.entries(parts)) {
     if (!name.endsWith('-later')) continue;
-    const set = new Set((part.messages.messages || []).map(message => message.text));
-    bodies[name] = {messages: part.messages.messages.length, distinct_bodies: set.size};
+    bodies[name] = bodyStats(part);
   }
   return {
     zone: 'America/Los_Angeles',
     provenance: 'synthetic',
+    real_anchor: null,
+    provenance_note: 'Fully synthetic. No real anchor, personal data or WhatsApp history was used.',
     window: {start: '2025-01-01', end: '2026-12-31'},
     method: 'Each timestamp is parsed as an instant, checked as a real civil date, and converted to America/Los_Angeles before the year, month, and day are taken. Impossible dates and instants outside 2025-01 through 2026-12 are listed in excluded.',
     date_fields: [
@@ -225,5 +244,5 @@ function main() {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
   console.log(JSON.stringify({gaps: value.gaps, months: Object.keys(value.by_month).length, total: value.total_dated_records, bodies: value.message_bodies, unrecognized: value.unrecognized_dates.length, excluded: value.excluded.length}, null, 2));
 }
-module.exports = {report, futureProblems, partition, placeInstant};
+module.exports = {PARTS, report, futureProblems, partition, placeInstant};
 if (require.main === module) main();

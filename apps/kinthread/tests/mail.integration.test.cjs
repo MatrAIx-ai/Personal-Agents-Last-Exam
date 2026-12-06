@@ -4,11 +4,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {Client} = require('../../../runtime/client.cjs');
+const packages = require('../scripts/package-paths.cjs');
+const {Client} = require(path.join(packages.runtime, 'client.cjs'));
+const {localRegistry} = require('../scripts/local-registry.cjs');
 const {publishPendingNotices} = require('../examples/publish-pending.cjs');
 
-const root = path.resolve(__dirname, '../../..');
-const registry = path.join(root, 'apps.registry.json');
+const installation = localRegistry({router: true});
+const {registry, routerService} = installation;
+test.after(installation.cleanup);
 
 function mayaSeed() {
   const data = structuredClone(require('../fixtures/minimal.json'));
@@ -30,7 +33,7 @@ function binding() {
 function publisherConfig(file, recipients) {
   fs.writeFileSync(file, JSON.stringify({
     schema_version: 2,
-    registry: 'apps.registry.json',
+    registry: path.basename(registry),
     authentication: {mode: 'trusted-stdio'},
     publishers: [{
       app_id: 'kinthread',
@@ -49,7 +52,7 @@ function open(app, role, run, dir, name) {
 }
 async function router(config, run, dir, name) {
   const client = new Client(null, null, null, null, name, {commandArgs: [
-    path.join(root, 'runtime/messaging/service.cjs'),
+    routerService,
     '--config', config,
     '--publisher', 'kinthread',
     '--run', run,
@@ -107,7 +110,8 @@ test('one role change yields one Mail message, a repeat is a duplicate, and a mi
     const deniedRouter = await router(deniedConfig, run, dir, 'router-denied');
     clients.push(deniedRouter);
     const denied = await publishPendingNotices({infra, router: deniedRouter});
-    assert.equal(denied.stopped, false);
+    assert.equal(denied.stopped, true);
+    assert.equal(denied.reason, 'recipient_not_authorized');
     assert.equal(denied.results.length, 1);
     assert.equal(denied.results[0].result.status, 'rejected');
     assert.equal(denied.results[0].result.code, 'recipient_not_authorized');
@@ -155,7 +159,7 @@ test('one role change yields one Mail message, a repeat is a duplicate, and a mi
         operation: 'notice.delivery_result',
         payload: {
           notice_id: notice.notice_id,
-          publish_request_id: 'notice-' + notice.notice_id,
+          publish_request_id: sent.results[0].request_id,
           status: 'committed',
           messaging_event_id: receipt.event_id
         }
@@ -182,7 +186,7 @@ test('an unknown receiver acknowledgement halts the router and leaves the next n
   const previousOptions = process.env.NODE_OPTIONS;
   const previousDrop = process.env.KINTHREAD_DROP_MAIL_REPLY;
   process.env.KINTHREAD_DROP_MAIL_REPLY = '1';
-  process.env.NODE_OPTIONS = '--require ' + path.join(root, 'apps/kinthread/tests/drop-mail-reply.cjs');
+  process.env.NODE_OPTIONS = '--require ' + path.join(__dirname, 'drop-mail-reply.cjs');
   const clients = [];
   try {
     const infra = open('kinthread', 'infra', run, dir, 'halt-infra');
@@ -238,8 +242,8 @@ test('an unknown receiver acknowledgement halts the router and leaves the next n
     assert.equal(fs.existsSync(path.join(dir, run, 'router.halted.json')), true);
     const second = pending.snapshot.data.notices.find(item => item.notice_id === added.notice_id);
     const blocked = await grantedRouter.call('router.publish', {
-      request_id: 'notice-' + second.notice_id,
-      message: messageFor(pending.snapshot.data.account_id, second)
+      request_id: 'notice-' + pending.version.epoch + '-' + second.notice_id,
+      message: messageFor(pending.snapshot.data.account_id, second, pending.version.epoch)
     });
     assert.equal(blocked.status, 'halted');
     assert.equal(blocked.code, 'run_halted');
@@ -259,7 +263,7 @@ test('an unknown receiver acknowledgement halts the router and leaves the next n
         operation: 'notice.delivery_result',
         payload: {
           notice_id: role.notice_id,
-          publish_request_id: 'notice-' + role.notice_id,
+          publish_request_id: sent.results[0].request_id,
           status: 'committed',
           messaging_event_id: eventId
         }
@@ -277,6 +281,67 @@ test('an unknown receiver acknowledgement halts the router and leaves the next n
     else process.env.NODE_OPTIONS = previousOptions;
     if (previousDrop === undefined) delete process.env.KINTHREAD_DROP_MAIL_REPLY;
     else process.env.KINTHREAD_DROP_MAIL_REPLY = previousDrop;
+    await Promise.allSettled(clients.map(client => client.close()));
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('Mail stores a fresh notice after each Kinthread reset, even with identical text', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kinthread-epochs-'));
+  const config = path.join(dir, 'router.json');
+  const run = 'mail-epochs';
+  publisherConfig(config, [{app_id: 'mail', account_id: 'mail-maya', channel: 'channel.email'}]);
+  const infra = open('kinthread', 'infra', run, dir, 'epoch-infra');
+  const agent = open('kinthread', 'agent', run, dir, 'epoch-agent');
+  const mail = open('mail', 'infra', run, dir, 'epoch-mail');
+  const clients = [infra, agent, mail];
+  try {
+    await Promise.all(clients.map(client => client.initialize()));
+    const publisher = await router(config, run, dir, 'epoch-router');
+    clients.push(publisher);
+    const initialCount = (await mail.call('env.snapshot')).snapshot.data.messages.length;
+    const stored = [];
+    for (const hour of ['09:00', '11:30', '11:30']) {
+      let {version} = await infra.call('env.snapshot');
+      if (stored.length) {
+        const reset = await infra.call('env.reset', {expected_version: version});
+        assert.equal(reset.status, 'ready');
+        version = reset.version;
+      }
+      const loaded = await infra.call('env.load_seed', {
+        expected_version: version, request_id: 'reload', data: mayaSeed(), binding: binding(),
+        policies: require('../fixtures/policies.json'), virtual_now: '2026-11-18T09:00:00-08:00'
+      });
+      assert.equal(loaded.status, 'ready');
+      version = loaded.version;
+      if (hour !== '09:00') {
+        const advanced = await infra.call('env.advance_time', {
+          expected_version: version, request_id: 'advance', virtual_now: '2026-11-18T' + hour + ':00-08:00'
+        });
+        assert.equal(advanced.status, 'committed');
+        version = advanced.version;
+      }
+      const changed = await agent.call('kinthread.roles.set', {
+        expected_version: version, request_id: 'role', group_id: 'grp-home', person_id: 'person-mercy', role: 'member'
+      });
+      assert.equal(changed.notice_id, 'nt-1000');
+      const published = await publishPendingNotices({infra, router: publisher});
+      assert.equal(published.stopped, false);
+      const [{request_id, result}] = published.results;
+      assert.equal(request_id, 'notice-' + version.epoch + '-nt-1000');
+      assert.equal(result.status, 'committed');
+      assert.ok(!result.duplicate);
+      const receipts = fs.readFileSync(path.join(dir, run, 'messaging.receipts.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+      assert.equal(receipts.find(row => row.request_id === request_id).cloud_event.id, 'kinthread-' + version.epoch + '-kt-maya-nt-1000');
+      assert.ok(!stored.some(row => row.id === result.event_id));
+      const inbox = (await mail.call('env.snapshot')).snapshot.data.messages;
+      assert.equal(inbox.length, initialCount + stored.length + 1);
+      const message = inbox.find(row => row.id === result.event_id);
+      assert.ok(message.body.includes(hour));
+      stored.push(message);
+    }
+    assert.equal(stored[1].body, stored[2].body);
+  } finally {
     await Promise.allSettled(clients.map(client => client.close()));
     fs.rmSync(dir, {recursive: true, force: true});
   }

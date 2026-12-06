@@ -20,9 +20,9 @@ Title: `[Environment Proposal] [Social & communities + Health & care] Kinthread 
 
 **Summary (required):** Kinthread 1.0.0 is the group-governance and shared care vault beside the shared Messages App. Chat stays in Messages. Kinthread holds roles, member identity history, vault grants and reveals, the pinned care note, and the checklist. The Apps meet on `person_id` and `messages_conversation_id`. Kinthread does not call Messages, and it has no chat store. The interactive Web GUI uses the same Agent tools.
 
-Head `<HEAD_SHA>`. `package_sha256` `<PACKAGE_SHA256>`. Verified against upstream main `<UPSTREAM_MAIN_SHA>` (public runtime 1.6.0, Core API 1.2.0). Messages 1.0.0 and Mail 1.3.0 are on that main. No unmerged dependency.
+The PR body identifies the reviewed head SHA and final package digest. Verified against upstream main `4d815e7c733d100a6783b1d59048c7eb0e450af6` (public runtime 1.6.0, Core API 1.2.0). Messages 1.0.0 and Mail 1.3.0 are on that main. No unmerged dependency.
 
-The 2-3 person-day figure was a human sketch. This package is larger than that sketch: the first runnable set and the completion items (note, checklist, the remaining events, fixtures b and c, `notice.delivery_result`, and the 2025-2026 dataset) landed together. The directory is about 2.9 MB because those histories, the later partitions, and the task seed are all in the package.
+The 2-3 person-day figure was a human sketch. This package is larger than that sketch: the first runnable set and the completion items (note, checklist, the remaining events, fixtures b and c, `notice.delivery_result`, and the 2025-2026 dataset) landed together. The package includes the later partitions and both task views.
 
 **Dependencies:** Messages 1.0.0 (`apps/messages`), Mail 1.3.0 (`examples/apps/mail`), public runtime 1.6.0. First consumer: task #72. Scheduled sends stay in Messages. Kinthread does not schedule messages.
 
@@ -33,7 +33,7 @@ The 2-3 person-day figure was a human sketch. This package is larger than that s
 - [x] Implementation complete
 - [x] Validation evidence attached
 
-Evidence: https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/<HEAD_SHA>/apps/kinthread/contribution/evidence.md and `apps/kinthread/contribution/coverage-report.json`.
+Evidence: [Validation evidence](evidence.md) and [coverage report](coverage-report.json).
 
 ### Implementation progress
 
@@ -53,25 +53,25 @@ Registered in `apps.registry.json`.
 
 ### How to run and verify
 
-From `apps/kinthread`, on Node v18.20.8, v22.23.5, and v24.22.1:
+From `apps/kinthread`, on Node v24.22.1:
 
-- `npm test`: business 36 passed, runtime 19 passed, Mail integration 2 passed. No skips.
+- `npm test`: business 36 passed, runtime 19 passed, Mail integration 3 passed. No skips.
 - `npm run example`: Mercy A. Osei.
 - `node examples/role-change.cjs`: one run prints the pending notice, the first publish receipt, the replay receipt with `duplicate: true`, and the Mail record from `kinthread@pale.example`.
 - `node examples/read-january.cjs`: Daniel joined 2025-01-01 and message `msg-a-0001` is dated 2025-01-12.
-- `node scripts/check-messages-seed.cjs` for fixture (a), the 13:40 task seed, the 14:10 after seed, and the three later partitions: `ok`.
-- `node scripts/coverage-report.cjs`: 24 months, 0 gaps, 450 distinct dates, 1391 dated records, 2025-01-01 through 2026-12-31, all synthetic, zone America/Los_Angeles. Later message bodies are all distinct (527, 360, and 192), including after the author and timestamp prefix is removed.
+- `node scripts/check-messages-seed.cjs` for all eight fixture and task views: `ok`.
+- `node scripts/coverage-report.cjs`: 24 months, 0 gaps, 523 distinct dates, 1424 dated records, 2025-01-01 through 2026-12-31, all synthetic, zone America/Los_Angeles. Later message bodies are all distinct (538, 364, and 210) after masking names, dates and times.
 
-From the repository root, on the same three Node versions:
+From the repository root, on Node v24.22.1:
 
-- `node runtime/cli.cjs verify --app apps/kinthread`: passed. Runtime 1.6.0, Core API 1.2.0. Business stage and event example passed. `package_sha256` is `<PACKAGE_SHA256>`.
-- `node --test runtime/tests/clock.test.cjs`: 7 passed, including the eight-package clock check.
+- `node runtime/cli.cjs verify --app apps/kinthread`: passed. Runtime 1.6.0, Core API 1.2.0. Business stage and event example passed. Before this receipt sentence was inserted, verification printed `package_sha256` `a19115502a191ba4bd2dd1d9bb82b37cf925536c3d3ce7038ad9bff80cf18def`. The verifier hashes this entire directory, including this file. The PR body is the source of truth for the final digest.
+- `node --test runtime/tests/clock.test.cjs`: 7 passed, including every registered App.
 
-`runtime/tests/run.cjs` adds the stage `kinthread-runtime-and-mail`, so root `npm test` runs `tests/runtime.test.cjs` and `tests/mail.integration.test.cjs`. The business suite stays on `npm test` inside the package.
+Root `npm test` passes all 22 upstream stages. The App’s own `npm test` runs the business, runtime and Mail suites in the checkout and in both exported layouts.
 
 ### Reviewer items
 
-1. Who sends Mail, and when. The task runner calls `apps/kinthread/examples/publish-pending.cjs` after each Agent call that committed a notice, and once more at the end of the session. The helper calls `router.publish`. If nobody calls it, the notice stays `pending_delivery` and Mail is unchanged. `examples/role-change.cjs` continues through that helper and a Mail readback. The Mail test uses Mail 1.3.0: one role change, one inbox message (`kinthread@pale.example`, subject and body equal to the notice), a repeated `request_id` plus a repeat publish leaves one notice and one message, and a run without the grant returns `recipient_not_authorized` while the role change stays. On an unknown acknowledgement the helper stops. A `rejected` router result can also carry `stop_run: true`. Reconcile with Mail `env.event_status`, then Infra applies `notice.delivery_result` with publish request id `notice-` plus the notice id. A confirmed or rejected outcome stays in place. The suite includes a router double and a real-router test that drops the receiver reply, writes `router.halted.json`, returns `receiver_unconfirmed`, and blocks the next notice with `run_halted`.
+1. Who sends Mail, and when. The task runner calls `apps/kinthread/examples/publish-pending.cjs` after each Agent call that committed a notice, and once more at the end of the session. The helper calls `router.publish`. If nobody calls it, the notice stays `pending_delivery` and Mail is unchanged. `examples/role-change.cjs` continues through that helper and a Mail readback. The Mail test uses Mail 1.3.0: one role change, one inbox message (`kinthread@pale.example`, subject and body equal to the notice), a repeated `request_id` plus a repeat publish leaves one notice and one message, and a run without the grant returns `recipient_not_authorized` while the role change stays. A rejection stops the run even without a `stop_run` flag. An unknown acknowledgement also stops the run. Reconcile with Mail `env.event_status`, then Infra applies `notice.delivery_result` with the returned publish key `notice-<epoch>-<notice_id>`. CloudEvent IDs use `kinthread-<epoch>-<account_id>-<notice_id>`. Real-router reset/reload tests store a new Mail message at 11:30, including when a third epoch repeats identical text. A confirmed or rejected outcome stays in place. The suite includes a router double and a real-router test that drops the receiver reply, writes `router.halted.json`, returns `receiver_unconfirmed`, and blocks the next notice with `run_halted`.
 
 2. Package boundaries. `env.validate_bundle` sees the Kinthread seed, binding, and policies. `scripts/check-messages-seed.cjs` is separate and runs from the fixture generator. A message with no `sent_at` is an error. `evaluator/export.cjs` reads Messages only through `apps/messages/schemas/seed.schema.json` and `state.schema.json`. A bare seed and a full state envelope are selected by shape. A missing snapshot sets `messages_snapshot` to `missing` and returns Kinthread rows with empty message rows. A version or schema mismatch, including an envelope with the wrong Core version, sets `version_mismatch` and does not read the inner seed as if it were valid. Mail uses `mail_snapshot` with the same two markers.
 
@@ -90,8 +90,7 @@ History starts at 2025-01-01. Fixture (a) keeps the October and November 2026 sc
 ### Files outside the App
 
 - `apps.registry.json`: register `kinthread` 1.0.0 so the reference runtime loads it.
-- `runtime/tests/clock.test.cjs`: the registry now has eight packages, so the clock test expects eight.
-- `runtime/tests/run.cjs`: stage `kinthread-runtime-and-mail` runs the Kinthread runtime tests and the Mail integration tests, including the real-router halt.
+- `runtime/tests/clock.test.cjs`: read the expected package count from the registry.
 
 No edits under `runtime/core`, `runtime/web`, `docs/`, the root README, other Apps, or other proposals.
 

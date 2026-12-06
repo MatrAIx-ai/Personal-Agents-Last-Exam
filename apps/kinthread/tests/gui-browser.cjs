@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
-const { Client } = require('../../../runtime/client.cjs');
+const packages = require('../scripts/package-paths.cjs');
+const {Client} = require(path.join(packages.runtime, 'client.cjs'));
 const { startDemo } = require('../gui/demo.cjs');
 
 async function run() {

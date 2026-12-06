@@ -1,6 +1,6 @@
 # Kinthread Web GUI evidence
 
-The captures use Kinthread 1.0.0 on the shared Web Host, Node 24.22.1 and headless Chromium 141.0.7390.37. The desktop viewport is 1440 × 900. The phone viewport is 390 × 844. The test also checks 1280 and 1920 pixel desktop layouts. All records belong to Daniel’s synthetic three-group demo. The test sets the browser clock to the demo date, November 20, 2026, and uses a Tokyo browser time zone to check Pacific account times.
+The captures use Kinthread 1.0.0 on the shared Web Host, Node 24.22.1 and headless Chromium 141.0.7390.37. The desktop viewport is 1440 × 900. The phone viewport is 390 × 844. The test also checks 1280 and 1920 pixel desktop layouts. All records belong to Daniel’s synthetic three-group demo. The test sets the browser clock to the demo date, November 20, 2026, and uses a Tokyo browser time zone to check Pacific account times. The school-group headers in the original captures show the older synthetic surnames (for example, Omar Parent). Their timelines display Kinthread activity.
 
 Run `npm --prefix apps/kinthread run test:gui` from the repository root. It starts a fresh Host, uses visible controls and checks independent MCP reads after reload. It writes captures and request receipts to `.artifacts/kinthread-gui/`. To identify the implementation revision for the committed captures, run `git log -1 --format=%H -- apps/kinthread/evidence/screens`.
 

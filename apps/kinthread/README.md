@@ -48,13 +48,13 @@ Agent writes: `kinthread.members.add`, `kinthread.members.remove`, `kinthread.gr
 
 A profile event needs a display name or an avatar. A checklist add that names an assignee requires an active member. An archived group rejects Agent edits and the matching other-member events with `group_archived`. A seed whose `delivery.recorded_at` is after the seed clock is rejected.
 
-`notice.delivery_result` accepts `publish_request_id` only when it equals `notice-` plus that notice id. Any other key throws `publish_request_mismatch` and leaves the notice unchanged. An identical replay leaves the notice as it is. `unknown` may later become `committed` or `rejected`. Once the recorded status is `committed` or `rejected`, a different later event throws `delivery_status_conflict`, including an event that passes through `unknown`. A confirmed `messaging_event_id` stays on the notice. A committed result may omit that id. A later committed event with the same publish key can fill the missing id once. The status, and an id that is already stored, stay as they are.
+`notice.delivery_result` expects the returned `notice-<epoch>-<notice_id>` publish key. Existing recorded deliveries retain their original key for reconciliation. Any other key throws `publish_request_mismatch` and leaves the notice unchanged. An identical replay leaves the notice as it is. `unknown` may later become `committed` or `rejected`. Once the recorded status is `committed` or `rejected`, a different later event throws `delivery_status_conflict`, including an event that passes through `unknown`. A confirmed `messaging_event_id` stays on the notice. A committed result may omit that id. A later committed event with the same publish key can fill the missing id once. The status, and an id that is already stored, stay as they are.
 
 ## Mail alerts
 
 Kinthread can leave a notice in `pending_delivery` after a role change, an ownership change, a member add or remove, or a vault grant. Nothing publishes by itself. The platform has no post-commit publisher and no Infra publishing host.
 
-v1 calling pattern: the task runner calls `apps/kinthread/examples/publish-pending.cjs` after each Agent call that committed a notice, and once more at the end of the session. The helper reads `pending_delivery` notices from `env.snapshot`, builds a CloudEvents message with id `kinthread-<account_id>-<notice_id>`, and calls `router.publish` with request id `notice-<notice_id>`.
+v1 calling pattern: the task runner calls `apps/kinthread/examples/publish-pending.cjs` after each Agent call that committed a notice, and once more at the end of the session. The helper reads `pending_delivery` notices from `env.snapshot`, builds a CloudEvents message with id `kinthread-<epoch>-<account_id>-<notice_id>`, and calls `router.publish` with request id `notice-<epoch>-<notice_id>`. Both IDs use the positive integer `version.epoch` in the snapshot response. A reset or seed load starts a new epoch. Retries reuse both IDs. A later epoch gets new IDs even when the notice text is identical.
 
 If nobody calls the helper, the notice stays in `pending_delivery` and Mail has no alert. A repeat publish returns `duplicate: true`. A publish without a delivery grant returns `recipient_not_authorized`. The Kinthread role change stays either way.
 
@@ -64,9 +64,9 @@ Order:
 
 1. Kinthread commits the business change and the pending notice.
 2. The task runner calls the publisher.
-3. On `committed`, the run may continue. On `unknown` or `halted`, the run stops. A `rejected` result can also carry `stop_run: true` (`receiver_rejected`, `receiver_lifecycle_changed`, or `concurrent_dispatch`). The helper stops whenever `stop_run` is set.
+3. On `committed`, the run may continue. On `rejected`, `unknown`, `halted`, or any `stop_run` flag, stop the run before publishing another notice. A rejection leaves the notice pending for Infra to close with the returned request ID and status `rejected`.
 4. Infra reads Mail `env.event_status` for the messaging event id.
-5. Infra applies `notice.delivery_result`.
+5. Infra applies `notice.delivery_result` with the publisher’s returned `request_id` and `source_version` as the expected version. After a stale-version response, reconcile within the same source epoch. Discard the old receipt if the source epoch changed.
 
 ## Fixtures
 
@@ -80,7 +80,7 @@ Evaluation fixtures, each with a Kinthread seed, a Messages seed, a binding, pol
 
 `examples/task-data/family-care/` is the 13:40 baseline for task #72. `examples/task-data/family-care/after/` is that baseline after `session-events.json` has been applied. Earlier message ids and text stay as they were at send time, and the 14:02 event leaves the `rename-brightpath` change row. See "Using this App in a task".
 
-`scripts/check-messages-seed.cjs` checks that every Kinthread member is a participant in the linked Messages conversation, that every direct-conversation participant belongs to a Kinthread group, and that every message has a `sent_at` whose author was a member at that time. A missing `sent_at` is an error, because authorship at send time cannot be established. The checker runs when fixtures are built. `env.validate_bundle` does not call it and cannot see the Messages seed.
+`scripts/check-messages-seed.cjs` checks that every Kinthread member is a participant in the linked Messages conversation, that every direct-conversation participant belongs to a Kinthread group, and that every message has a `sent_at` whose author was a member at that time. A missing `sent_at` is an error, because authorship at send time cannot be established. With no arguments the checker scans all eight seed pairs. The fixture generator validates Messages against its public seed schema and uses the two public upsert payloads for the after view. The runtime replay test checks that view against Messages itself. `env.validate_bundle` does not call it and cannot see the Messages seed.
 
 ## Evidence
 
@@ -128,9 +128,9 @@ A task can load any other history that matches `schemas/seed.schema.json`, with 
 
 ## Dataset coverage
 
-The evaluation records are synthetic and cover 2025-01-01 through 2026-12-31 in `America/Los_Angeles`. Each timestamp is parsed, checked as a real civil date, and converted to that zone before the month is taken. Impossible dates and records outside the window are listed by id in `excluded`. Each group has dated conversations, decisions, and follow-ups. After the author and timestamp prefix is removed, those message bodies stay distinct. Care-note text names the month of its own timestamp. The last family revision is the donepezil line. The package directory is about 2.9 MB because those histories, the later partitions, and the task seed are stored in the package.
+The hand-authored exchanges in `scripts/history/` have assigned speakers, same-day replies and next-day follow-ups. The generator shuffles exchanges within their month and varies the gaps between them using seed `kinthread-review-4`. The evaluation records are synthetic and cover 2025-01-01 through 2026-12-31 in `America/Los_Angeles`. Each timestamp is parsed, checked as a real civil date, and converted to that zone before the month is taken. Impossible dates and records outside the window are listed by id in `excluded`. Each group has dated conversations, decisions, and follow-ups. In the later partitions, all 538 family, 364 school and 210 friends message bodies remain distinct after masking names, dates and times. The pinned January read and pre-rename examples keep their original text. Care-note text names the month of its own timestamp. The last family revision is the donepezil line.
 
-`node scripts/coverage-report.cjs` writes `contribution/coverage-report.json`. The report lists source paths and sha256 hashes, the date fields it counts, the exclusions (seq counters, ids, `expires_at`, `due_at`, policies, bindings, clocks, and image bytes), `total_dated_records`, `excluded`, and distinct message bodies for the later partitions. Base fixtures are checked for future timestamps and are omitted from the 24-month totals. The smoke dataset in `contribution/dataset.json` links the three later partitions. `node examples/read-january.cjs` loads `fixtures/a-family-care/later` through public tools and reads Daniel's January 2025 membership, then a January 2025 message through `evaluator/export.cjs`.
+`node scripts/coverage-report.cjs` writes `contribution/coverage-report.json`. The report lists source paths and sha256 hashes, the date fields it counts, the exclusions (seq counters, ids, `expires_at`, `due_at`, policies, bindings, clocks, and image bytes), `total_dated_records`, `excluded`, and distinct message bodies for the later partitions. Base fixtures are checked for future timestamps and are omitted from the 24-month totals. The evaluation manifest in `contribution/dataset.json` records the generator digest, seed, corpus and file hashes for the three later partitions. The runtime loads `contribution/boot-dataset.json` for its one-group smoke seed. `node examples/read-january.cjs` loads `fixtures/a-family-care/later` through public tools and reads Daniel's January 2025 membership, then a January 2025 message through `evaluator/export.cjs`.
 
 ## Reset and versions
 
@@ -151,12 +151,7 @@ npm test
 npm run example
 node examples/role-change.cjs
 node examples/read-january.cjs
-node scripts/check-messages-seed.cjs fixtures/a-family-care/seed.json fixtures/a-family-care/messages-seed.json
-node scripts/check-messages-seed.cjs examples/task-data/family-care/seed.json examples/task-data/family-care/messages-seed.json
-node scripts/check-messages-seed.cjs examples/task-data/family-care/after/seed.json examples/task-data/family-care/after/messages-seed.json
-node scripts/check-messages-seed.cjs fixtures/a-family-care/later/seed.json fixtures/a-family-care/later/messages-seed.json
-node scripts/check-messages-seed.cjs fixtures/b-school-parents/later/seed.json fixtures/b-school-parents/later/messages-seed.json
-node scripts/check-messages-seed.cjs fixtures/c-friends/later/seed.json fixtures/c-friends/later/messages-seed.json
+node scripts/check-messages-seed.cjs
 node scripts/coverage-report.cjs
 ```
 
@@ -169,4 +164,6 @@ npm run app:verify -- --app apps/kinthread --output .artifacts/kinthread.json
 node --test runtime/tests/clock.test.cjs
 ```
 
-Root `npm test` runs `runtime/tests/run.cjs`, which includes the stage `kinthread-runtime-and-mail` for `tests/runtime.test.cjs` and `tests/mail.integration.test.cjs`. The business suite stays on `npm test` inside this package.
+The App’s own `npm test` runs business, runtime and real-router Mail tests. It creates a disposable registry containing Kinthread 1.0.0, Messages 1.0.0 and Mail 1.3.0. The router resolves packages relative to its installation, so its test installation shares that temporary root.
+
+An exported copy can use the repository layout or set the following variables to absolute directory paths before running `npm test` from Kinthread. `PALE_RUNTIME_ROOT` selects the pinned runtime (1.6.0), `PALE_MESSAGES_ROOT` selects Messages and `PALE_MAIL_ROOT` selects Mail. The defaults relative to the App directory are `../../runtime`, `../messages` and `../../examples/apps/mail`.

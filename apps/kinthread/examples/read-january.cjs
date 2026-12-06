@@ -1,11 +1,11 @@
 'use strict';
 const path = require('node:path');
-const {createRuntime} = require('../../../runtime/core/runtime.cjs');
+const {localRegistry} = require('../scripts/local-registry.cjs');
 const {exportEvidence} = require('../evaluator/export.cjs');
 
-const root = path.resolve(__dirname, '../../..');
 const appRoot = path.resolve(__dirname, '..');
-const runtime = createRuntime({registryFile: path.join(root, 'apps.registry.json')});
+const installation = localRegistry();
+const runtime = installation.model;
 
 function read(file) {
   return require(path.join(appRoot, file));
@@ -41,4 +41,4 @@ function main() {
   console.log(JSON.stringify(report));
   if (!String(daniel.joined_at).startsWith('2025-01-01') || !message) process.exitCode = 1;
 }
-main();
+try { main(); } finally { installation.cleanup(); }

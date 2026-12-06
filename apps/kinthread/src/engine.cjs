@@ -516,10 +516,15 @@ function applyBusinessEvent(ctx, data, event) {
   if (event.operation === 'notice.delivery_result') {
     const notice = data.notices.find(row => row.notice_id === payload.notice_id);
     if (!notice) c.fail('invalid_event', 'Unknown notice.');
-    const expectedKey = 'notice-' + notice.notice_id;
-    if (payload.publish_request_id !== expectedKey) c.fail('publish_request_mismatch', 'The publish request id must be notice- plus the notice id.');
-    const next = payload.status;
     const prev = notice.delivery;
+    const epoch = /^notice-([1-9]\d*)-/.exec(payload.publish_request_id)?.[1];
+    const scoped = Number.isSafeInteger(Number(epoch)) && payload.publish_request_id === 'notice-' + epoch + '-' + notice.notice_id;
+    const legacyReplay = prev && prev.publish_request_id === 'notice-' + notice.notice_id && payload.publish_request_id === prev.publish_request_id;
+    if (!scoped && !legacyReplay) {
+      c.fail('publish_request_mismatch', 'Expected the epoch-scoped publish request id for this notice.');
+    }
+    if (prev && prev.publish_request_id !== payload.publish_request_id) c.fail('publish_request_mismatch', 'The recorded publish key differs.');
+    const next = payload.status;
     const same = prev && prev.status === next && prev.publish_request_id === payload.publish_request_id && (prev.messaging_event_id || null) === (payload.messaging_event_id || null);
     if (same) return data;
     if (prev && prev.status === 'committed' && next === 'committed' && !prev.messaging_event_id && payload.messaging_event_id && prev.publish_request_id === payload.publish_request_id) {

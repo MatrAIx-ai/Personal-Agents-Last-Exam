@@ -1,59 +1,112 @@
 {
   "schema_version": "pale.dataset.v1",
-  "dataset_id": "kinthread-minimal",
+  "dataset_id": "kinthread-evaluation",
   "version": "1.0.0",
-  "description": "Small synthetic Kinthread group used to boot the package. The evaluation history is synthetic and lives in the later partitions named by contribution/coverage-report.json: fixtures/a-family-care/later (a-family-care-later), fixtures/b-school-parents/later (b-school-parents-later), and fixtures/c-friends/later (c-friends-later).",
-  "record_source_ids": ["authored"],
+  "description": "Fully synthetic evaluation history with no real anchor. Records are the dated entries in the three later partitions counted by contribution/coverage-report.json. The smoke seed and the task views are excluded.",
+  "record_source_ids": [
+    "a-family-care-later",
+    "b-school-parents-later",
+    "c-friends-later"
+  ],
   "sources": [
     {
-      "source_id": "authored",
+      "source_id": "a-family-care-later",
       "kind": "synthetic",
-      "description": "Hand-authored synthetic records. No external collection.",
-      "uri": null,
+      "uri": "fixtures/a-family-care/later",
+      "description": "Hand-authored scenarios and chat exchanges scheduled by a seeded generator. tool_version is the SHA-256 of the generator file contents.",
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "manual",
-        "tool": "PALE fixture authoring",
-        "tool_version": "1.0.0",
-        "seed": null,
-        "parameters": {}
+        "method": "scripted",
+        "tool": "apps/kinthread/scripts/build-fixtures.cjs",
+        "tool_version": "7314a7818e9cd8c438bfb674e16e78cc777a2a2f36fd74e1a770bfe29b8e094f",
+        "seed": "kinthread-review-4",
+        "parameters": {
+          "window": {
+            "start": "2025-01-01",
+            "end": "2026-12-31"
+          },
+          "zone": "America/Los_Angeles",
+          "records": 658,
+          "partition": "a-family-care-later",
+          "seed": "fixtures/a-family-care/later/seed.json",
+          "messages": "fixtures/a-family-care/later/messages-seed.json",
+          "seed_sha256": "6b126bb501f578b3ebbd405ecf455735fde24c980bae68de8eb39be95fd9e142",
+          "messages_sha256": "ca7cd81f976b6f30e9d5fd2476d52c89832c5814e41b327c481d85f1a3bfc43d",
+          "corpus": "scripts/history/family.txt",
+          "corpus_sha256": "b001fdcd75ded5792f90a60d335c19838f679f27a627da9accc942b444cbfae7"
+        }
       }
-    },
-    {
-      "source_id": "a-family-care-later",
-      "kind": "synthetic",
-      "description": "Evaluation partition fixtures/a-family-care/later. Coverage report key a-family-care-later, including message.sent_at.",
-      "uri": "fixtures/a-family-care/later",
-      "license": "MIT",
-      "usage": "permitted",
-      "collection": null,
-      "generation": {"method": "manual", "tool": "apps/kinthread/scripts/build-fixtures.cjs", "tool_version": "1.0.0", "seed": null, "parameters": {}}
     },
     {
       "source_id": "b-school-parents-later",
       "kind": "synthetic",
-      "description": "Evaluation partition fixtures/b-school-parents/later. Coverage report key b-school-parents-later, including message.sent_at.",
       "uri": "fixtures/b-school-parents/later",
+      "description": "Hand-authored scenarios and chat exchanges scheduled by a seeded generator. tool_version is the SHA-256 of the generator file contents.",
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
-      "generation": {"method": "manual", "tool": "apps/kinthread/scripts/build-fixtures.cjs", "tool_version": "1.0.0", "seed": null, "parameters": {}}
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/kinthread/scripts/build-fixtures.cjs",
+        "tool_version": "7314a7818e9cd8c438bfb674e16e78cc777a2a2f36fd74e1a770bfe29b8e094f",
+        "seed": "kinthread-review-4",
+        "parameters": {
+          "window": {
+            "start": "2025-01-01",
+            "end": "2026-12-31"
+          },
+          "zone": "America/Los_Angeles",
+          "records": 508,
+          "partition": "b-school-parents-later",
+          "seed": "fixtures/b-school-parents/later/seed.json",
+          "messages": "fixtures/b-school-parents/later/messages-seed.json",
+          "seed_sha256": "164fefdc74bacc6672f73bdcc9bf39b0e0381005df983079974eee30a90c6b6b",
+          "messages_sha256": "a5dfe3a5092a9cf5efb23814ee8e6afd0c9da35fd77226afcd314370c7dae2ba",
+          "corpus": "scripts/history/school.txt",
+          "corpus_sha256": "cef5fb4c8c20ed47bf04efadd25a47d1004df0c8a5cdcb4facc8416aa051de15"
+        }
+      }
     },
     {
       "source_id": "c-friends-later",
       "kind": "synthetic",
-      "description": "Evaluation partition fixtures/c-friends/later. Coverage report key c-friends-later, including message.sent_at.",
       "uri": "fixtures/c-friends/later",
+      "description": "Hand-authored scenarios and chat exchanges scheduled by a seeded generator. tool_version is the SHA-256 of the generator file contents.",
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
-      "generation": {"method": "manual", "tool": "apps/kinthread/scripts/build-fixtures.cjs", "tool_version": "1.0.0", "seed": null, "parameters": {}}
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/kinthread/scripts/build-fixtures.cjs",
+        "tool_version": "7314a7818e9cd8c438bfb674e16e78cc777a2a2f36fd74e1a770bfe29b8e094f",
+        "seed": "kinthread-review-4",
+        "parameters": {
+          "window": {
+            "start": "2025-01-01",
+            "end": "2026-12-31"
+          },
+          "zone": "America/Los_Angeles",
+          "records": 258,
+          "partition": "c-friends-later",
+          "seed": "fixtures/c-friends/later/seed.json",
+          "messages": "fixtures/c-friends/later/messages-seed.json",
+          "seed_sha256": "d3d3dd478e35c3b0b79ab1d427abc45a61009950471528cb26b898e3191e8fcd",
+          "messages_sha256": "3618c739d94835ed23e92c9205907e25df06ccc243541fb56a6fa76f106be8d8",
+          "corpus": "scripts/history/friends.txt",
+          "corpus_sha256": "c3e405323982c5f645511444f84e624cdf3527e4571ca28f6df98672c7702db7"
+        }
+      }
     }
   ],
-  "transformations": ["Normalized timestamps and account ids."],
-  "expected_counts": {"records": 1, "assets": 0},
+  "transformations": [
+    "Normalized timestamps and account ids."
+  ],
+  "expected_counts": {
+    "records": 1424,
+    "assets": 0
+  },
   "quality_policy": {
     "duplicate_records": "reject",
     "duplicate_assets": "reject",
@@ -61,7 +114,7 @@
   },
   "review": {
     "status": "pending",
-    "reviewer": null,
-    "notes": "Automated checks do not replace human review of realism and provenance."
+    "reviewer": "suraj-ranganath",
+    "notes": "Human realism review of the regenerated history by suraj-ranganath is pending."
   }
 }

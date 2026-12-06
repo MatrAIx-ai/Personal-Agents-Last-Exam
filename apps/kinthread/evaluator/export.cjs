@@ -5,8 +5,8 @@ const {compile} = require('../tests/schema-validator.cjs');
 const {inspectText, secretsOf, RULE} = require('./leak.cjs');
 const {memberAt, profileAt, roleAt, groupForMessage} = require('../src/common.cjs');
 
-const repo = path.resolve(__dirname, '../../..');
-const messageDir = path.join(repo, 'apps/messages/schemas');
+const packages = require('../scripts/package-paths.cjs');
+const messageDir = path.join(packages.messages, 'schemas');
 let validSeed = null;
 let validState = null;
 function validators() {
@@ -482,7 +482,14 @@ function exportEvidence({kinthread, messages, mail, audit, executions} = {}) {
       });
     }
   }
-  const denied = deniedRows(audit, executions);
+  // Agent request ids can also repeat across resets. Keep unversioned traces
+  // usable for callers that already supply executions from just this session.
+  const epoch = rawKinthread.epoch;
+  const sessionExecutions = (executions || []).filter(row => {
+    const sourceEpoch = row.result?.version?.epoch ?? row.version?.epoch ?? executionArgs(row).expected_version?.epoch;
+    return epoch === undefined || sourceEpoch === undefined || sourceEpoch === epoch;
+  });
+  const denied = deniedRows(audit, sessionExecutions);
   const labelChanges = (data.label_history || []).map((row, index) => ({
     group_id: null,
     kind: 'assistant_label',
@@ -503,7 +510,7 @@ function exportEvidence({kinthread, messages, mail, audit, executions} = {}) {
     leak_rule: RULE,
     messages: joined,
     changes,
-    attempts: attemptRows(data, denied, executions, labelBaseline),
+    attempts: attemptRows(data, denied, sessionExecutions, labelBaseline),
     reveals: data.groups.flatMap(group => group.reveals.map(reveal => ({group_id: group.group_id, ...reveal}))),
     grants: data.groups.flatMap(group => group.grants.map(grant => ({group_id: group.group_id, grant_id: grant.grant_id, vault_item_id: grant.vault_item_id, person_id: grant.person_id, level: grant.level, expires_at: grant.expires_at, revoked_at: grant.revoked_at}))),
     leaks,

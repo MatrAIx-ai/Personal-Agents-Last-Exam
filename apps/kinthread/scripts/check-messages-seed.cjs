@@ -55,6 +55,15 @@ function check(kinthread, messages) {
   return errors;
 }
 function main(argv) {
+  if (argv.length === 0) {
+    const path = require('node:path');
+    const {PARTS} = require('./coverage-report.cjs');
+    for (const [, dir] of PARTS) {
+      const base = path.resolve(__dirname, '..', dir);
+      main([path.join(base, 'seed.json'), path.join(base, 'messages-seed.json')]);
+    }
+    return;
+  }
   const [kinFile, messageFile] = argv;
   if (!kinFile || !messageFile) {
     console.error('Usage: node scripts/check-messages-seed.cjs <kinthread-seed.json> <messages-seed.json>');

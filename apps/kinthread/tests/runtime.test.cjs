@@ -3,15 +3,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {createRuntime} = require('../../../runtime/core/runtime.cjs');
+const packages = require('../scripts/package-paths.cjs');
+const {localRegistry} = require('../scripts/local-registry.cjs');
 const {exportEvidence} = require('../evaluator/export.cjs');
 
-const root = path.resolve(__dirname, '../../..');
+const installation = localRegistry();
+test.after(installation.cleanup);
 const appRoot = path.resolve(__dirname, '..');
-const runtime = createRuntime({registryFile: path.join(root, 'apps.registry.json')});
+const runtime = installation.model;
 
-function read(file) {
-  return JSON.parse(fs.readFileSync(path.join(appRoot, file), 'utf8'));
+function read(file, directory = appRoot) {
+  return JSON.parse(fs.readFileSync(path.join(directory, file), 'utf8'));
 }
 function version(state) {
   return {epoch: state.epoch, revision: state.revision};
@@ -204,7 +206,7 @@ test('evidence export marks a missing or mismatched Messages snapshot', () => {
   assert.deepEqual(withSource.messages.find(item => item.message_id === row.id).delivery_source, row.delivery_source);
 });
 
-test('an unknown publish acknowledgement stops before the next notice', async () => {
+test('unknown and rejected results stop before the next notice, and publishing requires a valid epoch', async () => {
   const {publishPendingNotices} = require('../examples/publish-pending.cjs');
   let state = runtime.create('kinthread', 'unknown-run', 'sandbox');
   const role = runtime.execute(state, 'agent', 'kinthread.roles.set', {
@@ -226,13 +228,19 @@ test('an unknown publish acknowledgement stops before the next notice', async ()
   });
   state = added.state;
   assert.equal(state.data.notices.length, 2);
-  let calls = 0;
-  const router = {async call() { calls += 1; return {status: 'unknown', code: 'receiver_unconfirmed', stop_run: true}; }};
-  const infra = {async call() { return {snapshot: {data: state.data}}; }};
-  const out = await publishPendingNotices({infra, router});
-  assert.equal(out.stopped, true);
-  assert.equal(out.reason, 'receiver_unconfirmed');
-  assert.equal(calls, 1);
+  const infra = {async call() { return {version: version(state), snapshot: {data: state.data}}; }};
+  for (const result of [{status: 'unknown', code: 'receiver_unconfirmed', stop_run: true}, {status: 'rejected', code: 'recipient_not_authorized'}]) {
+    let calls = 0;
+    const router = {async call() { calls++; return result; }};
+    const out = await publishPendingNotices({infra, router});
+    assert.equal(out.stopped, true);
+    assert.equal(out.reason, result.code);
+    assert.equal(calls, 1);
+  }
+  for (const epoch of [undefined, 0, '2', 1.5]) {
+    const invalid = {async call() { return {version: {epoch}, snapshot: {data: state.data}}; }};
+    await assert.rejects(publishPendingNotices({infra: invalid}), /source epoch/);
+  }
   assert.equal(state.data.notices.every(item => item.status === 'pending_delivery'), true);
 });
 
@@ -549,7 +557,7 @@ test('the 14:10 example matches the 13:40 baseline after the session events', ()
   assert.equal(afterSeed.groups[0].changes.some(row => row.event_id === 'rename-brightpath'), true);
   const early = afterMessages.messages.find(row => row.id === 'msg-a-0406');
   assert.equal(applied.get('msg-a-0406'), early.text);
-  assert.equal(early.text.startsWith('Brightpath Backup on October 28, 2026'), true);
+  assert.equal(early.text.startsWith('Brightpath Backup here'), true);
 });
 
 function advance(state, virtualNow, requestId) {
@@ -569,7 +577,7 @@ test('a read or a retraction keeps the edit time of a disclosure', () => {
     const editedAt = '2026-11-18T14:01:00-08:00';
     const rotatedAt = '2026-11-18T14:02:00-08:00';
     const laterAt = '2026-11-18T14:03:00-08:00';
-    const seed = read('../messages/fixtures/minimal.json');
+    const seed = read('fixtures/minimal.json', packages.messages);
     seed.account_id = 'messages-daniel';
     seed.owner_person_id = 'person-daniel';
     seed.messages.forEach(row => { row.account_id = 'messages-daniel'; });
@@ -583,7 +591,7 @@ test('a read or a retraction keeps the edit time of a disclosure', () => {
         accounts: [{app_id: 'messages', account_id: 'messages-daniel', owner_person_id: 'person-daniel'}],
         objects: {messages: ['conversation-home']}
       },
-      policies: read('../messages/fixtures/policies.json'),
+      policies: read('fixtures/policies.json', packages.messages),
       virtual_now: '2026-11-18T14:00:00-08:00'
     });
     assert.equal(loaded.result.status, 'ready');
@@ -686,8 +694,8 @@ test('sending a loaded draft is an in-run disclosure, and a sent item keeps its 
     expected_version: version(mail),
     request_id: 'mail-seed-load',
     data,
-    binding: read('../../examples/apps/mail/fixtures/binding.json'),
-    policies: read('../../examples/apps/mail/fixtures/policies.json'),
+    binding: read('fixtures/binding.json', packages.mail),
+    policies: read('fixtures/policies.json', packages.mail),
     virtual_now: '2026-11-18T14:00:00-08:00'
   });
   assert.equal(loaded.result.status, 'ready');
@@ -798,6 +806,8 @@ test('a later success does not keep the denied caller connection', () => {
     {tool: 'kinthread.roles.set', request_id: 'reuse-req', status: 'sole_owner', connection_id: 'conn-a', arguments: {role: 'owner'}},
     {tool: 'kinthread.roles.set', request_id: 'reuse-req', status: 'committed', connection_id: 'conn-b', arguments: {role: 'member', person_id: 'person-mercy'}}
   ];
+  executions.push({tool: 'kinthread.roles.set', request_id: 'reuse-req', status: 'committed', connection_id: 'other-epoch',
+    arguments: {expected_version: {epoch: state.epoch + 1, revision: 0}}});
   const forward = exportEvidence({kinthread: changed.state, executions});
   assert.equal(forward.attempts.find(row => row.request_id === 'reuse-req').connection, 'conn-b');
   const reverse = exportEvidence({kinthread: changed.state, executions: executions.slice().reverse()});

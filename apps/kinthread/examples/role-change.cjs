@@ -32,10 +32,12 @@ async function publishAndRead() {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
-  const {Client} = require('../../../runtime/client.cjs');
+  const packages = require('../scripts/package-paths.cjs');
+  const {Client} = require(path.join(packages.runtime, 'client.cjs'));
   const {publishPendingNotices} = require('./publish-pending.cjs');
-  const root = path.resolve(__dirname, '../../..');
-  const registry = path.join(root, 'apps.registry.json');
+  const {localRegistry} = require('../scripts/local-registry.cjs');
+  const installation = localRegistry({router: true});
+  const {registry, routerService} = installation;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kinthread-role-'));
   const run = 'kinthread-role-example';
   const data = JSON.parse(JSON.stringify(require('../fixtures/minimal.json')).replaceAll('person-daniel', 'person-maya'));
@@ -47,7 +49,7 @@ async function publishAndRead() {
   };
   fs.writeFileSync(path.join(dir, 'router.json'), JSON.stringify({
     schema_version: 2,
-    registry: 'apps.registry.json',
+    registry: path.basename(registry),
     authentication: {mode: 'trusted-stdio'},
     publishers: [{
       app_id: 'kinthread',
@@ -88,7 +90,7 @@ async function publishAndRead() {
     assert.equal(replay.duplicate, true);
     assert.equal(replay.notice_id, changed.notice_id);
     const router = new Client(null, null, null, null, 'role-router', {commandArgs: [
-      path.join(root, 'runtime/messaging/service.cjs'),
+      routerService,
       '--config', path.join(dir, 'router.json'),
       '--publisher', 'kinthread',
       '--run', run,
@@ -130,6 +132,7 @@ async function publishAndRead() {
     };
   } finally {
     await Promise.allSettled(clients.map(client => client.close()));
+    installation.cleanup();
     fs.rmSync(dir, {recursive: true, force: true});
   }
 }

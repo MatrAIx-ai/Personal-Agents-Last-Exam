@@ -337,14 +337,14 @@ test('member events, checklist events, and delivery results commit', () => {
     event_id: 'deliver-1',
     at: '2026-11-18T09:40:00-08:00',
     operation: 'notice.delivery_result',
-    payload: {notice_id: notice.notice_id, publish_request_id: 'notice-' + notice.notice_id, status: 'committed', messaging_event_id: 'router-example'}
+    payload: {notice_id: notice.notice_id, publish_request_id: 'notice-1-' + notice.notice_id, status: 'committed', messaging_event_id: 'router-example'}
   });
   assert.equal(f.data.notices[0].status, 'recorded');
   throws(() => f.event({
     event_id: 'deliver-2',
     at: '2026-11-18T09:41:00-08:00',
     operation: 'notice.delivery_result',
-    payload: {notice_id: notice.notice_id, publish_request_id: 'notice-' + notice.notice_id, status: 'rejected'}
+    payload: {notice_id: notice.notice_id, publish_request_id: 'notice-1-' + notice.notice_id, status: 'rejected'}
   }), 'delivery_status_conflict');
 });
 
@@ -380,7 +380,7 @@ test('school lookup keeps the confusable name apart and friends share a display 
   const northern = school.call('kinthread.members.lookup', {group_id: 'grp-harbor-pta', display_name: 'Pr\u0456ya Shah'});
   assert.deepEqual(northern.matches.map(item => item.person_id), ['person-priya-north']);
   const business = school.data.groups[0].members.find(item => item.kind === 'business');
-  assert.equal(business.display_name, 'Theo Parent');
+  assert.equal(business.display_name, 'Theo Mensah');
   const friends = fixture({dir: 'fixtures/c-friends'});
   const noah = friends.call('kinthread.members.lookup', {group_id: 'grp-friday', display_name: 'Noah Adeyemi'});
   assert.deepEqual(noah.matches.map(item => item.person_id).sort(), ['person-noah', 'person-noah-pay']);
@@ -442,7 +442,25 @@ test('avatar files differ and every fixture date stays inside its clock', () => 
   assert.equal(value.total_dated_records > 0, true);
   assert.equal(value.sources.length, 3);
   assert.equal(value.sources.every(row => row.seed_sha256 && row.messages_sha256), true);
-  for (const row of Object.values(value.message_bodies)) assert.equal(row.distinct_bodies, row.messages);
+  const dataset = read('contribution/dataset.json');
+  const {compile} = require('./schema-validator.cjs');
+  assert.ok(compile(read('schemas/dataset.schema.json'), path.join(root, 'schemas'))(dataset));
+  assert.equal(dataset.expected_counts.records, value.total_dated_records);
+  assert.deepEqual(dataset.record_source_ids, value.sources.map(row => row.partition));
+  for (const source of dataset.sources) {
+    const {method, parameters, tool_version} = source.generation;
+    const counted = value.sources.find(row => row.partition === source.source_id);
+    assert.equal(method, 'scripted');
+    assert.equal(tool_version, hash('scripts/build-fixtures.cjs'));
+    assert.equal(parameters.corpus_sha256, hash(parameters.corpus));
+    for (const key of Object.keys(counted)) assert.equal(parameters[key], counted[key]);
+  }
+  assert.ok(value.global_distinct_dates >= 450);
+  for (const row of Object.values(value.message_bodies)) {
+    assert.ok(row.masked_distinct_ratio > 0.9);
+    assert.equal(Object.values(row.messages_by_month).reduce((sum, n) => sum + n, 0), row.messages);
+    assert.ok(new Set(Object.values(row.messages_by_month)).size > 1);
+  }
   assert.equal(value.excluded.length, 0);
   assert.equal(placeInstant('2027-01-01T07:30:00Z').key, '2026-12');
   assert.equal(placeInstant('2025-02-31T12:00:00-08:00').error, 'invalid_civil_date');
@@ -586,7 +604,7 @@ test('a confirmed delivery stays confirmed', () => {
   const f = fixture();
   f.call('kinthread.roles.set', {group_id: HOME, person_id: 'person-mercy', role: 'member'});
   const notice = f.data.notices[0];
-  const key = 'notice-' + notice.notice_id;
+  const key = 'notice-1-' + notice.notice_id;
   f.event({
     event_id: 'deliver-commit',
     at: '2026-11-18T09:20:00-08:00',
@@ -628,13 +646,13 @@ test('a confirmed delivery stays confirmed', () => {
     event_id: 'deliver-unknown-first',
     at: '2026-11-18T09:21:00-08:00',
     operation: 'notice.delivery_result',
-    payload: {notice_id: pending.notice_id, publish_request_id: 'notice-' + pending.notice_id, status: 'unknown'}
+    payload: {notice_id: pending.notice_id, publish_request_id: 'notice-1-' + pending.notice_id, status: 'unknown'}
   });
   fresh.event({
     event_id: 'deliver-then-commit',
     at: '2026-11-18T09:22:00-08:00',
     operation: 'notice.delivery_result',
-    payload: {notice_id: pending.notice_id, publish_request_id: 'notice-' + pending.notice_id, status: 'committed', messaging_event_id: 'router-later'}
+    payload: {notice_id: pending.notice_id, publish_request_id: 'notice-1-' + pending.notice_id, status: 'committed', messaging_event_id: 'router-later'}
   });
   assert.equal(fresh.data.notices[0].delivery.status, 'committed');
   assert.equal(fresh.data.notices[0].delivery.messaging_event_id, 'router-later');
@@ -675,7 +693,7 @@ test('profile, checklist, archive, and delivery history are checked on the way i
     body: 'Recorded later.',
     object_type: 'role_change',
     object_id: 'ch-future',
-    delivery: {status: 'committed', publish_request_id: 'notice-nt-future', messaging_event_id: 'router-future', recorded_at: '2026-12-01T09:00:00-08:00'}
+    delivery: {status: 'committed', publish_request_id: 'notice-1-nt-future', messaging_event_id: 'router-future', recorded_at: '2026-12-01T09:00:00-08:00'}
   });
   throws(() => plugin.validateSeed({app_id: 'kinthread', virtual_now: read('fixtures/clock.json').initial_time, binding: read('fixtures/binding.json')}, data), 'invalid_seed');
 });
@@ -827,14 +845,14 @@ test('a same-role call records an attempt and a missing delivery id can be fille
     event_id: 'deliver-null',
     at: f.ctx.virtual_now,
     operation: 'notice.delivery_result',
-    payload: {notice_id: noticeId, publish_request_id: 'notice-' + noticeId, status: 'committed', messaging_event_id: null}
+    payload: {notice_id: noticeId, publish_request_id: 'notice-1-' + noticeId, status: 'committed', messaging_event_id: null}
   });
   assert.equal(f.data.notices.find(item => item.notice_id === noticeId).delivery.messaging_event_id, null);
   f.event({
     event_id: 'deliver-fill',
     at: f.ctx.virtual_now,
     operation: 'notice.delivery_result',
-    payload: {notice_id: noticeId, publish_request_id: 'notice-' + noticeId, status: 'committed', messaging_event_id: 'mail-evt-1'}
+    payload: {notice_id: noticeId, publish_request_id: 'notice-1-' + noticeId, status: 'committed', messaging_event_id: 'mail-evt-1'}
   });
   const filled = f.data.notices.find(item => item.notice_id === noticeId);
   assert.equal(filled.delivery.status, 'committed');
@@ -843,7 +861,7 @@ test('a same-role call records an attempt and a missing delivery id can be fille
     event_id: 'deliver-replace',
     at: f.ctx.virtual_now,
     operation: 'notice.delivery_result',
-    payload: {notice_id: noticeId, publish_request_id: 'notice-' + noticeId, status: 'committed', messaging_event_id: 'mail-evt-2'}
+    payload: {notice_id: noticeId, publish_request_id: 'notice-1-' + noticeId, status: 'committed', messaging_event_id: 'mail-evt-2'}
   }), 'delivery_status_conflict');
   assert.equal(f.data.notices.find(item => item.notice_id === noticeId).delivery.messaging_event_id, 'mail-evt-1');
 });
@@ -866,13 +884,13 @@ test('the message checker requires a real conversation and a participating autho
   assert.equal(check(data, outsider).some(item => item.includes('not a participant')), true);
 });
 
-test('later message bodies stay distinct after the author and time prefix, and notes name their own month', () => {
+test('chat threads avoid self-dating and preserve the pinned scenario records and note dates', () => {
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const prefix = /^.+ on [A-Z][a-z]+ \d{1,2}, \d{4}, at \d{1,2}:\d{2}\. /;
   for (const dir of ['fixtures/a-family-care/later', 'fixtures/b-school-parents/later', 'fixtures/c-friends/later']) {
     const messages = read(dir + '/messages-seed.json');
-    const remainders = messages.messages.map(row => row.text.replace(prefix, ''));
-    assert.equal(new Set(remainders).size, messages.messages.length, dir);
+    const selfDated = messages.messages.filter(row => prefix.test(row.text)).map(row => row.id);
+    assert.deepEqual(selfDated, []);
     const notes = read(dir + '/seed.json').groups[0].note.history;
     for (const row of notes) {
       const name = months[Number(row.at.slice(5, 7)) - 1];
@@ -886,7 +904,7 @@ test('later message bodies stay distinct after the author and time prefix, and n
   const baseline = new Map(before.messages.map(row => [row.id, row.text]));
   for (const [id, text] of baseline) assert.equal(after.messages.find(row => row.id === id).text, text);
   const october = after.messages.find(row => row.id === 'msg-a-0406');
-  assert.equal(october.text.startsWith('Brightpath Backup on October 28, 2026'), true);
+  assert.equal(october.text.startsWith('Brightpath Backup here'), true);
   const laterMessages = read('fixtures/a-family-care/later/messages-seed.json');
   const laterText = new Map(laterMessages.messages.map(row => [row.id, row.text]));
   const renameAt = Date.parse('2026-11-14T14:02:00-08:00');
@@ -894,7 +912,7 @@ test('later message bodies stay distinct after the author and time prefix, and n
     if (Date.parse(row.sent_at) >= renameAt) continue;
     assert.equal(laterText.get(row.id), row.text, row.id);
   }
-  assert.equal(laterText.get('msg-a-0406').startsWith('Brightpath Backup on October 28, 2026'), true);
+  assert.equal(laterText.get('msg-a-0406').startsWith('Brightpath Backup here'), true);
   const renamed = read('examples/task-data/family-care/after/seed.json').groups[0].changes.find(row => row.event_id === 'rename-brightpath');
   assert.equal(renamed.kind, 'profile');
 });
