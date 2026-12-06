@@ -7,7 +7,7 @@
 // itself never calls Infra. Writes an ordered, annotated sequence per workflow, screenshots and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root,
 // then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/kinodex/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/kinodex/tests/browser.cjs [--out DIR] [--port FIRST_PORT]
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -18,6 +18,7 @@ const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RU
 const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
+const portIndex = process.argv.indexOf('--port'), portBase = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;   // each Host takes the next port from here; 0 lets the system choose
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/kinodex-web'));
 const json = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const data = file => json('data/evaluation/' + file);
@@ -62,7 +63,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {dana: data('seed.json').account_id, ines: json('examples/task-data/seed.json').account_id}, started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], http_errors: [], passed: false
+    runs: {}, checks: [], sequences: [], console: [], http_errors: [], file_errors: [], expected_failures: [], pictures: {}, routes: {}, passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
@@ -95,7 +96,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
-    const h = await startKinodex({run, ...opts});
+    const h = await startKinodex({run, ...opts, ...(portBase ? {port: portBase + hosts.length} : {})});
     h.account = opts.account || 'dana';
     hosts.push(h);
     const agent = new Client('kinodex', 'agent', run, h.stateDir, 'kinodex-browser-independent-agent', {registry: h.registry});
@@ -116,6 +117,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     page.expected = [];
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    // A picture or any other file that fails to load is a defect: the page's own requests all succeed.
+    // The one failure the test provokes on purpose (the lost response of S2) is recorded apart, with its page's expectation.
+    page.on('requestfailed', r => { const entry = {run: h.run, url: new URL(r.url()).pathname, failure: r.failure()?.errorText}; (page.expected.some(x => x.test(entry.failure || '')) ? report.expected_failures : report.file_errors).push(entry); });
+    page.on('response', r => { const u = new URL(r.url()); if (r.status() >= 400 && !u.pathname.startsWith('/api/') && !page.expected.some(x => x.test(u.pathname))) report.file_errors.push({run: h.run, url: u.pathname, status: r.status()}); });
     // The Host's reason for any HTTP error, so a failure can be read from the report.
     page.on('response', async r => { if (r.status() >= 400 && new URL(r.url()).pathname.startsWith('/api/')) report.http_errors.push({run: h.run, status: r.status(), error: (await r.json().catch(() => ({}))).error || null}); });
     pages.push(page);
@@ -948,6 +953,57 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W14 the header now shows the UK', (await text(pageE, '.kx-account .who')).includes('UK ·'));
       return await status(pageE);
     });
+
+    // ---------- P: pictures and routes (the GUI standard's parts 1 and 4) ----------
+    sequence('p1', 'Pictures, direct links, reload, Back and Forward', null);
+    const pp = await open(a);
+    const ROUTES = ['#/titles', '#/titles/lantern', '#/title/' + LH, '#/title/' + LH + '/credits', '#/title/' + LH + '/guide', '#/title/' + HL + '/episodes/1', '#/person/pp-0019', '#/watch', '#/watchlist', '#/watchlist/edit',
+      '#/diary', '#/entry/de-0001', '#/log/' + LH, '#/reviews', '#/lists', '#/list/ls-01', '#/list/ls-01/edit', '#/alerts', '#/corrections', '#/notices', '#/account', '#/credits', '#/title/' + LH + '/edit/runtime'];
+    const snap = page => page.evaluate(() => ({view: document.querySelector('#app').dataset.view, hash: location.hash, text: document.querySelector('#page').innerText.replace(/\s+/g, ' ').trim(), pics: [...document.querySelectorAll('#page img')].map(i => i.getAttribute('src')).join('|')}));
+    const pics = page => page.evaluate(() => [...document.querySelectorAll('img')].map(i => ({src: i.getAttribute('src'), alt: i.alt, ok: i.complete && i.naturalWidth > 0})));
+    // Lazy pictures below the fold start loading only when asked, so load them all, then wait for every one to finish.
+    const settledImages = async page => { await page.evaluate(() => document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; })); await page.waitForFunction(() => [...document.querySelectorAll('img')].every(i => i.complete)); };
+    const first = {}, origin = new URL(a.accessUrl).origin;
+    await step(pp, 'Visit each of the ' + ROUTES.length + ' routes by a direct link, then reload it.', 'The same page and state both times, with every picture loaded and described.', async () => {
+      for (const hash of ROUTES) {
+        await pp.goto(origin + '/' + hash); await after(pp, 0); await settledImages(pp);
+        first[hash] = await snap(pp);
+        const list = await pics(pp);
+        check('P ' + hash + ' every picture loads and has a description', list.every(x => x.ok && x.alt && !/Not yet described/.test(x.alt)));
+        report.pictures[hash] = list.length;
+        await pp.reload(); await after(pp, 0); await settledImages(pp);
+        check('P ' + hash + ' reload returns the same page', same(await snap(pp), first[hash]));
+      }
+      return ROUTES.length + ' routes by direct link and reload';
+    });
+    const picturePages = ['#/titles', '#/title/' + LH, '#/title/' + HL + '/episodes/1', '#/watch', '#/watchlist', '#/diary', '#/reviews', '#/lists', '#/list/ls-01', '#/credits', '#/person/pp-0019'];
+    for (const hash of picturePages) check('P ' + hash + ' shows pictures (' + report.pictures[hash] + ')', report.pictures[hash] > 0);
+    check('P the Picture credits page lists a photograph for every title, each with its Commons page, author and licence', await pp.evaluate(async () => {
+      const total = (await (await fetch('/img/index.json')).json()).titles; return Object.keys(total).length;
+    }) === data('seed.json').titles.length && first['#/credits'].text.includes('Picture credits'));
+    await step(pp, 'Open the Picture credits page by its link in the footer.', 'The page lists every photograph with its Commons page, author and licence; every link opens a Commons or Creative Commons address.', async () => {
+      await route(pp, '#/titles'); await click(pp, '[data-action=picture-credits]');
+      const rows = await pp.evaluate(() => [...document.querySelectorAll('[data-credits] li')].map(li => ({links: [...li.querySelectorAll('a')].map(x => x.href), text: li.innerText})));
+      check('P Picture credits: one row per photograph, each naming an author and a licence and linking Commons and the licence', rows.length === data('seed.json').titles.length && rows.every(r => r.links.length >= 3 && /^https:\/\/commons\.wikimedia\.org\//.test(r.links[1]) && /^https:\/\/(creativecommons\.org|commons\.wikimedia\.org)\//.test(r.links[2]) || /^By .+ · (CC0|Public domain)/m.test(r.text)));
+      return rows.length + ' photographs listed';
+    }, {shot: true});
+    await step(pp, 'Click through the routes in order, then press Back to the first and Forward to the last.', 'Back and Forward return the same page and state as the first visit.', async () => {
+      await pp.goto(origin + '/#/titles'); await after(pp, 0);
+      for (const hash of ROUTES.slice(1)) await route(pp, hash);
+      for (const hash of ROUTES.slice(0, -1).reverse()) { const n = await renders(pp); await pp.goBack(); await after(pp, n); await settledImages(pp); const s2 = await snap(pp); check('P Back to ' + hash + ' returns the same page', s2.hash === hash && s2.text === first[hash].text); }
+      for (const hash of ROUTES.slice(1)) { const n = await renders(pp); await pp.goForward(); await after(pp, n); await settledImages(pp); const s2 = await snap(pp); check('P Forward to ' + hash + ' returns the same page', s2.hash === hash && s2.text === first[hash].text); }
+      return 'Back through ' + (ROUTES.length - 1) + ' pages and Forward again';
+    });
+    check('P no picture or other file failed to load on any page of any run', report.file_errors.length === 0);
+    check('P the only request that failed is the lost response provoked on purpose in S2, which the page resent once', report.expected_failures.length === 1 && report.expected_failures[0].url === '/api/call' && /ERR_CONNECTION_RESET/.test(report.expected_failures[0].failure));
+    // Where to watch: the words in the search box narrow the results with "My watchlist" on (offers.search ignores a query when title_ids is given, so the page narrows the watchlist itself).
+    await route(pp, '#/watch/copper');
+    check('P Where to watch: a search with My watchlist on shows only the matching watchlist title', same(await pp.$$eval('article.result', xs => xs.map(x => x.dataset.titleId)), [COPPER]));
+    await route(pp, '#/watch/zzzz');
+    check('P Where to watch: a search that matches nothing says so', (await pp.$$('article.result')).length === 0 && (await text(pp, '[data-empty]')).includes('No offers found'));
+    // The title page's caption says what the picture is, and the picture has its reviewed description as alt text.
+    await route(pp, '#/title/' + LH);
+    check('P the title page says the picture is a stock photograph of the kind of subject', (await text(pp, '[data-pic-note]')).includes('Stock photograph'));
 
     // ---------- M: small screen ----------
     sequence('m1', 'Small-screen pass', null);

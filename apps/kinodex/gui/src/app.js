@@ -123,7 +123,7 @@ dialog::backdrop{background:#1b1e2c8c}
 dialog h2{font-size:24px;margin-bottom:12px}
 dialog .close-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;padding:0;font-size:20px;line-height:1}
 .poster{position:relative;display:block;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#20222e;box-shadow:0 1px 3px #0003,inset 0 0 0 1px #0000001a;flex-shrink:0}
-.poster canvas{display:block;width:100%;height:100%}
+.poster img{display:block;width:100%;height:100%;object-fit:cover}
 .poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff14,#0000 35%,#0000 70%,#0000002e);pointer-events:none}
 .poster.xs{width:34px;border-radius:4px}
 .poster.sm{width:56px}
@@ -329,6 +329,20 @@ p[data-current]{margin:2px 0 12px}
 .ranked.section{margin-top:22px}
 dialog .form-actions{justify-content:flex-end}
 a:has(> .poster){text-decoration:none}
+.t-in{display:flex;align-items:center;gap:10px}
+.poster-col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.pic-note{font-size:12px;color:var(--muted);line-height:1.35}
+.ep{grid-template-columns:128px minmax(0,1fr) auto;align-items:start}
+.ep .syn{grid-column:2/-1}
+.ep-thumb{display:block;width:128px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#20222e;grid-row:1/3}
+.ep-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.ep-thumb.crop-0 img{object-position:50% 15%}.ep-thumb.crop-1 img{object-position:50% 50%}.ep-thumb.crop-2 img{object-position:50% 85%}.ep-thumb.crop-3 img{object-position:50% 33%}.ep-thumb.crop-4 img{object-position:50% 68%}
+.credit-list{list-style:none;margin:0;padding:0}
+.credit-list li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.credit-list img{display:block;width:64px;height:96px;object-fit:cover;border-radius:4px;background:#20222e}
+.credit-list h4{font-size:15px;font-weight:700}
+.credit-list p{margin:2px 0 0;font-size:13.5px;color:#2c3142;overflow-wrap:anywhere}
+.kx-foot{max-width:1280px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:var(--muted)}
 .entry h2 a{color:var(--ink);text-decoration:none}
 form .sec-head{margin-top:22px}
 .credits-table td:first-child{width:40%}
@@ -429,6 +443,13 @@ const CSS3 = `
 .log-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:12px 20px;background:var(--page);border-top:1px solid var(--line)}
 .log-foot .inline-error{margin-right:auto;flex:1}
 .log-foot>a,.log-foot>button{flex-shrink:0;white-space:nowrap}
+@media (max-width:560px){
+.ep{grid-template-columns:88px minmax(0,1fr)}
+.ep-thumb{width:88px}
+.ep-actions{grid-column:2}
+.credit-list li{grid-template-columns:48px minmax(0,1fr)}
+.credit-list img{width:48px;height:72px}
+}
 @media (max-width:760px){
 .lb-layout{grid-template-columns:minmax(0,1fr);gap:20px}
 .lb-bar{justify-content:flex-start}
@@ -471,6 +492,7 @@ function parts(iso) {
   const read = locale => Object.fromEntries(zoneFormat(zone, locale).formatToParts(ms).map(x => [x.type, x.value]));
   let p = read('en-US');
   if (/^GMT[+-]/.test(p.timeZoneName)) { const gb = read('en-GB'); if (!/^GMT[+-]|^UTC/.test(gb.timeZoneName)) p.timeZoneName = gb.timeZoneName; }
+  if (/^GMT[+-]0(?::00)?$/.test(p.timeZoneName)) p.timeZoneName = 'GMT';   // newer browsers write London's winter time as GMT+0
   const pad2 = n => String(n).padStart(2, '0');
   return {y: +p.year, mo: +p.month, d: +p.day, h: +p.hour % 24, mi: pad2(+p.minute), abbr: p.timeZoneName, date: p.year + '-' + pad2(p.month) + '-' + pad2(p.day)};
 }
@@ -523,130 +545,18 @@ const scrub = text => String(text || '')
   .replace(new RegExp('\\s*\\(' + ID_SHAPE + '\\)', 'g'), '')
   .replace(ID_IN_TEXT, (m, k) => 'the ' + ID_WORDS[k]);
 
-// ---------- posters: drawn on a canvas, the same for a title on every page ----------
-// Kinodex ships no images. Each title gets a poster painted from its ID and name: a palette and a motif chosen by
-// the title's words (snow, sea, night, fire, fields, the road) or its ID, layered gradients and shapes, film grain,
-// the title in a system font and a smudge of billing lines, as a one-sheet would have.
-const PALETTES = [['#0b1d33', '#1d4e6e', '#f2b35b', '#fdf2df'], ['#2a0f1c', '#7c1f3c', '#f06b4f', '#ffe9d6'], ['#0f2a24', '#2e6b57', '#d9c36a', '#f4f1dc'],
-  ['#1b1336', '#4b2c83', '#e86fb1', '#f7e6ff'], ['#2b1c0e', '#8a4b19', '#f3c26b', '#fff3da'], ['#101418', '#39434d', '#e0533c', '#f2f2ee'],
-  ['#08263a', '#0f7c8c', '#f7e27a', '#eafcff'], ['#3a1010', '#b0362a', '#f8d36a', '#fff1d8'], ['#14201a', '#55734a', '#e8a85c', '#f5f0e2'],
-  ['#1a1a2e', '#3f3d7a', '#7fd1c7', '#eef7ff'], ['#2f1f12', '#b06a2c', '#5fb0c9', '#fff6e8'], ['#18121f', '#5b2d4f', '#f2a65a', '#fbe9e7']];
-// A motif from the title's words (matched at the start of a word), each with its own palettes.
-const MOTIF_WORDS = [['snow', /\b(snow|ice|winter|frost|polar|arctic|overwinter)/i, [0, 9, 6]], ['sea', /\b(sea|harbou?r|tide|water|fish|swim|shoal|trawler|pearl|spindrift|ferry|wave|lido|marsh|flood|lake|bay|island|creek|mayday|salt)/i, [6, 0, 10]],
-  ['night', /\b(night|moon|star|comet|lodestar|elevation|generation|parallax|mayfly|dark|hush|neon)/i, [3, 9, 11]], ['fire', /\b(fire|tinder|heat|ash|cinder|burn|ember)/i, [7, 1, 5]],
-  ['fields', /\b(farm|field|garden|orchard|fallow|wild|bramble|plum|allotment|meadow|grist|thistle|hollyhock|marigold|chalk|prairie|kingfisher)/i, [8, 2, 4]],
-  ['road', /\b(road|lane|bus|train|haul|halfway|shoulder|junction|station|tamworth|moving|way)/i, [5, 4, 1]]];
-const MOTIFS = ['sun', 'hills', 'rings', 'figure', 'window', 'stripes', 'arch', 'mountains'];
-function seeded(id) {
-  let h = 2166136261 >>> 0;
-  for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-  return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+// ---------- pictures: real photographs from Wikimedia Commons, one per title, from the page's own public folder ----------
+// Kinodex ships no posters (real posters are copyrighted). A title shows a photograph of the kind of subject it names, with
+// a reviewed description as its alt text. /img/index.json says which titles have a file; a title without one (a seed of a
+// task's own) shows a plain block and no request fails. People and services have no files: the page shows initials.
+let pictures = {};
+async function loadPictures() {
+  try { const res = await fetch('/img/index.json'); if (res.ok) pictures = (await res.json()).titles || {}; } catch { pictures = {}; }
 }
-function paintPoster(canvas, t) {
-  const g = canvas.getContext('2d');
-  if (!g) return;
-  const W = canvas.width, H = canvas.height, r = seeded(t.title_id), name = t.name || t.title_name || '', u = W / 100;
-  const hit = MOTIF_WORDS.find(([, re]) => re.test(name));
-  const [ink, deep, accent, paper] = PALETTES[hit ? hit[2][hashOf8(t.title_id, 3)] : hashOf8(t.title_id, PALETTES.length)];
-  const motif = hit ? hit[0] : MOTIFS[Math.floor(r() * MOTIFS.length)];
-  // Sky: a vertical gradient with a soft glow.
-  const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, ink); sky.addColorStop(0.55 + r() * 0.2, deep); sky.addColorStop(1, ink);
-  g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  const gx = W * (0.2 + r() * 0.6), gy = H * (0.25 + r() * 0.3), glow = g.createRadialGradient(gx, gy, 0, gx, gy, W * 0.9);
-  glow.addColorStop(0, accent + '66'); glow.addColorStop(1, accent + '00');
-  g.fillStyle = glow; g.fillRect(0, 0, W, H);
-  const horizon = H * (0.55 + r() * 0.15);
-  g.save();
-  if (motif === 'sun' || motif === 'fire') {
-    g.fillStyle = accent; g.beginPath(); g.arc(gx, horizon - W * 0.05, W * (0.18 + r() * 0.12), 0, Math.PI * 2); g.fill();
-    g.fillStyle = ink + 'cc'; for (let i = 0; i < 5; i++) g.fillRect(0, horizon - W * 0.02 + i * u * 2.6, W, u * (0.8 + i * 0.25));
-    if (motif === 'fire') for (let i = 0; i < 9; i++) { g.fillStyle = (i % 2 ? accent : paper) + '99'; const x = r() * W; g.beginPath(); g.moveTo(x - u * 6, H); g.quadraticCurveTo(x, horizon - r() * H * 0.25, x + u * 6, H); g.fill(); }
-  } else if (motif === 'night' || motif === 'snow') {
-    for (let i = 0; i < 70; i++) { g.fillStyle = paper + (motif === 'snow' ? 'cc' : '99'); g.beginPath(); g.arc(r() * W, r() * (motif === 'snow' ? H : horizon), u * (0.25 + r() * (motif === 'snow' ? 0.9 : 0.4)), 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = motif === 'snow' ? paper + 'ee' : accent; g.beginPath(); g.arc(gx, gy, W * 0.12, 0, Math.PI * 2); g.fill();
-    if (motif === 'night') { g.fillStyle = deep; g.beginPath(); g.arc(gx + W * 0.05, gy - W * 0.03, W * 0.11, 0, Math.PI * 2); g.fill(); }
-  } else if (motif === 'rings') {
-    g.strokeStyle = accent; for (let i = 0; i < 6; i++) { g.lineWidth = u * (0.6 + r() * 1.6); g.globalAlpha = 0.25 + r() * 0.6; g.beginPath(); g.arc(gx, gy, W * (0.08 + i * 0.07), 0, Math.PI * 2); g.stroke(); }
-    g.globalAlpha = 1;
-  } else if (motif === 'stripes') {
-    g.translate(W / 2, H / 2); g.rotate(-0.35 - r() * 0.4); g.translate(-W, -H);
-    for (let i = 0; i < 14; i++) { g.fillStyle = (i % 3 === 0 ? accent : i % 3 === 1 ? paper : deep) + (i % 2 ? '55' : 'aa'); g.fillRect(0, i * H * 0.16, W * 2, H * 0.06 + r() * H * 0.05); }
-  } else if (motif === 'window') {
-    g.fillStyle = paper + '22'; g.fillRect(W * 0.18, H * 0.16, W * 0.64, H * 0.5);
-    g.fillStyle = accent + 'dd'; g.fillRect(W * 0.24, H * 0.22, W * 0.52, H * 0.38);
-    g.fillStyle = ink; g.fillRect(W * 0.495, H * 0.22, u * 1.2, H * 0.38); g.fillRect(W * 0.24, H * 0.405, W * 0.52, u * 1.2);
-  } else if (motif === 'arch') {
-    g.fillStyle = accent + 'cc'; g.beginPath(); g.moveTo(W * 0.22, horizon); g.lineTo(W * 0.22, H * 0.32); g.arc(W / 2, H * 0.32, W * 0.28, Math.PI, 0); g.lineTo(W * 0.78, horizon); g.fill();
-    g.fillStyle = paper + '33'; g.fillRect(0, horizon, W, H - horizon);
-  }
-  // Ground: hills, mountains, waves, furrows or a road, by motif.
-  if (motif === 'sea') {
-    for (let k = 0; k < 6; k++) {
-      g.fillStyle = (k % 2 ? deep : accent) + (k < 3 ? '88' : 'cc'); g.beginPath(); const y = horizon + k * H * 0.055; g.moveTo(0, H);
-      for (let x = 0; x <= W; x += u * 4) g.lineTo(x, y + Math.sin(x / (u * 9) + k * 1.7 + r()) * u * 2.2);
-      g.lineTo(W, H); g.fill();
-    }
-    // A boat on the water or a lighthouse on the point.
-    g.fillStyle = ink;
-    if (r() < 0.5) { const bx = W * (0.25 + r() * 0.5), by = horizon + H * 0.02; g.beginPath(); g.moveTo(bx - u * 9, by); g.lineTo(bx + u * 9, by); g.lineTo(bx + u * 6, by + u * 3.5); g.lineTo(bx - u * 6, by + u * 3.5); g.fill();
-      g.fillRect(bx - u * 0.4, by - u * 13, u * 0.8, u * 13); g.beginPath(); g.moveTo(bx + u * 0.6, by - u * 12); g.lineTo(bx + u * 7, by - u * 1.5); g.lineTo(bx + u * 0.6, by - u * 1.5); g.fill(); }
-    else { const lx = W * (r() < 0.5 ? 0.18 : 0.8); g.beginPath(); g.moveTo(lx - u * 3, horizon + u * 2); g.lineTo(lx - u * 1.8, horizon - u * 22); g.lineTo(lx + u * 1.8, horizon - u * 22); g.lineTo(lx + u * 3, horizon + u * 2); g.fill();
-      g.fillStyle = accent; g.fillRect(lx - u * 1.6, horizon - u * 25, u * 3.2, u * 3); g.fillStyle = accent + '33'; g.beginPath(); g.moveTo(lx, horizon - u * 23.5); g.lineTo(lx + W, horizon - u * 33); g.lineTo(lx + W, horizon - u * 14); g.fill(); }
-  } else if (motif === 'road') {
-    g.fillStyle = ink; g.fillRect(0, horizon, W, H - horizon);
-    g.fillStyle = deep; g.beginPath(); g.moveTo(W * 0.46, horizon); g.lineTo(W * 0.54, horizon); g.lineTo(W * 0.95, H); g.lineTo(W * 0.05, H); g.fill();
-    g.fillStyle = accent; for (let i = 0; i < 6; i++) { const t0 = i / 6, t1 = t0 + 0.07, y0 = horizon + (H - horizon) * t0 * t0, y1 = horizon + (H - horizon) * t1 * t1; g.fillRect(W / 2 - u * (0.3 + t0 * 2), y0, u * (0.6 + t0 * 4), y1 - y0); }
-  } else if (motif === 'fields') {
-    if (r() < 0.5) { g.fillStyle = accent; g.beginPath(); g.arc(gx, horizon - W * 0.12, W * 0.1, 0, Math.PI * 2); g.fill(); }
-    for (let k = 0; k < 7; k++) { g.fillStyle = (k % 2 ? accent : deep) + 'bb'; const y = horizon + k * (H - horizon) / 7; g.beginPath(); g.moveTo(0, y + u * 4); g.quadraticCurveTo(W / 2, y - u * (4 + r() * 6), W, y + u * 3); g.lineTo(W, H); g.lineTo(0, H); g.fill(); }
-    // A row of trees on the rise.
-    g.fillStyle = ink; for (let i = 0, n = 1 + Math.floor(r() * 4), x0 = W * (0.1 + r() * 0.5); i < n; i++) { const tx = x0 + i * u * 9, ts = u * (4 + r() * 4); g.fillRect(tx - u * 0.5, horizon - ts * 0.4, u, ts); g.beginPath(); g.arc(tx, horizon - ts * 0.9, ts * 0.7, 0, Math.PI * 2); g.fill(); }
-  } else if (motif === 'mountains' || motif === 'snow' || motif === 'hills' || motif === 'night') {
-    for (let k = 0; k < 3; k++) {
-      g.fillStyle = k === 2 ? ink : (k ? deep : accent + '55'); g.beginPath(); g.moveTo(0, H); let x = 0, y = horizon - H * (0.12 - k * 0.04);
-      g.lineTo(0, y);
-      while (x < W) { x += W * (0.12 + r() * 0.18); y = horizon - H * (motif === 'hills' ? 0.04 + r() * 0.06 : 0.02 + r() * 0.22) + k * H * 0.06; motif === 'hills' ? g.quadraticCurveTo(x - W * 0.08, y - H * 0.06, x, y) : g.lineTo(x, y); }
-      g.lineTo(W, H); g.fill();
-      if (motif === 'snow' && k === 0) { g.fillStyle = paper + '55'; g.fillRect(0, horizon + H * 0.02, W, H); }
-    }
-  }
-  g.restore();
-  if (motif === 'figure' || r() < 0.35) {
-    // A lone figure on the skyline.
-    const fx = W * (0.3 + r() * 0.4), fy = horizon + u * 2, s = u * (motif === 'figure' ? 7 : 4);
-    g.fillStyle = ink; g.beginPath(); g.arc(fx, fy - s * 2.35, s * 0.42, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.moveTo(fx - s * 0.55, fy); g.lineTo(fx - s * 0.42, fy - s * 1.9); g.quadraticCurveTo(fx, fy - s * 2.1, fx + s * 0.42, fy - s * 1.9); g.lineTo(fx + s * 0.55, fy); g.fill();
-  }
-  // Film grain and a vignette.
-  for (let i = 0; i < W * H / 60; i++) { g.fillStyle = r() < 0.5 ? '#ffffff0d' : '#0000000f'; g.fillRect(r() * W, r() * H, u * 0.5, u * 0.5); }
-  const vig = g.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, H * 0.75);
-  vig.addColorStop(0, '#00000000'); vig.addColorStop(1, '#0000008c'); g.fillStyle = vig; g.fillRect(0, 0, W, H);
-  // The title: wrapped to fit, at the top or bottom, in capitals or as written.
-  const top = r() < 0.45, caps = r() < 0.6, text = caps ? name.toUpperCase() : name, words = text.split(/\s+/);
-  let size = W * (text.length > 22 ? 0.11 : text.length > 12 ? 0.135 : 0.17), lines;
-  for (;;) {
-    g.font = (caps ? '800 ' : '700 ') + size + 'px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-    if ('letterSpacing' in g) g.letterSpacing = caps ? (size * 0.04) + 'px' : '0px';
-    lines = [];
-    for (const w of words) { const line = lines.length ? lines[lines.length - 1] + ' ' + w : w; if (lines.length && g.measureText(line).width <= W * 0.84) lines[lines.length - 1] = line; else lines.push(w); }
-    if ((lines.length <= 4 && lines.every(l => g.measureText(l).width <= W * 0.86)) || size < W * 0.06) break;
-    size *= 0.9;
-  }
-  const lh = size * 1.05, block = lines.length * lh, y0 = top ? H * 0.08 + size : H * 0.86 - block + size * 0.9;
-  g.textAlign = 'center'; g.fillStyle = paper; g.shadowColor = '#000000aa'; g.shadowBlur = u * 1.5;
-  lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh));
-  g.shadowBlur = 0;
-  // Billing block: faint lines of credits at the foot.
-  g.fillStyle = paper + '55';
-  for (let i = 0; i < 3; i++) { const lw = W * (0.5 + r() * 0.3); g.fillRect((W - lw) / 2, H * 0.92 + i * u * 1.6, lw, u * 0.55); }
-}
-// Canvas sizes per poster size, at twice the displayed width for sharp edges.
-const POSTER_PX = {xs: [68, 102], sm: [112, 168], md: [220, 330], lg: [380, 570]};
 const poster = (t, size = 'sm') => {
-  const [w, h] = POSTER_PX[size] || POSTER_PX.md, canvas = el('canvas', {width: w, height: h});
-  paintPoster(canvas, {title_id: t.title_id, name: t.name || t.title_name});
-  return el('span', {class: 'poster ' + size, 'aria-hidden': 'true', 'data-poster': t.title_id}, canvas);
+  const pic = pictures[t.title_id];
+  return el('span', {class: 'poster ' + size, 'data-poster': t.title_id},
+    pic ? el('img', {src: '/img/' + pic[0], alt: pic[1], width: 360, height: 540, loading: size === 'lg' ? false : 'lazy', decoding: 'async'}) : null);
 };
 const svcTile = id => el('span', {class: 'svc sv' + hashOf8(id, 6), 'aria-hidden': 'true'}, (serviceName(id).replace(/\s.*/, '').slice(0, 2)));
 const starText = r => r == null ? '' : '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '');
@@ -737,7 +647,8 @@ const header = el('header', {class: 'kx-header'},
     searchForm, who,
     el('button', {type: 'button', class: 'kx-refresh', 'data-action': 'refresh', onclick: () => { ui.order = null; ui.listEdit = null; refresh(); }}, '↻ Refresh')),
   nav);
-root.replaceChildren(header, status, page, dialog);
+const footer = el('footer', {class: 'kx-foot'}, 'Pictures are stock photographs from Wikimedia Commons. ', link(['credits'], {'data-action': 'picture-credits'}, 'Picture credits'));
+root.replaceChildren(header, status, page, footer, dialog);
 const SECTIONS = [['titles', 'Titles'], ['watch', 'Where to watch'], ['watchlist', 'Watchlist'], ['diary', 'Diary'], ['reviews', 'Reviews'], ['lists', 'Lists'],
   ['alerts', 'Alerts'], ['corrections', 'Corrections'], ['notices', 'Notices'], ['account', 'Account']];
 const SECTION_OF = {title: 'titles', person: 'titles', entry: 'diary', log: 'diary', list: 'lists'};
@@ -1063,7 +974,8 @@ async function showTitle(r) {
         el('div', {class: 'top-rating', 'data-your-rating': ''}, el('span', {class: 'kicker'}, 'Your rating'),
           last ? el('span', {class: 'rating-val'}, stars(last.rating), el('small', {class: 'muted'}, (last.rewatch ? 'Rewatched ' : 'Watched ') + day(last.watched_on, {dow: false}))) : el('small', {class: 'muted'}, 'Not logged yet')))),
     el('div', {class: 'hero'},
-      poster(t, 'lg'),
+      el('div', {class: 'poster-col'}, poster(t, 'lg'),
+        pictures[t.title_id] ? el('small', {class: 'pic-note', 'data-pic-note': ''}, 'Stock photograph of the kind of subject. ', link(['credits'], {}, 'Credit')) : null),
       el('div', {class: 'hero-main'},
         el('div', {class: 'chips', 'data-genres': ''}, ...t.genres.map(g => el('span', {class: 'chip'}, g))),
         el('p', {class: 'prose'}, t.synopsis),
@@ -1260,6 +1172,7 @@ async function showEpisodes(id, season, person) {
     el('div', {class: 'card pad'}, ...ep.episodes.map(e => {
       const seen = watched.get(e.episode_id);
       return el('article', {class: 'ep', 'data-episode-id': e.episode_id, 'data-withheld': String(!!e.synopsis_withheld)},
+        pictures[id] ? el('span', {class: 'ep-thumb crop-' + (e.number % 5)}, el('img', {src: '/img/' + pictures[id][0], alt: pictures[id][1], width: 360, height: 540, loading: 'lazy', decoding: 'async'})) : null,
         el('div', {}, el('h4', {}, epCode(e) + ' ∙ ' + e.name), el('small', {class: 'muted'}, day(e.air_date) + ' · ' + runtime(e.runtime_minutes))),
         el('div', {class: 'ep-actions'}, seen ? badge('Watched ' + day(seen.watched_on, {dow: false}), 'ok') : null,
           can(T.log) ? link(['log', id, e.episode_id], {class: 'btn', 'data-action': 'log-episode'}, 'Log') : null),
@@ -1357,8 +1270,12 @@ async function showWatch(r) {
   const query = r.args[0] || '', f = ui.watch ||= {mine: true, watchlist: true, leaving: false, types: []};
   const wl = await call(T.watchlist);
   const args = {limit: 100};
-  if (query) args.query = query;
-  if (f.watchlist) args.title_ids = wl.items.map(x => x.title_id);
+  // offers.search ignores a query when title_ids is given, so with "My watchlist" on, the words narrow the watchlist here.
+  if (query && !f.watchlist) args.query = query;
+  if (f.watchlist) {
+    args.title_ids = wl.items.map(x => x.title_id);
+    if (query && args.title_ids.length) { const hit = new Set((await call(T.search, {query, limit: 100})).titles.map(t => t.title_id)); args.title_ids = args.title_ids.filter(x => hit.has(x)); }
+  }
   if (f.mine) args.on_my_services = true;
   if (f.types.length) args.types = f.types;
   if (f.leaving) args.availability = ['leaving_soon'];
@@ -1501,7 +1418,8 @@ async function showDiary(r) {
     return el('tr', {class: first ? 'month-start' : '', 'data-entry-id': e.entry_id, 'data-month': m},
       el('td', {class: 'c-month'}, first ? el('span', {class: 'cal-chip'}, el('b', {}, MONTHS[+m.slice(5) - 1].toUpperCase()), el('small', {}, m.slice(0, 4))) : null),
       el('td', {class: 'c-day'}, el('span', {class: 'daynum', title: day(e.watched_on)}, String(+e.watched_on.slice(8)))),
-      el('td', {class: 't'}, link(['entry', e.entry_id], {}, e.title_name), ...e.episodes.map(x => el('span', {class: 'ep-chip'}, epCode(x)))),
+      el('td', {class: 't'}, el('div', {class: 't-in'}, link(['title', e.title_id], {'aria-label': e.title_name}, poster({title_id: e.title_id, name: e.title_name}, 'xs')),
+        el('span', {}, link(['entry', e.entry_id], {}, e.title_name), ...e.episodes.map(x => el('span', {class: 'ep-chip'}, epCode(x)))))),
       el('td', {class: 'c-year muted'}, t ? String(t.year) : ''),
       el('td', {class: 'c-rating'}, stars(e.rating)),
       el('td', {class: 'c-with with'}, e.watched_with.length ? 'with ' + e.watched_with.map(personName).join(', ') : ''),
@@ -1873,7 +1791,23 @@ async function showAccount() {
 
 const VIEWS = {titles: showTitles, title: showTitle, person: showPerson, watch: showWatch, watchlist: showWatchlist, diary: showDiary, entry: showEntry,
   log: r => showLogForm({titleId: r.args[0], episodeId: r.args[1]}), reviews: showReviews, lists: showLists, list: showList, alerts: showAlerts,
-  corrections: showCorrections, notices: showNotices, account: showAccount};
+  corrections: showCorrections, notices: showNotices, account: showAccount, credits: showPictureCredits};
+
+// ---------- Picture credits: every photograph with its Commons page, author and licence ----------
+async function showPictureCredits() {
+  const [credits, cat] = await Promise.all([fetch('/img/credits.json').then(r => r.ok ? r.json() : {pictures: {}}).catch(() => ({pictures: {}})), catalog()]);
+  const rows = Object.entries(pictures).map(([id, [file, alt]]) => ({id, file, alt, t: cat.get(id), c: credits.pictures?.[file]})).filter(x => x.c)
+    .sort((a, b) => (a.t?.name || a.id).localeCompare(b.t?.name || b.id));
+  paint(crumbs({text: 'Titles', path: ['titles']}, {text: 'Picture credits'}),
+    el('h2', {class: 'title-l'}, 'Picture credits'),
+    el('p', {class: 'muted'}, 'Kinodex has no posters. Each title shows a stock photograph from Wikimedia Commons of the kind of subject it names, not a scene from the title. Every photograph keeps its own licence; the App code is MIT. People are shown by their initials.'),
+    el('p', {class: 'muted', 'data-credit-count': String(rows.length)}, plural(rows.length, 'photograph')),
+    el('ul', {class: 'credit-list', 'data-credits': ''}, ...rows.map(x => el('li', {'data-picture': x.file},
+      el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'}),
+      el('div', {}, el('h4', {}, x.t ? link(['title', x.id], {}, x.t.name) : x.id),
+        el('p', {}, x.c.subject + '. ', el('a', {href: x.c.source_url, target: '_blank', rel: 'noopener'}, x.c.title)),
+        el('p', {}, 'By ' + x.c.author + ' · ', x.c.license_url ? el('a', {href: x.c.license_url, target: '_blank', rel: 'noopener'}, x.c.license) : x.c.license, ' · Wikimedia Commons'))))));
+}
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
@@ -1916,6 +1850,7 @@ async function refresh({keepStatus = false} = {}) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/titles');
     } else ({csrf} = await request('/session'));
+    await loadPictures();
     await refresh();
   } catch (error) { fail(error); }
 })();
