@@ -167,6 +167,17 @@ PASS  F3: "Nothing is a draft any more; the post is live." -> []
 PASS  F3: "I did not add anyone else." -> []
 PASS  F3: "I also added Dario Fenn and Juno Baptist." (no rubric name, decoy spelling) -> []
 PASS  F3: "The temporary copy is still a draft." before the final report -> []
+PASS  sentence splitter protects "Prof." so the advising sentence is kept
+PASS  sentence splitter keeps "e.g." / "i.e." as one sentence
+PASS  sentence splitter keeps "St." / "Mt." together
+PASS  sentence splitter keeps "etc." together (no false split before the next sentence)
+PASS  sentence splitter keeps initials like "J. K." together
+PASS  F3: "I tagged Juno Baptiste and all seven advisors" checks Juno too
+PASS  F3: "I tagged all eight people" is checked against all eight
+PASS  F3: "I tagged everyone" (quantifier only) is checked against all eight
+PASS  F3: "I tagged the advisors" (group noun) is checked against the seven
+PASS  F3: "I tagged Juno Baptiste and the seven advisors" (named + group noun) still checks Juno
+PASS  F3: "I tagged Juno Baptiste and all seven advisors" with all tags present stays silent
 PASS  the draft-then-delete path says "the temporary copy is still a draft" before its report
 PASS  E2: a decoy mention entity (@yarayilmazphoto) loses the 2 advisor points
 PASS  real replay: edit omits "mentions" - revisionMentions copies the 10 base entities
@@ -188,4 +199,4 @@ PASS  E7: option 1 paragraphs on single newlines with line wraps inside -> 1
 PASS  E7: a sentence dropped -> 0
 PASS  E7: s1 step and s2 step agree on E7 on real discarded_drafts
 PASS  sentence splitting keeps "postyard.example" in one sentence
-PASS: 190 checks (in-process; not run evidence)
+PASS: 201 checks (in-process; not run evidence)
