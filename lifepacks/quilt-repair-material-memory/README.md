@@ -701,3 +701,42 @@ and these failures without network or billing. This supersedes the previous
 release's missing-provider implementation; live model/version availability,
 semantic quality, verifier-only credential transport and a paid validation batch
 remain unfinished. No actual model scores or full-score reference are claimed.
+
+
+## Container judge preparation (0.1.35)
+
+The new authoring/prepare-openai-evaluation.py prepares a separate evaluation
+copy of a normal assembled Quilt task. It takes BUILT_TASK, NEW_OUTPUT and
+explicit --model, --revision, --node-version, --effort, --max-output-tokens and
+--timeout-ms. The mode-0600 lock uses /tests/openai-judge-provider.cjs and exact
+provider/prompt hashes. It verifies current verifier source bytes and refuses
+existing output, altered source, shared verifier, conflicting Agent/step
+environment, symlinks, wrong-task/probe inputs and insufficient timeout margin.
+
+Only verifier.env receives QUILT_JUDGE_CONFIG and QUILT_OPENAI_API_KEY; the latter
+is a placeholder for the host QUILT_JUDGE_API_KEY variable. The preparer never
+reads a credential or calls a model. Use an exact verified container Node version:
+v22.23.5 was observed in the separate Apprentice probe on the identical pinned
+base-image digest, not in a new Quilt Docker test. The host-local lock writer
+must not be used unchanged for container paths/runtime.
+
+The production CLI already deferred judging until s4; that behavior is retained.
+New subprocess coverage exercises all three intermediate sessions and verifies
+stale reward removal when final checkpoint evidence is incomplete. An additional
+final guard rejects incomplete automatic grading without writing a reward,
+while retaining the component evidence. Legacy archive-analysis results remain
+unchanged.
+
+All **115 offline tests pass**. A fresh assembly with unchanged Core b8bf449,
+Mendline a5a876b and adapter b3f0561 produces all four sessions and a prepared
+container lock. A fresh local no-op traverses all four sessions, with incomplete
+progress through s3 and a complete zero-point failure at s4, without a judge call.
+82 files retain the full local states, tested verifier source, assembled manifest,
+prepared configuration and logs. The package checker verifies their hashes,
+recomputes the automatic final summary and checks provider/prompt lock binding.
+
+This local replay used the unconfigured normal build; the prepared configuration
+was inspected, not executed in Docker. Synthetic model identifiers test preparation
+only. No authenticated provider, live semantic-quality result, model evaluation or
+Task qualification is claimed. Credentials and an explicit spending cap are still
+needed for live execution; broader dependency/approval work also remains open.

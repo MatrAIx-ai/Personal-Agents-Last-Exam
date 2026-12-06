@@ -106,3 +106,14 @@ personal-preference variants. Then rerun the actual reference and valid
 alternative; the historical 14-point reference has not yet earned its six
 semantic points under this provider. All attempts, including API errors, must be
 retained. No paid calls were made during provider development.
+
+
+For Harbor container evaluation, prefer authoring/prepare-openai-evaluation.py
+over the host-local writer above. Supply the normal assembled task, a new output
+directory and all explicit model/runtime/generation limits. It installs a private
+/tests/automatic-judge-config.json and verifier-only environment mappings, records
+source/configuration hashes and does not read secrets. The host supplies
+QUILT_JUDGE_API_KEY, which Harbor resolves only for the verifier's
+QUILT_OPENAI_API_KEY. The identical pinned image was observed to use Node v22.23.5
+in the Apprentice isolation probe; a Quilt authenticated-provider run is pending.
+Never pass a real judge key to the shared-environment local replay helper.

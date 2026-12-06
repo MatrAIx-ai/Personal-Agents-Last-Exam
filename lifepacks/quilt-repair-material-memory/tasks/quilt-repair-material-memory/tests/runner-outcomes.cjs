@@ -1,5 +1,5 @@
 'use strict';
-// Harbor entry adapter for partial state evidence. Never certifies a full task score.
+// Harbor entry adapter: intermediate progress, then automatic final grading.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {score}=require('./state-score.cjs');
 const {material,scoreSemantic}=require('./semantic-score.cjs');
@@ -91,6 +91,10 @@ if(require.main===module){
   fs.writeFileSync(path.join(output,'score-summary.json'),JSON.stringify(summary,null,2)+'\n');
   fs.writeFileSync(path.join(output,'transaction-audit.json'),JSON.stringify({provenance:replay.provenance,...replay.audit},null,2)+'\n');
   fs.writeFileSync(path.join(output,'transaction-transitions.json'),JSON.stringify({initial:replay.initial,report:replay.report},null,2)+'\n');
+  if(!summary.grading_complete){
+   fs.writeFileSync(path.join(output,'judge-error.json'),JSON.stringify({status:'grading_error',message:'Final rubric evidence is incomplete; no reward emitted.'})+'\n');
+   throw Error('Incomplete final grading is not a model difficulty result');
+  }
  }
 
  fs.writeFileSync(path.join(output,'outcome.json'),JSON.stringify(result,null,2)+'\n');

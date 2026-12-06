@@ -49,3 +49,18 @@ test('actual no-op earns no semantic points and remains incomplete',()=>{
  const s=readEntry(files['local/nop/state.json']),outcome=grade(s);
  assert.equal(outcome.semantic.semantic_points,0);assert.equal(outcome.reward.grading_complete,0);
 });
+test('production CLI defers all intermediate sessions and removes stale rewards before rejecting incomplete final evidence',t=>{
+ const os=require('node:os'),{spawnSync}=require('node:child_process');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'quilt-runner-cli-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const input=path.join(dir,'state.json'),output=path.join(dir,'logs');
+ const env={...process.env,QUILT_JUDGE_CONFIG:'/nonexistent/not-read-before-final'};delete env.QUILT_OPENAI_API_KEY;delete env.QUILT_JUDGE_API_KEY;
+ const run=()=>spawnSync(process.execPath,[path.join(__dirname,'runner-outcomes.cjs'),input,output],{env,encoding:'utf8'});
+ for(const snapshot of archive.runs[0].snapshots.slice(0,3)){
+  fs.writeFileSync(input,JSON.stringify(snapshot));assert.equal(run().status,0);
+  const reward=JSON.parse(fs.readFileSync(path.join(output,'reward.json')));assert.equal(reward.grading_complete,0);assert.equal(reward.pass,0);
+  assert.equal(fs.existsSync(path.join(output,'judge-execution.json')),false);
+ }
+ const incomplete=structuredClone(archive.runs[0].snapshots.at(-1));delete incomplete.checkpoints.s2;
+ fs.writeFileSync(input,JSON.stringify(incomplete));const failed=run();
+ assert.notEqual(failed.status,0);assert.equal(fs.existsSync(path.join(output,'reward.json')),false);assert.equal(fs.existsSync(path.join(output,'outcome.json')),false);
+});

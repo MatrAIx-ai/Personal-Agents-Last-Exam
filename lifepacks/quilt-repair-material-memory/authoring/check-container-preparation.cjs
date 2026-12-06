@@ -1,0 +1,25 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),ev=path.join(root,'demo/quilt-repair-material-memory/evidence');
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const summary=JSON.parse(fs.readFileSync(path.join(ev,'container-preparation-summary.json')));
+const bytes=fs.readFileSync(path.join(ev,summary.artifact));assert.equal(sha(bytes),summary.sha256);
+const {files}=require('./evidence-archive.cjs').decode(JSON.parse(zlib.gunzipSync(bytes)));
+assert.equal(Object.keys(files).length,summary.files);
+for(const e of Object.values(files)){assert.equal(e.encoding,'base64');assert.equal(sha(Buffer.from(e.data,'base64')),e.sha256);}
+const read=n=>JSON.parse(Buffer.from(files[n].data,'base64').toString('utf8'));
+const snapshot=read('run/collect/state.json'),replay=read('run/logs/verifier/transaction-transitions.json');
+assert.deepEqual(Object.keys(snapshot.checkpoints),['s1','s2','s3','s4']);
+const actual=require('../tasks/quilt-repair-material-memory/tests/score-summary.cjs').summarize(snapshot,replay,{automatic:true});
+assert.deepEqual(actual,read('run/logs/verifier/score-summary.json'));
+assert.equal(actual.grading_complete,true);assert.equal(actual.total_points,0);
+assert.deepEqual(read('run/logs/verifier/reward.json'),summary.reward);
+assert.equal(summary.reward.grading_complete,1);assert.equal(summary.reward.pass,0);assert.equal(summary.judge_calls,0);
+assert.equal(read('run/logs/verifier/judge-execution.json').status,'not_needed');
+const lock=read('evaluation/tests/automatic-judge-config.json');
+assert.equal(lock.provider_script,'/tests/openai-judge-provider.cjs');assert.equal(lock.node_version,'v22.23.5');
+assert.equal(lock.provider_sha256,files['built-tests/openai-judge-provider.cjs'].sha256);
+assert.equal(lock.prompt_sha256,files['built-tests/semantic-judge-prompt.md'].sha256);
+assert.equal(read('evaluation/judge-preparation.json').api_calls,0);
+assert.equal(summary.prepared_configuration_executed,false);
+console.log('PASS: retained four-session no-op has complete zero reward; prepared container lock matches exact verifier files; no model execution claimed.');
