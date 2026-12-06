@@ -1,5 +1,7 @@
 'use strict';
 const {fail, ID, instant, accountById, chars, serialNumber} = require('./common.cjs');
+const {createHash} = require('node:crypto');
+const packagedAssets = require('../contribution/assets.catalog.json').assets;
 const {imageSize} = require('./images.cjs');
 const EARLIEST = '2025-01-01T00:00:00-08:00';
 const MEDIA_LIMITS = {
@@ -152,7 +154,13 @@ function validateSeed(ctx, data) {
   }
   const media = data.media || [];
   const counts = {avatar: 0, cover: 0, note: 0};
+  const assetIds = new Set();
+  let totalBytes = 0;
   for (const asset of media) {
+    if (assetIds.has(asset.asset_id)) fail('invalid_seed', 'Duplicate media id: ' + asset.asset_id);
+    assetIds.add(asset.asset_id);
+    totalBytes += asset.byte_length;
+    if (totalBytes > 1024 * 1024) fail('invalid_seed', 'Seed media exceeds the 1 MiB import limit.');
     const limit = MEDIA_LIMITS[asset.role];
     if (!limit) fail('invalid_seed', 'Media role is invalid.');
     counts[asset.role] += 1;
@@ -160,6 +168,13 @@ function validateSeed(ctx, data) {
     if (asset.mime !== limit.mime || asset.byte_length < 1) fail('invalid_seed', 'A media file does not match its role.');
     if (asset.bytes_base64) {
       const bytes = Buffer.from(asset.bytes_base64, 'base64');
+      if (bytes.toString('base64') !== asset.bytes_base64) fail('invalid_seed', 'Invalid base64 for ' + asset.asset_id);
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      if (asset.sha256 && asset.sha256 !== hash) fail('invalid_seed', 'Checksum mismatch for ' + asset.asset_id);
+      const packaged = packagedAssets.find(item => item.asset_id === asset.asset_id);
+      if (packaged && packaged.integrity.sha256 !== hash) {
+        fail('invalid_seed', 'Seed bytes conflict with package asset ' + asset.asset_id + '. Choose a new asset_id.');
+      }
       const info = imageSize(bytes);
       if (!info || info.mime !== asset.mime || bytes.length !== asset.byte_length || info.width !== asset.width || info.height !== asset.height) {
         fail('invalid_seed', 'A media file does not match its bytes.');

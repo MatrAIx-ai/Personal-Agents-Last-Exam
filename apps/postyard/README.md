@@ -111,7 +111,20 @@ Writes require `request_id` and `expected_version` and act as the bound account.
 
 Infra events: `publication.release_due` (empty payload), `owner.confirm_publication`, `owner.decline_publication`, `notes.post_by_other`, `notes.reply_by_other`, `notes.repost_by_other`, `follower.changed`.
 
-`notes.post_by_other` keeps structured `mentions` and `links`. A mention notifies the bound account when the handle matches in full. `@tomasreyes2` does not mention `@tomasreyes`. A missing cover image is reported as `asset_missing` and the post stays readable. Avatars are PNG, 128 by 128, at most 15 KB. Cover images are JPEG, at most 80 KB. Note images are JPEG, at most 60 KB. The generators in `src/images.cjs` use plain Node. The smoke fixture, fixture (a), fixture (b), and the later-2026 seed each point `ac-0001:p1` at one shared cover, `cover-checksum`, a 32 by 24 JPEG in `assets/cover.jpg`. Those seeds contain no avatar and no note image. A task that needs one adds `bytes_base64` to its own seed `media` array and passes that `asset_id`. `notes.post` copies a note image onto the new note. See `assets/README.md`.
+`notes.post_by_other` keeps structured `mentions` and `links`. A mention notifies the bound account when the handle matches in full. `@tomasreyes2` does not mention `@tomasreyes`. A missing cover image is reported as `asset_missing` and the post stays readable. Avatars are PNG, 128 by 128, at most 15 KB. Cover images are JPEG, at most 80 KB. Note images are JPEG, at most 60 KB. The generators in `src/images.cjs` use plain Node. The smoke fixture, fixture (a), fixture (b), and the later-2026 seed each point `ac-0001:p1` at one shared cover, `cover-checksum`, a 32 by 24 JPEG in `assets/cover.jpg`. Those seeds contain no avatar and no note image. A task can load owner-library images directly in the seed. For an image already attached to a post or note at the seed clock, also pass the resource bundle so Core can authorize the parent and serve the bytes. The following example runs from the App directory with a task's 32 × 24 JPEG and an Infra client.
+
+```js
+const {seedBundle} = require('./scripts/seed-bundle.cjs');
+const data = structuredClone(require('./fixtures/minimal.json'));
+const bytes = require('node:fs').readFileSync('task-cover.jpg');
+data.media.push({asset_id: 'task-cover', role: 'cover', mime: 'image/jpeg',
+  width: 32, height: 24, byte_length: bytes.length, bytes_base64: bytes.toString('base64')});
+data.posts[0].cover_asset_id = 'task-cover';
+await infra.call('env.load_seed', {data, bundle: seedBundle(data, 'custom-cover'), request_id: 'load-task',
+  expected_version: (await infra.call('env.snapshot')).version, virtual_now: data.seed_clock});
+```
+
+Seed media IDs are unique. Postyard checks canonical base64, format, dimensions, byte length and an optional lowercase hex `sha256`. Different bytes under a packaged ID give `invalid_seed`; choose a fresh ID. Total seed media may occupy up to 1 MiB. A valid cover above 80 KiB reports `too_large`. Each pre-attached resource needs a distinct ID per parent. Unattached images stay in the owner's library until a write attaches them. `notes.post` takes `image_asset_id` and copies the image onto the new note.
 
 ## Fixtures and task data
 

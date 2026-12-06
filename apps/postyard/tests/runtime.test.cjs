@@ -207,3 +207,35 @@ test('the public resource interface reads the cover and a note image', () => {
     prep.cleanup();
   }
 });
+
+test('load task cover bytes and read them through the registered post resource', () => {
+  const {prepare} = require('../../../runtime/prepare.cjs');
+  const {jpeg} = require('../src/images.cjs');
+  const {seedBundle} = require('../scripts/seed-bundle.cjs');
+  const prep = prepare(root);
+  try {
+    const m = prep.model;
+    const initial = m.create('postyard', 'task-cover', 'sandbox');
+    for (const [size, status] of [[32, 'ready'], [3072, 'too_large']]) {
+      const bytes = jpeg(size, size, [17, 72, 16]);
+      const data = clone(initial.data);
+      const asset = {asset_id: 'task-cover', role: 'cover', mime: 'image/jpeg', width: size, height: size,
+        byte_length: bytes.length, bytes_base64: bytes.toString('base64'),
+        sha256: require('node:crypto').createHash('sha256').update(bytes).digest('hex')};
+      data.media = [asset];
+      data.posts[0].cover_asset_id = asset.asset_id;
+      const args = {expected_version: m.version(initial), data, bundle: seedBundle(data, 'custom-cover'), request_id: 'load-custom'};
+      const load = m.execute(initial, 'infra', 'env.load_seed', args);
+      assert.equal(load.result.status, 'ready', load.result.message);
+      assert.equal(m.execute(load.state, 'agent', 'postyard.blog.posts.get', {id: data.posts[0].id}).result.post.cover.status, status);
+      assert.deepEqual(Buffer.from(m.resourceBytes(load.state, asset.asset_id).blob, 'base64'), bytes);
+      for (const patch of [{sha256: '0'.repeat(64)}, {width: 1}, {mime: 'image/png'}, {byte_length: 1},
+        {asset_id: 'cover-checksum'}, {byte_length: 1048577}]) {
+        const invalid = {...args, data: {...data, media: [{...asset, ...patch}]}};
+        const denied = m.execute(initial, 'infra', 'env.load_seed', invalid);
+        assert.equal(denied.result.status, 'invalid_seed');
+        assert.deepEqual(denied.state.data, initial.data);
+      }
+    }
+  } finally { prep.cleanup(); }
+});
