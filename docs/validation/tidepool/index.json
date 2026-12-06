@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-01T05:20:20Z",
+  "recorded_at": "2026-12-06T23:40:00Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,22 +10,18 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "f01de08e8fc29937308a62bb2a2a22be9ef9600d",
-  "app_package_sha256": "daf1467c53abb3065ce0b607da0e6be951fe84fd90d4830ea57ab2cd34d123e9",
-  "app_package_git_tree": "2730176a63ade41806ced70939b0037a900b104d",
+  "app_package_commit": "a8a6a67f6128bbb087f2be1c019245fd4fa322e3",
+  "app_package_sha256": "58cc87131a917173b723232f34a1a3507b7138c1a674fa5bca5f3f565ed1e571",
+  "app_package_git_tree": "49d4788526abd29cb6b1c5bee84b828bb999b3b1",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
-    "public-runtime.node18.json",
-    "base-runtime.json",
     "mcp-walkthrough.node22.json",
-    "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
-    "dataset-demo.node18.json",
     "evidence/report.json"
   ],
   "tested_node": {
-    "18": "v18.20.8",
-    "22": "v22.23.2"
+    "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
+    "22": "v22.23.5 (reports at a8a6a67, the package commit after the unpushed history was squashed); v22.23.2 (base-runtime.json)"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -37,7 +33,7 @@
       "page": "gui/index.html",
       "controller": "gui/src/app.js",
       "declaration": "contribution/gui.json",
-      "host": "runtime/web/server.cjs (public, unchanged)",
+      "host": "runtime/web/server.cjs (public, plus the four Host commits 97fd653, a7d11f2, 8016202 and 3254bd8 that serve an App's own files)",
       "tools": "Agent tools only, filtered by the run policy"
     }
   },
@@ -72,7 +68,8 @@
         ]
       },
       "node22": "tidepool: PASS",
-      "node18": "tidepool: PASS"
+      "node18": "tidepool: PASS",
+      "node22_at_d2204ff": "full selection (full: true, eight Apps) because runtime/ changed; all eight PASS, tidepool included; not rerun at a8a6a67"
     },
     "mcp_walkthrough": {
       "node22": {
@@ -191,7 +188,7 @@
       "real_mcp_demo": {
         "node22": {
           "checks": 97,
-          "load_request_bytes": 666020
+          "load_request_bytes": 667453
         },
         "node18": {
           "checks": 97,
@@ -201,8 +198,8 @@
     },
     "browser_acceptance": {
       "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence",
-      "browser": "Chromium 141.0.7390.37",
-      "playwright": "1.56.1",
+      "browser": "Chromium 159.0.8154.6 (Node 22 run); the Node 18 run at f01de08 used Chromium 141.0.7390.37",
+      "playwright": "1.65.2 (Node 22 run); the Node 18 run at f01de08 used 1.56.1",
       "viewports": {
         "desktop": {
           "width": 1360,
@@ -215,9 +212,9 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 139,
-        "steps": 88,
-        "sequences": 17,
+        "checks": 189,
+        "steps": 90,
+        "sequences": 18,
         "passed": true
       },
       "node18": {
@@ -227,7 +224,8 @@
         "passed": true
       },
       "report": "evidence/report.json",
-      "index": "evidence/README.md"
+      "index": "evidence/README.md",
+      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests, and the three expected console errors (two ERR_CONNECTION_RESET, one 403 of a refused write) under console"
     }
   },
   "reports": [
@@ -244,7 +242,7 @@
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
-  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "report_edits": "In reference-suite.node18.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. reference-suite.node22.json is as the suite wrote it: runtime/tests/run.cjs now records stage command paths relative to the repository root. No other report was edited.",
   "not_claimed": [
     "agent or model trials (model-agent runs are deferred for v1)",
     "reviewer console",
@@ -297,5 +295,41 @@
       "package": "f01de08e8fc29937308a62bb2a2a22be9ef9600d",
       "note": "package f01de08: the #216 re-review of 2026-11-30. Track titles and episode titles and notes written one by one; releases on per-show schedules with varied times, skipped weeks and early and late releases; charges at varied times on the billing day; playlists that grow over days; no account playing two things at once; tests/realism.cjs, which the reviewed dataset fails with 53 problems and this one passes. The web page shows every time in the family's zone with PST or PDT and no record ID, draws covers on a canvas, invites by name, and matches Up Next, search, the show page, the podcasts library, notifications and the plan pages to signed-in Spotify and Pocket Casts captures, which the browser report names; contribution/gui.json is implemented. Tool schemas and business rules unchanged."
     }
-  ]
+  ],
+  "package_hash_still_f01de08_in": [
+    "public-runtime.node18.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node18.json",
+    "base-runtime.json"
+  ],
+  "revision_2026_12_06": {
+    "what": "real Wikimedia Commons photographs replace the drawn covers, with a Picture credits page; the browser test covers direct link, reload and back/forward on every page",
+    "not_rerun": [
+      "Node 18 reports",
+      "base-runtime.json (independent base validator)",
+      "merge with current main",
+      "dev/build-fixtures.cjs and dev/build-dataset.cjs byte-identity (their inputs are unchanged); dev/build-contracts.cjs was run in a copy and left app.json, gui.json, assets.catalog.json and tools.json as committed"
+    ],
+    "browser": {
+      "checks": 189,
+      "steps": 90,
+      "sequences": 18,
+      "chromium": "159.0.8154.6",
+      "playwright": "1.65.2"
+    }
+  },
+  "layout_comparison": {
+    "folder": "apps/tidepool/evidence/layout/",
+    "report": "apps/tidepool/evidence/layout/report/index.html",
+    "viewport": "1360x900",
+    "pairs_expected": 14,
+    "pairs_scored": 13,
+    "unscored": [
+      "podcasts"
+    ],
+    "average": 0.43,
+    "pass_mark": 0.5,
+    "status": "incomplete",
+    "note": "below the pass mark; the README gives each pair's reason and the N/A list"
+  }
 }

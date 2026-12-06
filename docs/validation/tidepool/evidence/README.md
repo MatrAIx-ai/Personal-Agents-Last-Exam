@@ -1,20 +1,20 @@
 # Tidepool Audio web page: GUI evidence
 
-Tidepool Audio's approved delivery was MCP only, and no reviewer has asked for a GUI on its plan ([#216](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216)). The web page is added because a Track reviewer recorded on [#217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096) that "A GUI or website is required of every Environment in this track". The GUI scope is offered for the maintainer to record. This index follows [`docs/submission-evidence.md` §1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/docs/submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence): the reference products, the implemented pages, an ordered sequence for each core workflow and for the error, empty and read-only states, and the test that produced each step. The page and its use are described in the App README's [Web page](../../../../apps/tidepool/README.md#web-page) section. After the #216 re-review of 2026-11-30 the page shows every time in the family's time zone and no record ID, draws its covers, invites by name, and follows signed-in Spotify and Pocket Casts screens for Up Next, search, the show page, the podcasts library, notifications and the plan pages (references below).
+Tidepool Audio's approved delivery was MCP only, and no reviewer had asked for a GUI on its plan when the page was added (the #216 review that followed asks that it follow the GUI standard, #348) ([#216](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216)). The web page is added because a Track reviewer recorded on [#217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096) that "A GUI or website is required of every Environment in this track". The GUI scope is offered for the maintainer to record. This index follows [`docs/submission-evidence.md` §1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/docs/submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence): the reference products, the implemented pages, an ordered sequence for each core workflow and for the error, empty and read-only states, and the test that produced each step. The page and its use are described in the App README's [Web page](../../../../apps/tidepool/README.md#web-page) section. After the #216 re-review of 2026-11-30 the page shows every time in the family's time zone and no record ID, draws its covers, invites by name, and follows signed-in Spotify and Pocket Casts screens for Up Next, search, the show page, the podcasts library, notifications and the plan pages (references below).
 
 ## Implementation under test
 
 | Item | Value |
 | --- | --- |
-| App package commit | `f01de08e8fc29937308a62bb2a2a22be9ef9600d` (tree clean: yes) |
-| Package SHA-256 | `daf1467c53abb3065ce0b607da0e6be951fe84fd90d4830ea57ab2cd34d123e9` |
-| Host | `runtime/web/server.cjs` of the public runtime at `a4bce02` (unchanged on `main`) |
-| Browser | Chromium 141.0.7390.37, driven by Playwright 1.56.1 on Node v22.23.2 |
+| App package commit | `a8a6a67f6128bbb087f2be1c019245fd4fa322e3` (tree clean: yes) |
+| Package SHA-256 | `58cc87131a917173b723232f34a1a3507b7138c1a674fa5bca5f3f565ed1e571` |
+| Host | `runtime/web/server.cjs` of the public runtime at `a4bce02` plus the four Host commits that serve an App's own files (`97fd653`, `a7d11f2`, `8016202`, `3254bd8`, cherry-picked from the sibling Apps' branches), which the page needs for its pictures |
+| Browser | Chromium 159.0.8154.6, driven by Playwright 1.65.2 (installed outside the repository, whose pinned 1.56.1 was not installed) on Node v22.23.5 |
 | Viewports | Desktop 1360×900; phone 390×844 |
 | Browser time zone | `Asia/Kolkata`, so that times shown in the family's zone are distinguishable from the browser's own |
 | Data and clock | The evaluation dataset (`apps/tidepool/data/evaluation/`, synthetic), loaded through Infra `env.load_seed` by `apps/tidepool/examples/web.cjs`. Each run is one family member's account: Priya's (`tidepool-priya`, the plan manager) unless named; Kai's (`tidepool-kai`) and Sam's (`tidepool-sam`) are the same family seed bound to their accounts from `binding.json`. Listening on other devices, collaborators' edits, invitation answers, a check-in, a declined charge and time passing are applied through a separate Infra MCP client; the page never calls Infra. Clock `2026-11-24T19:00:00-08:00`. |
 | Runs | `browser-tidepool-commute` (sandbox), `browser-tidepool-roadtrip` (sandbox), `browser-tidepool-kai` (sandbox), `browser-tidepool-sam` (sandbox), `browser-tidepool-flight` (sandbox), `browser-tidepool-plan` (sandbox), `browser-tidepool-more` (sandbox), `browser-tidepool-early` (sandbox), `browser-tidepool-read-only` (scenario); one reader account instance each, all synthetic |
-| Result | PASS: 139 checks over 88 steps in 17 sequences ([report.json](report.json)) |
+| Result | PASS: 189 checks over 90 steps in 18 sequences ([report.json](report.json)) |
 
 Reproduce from the repository root (after `npm ci` and `npx playwright install chromium`):
 
@@ -33,6 +33,7 @@ node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence
 | Stale page after an independent update, then Refresh | Required (stale/conflicting case; independent update and Refresh; the W3 control "a stale Up Next version is rejected") | Pocket Casts Up Next ([reference-w3-02](reference-w3-02.jpg)) | [S1](#s1-stale-page-after-an-independent-update-then-refresh) (4 steps) | Browser test; MCP checks in each step; business test T05 | N/A: no App dependencies | N/A | Passed |
 | Retry after a lost response | Required (invalid/retry case) | N/A: an error or empty state of the App's own | [S2](#s2-retry-after-a-lost-response) (2 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | Links to records that do not exist | Required (not-found states) | N/A: an error or empty state of the App's own | [S3](#s3-links-to-records-that-do-not-exist) (2 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
+| Every page: direct link, reload, back and forward; the Picture credits page | Required (the GUI standard's part 4, every control works; the pictures and their credits) | N/A: Tidepool's own Picture credits page; the other pages are compared above | [N-ROUTES](#n-routes-every-page-direct-link-reload-back-and-forward) (2 steps, 23 pages and 33 pictures checked inside the first) | Browser test | N/A: no App dependencies | N/A | Passed |
 | Example 2: a clean road-trip playlist the whole family can add to | Required (example request 2; W4 agent-created playlist, acceptance T10, and the W4 explicit-track rules) | Spotify playlist page ([reference-w4-01](reference-w4-01.png)); explicit content ([reference-w1-01](reference-w1-01.png)); Pocket Casts New Releases ([reference-w3-06](reference-w3-06.jpg)) and Spotify What's New ([reference-w3-09](reference-w3-09.jpg)) for step 4 | [EX2-ROADTRIP](#ex2-roadtrip-example-2-a-clean-road-trip-playlist-the-whole-family-can-add-to) (9 steps) | Browser test example 2: `tidepool.playlists.list`, `playlists.get`, `notifications.list`, `family.get`; business tests T08–T10 | N/A: no App dependencies | N/A | Passed |
 | Invite Ana; a second invitation is refused; she accepts | Required (W5 invitations: invite, already_invited, accepted by event) | Spotify account overview ([reference-w5-01](reference-w5-01.jpg)) and plans ([reference-w5-02](reference-w5-02.jpg)) | [W5-INVITE](#w5-invite-invite-ana-a-second-invitation-is-refused-she-accepts) (3 steps) | Browser test W5: `tidepool.family.get`; business test T12 | N/A: no App dependencies | N/A | Passed |
 | Kai's account: filtered search and a skipped track | Required (W1 main path as Kai's account, acceptance T01; W4 "Kai's account skips its explicit track", T08) | Spotify explicit content ([reference-w1-01](reference-w1-01.png)) and playlist page ([reference-w4-01](reference-w4-01.png)) | [W1-FILTER](#w1-filter-kais-account-filtered-search-and-a-skipped-track) (3 steps) | Browser test: `tidepool.catalog.search` and `playlists.get` in Kai's own run; business tests T01 and T08 | N/A: no App dependencies | N/A | Passed |
@@ -139,6 +140,15 @@ The test drops the response to the first save after Tidepool commits it; the pag
 | ---: | --- | --- | --- | --- |
 | 1 | Open a link to an episode that does not exist (#/episode/ep-no-such-episode). | A not-found message and a way back Home. | Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home. | [s3-01](s3-01.png) |
 | 2 | Open a link to an playlist that does not exist (#/playlist/pl-no-such-playlist). | A not-found message and a way back Home. | Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home. | [s3-02](s3-02.png) |
+
+### N-ROUTES. Every page: direct link, reload, back and forward
+
+For each of 23 pages (Home, two searches, the library views, Saved tracks, a playlist, its settings, the new-playlist form, an album, an artist, a song, a show, an episode, Up Next, Downloads, History, Notifications, the family, a member, the plan, a plan preview and Picture credits) the test visits the link directly, reloads it, and goes Back and Forward between it and the previous page. The page text must be the same each time, no page may say "Not found", and every picture on it must have loaded. The same run checks that the covers on Home and Your Library are Commons photographs from `/img/` with a description as their alt text, and that none is drawn on a canvas or as SVG.
+
+| Step | Action | Expected | Observed | Screen |
+| ---: | --- | --- | --- | --- |
+| 1 | Visit every page by its link, reload it, go to another page and come back with Back and Forward. | Each link, reload and Back/Forward shows the same page text; every picture loads. | 23 pages visited | [n-routes-01](n-routes-01.png) |
+| 2 | Open Picture credits from the sidebar. | A list of every photograph with its Commons page, author and licence. | 33 pictures, e.g. Basement window of Manor House, Kingsdown, Bristol - DSC 9217 ↗ — Album picture · by Tadeusz Hare · CC BY-SA 4.0 ↗ · Wikimedia Commons | [n-routes-02](n-routes-02.png) |
 
 ### EX2-ROADTRIP. Example 2: a clean road-trip playlist the whole family can add to
 
@@ -272,10 +282,45 @@ Phone viewport 390×844.
 | 9 | At 390×844, open the plan preview. | Readable without horizontal scrolling. | Document width 390 px | [m1-09](m1-09.png) |
 | 10 | At 390×844, open the Your Library. | Readable without horizontal scrolling. | Document width 390 px | [m1-10](m1-10.png) |
 
+## Layout comparison (gui-layout-compare)
+
+The measured pairs, 1360 x 900 on both sides: [layout README](../../../../apps/tidepool/evidence/layout/README.md) (how, privacy, every reason) and [side-by-side report](../../../../apps/tidepool/evidence/layout/report/index.html). **Desktop average 0.47 over 12 scored pairs, against the pass mark of 0.50: below it, and incomplete (`podcasts` is unscored; `plans` is N/A, not scorable).** All 13 originals were saved as MHTML by the contributor from live sessions on 2026-12-06 and stay outside the repository; each reference picture has third-party artwork blurred and the account's personal areas covered (Your Library sidebar, account buttons, shelves made for the account, follow state, plan and billing groups, followed shows, queue, player bar). The GUI standard's part 3 is `docs/gui-standard.md` of PR #348 (not on this branch). Pairs flagged "more alike another reference page" (album, episode, home, new-releases, plan, playlist, search-all, search-shows, show, upnext) are explained in the layout README; the flags come from frames the pages share.
+
+| Pair | Original page | Tidepool route | Layout | Workflow | Note |
+| --- | --- | --- | ---: | --- | --- |
+| home | Spotify Home (signed in) | `#/home` | [0.47](../../../../apps/tidepool/evidence/layout/report/index.html#home) | W4 library, Home | Below 0.50. Cards agree 85-100% and content start and width 98%; the loss is the two-column frame (the skill reads Tidepool's sidebar and main area as two columns, and none on Spotify) and Tidepool's lower list. |
+| playlist | Spotify playlist "Today's Top Hits", a populated public playlist (signed in) | `#/playlist/pl-family-car` | [0.53](../../../../apps/tidepool/evidence/layout/report/index.html#playlist) | W4 playlists | Was 0.25 against the account's own empty playlist (replaced capture). Row width and height agree 95 and 100%; content start 34 against 84 px and the two-column frame cost the rest. |
+| album | Spotify album page (signed in) | `#/album/alb-saltline-1` | [0.64](../../../../apps/tidepool/evidence/layout/report/index.html#album) | W1 catalog |  |
+| artist | Spotify artist page (signed in) | `#/artist/art-saltline` | [0.63](../../../../apps/tidepool/evidence/layout/report/index.html#artist) | W1 catalog | Was 0.28; Tidepool's artist page gained a Popular list. |
+| track | Spotify song page (signed in) | `#/track/tr-saltline-01` | [0.58](../../../../apps/tidepool/evidence/layout/report/index.html#track) | W1 catalog |  |
+| search-all | Spotify search "harbor", All (signed in) | `#/search/harbor` | [0.47](../../../../apps/tidepool/evidence/layout/report/index.html#search-all) | W1 catalog | Below 0.50: rows agree 70-95%; content start 34 against 84 px and the two-column frame. |
+| search-shows | Spotify search "harbor", Podcasts & Shows (signed in) | `#/search/a/podcasts` | [0.37](../../../../apps/tidepool/evidence/layout/report/index.html#search-shows) | W1 catalog | Was 0.10. Measured with the query "a" (4 shows) because "harbor" matches one show in Tidepool's catalog. Spotify's episode rows are not read as a list. |
+| show | Apple Podcasts show page (signed out) | `#/show/show-fieldnotes` | [0.39](../../../../apps/tidepool/evidence/layout/report/index.html#show) | W3 follows | Below 0.50: Apple's rail, header and artwork (54% of the window) differ; list rows agree 96-100%. |
+| episode | Apple Podcasts episode page (signed out) | `#/episode/ep-fieldnotes-112` | [0.29](../../../../apps/tidepool/evidence/layout/report/index.html#episode) | W2 listening, progress | Below 0.50: Apple's notes column is 653 px beside a rail; Tidepool's page is 1,139 px wide. |
+| upnext | Pocket Casts Up Next panel open, 3 episodes (signed in) | `#/upnext` | [0.49](../../../../apps/tidepool/evidence/layout/report/index.html#upnext) | W3 Up Next | 0.01 below the pass mark: rows 92 px against 72 px, content 1,239 against 963 px. |
+| podcasts | Pocket Casts Podcasts: four followed shows (signed in) | `#/library/podcasts` | [unscored](../../../../apps/tidepool/evidence/layout/report/index.html#podcasts) | W3 podcasts library | The saved page's grid has 116 px tiles; the skill reads a card grid only for blocks 150 to 520 px wide and finds no list or column, so it reports the pair unscored and the run is incomplete. Saving the page again in a larger grid or list view, if Pocket Casts offers one, would give something it can read. |
+| new-releases | Pocket Casts New Releases (signed in) | `#/notifications` | [0.53](../../../../apps/tidepool/evidence/layout/report/index.html#new-releases) | W3 new episodes |  |
+| plan | Spotify account overview, Your plan (signed in) | `#/family` | [0.28](../../../../apps/tidepool/evidence/layout/report/index.html#plan) | W5 family plan | Below 0.50: Spotify's account site has a 123 px top bar and a centred 767 px column from 300 px. |
+| plans | Spotify Premium page (`plans-a.mhtml`, `plans-b.mhtml`) | `#/plan` | N/A (not scorable) | W5 plan change | The saved page is a long marketing page; its plan cards sit about 13,000 px down, outside the 2,400 px the skill measures, and its top is a marketing hero. No score, no entry in the facts files; the earlier 0.14 is withdrawn. |
+
+**N/A: no original page, with the reason** (in neither measurement list):
+
+| Tidepool page or step | Reason |
+| --- | --- |
+| Your Library as a full page (`#/library/playlists`, `#/library/albums`, `#/saved`) | On Spotify the library is the sidebar of Home, already in the `home` pair; it has no page of its own. |
+| History with Continue listening (`#/history`) | No page of Pocket Casts' or Apple Podcasts' web player was confirmed to match; the existing evidence also records it as having no captured reference. |
+| Downloads (`#/downloads`) | Neither Spotify's nor Pocket Casts' web player has a downloads page (downloads exist only in their phone apps). The help article is the rule's source, but a help page must not replace the business page in layout scoring. |
+| Family management: members, invitations, per-member explicit filter (`#/family` lower half, `#/member/<id>`) | Spotify's Family management page needs a Family plan, which the capturing account does not have. The explicit-content filter is a setting inside the apps; its help page is not a business page. |
+| Plan change preview and confirm (`#/plan/duo`) | Needs a real plan change and payment details on Spotify. |
+| Create and edit a playlist (`#/playlist-new`, `#/playlist/<id>/settings`) | A modal over the playlist page on Spotify, not a page of its own. |
+| Picture credits (`#/credits`) | Tidepool's own page; the original platforms have none. |
+| Account menu and the member list | A small dialog in Tidepool; no matching page. |
+| Not-found, empty, read-only and phone-size states | Tidepool's own states; screenshots are in this folder. No phone references were saved, so no phone pairs are measured. |
+
 ## Intentional differences from the reference
 
 - **One member per page.** Spotify's Family management page could not be captured (the capturing account is on Spotify Free); the plans page ([reference-w5-02](reference-w5-02.jpg)) says each plan member has their own Premium account. In Tidepool each member's account is a separate App instance, so the account menu shows who is signed in and lists the family; another member is a separate run (`--account sam`).
-- **No playback.** Tidepool has no audio or "now playing" (`capabilities.resources: false`), so there is no player bar. Covers are drawn on a canvas from each record's ID (no image files), and progress changes through listening events or "Resume from". In Up Next, Download takes the place of Pocket Casts' Play button.
+- **No playback.** Tidepool has no audio or "now playing" (`capabilities.resources: false`), so there is no player bar. Covers are real Wikimedia Commons photographs of the kind of subject a title suggests, never the invented album, artist or show (see the App README's Pictures and the Picture credits page), and progress changes through listening events or "Resume from". In Up Next, Download takes the place of Pocket Casts' Play button.
 - **Playlist sharing.** The Spotify capture ([reference-w4-01](reference-w4-01.png)) is a "Public Playlist"; Tidepool's playlists are private, shared with the family, or collaborative, and the table adds Added by.
 - **Explicit filter per member.** The explicit-content help page ([reference-w1-01](reference-w1-01.png)) shows the E tag Tidepool uses. For a member whose filter is on, Tidepool marks explicit songs "Filtered for you" in search, with the clean version next, and "Skipped for you" in playlists, where they stay.
 - **Reordering.** Up Next rows have a drag handle (drag a row, or focus the handle and use the arrow keys) and Move to top, up or down in the ⋯ menu, as in Pocket Casts ([reference-w3-02](reference-w3-02.jpg)); playlists use Move up or down in the row menu.
@@ -290,11 +335,11 @@ Phone viewport 390×844.
 
 ## Results by layer
 
-| Layer | Command | Result at `f01de08` |
+| Layer | Command | Result at `a8a6a67` |
 | --- | --- | --- |
-| GUI (browser acceptance) | `node apps/tidepool/tests/browser.cjs` | PASS, 139 checks over 88 steps in 17 sequences, Node 22.23.2 and 18.20.8 |
-| MCP | `npm run app:verify -- --app apps/tidepool`; `node apps/tidepool/examples/mcp-walkthrough.cjs`; `node apps/tidepool/examples/dataset-demo.cjs` | Verifier 50 checks; walkthrough 158 checks; dataset demo 97 checks |
-| Business (App only) | `cd apps/tidepool && npm test` | 43/43, Node 22; 43/43, Node 18 |
+| GUI (browser acceptance) | `node apps/tidepool/tests/browser.cjs` | PASS, 189 checks over 90 steps in 18 sequences, Node 22.23.5 only (Node 18 not available for this revision); one expected request, `GET /favicon.ico` answering 404 (the App ships no favicon), is listed under `expected_requests` in `report.json` |
+| MCP | `npm run app:verify -- --app apps/tidepool`; `node apps/tidepool/examples/mcp-walkthrough.cjs`; `node apps/tidepool/examples/dataset-demo.cjs` | Verifier 50 checks, walkthrough 158 checks and dataset demo 97 checks at `a8a6a67` (Node 22; the Node 18 reports are at `f01de08`) |
+| Business (App only) | `cd apps/tidepool && npm test` | 43/43 at `a8a6a67`, Node 22; Node 18 was not rerun (43/43 at `f01de08`) |
 | Data realism | `node apps/tidepool/tests/realism.cjs` | 0 problems (the dataset at `cdf5955`: 53) |
 
 Screenshots do not replace the MCP or business tests; all of them run separately.

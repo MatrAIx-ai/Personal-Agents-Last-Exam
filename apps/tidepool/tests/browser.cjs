@@ -78,7 +78,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: Object.fromEntries(data('binding.json').accounts.map(a => [a.owner_person_id.replace(/^person-/, ''), a.account_id])), started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], stray_text: [], id_text: [], time_text: [], unzoned_times: [], scanned: {}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], expected_requests: [], stray_text: [], id_text: [], time_text: [], unzoned_times: [], scanned: {}, passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
@@ -109,7 +109,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
-    const h = await startTidepool({run, ...opts});
+    const h = await startTidepool({run, port: 8870 + hosts.length, ...opts});
     hosts.push(h);
     const agent = new Client('tidepool', 'agent', run, h.stateDir, 'tidepool-browser-independent-agent', {registry: h.registry});
     const infra = new Client('tidepool', 'infra', run, h.stateDir, 'tidepool-browser-infra', {registry: h.registry});
@@ -132,6 +132,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
     await page.goto(h.accessUrl);
     await after(page, 0);
+    // The App ships no favicon, so a browser's own request for /favicon.ico is answered 404. Playwright's page events do not
+    // see that request, so it is probed once, with the page's session, and recorded (path only) as an expected request.
+    if (!report.expected_requests.length) {
+      const res = await page.context().request.get(new URL('/favicon.ico', page.url()).href, {failOnStatusCode: false});
+      if (res.status() >= 400) report.expected_requests.push({run: h.run, path: '/favicon.ico', status: res.status(), reason: 'the App ships no favicon; a browser asks for /favicon.ico on every page'});
+    }
     return page;
   }
   // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up
@@ -175,14 +181,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const famA = await family(a);
     const header = await text(page, '[data-action=account]');
     check('The access link opens a session on Home, signed in as the bound member', /#\/home$/.test(page.url()) && header.includes('Priya') && famA.you === PRIYA);
-    // Covers are drawn on canvases from each record's ID: no image files or SVG, and none left blank.
-    const art = await page.evaluate(() => ({canvases: [...document.querySelectorAll('.cover canvas')].map(c => {
-      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set();
-      for (let i = 0; i < d.length; i += 4 * 997) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
-      return seen.size;
-    }), other: document.querySelectorAll('img, svg, picture, object, embed').length}));
-    check('Covers on Home and Your Library are drawn art (' + art.canvases.length + ' canvases, at least ' + Math.min(...art.canvases) + ' colours each), with no image files or SVG',
-      art.canvases.length >= 10 && art.canvases.every(n => n > 12) && art.other === 0);
+    // Covers are real photographs served from /img/ (gui/public/img): each loads, has a reviewed description as its alt text, and
+    // none is drawn on a canvas or as SVG.
+    await page.waitForFunction(() => [...document.querySelectorAll('.cover img')].every(i => i.complete));
+    const art = await page.evaluate(() => ({imgs: [...document.querySelectorAll('.cover img')].map(i => ({src: i.getAttribute('src'), alt: i.alt, w: i.naturalWidth})),
+      drawn: document.querySelectorAll('canvas, svg, picture, object, embed').length, blank: document.querySelectorAll('.cover.blank').length}));
+    check('Covers on Home and Your Library are Commons photographs (' + art.imgs.length + ' pictures, ' + new Set(art.imgs.map(i => i.src)).size + ' different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG',
+      art.imgs.length >= 15 && art.imgs.every(i => /^\/img\/[ars]\/[a-z0-9-]+\.jpg$/.test(i.src) && i.w >= 400 && /\(photograph\)$/.test(i.alt)) && new Set(art.imgs.map(i => i.src)).size >= 8 && art.drawn === 0);
+    check('The only cover without a picture is Saved tracks, which has a heart tile', art.blank === 1);
+    check('Home\'s Continue listening cards carry their show\'s picture', (await page.locator('[data-continue] a .cover img').count()) >= 3);
 
     sequence('w4-library', 'Your Library and a collaborative playlist', REF.library);
     await step(page, 'Open Home, then click the account button (top right).', 'Your Library lists the saved tracks, playlists, saved albums and followed shows; the account menu says the page is signed in as Priya and that Sam, Noor and Kai sign in to their own accounts.', async () => {
@@ -412,6 +419,43 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         return await text(page, '[data-not-found]');
       });
     }
+
+    // ================= N: every page by direct link, reload and back/forward (run A) =================
+    const pageN = await open(a);
+    const NAV_ROUTES = ['#/home', '#/search/harbor', '#/search/harbor/albums', '#/library/albums', '#/library/podcasts', '#/saved', '#/playlist/pl-priya-saturdays', '#/playlist/pl-family-car/settings', '#/playlist-new',
+      '#/album/alb-saltline-1', '#/artist/art-saltline', '#/track/tr-saltline-01', '#/show/show-fieldnotes', '#/episode/ep-fieldnotes-112', '#/upnext', '#/downloads', '#/history', '#/notifications', '#/family', '#/member/mem-sam',
+      '#/plan', '#/plan/duo', '#/credits'];
+    sequence('n-routes', 'Every page: direct link, reload, back and forward', REF.library);
+    await step(pageN, 'Visit every page by its link, reload it, go to another page and come back with Back and Forward.', 'Each link, reload and Back/Forward shows the same page text; every picture loads.', async () => {
+      const shown = () => pageN.evaluate(() => document.querySelector('#page').innerText.replace(/\s+/g, ' ').trim());
+      const settle = async () => { await pageN.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#app').dataset.renders > 0); await pageN.waitForFunction(() => [...document.querySelectorAll('img')].every(i => i.complete)); };
+      let previous = null;
+      for (const hash of NAV_ROUTES) {
+        await pageN.goto(new URL(hash, pageN.url()).href); await settle();
+        const first = await shown(), at = await pageN.evaluate(() => location.hash);
+        await pageN.reload(); await settle();
+        const reloaded = await shown();
+        const broken = await pageN.evaluate(() => [...document.querySelectorAll('img')].filter(i => !i.naturalWidth).length);
+        check('N ' + hash + ' returns the same page by a direct link and after a reload, with every picture loaded', at === hash && first === reloaded && first.length > 40 && !/Not found/.test(first.slice(0, 40)) && broken === 0);
+        if (previous) {
+          await pageN.goBack(); await settle();
+          const back = await shown(), backAt = await pageN.evaluate(() => location.hash);
+          await pageN.goForward(); await settle();
+          check('N back and forward between ' + previous.hash + ' and ' + hash + ' return the same pages', backAt === previous.hash && back === previous.text && (await shown()) === first && (await pageN.evaluate(() => location.hash)) === hash);
+        }
+        previous = {hash, text: first};
+      }
+      return NAV_ROUTES.length + ' pages visited';
+    });
+    await step(pageN, 'Open Picture credits from the sidebar.', 'A list of every photograph with its Commons page, author and licence.', async () => {
+      await nav(pageN, 'credits');
+      const rows = await pageN.locator('[data-credit-file]').count(), links = await pageN.locator('[data-credit-source]').evaluateAll(xs => xs.map(x => x.href));
+      const credits = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures;
+      check('Picture credits lists every shipped photograph, each linked to its Commons page, with its author and licence', rows === Object.keys(credits).length && rows === 33 && links.every(h => /^https:\/\/commons\.wikimedia\.org\//.test(h)));
+      check('Picture credits says the pictures show a kind of subject, not the invented item', /not show the album, artist or show itself/.test(await text(pageN, '[data-note=picture-credits]')));
+      check('Picture credits is in the sidebar and marked as the current page', (await pageN.getAttribute('.tp-nav a[data-nav=credits]', 'aria-current')) === 'page');
+      return rows + ' pictures, e.g. ' + (await text(pageN, '[data-credit-file]'));
+    });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
     const b = await host('browser-tidepool-roadtrip');

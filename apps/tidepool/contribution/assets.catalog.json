@@ -4,5 +4,34 @@
   "app_id": "tidepool",
   "dataset_ref": "dataset.json",
   "assets": [],
-  "extensions": []
+  "extensions": [
+    {
+      "namespace": "tidepool.pictures",
+      "version": "1",
+      "required": false,
+      "data": {
+        "folder": "gui/public/img",
+        "index": "gui/public/img/index.json",
+        "credits": "gui/public/img/credits.json",
+        "collector": "dev/collect-pictures.cjs",
+        "checker": "dev/check-pictures.cjs",
+        "library": "dev/pictures",
+        "rejected": "dev/pictures/rejected.json",
+        "descriptions": "dev/pictures/descriptions.json",
+        "media_type": "image/jpeg",
+        "served": "from the page's public folder (contribution/gui.json pale.web public \"gui/public\") at /img/ on the Web Host",
+        "kinds": [
+          "album picture (a/)",
+          "artist picture (r/)",
+          "show picture (s/)",
+          "a song shows its album's picture, an episode its show's, a playlist a mosaic of its tracks' album pictures: no files"
+        ],
+        "provenance": "real photographs from Wikimedia Commons, resized to 480 px square; credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits",
+        "licenses": "CC0, public domain, CC BY, CC BY-SA; no NC or ND files, no faces or readable personal names (screened by a face detector and by eye; a maker's name on an object can remain)",
+        "subjects": "each picture shows a kind of subject that a title or name suggests, not the invented album, artist or show",
+        "license": "each file under its own licence (credits.json); the App code is MIT",
+        "not_assets": "web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG"
+      }
+    }
+  ]
 }

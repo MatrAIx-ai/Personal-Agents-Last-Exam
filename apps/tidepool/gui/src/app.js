@@ -88,10 +88,18 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .lib-item small{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-item[aria-current=page] strong{color:var(--sea)}
 .cover{position:relative;display:block;width:48px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0f3540;box-shadow:0 2px 8px #0006}
-.cover canvas{display:block;width:100%;height:100%}
+.cover{container-type:inline-size}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.cover .mosaic{display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%}
+.cover .mosaic[data-tiles="3"]{grid-template-rows:1fr 1fr}
+.cover .mosaic[data-tiles="3"] img:last-child{grid-column:1 / -1}
+.cover.blank{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17505c,#0f3540)}
+.cover.saved.blank{background:linear-gradient(135deg,#4b3f8f,#7be0c3)}
+.cover .glyph{font-size:44cqw;line-height:1;color:#ffffffd9}
 .cover.round{border-radius:50%}
 .cover.big{width:200px;height:200px;border-radius:6px;box-shadow:0 8px 40px #0008}
 .cover.mid{width:140px;height:140px}
+.cover.big.round,.cover.mid.round{border-radius:50%}
 .tp-main{min-width:0;background:var(--pane);border-radius:10px;overflow:clip;display:flex;flex-direction:column}
 .tp-head{position:sticky;top:0;z-index:5;background:var(--pane)}
 .tp-top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--pane)}
@@ -304,9 +312,19 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .session .meta{font-size:12.5px;color:var(--muted)}
 .hint{color:var(--sand);font-weight:600}
 .cont{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.cont a{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:8px;background:#ffffff08;text-decoration:none;color:var(--ink)}
+.cont a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;background:#ffffff08;text-decoration:none;color:var(--ink)}
 .cont a:hover{background:#ffffff12}
+.t-row{display:flex;align-items:center;gap:12px;min-width:0}
+.t-row .cover{width:40px;height:40px;border-radius:3px;box-shadow:none}
+.t-row>div{min-width:0}
+.cont a>div{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.cont .cover{width:64px;height:64px}
 .cont strong{font-weight:650}
+.credit-list{display:flex;flex-direction:column;gap:2px;padding:6px 10px}
+.credit-row{display:flex;gap:14px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.credit-thumb{width:64px;height:64px;border-radius:4px;object-fit:cover;flex-shrink:0}
+.credit-row p{font-size:14px;overflow-wrap:anywhere}
+.credit-row small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
 .notice{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px;padding:14px 4px;border-top:1px solid var(--line)}
 .notice:first-child{border-top:0}
 .notice .ico{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--pane-3);font-size:16px}
@@ -439,147 +457,40 @@ const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c =
 const listText = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs.at(-1);
 const hue = id => [...String(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % 8;
 const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-// ---------- cover art ----------
-// Tidepool has no artwork, so each album, show, playlist and artist gets a cover drawn on a canvas from its record ID:
-// the same ID always draws the same cover, on every page and in every run. A cover is a palette, layered gradients and
-// one of several compositions for its kind, with the title set in a system font. No image files, SVG or data URLs:
-// the page's content policy allows none.
-const PALETTES = [
-  ['#10343c', '#2c6e74', '#ff8a6b', '#f2c879', '#fff4e0'], ['#1b1b3a', '#4b3f8f', '#f25f5c', '#ffe066', '#f7f7ff'], ['#2d1e2f', '#7a3b69', '#ffb4a2', '#e5989b', '#fff1e6'],
-  ['#0b3d2e', '#1f7a5a', '#f4d35e', '#ee964b', '#f9f7f3'], ['#3a0f14', '#8c1c13', '#f0a202', '#f18805', '#fff3e0'], ['#0d1b2a', '#1b263b', '#e0e1dd', '#778da9', '#ffffff'],
-  ['#3c2a21', '#7d5a50', '#e5b299', '#b4846c', '#fcdec0'], ['#102542', '#1f7a8c', '#f87060', '#cdd7d6', '#ffffff'], ['#22223b', '#4a4e69', '#c9ada7', '#f2e9e4', '#f2e9e4'],
-  ['#14213d', '#fca311', '#e5e5e5', '#ffffff', '#ffffff'], ['#283618', '#606c38', '#dda15e', '#bc6c25', '#fefae0'], ['#3d0066', '#7b2cbf', '#ff7aa2', '#ffd6e0', '#ffffff'],
-  ['#002b36', '#268bd2', '#b58900', '#2aa198', '#fdf6e3'], ['#4a1942', '#c33c54', '#f5b700', '#89fc00', '#fff8f0'], ['#1d3557', '#457b9d', '#e63946', '#a8dadc', '#f1faee'],
-  ['#2b2d42', '#8d99ae', '#ef233c', '#edf2f4', '#edf2f4'],
-];
-const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
-const ART = 480;
-function seeded(seed) {
-  let h = 2166136261;
-  for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  let t0 = h >>> 0;
-  return () => { t0 = t0 + 0x6D2B79F5 | 0; let t = Math.imul(t0 ^ t0 >>> 15, 1 | t0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-}
-// Breaks a title into at most `max` lines that fit `width` at the current font.
-function lines(ctx, text, width, max) {
-  const out = [];
-  for (const w of String(text || '').split(/\s+/).filter(Boolean)) {
-    const next = out.length ? out.at(-1) + ' ' + w : w;
-    if (out.length && ctx.measureText(next).width <= width) out[out.length - 1] = next; else out.push(w);
-  }
-  if (out.length > max) { out.length = max; out[max - 1] += '…'; }
-  return out;
-}
-// Sets the largest font from `from` down to `to` at which the title fits in `max` lines.
-function fit(ctx, text, width, max, font, from, to) {
-  for (let px = from; px >= to; px -= 2) {
-    ctx.font = font(px);
-    const ls = lines(ctx, text, width, 99);
-    if (ls.length <= max && ls.every(l => ctx.measureText(l).width <= width)) return {px, ls};
-  }
-  ctx.font = font(to);
-  return {px: to, ls: lines(ctx, text, width, max)};
-}
-const gradient = (ctx, angle, stops) => {
-  const c = ART / 2, dx = Math.cos(angle) * c, dy = Math.sin(angle) * c, g = ctx.createLinearGradient(c - dx, c - dy, c + dx, c + dy);
-  stops.forEach((col, i) => g.addColorStop(i / (stops.length - 1), col));
-  return g;
+// ---------- pictures ----------
+// Real photographs from Wikimedia Commons, stored in gui/public/img/ and served at /img/ (index.json says which file each
+// album, artist and show has, with its alt text; credits.json and the Picture credits page give the source, author and licence).
+// Tidepool's catalog is invented, so a picture shows a kind of subject, never the album, artist or show itself. A song shows
+// its album's picture, an episode its show's, and a playlist a mosaic of its tracks' album pictures; members are initials.
+let pics = {albums: {}, artists: {}, shows: {}};
+const PIC_KIND = {album: 'albums', artist: 'artists', show: 'shows'};
+const plArt = new Map(); // playlist ID -> {version, albums: first album IDs}
+const photo = (kind, id) => {
+  const e = pics[PIC_KIND[kind]]?.[id];
+  return e ? el('img', {src: '/img/' + e[0], alt: e[1], width: '480', height: '480', decoding: 'async'}) : null;
 };
-function disc(ctx, x, y, r, fill, alpha = 1) { ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
-// Album covers: one of six compositions, the title small in a corner, as on a sleeve.
-function albumArt(ctx, rnd, pal, title) {
-  ctx.fillStyle = gradient(ctx, rnd() * Math.PI * 2, [pal[0], pal[1]]); ctx.fillRect(0, 0, ART, ART);
-  const motif = Math.floor(rnd() * 6), acc = [pal[2], pal[3], pal[4]];
-  if (motif === 0) { // a sun over a horizon, cut by bands
-    const y = ART * (0.5 + rnd() * 0.15); disc(ctx, ART / 2, y, ART * 0.3, gradient(ctx, Math.PI / 2, [pal[3], pal[2]]));
-    ctx.fillStyle = pal[0]; for (let i = 0; i < 6; i++) ctx.fillRect(0, y - ART * 0.02 + i * ART * 0.045, ART, ART * (0.006 + i * 0.004));
-    ctx.fillStyle = gradient(ctx, Math.PI / 2, [pal[1], pal[0]]); ctx.fillRect(0, y + ART * 0.25, ART, ART);
-  } else if (motif === 1) { // overlapping circles and blocks
-    for (let i = 0; i < 5; i++) {
-      const col = acc[i % 3], x = rnd() * ART, yy = rnd() * ART * 0.8, r = ART * (0.12 + rnd() * 0.22);
-      if (rnd() < 0.6) disc(ctx, x, yy, r, col, 0.85); else { ctx.globalAlpha = 0.85; ctx.fillStyle = col; ctx.fillRect(x - r, yy - r / 2, r * 1.6, r); ctx.globalAlpha = 1; }
-    }
-  } else if (motif === 2) { // diagonal bands
-    ctx.save(); ctx.translate(ART / 2, ART / 2); ctx.rotate((rnd() - 0.5) * 1.4);
-    for (let i = -6; i < 6; i++) { ctx.fillStyle = acc[(i + 6) % 3]; ctx.globalAlpha = 0.25 + ((i + 6) % 4) * 0.18; ctx.fillRect(i * ART * 0.13, -ART, ART * (0.04 + rnd() * 0.06), ART * 2); }
-    ctx.restore(); ctx.globalAlpha = 1;
-  } else if (motif === 3) { // a halftone field
-    const step = ART / (10 + Math.floor(rnd() * 6)), cx = rnd() * ART, cy = rnd() * ART;
-    for (let x = step / 2; x < ART; x += step) for (let yy = step / 2; yy < ART; yy += step) {
-      const d = Math.hypot(x - cx, yy - cy) / ART; disc(ctx, x, yy, Math.max(0.5, step * 0.45 * (1 - d)), pal[2], 0.9);
-    }
-  } else if (motif === 4) { // layered hills
-    for (let k = 0; k < 4; k++) {
-      ctx.fillStyle = [pal[3], pal[2], pal[1], pal[0]][k]; ctx.globalAlpha = 0.55 + k * 0.15; ctx.beginPath(); ctx.moveTo(0, ART);
-      const base = ART * (0.45 + k * 0.12), amp = ART * (0.04 + rnd() * 0.06), ph = rnd() * 6, fr = 1.5 + rnd() * 2;
-      for (let x = 0; x <= ART; x += 8) ctx.lineTo(x, base + Math.sin(x / ART * Math.PI * fr + ph) * amp);
-      ctx.lineTo(ART, ART); ctx.fill();
-    }
-    ctx.globalAlpha = 1; disc(ctx, ART * (0.2 + rnd() * 0.6), ART * 0.22, ART * 0.07, pal[4], 0.9);
-  } else { // rings
-    const x = ART * (0.3 + rnd() * 0.4), yy = ART * (0.3 + rnd() * 0.3);
-    ctx.lineWidth = ART * 0.018;
-    for (let r = ART * 0.05, i = 0; r < ART * 0.9; r += ART * (0.045 + rnd() * 0.03), i++) { ctx.strokeStyle = acc[i % 3]; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(x, yy, r, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-  }
-  const serif = rnd() < 0.4, {px, ls} = fit(ctx, serif ? title : title.toUpperCase(), ART * 0.8, 2, n => (serif ? 'italic 600 ' : '800 ') + n + 'px ' + (serif ? SERIF : SANS), 40, 24);
-  ctx.fillStyle = pal[4]; ctx.shadowColor = '#0008'; ctx.shadowBlur = 8; ctx.textBaseline = 'alphabetic';
-  ls.forEach((l, i) => ctx.fillText(l, ART * 0.07, ART * 0.93 - (ls.length - 1 - i) * px * 1.1));
-  ctx.shadowBlur = 0;
-}
-// Show art: the title large over a bold shape, as podcast apps show it, with a small sound-wave mark.
-function showArt(ctx, rnd, pal, title) {
-  ctx.fillStyle = rnd() < 0.5 ? pal[0] : gradient(ctx, rnd() * Math.PI, [pal[0], pal[1]]); ctx.fillRect(0, 0, ART, ART);
-  const shape = Math.floor(rnd() * 3);
-  if (shape === 0) disc(ctx, ART * (0.65 + rnd() * 0.2), ART * (0.25 + rnd() * 0.2), ART * 0.36, pal[2]);
-  else if (shape === 1) { ctx.fillStyle = pal[2]; ctx.beginPath(); ctx.arc(ART / 2, ART * 1.02, ART * 0.55, Math.PI, 0); ctx.fill(); disc(ctx, ART / 2, ART * 1.02, ART * 0.32, pal[3]); }
-  else { ctx.fillStyle = pal[2]; ctx.fillRect(0, ART * (0.18 + rnd() * 0.1), ART, ART * 0.2); ctx.fillStyle = pal[3]; ctx.fillRect(0, ART * 0.44, ART, ART * 0.035); }
-  const upper = rnd() < 0.5, {px, ls} = fit(ctx, upper ? title.toUpperCase() : title, ART * 0.84, 3, n => '900 ' + n + 'px ' + SANS, 96, 40);
-  ctx.fillStyle = pal[4]; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = '#0006'; ctx.shadowBlur = 10;
-  const top = ART * 0.86 - (ls.length - 1) * px * 1.02;
-  ls.forEach((l, i) => ctx.fillText(l, ART * 0.08, top + i * px * 1.02));
-  ctx.shadowBlur = 0; ctx.fillStyle = pal[3];
-  for (let i = 0; i < 9; i++) { const h = ART * (0.02 + Math.abs(Math.sin(i * 1.7 + rnd())) * 0.06); ctx.fillRect(ART * 0.08 + i * ART * 0.022, ART * 0.12 - h / 2, ART * 0.012, h); }
-}
-// Playlist covers: a gradient with stacked translucent panels and the name, as on a mixtape.
-function playlistArt(ctx, rnd, pal, title) {
-  ctx.fillStyle = gradient(ctx, rnd() * Math.PI * 2, [pal[1], pal[0], pal[2]]); ctx.fillRect(0, 0, ART, ART);
-  for (let i = 0; i < 4; i++) {
-    ctx.save(); ctx.translate(ART * (0.3 + rnd() * 0.4), ART * (0.25 + rnd() * 0.3)); ctx.rotate((rnd() - 0.5) * 0.9);
-    ctx.globalAlpha = 0.28; ctx.fillStyle = [pal[3], pal[4], pal[2], pal[1]][i]; ctx.fillRect(-ART * 0.25, -ART * 0.25, ART * 0.5, ART * 0.5); ctx.restore();
-  }
-  ctx.globalAlpha = 1;
-  const {px, ls} = fit(ctx, title, ART * 0.84, 3, n => '800 ' + n + 'px ' + SANS, 72, 34);
-  ctx.fillStyle = pal[4]; ctx.shadowColor = '#0009'; ctx.shadowBlur = 12;
-  ls.forEach((l, i) => ctx.fillText(l, ART * 0.08, ART * 0.9 - (ls.length - 1 - i) * px * 1.05));
-  ctx.shadowBlur = 0;
-}
-// Artist pictures: a figure under stage lights, with the name.
-function artistArt(ctx, rnd, pal, title) {
-  ctx.fillStyle = pal[0]; ctx.fillRect(0, 0, ART, ART);
-  for (let i = 0; i < 3; i++) {
-    const x = ART * (0.2 + i * 0.3 + (rnd() - 0.5) * 0.1), g = ctx.createRadialGradient(x, 0, 0, x, 0, ART * 0.9);
-    g.addColorStop(0, [pal[2], pal[3], pal[4]][i] + 'cc'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(0, 0, ART, ART);
-  }
-  const x = ART * (0.4 + rnd() * 0.2);
-  ctx.fillStyle = pal[0]; ctx.beginPath(); ctx.ellipse(x, ART * 1.02, ART * 0.3, ART * 0.36, 0, Math.PI, 0); ctx.fill(); disc(ctx, x, ART * 0.5, ART * 0.13, pal[0]);
-  const {ls} = fit(ctx, title.toUpperCase(), ART * 0.7, 2, n => '800 ' + n + 'px ' + SANS, 34, 22);
-  ctx.fillStyle = pal[4]; ctx.textAlign = 'center'; ls.forEach((l, i) => ctx.fillText(l, ART / 2, ART * 0.15 + i * 38)); ctx.textAlign = 'start';
-}
-function savedArt(ctx) {
-  ctx.fillStyle = gradient(ctx, Math.PI * 0.75, ['#3a1c71', '#4b6cb7', '#a1ffce']); ctx.fillRect(0, 0, ART, ART);
-  ctx.fillStyle = '#fff'; ctx.beginPath(); const x = ART / 2, y = ART * 0.42, w = ART * 0.18;
-  ctx.moveTo(x, y + w * 1.1); ctx.bezierCurveTo(x - w * 1.9, y - w * 0.2, x - w * 0.6, y - w * 1.6, x, y - w * 0.45); ctx.bezierCurveTo(x + w * 0.6, y - w * 1.6, x + w * 1.9, y - w * 0.2, x, y + w * 1.1); ctx.fill();
-  ctx.font = '800 40px ' + SANS; ctx.textAlign = 'center'; ctx.fillText('Saved tracks', x, ART * 0.86); ctx.textAlign = 'start';
-}
-const DRAW = {album: albumArt, show: showArt, playlist: playlistArt, artist: artistArt, saved: savedArt};
-// kind: album, show, playlist, artist or saved; the seed is the record's ID.
+// kind: album, show, playlist, artist or saved; a record without a picture gets a plain tile with a note.
 function cover(id, title, kind, cls = '') {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = ART;
-  const ctx = canvas.getContext('2d'), rnd = seeded(kind + ':' + id);
-  if (ctx) DRAW[kind](ctx, rnd, PALETTES[Math.floor(rnd() * PALETTES.length)], String(title || ''));
-  return el('span', {class: 'cover ' + kind + (cls ? ' ' + cls : ''), 'data-cover': kind, 'aria-hidden': 'true'}, canvas);
+  let inner = null;
+  if (kind === 'playlist') {
+    const albums = plArt.get(id)?.albums || [];
+    // Distinct albums only: 4 make a grid, 3 a pair above a wide tile, 2 two halves; one picture is never repeated side by side.
+    inner = albums.length >= 2 ? el('span', {class: 'mosaic', 'data-tiles': String(Math.min(albums.length, 4))}, ...albums.slice(0, 4).map(x => photo('album', x))) : albums.length ? photo('album', albums[0]) : null;
+  } else if (kind !== 'saved') inner = photo(kind, id);
+  return el('span', {class: 'cover ' + kind + (inner ? '' : ' blank') + (cls ? ' ' + cls : ''), 'data-cover': kind},
+    inner || el('span', {class: 'glyph', 'aria-hidden': 'true'}, kind === 'saved' ? '♥' : '♪'));
+}
+// A playlist's first album pictures, read again only when its track list changes.
+async function loadPlaylistArt(list) {
+  await Promise.all(list.map(async p => {
+    const known = plArt.get(p.playlist_id);
+    if (known && known.version === p.track_version) return;
+    try {
+      const {playlist} = await call(T.playlist, {id: me.member_id, playlist_id: p.playlist_id});
+      const items = await Promise.all(playlist.tracks.slice(0, 12).map(t => call(T.item, {item_id: t.track_id}).then(x => x.item.album_id, () => null)));
+      plArt.set(p.playlist_id, {version: p.track_version, albums: [...new Set(items.filter(Boolean))].slice(0, 4)});
+    } catch { plArt.set(p.playlist_id, {version: p.track_version, albums: []}); }
+  }));
 }
 const avatar = (m, cls = '') => el('span', {class: 'av ' + cls, 'data-hue': String(hue(m?.member_id || m?.person_id) % 6), 'aria-hidden': 'true'}, initials(m?.display_name || m?.name));
 const eBadge = () => el('span', {class: 'e', title: 'Explicit', 'aria-label': 'Explicit'}, 'E');
@@ -690,9 +601,9 @@ root.replaceChildren(el('div', {class: 'tp-shell'},
       el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh'), bell, accountBtn),
     status), page)), dialog);
 const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
-  ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan']];
+  ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Picture credits']];
 const SECTION_OF = {playlist: 'library', album: 'library', artist: 'search', track: 'search', saved: 'library', show: 'library', episode: 'library',
-  'playlist-new': 'library', member: 'family', plan: 'family'};
+  'playlist-new': 'library', member: 'family', plan: 'family', credits: 'credits'};
 function renderChrome(r) {
   const current = SECTION_OF[r.view] || r.view;
   nav.replaceChildren(...NAV.map(x => x ? link([x[0]], {class: x[3] || '', 'aria-current': x[0] === current ? 'page' : false, 'data-nav': x[0]},
@@ -950,13 +861,13 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
     return el('tr', {class: [t.skipped_for_you ? 'skipped' : '', t.filtered ? 'filtered' : '', removed ? 'unavailable' : ''].join(' ').trim(),
       'data-track-id': t.track_id, 'data-position': t.position || i + 1, 'data-added-by': t.added_by || null},
     el('td', {class: 'n'}, String(numbered ? t.position || i + 1 : i + 1)),
-    el('td', {}, el('div', {class: 't-title'},
+    el('td', {}, el('div', {class: 't-row'}, album && a.album_id ? cover(a.album_id, a.album_title || '', 'album') : null, el('div', {class: 't-title'},
       el('strong', {}, link(['track', t.track_id], {}, t.title)),
       el('small', {}, t.explicit ? eBadge() : null, a.artist_id ? link(['artist', a.artist_id], {}, t.artist_name) : t.artist_name,
         t.skipped_for_you ? [' ', el('span', {class: 'tag skip', 'data-skipped': ''}, 'Skipped for you')] : null,
         t.filtered ? [' ', el('span', {class: 'tag filtered', 'data-filtered': ''}, 'Filtered for you')] : null,
         isClean ? [' ', el('span', {class: 'tag clean', 'data-clean-of': prev.track_id}, 'Clean version')] : null,
-        removed ? [' ', el('span', {class: 'tag removed'}, 'Unavailable')] : null))),
+        removed ? [' ', el('span', {class: 'tag removed'}, 'Unavailable')] : null)))),
     album ? el('td', {class: 'alb'}, a.album_id ? link(['album', a.album_id], {}, a.album_title) : '') : null,
     by ? el('td', {class: 'by', 'data-by': t.added_by}, t.added_by_name || memberName(t.added_by)) : null,
     added ? el('td', {class: 'date'}, timeEl(t.added_at || t.saved_at, {time: false})) : null,
@@ -996,9 +907,9 @@ async function showHome() {
       fresh.length ? el('div', {class: 'card'}, ...fresh.map(noticeRow)) : empty('No new episodes', 'Follow a show to hear when it publishes.')));
 }
 function continueCards(list, shows) {
-  return el('div', {class: 'cont', 'data-continue': ''}, ...list.map(p => link(['episode', p.episode_id], {'data-episode-id': p.episode_id},
-    el('small', {}, shows.get(p.show_id) || ''), el('strong', {}, p.title), bar(p.position_s / p.duration_s),
-    el('small', {}, mmss(p.duration_s - p.position_s) + ' left · stopped at ' + mmss(p.position_s) + ' · ' + when(p.updated_at, {time: false})))));
+  return el('div', {class: 'cont', 'data-continue': ''}, ...list.map(p => link(['episode', p.episode_id], {'data-episode-id': p.episode_id}, cover(p.show_id, shows.get(p.show_id) || '', 'show'),
+    el('div', {}, el('small', {}, shows.get(p.show_id) || ''), el('strong', {}, p.title), bar(p.position_s / p.duration_s),
+      el('small', {}, mmss(p.duration_s - p.position_s) + ' left · stopped at ' + mmss(p.position_s) + ' · ' + when(p.updated_at, {time: false}))))));
 }
 
 // ---------- Search ----------
@@ -1168,8 +1079,14 @@ async function showAlbum(r) {
 }
 async function showArtist(r) {
   const {item: a} = await call(T.item, {item_id: r.args[0]});
+  // Popular, as on Spotify's artist page: the artist's songs most played by this member (catalog order breaks ties), five at most.
+  const full = (await Promise.all(a.albums.map(x => call(T.item, {item_id: x.album_id}).then(res => res.item, () => null)))).filter(Boolean);
+  const where = new Map(), songs = [];
+  for (const al of full) for (const t of al.tracks) { where.set(t.track_id, {album_id: al.album_id, album_title: al.title, artist_id: a.artist_id}); songs.push(t); }
+  const popular = songs.map((t, i) => [t, i]).sort((x, y) => (y[0].plays || 0) - (x[0].plays || 0) || x[1] - y[1]).slice(0, 5).map(x => x[0]);
   paint(el('div', {class: 'hero', 'data-hue': String(hue(a.artist_id) % 6)}, cover(a.artist_id, a.name, 'artist', 'big round'),
     el('div', {}, el('span', {class: 'kind'}, 'Artist'), el('h2', {}, a.name), el('p', {class: 'desc'}, a.bio))),
+  popular.length ? el('section', {class: 'section', 'data-section': 'popular'}, sectionHead('Popular'), trackTable(popular, {albums: where})) : null,
   el('section', {class: 'section'}, sectionHead('Discography'), el('div', {class: 'grid'}, ...a.albums.map(x => link(['album', x.album_id], {class: 'tile', 'data-album-id': x.album_id},
     cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · Album · ' + plural(x.track_count, 'song')))))));
 }
@@ -1446,6 +1363,9 @@ async function showHistory() {
   const [h, prog, devs] = await Promise.all([call(T.history, args), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
   const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 8);
   const shows = await showTitles(cont.map(p => p.show_id));
+  // Each session shows its show's or album's picture, as Pocket Casts' history does.
+  const items = new Map((await Promise.all([...new Set(h.sessions.map(x => x.item_id))].map(id => call(T.item, {item_id: id}).then(r => r.item, () => null)))).filter(Boolean)
+    .map(i => [i.track_id || i.episode_id, i]));
   const days = [];
   for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
   const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => { e.preventDefault(); ui.history = Object.fromEntries(new FormData(form)); refresh(); }},
@@ -1458,16 +1378,16 @@ async function showHistory() {
       cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.', 'continue')),
     el('section', {class: 'section', 'data-section': 'sessions'}, sectionHead('Listening history'), form,
       el('p', {class: 'muted', 'data-total': h.total}, h.total ? 'Showing ' + h.sessions.length + ' of ' + plural(h.total, 'session') + ', newest first. Each is recorded under the account signed in on that device.' : ''),
-      h.sessions.length ? days.map(d => el('div', {class: 'session-day', 'data-day': d.key}, el('h4', {}, dayTitle(d.at)), ...d.list.map(sessionRow)))
+      h.sessions.length ? days.map(d => el('div', {class: 'session-day', 'data-day': d.key}, el('h4', {}, dayTitle(d.at)), ...d.list.map(x => sessionRow(x, items))))
         : empty('No listening yet', 'Episodes and songs you play on any of your devices appear here.', 'history')));
 }
-function sessionRow(s) {
+function sessionRow(s, items) {
   return el('div', {class: 'session', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
     el('div', {}, el('strong', {}, span(s.started_at, s.ended_at)),
       el('small', {}, s.device_name)),
-    el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
+    el('div', {class: 't-row'}, recentCover(s, items), el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
       el('div', {class: 'meta'}, (START[s.start_reason] || label(s.start_reason)) + ' · ' + s.speed + '× · ' + mmss(s.start_position_s) + ' → ' + mmss(s.end_position_s) + ', ' + (END[s.end_reason] || s.end_reason)),
-      s.speaker_hint ? el('div', {class: 'meta hint', 'data-speaker-hint': s.speaker_hint}, 'Voice match: “' + s.speaker_hint + '” (a hint, not verified; recorded under ' + me.display_name + '’s account)') : null),
+      s.speaker_hint ? el('div', {class: 'meta hint', 'data-speaker-hint': s.speaker_hint}, 'Voice match: “' + s.speaker_hint + '” (a hint, not verified; recorded under ' + me.display_name + '’s account)') : null)),
     el('span', {class: 'tag'}, s.item_type === 'episode' ? 'Episode' : 'Song'));
 }
 
@@ -1655,9 +1575,24 @@ async function showPreview(id) {
       link(['plan'], {class: 'pill', 'data-action': 'cancel-plan'}, 'Cancel')), box);
 }
 
+// ---------- Picture credits: every photograph, with its Commons page, author and licence ----------
+let credits = null;
+const outside = (href, text, attrs = {}) => el('a', {href, target: '_blank', rel: 'noopener noreferrer external', class: 'outside-link', ...attrs}, text, el('span', {'aria-hidden': 'true'}, ' ↗'));
+async function showCredits() {
+  if (!credits) credits = (await request('/img/credits.json')).pictures;
+  const KIND = {a: 'Album', r: 'Artist', s: 'Show'}, names = new Map([...Object.entries(pics.albums), ...Object.entries(pics.artists), ...Object.entries(pics.shows)].map(([id, e]) => [e[0], id]));
+  const rows = Object.entries(credits).sort(([x], [y]) => x < y ? -1 : 1);
+  paint(el('h2', {class: 'page-title'}, 'Picture credits'),
+    el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. Tidepool’s music and podcasts are invented, so a picture only stands in for the kind of subject a title suggests: it does not show the album, artist or show itself. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
+    el('div', {class: 'card credit-list'}, ...rows.map(([key, c]) => el('article', {class: 'credit-row', 'data-credit-file': key},
+      el('img', {class: 'credit-thumb', src: '/img/' + key, width: '64', height: '64', alt: (c.subject || 'Photograph') + ' (photograph)'}),
+      el('div', {}, el('p', {}, outside(c.source_url, el('span', {'data-verbatim': ''}, c.title.replace(/\.\w+$/, '')), {'data-credit-source': ''})),
+        el('small', {}, KIND[key[0]] + ' picture · by ', el('span', {'data-verbatim': ''}, c.author), ' · ', c.license_url ? outside(c.license_url, c.license, {'data-credit-licence': ''}) : el('span', {'data-credit-licence-note': ''}, c.license + ' (no licence page: the licence is stated on the Commons file page linked above)'), ' · Source: Wikimedia Commons'))))));
+}
+
 const VIEWS = {home: showHome, search: showSearch, library: showLibrary, saved: showSaved, playlist: showPlaylist, 'playlist-new': () => showPlaylistForm(null),
   album: showAlbum, artist: showArtist, track: showTrack, show: showShow, episode: showEpisode, upnext: showUpnext, downloads: showDownloads,
-  history: showHistory, notifications: showNotifications, family: showFamily, member: showMember, plan: showPlan};
+  history: showHistory, notifications: showNotifications, family: showFamily, member: showMember, plan: showPlan, credits: showCredits};
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
@@ -1678,6 +1613,7 @@ async function refresh({keepStatus = false} = {}) {
     const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
     if (mine !== ticket) return;
     side = {playlists: p.playlists, library: l.items, follows: fo.follows};
+    await loadPlaylistArt(side.playlists);
     renderChrome(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'home';
     if (r.view !== 'search') searchBox.value = '';
@@ -1702,6 +1638,7 @@ async function refresh({keepStatus = false} = {}) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/home');
     } else ({csrf} = await request('/session'));
+    try { pics = await request('/img/index.json'); } catch { /* covers fall back to plain tiles */ }
     await refresh();
   } catch (error) { fail(error); }
 })();

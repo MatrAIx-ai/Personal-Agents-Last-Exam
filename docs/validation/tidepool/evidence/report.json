@@ -1,12 +1,12 @@
 {
   "schema": "tidepool.browser-acceptance.v1",
   "app_id": "tidepool",
-  "package_sha256": "daf1467c53abb3065ce0b607da0e6be951fe84fd90d4830ea57ab2cd34d123e9",
-  "package_commit": "f01de08e8fc29937308a62bb2a2a22be9ef9600d",
+  "package_sha256": "58cc87131a917173b723232f34a1a3507b7138c1a674fa5bca5f3f565ed1e571",
+  "package_commit": "a8a6a67f6128bbb087f2be1c019245fd4fa322e3",
   "package_tree_clean": true,
-  "node": "v22.23.2",
-  "playwright": "1.56.1",
-  "browser": "Chromium 141.0.7390.37",
+  "node": "v22.23.5",
+  "playwright": "1.65.2",
+  "browser": "Chromium 159.0.8154.6",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -25,67 +25,69 @@
     "noor": "tidepool-noor",
     "kai": "tidepool-kai"
   },
-  "started_at": "2026-12-01T05:11:33.823Z",
+  "started_at": "2026-12-06T23:16:17.081Z",
   "runs": {
     "browser-tidepool-commute": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-A2DiyT"
+      "state_dir": "tidepool-web-sknlES"
     },
     "browser-tidepool-roadtrip": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-1hB8uh"
+      "state_dir": "tidepool-web-zydNHA"
     },
     "browser-tidepool-kai": {
       "account": "kai",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-Ew5QeY"
+      "state_dir": "tidepool-web-qy4Pd1"
     },
     "browser-tidepool-sam": {
       "account": "sam",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-NrwxT5"
+      "state_dir": "tidepool-web-yWpk8H"
     },
     "browser-tidepool-flight": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-dkuY9r"
+      "state_dir": "tidepool-web-Ti2rc6"
     },
     "browser-tidepool-plan": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-KgJbYk"
+      "state_dir": "tidepool-web-hoaI4N"
     },
     "browser-tidepool-more": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-7gCk6u"
+      "state_dir": "tidepool-web-v8XWuo"
     },
     "browser-tidepool-early": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2025-01-03T08:15:00-08:00",
-      "state_dir": "tidepool-web-aLsFgc"
+      "state_dir": "tidepool-web-tn4gji"
     },
     "browser-tidepool-read-only": {
       "account": "priya",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-TVtYEC",
+      "state_dir": "tidepool-web-NPx7DE",
       "policy": "the dataset's scenario policy: the 16 read tools"
     }
   },
   "checks": [
     "The access link opens a session on Home, signed in as the bound member",
-    "Covers on Home and Your Library are drawn art (25 canvases, at least 19 colours each), with no image files or SVG",
+    "Covers on Home and Your Library are Commons photographs (51 pictures, 17 different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG",
+    "The only cover without a picture is Saved tracks, which has a heart tile",
+    "Home's Continue listening cards carry their show's picture",
     "W4 Your Library shows Saved tracks, every visible playlist, the saved albums and the followed shows from the Agent reads",
     "The account menu lists the family's active members from family.get, Priya first as the signed-in member",
     "W4 the playlist table lists the tracks of playlists.get in order, each with who added it",
@@ -128,6 +130,54 @@
     "S2 the retry resends the same request ID and saves nothing new",
     "S3 an unknown episode shows a not-found message",
     "S3 an unknown playlist shows a not-found message",
+    "N #/home returns the same page by a direct link and after a reload, with every picture loaded",
+    "N #/search/harbor returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/home and #/search/harbor return the same pages",
+    "N #/search/harbor/albums returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/search/harbor and #/search/harbor/albums return the same pages",
+    "N #/library/albums returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/search/harbor/albums and #/library/albums return the same pages",
+    "N #/library/podcasts returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/library/albums and #/library/podcasts return the same pages",
+    "N #/saved returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/library/podcasts and #/saved return the same pages",
+    "N #/playlist/pl-priya-saturdays returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/saved and #/playlist/pl-priya-saturdays return the same pages",
+    "N #/playlist/pl-family-car/settings returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/playlist/pl-priya-saturdays and #/playlist/pl-family-car/settings return the same pages",
+    "N #/playlist-new returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/playlist/pl-family-car/settings and #/playlist-new return the same pages",
+    "N #/album/alb-saltline-1 returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/playlist-new and #/album/alb-saltline-1 return the same pages",
+    "N #/artist/art-saltline returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/album/alb-saltline-1 and #/artist/art-saltline return the same pages",
+    "N #/track/tr-saltline-01 returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/artist/art-saltline and #/track/tr-saltline-01 return the same pages",
+    "N #/show/show-fieldnotes returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/track/tr-saltline-01 and #/show/show-fieldnotes return the same pages",
+    "N #/episode/ep-fieldnotes-112 returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/show/show-fieldnotes and #/episode/ep-fieldnotes-112 return the same pages",
+    "N #/upnext returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/episode/ep-fieldnotes-112 and #/upnext return the same pages",
+    "N #/downloads returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/upnext and #/downloads return the same pages",
+    "N #/history returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/downloads and #/history return the same pages",
+    "N #/notifications returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/history and #/notifications return the same pages",
+    "N #/family returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/notifications and #/family return the same pages",
+    "N #/member/mem-sam returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/family and #/member/mem-sam return the same pages",
+    "N #/plan returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/member/mem-sam and #/plan return the same pages",
+    "N #/plan/duo returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/plan and #/plan/duo return the same pages",
+    "N #/credits returns the same page by a direct link and after a reload, with every picture loaded",
+    "N back and forward between #/plan/duo and #/credits return the same pages",
+    "Picture credits lists every shipped photograph, each linked to its Commons page, with its author and licence",
+    "Picture credits says the pictures show a kind of subject, not the invented item",
+    "Picture credits is in the sidebar and marked as the current page",
     "Example 2 Sam's suggestions show six tracks, two explicit with clean versions and one explicit without",
     "Example 2 the playlist exists, owned by Priya, collaborative, with Sam, Noor and Kai as collaborators",
     "Example 2 the page moves to the new playlist",
@@ -519,7 +569,7 @@
           "n": 2,
           "action": "Click \"Save to Your Library\" again.",
           "expected": "The same request ID is resent; Tidepool returns the stored result; the album is saved once.",
-          "observed": "Request IDs web-1ea901a4-c143-45b2-9d1d-2cb32f235471 = web-1ea901a4-c143-45b2-9d1d-2cb32f235471; MCP: one save",
+          "observed": "Request IDs web-01d99d90-574c-4241-beb2-c5eca4c94ece = web-01d99d90-574c-4241-beb2-c5eca4c94ece; MCP: one save",
           "screenshot": "s2-02.png",
           "url_route": "#/album/alb-saltline-2"
         }
@@ -545,6 +595,41 @@
           "observed": "Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home.",
           "screenshot": "s3-02.png",
           "url_route": "#/playlist/pl-no-such-playlist"
+        }
+      ]
+    },
+    {
+      "id": "n-routes",
+      "title": "Every page: direct link, reload, back and forward",
+      "reference": {
+        "product": "Spotify and Pocket Casts",
+        "page": "Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration); the podcasts library as a grid of the followed shows' covers",
+        "captures": [
+          "reference-w4-01.png",
+          "reference-w3-07.jpg"
+        ],
+        "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        "urls": [
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+          "https://pocketcasts.com/podcasts"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Visit every page by its link, reload it, go to another page and come back with Back and Forward.",
+          "expected": "Each link, reload and Back/Forward shows the same page text; every picture loads.",
+          "observed": "23 pages visited",
+          "screenshot": "n-routes-01.png",
+          "url_route": "#/credits"
+        },
+        {
+          "n": 2,
+          "action": "Open Picture credits from the sidebar.",
+          "expected": "A list of every photograph with its Commons page, author and licence.",
+          "observed": "33 pictures, e.g. Basement window of Manor House, Kingsdown, Bristol - DSC 9217 ↗ — Album picture · by Tadeusz Hare · CC BY-SA 4.0 ↗ · Source: Wikimedia Commons",
+          "screenshot": "n-routes-02.png",
+          "url_route": "#/credits"
         }
       ]
     },
@@ -1029,7 +1114,7 @@
           "n": 7,
           "action": "Click \"Download all…\" and choose the phone again.",
           "expected": "The first two writes are resent with their request IDs and applied once; the other three follow; five downloads, none twice.",
-          "observed": "Request IDs web-33074d9d-0133-4862-a5b8-ad70501ca0f7, web-0f77d551-9621-4464-a0cd-d6ab0971bcd9 resent; status \"Downloading 5 episodes to Priya's phone: 254.2 MB reserved, 49.5 MB free.\"",
+          "observed": "Request IDs web-af510df2-b992-418d-8454-a12fb0d52d27, web-e94e158e-9335-4a12-a1d8-3b88717bc2e9 resent; status \"Downloading 5 episodes to Priya's phone: 254.2 MB reserved, 49.5 MB free.\"",
           "screenshot": "w-more-07.png",
           "url_route": "#/upnext"
         },
@@ -1243,6 +1328,14 @@
       "expected": true
     }
   ],
+  "expected_requests": [
+    {
+      "run": "browser-tidepool-commute",
+      "path": "/favicon.ico",
+      "status": 404,
+      "reason": "the App ships no favicon; a browser asks for /favicon.ico on every page"
+    }
+  ],
   "stray_text": [],
   "id_text": [],
   "time_text": [],
@@ -1257,6 +1350,7 @@
     "history": 3,
     "show": 5,
     "upnext": 14,
+    "credits": 2,
     "notifications": 1,
     "family": 15,
     "member": 1,
@@ -1265,5 +1359,5 @@
     "saved": 1
   },
   "passed": true,
-  "finished_at": "2026-12-01T05:15:57.137Z"
+  "finished_at": "2026-12-06T23:22:05.267Z"
 }
