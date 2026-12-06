@@ -22,7 +22,7 @@ The reference side was measured live, not from saved pages.
 | devices | `/advanced/devices` | Advanced Web App Devices tab |
 | activity | `/advanced/locations/<id>` | Advanced Web App location page |
 
-Not captured: the confirmations page (SmartThings has no page for pending approvals), the refused-command and empty-room states, and the 390 x 844 pages. Scores are in [README.md](README.md).
+Not captured: the confirmations page (SmartThings has no page for pending approvals), the refused-command and empty-room states, and the 390 x 844 pages. Scores, before and after the layout rework, are in [README.md](README.md).
 
 The checklist below is for anyone who repeats the capture from saved pages instead. It uses 1280 x 900, which is not the viewport of the 2026-12-05 capture.
 

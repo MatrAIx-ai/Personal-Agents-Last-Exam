@@ -1,5 +1,5 @@
-import {el, box, btn, icon, badge, empty, section, link, count} from './ui.js';
-import {state, device, deviceName, member, readable, dateText, words, commandName} from './household.js';
+import {el, box, btn, icon, badge, empty, section, link, count, dataTable} from './ui.js';
+import {state, device, deviceName, deviceUrl, room, roomName, member, readable, dateText, words, commandName} from './household.js';
 
 function actorName(entry) {
   const routine = state.routines.find((r) => r.routine_id === entry.actor_id);
@@ -43,23 +43,46 @@ export function timeline(entries, limit = 10) {
   add();
   return box('card history', list, more);
 }
+function activityLog(entries) {
+  if (!entries.length) return empty('clock', 'No activity yet', 'Device changes will appear here.');
+  const sorted = [...entries].reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const log = dataTable('Household timeline',
+    ['Date', 'Time', 'Activity', 'Actor', 'Source', 'Room', 'Device', 'Command', 'Record'], []);
+  const body = log.querySelector('tbody');
+  const more = btn('Show more activity', add, {class: 'more'});
+  function add() {
+    const start = body.rows.length;
+    for (const entry of sorted.slice(start, start + 40)) {
+      const d = device(entry.device_id);
+      const cells = [
+        dateText(entry.at, 'day'), el('time', {datetime: entry.at}, dateText(entry.at, 'time')),
+        readable(entry.summary || commandName(entry.command)), actorName(entry), words(entry.cause),
+        d ? roomName(room(d.room_id)) : '—', d ? link(deviceUrl(d), deviceName(d)) : '—',
+        commandName(entry.command) || '—', entry.activity_id
+      ];
+      body.append(el('tr', {}, cells.map(value => el('td', {}, value))));
+    }
+    more.hidden = body.rows.length >= sorted.length;
+  }
+  add();
+  return box('activity-log', log, more);
+}
 export function activityPage() {
   const e = state.energy;
+  const stats = [
+    ['Energy used', e.total_kwh + ' kWh', 'Last 7 days'],
+    ['Metered devices', e.devices.length, 'Energy reporting'],
+    ['Events recorded', state.entries.length, 'Household history'],
+    ['Devices online', state.devices.filter(d => d.online).length, 'Of ' + count(state.devices.length, 'device')],
+    ['Home mode', words(state.mode.home_mode), state.household_name + ' home']
+  ];
   return [
-    box(
-      'energy card',
-      badge('scenes', 'mint'),
-      box(
-        '',
-        el('small', {}, 'Energy used · Last 7 days'),
-        el('strong', {class: 'metric'}, e.total_kwh, el('span', {}, ' kWh'))
-      ),
-      box(
-        'energy-breakdown',
-        e.devices.map((d) => box('between', deviceName(device(d.device_id)), el('b', {}, d.kwh + ' kWh')))
-      )
-    ),
-    section('Household timeline', timeline(state.entries, 15))
+    box('activity-stats', stats.map(([title, value, note]) =>
+      box('card stat', el('small', {}, title), el('strong', {class: 'metric'}, value), el('small', {}, note))
+    )),
+    e.devices.length ? el('details', {class: 'energy-details'}, el('summary', {}, 'Energy by device'),
+      e.devices.map(d => box('between', deviceName(device(d.device_id)), el('b', {}, d.kwh + ' kWh')))) : null,
+    section('Household timeline', activityLog(state.entries))
   ];
 }
 export function confirmationsPage() {

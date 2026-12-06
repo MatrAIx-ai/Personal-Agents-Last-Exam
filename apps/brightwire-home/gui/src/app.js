@@ -1,7 +1,7 @@
 import {el, box, icon, btn, action, link, empty, count} from '/src/ui.js';
 import {state, owner, cap, clockText, dateText, device, deviceName, room, roomName, errorText} from '/src/household.js';
 import {roomsPage, devicesPage, detailPage, deviceBreadcrumb} from '/src/devices.js';
-import {homePage} from '/src/home.js';
+import {homePage, guestAccess} from '/src/home.js';
 import {scenesPage} from '/src/scenes.js';
 import {activityPage, confirmationsPage, receiptView} from '/src/records.js';
 
@@ -105,21 +105,43 @@ function render() {
   setRouteTitle({section, id});
   const person = owner();
   const pending = state.confirmations.filter((c) => c.status === 'pending').length;
-  const connected = state.devices.filter((d) => d.online).length;
+  const active = id ? 'rooms' : section;
   const brand = el(
     'a',
     {class: 'brand', href: '/home'},
     el('img', {src: '/ui/brand.png', alt: ''}),
     'Brightwire'
   );
+  const nav = el(
+    'nav',
+    {'aria-label': 'Household navigation'},
+    Object.entries(pages).map(([key, [title]]) => {
+      const label = {home: 'Dashboard', scenes: 'Automations'}[key] || title;
+      return el(
+        'a',
+        {
+          href: '/' + key,
+          'aria-label': key === 'confirmations' ? label + ', ' + count(pending, 'pending request') : label,
+          'data-section': key,
+          'aria-current': active === key ? 'page' : null
+        },
+        el('span', {class: 'nav-label'}, label),
+        key === 'confirmations' ? el('span', {class: 'nav-count'}, pending) : null
+      );
+    })
+  );
   const header = el(
     'header',
-    {class: 'topbar'},
+    {class: ['devices', 'activity'].includes(active) ? 'topbar advanced' : 'topbar'},
     brand,
+    nav,
     box(
       'location',
       icon('pin'),
-      el('b', {}, state.household_name + ' home'),
+      box('location-name',
+        el('b', {}, state.household_name + ' home'),
+        el('small', {}, state.devices.filter(d => d.online).length + ' of ' + count(state.devices.length, 'device') + ' online')
+      ),
       el('span', {class: 'mode-pill'}, cap(state.mode.home_mode))
     ),
     box(
@@ -141,56 +163,35 @@ function render() {
       el('strong', {}, person?.name)
     )
   );
-  const nav = el(
-    'nav',
-    {'aria-label': 'Household navigation'},
-    Object.entries(pages).map(([key, [label]]) =>
-      el(
-        'a',
-        {
-          href: '/' + key,
-          'aria-label': key === 'confirmations' ? label + ', ' + count(pending, 'pending request') : label,
-          'data-section': key,
-          'aria-current': section === key ? 'page' : null
-        },
-        icon(key),
-        el('span', {class: 'nav-label'}, label),
-        el('span', {class: 'nav-short'}, {scenes: 'Scenes', confirmations: 'Requests'}[key] || label),
-        key === 'confirmations' ? el('span', {class: 'nav-count'}, pending) : null
-      )
-    )
-  );
-  const rail = el(
-    'aside',
-    {class: 'rail'},
-    box(
-      'rail-inner',
-      nav,
-      box(
-        'rail-foot',
-        box('signal-icon', icon('signal')),
-        box(
-          '',
-          el('strong', {}, connected === state.devices.length ? 'Home connected' : 'Device connections'),
-          el('small', {}, connected + ' of ' + count(state.devices.length, 'device') + ' online')
-        )
-      )
-    )
-  );
   const refresh = action('Refresh', 'refresh', () => state.refresh(true), {'data-action': 'refresh'});
-  const content = id ? detailPage() : pages[section][2]();
-  const title = pages[section][1];
-  const heading = id
-    ? box('detail-toolbar', deviceBreadcrumb(state.detail), refresh)
-    : box('page-heading', box('', el('h1', {}, title), el('p', {}, description(section))), refresh);
+  const heading = box('page-heading', box('', el('h1', {}, pages[active][1]), el('p', {}, description(active))),
+    id ? null : refresh);
   const main = el(
     'main',
     {id: 'main', tabindex: -1, 'data-page': id ? 'device' : section},
     heading,
-    receiptView(state.receipt),
-    ...content
+    id ? null : receiptView(state.receipt),
+    ...pages[active][2]()
   );
-  root.replaceChildren(header, rail, main);
+  root.replaceChildren(header, main);
+  if (id) {
+    const close = () => {
+      history.replaceState(null, '', '/rooms');
+      navigate().then(() => document.querySelector('a[data-device-id="' + CSS.escape(id) + '"]')?.focus());
+    };
+    const dlg = el('dialog', {
+      class: 'device-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': deviceName(state.detail),
+      oncancel: event => { event.preventDefault(); close(); }
+    },
+      box('detail-toolbar', deviceBreadcrumb(state.detail), refresh,
+        btn(icon('close'), close, {'aria-label': 'Close device'})),
+      receiptView(state.receipt),
+      ...detailPage(),
+      state.detail.type === 'lock' ? guestAccess(id) : null
+    );
+    main.append(dlg);
+    dlg.showModal();
+  }
   document.body.dataset.app = 'brightwire-home';
 }
 async function readPage() {
@@ -225,22 +226,22 @@ async function readRoute(serial) {
   if (section === 'home') Object.assign(requests, {'access_codes.list': 'codes', 'alerts.list': 'alerts'});
   if (section === 'activity') requests['activity.list'] = 'entries';
   const next = {};
-  await Promise.all(
-    Object.entries(requests).map(async ([tool, key]) => {
-      const result = await call(tool);
-      if (key === 'devices') next.version = result.version;
-      if (key === 'rooms')
-        Object.assign(next, {
-          household_name: result.household_name,
-          sun: result.sun,
-          next_sun: result.next_sun,
-          utc_offset: result.utc_offset,
-          local_now: result.local_now
-        });
-      next[key] = key === 'mode' ? result : result[key];
-    })
-  );
-  if (serial !== generation) return;
+  // The host serves this household through one MCP client. Let each read finish
+  // before starting the next one's deadline, and abandon superseded routes.
+  for (const [tool, key] of Object.entries(requests)) {
+    const result = await call(tool);
+    if (serial !== generation) return;
+    if (key === 'devices') next.version = result.version;
+    if (key === 'rooms')
+      Object.assign(next, {
+        household_name: result.household_name,
+        sun: result.sun,
+        next_sun: result.next_sun,
+        utc_offset: result.utc_offset,
+        local_now: result.local_now
+      });
+    next[key] = key === 'mode' ? result : result[key];
+  }
   if (id) {
     const selected = next.devices.find((d) => d.device_id === id);
     if (!selected) return pageNotFound();
@@ -251,6 +252,7 @@ async function readRoute(serial) {
     ]);
     next.detail = details.device;
     next.history = history.entries;
+    if (selected.type === 'lock') next.codes = (await call('access_codes.list')).codes;
   }
   if (section === 'activity') {
     const end = next.local_now;
@@ -278,7 +280,7 @@ function showReceipt(scroll = false) {
       status,
       btn('Refresh', () => state.refresh())
     );
-  if (scroll && !document.querySelector('dialog[open]')) status.scrollIntoView({block: 'nearest'});
+  if (scroll && (status.closest('dialog[open]') || !document.querySelector('dialog[open]'))) status.scrollIntoView({block: 'nearest'});
 }
 state.refresh = async (manual = false) => {
   try {
@@ -297,7 +299,8 @@ state.write = async (name, args) => {
   if (busy) return false;
   busy = true;
   document.body.dataset.busy = 'true';
-  const source = document.querySelector('dialog[open] form') || document.querySelector('main');
+  const source = document.activeElement?.closest('dialog[open]') ||
+    document.querySelector('.device-dialog[open]') || document.querySelector('main');
   source.inert = true;
   const key = JSON.stringify([version.epoch, name, args]);
   let pending = writes.get(key);

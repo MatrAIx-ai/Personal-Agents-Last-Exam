@@ -30,8 +30,8 @@ function scheduleText(s) {
     (s.start.slice(0, 10) === s.end.slice(0, 10) ? dateText(s.end, 'time') : dateText(s.end))
   );
 }
-function codeForm(code, close) {
-  const locks = state.devices.filter((d) => d.type === 'lock');
+function codeForm(code, close, lockId) {
+  const locks = state.devices.filter((d) => d.type === 'lock' && (!lockId || d.device_id === lockId));
   const holder = el('input', {
     required: true,
     maxlength: 100,
@@ -130,9 +130,9 @@ function codeForm(code, close) {
   );
   return form;
 }
-function guestAccess() {
+export function guestAccess(lockId) {
   const columns = ['Name', 'Lock', 'Schedule', 'Code', 'Status', 'Actions'];
-  const rows = state.codes.map((c) => {
+  const rows = state.codes.filter(c => !lockId || c.locks.includes(lockId)).map((c) => {
     const edit = () => {
       const dlg = modal(
         'Edit schedule',
@@ -191,7 +191,7 @@ function guestAccess() {
             )
           )
         : box('quiet-row', icon('key'), 'No guest codes yet.'),
-      box('inset', el('h3', {}, 'Create a guest code'), codeForm())
+      box('inset', el('h3', {}, 'Create a guest code'), codeForm(null, null, lockId))
     )
   );
 }
@@ -274,7 +274,6 @@ export function homePage() {
     )
   );
   return [
-    el('div', {'data-panel': 'home'}, modeHero()),
     s.mode.assistant_carried_modes.length
       ? box(
           'notice',
@@ -284,71 +283,74 @@ export function homePage() {
             ' mode.'
         )
       : null,
-    section(
-      'At a glance',
-      box(
-        'metrics',
-        metrics.map(([sym, label, num, unit, hint]) =>
-          box(
-            'card stat',
-            box('stat-label', icon(sym), label),
-            el('strong', {class: 'metric'}, num, el('span', {}, unit)),
-            el('small', {}, hint)
-          )
-        )
-      )
-    ),
-    section(
-      'Quick scenes',
-      scenes.length
-        ? box(
-            'scene-grid',
-            scenes.map((scene) => sceneTile(scene))
-          )
-        : box('quiet-row', icon('scenes'), 'No scenes saved yet.'),
-      link('/scenes', 'Manage scenes', icon('arrow'))
-    ),
-    section(
-      'Rooms',
-      box(
-        'summary-grid',
-        s.rooms.map((r) =>
-          el(
-            'a',
-            {class: 'card summary-card', href: roomUrl(r)},
-            box('between', roomImage(r), icon('chevron')),
-            el('h3', {}, roomName(r)),
-            el('small', {}, count(roomDevices(r).length, 'device')),
-            el('p', {}, roomSummary(r))
+    box(
+      'dashboard-grid',
+      el('section', {class: 'section location-card', 'data-panel': 'home'}, modeHero()),
+      section(
+        'At a glance',
+        box(
+          'metrics',
+          metrics.map(([sym, label, num, unit, hint]) =>
+            box(
+              'card stat',
+              box('stat-label', icon(sym), label),
+              el('strong', {class: 'metric'}, num, el('span', {}, unit)),
+              el('small', {}, hint)
+            )
           )
         )
       ),
-      link('/rooms', 'View rooms', icon('arrow'))
-    ),
-    section(
-      'Alerts',
-      alerts.length ? box('card', alerts) : box('quiet-row', badge('check', 'mint'), 'No household alerts.')
-    ),
-    section(
-      'Members',
-      box(
-        'card member-grid',
-        s.members.map((m) =>
-          box(
-            'member',
+      section(
+        'Quick scenes',
+        scenes.length
+          ? box(
+              'scene-grid',
+              scenes.map((scene) => sceneTile(scene))
+            )
+          : box('quiet-row', icon('scenes'), 'No scenes saved yet.'),
+        link('/scenes', 'Manage scenes', icon('arrow'))
+      ),
+      section(
+        'Rooms',
+        box(
+          'summary-grid',
+          s.rooms.map((r) =>
+            el(
+              'a',
+              {class: 'card summary-card', href: roomUrl(r)},
+              roomImage(r),
+              box('grow', el('h3', {}, roomName(r)), el('small', {}, roomSummary(r))),
+              el('small', {}, count(roomDevices(r).length, 'device'))
+            )
+          )
+        ),
+        link('/rooms', 'View rooms', icon('arrow'))
+      ),
+      section(
+        'Alerts',
+        alerts.length ? box('card', alerts) : box('quiet-row', badge('check', 'mint'), 'No household alerts.')
+      ),
+      section(
+        'Members',
+        box(
+          'card member-grid',
+          s.members.map((m) =>
             box(
-              'avatar',
-              m.name
-                .split(' ')
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join('')
-            ),
-            box('', el('strong', {}, m.name), el('small', {}, cap(m.role) + ' · ' + cap(m.presence)))
+              'member',
+              box(
+                'avatar',
+                m.name
+                  .split(' ')
+                  .map((n) => n[0])
+                  .slice(0, 2)
+                  .join('')
+              ),
+              box('', el('strong', {}, m.name), el('small', {}, cap(m.role) + ' · ' + cap(m.presence)))
+            )
           )
         )
-      )
-    ),
-    guestAccess()
+      ),
+      guestAccess()
+    )
   ];
 }

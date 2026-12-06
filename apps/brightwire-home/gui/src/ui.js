@@ -86,3 +86,10 @@ export function modal(title, content) {
   dlg.showModal();
   return dlg;
 }
+
+export function dataTable(label, headings, rows) {
+  return box('table-scroll', el('table', {class: 'data-table', 'aria-label': label},
+    el('thead', {}, el('tr', {}, headings.map(title => el('th', {scope: 'col'}, title)))),
+    el('tbody', {}, rows)
+  ));
+}

@@ -1,4 +1,4 @@
-import {el, box, btn, icon, badge, link, option, field, count, switcher, section, empty} from './ui.js';
+import {el, box, btn, icon, badge, link, option, field, count, switcher, section, empty, dataTable} from './ui.js';
 import {
   state,
   room,
@@ -67,23 +67,35 @@ export function roomsPage() {
     )
   );
   const onFloor = state.rooms.filter((r) => floor === 'all' || r.floor === floor);
+  const floorMap = box('plan-body',
+    box('plan-image', el('img', {src: '/plans/' + floor + '.png', alt: floor === 'all' ? 'Whole house floor plan' : cap(floor) + ' floor plan'})),
+    el('ul', {class: 'plan-legend', 'aria-label': 'Rooms on this floor'}, onFloor.map((r) =>
+      el('li', {}, el('a', {href: roomUrl(r) + '#room-' + encodeURIComponent(r.room_id)},
+        roomImage(r), el('span', {}, roomName(r)), el('small', {}, count(roomDevices(r).length, 'device')), icon('chevron')))
+    ))
+  );
+  floorMap.id = 'floor-map';
+  floorMap.hidden = !(selected || url.searchParams.has('floor'));
+  const toggle = btn('', () => {
+    floorMap.hidden = !floorMap.hidden;
+    labelMap();
+  }, {'aria-controls': floorMap.id});
+  function labelMap() {
+    toggle.textContent = floorMap.hidden ? 'Show floor plan' : 'Hide floor plan';
+    toggle.setAttribute('aria-expanded', String(!floorMap.hidden));
+  }
+  labelMap();
   const plan = box(
     'plan card',
     box(
       'plan-header',
       box('', el('h2', {}, 'Floor plan'),
         el('p', {}, count(onFloor.length, 'room') + ' · ' + count(onFloor.flatMap(roomDevices).length, 'device'))),
-      box('segments', ['main', 'upper', 'all'].map((f) =>
+      box('actions', toggle, box('segments', ['main', 'upper', 'all'].map((f) =>
         el('a', {href: '/rooms?floor=' + f, 'aria-pressed': String(floor === f), role: 'button'}, cap(f))
-      ))
+      )))
     ),
-    box('plan-body',
-      box('plan-image', el('img', {src: '/plans/' + floor + '.png', alt: floor === 'all' ? 'Whole house floor plan' : cap(floor) + ' floor plan'})),
-      el('ul', {class: 'plan-legend', 'aria-label': 'Rooms on this floor'}, onFloor.map((r) =>
-        el('li', {}, el('a', {href: roomUrl(r) + '#room-' + encodeURIComponent(r.room_id)},
-          roomImage(r), el('span', {}, roomName(r)), el('small', {}, count(roomDevices(r).length, 'device')), icon('chevron')))
-      ))
-    )
+    floorMap
   );
   const sections = (selected ? [selected] : state.rooms).map((r) => {
     const devices = roomDevices(r);
@@ -96,7 +108,7 @@ export function roomsPage() {
     group.id = 'room-' + encodeURIComponent(r.room_id);
     return group;
   });
-  return [plan, filters, ...sections];
+  return [filters, plan, box('room-grid', sections)];
 }
 export function devicesPage() {
   const params = new URLSearchParams(location.search);
@@ -105,7 +117,7 @@ export function devicesPage() {
     'select',
     {'aria-label': 'Device type'},
     option('', 'All types'),
-    kinds.map((t) => option(t, types[t], params.get('type')))
+    kinds.map((t) => option(t, types[t] + ' (' + state.devices.filter(d => d.type === t).length + ')', params.get('type')))
   );
   const search = el('input', {
     type: 'search',
@@ -119,43 +131,25 @@ export function devicesPage() {
     if (search.value) query.set('q', search.value);
     if (select.value) query.set('type', select.value);
     history.replaceState(null, '', '/devices' + (query.size ? '?' + query : ''));
-    const sections = [];
-    for (const t of kinds) {
-      const devices = state.devices.filter(
-        (d) =>
-          d.type === t &&
-          (!select.value || t === select.value) &&
-          (deviceName(d) + ' ' + roomName(room(d.room_id)))
-            .toLowerCase()
-            .includes(search.value.trim().toLowerCase())
-      );
-      if (!devices.length) continue;
-      sections.push(
-        section(
-          types[t],
-          box(
-            'card',
-            devices.map((d) =>
-              el(
-                'a',
-                {class: 'list-row device-row', href: deviceUrl(d), 'data-device-id': d.device_id},
-                badge(t),
-                box('grow', el('strong', {}, deviceName(d)), el('small', {}, roomName(room(d.room_id)))),
-                el('span', {class: 'row-state'}, stateText(d)),
-                online(d),
-                icon('chevron')
-              )
-            )
-          ),
-          el('span', {class: 'counter'}, devices.length)
-        )
-      );
-    }
-    list.replaceChildren(
-      ...(sections.length
-        ? sections
-        : [empty('search', 'No matching devices', 'Try another name, room or device type.')])
+    const term = search.value.trim().toLowerCase();
+    const devices = state.devices.filter(d =>
+      (!select.value || d.type === select.value) &&
+      (deviceName(d) + ' ' + roomName(room(d.room_id))).toLowerCase().includes(term)
     );
+    const rows = devices.map(d => {
+      const r = room(d.room_id);
+      const name = el('a', {class: 'device-name', href: deviceUrl(d), 'data-device-id': d.device_id},
+        icon(d.type), deviceName(d));
+      return el('tr', {class: 'device-row'}, [
+        name, roomName(r), cap(r?.floor), types[d.type], stateText(d), online(d),
+        commands[d.type] ? count(commands[d.type].length, 'action') : 'Read only',
+        d.fault ? cap(d.fault) : 'None', d.device_id,
+        el('a', {href: deviceUrl(d), 'aria-label': 'Open ' + deviceName(d)}, 'Open', icon('chevron'))
+      ].map(value => el('td', {}, value)));
+    });
+    list.replaceChildren(rows.length
+      ? dataTable('Household devices', ['Device', 'Room', 'Floor', 'Type', 'State', 'Connection', 'Controls', 'Fault', 'Device ID', 'Details'], rows)
+      : empty('search', 'No matching devices', 'Try another name, room or device type.'));
   }
   select.onchange = filter;
   search.oninput = filter;

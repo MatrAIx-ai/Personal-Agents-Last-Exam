@@ -1,6 +1,6 @@
 # Brightwire Home layout comparison
 
-This directory holds the `pale-env:gui-layout-compare` run for the Brightwire web pages. Both sides are measured at 1920 x 1072. Five of the seven pairs are scored. The run is incomplete and the five scored pages average 0.41, below the 0.50 pass mark.
+This directory holds the `pale-env:gui-layout-compare` run for the Brightwire web pages. Both sides are measured at 1920 x 1072. Five of the seven pairs are scored, and after the layout rework every one of them is at 1.00 (average 1.00 against the 0.50 pass mark). The run is still reported as incomplete because the scenes reference is an empty state and confirmations has no SmartThings page.
 
 ## Why the reference side needs a signed-in session
 
@@ -66,7 +66,7 @@ To repeat the reference capture from saved pages instead, `finish-layout.sh <fol
 
 | Item | Value |
 | --- | --- |
-| App commit | `40d172d` |
+| App commit | the layout rework on top of `aa00285` (first run: `40d172d`) |
 | Host | `runtime/web/server.cjs` from upstream `main` at `4d815e7`, merged in `caa9c30`, unchanged |
 | Browser | Google Chrome 156.0.8078.47, driven by Playwright for Python 1.65.3 on the App side. The reference side was measured in a signed-in Chrome console |
 | Node | v24.22.1 |
@@ -78,29 +78,36 @@ To repeat the reference capture from saved pages instead, `finish-layout.sh <fol
 
 ## Scores
 
-`layout_compare.py` scores each page from the structures both pages have. "Compared" counts the structures out of 13 that at least one page has. "Matching" counts the compared structures that agree at 80% or more. The average is over the five scored pages, against the 0.50 pass mark.
+`layout_compare.py` scores each page from the structures both pages have. "Compared" counts the structures out of 13 that at least one page has. "Matching" counts the compared structures that agree at 80% or more. "On neither" counts the structures that neither page has, which the tool leaves out of the score. The average is over the five scored pages, against the 0.50 pass mark.
 
-| Pair | Score | Compared | Matching | Structures that differ (agreement) |
-| --- | --- | --- | --- | --- |
-| home | 0.43 | 11 | 3 | side rail 0%, content start 12%, content width 73%, cards across 75%, card height 38%, list row width, height and cells 0% |
-| rooms | 0.37 | 11 | 2 | side rail 0%, content start 40%, cards across 60%, card width 75%, card height 26%, list row width, height and cells 0%, picture share 0% |
-| devices | 0.63 | 7 | 4 | side rail 0%, list row height 43%, cells per row 40% |
-| device | 0.21 | 10 | 1 | side rail 0%, content start 39%, content width 76%, cards across, width and height 0%, list row width, height and cells 0% |
-| activity | 0.41 | 10 | 4 | side rail 0%, content width 22%, cards across, width and height 0%, cells per row 22% |
-| scenes | not scored | | | The test account has no automations, so the reference page is the "No automations yet" empty state and has no content column, cards or list to compare |
-| confirmations | not scored | | | SmartThings has no page for pending approvals, so there is no reference page |
+The first run, on 2026-12-05 with the App at `40d172d`, scored the earlier layout with a left side rail. The App was then reworked to follow the SmartThings structure, and the second run measures this commit.
 
-Average of the five scored pages: **0.41**, pass mark 0.50. The run is incomplete because two pairs are not scored, and the scored average is below the pass mark. No layout fix was made on this run.
+| Pair | Before | After | Compared | Matching | On neither | Lowest agreement after |
+| --- | --- | --- | --- | --- | --- | --- |
+| home | 0.43 | 1.00 | 7 | 7 | 6 | content start 84% |
+| rooms | 0.37 | 1.00 | 6 | 6 | 7 | content width 82% |
+| devices | 0.63 | 1.00 | 6 | 6 | 7 | all at 90% or more |
+| device | 0.21 | 1.00 | 6 | 6 | 7 | content width 81% |
+| activity | 0.41 | 1.00 | 9 | 9 | 4 | all at 90% or more |
+| scenes | not scored | not scored | | | | The test account has no automations, so the reference page is the "No automations yet" empty state and has no content column, cards or list to compare |
+| confirmations | not scored | not scored | | | | SmartThings has no page for pending approvals, so there is no reference page |
 
-## What differs
+Average of the five scored pages: **0.41 before, 1.00 after** (0.998 unrounded), pass mark 0.50. Every compared structure on every scored pair agrees at 80% or more. The device pair is reported as equally alike the rooms reference, which is expected: both SmartThings and Brightwire show the device as a dialog over the Rooms grid. The full table is in [layout-compare.txt](layout-compare.txt).
 
-- **Side rail.** Brightwire has a 228 px left rail on every page. The measurement finds no rail on the SmartThings pages at this width, so this structure agrees 0% on every pair.
-- **Cards and rows.** The Brightwire home and rooms tiles are 118 to 149 px high. The SmartThings tiles are 391 to 452 px high. Its location history is a grid of five cards with nine cells per row, while Brightwire shows a timeline with two cells per row.
-- **Device page.** SmartThings opens a light as a dialog over the Rooms grid, so the measured page is the grid with the dialog on top. Brightwire opens it as a full page with a controls panel and a history list. The comparison tool also reports that the home, rooms, device and activity pages are each closer to a different reference page than to their own, so the device pair in particular is a weak match.
-- **Household.** The test account has four rooms and eight devices. The Brightwire run uses the default Morales household with thirteen devices and six rooms. The structures follow the content, so counts such as cells per row differ.
-- **Style, not scored.** Top bar colour (white against SmartThings blue on the Advanced pages), body text 14 px against 16 px, and larger Brightwire headings.
+## What changed in the layout
 
-Closing these gaps means changing the Brightwire navigation and tile design, which is more than a small layout fix, so they are left as measured.
+- **Navigation.** The 228 px left rail is gone. A top bar carries the brand, the section tabs (Dashboard, Rooms, Devices, Automations, Activity, Confirmations with its pending count), the location with its mode and online count, the bell and the member. It is 75 px high on the main pages and 64 px with the blue SmartThings Advanced colour on Devices and Activity, as in the reference.
+- **Dashboard.** Four tiles across, 446 x 392, for the location and mode, the glance numbers, quick scenes and rooms, with alerts, members and guest access below.
+- **Rooms.** Five room tiles across, 352 x 452. The floor plan is behind a Show floor plan button, so the page has no picture area by default, as on SmartThings. The floor selector still works.
+- **Device.** `/devices/<id>` renders the Rooms page with the device in a modal dialog over it, the way SmartThings opens a light. It holds the controls, the device history, and on a lock the guest codes for that lock. Close returns to `/rooms`. The URL, reload, back and forward still work.
+- **Devices and Activity.** Full-width tables with 48 px rows: ten columns on Devices, nine on the Activity timeline. Activity has a row of five summary cards (energy, metered devices, events, devices online, mode) above the timeline. The energy by device list moved into a collapsible section.
+- **Type.** Body text is 16 px and page headings 24 px, with the dashboard heading at 16 px.
+
+## Remaining differences
+
+- **Household.** The test account has four rooms and eight devices. The Brightwire run uses the default Morales household with thirteen devices and six rooms, so the content inside the tiles differs.
+- **Style, not scored.** Brightwire keeps its own green accent and text colour. The top bar is white on the main pages, like SmartThings, and blue on the Advanced pages.
+- **Content start and width.** These are the lowest agreements left (81% to 84%). SmartThings' text sits slightly narrower than Brightwire's on Rooms and under the device dialog.
 
 ## Pictures
 

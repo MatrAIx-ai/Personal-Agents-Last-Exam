@@ -75,6 +75,11 @@ async function main() {
     errors.push(message.text());
   });
   async function openSection(name) {
+    const dialog = page.getByRole('dialog');
+    if (await dialog.isVisible()) {
+      await dialog.getByRole('button', {name: 'Close device'}).click();
+      await page.waitForSelector('main[data-page="rooms"]');
+    }
     await page.locator('[data-section="' + name + '"]').click();
     await page.waitForSelector('main[data-page="' + name + '"]');
   }
@@ -154,7 +159,8 @@ async function main() {
     for (const [route, section, label] of routes) {
       assert.equal((await page.goto(host.url + route)).status(), 200);
       await page.waitForSelector('main[data-page="' + section + '"]');
-      const heading = await page.locator('main h1').innerText();
+      const pageHeading = page.locator(section === 'device' ? 'dialog[aria-modal="true"] h1' : 'main h1');
+      const heading = await pageHeading.innerText();
       const title = label + ' · Brightwire';
       assert.equal(await page.title(), title, route);
       await page.setViewportSize({width: 390, height: 844});
@@ -176,7 +182,7 @@ async function main() {
       await Promise.all([page.reload({waitUntil: 'domcontentloaded'}), historyRequest]);
       assert.equal(await page.title(), title, route);
       await page.waitForSelector('main[data-page="' + section + '"]');
-      assert.equal(await page.locator('main h1').innerText(), heading);
+      assert.equal(await pageHeading.innerText(), heading);
       assert.equal(await page.title(), title, route);
       assert.equal(new URL(page.url()).pathname, route);
     }
@@ -347,7 +353,7 @@ async function main() {
     if (lock.device.observed.lock !== 'locked') throw new Error('Unlock was applied without approval');
     notes.push('unlock showed confirmation_required and the lock stayed locked');
     await openDevice('light-living');
-    const power = page.getByRole('switch', {name: 'Living lamp power'});
+    const power = page.getByRole('dialog', {name: 'Living lamp'}).getByRole('switch', {name: 'Living lamp power'});
     assert.equal(await power.getAttribute('aria-checked'), 'true');
     await power.click();
     await settled(page, text => text.includes('Changes saved'), 'lamp off between retries');
