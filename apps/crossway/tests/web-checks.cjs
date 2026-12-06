@@ -68,9 +68,14 @@ async function main() {
   ok('the controller names every declared tool', require('../tools.json').every(t => controller.includes(`'${t.name}'`)));
   const pageFiles = controller + fs.readFileSync(path.join(appDir, 'gui/index.html'), 'utf8') + fs.readFileSync(path.join(appDir, 'gui/crossway.css'), 'utf8');
   ok('no inline style, inline script or data: URI in the page files (the Host CSP allows self only)', !/data:image|<style|style="|<script>/i.test(pageFiles));
-  const pictures = fs.readdirSync(path.join(appDir, 'gui/public'), {recursive: true}).filter(f => /\.(svg|jpg|png)$/.test(f));
-  ok('every picture is listed in the picture provenance file and each is under 120 KB', pictures.length >= 12 &&
-    pictures.every(f => fs.readFileSync(path.join(appDir, 'gui/PICTURES.md'), 'utf8').includes(path.basename(f)) && fs.statSync(path.join(appDir, 'gui/public', f)).size < 120 * 1024));
+  const pictureList = fs.readFileSync(path.join(appDir, 'gui/PICTURES.md'), 'utf8');
+  const pictures = fs.readdirSync(path.join(appDir, 'gui/public'), {recursive: true}).filter(f => /\.(svg|jpe?g|webp|png)$/.test(f)).map(f => f.split(path.sep).join('/'));
+  const pictureRow = f => pictureList.split('\n').find(line => line.startsWith('| `' + f + '` |')) || '';
+  ok('every picture is listed in gui/PICTURES.md; photographs are JPEG or WebP under 200 KB with a public-domain, CC0, CC BY or CC BY-SA licence; only icons and the logo are drawn',
+    pictures.length >= 20 && pictures.every(f => pictureRow(f)) &&
+    pictures.filter(f => !/\.svg$/.test(f)).every(f => /\.(jpe?g|webp)$/.test(f) && fs.statSync(path.join(appDir, 'gui/public', f)).size < 200 * 1024 &&
+      /\| (CC0|Public domain|CC BY \d\.\d|CC BY-SA \d\.\d) \|/i.test(pictureRow(f))) &&
+    pictures.filter(f => /\.svg$/.test(f)).every(f => /^(favicon|img\/brand-mark|icons\/[\w-]+)\.svg$/.test(f)));
   const gui = require('../contribution/gui.json'), web = gui.extensions.find(e => e.namespace === 'pale.web').data;
   ok('gui.json declares the pages with pale.web (path routes, its own stylesheet and pictures) and contribution.json points at it',
     require('../contribution/contribution.json').gui_ref === 'gui.json' && web.page === 'gui/index.html' && web.controller === 'gui/src/app.js' &&
@@ -194,6 +199,10 @@ async function main() {
     }
     for (const t of tps) assert.deepEqual([await cell(t.id, 'serial'), await cell(t.id, 'class')], [t.serial, String(t.class)], t.id);
     ok('vehicles and tags: plate, status, the tag by its serial number, and the charged class', (await cell('v-0001', 'transponder')) === 'CW-2501-88412' && await plainTables());
+    await page.waitForFunction(() => [...document.querySelectorAll('#view img')].every(i => i.complete));
+    const photos = await page.evaluate(() => [...document.querySelectorAll('#view tbody img.cw-car-small')].map(i => ({src: new URL(i.src).pathname, loaded: i.complete && i.naturalWidth > 0, style: i.dataset.style})));
+    ok('vehicles: each vehicle shows a loaded photograph of its body style, and no two different vehicles of the account share one',
+      photos.length === vs.length && photos.every(p => p.loaded && p.src.startsWith(`/vehicles/${p.style}-`)) && new Set(photos.map(p => p.src)).size === new Set(vs.map(v => v.plate + ':' + v.label)).size);
     await page.locator('#view [data-field=status]').selectOption('ended');
     await idle();
     ok('vehicles: the list can be narrowed to ended vehicles', (await page.locator('#view tbody tr[data-record-id^="v-"]').count()) === vs.filter(v => v.status === 'ended').length);

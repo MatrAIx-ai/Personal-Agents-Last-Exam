@@ -148,10 +148,11 @@ const picture = (src, alt, attrs = {}) => el('img', {src, alt, ...attrs});
 // An in-page link: a real address, followed without reloading the page.
 const link = (href, text, attrs = {}) => el('a', {href, 'data-link': '', ...attrs}, ...[].concat(text));
 
-// Drawings of each vehicle, made here from its description and plate: the body
-// style the description names (sedan, wagon or SUV, minivan, van, pickup, box
-// truck) in a paint colour picked by the plate, so two vehicles rarely look alike.
-const PAINT = ['#2f5d8a', '#8a2f3b', '#3d7a4f', '#c9ccd1', '#2b2b2e', '#b5652b', '#6b6f78', '#e3e5e8', '#4a3b6b', '#9a8a5c'];
+// A photograph of each vehicle, chosen by the body style its description names
+// (sedan or hatchback, SUV, minivan, van, pickup, box truck). Each style has its
+// own set of photographs (gui/PICTURES.md); a fixed hash of the plate and label
+// picks one, and vehicles of one style on the same account get different ones
+// while the set lasts.
 function bodyStyle(label) {
   if (/box truck|\bNPR\b/i.test(label)) return 'box';
   if (/Transit|ProMaster|Sprinter|Express/i.test(label)) return 'van';
@@ -160,36 +161,30 @@ function bodyStyle(label) {
   if (/Outback|Forester|CR-V|Niro|RAV4|Highlander|Explorer|Tucson|SUV|Rogue/i.test(label)) return 'suv';
   return 'sedan';
 }
-const SHAPES = {
-  sedan: 'M8 40 L10 31 Q12 28 18 27 L32 26 L44 17 Q47 15 52 15 L78 15 Q83 15 87 18 L98 26 L110 28 Q116 30 116 35 L116 40 Z',
-  suv: 'M8 40 L9 28 Q10 25 15 24 L26 23 L34 12 Q36 10 41 10 L92 10 Q97 10 100 14 L106 23 L112 25 Q116 27 116 32 L116 40 Z',
-  minivan: 'M8 40 L9 27 Q10 23 15 22 L22 21 L36 10 Q38 9 43 9 L104 9 Q110 9 112 14 L115 26 L116 40 Z',
-  van: 'M8 40 L8 24 Q9 20 13 19 L20 18 L30 7 Q32 6 36 6 L110 6 Q116 6 116 12 L116 40 Z',
-  pickup: 'M8 40 L8 27 Q9 24 13 23 L28 22 L36 11 Q38 9 43 9 L66 9 Q70 9 70 13 L70 24 L116 24 L116 40 Z',
-  box: 'M8 40 L8 26 Q9 22 13 21 L22 20 L26 12 Q28 10 32 10 L42 10 L42 40 Z M44 3 L116 3 L116 40 L44 40 Z',
-};
-const WINDOWS = {
-  sedan: 'M36 26 L46 18 Q48 17 52 17 L64 17 L64 26 Z M67 26 L67 17 L78 17 Q82 17 85 20 L91 26 Z',
-  suv: 'M30 23 L37 13 Q38 12 41 12 L62 12 L62 23 Z M65 23 L65 12 L90 12 Q95 12 97 15 L102 23 Z',
-  minivan: 'M26 21 L38 11 Q39 10 43 10 L60 10 L60 21 Z M63 21 L63 10 L86 10 L86 21 Z M89 21 L89 10 L106 10 Q110 10 110 14 L111 21 Z',
-  van: 'M22 18 L31 9 Q32 8 36 8 L44 8 L44 18 Z',
-  pickup: 'M31 22 L38 12 Q39 11 43 11 L66 11 L66 22 Z',
-  box: 'M24 20 L28 13 Q29 12 32 12 L40 12 L40 20 Z',
-};
-const pictureUrls = new Map();
-function vehiclePicture(v, size = 'small') {
-  const style = bodyStyle(v.label), paint = PAINT[hash53('paint:' + v.plate + ':' + v.label) % PAINT.length];
-  const key = style + paint;
-  if (!pictureUrls.has(key)) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 52" width="248" height="104">` +
-      `<ellipse cx="62" cy="47" rx="56" ry="3" fill="#000" opacity=".12"/>` +
-      `<path d="${SHAPES[style]}" fill="${paint}" stroke="#22262b" stroke-width="1.2" stroke-linejoin="round"/>` +
-      `<path d="${WINDOWS[style]}" fill="#bcd3e2" stroke="#22262b" stroke-width=".8"/>` +
-      `<rect x="108" y="30" width="7" height="4" rx="1" fill="#f6d36b"/><rect x="8" y="31" width="4" height="4" rx="1" fill="#d23b2f"/>` +
-      [style === 'box' ? 28 : 30, style === 'box' || style === 'van' ? 96 : 94].map(x => `<circle cx="${x}" cy="40" r="7.5" fill="#22262b"/><circle cx="${x}" cy="40" r="3.4" fill="#b9bec5"/>`).join('') + `</svg>`;
-    pictureUrls.set(key, URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'})));
+const PHOTOS = {sedan: 5, suv: 4, minivan: 2, van: 3, pickup: 2, box: 1};
+const STYLE_WORDS = {sedan: 'car', suv: 'SUV', minivan: 'minivan', van: 'van', pickup: 'pickup truck', box: 'box truck'};
+let photoOf = new Map();
+// Assigns a photograph to every vehicle of the account, in a fixed order.
+function assignPhotos(vehicles) {
+  photoOf = new Map();
+  const used = {}, same = new Map();  // one plate and description is one vehicle, even over two possession intervals
+  for (const v of [...vehicles].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const key = v.plate + ':' + v.label;
+    if (!same.has(key)) {
+      const style = bodyStyle(v.label), n = PHOTOS[style], taken = used[style] = used[style] || new Set();
+      let i = hash53('photo:' + key) % n;
+      for (let k = 0; k < n && taken.has(i); k++) i = (i + 1) % n;
+      taken.add(i);
+      same.set(key, `/vehicles/${style}-${i + 1}.jpg`);
+    }
+    photoOf.set(v.id, same.get(key));
   }
-  return el('img', {src: pictureUrls.get(key), alt: `${v.label}, drawn`, class: 'cw-car-' + size, 'data-style': style});
+}
+function vehiclePicture(v, size = 'small') {
+  const style = bodyStyle(v.label);
+  const src = photoOf.get(v.id) || `/vehicles/${style}-${hash53('photo:' + v.plate + ':' + v.label) % PHOTOS[style] + 1}.jpg`;
+  return el('img', {src, alt: `A ${STYLE_WORDS[style]} like ${v.label.replace(/^(Rental|Loaner|Temporary plate): /, '').replace(/ \(.*\)$/, '')}`,
+    class: 'cw-car-' + size, 'data-style': style, width: size === 'large' ? '248' : '84', height: size === 'large' ? '104' : '36'});
 }
 const plateBadge = plate => el('span', {class: 'cw-plate'}, plate);
 
@@ -442,7 +437,7 @@ const V = {
         el('p', {'data-key': 'home-balance'}, `Balance ${money(a.balance_cents)} on account ${accountNo(a.account_id)}, held by ${a.holder.display_name}.`),
         el('p', {}, rule.enabled ? `Auto-replenish is on: ${money(rule.amount_cents)} is charged to ${rule.card.label} when the balance falls below ${money(rule.threshold_cents)}.` : 'Auto-replenish is off: add funds before the balance runs out.'),
         el('p', {}, `${plural(a.vehicles_active, 'active vehicle')}, ${plural(a.open_notices, 'open notice')}. `, link('/account/tolls', 'See your toll activity.'))),
-      picture('/img/tag-windshield.svg', 'A Crossway tag mounted behind a windshield, drawn')));
+      picture('/img/toll-gantry-bridge.jpg', 'Cars passing under an open-road tolling gantry', {width: '420', height: '280'})));
     return out;
   },
 
@@ -569,6 +564,7 @@ const V = {
     const [vr, tr, pr] = [await read('vehicles.list'), await read('transponders.list'), await read('policies.get')];
     const pol = pr.policies, version = vr.version;
     const vehicles = vr.vehicles, transponders = tr.transponders, keys = vehicleKeys(vehicles);
+    assignPhotos(vehicles);
     const tagOf = v => transponders.find(t => t.id === v.transponder_id) || null;
     const filterValue = ['active', 'ended'].includes(q.get('show')) ? q.get('show') : '';
     const shown = vehicles.filter(v => !filterValue || v.status === filterValue);
@@ -791,7 +787,7 @@ const V = {
       return el('section', {class: 'cw-card cw-lookup', 'aria-label': title}, el('div', {class: 'cw-pic'}, pic), el('h2', {}, title), f);
     };
     const out = [el('div', {class: 'cw-two'},
-      lookup('Enter Notice Number', picture('/img/notice-sample.svg', 'Where the notice number is printed on a mailed violation notice', {width: '520', height: '116'}),
+      lookup('Enter Notice Number', picture('/img/envelopes.jpg', 'A stack of envelopes: violation notices come by mail', {width: '520', height: '116'}),
         [labelled('Notice number', noticeField), labelled('License plate (optional)', plateField)],
         el('p', {class: 'cw-note'}, 'The 11-digit notice number is printed at the top right of the violation notice, under the plate.'),
         () => {
@@ -800,7 +796,7 @@ const V = {
           const plate = plateField.value.replace(/\s/g, '').toUpperCase();
           go(`/pay?notice=${number}${plate ? '&plate=' + encodeURIComponent(plate) : ''}`);
         }),
-      lookup('Search and Pay by License Plate', picture('/img/plate-sample.svg', 'A license plate, drawn', {width: '172', height: '88'}),
+      lookup('Search and Pay by License Plate', picture('/img/toll-gantry-highway.jpg', 'A tolling gantry over a highway, where plates are read', {width: '176', height: '88'}),
         [labelled('License plate', lookupPlate), el('div', {class: 'cw-split'}, labelled('Show', which),
           labelled('Plates with notices', select('pick_plate', [{value: '', label: 'Choose a plate'}, ...plates.map(p => ({value: p, label: p}))], '', {onchange: e => { lookupPlate.value = e.target.value; }})))],
         el('p', {class: 'cw-note'}, 'Use this option if you do not have the notice at hand: every notice issued to the plate on this account is listed, with what can be paid now.'),
@@ -1130,7 +1126,7 @@ function mount() {
     menu,
     el('div', {class: 'cw-tools'}, el('a', {href: '/account', class: 'cw-holder', 'data-link': '', 'data-view': 'account', 'aria-label': 'My account'}, initials, el('span', {}, holderName, holderNumber)), refresh, menuToggle));
   const footer = el('footer', {class: 'cw-footer'},
-    el('span', {}, '© 2025-2026 Crossway Toll Authority. A synthetic demonstration account: no real tolls are charged.'),
+    el('span', {}, '© 2025-2026 Crossway Toll Authority. Customer service hours: Monday to Friday, 7:30 AM to 8:00 PM; Saturday, 8:00 AM to 5:00 PM Eastern.'),
     el('nav', {'aria-label': 'Footer'}, el('a', {href: '/rates', 'data-link': ''}, 'Rates and policies'), el('a', {href: '/disputes', 'data-link': ''}, 'Disputes'), el('a', {href: '/pay', 'data-link': ''}, 'Pay notices')));
   app.replaceChildren(header, page, footer);
   // In-page links follow the History API; a modified click opens a new tab as usual.
