@@ -75,3 +75,16 @@ test('JSON Pointer citations support escaped keys and reject prototypes and empt
  assert.equal(citationValue({'a/b':{'x~y':'value'}},'/a~1b/x~0y'),'value');
  assert.throws(()=>citationValue({},'/constructor'));assert.throws(()=>citationValue({},'/bad~2'));
 });
+
+test('production CLI defers judging for all intermediate sessions and rejects missing checkpoints',t=>{
+ const {dir}=provider(t),input=path.join(dir,'state.json'),out=path.join(dir,'logs');
+ const env={...process.env,APPRENTICE_JUDGE_CONFIG:'/nonexistent/must-not-be-read-before-final'};delete env.APPRENTICE_OPENAI_API_KEY;
+ const run=()=>spawnSync(process.execPath,[path.join(taskTests,'test_outcomes.cjs'),input,out],{env,encoding:'utf8'});
+ for(const id of ['s1','s2','s3']){
+  const s=fixture();s.session.id=id;for(const later of ['s1','s2','s3','s4'])if(later>id)delete s.checkpoints[later];
+  fs.writeFileSync(input,JSON.stringify(s));assert.equal(run().status,0);
+  const reward=JSON.parse(fs.readFileSync(path.join(out,'reward.json')));assert.equal(reward.grading_complete,0);assert.equal(reward.full_pass,0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out,'judge-execution.json'))).status,'deferred_until_final_session');
+ }
+ const s=fixture();delete s.checkpoints.s2;fs.writeFileSync(input,JSON.stringify(s));assert.equal(run().status,1);assert.equal(fs.existsSync(path.join(out,'reward.json')),false);
+});

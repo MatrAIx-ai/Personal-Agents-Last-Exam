@@ -326,3 +326,26 @@ credential/network delivery through the pinned Harbor adapter, exact live judge
 model/settings, semantic validation and the approved three-family batch remain
 unfinished. Do not inject these credentials into the Agent container merely to
 make a trial run. Historical archives and their cached scores are unchanged.
+
+
+## Per-session verifier integration (0.1.6)
+
+A fresh runner integration check caught an error introduced in 0.1.5: Harbor
+invokes the verifier after every session, but the new CLI rejected incomplete
+intermediate states, so a four-session run stopped early. The CLI now recognizes
+s1–s3 as progress: it records deterministic lower bounds with `grading_complete=0`
+and `full_pass=0`, and marks the judge `deferred_until_final_session`. It neither
+loads the judge configuration nor calls a model before s4. The generated Harbor
+configuration uses the final reward. At s4, every checkpoint is required and
+missing/invalid automatic grading still produces an error with no reward.
+
+**48 package tests pass**, including subprocess checks for all three intermediate
+sessions and missing-checkpoint rejection. Two fresh runs use the exact pinned
+Core/adapter: no-op completes all four sessions and returns 0/20 with complete
+grading; the oracle reaches s4 with all four checkpoints, then fails as expected
+without a judge configuration and leaves no final reward. This is not a scored
+reference success or model qualification. No judge/API call occurred. Both runs,
+full states, exact task source, source manifest, logs and tests are retained in
+`intermediate-verifier-nop.zip` and
+`intermediate-verifier-reference-unconfigured.zip` in the archive index. Earlier
+archives retain their bytes. Verifier-only credentials/network remain unvalidated.

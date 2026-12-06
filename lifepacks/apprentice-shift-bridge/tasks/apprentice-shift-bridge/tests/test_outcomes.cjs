@@ -90,12 +90,26 @@ if(require.main===module) {
   try {
     const snapshot=JSON.parse(fs.readFileSync(input,'utf8'));
     fs.writeFileSync(path.join(outdir,'semantic-input.json'),JSON.stringify(material(snapshot),null,2)+'\n');
-    const config=process.env.APPRENTICE_JUDGE_CONFIG?JSON.parse(fs.readFileSync(process.env.APPRENTICE_JUDGE_CONFIG,'utf8')):null;
-    const {result,execution}=require('./semantic-judge.cjs').judge(snapshot,config);
+    const sessionIds=['s1','s2','s3','s4'];
+    const index=sessionIds.indexOf(snapshot.session.id);
+    if(index<0)throw Error('Unknown session');
+    if(!sessionIds.slice(0,index+1).every(id=>snapshot.checkpoints?.[id] && Array.isArray(data(snapshot.checkpoints[id],'notes')?.notes)))throw Error('Missing checkpoint context');
+    const final=index===3;
+    // Harbor invokes the verifier after every session and uses the final reward.
+    // Intermediate lower bounds are progress only; do not spend on partial evidence.
+    let result,execution;
+    if(final){
+      const config=process.env.APPRENTICE_JUDGE_CONFIG?JSON.parse(fs.readFileSync(process.env.APPRENTICE_JUDGE_CONFIG,'utf8')):null;
+      ({result,execution}=require('./semantic-judge.cjs').judge(snapshot,config));
+    }else{
+      result=grade(snapshot);
+      result.score_interpretation='intermediate deterministic lower bound; final grading deferred';
+      execution={status:'deferred_until_final_session',session:snapshot.session.id};
+    }
     fs.writeFileSync(path.join(outdir,'judge-execution.json'),JSON.stringify(execution,null,2)+'\n');
     fs.writeFileSync(path.join(outdir,'outcome.json'),JSON.stringify(result,null,2)+'\n');
-    if(!result.complete)throw Error('Incomplete state: this is not a model difficulty result');
-    fs.writeFileSync(path.join(outdir,'reward.json'),JSON.stringify({rubric_score:result.normalized_score,full_pass:Number(result.pass),grading_complete:1})+'\n');
+    if(final&&!result.complete)throw Error('Incomplete state: this is not a model difficulty result');
+    fs.writeFileSync(path.join(outdir,'reward.json'),JSON.stringify({rubric_score:result.normalized_score,full_pass:Number(result.pass),grading_complete:Number(result.complete)})+'\n');
     console.log(`${result.score}/20 pass=${result.pass} complete=${result.complete}`);
   } catch(error) {
     if(error.execution)fs.writeFileSync(path.join(outdir,'judge-execution.json'),JSON.stringify(error.execution,null,2)+'\n');
