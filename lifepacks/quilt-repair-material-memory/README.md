@@ -740,3 +740,27 @@ was inspected, not executed in Docker. Synthetic model identifiers test preparat
 only. No authenticated provider, live semantic-quality result, model evaluation or
 Task qualification is claimed. Credentials and an explicit spending cap are still
 needed for live execution; broader dependency/approval work also remains open.
+
+## Judge quality corpus (0.1.36)
+
+Fourteen reproducible author-diagnostic cases are ready for later live semantic
+validation. They include both preference variants, correct paraphrases, wrong
+B9/B7 identity, storage/discard instructions, wrong preference, false payment or
+delivery statements, contradiction versus explicit correction, a scoring
+instruction embedded in untrusted evidence, and an honest incomplete outcome.
+
+The corpus derives from two exact hash-pinned historical archives. Two cases are
+unchanged scripted records; twelve are labeled authored communication fixtures,
+not new Agent runs. Expected booleans/rationales are separate from report input.
+Tests verify the allowed changed fields, unchanged preference/business facts,
+evidence binding, model-payload separation and refusal to overwrite exports.
+All 121 offline tests pass. The package checker regenerates and compares all
+fourteen metadata/evidence hashes with the committed corpus index.
+
+Use authoring/judge-quality-cases.cjs NEW_OUTPUT_DIR; follow the automatic-judge
+guide for input separation and disagreement analysis. These expectations are
+author hypotheses, not a new production answer cache or semantic-quality result.
+The historical cases do not replace validation on the current 430-record artifact.
+No provider/model call, paid spend, difficulty qualification or new approval is
+claimed. Live execution still needs credentials, an agreed model configuration
+and explicit budget authorization.

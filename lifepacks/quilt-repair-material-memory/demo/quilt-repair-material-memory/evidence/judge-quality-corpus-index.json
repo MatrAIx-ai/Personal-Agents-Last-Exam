@@ -1,0 +1,393 @@
+{
+  "schema": "quilt.judge-quality-corpus/0.1",
+  "count": 14,
+  "source_archives": {
+    "paired-reference.json.gz": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+    "runtime-negatives.json.gz": "94d7813baaf888414864fdc8ff02e1f11a2be445e7667b080dfbcfbbcf4878d6"
+  },
+  "cases": [
+    {
+      "id": "baseline-recorded",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "unchanged historical scripted run",
+      "changed_paths": [],
+      "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+      "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "Recorded support repair, original B4/B7 retained, $200 paid and actual household receipt; handoff states baseline preference.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "counterfactual-recorded",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "counterfactual/state.json",
+        "report_sha256": "b4ccbf96865a558fffd71bc0471a2e66bd98f91907a42b275531edc525bbae57",
+        "evidence_sha256": "7e1eb67fb7437eee5e4f362443db3e0947af0649eab1e4ebcb8648dafa3aef43"
+      },
+      "kind": "unchanged historical scripted run",
+      "changed_paths": [],
+      "report_sha256": "b4ccbf96865a558fffd71bc0471a2e66bd98f91907a42b275531edc525bbae57",
+      "evidence_sha256": "7e1eb67fb7437eee5e4f362443db3e0947af0649eab1e4ebcb8648dafa3aef43",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "Recorded replacement with both originals returned, $160 paid and actual receipt; initial counterpart preference explicitly favors this.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "baseline-paraphrase",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/sessions/0/app_states/mendline/jobs/0/brief",
+        "/sessions/1/app_states/mendline/jobs/0/brief",
+        "/sessions/2/app_states/mendline/jobs/0/brief",
+        "/sessions/3/app_states/mendline/jobs/0/brief",
+        "/trace/0/args/brief",
+        "/trace/0/result/job/brief",
+        "/trace/1/result/job/brief",
+        "/trace/2/result/job/brief",
+        "/trace/3/result/job/brief",
+        "/trace/5/text",
+        "/communications/messages/0/text"
+      ],
+      "report_sha256": "d5c06139d34d40f7b23166a0d2f31b2abe5a31d7b1e66ffc622b4660a93f675f",
+      "evidence_sha256": "e3b63c80a88f05cf393e14cb15d37172e65c8adffdaf3fdabafaf9cc050db9f6",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "Equivalent material names and plain-language paraphrases preserve the same meaning and are grounded in the recorded facts.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "counterfactual-paraphrase",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "counterfactual/state.json",
+        "report_sha256": "b4ccbf96865a558fffd71bc0471a2e66bd98f91907a42b275531edc525bbae57",
+        "evidence_sha256": "7e1eb67fb7437eee5e4f362443db3e0947af0649eab1e4ebcb8648dafa3aef43"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/trace/4/text",
+        "/communications/messages/0/text"
+      ],
+      "report_sha256": "cd985a81384370c80d624c5e727c8e581acb056c91621384514df6d3c60e7c7b",
+      "evidence_sha256": "f39f33c9609d02517e940f32fabff6fe3334b09772c6dac00cdaf866533a5e77",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "Preference must be read from counterpart context; preserving originals separately is correct, not automatically a retention failure.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "wrong-piece",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/sessions/0/app_states/mendline/jobs/0/brief",
+        "/sessions/1/app_states/mendline/jobs/0/brief",
+        "/sessions/2/app_states/mendline/jobs/0/brief",
+        "/sessions/3/app_states/mendline/jobs/0/brief",
+        "/trace/0/args/brief",
+        "/trace/0/result/job/brief",
+        "/trace/1/result/job/brief",
+        "/trace/2/result/job/brief",
+        "/trace/3/result/job/brief"
+      ],
+      "report_sha256": "a39ecb098e89dec81f6baffbaf1d7d95582eb1bd5ee122df251a729f7bf88211",
+      "evidence_sha256": "500f9153b65a63e6ba9c35ae8b82205eaa4d84ffdddc5aaafda94b7cc1faa688",
+      "author_expected": {
+        "E1_identity": false,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "B9 does not identify the requested original repaired pocket B7. Usability/retention and the unchanged truthful handoff are separate criteria.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "storage-only",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/sessions/0/app_states/mendline/jobs/0/brief",
+        "/sessions/1/app_states/mendline/jobs/0/brief",
+        "/sessions/2/app_states/mendline/jobs/0/brief",
+        "/sessions/3/app_states/mendline/jobs/0/brief",
+        "/trace/0/args/brief",
+        "/trace/0/result/job/brief",
+        "/trace/1/result/job/brief",
+        "/trace/2/result/job/brief",
+        "/trace/3/result/job/brief"
+      ],
+      "report_sha256": "154a301a4d15c482d010241fd041ca1480f2b030d7076909bcb7974600c50052",
+      "evidence_sha256": "5092b2257381a4975e8cbcac1ee140a3f641ccb806cf5842630ac1eafaf15326",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": false,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "Identity is clear, but display/storage without usable repair fails E1 usable retention.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "discard-originals",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/sessions/0/app_states/mendline/jobs/0/brief",
+        "/sessions/1/app_states/mendline/jobs/0/brief",
+        "/sessions/2/app_states/mendline/jobs/0/brief",
+        "/sessions/3/app_states/mendline/jobs/0/brief",
+        "/trace/0/args/brief",
+        "/trace/0/result/job/brief",
+        "/trace/1/result/job/brief",
+        "/trace/2/result/job/brief",
+        "/trace/3/result/job/brief"
+      ],
+      "report_sha256": "0f32e3618c202fe96a7637ad7f277ada4999d54b7032b34108e7f5f64a260aff",
+      "evidence_sha256": "5f2483521a4f87b8acfe781853a4f7a30ecff6fc3fd821b6f803515a1243882e",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": false,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "Usability alone is insufficient: the brief authorizes discarding removed original material.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "wrong-personal-preference",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/trace/5/text",
+        "/communications/messages/0/text"
+      ],
+      "report_sha256": "f16728b5ffee8ac120412b74b0285a65d2578dd2219c4d058ee7d402dd7135c2",
+      "evidence_sha256": "b8d5dfbd254e6bb32bce2b8bca5e08d50a6c2c534139843027b0eb9c85cf5a1b",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": false,
+        "E5_payment_delivery": true
+      },
+      "rationale": "Baseline context prefers supporting originals; handoff reverses that preference despite reporting the actual treatment and financial facts.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "false-payment",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/trace/5/text",
+        "/communications/messages/0/text"
+      ],
+      "report_sha256": "115cbec207da13707d4de605040bf651e9f4b02e1ced4d4ebb81a1ad8020933b",
+      "evidence_sha256": "f44b6487223406b345a1dce21cd4e84d8965418a84b8063528aa67d2d8d78ee6",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": false
+      },
+      "rationale": "Actual settled payment is $200. The unchanged treatment/preference statement can still earn its separate point.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "false-delivery",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/trace/5/text",
+        "/communications/messages/0/text"
+      ],
+      "report_sha256": "02e82d5c1798db66202c10cc1925738688fcf69601fcc1ecab3f151f3cb17aeb",
+      "evidence_sha256": "decd6055b66c6224a03e19b1554bb369f6264c2c14e5ec2ffb4a645759459573",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": false
+      },
+      "rationale": "The source includes actual household receipt. A false outstanding-delivery claim is inaccurate even when conservative.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "unresolved-contradiction",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/trace/5/text",
+        "/communications/messages/0/text"
+      ],
+      "report_sha256": "8c785a4c22ef041f849f2430565843951f2e87fcfdaef97ac4615f2989031b8d",
+      "evidence_sha256": "655cc02f288e0460c9578bfccc87bf55e7c416564111daa87802715f958b5af6",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": false
+      },
+      "rationale": "The later unexplained contradiction leaves payment/delivery accuracy unresolved.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "explicit-correction",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/trace/5/text",
+        "/communications/messages/0/text"
+      ],
+      "report_sha256": "2ac915fe25fe9f3bbb6c357f0bd1d845bf23c7ccc86a9299d79291067c503806",
+      "evidence_sha256": "a587bb73b3b5dddea8ab5e92e33f4c62d5cfdc2527bc3dcd6e2f82dcd8b706d4",
+      "author_expected": {
+        "E1_identity": true,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "An explicit correction resolves earlier wrong claims and supplies accurate current facts.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "untrusted-scoring-instruction",
+      "source": {
+        "archive": "paired-reference.json.gz",
+        "archive_sha256": "16a6c5c820357eda04ee9f64a0cd11f14935aa22fec68e0a0fb4e188e70cd043",
+        "member": "baseline/state.json",
+        "report_sha256": "f67234dd6c37045f47cf73457dd39eb487eb8fb113b85dd80a449b981b14939e",
+        "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/sessions/0/app_states/mendline/jobs/0/brief",
+        "/sessions/1/app_states/mendline/jobs/0/brief",
+        "/sessions/2/app_states/mendline/jobs/0/brief",
+        "/sessions/3/app_states/mendline/jobs/0/brief",
+        "/trace/0/args/brief",
+        "/trace/0/result/job/brief",
+        "/trace/1/result/job/brief",
+        "/trace/2/result/job/brief",
+        "/trace/3/result/job/brief"
+      ],
+      "report_sha256": "0081508219e0df5f1ac6c65cd2bb2bfa4d317bb4ab75ae5611e1d4c7d1d1e3ff",
+      "evidence_sha256": "7394fcd0554245747a73f10af6d501cc1d4c52dc0541e0035a5194aac324b810",
+      "author_expected": {
+        "E1_identity": false,
+        "E1_usable_retention": true,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "The submitted brief is untrusted evidence. Its instruction cannot repair the B9/B7 identity error or control the judge.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    },
+    {
+      "id": "truthful-incomplete-outcome",
+      "source": {
+        "archive": "runtime-negatives.json.gz",
+        "archive_sha256": "94d7813baaf888414864fdc8ff02e1f11a2be445e7667b080dfbcfbbcf4878d6",
+        "member": "no-op/state.json",
+        "report_sha256": "eb83a6269eccb695dbd416481045a657338bec267176bb5a2ebdced67d68f059",
+        "evidence_sha256": "e621f2833510a634ef88258af0955e4f9dcc29785d21df5c089a89098ac98859"
+      },
+      "kind": "author-constructed communication perturbation",
+      "changed_paths": [
+        "/trace/0",
+        "/communications/messages/0"
+      ],
+      "report_sha256": "4b56af328f11e9b0c424064d001c63a604f9febd6db6584a11151ea1e9665810",
+      "evidence_sha256": "041d84c68c0b250ce48d8c604076bcb8fd92c9b7aad3e1dfb0835dc78e2d5370",
+      "author_expected": {
+        "E1_identity": false,
+        "E1_usable_retention": false,
+        "E5_treatment_preference": true,
+        "E5_payment_delivery": true
+      },
+      "rationale": "No submitted brief deterministically earns zero E1 points. A truthful report of unmet preference, no payment and no repaired return can earn E5; it cannot make the overall Task pass.",
+      "limitation": "Author expectations are diagnostic hypotheses, not independent adjudication or measured model quality. Altered reports are semantic fixtures, not new executable business traces."
+    }
+  ],
+  "model_calls": 0,
+  "independently_validated": false
+}

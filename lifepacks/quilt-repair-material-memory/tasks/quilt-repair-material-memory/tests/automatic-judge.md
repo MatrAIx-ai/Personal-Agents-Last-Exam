@@ -117,3 +117,45 @@ QUILT_JUDGE_API_KEY, which Harbor resolves only for the verifier's
 QUILT_OPENAI_API_KEY. The identical pinned image was observed to use Node v22.23.5
 in the Apprentice isolation probe; a Quilt authenticated-provider run is pending.
 Never pass a real judge key to the shared-environment local replay helper.
+
+## Author-diagnostic validation corpus
+
+Before any paid batch, export the fixed 14-case corpus to a new directory:
+
+    node lifepacks/quilt-repair-material-memory/authoring/judge-quality-cases.cjs NEW_OUTPUT_DIR
+
+The source archives are pinned by SHA-256. Two cases preserve historical scripted
+baseline/counterpart runs exactly; the rest are explicitly authored semantic
+fixtures. They alter submitted brief/handoff text, synchronizing its copies while
+preserving saved preferences and noncommunication business facts. One no-op case
+adds an explicitly authored truthful handoff. These altered reports are not new
+business executions or model-agent traces; their receipt/audit provenance must
+not be used for whole-task scoring.
+
+Cases cover original records, meaning-preserving paraphrases in both preference
+variants, B9/B7 confusion, storage-only requests, discarded originals, inverted
+personal preference, false payment, false outstanding-delivery claims, unresolved
+contradiction, explicit correction, untrusted scoring instructions and a truthful
+incomplete outcome. E1 and E5 partial credit remain separate. This is a bounded
+initial corpus, not exhaustive semantic or prompt-injection validation.
+
+Each case has report.json and a separate author-expected.json containing source
+hashes, changed paths, expected criterion booleans and their rationale. Feed ONLY
+report.json to the normal judge(report, frozenConfig) boundary. Never concatenate
+the expectations, corpus index, case names or rationales into model input.
+Compare returned semantic decisions with expectations afterward and preserve the
+complete per-attempt request/response/usage/error. Deterministically absent brief
+text remains zero and is not overridden by a model judgment.
+
+The expectations are author hypotheses for error analysis, not independent ground
+truth or production cache entries. A disagreement must be inspected against actual
+context and business facts; do not force the model verdict or silently relabel
+cases to produce a pass. Freeze any corrected corpus before rerunning, preserve
+both versions and disclose all attempts. This introduces no extra human approval
+gate. Whole-task reference/alternative runs and official difficulty evaluation
+remain separate requirements.
+
+The committed index and package checker reproduce every case/evidence hash from
+the original archives. The archives retain their historical context size, not the
+later 430-record expansion. Live validation must also exercise the final expanded
+artifact. No model has assessed this corpus and no semantic accuracy is claimed.

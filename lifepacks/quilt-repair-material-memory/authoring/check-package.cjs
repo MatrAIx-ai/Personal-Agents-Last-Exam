@@ -225,3 +225,5 @@ require('./check-community-context.cjs');
 require('./check-docker-complete-context.cjs');
 
 require("./check-container-preparation.cjs");
+
+require("./check-judge-quality.cjs");
