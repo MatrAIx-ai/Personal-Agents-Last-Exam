@@ -935,7 +935,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const links = await page.locator('[data-credit] a').evaluateAll(xs => xs.map(x => [x.href, x.target, x.rel]));
       check('P every credit links to its Commons page and licence in a new tab with rel=noopener', links.length >= rows * 2 - rows && links.every(([h, t, r]) => /^https:\/\//.test(h) && t === '_blank' && /noopener/.test(r)));
       await reload(page); check('P a reload keeps the credits page', page.url().endsWith('#/credits') && (await page.locator('[data-credit]').count()) === rows);
-      return rows + ' credits; ' + (await text(page, '.tr-sub'));
+      const me = (await a.agent.call('turnrow.account.get')).account;
+      return rows + ' credits, the page still reading ' + me.owner.name + '\'s account over MCP; ' + (await text(page, '.tr-sub'));
     });
 
     // M. Small screen.
