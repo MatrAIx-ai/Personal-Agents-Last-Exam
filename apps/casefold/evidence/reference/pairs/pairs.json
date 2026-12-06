@@ -1,0 +1,268 @@
+{
+  "schema": "casefold.reference-pairs.v1",
+  "method": "scripts/reference-pairs.cjs: each image places the recorded reference screenshot (left) and the captured Casefold screenshot (right) on one page in headless Chromium and takes a JPEG of it; the only change to a reference is the blur over the listed sample-data names. No mock-up or generated image.",
+  "not_paired": [
+    {
+      "workflow": "W3 Item-level review decisions",
+      "reason": "No public page shows this view from the client's side; the reference is described from the public text",
+      "source_url": "https://www.smartvault.com/product/document-collection-requests/",
+      "quote": "Stay on top of what’s submitted and what’s still needed",
+      "casefold": "sequences/3-reviews/02-needs-replacement.jpg"
+    },
+    {
+      "workflow": "W4 Late-submission policies and cutoff",
+      "reason": "No public page shows this view from the client's side; the reference is described from the public text",
+      "source_url": "https://www.smartvault.com/product/smartrequest-ai/",
+      "quote": "Automated Reminders follow up until clients submit, so your team stops chasing.",
+      "casefold": "sequences/4-cutoff-reject/02-rejected.jpg"
+    },
+    {
+      "workflow": "W4 Access levels",
+      "reason": "No public page shows this view from the client's side; the reference is described from the public text",
+      "source_url": "https://www.smartvault.com/product/document-collection-requests/",
+      "quote": "Control who can view, edit, or upload files, whether they’re clients, staff, or third parties.",
+      "casefold": "sequences/4-access-closure/01-view.jpg"
+    }
+  ],
+  "pairs": [
+    {
+      "file": "reference/pairs/w1-request-list-taxdome.jpg",
+      "workflow": "W1 Requested documents list",
+      "compares": "W1 request list: the firm's list of a client's requests (TaxDome) and the client's list of requested documents in one case (Casefold), items that need a file first",
+      "reference": {
+        "role": "primary",
+        "product": "TaxDome",
+        "article_title": "Work with client requests",
+        "breadcrumb": "Home • Work with clients • Gather information • Request and review client info • Client requests • Work with c…",
+        "source": "TaxDome Help Center (help.taxdome.com), public article; the PDF does not print the article URL, so the article is cited by its title and breadcrumb",
+        "captured_on": "2026-11-28",
+        "screenshot": "reference/taxdome-client-requests.jpg",
+        "sha256": "aaf22dc32ccb3165acf745b17db2413c5f9fa805ce44b2fff54cd154a2d13413",
+        "redacted": [
+          {
+            "box": [
+              102,
+              34,
+              72,
+              24
+            ],
+            "what": "sample client name in the account header"
+          }
+        ]
+      },
+      "casefold": {
+        "screenshot": "sequences/1-requests/03-case.jpg",
+        "sha256": "d89357eac00995a7afb4c672c1cbcbb78ad9087ec210f94a40e27370f49ed83b",
+        "sequence": "1-requests",
+        "step": 3,
+        "step_name": "case",
+        "action": "Open CP-2025-ROWAN",
+        "commit": "3367473",
+        "viewport": "1280x860 at device scale factor 2",
+        "browser": "Chromium 157.0.8103.78"
+      },
+      "sha256": "2568b07fc0d76b01e99d7863363b0a895404fcb77fc5f271a95735cc7f70653e"
+    },
+    {
+      "file": "reference/pairs/w1-request-list-smartvault.jpg",
+      "workflow": "W1 Requested documents list",
+      "compares": "W1 request list: the client home with pending requests (SmartVault) and the client's case with an Upload button on each requested item (Casefold)",
+      "reference": {
+        "role": "secondary",
+        "product": "SmartVault",
+        "url": "https://www.smartvault.com/product/client-portal/",
+        "captured_on": "2026-11-28",
+        "screenshot": "reference/smartvault-client-home.jpg",
+        "sha256": "b73a8604814018900a3d79f70950e7acff07b00bc2b3fcaf241a7c0e4b05907a",
+        "redacted": []
+      },
+      "casefold": {
+        "screenshot": "sequences/1-requests/03-case.jpg",
+        "sha256": "d89357eac00995a7afb4c672c1cbcbb78ad9087ec210f94a40e27370f49ed83b",
+        "sequence": "1-requests",
+        "step": 3,
+        "step_name": "case",
+        "action": "Open CP-2025-ROWAN",
+        "commit": "3367473",
+        "viewport": "1280x860 at device scale factor 2",
+        "browser": "Chromium 157.0.8103.78"
+      },
+      "sha256": "fc034e421941cafa56ba8cc5cc8ac34b18e1149b816e44e1377598e262e57012"
+    },
+    {
+      "file": "reference/pairs/w2-upload-taxdome.jpg",
+      "workflow": "W2 Upload page",
+      "compares": "W2 upload: the upload dialog (TaxDome) and the upload form opened from a requested item (Casefold)",
+      "reference": {
+        "role": "primary",
+        "product": "TaxDome",
+        "article_title": "Upload documents",
+        "breadcrumb": "Home • Work with clients • Manage documents • Upload documents • Upload documents",
+        "source": "TaxDome Help Center (help.taxdome.com), public article; the PDF does not print the article URL, so the article is cited by its title and breadcrumb",
+        "captured_on": "2026-11-28",
+        "screenshot": "reference/taxdome-upload-documents.jpg",
+        "sha256": "328ac3223357cc2c767285bac879fc543f8e73abb84a3af93d66d21461614c70",
+        "redacted": []
+      },
+      "casefold": {
+        "screenshot": "sequences/2-submissions/03-choose.jpg",
+        "sha256": "b0052f551da093f5534429cb54f758bfcf64c28d8400f7a2e242b8e4465c3173",
+        "sequence": "2-submissions",
+        "step": 3,
+        "step_name": "choose",
+        "action": "Choose cedar-valley-2025-annual-statement.pdf and also tick rq-05 (property tax)",
+        "commit": "3367473",
+        "viewport": "1280x860 at device scale factor 2",
+        "browser": "Chromium 157.0.8103.78"
+      },
+      "sha256": "96f000c08e42840222452d0083c90be02bac804526fa665b9c18537c888a4768"
+    },
+    {
+      "file": "reference/pairs/w2-upload-smartvault.jpg",
+      "workflow": "W2 Upload page",
+      "compares": "W2 upload result: a requested item marked uploaded (SmartVault) and the items marked received with their receipt link after a page reload (Casefold)",
+      "reference": {
+        "role": "secondary",
+        "product": "SmartVault",
+        "url": "https://www.smartvault.com/product/smartrequest-ai/",
+        "captured_on": "2026-11-28",
+        "screenshot": "reference/smartvault-client-upload.jpg",
+        "sha256": "55c2ee47bc35a607b4e0f599ec29d9e529ed14267c288110a440c7f06fd742e1",
+        "redacted": [
+          {
+            "box": [
+              37,
+              177,
+              52,
+              16
+            ],
+            "what": "first name in the sample file name"
+          }
+        ]
+      },
+      "casefold": {
+        "screenshot": "sequences/2-submissions/06-after-reload.jpg",
+        "sha256": "a995ec1aed4ec43c58654a98bf61f9dea5c677b46c11fa37887fd3f9e2c79390",
+        "sequence": "2-submissions",
+        "step": 6,
+        "step_name": "after-reload",
+        "action": "Reload the browser page",
+        "commit": "3367473",
+        "viewport": "1280x860 at device scale factor 2",
+        "browser": "Chromium 157.0.8103.78"
+      },
+      "sha256": "940f95f5aaa2fa27493b6bac1b624eacff058916f32adb87f90f2a89c21bdfc6"
+    },
+    {
+      "file": "reference/pairs/w2-receipt-taxdome.jpg",
+      "workflow": "W2 Upload page",
+      "compares": "W2 confirmation: the upload in progress (TaxDome) and the receipt Casefold shows after Send",
+      "reference": {
+        "role": "primary",
+        "product": "TaxDome",
+        "article_title": "Upload documents",
+        "breadcrumb": "Home • Work with clients • Manage documents • Upload documents • Upload documents",
+        "source": "TaxDome Help Center (help.taxdome.com), public article; the PDF does not print the article URL, so the article is cited by its title and breadcrumb",
+        "captured_on": "2026-11-28",
+        "screenshot": "reference/taxdome-upload-documents.jpg",
+        "sha256": "328ac3223357cc2c767285bac879fc543f8e73abb84a3af93d66d21461614c70",
+        "redacted": []
+      },
+      "casefold": {
+        "screenshot": "sequences/2-submissions/04-receipt.jpg",
+        "sha256": "356fbae644c60e995c98b81d251ab1d5922cefe3f03fb910063c5f06be26c094",
+        "sequence": "2-submissions",
+        "step": 4,
+        "step_name": "receipt",
+        "action": "Send",
+        "commit": "3367473",
+        "viewport": "1280x860 at device scale factor 2",
+        "browser": "Chromium 157.0.8103.78"
+      },
+      "sha256": "1a776d841cf0a6047dc7b6126d8a748b2e885a3d39bf8e85c2ba872ad5e41b08"
+    },
+    {
+      "file": "reference/pairs/w3-notes-taxdome.jpg",
+      "workflow": "W3 Secure messages",
+      "compares": "W3 messages: the firm's chat thread (TaxDome) and the notes between the client and the firm on the case (Casefold)",
+      "reference": {
+        "role": "primary",
+        "product": "TaxDome",
+        "article_title": "Send messages in client chats",
+        "breadcrumb": "Home • Work with clients • Communicate with clients • Send messages via client chats • Send messages in cli…",
+        "source": "TaxDome Help Center (help.taxdome.com), public article; the PDF does not print the article URL, so the article is cited by its title and breadcrumb",
+        "captured_on": "2026-11-28",
+        "screenshot": "reference/taxdome-client-chat.jpg",
+        "sha256": "7c024c7294096afbd51cbed938b09c7f2faeead979d8194107e1bbd60c942319",
+        "redacted": [
+          {
+            "box": [
+              33,
+              184,
+              30,
+              30
+            ],
+            "what": "initials avatar of a sample contact"
+          },
+          {
+            "box": [
+              68,
+              208,
+              98,
+              22
+            ],
+            "what": "sample contact name"
+          },
+          {
+            "box": [
+              33,
+              283,
+              30,
+              30
+            ],
+            "what": "initials avatar of a sample contact"
+          },
+          {
+            "box": [
+              68,
+              305,
+              92,
+              22
+            ],
+            "what": "sample contact name"
+          },
+          {
+            "box": [
+              68,
+              425,
+              104,
+              22
+            ],
+            "what": "sample contact name"
+          },
+          {
+            "box": [
+              554,
+              523,
+              108,
+              24
+            ],
+            "what": "sample contact name"
+          }
+        ]
+      },
+      "casefold": {
+        "screenshot": "sequences/3-reviews/08-notes.jpg",
+        "sha256": "83dd66a814c974700ee480a8260004c507393b6a4bd6b304d407ad05048b1dc9",
+        "sequence": "3-reviews",
+        "step": 8,
+        "step_name": "notes",
+        "action": "Send a note; the firm answers (Infra event casefold.note.posted); Refresh",
+        "commit": "3367473",
+        "viewport": "1280x860 at device scale factor 2",
+        "browser": "Chromium 157.0.8103.78"
+      },
+      "sha256": "3a8635859ae2afcda4b56adb74935504fc2a21cd3c7b94ed57d14c02c993048f"
+    }
+  ]
+}
