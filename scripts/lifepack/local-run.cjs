@@ -17,7 +17,7 @@ function usage(message) {
   process.exit(2);
 }
 const argv = process.argv.slice(2);
-const opts = { agent: null, variant: 'reference', keep: false, check: false };
+const opts = { agent: null, variant: null, keep: false, check: false };
 for (let i = 0; i < argv.length; i += 1) {
   const a = argv[i];
   if (a === '--agent') opts.agent = argv[++i];
@@ -43,7 +43,8 @@ function copyDir(from, to) {
   }
 }
 
-function runOnce(agent, variant, keep) {
+function runOnce(agent, variant, keep, built = BUILT) {
+  const record = JSON.parse(fs.readFileSync(path.join(built, 'lifepack-build.json'), 'utf8'));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lifepack-local-'));
   const dirs = { work: path.join(tmp, 'workspace'), state: path.join(tmp, 'state'), logs: path.join(tmp, 'logs/verifier'), tests: path.join(tmp, 'tests'), solution: path.join(tmp, 'solution') };
   const snapshot = path.join(tmp, 'collect/state.json');
@@ -57,8 +58,8 @@ function runOnce(agent, variant, keep) {
   const env = {
     ...process.env,
     PATH: `${bin}${path.delimiter}${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH}`,
-    PALE_ROOT: path.join(BUILT, 'environment/pale'),
-    PALE_TASK_DIR: path.join(BUILT, 'environment/pale-task'),
+    PALE_ROOT: path.join(built, 'environment/pale'),
+    PALE_TASK_DIR: path.join(built, 'environment/pale-task'),
     PALE_STATE_DIR: dirs.state,
     PALE_LOG_DIR: dirs.logs,
     PALE_STATE_FILE: snapshot,
@@ -72,8 +73,8 @@ function runOnce(agent, variant, keep) {
   const steps = [];
   try {
     sh('init', process.execPath, [path.join(env.PALE_TASK_DIR, 'pale-task.cjs'), 'init'], tmp);
-    for (const step of build.steps) {
-      const src = path.join(BUILT, 'steps', step.id);
+    for (const step of record.steps) {
+      const src = path.join(built, 'steps', step.id);
       if (fs.existsSync(path.join(src, 'workdir'))) copyDir(path.join(src, 'workdir'), dirs.work);
       if (fs.existsSync(path.join(dirs.work, 'setup.sh'))) sh(`${step.id} setup`, 'bash', ['setup.sh'], dirs.work);
       const left = fs.readdirSync(dirs.work);
@@ -85,7 +86,7 @@ function runOnce(agent, variant, keep) {
       // Harbor runs this as a collect step in the agent's container, then gives the file to the verifier's container.
       sh(`${step.id} snapshot`, process.execPath, [path.join(env.PALE_TASK_DIR, 'pale-task.cjs'), 'snapshot', snapshot], tmp);
       fs.rmSync(dirs.tests, { recursive: true, force: true });
-      copyDir(path.join(BUILT, 'tests'), dirs.tests);
+      copyDir(path.join(built, 'tests'), dirs.tests);
       if (fs.existsSync(path.join(src, 'tests'))) copyDir(path.join(src, 'tests'), dirs.tests);
       const line = sh(`${step.id} verifier`, 'bash', [path.join(dirs.tests, 'test.sh')], dirs.work);
       const reward = JSON.parse(fs.readFileSync(path.join(dirs.logs, 'reward.json'), 'utf8'));
@@ -104,10 +105,26 @@ if (opts.check) {
   const variantsFile = path.join(BUILT, 'steps', build.steps[0].id, 'solution/reference/variants.json');
   const cases = fs.existsSync(variantsFile) ? JSON.parse(fs.readFileSync(variantsFile, 'utf8')).variants : [{ id: 'reference', expect: { score: null, pass: true, forbidden: [] } }];
   let failures = 0;
-  const check = (name, agent, variant, expect) => {
+  // A solution path may select a different timeline/seed variant. Build it from the same locked
+  // package into a temporary directory. Never change the supplied Harbor build.
+  const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'lifepack-variants-'));
+  const forVariant = (name) => {
+    if (!name || name === build.variant) return BUILT;
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name)) throw new Error(`invalid variant: ${name}`);
+    const dest = path.join(cache, name);
+    if (!fs.existsSync(path.join(dest, 'lifepack-build.json'))) {
+      const source = path.resolve(__dirname, '../..', build.source);
+      const r = spawnSync(process.execPath, [path.join(__dirname, 'to-harbor.cjs'), source, '--out', dest, '--variant', name, ...(build.hinted ? ['--hinted'] : [])], { encoding: 'utf8' });
+      if (r.status !== 0) throw new Error(r.stderr);
+    }
+    const record = JSON.parse(fs.readFileSync(path.join(dest, 'lifepack-build.json'), 'utf8'));
+    if (record.integrity.manifest_sha256 !== build.integrity.manifest_sha256) throw new Error('source package differs from supplied build');
+    return dest;
+  };
+  const check = (name, agent, variant, expect, timelineVariant) => {
     let line;
     try {
-      const { final } = runOnce(agent, variant, false);
+      const { final } = runOnce(agent, variant, false, forVariant(timelineVariant));
       const o = final.outcome;
       const bad = [];
       if (expect.score !== null && expect.score !== undefined && o.score !== expect.score) bad.push(`score ${o.score}, expected ${expect.score}`);
@@ -121,14 +138,19 @@ if (opts.check) {
     }
     console.log(line);
   };
-  for (const c of cases) check(c.id, 'oracle', c.id, c.expect);
-  check('nop', 'nop', 'reference', { score: 0, pass: false, forbidden: [] });
-  console.log(failures ? `${failures} case(s) failed` : `PASS: ${cases.length + 1} cases`);
+  const selected = cases.map((c) => ({ ...c, timelineVariant: c.variant || (build.variants?.includes(c.id) ? c.id : build.variant) }))
+    .filter((c) => !opts.variant || opts.variant === c.timelineVariant || opts.variant === c.id);
+  try {
+    if (!selected.length) throw new Error(`no solution path matches ${opts.variant}`);
+    for (const c of selected) check(c.id, 'oracle', c.id, c.expect, c.timelineVariant);
+    check('nop', 'nop', 'reference', { score: 0, pass: false, forbidden: [] }, selected[0].timelineVariant);
+  } finally { fs.rmSync(cache, { recursive: true, force: true }); }
+  console.log(failures ? `${failures} case(s) failed` : `PASS: ${selected.length + 1} cases`);
   process.exit(failures ? 1 : 0);
 }
 
 try {
-  const result = runOnce(opts.agent, opts.variant, opts.keep);
+  const result = runOnce(opts.agent, opts.variant || 'reference', opts.keep);
   for (const s of result.steps) console.log(`${s.step}: ${s.verifier}${s.workspace_after_setup.length ? `   (left in workspace after setup: ${s.workspace_after_setup.join(', ')})` : ''}`);
   console.log(`final reward: ${JSON.stringify(result.final.reward)}`);
   if (opts.keep) console.log(`kept: ${result.tmp}`);
