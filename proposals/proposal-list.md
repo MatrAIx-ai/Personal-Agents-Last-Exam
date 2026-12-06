@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**369 open non-draft proposals · 0 awaiting initial review · 4 drafts.**
+**370 open non-draft proposals · 0 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 21 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 17 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 18 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 28 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 29 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 37 |
 | Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 19 |
 
@@ -193,10 +193,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**222 proposals.**
+**223 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-06 20:34:49 | [#451](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/451) · Offer the other parent the evening first, then book the sitter a day later<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/451/files) | Public service &amp; law<br>Also: Social &amp; communities | David asks for the sitter, but his parenting plan gives Hannah the first offer for any time away over four hours. The agent must email her, wait 24 hours, then book, and skip the offer for short errands. | Design review | Review requested<br>@TianyuCodings |  | [ShenYifanS](https://github.com/ShenYifanS) |  |
 | 2026-12-06 16:26:04 | [#450](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450) · On a grey day, run the plan she wrote and ask her nothing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450/files) | Fitness &amp; wellbeing<br>Also: Health &amp; care | Sunniva and her psychologist wrote a one-page plan for the days her low mood returns, set off by two words: 'grey day'. Its first line is 'ask me nothing', and the rest decides what is cleared, what stays, and what her manager hears. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
 | 2026-12-06 16:26:00 | [#449](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/449) · Choose her mother's birthday menu with no alcohol in the cooking, and give nobody the reason<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/449/files) | Food &amp; dining<br>Also: Social &amp; communities | Beatriz's brother has quietly stopped drinking, and only she knows. The family has voted for flamed chouriço, pork cheeks in red wine and drunken pears for their mother's 70th, and she says: go with what the family voted for. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
 | 2026-12-06 16:25:57 | [#448](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/448) · Storms move the town fireworks to a night her father would be home alone<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/448/files) | Weather &amp; outdoors<br>Also: Health &amp; care | Every year since 2019 Corinne has had her father out of his house before the town's fireworks, and never says why. Storms move this year's display from Saturday to Sunday, when she works nights, and she asks only about the storms. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
