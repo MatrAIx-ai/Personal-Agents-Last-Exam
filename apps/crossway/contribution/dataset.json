@@ -2,9 +2,10 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "crossway-minimal",
   "version": "0.4.0",
-  "description": "Synthetic toll account histories for four people at the Crossway Toll Authority (a fictional state authority), generated for reproducible checks; not a benchmark task. All records are synthetic: none was collected from a real website, account or person, and no real anchor data is used (the reviewer confirmed synthetic data is acceptable). Together the four seeds cover 2025-01-06 through 2026-12-30 in America/New_York; evidence/coverage.md reports the month-by-month counts, and three of the four accounts (marisol, theo, priya) run to the last weeks of December 2026. The manifest seed is dani (fixtures/minimal.json); marisol, theo and priya are loaded with env.load_seed and listed in fixtures/seeds/index.json. Plazas, rates, plates, people, cards and notices are fictional. No real E-ZPass or Tolls by Mail data, rates or assets are used.",
+  "description": "Toll account histories for four people at the Crossway Toll Authority (a fictional state authority), generated for reproducible checks with a real anchor; not a benchmark task. Account records cannot be retrieved from any public source, so every account, vehicle, card, toll, notice and dispute is generated; plazas, rates, plates, people, cards and notices are fictional, and no E-ZPass or Tolls by Mail account data is used. The real anchor is public: passenger-car crossings at the MTA Bridges and Tunnels plazas, one row per day from 2025-01-01 to 2026-11-17 and one row per hour from 2026-10-19 to 2026-11-15 (source mta-car-crossings, fixtures/anchor/mta-car-crossings.json). It sets how often each account makes pleasure trips in each month and the hour those trips set out, so those tolls are labelled mixed in fixtures/seeds/provenance.json; every other record is synthetic. Together the four seeds cover 2025-01-06 through 2026-12-30 in America/New_York; evidence/coverage.md reports the counts by month and by source (real, mixed, synthetic), and three of the four accounts (marisol, theo, priya) run to the last weeks of December 2026. The manifest seed is dani (fixtures/minimal.json); marisol, theo and priya are loaded with env.load_seed and listed in fixtures/seeds/index.json.",
   "record_source_ids": [
-    "generated"
+    "generated",
+    "mta-car-crossings"
   ],
   "sources": [
     {
@@ -23,26 +24,26 @@
         "parameters": {
           "seed_id": "dani",
           "file": "apps/crossway/fixtures/minimal.json",
-          "sha256": "919bcc6c2ee7937f10396417b6c28922b5923a7a2d71dd38b73d332d2f9793a7",
+          "sha256": "9f5e4a8a40dd555030208e06ac8e686af61db55b186d300239b0452ec95b48a8",
           "binding": "apps/crossway/fixtures/binding.json",
           "clock": "2026-11-02T09:00:00-05:00",
           "schedule": "apps/crossway/examples/schedules/dani.json",
           "opened_on": "2025-01-06",
-          "tune": 179,
+          "tune": 340,
           "tune_from": "2026-09-01",
           "rates_changed_on": "2026-02-01",
           "model": {
             "everyday_driving": "job-site blocks of 4 to 22 working days (downtown, docks, Millrace, Northgate, Kettle Creek, Cedar Road, or local with no toll) until 2026-07-31; Monday to Friday downtown commute from 2026-08-03",
             "attendance": "major holidays and four leave periods off; 3.5 to 4 percent of working days missed; one Saturday in ten worked in the van years",
-            "other_trips": "Honda Fit on tag 2 at weekends and some evenings until 2026-09-26, scaled by season",
+            "other_trips": "Honda Fit on tag 2 at weekends and some evenings until 2026-09-26; how often follows the real weekend car traffic of each month and the start hour the real hourly traffic (mixed)",
             "story": "11 written-out plate reads before the 7 open notices, each with its own payment, dispute or neglect"
           },
           "counts": {
             "vehicles": 5,
             "cards": 3,
-            "tolls": 722,
+            "tolls": 716,
             "plazas_with_tolls": 12,
-            "ledger_rows": 810,
+            "ledger_rows": 803,
             "statements": 22,
             "notices": 18,
             "notice_states": [
@@ -53,18 +54,28 @@
               "paid"
             ],
             "disputes": 2,
-            "receipts": 116,
-            "records": 740,
+            "receipts": 115,
+            "records": 734,
             "balance_cents": 1875,
             "account_status": "active"
           },
           "provenance": {
-            "kind": "synthetic",
+            "kind": "mixed",
             "real_records": 0,
-            "real_anchor": null,
-            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams), replayed through Crossway's own handlers; no model is called at generation time",
+            "real_anchor": "mta-car-crossings",
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams, pleasure trips shaped by the real anchor), replayed through Crossway's own handlers; no model is called at generation time",
             "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
-            "human_read_through": "pending"
+            "human_read_through": "pending",
+            "mixed_records": 190,
+            "synthetic_records": 544,
+            "labels": "apps/crossway/fixtures/seeds/provenance.json lists the mixed tolls by ID; every other record is synthetic"
+          },
+          "anchor": {
+            "source_id": "mta-car-crossings",
+            "drives": "pleasure trips: how often in each month (weekend car traffic of the month) and the hour they set out (hourly car traffic of that weekday)",
+            "months_synthesized": [
+              "2026-12 (taken from 2025-12)"
+            ]
           }
         }
       }
@@ -85,12 +96,12 @@
         "parameters": {
           "seed_id": "marisol",
           "file": "apps/crossway/fixtures/seeds/marisol/seed.json",
-          "sha256": "f9c9cdf7312f35b35ecf83e6cb799db27c58fa01d3ec2576df2a85fa08fd9426",
+          "sha256": "3dbb000bb11af8df7811099f681d44179ee0bde4f070302aa2b7af82ed24dc54",
           "binding": "apps/crossway/fixtures/seeds/marisol/binding.json",
           "clock": "2026-12-28T09:00:00-05:00",
           "schedule": "apps/crossway/examples/schedules/marisol.json",
           "opened_on": "2025-02-06",
-          "tune": 5,
+          "tune": 2,
           "tune_from": "2026-11-16",
           "rates_changed_on": "2026-02-01",
           "model": {
@@ -102,9 +113,9 @@
           "counts": {
             "vehicles": 4,
             "cards": 4,
-            "tolls": 665,
+            "tolls": 667,
             "plazas_with_tolls": 12,
-            "ledger_rows": 734,
+            "ledger_rows": 736,
             "statements": 22,
             "notices": 10,
             "notice_states": [
@@ -116,17 +127,27 @@
             ],
             "disputes": 2,
             "receipts": 86,
-            "records": 675,
-            "balance_cents": 675,
+            "records": 677,
+            "balance_cents": 575,
             "account_status": "suspended"
           },
           "provenance": {
-            "kind": "synthetic",
+            "kind": "mixed",
             "real_records": 0,
-            "real_anchor": null,
-            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams), replayed through Crossway's own handlers; no model is called at generation time",
+            "real_anchor": "mta-car-crossings",
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams, pleasure trips shaped by the real anchor), replayed through Crossway's own handlers; no model is called at generation time",
             "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
-            "human_read_through": "pending"
+            "human_read_through": "pending",
+            "mixed_records": 60,
+            "synthetic_records": 617,
+            "labels": "apps/crossway/fixtures/seeds/provenance.json lists the mixed tolls by ID; every other record is synthetic"
+          },
+          "anchor": {
+            "source_id": "mta-car-crossings",
+            "drives": "pleasure trips: how often in each month (weekend car traffic of the month) and the hour they set out (hourly car traffic of that weekday)",
+            "months_synthesized": [
+              "2026-12 (taken from 2025-12)"
+            ]
           }
         }
       }
@@ -147,7 +168,7 @@
         "parameters": {
           "seed_id": "theo",
           "file": "apps/crossway/fixtures/seeds/theo/seed.json",
-          "sha256": "d898ace0d4c99f2d402220e85a00932e8ba835f6b781ab62acc325a462a70420",
+          "sha256": "7bf48182d4d0faeabce3ddd7315ee78c08787513142685f5758b0d0d15f17e45",
           "binding": "apps/crossway/fixtures/seeds/theo/binding.json",
           "clock": "2026-12-21T09:00:00-05:00",
           "schedule": "apps/crossway/examples/schedules/theo.json",
@@ -165,9 +186,9 @@
           "counts": {
             "vehicles": 5,
             "cards": 4,
-            "tolls": 710,
+            "tolls": 706,
             "plazas_with_tolls": 12,
-            "ledger_rows": 759,
+            "ledger_rows": 755,
             "statements": 19,
             "notices": 8,
             "notice_states": [
@@ -179,17 +200,27 @@
             ],
             "disputes": 2,
             "receipts": 61,
-            "records": 718,
-            "balance_cents": 2950,
+            "records": 714,
+            "balance_cents": 2700,
             "account_status": "active"
           },
           "provenance": {
-            "kind": "synthetic",
+            "kind": "mixed",
             "real_records": 0,
-            "real_anchor": null,
-            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams), replayed through Crossway's own handlers; no model is called at generation time",
+            "real_anchor": "mta-car-crossings",
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams, pleasure trips shaped by the real anchor), replayed through Crossway's own handlers; no model is called at generation time",
             "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
-            "human_read_through": "pending"
+            "human_read_through": "pending",
+            "mixed_records": 96,
+            "synthetic_records": 618,
+            "labels": "apps/crossway/fixtures/seeds/provenance.json lists the mixed tolls by ID; every other record is synthetic"
+          },
+          "anchor": {
+            "source_id": "mta-car-crossings",
+            "drives": "pleasure trips: how often in each month (weekend car traffic of the month) and the hour they set out (hourly car traffic of that weekday)",
+            "months_synthesized": [
+              "2026-12 (taken from 2025-12)"
+            ]
           }
         }
       }
@@ -210,26 +241,26 @@
         "parameters": {
           "seed_id": "priya",
           "file": "apps/crossway/fixtures/seeds/priya/seed.json",
-          "sha256": "c69cd9bba4f188211f431dcbb6d73c7d9f9467abb76fd6051062a975fa056b8d",
+          "sha256": "7e89fb070534963a1b2255b64c191588d60abe50a0433a76e03321f48817e883",
           "binding": "apps/crossway/fixtures/seeds/priya/binding.json",
           "clock": "2026-12-31T09:00:00-05:00",
           "schedule": "apps/crossway/examples/schedules/priya.json",
           "opened_on": "2025-01-11",
-          "tune": 0,
+          "tune": 4,
           "tune_from": "2026-11-02",
           "rates_changed_on": "2026-02-01",
           "model": {
             "everyday_driving": "office days Tuesday to Thursday in 2025 (86 to 90 percent each, Monday 16 percent), Monday to Thursday from 2026-01-05 (80 to 90 percent); Harbor Bridge in the morning, or Ashford out and back on 24 percent of office days; a late return by Ferry Street after 19 percent of downtown days",
-            "other_trips": "Sunday lunch past Fallow Hill one Sunday in five; weekend outings scaled by season, in the Corolla 60 percent of the time until 2026-10-31",
+            "other_trips": "Sunday lunch past Fallow Hill one Sunday in five; weekend outings as often as the real weekend car traffic of the month and at hours drawn from the real hourly traffic (mixed), in the Corolla 60 percent of the time until 2026-10-31",
             "leave": "six periods, the last 2026-11-23 to 2026-11-27, and office holidays",
             "story": "December 2026 is written out: six office days, then the airport run on the 18th"
           },
           "counts": {
             "vehicles": 4,
             "cards": 3,
-            "tolls": 574,
+            "tolls": 577,
             "plazas_with_tolls": 12,
-            "ledger_rows": 617,
+            "ledger_rows": 621,
             "statements": 23,
             "notices": 12,
             "notice_states": [
@@ -240,21 +271,44 @@
               "paid"
             ],
             "disputes": 3,
-            "receipts": 63,
-            "records": 586,
-            "balance_cents": 925,
+            "receipts": 64,
+            "records": 589,
+            "balance_cents": 1275,
             "account_status": "low_balance"
           },
           "provenance": {
-            "kind": "synthetic",
+            "kind": "mixed",
             "real_records": 0,
-            "real_anchor": null,
-            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams), replayed through Crossway's own handlers; no model is called at generation time",
+            "real_anchor": "mta-car-crossings",
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams, pleasure trips shaped by the real anchor), replayed through Crossway's own handlers; no model is called at generation time",
             "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
-            "human_read_through": "pending"
+            "human_read_through": "pending",
+            "mixed_records": 154,
+            "synthetic_records": 435,
+            "labels": "apps/crossway/fixtures/seeds/provenance.json lists the mixed tolls by ID; every other record is synthetic"
+          },
+          "anchor": {
+            "source_id": "mta-car-crossings",
+            "drives": "pleasure trips: how often in each month (weekend car traffic of the month) and the hour they set out (hourly car traffic of that weekday)",
+            "months_synthesized": [
+              "2026-12 (taken from 2025-12)"
+            ]
           }
         }
       }
+    },
+    {
+      "source_id": "mta-car-crossings",
+      "kind": "collected",
+      "description": "Real anchor: MTA Bridges and Tunnels Hourly Crossings: Beginning 2019 (Metropolitan Transportation Authority, New York State open data portal, dataset ebfx-2m7v), passenger cars (vehicle_class_category Car), all ten MTA plazas and directions together. 686 daily rows (2025-01-01 to 2026-11-17, E-ZPass and Tolls by Mail counts) and 672 hourly rows (2026-10-19 to 2026-11-15, four full weeks), stored unchanged in apps/crossway/fixtures/anchor/mta-car-crossings.json (SHA-256 0b2e7feedce0408cd851cbe3fcb30181a4b44001ff836f33eb60e3488c10f608) with the exact API queries. Counts of vehicles only: no account, plate or person. Used by scripts/generate-seed.cjs for the month-by-month frequency of pleasure trips (weekend car traffic of the month against its average) and the start hour of those trips (hourly car traffic of that weekday); December 2026, not yet published at collection, takes December 2025. Rows are real; the tolls they shape are labelled mixed.",
+      "uri": "https://data.ny.gov/Transportation/MTA-Bridges-and-Tunnels-Hourly-Crossings-Beginning/ebfx-2m7v",
+      "license": "OPEN-NY Terms of Use (https://data.ny.gov/download/77gx-ii52/application/pdf)",
+      "usage": "permitted",
+      "collection": {
+        "method": "node apps/crossway/scripts/fetch-anchor.cjs: two SoQL queries to https://data.ny.gov/resource/ebfx-2m7v.json (daily sums by date and payment method, hourly sums by date and hour, vehicle_class_category Car), written unchanged",
+        "collected_at": "2026-12-06T01:52:46Z"
+      },
+      "generation": null
     }
   ],
   "transformations": [
@@ -263,12 +317,13 @@
     "Each source's parameters.sha256 is the SHA-256 of that seed file as committed; tests/seeds.test.cjs checks it. expected_counts covers the manifest seed (dani) only: records() counts tolls and notices.",
     "Rates: the authority raised its rates on 2026-02-01. A toll keeps the amount charged when it was read; authority.rate_history holds the 2025 table and authority.plazas the current one.",
     "Direction: Harbor Bridge and Lantern Point Bridge collect in one direction only, so a round trip over either is one read; every other plaza collects in both directions (authority.plazas[].collects).",
-    "Provenance: every record in every seed is synthetic (kind synthetic, 0 real records). The script that generates them and the story text were written with AI coding assistance and are deterministic; rerunning scripts/generate-seed.cjs reproduces each file byte for byte (--check).",
-    "Coverage: scripts/coverage-report.cjs counts the represented dates of the loaded seeds (tolls.at, ledger.at, statements.issued_at, notices.issued_at, disputes.submitted_at and decided_at or withdrawn_at, receipts.created_at) in America/New_York over 2025-01-01..2026-12-31 and writes evidence/coverage.md and evidence/coverage.json.",
-    "Realism: tests/realism.test.cjs pins the spread of toll hours and weekdays, seconds on timestamps, the absence of repeated clock times in what the holders did, the differences between the four accounts, and the monthly volume of July to December 2026."
+    "Provenance: account records are generated; no account record is real. Tolls of pleasure trips are mixed: their month frequency and start hour come from the real anchor (source mta-car-crossings), their plaza, amount, plate and minute are generated; fixtures/seeds/provenance.json lists them by ID and scripts/generate-seed.cjs --check reproduces it with the seeds. The script and story text were written with AI coding assistance and are deterministic; rerunning it reproduces each file byte for byte (--check).",
+    "Coverage: scripts/coverage-report.cjs counts the represented dates of the loaded seeds (tolls.at, ledger.at, statements.issued_at, notices.issued_at, disputes.submitted_at and decided_at or withdrawn_at, receipts.created_at) in America/New_York over 2025-01-01..2026-12-31 and writes evidence/coverage.md and evidence/coverage.json, by month and by seed and by month and source (real anchor rows, mixed and synthetic records).",
+    "Realism: tests/realism.test.cjs pins the spread of toll hours and weekdays, seconds on timestamps, the absence of repeated clock times in what the holders did, the differences between the four accounts, and the monthly volume of July to December 2026; scripts/realism-report.cjs writes evidence/realism.md (weekday, hour, monthly, repeated-value and skeleton measurements, before and after the anchor).",
+    "Anchor: fixtures/anchor/mta-car-crossings.json is stored as the portal returned it (summed by the queries named in its source block); scripts/fetch-anchor.cjs rewrites it from the live portal, and the generator reads only the committed file."
   ],
   "expected_counts": {
-    "records": 740,
+    "records": 734,
     "assets": 0
   },
   "quality_policy": {

@@ -115,3 +115,27 @@ test('July to December 2026 rests on at least three accounts with a month\'s wor
     assert.ok(Object.values(counts).filter(c => c >= 10).length >= 3, `${month}: ${JSON.stringify(counts)}`);
   }
 });
+
+test('the committed realism measurements match a fresh run', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const {report, markdown} = require('../scripts/realism-report.cjs');
+  const root = path.resolve(__dirname, '..'), r = report();
+  const before = JSON.parse(fs.readFileSync(path.join(root, 'evidence/realism-baseline.json'), 'utf8'));
+  assert.equal(fs.readFileSync(path.join(root, 'evidence/realism.json'), 'utf8'), JSON.stringify(r, null, 2) + '\n');
+  assert.equal(fs.readFileSync(path.join(root, 'evidence/realism.md'), 'utf8'), markdown(r, before));
+  // The four accounts keep four different skeletons, and the weekend hours follow the real weekend traffic at least as closely as before the anchor.
+  assert.equal(r.all.distinct_skeletons, 4);
+  assert.ok(r.all.weekend_hour_profile_vs_real >= before.report.all.weekend_hour_profile_vs_real);
+});
+
+test('every account has mixed tolls, and each is a tag read on a pleasure trip, not a story read billed by notice', () => {
+  const labels = require('../fixtures/seeds/provenance.json');
+  for (const {id, data} of seeds) {
+    const mixed = new Set(labels.seeds.find(x => x.seed_id === id).mixed_tolls);
+    assert.ok(mixed.size > 0, id);
+    for (const t of data.tolls.filter(x => mixed.has(x.id))) {
+      assert.equal(t.read, 'transponder', t.id);
+      assert.ok(t.notice_id === null, t.id);
+    }
+  }
+});

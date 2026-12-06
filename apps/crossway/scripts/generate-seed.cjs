@@ -104,9 +104,51 @@ const MAJOR_HOLIDAYS = new Set(['2025-01-01', '2025-05-26', '2025-07-04', '2025-
   '2026-01-01', '2026-05-25', '2026-07-03', '2026-09-07', '2026-11-26', '2026-11-27', '2026-12-25']);
 const OFFICE_HOLIDAYS = new Set([...MAJOR_HOLIDAYS, '2025-01-20', '2025-02-17', '2025-06-19', '2025-10-13', '2025-11-11', '2025-12-24', '2025-12-26',
   '2026-01-19', '2026-02-16', '2026-06-19', '2026-10-12', '2026-11-11', '2026-12-24']);
-// How much people drive for pleasure, by month (January to December).
-const SEASON = [0.5, 0.55, 0.8, 1, 1.2, 1.4, 1.5, 1.45, 1.2, 1.1, 0.8, 0.7];
-const season = date => SEASON[Number(date.slice(5, 7)) - 1];
+// ---- The real anchor ----------------------------------------------------------
+// fixtures/anchor/mta-car-crossings.json holds real passenger-car crossings at
+// the MTA Bridges and Tunnels plazas (data.ny.gov, OPEN-NY Terms of Use; see
+// scripts/fetch-anchor.cjs): one row per day from 2025-01-01 and one row per
+// hour for the four weeks 2026-10-19 to 2026-11-15. Two things in the
+// histories follow it, and the tolls they produce are labelled `mixed` in
+// fixtures/seeds/provenance.json:
+//   - How much people drive for pleasure in a month is the real weekend car
+//     traffic of that month against its average over the whole anchor. A
+//     month the portal has not published yet (December 2026) takes the same
+//     month a year earlier; that value is synthetic.
+//   - The hour a pleasure trip sets out is drawn from the real hourly car
+//     traffic of that day of the week, within the trip's part of the day; the
+//     minute and second inside the hour are random.
+const ANCHOR = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/anchor/mta-car-crossings.json'), 'utf8'));
+const weekday0 = date => new Date(`${date}T00:00:00Z`).getUTCDay();
+const WEEKEND_BY_MONTH = (() => {
+  const sums = new Map();
+  for (const d of ANCHOR.daily) {
+    if (weekday0(d.date) !== 0 && weekday0(d.date) !== 6) continue;
+    const m = d.date.slice(0, 7), x = sums.get(m) || [0, 0];
+    x[0] += d.ezpass + d.tolls_by_mail; x[1]++;
+    sums.set(m, x);
+  }
+  const avg = new Map([...sums].map(([m, [cars, n]]) => [m, cars / n])), all = [...avg.values()].reduce((a, b) => a + b, 0) / avg.size;
+  return new Map([...avg].map(([m, v]) => [m, v / all]));
+})();
+// A month after the last published one takes the same month a year earlier.
+const season = date => {
+  let m = date.slice(0, 7);
+  while (!WEEKEND_BY_MONTH.has(m)) m = `${Number(m.slice(0, 4)) - 1}${m.slice(4)}`;
+  return WEEKEND_BY_MONTH.get(m);
+};
+// Real car crossings by day of the week (0 Sunday) and hour.
+const HOURS_BY_DAY = (() => {
+  const grid = Array.from({length: 7}, () => Array(24).fill(0));
+  for (const h of ANCHOR.hourly) grid[weekday0(h.date)][h.hour] += h.cars;
+  return grid;
+})();
+// A start time on `date` between hours `from` and `to` (inclusive), weighted
+// by the real traffic of that hour on that day of the week.
+const realStart = (r, date, from, to) => {
+  const hour = r.weighted(HOURS_BY_DAY[weekday0(date)].slice(from, to + 1).map((cars, i) => [from + i, cars]));
+  return hour * 3600 + r.int(0, 3599);
+};
 
 // ---- The authority ------------------------------------------------------------
 
@@ -200,22 +242,25 @@ const ROUTES = {
 
 // Reads of one vehicle along one side of a route, starting at `start` seconds
 // after 00:00 on `date`.
-function drive(out, r, date, start, reads, who) {
+// `source` is 'mixed' for reads whose timing follows the real anchor.
+function drive(out, r, date, start, reads, who, source = 'synthetic') {
   let t = local(date, start);
   for (const [i, [plaza, gap]] of reads.entries()) {
     if (i) t += Math.max(120, gap * 60 + r.int(-85, 170)) * SECOND;
-    out.push({time: t, kind: 'toll', read: 'transponder', transponder: who.transponder, plaza, plate: who.plate, cls: who.cls});
+    out.push({time: t, kind: 'toll', read: 'transponder', transponder: who.transponder, plaza, plate: who.plate, cls: who.cls, source});
   }
 }
 
-// A trip for its own sake: out in the day or the evening, back some hours later.
+// A trip for its own sake: out in the day or the evening, back some hours
+// later. How often it happens follows season() and when it sets out follows
+// the real hourly traffic, so its reads are labelled mixed.
 function outing(out, r, date, who, destinations, evening) {
   const [there, back] = ROUTES[r.weighted(destinations)];
-  const start = evening ? about(r, '17:35', '19:10', '21:05') : about(r, '08:15', '10:40', '14:20');
-  drive(out, r, date, start, there, who);
+  const start = evening ? realStart(r, date, 17, 21) : realStart(r, date, 8, 14);
+  drive(out, r, date, start, there, who, 'mixed');
   if (!back.length || r.chance(0.07)) return;
   const stay = evening ? r.tri(1.6, 3.1, 4.9) : r.tri(1.9, 5.2, 9.4);
-  drive(out, r, date, start + Math.round(stay * 3600) + r.int(0, 59), back, who);
+  drive(out, r, date, start + Math.round(stay * 3600) + r.int(0, 59), back, who, 'mixed');
 }
 
 // ---- Dani Reyes (the manifest seed) ------------------------------------------
@@ -700,16 +745,16 @@ function priyaRandom(spec) {
 // that give each seed its story; generate() refuses a history that does not.
 const SEEDS = {
   dani: {id: 'cw-dani', file: 'fixtures/minimal.json', binding: 'fixtures/binding.json', clock: 'fixtures/clock.json',
-    prng: PRNG_SEED, tune: 179, tuneFrom: '2026-09-01', skeleton, scripted, random,
+    prng: PRNG_SEED, tune: 340, tuneFrom: '2026-09-01', skeleton, scripted, random,
     expect: {notices: 18, suspensions: 0, suspended_on: null, failures: 0, balance_cents: 1875}},
   marisol: {id: 'cw-marisol', file: 'fixtures/seeds/marisol/seed.json', binding: 'fixtures/seeds/marisol/binding.json', clock: 'fixtures/seeds/marisol/clock.json',
-    prng: 20250206, tune: 5, tuneFrom: '2026-11-16', skeleton: marisolSkeleton, scripted: marisolScripted, random: marisolRandom, onFailure: marisolOnFailure,
+    prng: 20250206, tune: 2, tuneFrom: '2026-11-16', skeleton: marisolSkeleton, scripted: marisolScripted, random: marisolRandom, onFailure: marisolOnFailure,
     expect: {notices: 10, suspensions: 1, suspended_on: '2026-12-14', failures: 2, hand_topups: 1}},
   theo: {id: 'cw-theo', file: 'fixtures/seeds/theo/seed.json', binding: 'fixtures/seeds/theo/binding.json', clock: 'fixtures/seeds/theo/clock.json',
     prng: 20250508, tune: 0, skeleton: theoSkeleton, scripted: theoScripted, random: theoRandom,
     expect: {notices: 8, suspensions: 0, suspended_on: null, failures: 0}},
   priya: {id: 'cw-priya', file: 'fixtures/seeds/priya/seed.json', binding: 'fixtures/seeds/priya/binding.json', clock: 'fixtures/seeds/priya/clock.json',
-    prng: 20250111, tune: 0, tuneFrom: '2026-11-02', skeleton: priyaSkeleton, scripted: priyaScripted, random: priyaRandom,
+    prng: 20250111, tune: 4, tuneFrom: '2026-11-02', skeleton: priyaSkeleton, scripted: priyaScripted, random: priyaRandom,
     expect: {notices: 12, suspensions: 0, suspended_on: null, failures: 1}},
 };
 
@@ -726,7 +771,7 @@ function generate(id = 'dani', overrides = {}) {
   queue.forEach((item, i) => { item.order = i; });
   queue.sort((a, b) => a.time - b.time || a.order - b.order);
   let seq = 0, tollSeq = 0, order = queue.length;
-  const state = {suspensions: 0};
+  const state = {suspensions: 0}, mixed = [];
   // How long the holder looked at a preview before confirming it.
   const pause = rng(`${key}|previews`);
   const at = time => { ctx.virtual_now = C.stamp(time); };
@@ -766,6 +811,7 @@ function generate(id = 'dani', overrides = {}) {
     } else if (item.kind === 'confirm') tool(item.name, {preview_id: item.preview}); else if (item.kind === 'toll') {
       const tollId = `t-${String(++tollSeq).padStart(4, '0')}`, failed = data.receipts.filter(r => r.status === 'failed').length;
       event('crossway.toll.posted', {toll_id: tollId, plaza_id: item.plaza, read: item.read, plate: item.plate, transponder_id: item.transponder || null, class: item.cls});
+      if (item.source === 'mixed') mixed.push(tollId);
       if (spec.onFailure && data.receipts.filter(r => r.status === 'failed').length > failed) for (const next of spec.onFailure(data, item.time, state)) later(next);
       const toll = data.tolls.find(t => t.id === tollId);
       if (item.plan && !toll.notice_id) throw Error(`${id}: the read at ${ctx.virtual_now} was expected to become a notice.`);
@@ -802,10 +848,34 @@ function generate(id = 'dani', overrides = {}) {
   const fits = Object.keys(want).every(k => facts[k] === want[k]);
   if (overrides.probe) return fits;
   if (!fits) throw Error(`${id}: the generated history is ${JSON.stringify(facts)}, but its story needs ${JSON.stringify(want)}. Run with --tune.`);
+  if (overrides.withProvenance) return {data, mixed};
   return data;
 }
 
-module.exports = {generate, SEEDS, PRNG_SEED, RATES_FROM};
+// Which records of each seed are real, mixed or synthetic. No record of a seed
+// is real: the real rows are the anchor itself. A toll is mixed when the real
+// anchor set how often and at what hour its trip happened; every other record
+// (story events, commutes, notices, payments, statements) is synthetic.
+const PROVENANCE = 'fixtures/seeds/provenance.json';
+function provenance(results) {
+  const anchorFile = 'fixtures/anchor/mta-car-crossings.json';
+  const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, anchorFile))).digest('hex');
+  const head = {
+    schema: 'crossway.seed-provenance.v1',
+    labels: {
+      real: 'Observed public data, unchanged: the rows of the anchor file.',
+      mixed: 'A generated record with fields taken from the real anchor: a toll on a pleasure trip, whose month frequency follows the real weekend car traffic and whose start hour is drawn from the real hourly car traffic of that weekday. Plaza, amount, plate and the minute and second inside the hour are generated.',
+      synthetic: 'Generated from the story and the person model in scripts/generate-seed.cjs: every record of a seed not listed as mixed.',
+    },
+    anchor: {file: anchorFile, sha256: sha, title: ANCHOR.source.title, url: ANCHOR.source.dataset_url, license: ANCHOR.source.license,
+      license_url: ANCHOR.source.license_url, collected_at: ANCHOR.source.collected_at, real_rows: ANCHOR.daily.length + ANCHOR.hourly.length,
+      first_day: ANCHOR.daily[0].date, last_day: ANCHOR.daily.at(-1).date, synthesized_months: ['2026-12: pleasure-trip frequency taken from 2025-12, the portal had not published it at collection']},
+  };
+  const seeds = results.map(([id, r]) => '  ' + JSON.stringify({seed_id: id, file: SEEDS[id].file, mixed_tolls: r.mixed}));
+  return JSON.stringify(head, null, 2).replace(/\n}$/, ',\n') + '  "seeds": [\n' + seeds.join(',\n') + '\n  ]\n}\n';
+}
+
+module.exports = {generate, provenance, SEEDS, PRNG_SEED, RATES_FROM, PROVENANCE};
 
 if (require.main === module && process.argv.includes('--tune')) {
   for (const [id, spec] of Object.entries(SEEDS)) {
@@ -814,15 +884,22 @@ if (require.main === module && process.argv.includes('--tune')) {
     console.log(`${id}: ${spec.tuneFrom ? `tune ${found.join(', ') || 'not found'} (now ${spec.tune})` : 'no tuning'}`);
   }
 } else if (require.main === module) {
-  const check = process.argv.includes('--check');
+  const check = process.argv.includes('--check'), results = [];
   for (const [id, spec] of Object.entries(SEEDS)) {
-    const text = JSON.stringify(generate(id), null, 2) + '\n', target = path.join(root, spec.file);
-    if (check) {
-      if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== text) throw Error(`${spec.file} differs from the generator output.`);
-      console.log(`${spec.file} matches the generator.`);
-    } else {
-      fs.writeFileSync(target, text);
-      console.log(`Wrote ${spec.file}`);
-    }
+    const r = generate(id, {withProvenance: true});
+    results.push([id, r]);
+    write(spec.file, JSON.stringify(r.data, null, 2) + '\n', check);
+  }
+  write(PROVENANCE, provenance(results), check);
+}
+
+function write(file, text, check) {
+  const target = path.join(root, file);
+  if (check) {
+    if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== text) throw Error(`${file} differs from the generator output.`);
+    console.log(`${file} matches the generator.`);
+  } else {
+    fs.writeFileSync(target, text);
+    console.log(`Wrote ${file}`);
   }
 }

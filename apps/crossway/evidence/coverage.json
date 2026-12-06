@@ -64,15 +64,41 @@
     "notices.escalated_at and notices.collections_at (deadline effects of a notice already counted at issue)"
   ],
   "provenance": {
-    "kind": "synthetic",
-    "real_records": 0,
-    "real_anchor": null,
-    "generator": "apps/crossway/scripts/generate-seed.cjs (deterministic; --check reproduces every seed file byte for byte)",
-    "note": "No record is real or collected: plazas, rates, plates, people, cards and notices are fictional. The generator and story text were written with AI coding assistance; the records are its deterministic output. Human read-through of these files: pending (contribution/dataset.json review)."
+    "labels": {
+      "real": "Observed public data, unchanged: the rows of the anchor file.",
+      "mixed": "A generated record with fields taken from the real anchor: a toll on a pleasure trip, whose month frequency follows the real weekend car traffic and whose start hour is drawn from the real hourly car traffic of that weekday. Plaza, amount, plate and the minute and second inside the hour are generated.",
+      "synthetic": "Generated from the story and the person model in scripts/generate-seed.cjs: every record of a seed not listed as mixed."
+    },
+    "labels_file": "apps/crossway/fixtures/seeds/provenance.json",
+    "real_anchor": "mta-car-crossings",
+    "generator": "apps/crossway/scripts/generate-seed.cjs (deterministic; --check reproduces every seed file and the labels byte for byte)",
+    "note": "Account records cannot be retrieved from a public source, so no seed record is real: plazas, rates, plates, people, cards and notices are fictional. The real anchor is public traffic data; the tolls of pleasure trips it shaped are mixed. The generator and story text were written with AI coding assistance; the records are its deterministic output. Human read-through of these files: pending (contribution/dataset.json review)."
+  },
+  "anchor": {
+    "source_id": "mta-car-crossings",
+    "file": "apps/crossway/fixtures/anchor/mta-car-crossings.json",
+    "sha256": "0b2e7feedce0408cd851cbe3fcb30181a4b44001ff836f33eb60e3488c10f608",
+    "title": "MTA Bridges and Tunnels Hourly Crossings: Beginning 2019",
+    "url": "https://data.ny.gov/Transportation/MTA-Bridges-and-Tunnels-Hourly-Crossings-Beginning/ebfx-2m7v",
+    "license": "OPEN-NY Terms of Use",
+    "license_url": "https://data.ny.gov/download/77gx-ii52/application/pdf",
+    "collected_at": "2026-12-06T01:52:46Z",
+    "rows": 1358,
+    "daily_rows": 686,
+    "hourly_rows": 672,
+    "first_day": "2025-01-01",
+    "last_day": "2026-11-17",
+    "hourly_from": "2026-10-19",
+    "hourly_to": "2026-11-15"
   },
   "totals": {
-    "records": 6085,
-    "distinct_dates_global": 637,
+    "records": 6075,
+    "distinct_dates_global": 646,
+    "by_source": {
+      "real": 1358,
+      "mixed": 1000,
+      "synthetic": 5075
+    },
     "earliest": "2025-01-06",
     "latest": "2026-12-30",
     "months_in_window": 24,
@@ -86,13 +112,15 @@
       "person": "Dani Reyes",
       "account_id": "cw-dani",
       "file": "apps/crossway/fixtures/minimal.json",
-      "sha256": "919bcc6c2ee7937f10396417b6c28922b5923a7a2d71dd38b73d332d2f9793a7",
-      "provenance": "synthetic",
+      "sha256": "9f5e4a8a40dd555030208e06ac8e686af61db55b186d300239b0452ec95b48a8",
+      "provenance": "mixed",
       "real_records": 0,
+      "mixed_records": 380,
+      "synthetic_records": 1303,
       "opened_on": "2025-01-06",
       "clock": "2026-11-02T09:00:00-05:00",
-      "records": 1697,
-      "distinct_dates": 381,
+      "records": 1683,
+      "distinct_dates": 382,
       "earliest": "2025-01-06",
       "latest": "2026-11-01",
       "collections": [
@@ -100,15 +128,15 @@
           "collection": "tolls",
           "field": "tolls.at",
           "meaning": "plaza read time",
-          "records": 722,
-          "distinct_dates": 360
+          "records": 716,
+          "distinct_dates": 362
         },
         {
           "collection": "ledger",
           "field": "ledger.at",
           "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
-          "records": 810,
-          "distinct_dates": 351
+          "records": 803,
+          "distinct_dates": 353
         },
         {
           "collection": "statements",
@@ -149,7 +177,7 @@
           "collection": "receipts",
           "field": "receipts.created_at",
           "meaning": "receipt time (top-up, replenish, payment, dispute)",
-          "records": 116,
+          "records": 115,
           "distinct_dates": 113
         },
         {
@@ -163,123 +191,171 @@
       "monthly": [
         {
           "month": "2025-01",
-          "records": 80,
-          "distinct_dates": 15
+          "records": 78,
+          "distinct_dates": 15,
+          "mixed": 4,
+          "synthetic": 74
         },
         {
           "month": "2025-02",
-          "records": 134,
-          "distinct_dates": 22
+          "records": 136,
+          "distinct_dates": 22,
+          "mixed": 4,
+          "synthetic": 132
         },
         {
           "month": "2025-03",
-          "records": 101,
-          "distinct_dates": 22
+          "records": 105,
+          "distinct_dates": 23,
+          "mixed": 24,
+          "synthetic": 81
         },
         {
           "month": "2025-04",
           "records": 93,
-          "distinct_dates": 20
+          "distinct_dates": 20,
+          "mixed": 28,
+          "synthetic": 65
         },
         {
           "month": "2025-05",
           "records": 90,
-          "distinct_dates": 17
+          "distinct_dates": 17,
+          "mixed": 22,
+          "synthetic": 68
         },
         {
           "month": "2025-06",
-          "records": 55,
-          "distinct_dates": 14
+          "records": 49,
+          "distinct_dates": 12,
+          "mixed": 22,
+          "synthetic": 27
         },
         {
           "month": "2025-07",
-          "records": 71,
-          "distinct_dates": 21
+          "records": 69,
+          "distinct_dates": 20,
+          "mixed": 4,
+          "synthetic": 65
         },
         {
           "month": "2025-08",
           "records": 47,
-          "distinct_dates": 10
+          "distinct_dates": 11,
+          "mixed": 34,
+          "synthetic": 13
         },
         {
           "month": "2025-09",
-          "records": 99,
-          "distinct_dates": 20
+          "records": 97,
+          "distinct_dates": 20,
+          "mixed": 22,
+          "synthetic": 75
         },
         {
           "month": "2025-10",
-          "records": 41,
-          "distinct_dates": 10
+          "records": 43,
+          "distinct_dates": 10,
+          "mixed": 16,
+          "synthetic": 27
         },
         {
           "month": "2025-11",
-          "records": 36,
-          "distinct_dates": 10
+          "records": 54,
+          "distinct_dates": 12,
+          "mixed": 18,
+          "synthetic": 36
         },
         {
           "month": "2025-12",
-          "records": 72,
-          "distinct_dates": 17
+          "records": 86,
+          "distinct_dates": 18,
+          "mixed": 46,
+          "synthetic": 40
         },
         {
           "month": "2026-01",
-          "records": 83,
-          "distinct_dates": 23
+          "records": 85,
+          "distinct_dates": 25,
+          "mixed": 20,
+          "synthetic": 65
         },
         {
           "month": "2026-02",
-          "records": 47,
-          "distinct_dates": 12
+          "records": 55,
+          "distinct_dates": 13,
+          "mixed": 8,
+          "synthetic": 47
         },
         {
           "month": "2026-03",
-          "records": 81,
-          "distinct_dates": 19
+          "records": 77,
+          "distinct_dates": 19,
+          "mixed": 8,
+          "synthetic": 69
         },
         {
           "month": "2026-04",
           "records": 94,
-          "distinct_dates": 18
+          "distinct_dates": 18,
+          "mixed": 16,
+          "synthetic": 78
         },
         {
           "month": "2026-05",
-          "records": 80,
-          "distinct_dates": 13
+          "records": 82,
+          "distinct_dates": 14,
+          "mixed": 34,
+          "synthetic": 48
         },
         {
           "month": "2026-06",
-          "records": 64,
-          "distinct_dates": 16
+          "records": 54,
+          "distinct_dates": 15,
+          "mixed": 8,
+          "synthetic": 46
         },
         {
           "month": "2026-07",
-          "records": 19,
-          "distinct_dates": 5
+          "records": 13,
+          "distinct_dates": 4,
+          "mixed": 4,
+          "synthetic": 9
         },
         {
           "month": "2026-08",
-          "records": 110,
-          "distinct_dates": 26
+          "records": 86,
+          "distinct_dates": 23,
+          "mixed": 8,
+          "synthetic": 78
         },
         {
           "month": "2026-09",
-          "records": 97,
-          "distinct_dates": 25
+          "records": 95,
+          "distinct_dates": 26,
+          "mixed": 28,
+          "synthetic": 67
         },
         {
           "month": "2026-10",
-          "records": 102,
-          "distinct_dates": 25
+          "records": 94,
+          "distinct_dates": 24,
+          "mixed": 2,
+          "synthetic": 92
         },
         {
           "month": "2026-11",
           "records": 1,
-          "distinct_dates": 1
+          "distinct_dates": 1,
+          "mixed": 0,
+          "synthetic": 1
         },
         {
           "month": "2026-12",
           "records": 0,
-          "distinct_dates": 0
+          "distinct_dates": 0,
+          "mixed": 0,
+          "synthetic": 0
         }
       ],
       "gaps": [
@@ -295,13 +371,15 @@
       "person": "Marisol Ortega",
       "account_id": "cw-marisol",
       "file": "apps/crossway/fixtures/seeds/marisol/seed.json",
-      "sha256": "f9c9cdf7312f35b35ecf83e6cb799db27c58fa01d3ec2576df2a85fa08fd9426",
-      "provenance": "synthetic",
+      "sha256": "3dbb000bb11af8df7811099f681d44179ee0bde4f070302aa2b7af82ed24dc54",
+      "provenance": "mixed",
       "real_records": 0,
+      "mixed_records": 120,
+      "synthetic_records": 1408,
       "opened_on": "2025-02-06",
       "clock": "2026-12-28T09:00:00-05:00",
-      "records": 1524,
-      "distinct_dates": 322,
+      "records": 1528,
+      "distinct_dates": 324,
       "earliest": "2025-02-06",
       "latest": "2026-12-22",
       "collections": [
@@ -309,15 +387,15 @@
           "collection": "tolls",
           "field": "tolls.at",
           "meaning": "plaza read time",
-          "records": 665,
-          "distinct_dates": 300
+          "records": 667,
+          "distinct_dates": 302
         },
         {
           "collection": "ledger",
           "field": "ledger.at",
           "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
-          "records": 734,
-          "distinct_dates": 297
+          "records": 736,
+          "distinct_dates": 298
         },
         {
           "collection": "statements",
@@ -359,7 +437,7 @@
           "field": "receipts.created_at",
           "meaning": "receipt time (top-up, replenish, payment, dispute)",
           "records": 86,
-          "distinct_dates": 82
+          "distinct_dates": 81
         },
         {
           "collection": "vehicles",
@@ -373,122 +451,170 @@
         {
           "month": "2025-01",
           "records": 0,
-          "distinct_dates": 0
+          "distinct_dates": 0,
+          "mixed": 0,
+          "synthetic": 0
         },
         {
           "month": "2025-02",
           "records": 33,
-          "distinct_dates": 8
+          "distinct_dates": 8,
+          "mixed": 0,
+          "synthetic": 33
         },
         {
           "month": "2025-03",
-          "records": 89,
-          "distinct_dates": 14
+          "records": 101,
+          "distinct_dates": 16,
+          "mixed": 24,
+          "synthetic": 77
         },
         {
           "month": "2025-04",
           "records": 75,
-          "distinct_dates": 13
+          "distinct_dates": 13,
+          "mixed": 4,
+          "synthetic": 71
         },
         {
           "month": "2025-05",
           "records": 101,
-          "distinct_dates": 18
+          "distinct_dates": 18,
+          "mixed": 2,
+          "synthetic": 99
         },
         {
           "month": "2025-06",
           "records": 69,
-          "distinct_dates": 13
+          "distinct_dates": 13,
+          "mixed": 12,
+          "synthetic": 57
         },
         {
           "month": "2025-07",
           "records": 55,
-          "distinct_dates": 15
+          "distinct_dates": 15,
+          "mixed": 0,
+          "synthetic": 55
         },
         {
           "month": "2025-08",
-          "records": 115,
-          "distinct_dates": 20
+          "records": 105,
+          "distinct_dates": 19,
+          "mixed": 10,
+          "synthetic": 95
         },
         {
           "month": "2025-09",
-          "records": 77,
-          "distinct_dates": 17
+          "records": 79,
+          "distinct_dates": 17,
+          "mixed": 0,
+          "synthetic": 79
         },
         {
           "month": "2025-10",
-          "records": 89,
-          "distinct_dates": 17
+          "records": 87,
+          "distinct_dates": 17,
+          "mixed": 8,
+          "synthetic": 79
         },
         {
           "month": "2025-11",
-          "records": 43,
-          "distinct_dates": 10
+          "records": 47,
+          "distinct_dates": 11,
+          "mixed": 10,
+          "synthetic": 37
         },
         {
           "month": "2025-12",
           "records": 71,
-          "distinct_dates": 16
+          "distinct_dates": 16,
+          "mixed": 0,
+          "synthetic": 71
         },
         {
           "month": "2026-01",
           "records": 15,
-          "distinct_dates": 6
+          "distinct_dates": 6,
+          "mixed": 0,
+          "synthetic": 15
         },
         {
           "month": "2026-02",
           "records": 33,
-          "distinct_dates": 11
+          "distinct_dates": 11,
+          "mixed": 0,
+          "synthetic": 33
         },
         {
           "month": "2026-03",
-          "records": 86,
-          "distinct_dates": 16
+          "records": 90,
+          "distinct_dates": 16,
+          "mixed": 12,
+          "synthetic": 78
         },
         {
           "month": "2026-04",
           "records": 47,
-          "distinct_dates": 11
+          "distinct_dates": 11,
+          "mixed": 0,
+          "synthetic": 47
         },
         {
           "month": "2026-05",
           "records": 97,
-          "distinct_dates": 19
+          "distinct_dates": 19,
+          "mixed": 8,
+          "synthetic": 89
         },
         {
           "month": "2026-06",
-          "records": 73,
-          "distinct_dates": 16
+          "records": 77,
+          "distinct_dates": 16,
+          "mixed": 12,
+          "synthetic": 65
         },
         {
           "month": "2026-07",
-          "records": 67,
-          "distinct_dates": 16
+          "records": 69,
+          "distinct_dates": 16,
+          "mixed": 0,
+          "synthetic": 69
         },
         {
           "month": "2026-08",
           "records": 35,
-          "distinct_dates": 11
+          "distinct_dates": 11,
+          "mixed": 2,
+          "synthetic": 33
         },
         {
           "month": "2026-09",
-          "records": 89,
-          "distinct_dates": 16
+          "records": 83,
+          "distinct_dates": 15,
+          "mixed": 0,
+          "synthetic": 83
         },
         {
           "month": "2026-10",
-          "records": 67,
-          "distinct_dates": 14
+          "records": 69,
+          "distinct_dates": 14,
+          "mixed": 8,
+          "synthetic": 61
         },
         {
           "month": "2026-11",
-          "records": 53,
-          "distinct_dates": 14
+          "records": 35,
+          "distinct_dates": 13,
+          "mixed": 0,
+          "synthetic": 35
         },
         {
           "month": "2026-12",
-          "records": 45,
-          "distinct_dates": 11
+          "records": 55,
+          "distinct_dates": 13,
+          "mixed": 8,
+          "synthetic": 47
         }
       ],
       "gaps": [
@@ -504,13 +630,15 @@
       "person": "Theo Lindqvist",
       "account_id": "cw-theo",
       "file": "apps/crossway/fixtures/seeds/theo/seed.json",
-      "sha256": "d898ace0d4c99f2d402220e85a00932e8ba835f6b781ab62acc325a462a70420",
-      "provenance": "synthetic",
+      "sha256": "7bf48182d4d0faeabce3ddd7315ee78c08787513142685f5758b0d0d15f17e45",
+      "provenance": "mixed",
       "real_records": 0,
+      "mixed_records": 192,
+      "synthetic_records": 1366,
       "opened_on": "2025-05-08",
       "clock": "2026-12-21T09:00:00-05:00",
-      "records": 1566,
-      "distinct_dates": 259,
+      "records": 1558,
+      "distinct_dates": 261,
       "earliest": "2025-05-08",
       "latest": "2026-12-18",
       "collections": [
@@ -518,15 +646,15 @@
           "collection": "tolls",
           "field": "tolls.at",
           "meaning": "plaza read time",
-          "records": 710,
-          "distinct_dates": 246
+          "records": 706,
+          "distinct_dates": 248
         },
         {
           "collection": "ledger",
           "field": "ledger.at",
           "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
-          "records": 759,
-          "distinct_dates": 244
+          "records": 755,
+          "distinct_dates": 246
         },
         {
           "collection": "statements",
@@ -568,7 +696,7 @@
           "field": "receipts.created_at",
           "meaning": "receipt time (top-up, replenish, payment, dispute)",
           "records": 61,
-          "distinct_dates": 60
+          "distinct_dates": 61
         },
         {
           "collection": "vehicles",
@@ -582,122 +710,170 @@
         {
           "month": "2025-01",
           "records": 0,
-          "distinct_dates": 0
+          "distinct_dates": 0,
+          "mixed": 0,
+          "synthetic": 0
         },
         {
           "month": "2025-02",
           "records": 0,
-          "distinct_dates": 0
+          "distinct_dates": 0,
+          "mixed": 0,
+          "synthetic": 0
         },
         {
           "month": "2025-03",
           "records": 0,
-          "distinct_dates": 0
+          "distinct_dates": 0,
+          "mixed": 0,
+          "synthetic": 0
         },
         {
           "month": "2025-04",
           "records": 0,
-          "distinct_dates": 0
+          "distinct_dates": 0,
+          "mixed": 0,
+          "synthetic": 0
         },
         {
           "month": "2025-05",
           "records": 43,
-          "distinct_dates": 8
+          "distinct_dates": 8,
+          "mixed": 0,
+          "synthetic": 43
         },
         {
           "month": "2025-06",
-          "records": 65,
-          "distinct_dates": 11
+          "records": 63,
+          "distinct_dates": 10,
+          "mixed": 16,
+          "synthetic": 47
         },
         {
           "month": "2025-07",
-          "records": 82,
-          "distinct_dates": 13
+          "records": 76,
+          "distinct_dates": 12,
+          "mixed": 4,
+          "synthetic": 72
         },
         {
           "month": "2025-08",
-          "records": 132,
-          "distinct_dates": 23
+          "records": 130,
+          "distinct_dates": 23,
+          "mixed": 12,
+          "synthetic": 118
         },
         {
           "month": "2025-09",
           "records": 124,
-          "distinct_dates": 21
+          "distinct_dates": 21,
+          "mixed": 2,
+          "synthetic": 122
         },
         {
           "month": "2025-10",
           "records": 73,
-          "distinct_dates": 13
+          "distinct_dates": 13,
+          "mixed": 4,
+          "synthetic": 69
         },
         {
           "month": "2025-11",
-          "records": 35,
-          "distinct_dates": 9
+          "records": 33,
+          "distinct_dates": 10,
+          "mixed": 8,
+          "synthetic": 25
         },
         {
           "month": "2025-12",
-          "records": 13,
-          "distinct_dates": 3
+          "records": 15,
+          "distinct_dates": 3,
+          "mixed": 4,
+          "synthetic": 11
         },
         {
           "month": "2026-01",
-          "records": 11,
-          "distinct_dates": 4
+          "records": 9,
+          "distinct_dates": 4,
+          "mixed": 4,
+          "synthetic": 5
         },
         {
           "month": "2026-02",
-          "records": 31,
-          "distinct_dates": 5
+          "records": 47,
+          "distinct_dates": 9,
+          "mixed": 22,
+          "synthetic": 25
         },
         {
           "month": "2026-03",
           "records": 33,
-          "distinct_dates": 7
+          "distinct_dates": 7,
+          "mixed": 8,
+          "synthetic": 25
         },
         {
           "month": "2026-04",
-          "records": 72,
-          "distinct_dates": 15
+          "records": 68,
+          "distinct_dates": 15,
+          "mixed": 4,
+          "synthetic": 64
         },
         {
           "month": "2026-05",
           "records": 113,
-          "distinct_dates": 17
+          "distinct_dates": 17,
+          "mixed": 12,
+          "synthetic": 101
         },
         {
           "month": "2026-06",
-          "records": 103,
-          "distinct_dates": 18
+          "records": 105,
+          "distinct_dates": 18,
+          "mixed": 28,
+          "synthetic": 77
         },
         {
           "month": "2026-07",
-          "records": 77,
-          "distinct_dates": 12
+          "records": 75,
+          "distinct_dates": 12,
+          "mixed": 4,
+          "synthetic": 71
         },
         {
           "month": "2026-08",
-          "records": 99,
-          "distinct_dates": 14
+          "records": 91,
+          "distinct_dates": 13,
+          "mixed": 24,
+          "synthetic": 67
         },
         {
           "month": "2026-09",
           "records": 57,
-          "distinct_dates": 11
+          "distinct_dates": 11,
+          "mixed": 12,
+          "synthetic": 45
         },
         {
           "month": "2026-10",
           "records": 197,
-          "distinct_dates": 22
+          "distinct_dates": 22,
+          "mixed": 16,
+          "synthetic": 181
         },
         {
           "month": "2026-11",
           "records": 138,
-          "distinct_dates": 18
+          "distinct_dates": 18,
+          "mixed": 8,
+          "synthetic": 130
         },
         {
           "month": "2026-12",
           "records": 68,
-          "distinct_dates": 15
+          "distinct_dates": 15,
+          "mixed": 0,
+          "synthetic": 68
         }
       ],
       "gaps": [
@@ -725,13 +901,15 @@
       "person": "Priya Raman",
       "account_id": "cw-priya",
       "file": "apps/crossway/fixtures/seeds/priya/seed.json",
-      "sha256": "c69cd9bba4f188211f431dcbb6d73c7d9f9467abb76fd6051062a975fa056b8d",
-      "provenance": "synthetic",
+      "sha256": "7e89fb070534963a1b2255b64c191588d60abe50a0433a76e03321f48817e883",
+      "provenance": "mixed",
       "real_records": 0,
+      "mixed_records": 308,
+      "synthetic_records": 998,
       "opened_on": "2025-01-11",
       "clock": "2026-12-31T09:00:00-05:00",
-      "records": 1298,
-      "distinct_dates": 373,
+      "records": 1306,
+      "distinct_dates": 374,
       "earliest": "2025-01-11",
       "latest": "2026-12-30",
       "collections": [
@@ -739,15 +917,15 @@
           "collection": "tolls",
           "field": "tolls.at",
           "meaning": "plaza read time",
-          "records": 574,
+          "records": 577,
           "distinct_dates": 355
         },
         {
           "collection": "ledger",
           "field": "ledger.at",
           "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
-          "records": 617,
-          "distinct_dates": 347
+          "records": 621,
+          "distinct_dates": 348
         },
         {
           "collection": "statements",
@@ -788,7 +966,7 @@
           "collection": "receipts",
           "field": "receipts.created_at",
           "meaning": "receipt time (top-up, replenish, payment, dispute)",
-          "records": 63,
+          "records": 64,
           "distinct_dates": 63
         },
         {
@@ -803,122 +981,170 @@
         {
           "month": "2025-01",
           "records": 18,
-          "distinct_dates": 6
+          "distinct_dates": 6,
+          "mixed": 0,
+          "synthetic": 18
         },
         {
           "month": "2025-02",
-          "records": 37,
-          "distinct_dates": 12
+          "records": 41,
+          "distinct_dates": 13,
+          "mixed": 4,
+          "synthetic": 37
         },
         {
           "month": "2025-03",
-          "records": 34,
-          "distinct_dates": 13
+          "records": 40,
+          "distinct_dates": 14,
+          "mixed": 4,
+          "synthetic": 36
         },
         {
           "month": "2025-04",
-          "records": 53,
-          "distinct_dates": 15
+          "records": 55,
+          "distinct_dates": 15,
+          "mixed": 14,
+          "synthetic": 41
         },
         {
           "month": "2025-05",
-          "records": 63,
-          "distinct_dates": 16
+          "records": 53,
+          "distinct_dates": 16,
+          "mixed": 8,
+          "synthetic": 45
         },
         {
           "month": "2025-06",
-          "records": 33,
-          "distinct_dates": 10
+          "records": 35,
+          "distinct_dates": 10,
+          "mixed": 8,
+          "synthetic": 27
         },
         {
           "month": "2025-07",
-          "records": 92,
-          "distinct_dates": 22
+          "records": 80,
+          "distinct_dates": 19,
+          "mixed": 28,
+          "synthetic": 52
         },
         {
           "month": "2025-08",
           "records": 44,
-          "distinct_dates": 13
+          "distinct_dates": 13,
+          "mixed": 12,
+          "synthetic": 32
         },
         {
           "month": "2025-09",
           "records": 79,
-          "distinct_dates": 19
+          "distinct_dates": 19,
+          "mixed": 24,
+          "synthetic": 55
         },
         {
           "month": "2025-10",
           "records": 73,
-          "distinct_dates": 20
+          "distinct_dates": 20,
+          "mixed": 22,
+          "synthetic": 51
         },
         {
           "month": "2025-11",
           "records": 38,
-          "distinct_dates": 13
+          "distinct_dates": 13,
+          "mixed": 2,
+          "synthetic": 36
         },
         {
           "month": "2025-12",
           "records": 53,
-          "distinct_dates": 13
+          "distinct_dates": 13,
+          "mixed": 22,
+          "synthetic": 31
         },
         {
           "month": "2026-01",
           "records": 47,
-          "distinct_dates": 17
+          "distinct_dates": 17,
+          "mixed": 4,
+          "synthetic": 43
         },
         {
           "month": "2026-02",
           "records": 43,
-          "distinct_dates": 12
+          "distinct_dates": 12,
+          "mixed": 16,
+          "synthetic": 27
         },
         {
           "month": "2026-03",
-          "records": 47,
-          "distinct_dates": 14
+          "records": 53,
+          "distinct_dates": 16,
+          "mixed": 14,
+          "synthetic": 39
         },
         {
           "month": "2026-04",
           "records": 76,
-          "distinct_dates": 21
+          "distinct_dates": 21,
+          "mixed": 24,
+          "synthetic": 52
         },
         {
           "month": "2026-05",
-          "records": 73,
-          "distinct_dates": 18
+          "records": 75,
+          "distinct_dates": 19,
+          "mixed": 24,
+          "synthetic": 51
         },
         {
           "month": "2026-06",
-          "records": 59,
-          "distinct_dates": 19
+          "records": 55,
+          "distinct_dates": 18,
+          "mixed": 4,
+          "synthetic": 51
         },
         {
           "month": "2026-07",
-          "records": 67,
-          "distinct_dates": 17
+          "records": 63,
+          "distinct_dates": 16,
+          "mixed": 12,
+          "synthetic": 51
         },
         {
           "month": "2026-08",
-          "records": 57,
-          "distinct_dates": 18
+          "records": 59,
+          "distinct_dates": 18,
+          "mixed": 8,
+          "synthetic": 51
         },
         {
           "month": "2026-09",
           "records": 77,
-          "distinct_dates": 20
+          "distinct_dates": 20,
+          "mixed": 32,
+          "synthetic": 45
         },
         {
           "month": "2026-10",
-          "records": 61,
-          "distinct_dates": 16
+          "records": 63,
+          "distinct_dates": 16,
+          "mixed": 20,
+          "synthetic": 43
         },
         {
           "month": "2026-11",
-          "records": 45,
-          "distinct_dates": 16
+          "records": 53,
+          "distinct_dates": 17,
+          "mixed": 2,
+          "synthetic": 51
         },
         {
           "month": "2026-12",
-          "records": 29,
-          "distinct_dates": 13
+          "records": 33,
+          "distinct_dates": 13,
+          "mixed": 0,
+          "synthetic": 33
         }
       ],
       "gaps": [],
@@ -928,90 +1154,130 @@
   "monthly": [
     {
       "month": "2025-01",
-      "records": 98,
+      "records": 96,
       "distinct_dates": 17,
       "by_seed": {
-        "dani": 80,
+        "dani": 78,
         "marisol": 0,
         "theo": 0,
         "priya": 18
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 4,
+        "synthetic": 92
       }
     },
     {
       "month": "2025-02",
-      "records": 204,
+      "records": 210,
       "distinct_dates": 23,
       "by_seed": {
-        "dani": 134,
+        "dani": 136,
         "marisol": 33,
         "theo": 0,
-        "priya": 37
+        "priya": 41
+      },
+      "by_source": {
+        "real": 28,
+        "mixed": 8,
+        "synthetic": 202
       }
     },
     {
       "month": "2025-03",
-      "records": 224,
-      "distinct_dates": 25,
+      "records": 246,
+      "distinct_dates": 28,
       "by_seed": {
-        "dani": 101,
-        "marisol": 89,
+        "dani": 105,
+        "marisol": 101,
         "theo": 0,
-        "priya": 34
+        "priya": 40
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 52,
+        "synthetic": 194
       }
     },
     {
       "month": "2025-04",
-      "records": 221,
+      "records": 223,
       "distinct_dates": 28,
       "by_seed": {
         "dani": 93,
         "marisol": 75,
         "theo": 0,
-        "priya": 53
+        "priya": 55
+      },
+      "by_source": {
+        "real": 30,
+        "mixed": 46,
+        "synthetic": 177
       }
     },
     {
       "month": "2025-05",
-      "records": 297,
+      "records": 287,
       "distinct_dates": 28,
       "by_seed": {
         "dani": 90,
         "marisol": 101,
         "theo": 43,
-        "priya": 63
+        "priya": 53
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 32,
+        "synthetic": 255
       }
     },
     {
       "month": "2025-06",
-      "records": 222,
+      "records": 216,
       "distinct_dates": 24,
       "by_seed": {
-        "dani": 55,
+        "dani": 49,
         "marisol": 69,
-        "theo": 65,
-        "priya": 33
+        "theo": 63,
+        "priya": 35
+      },
+      "by_source": {
+        "real": 30,
+        "mixed": 58,
+        "synthetic": 158
       }
     },
     {
       "month": "2025-07",
-      "records": 300,
-      "distinct_dates": 31,
+      "records": 280,
+      "distinct_dates": 29,
       "by_seed": {
-        "dani": 71,
+        "dani": 69,
         "marisol": 55,
-        "theo": 82,
-        "priya": 92
+        "theo": 76,
+        "priya": 80
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 36,
+        "synthetic": 244
       }
     },
     {
       "month": "2025-08",
-      "records": 338,
+      "records": 326,
       "distinct_dates": 31,
       "by_seed": {
         "dani": 47,
-        "marisol": 115,
-        "theo": 132,
+        "marisol": 105,
+        "theo": 130,
         "priya": 44
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 68,
+        "synthetic": 258
       }
     },
     {
@@ -1019,10 +1285,15 @@
       "records": 379,
       "distinct_dates": 28,
       "by_seed": {
-        "dani": 99,
-        "marisol": 77,
+        "dani": 97,
+        "marisol": 79,
         "theo": 124,
         "priya": 79
+      },
+      "by_source": {
+        "real": 30,
+        "mixed": 48,
+        "synthetic": 331
       }
     },
     {
@@ -1030,164 +1301,239 @@
       "records": 276,
       "distinct_dates": 30,
       "by_seed": {
-        "dani": 41,
-        "marisol": 89,
+        "dani": 43,
+        "marisol": 87,
         "theo": 73,
         "priya": 73
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 50,
+        "synthetic": 226
       }
     },
     {
       "month": "2025-11",
-      "records": 152,
-      "distinct_dates": 24,
+      "records": 172,
+      "distinct_dates": 26,
       "by_seed": {
-        "dani": 36,
-        "marisol": 43,
-        "theo": 35,
+        "dani": 54,
+        "marisol": 47,
+        "theo": 33,
         "priya": 38
+      },
+      "by_source": {
+        "real": 30,
+        "mixed": 38,
+        "synthetic": 134
       }
     },
     {
       "month": "2025-12",
-      "records": 209,
+      "records": 225,
       "distinct_dates": 25,
       "by_seed": {
-        "dani": 72,
+        "dani": 86,
         "marisol": 71,
-        "theo": 13,
+        "theo": 15,
         "priya": 53
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 72,
+        "synthetic": 153
       }
     },
     {
       "month": "2026-01",
       "records": 156,
-      "distinct_dates": 25,
+      "distinct_dates": 27,
       "by_seed": {
-        "dani": 83,
+        "dani": 85,
         "marisol": 15,
-        "theo": 11,
+        "theo": 9,
         "priya": 47
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 28,
+        "synthetic": 128
       }
     },
     {
       "month": "2026-02",
-      "records": 154,
-      "distinct_dates": 19,
+      "records": 178,
+      "distinct_dates": 22,
       "by_seed": {
-        "dani": 47,
+        "dani": 55,
         "marisol": 33,
-        "theo": 31,
+        "theo": 47,
         "priya": 43
+      },
+      "by_source": {
+        "real": 28,
+        "mixed": 46,
+        "synthetic": 132
       }
     },
     {
       "month": "2026-03",
-      "records": 247,
-      "distinct_dates": 29,
+      "records": 253,
+      "distinct_dates": 30,
       "by_seed": {
-        "dani": 81,
-        "marisol": 86,
+        "dani": 77,
+        "marisol": 90,
         "theo": 33,
-        "priya": 47
+        "priya": 53
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 42,
+        "synthetic": 211
       }
     },
     {
       "month": "2026-04",
-      "records": 289,
+      "records": 285,
       "distinct_dates": 27,
       "by_seed": {
         "dani": 94,
         "marisol": 47,
-        "theo": 72,
+        "theo": 68,
         "priya": 76
+      },
+      "by_source": {
+        "real": 30,
+        "mixed": 44,
+        "synthetic": 241
       }
     },
     {
       "month": "2026-05",
-      "records": 363,
+      "records": 367,
       "distinct_dates": 30,
       "by_seed": {
-        "dani": 80,
+        "dani": 82,
         "marisol": 97,
         "theo": 113,
-        "priya": 73
+        "priya": 75
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 78,
+        "synthetic": 289
       }
     },
     {
       "month": "2026-06",
-      "records": 299,
-      "distinct_dates": 30,
+      "records": 291,
+      "distinct_dates": 29,
       "by_seed": {
-        "dani": 64,
-        "marisol": 73,
-        "theo": 103,
-        "priya": 59
+        "dani": 54,
+        "marisol": 77,
+        "theo": 105,
+        "priya": 55
+      },
+      "by_source": {
+        "real": 30,
+        "mixed": 52,
+        "synthetic": 239
       }
     },
     {
       "month": "2026-07",
-      "records": 230,
+      "records": 220,
       "distinct_dates": 29,
       "by_seed": {
-        "dani": 19,
-        "marisol": 67,
-        "theo": 77,
-        "priya": 67
+        "dani": 13,
+        "marisol": 69,
+        "theo": 75,
+        "priya": 63
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 20,
+        "synthetic": 200
       }
     },
     {
       "month": "2026-08",
-      "records": 301,
+      "records": 271,
       "distinct_dates": 29,
       "by_seed": {
-        "dani": 110,
+        "dani": 86,
         "marisol": 35,
-        "theo": 99,
-        "priya": 57
+        "theo": 91,
+        "priya": 59
+      },
+      "by_source": {
+        "real": 31,
+        "mixed": 42,
+        "synthetic": 229
       }
     },
     {
       "month": "2026-09",
-      "records": 320,
+      "records": 312,
       "distinct_dates": 29,
       "by_seed": {
-        "dani": 97,
-        "marisol": 89,
+        "dani": 95,
+        "marisol": 83,
         "theo": 57,
         "priya": 77
+      },
+      "by_source": {
+        "real": 30,
+        "mixed": 72,
+        "synthetic": 240
       }
     },
     {
       "month": "2026-10",
-      "records": 427,
+      "records": 423,
       "distinct_dates": 29,
       "by_seed": {
-        "dani": 102,
-        "marisol": 67,
+        "dani": 94,
+        "marisol": 69,
         "theo": 197,
-        "priya": 61
+        "priya": 63
+      },
+      "by_source": {
+        "real": 343,
+        "mixed": 46,
+        "synthetic": 377
       }
     },
     {
       "month": "2026-11",
-      "records": 237,
-      "distinct_dates": 27,
+      "records": 227,
+      "distinct_dates": 26,
       "by_seed": {
         "dani": 1,
-        "marisol": 53,
+        "marisol": 35,
         "theo": 138,
-        "priya": 45
+        "priya": 53
+      },
+      "by_source": {
+        "real": 377,
+        "mixed": 10,
+        "synthetic": 217
       }
     },
     {
       "month": "2026-12",
-      "records": 142,
-      "distinct_dates": 20,
+      "records": 156,
+      "distinct_dates": 22,
       "by_seed": {
         "dani": 0,
-        "marisol": 45,
+        "marisol": 55,
         "theo": 68,
-        "priya": 29
+        "priya": 33
+      },
+      "by_source": {
+        "real": 0,
+        "mixed": 8,
+        "synthetic": 148
       }
     }
   ]

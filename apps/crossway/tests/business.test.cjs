@@ -484,9 +484,11 @@ test('the road-trip check prices the drive at the tag\'s class', () => {
 
 // ---- Data -------------------------------------------------------------------
 
-test('every seed is the generator\'s output, and validates', () => {
-  const {generate} = require('../scripts/generate-seed.cjs');
-  for (const s of SEEDS) assert.deepEqual(generate(s.seed_id), seedFiles(s.seed_id).data, s.seed_id);
+test('every seed is the generator\'s output, and validates; so are the real, mixed and synthetic labels', () => {
+  const {generate, provenance, PROVENANCE} = require('../scripts/generate-seed.cjs');
+  const results = SEEDS.map(s => [s.seed_id, generate(s.seed_id, {withProvenance: true})]);
+  for (const [id, r] of results) assert.deepEqual(r.data, seedFiles(id).data, id);
+  assert.equal(provenance(results), require('node:fs').readFileSync(require('node:path').join(__dirname, '..', PROVENANCE), 'utf8'));
 });
 
 test('every seed\'s history starts on or after 2025-01-01, and its task clock and schedule on or after 2026-01-01', () => {
