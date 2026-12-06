@@ -15,6 +15,10 @@ After the MCP delivery, the maintainer asked for a GUI, and the GUI scope was po
 | Business, MCP, Mail and evaluation checks after the change | Business 62 of 62 (with `PALE_RUNTIME_ROOT`; 59 passed and 3 skipped in the App folder alone), MCP 128 of 128, Mail 52 of 52, evaluation 18 of 18; the `dev/` checks, `examples/run.cjs` and `npm run contracts:check` passed; `node runtime/ci/verify-submissions.cjs` passed for all 9 packages; `npm test` 22 of 22 stages; `npm run test:web` 5 of 5. `npm run test:web:browser` (the shared Apps, unchanged) was not run: Playwright's headless Chromium is not installed on this machine |
 | GUI evidence index | [`apps/payleaf/evidence/README.md`](../../apps/payleaf/evidence/README.md) |
 
+## Employee setup addendum (5 December 2026)
+
+The maintainer's GUI review on pull request #183 asked for one runnable example that sets up Payleaf with editable fictional employee data at a chosen start time, through the existing Infra inputs, and shows the employee's own records in the GUI. No tool, input, rule, dataset, fixture, GUI file or test changed. `examples/web.cjs` takes `--data task` with an optional `--task DIR` and `--virtual-now TIME`, and loads that folder's seed, binding and policies with `env.load_seed`; its other options work as before. `examples/employee-setup.cjs` edits a copy of `examples/task-data` (name, job title, department and a deposit account label), loads it at `2026-11-20T05:00:00-05:00`, checks the page, then applies the dated event `ev-pl-401` and checks the new pay stub after a reload: 9 of 9 checks pass, with pictures in `apps/payleaf/evidence/setup/`. `examples/task-data/README.md` lists the fields and history that can be edited and explains seed records versus later dated events. After the change: business tests 62 of 62 with the runtime, real MCP 128 of 128, Mail 52 of 52, evaluation data 18 of 18, browser 707 of 707 with `--evidence`, and every `--check` script passes. The package SHA-256 is now `9f47b6338124369a401f2aa5d9cf03a72dd82ae6c69a0876ec74946994a9995f` (public verifier, 48 of 48 checks).
+
 ## Reproduction and evidence
 
 | Evidence | Result | What was actually exercised |

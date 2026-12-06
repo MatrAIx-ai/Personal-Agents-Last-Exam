@@ -184,6 +184,16 @@ A run on the delivered 2025 to 2026 dataset (`--data evaluation`) opens nine pag
 
 `tests/browser.cjs` opens 15 routes at 1440 x 900 and follows every link on them (navigation rail, section tabs, pay stub, request, notification and plan year links). Each link opens its page; Back returns to the page before, Forward returns to the link's page, and a direct visit gives the same page. The report lists each link with its page (`interaction` in [reports/browser.json](reports/browser.json)). The other controls are used in the sequences above or in the sweep: the history filters (Show, Year, Type, Status) with Back, the pay stubs and pay calendar Year filters, the Plan year filter, Request time off, Send request, Cancel on a list row and Cancel request with their dialogs and Back, Change deposit setup and its dialog (also opened by a direct visit of `/pay/deposit/edit`), Add account (off at three accounts), Remove, Back in the dialog, Save deposit setup, Cancel change, the name in the top bar and Menu. No control is dead. The browser console showed no unhandled error. Two expected console lines are recorded in the report: `net::ERR_FAILED` from the reply that the test drops on purpose, and the 403 of the forced write in the read-only run.
 
+## One employee at a chosen time (setup example)
+
+Added on 5 December 2026 after the GUI review on pull request #183. `examples/employee-setup.cjs` copies `examples/task-data`, gives the fictional employee another name (Lena Ortiz), job title, department and deposit account label, and loads the copy with `env.load_seed` at `2026-11-20T05:00:00-05:00`. It then opens the page at 1048 x 1739: **9 of 9 checks passed**. The pictures:
+
+1. [`setup/01-home-at-start.png`](setup/01-home-at-start.png): Home at the chosen time. The page shows the edited name and job, the day Fri, Nov 20, 2026, and the latest pay stub from the seed (6 November).
+2. [`setup/02-deposit-at-start.png`](setup/02-deposit-at-start.png): Direct deposit with the edited account label.
+3. [`setup/03-home-after-pay-run.png`](setup/03-home-after-pay-run.png): after `env.advance_time` to 06:00 and the dated event `ev-pl-401`, a reload shows the new pay stub of 20 November. It was not in the seed.
+
+The setup notes, with the fields that can be edited and the difference between seed records and later dated events, are in [`examples/task-data/README.md`](../examples/task-data/README.md).
+
 ## Delivery evidence index (GUI rows)
 
 These rows follow the "Delivery evidence index" of [`docs/submission-evidence.md`](../../../docs/submission-evidence.md). Versions for every row: Payleaf 1.0.0, runtime 1.6.0, Core API 1.2.0, Google Chrome 158, Playwright 1.56.1.

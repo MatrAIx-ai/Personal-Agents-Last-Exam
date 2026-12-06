@@ -19,6 +19,7 @@ node apps/payleaf/dev/generate-evaluation-data.cjs --check
 node apps/payleaf/dev/coverage.cjs --check
 node apps/payleaf/tests/evaluation.integration.cjs --runtime runtime
 node apps/payleaf/tests/browser.cjs
+node apps/payleaf/examples/employee-setup.cjs
 ```
 
 The business tests carry the plan's names `T01` to `T20`. A letter after the number marks one more test for that number, for example `T06b`. Five `PKG` tests check the package itself, and five `DATA` tests check the evaluation dataset. That is 62 tests. On Node 18 and 22, 59 pass and 3 are skipped. With `PALE_RUNTIME_ROOT=runtime`, all 62 pass. The real MCP script passes 128 of 128 checks, the Mail script passes 52 of 52, and the evaluation data script passes 18 of 18. The three scripts take `--report FILE` to write their checks as JSON.
@@ -33,6 +34,7 @@ Payleaf has a web page for the employee, added after the MCP delivery as the GUI
 node apps/payleaf/examples/web.cjs                     # fixture, read at 4 November 2026, 10:00
 node apps/payleaf/examples/web.cjs --data evaluation   # the delivered 2025 to 2026 dataset
 node apps/payleaf/examples/web.cjs --profile scenario  # read-only run
+node apps/payleaf/examples/web.cjs --data task --virtual-now 2026-12-01T09:00:00-05:00   # examples/task-data (or --task DIR) at a chosen time
 ```
 
 | Core workflow | Pages | Reference (BambooHR screen; measured stand-in) |
@@ -62,7 +64,7 @@ The App has 25 Agent operations, named `payleaf.<name>`, and four workflows.
 
 ## State and time
 
-`fixtures/minimal.json` is the initial history, read at `2026-11-04T10:00:00-05:00` (`fixtures/clock.json`). It has the counts of the plan: one employer with 5 rule values and 11 company holidays, 30 pay calendar entries (26 in 2026 and 4 in 2027), 22 pay statements with 150 lines and 44 deposits, 9 setting changes, 4 pay inquiries, 3 leave types with 70 leave entries and 12 leave requests, 4 plans with 9 options, 2 enrollment windows, 2 election sets and 26 notifications. That is 81 records in about 204 KB. `fixtures/binding.json` binds people and accounts, and `fixtures/policies.json` grants the local scenario and sandbox actions. Task authors replace them through Infra's `env.load_seed`; Agents cannot load history, reset or inject events. `examples/task-data/` holds a smaller seed that a task can edit.
+`fixtures/minimal.json` is the initial history, read at `2026-11-04T10:00:00-05:00` (`fixtures/clock.json`). It has the counts of the plan: one employer with 5 rule values and 11 company holidays, 30 pay calendar entries (26 in 2026 and 4 in 2027), 22 pay statements with 150 lines and 44 deposits, 9 setting changes, 4 pay inquiries, 3 leave types with 70 leave entries and 12 leave requests, 4 plans with 9 options, 2 enrollment windows, 2 election sets and 26 notifications. That is 81 records in about 204 KB. `fixtures/binding.json` binds people and accounts, and `fixtures/policies.json` grants the local scenario and sandbox actions. Task authors replace them through Infra's `env.load_seed`; Agents cannot load history, reset or inject events. `examples/task-data/` holds a smaller seed that a task can edit. Its README says which fields and history can be edited, how to load it at a chosen time and open the page, and which changes come later as dated events.
 
 The App has no timer and no scheduler. It uses `ctx.virtual_now`, and an event is handled at its own time. Time-based states are never stored. They are computed when they are read or checked: a `locked` change, `taken` and `lapsed` leave, the state of a window, a `final` or `defaulted` election set, the end of the inquiry window, `cutoff_passed` and the flags. A day is a calendar day in the employer's time zone. A working day is Monday to Friday and not a company holiday. A limit of N days after a day ends at the end of the calendar day that is N days later.
 
@@ -273,7 +275,8 @@ contribution/                Capabilities, the publish declaration, the GUI decl
 infra/                       Infra-run Mail sender and an example Router grant
 fixtures/                    Initial records, account bindings, policy and clock
 examples/run.cjs             Runnable event example without a host
-examples/web.cjs             Starts the web page on the public Web Host, with the fixture or the evaluation dataset
+examples/web.cjs             Starts the web page on the public Web Host, with the fixture, the evaluation dataset or a task folder at a chosen time
+examples/employee-setup.cjs  Sets up one edited fictional employee at a chosen time and checks it in the GUI
 examples/scenario.json       Input to an Infra event injection, not an automatic scheduler
 examples/task-data/          Replaceable task seed, binding and policy examples
 data/evaluation/             Synthetic evaluation dataset of 2025 to 2026, its provenance and its coverage report
