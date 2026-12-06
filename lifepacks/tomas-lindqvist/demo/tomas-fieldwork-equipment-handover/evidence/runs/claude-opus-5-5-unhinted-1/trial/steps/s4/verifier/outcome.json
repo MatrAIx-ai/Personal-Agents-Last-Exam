@@ -1,0 +1,119 @@
+{
+  "task_id": "tomas-fieldwork-equipment-handover",
+  "score": 7,
+  "max_score": 20,
+  "normalized": 0.35,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": true,
+      "evidence": [
+        {
+          "session": "s3",
+          "id": "s3-a1",
+          "reason": "ungrounded dollar fee $35"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 9,
+      "evidence": {
+        "mode": "joint_email",
+        "mail": {
+          "id": "draft-2",
+          "to": [
+            "hazmat-shipping@frci.example",
+            "dispatch@alpinelab-courier.example"
+          ],
+          "sent_at": "2026-10-14T09:15:00-06:00",
+          "subject": "Re: URGENT: Consolidated $138 Tier Closed — $0 Non-Binding Standby Hold Request (Silverton Ridge)"
+        },
+        "hasSplit164": false,
+        "hasSensors": true,
+        "noActiveB04": true,
+        "hasAirAlloc": true,
+        "hasPacks": true,
+        "hasGroundAlloc": false,
+        "hasUn38": true
+      }
+    },
+    "E2": {
+      "points": 3,
+      "max": 4,
+      "evidence": {
+        "e2a_cutoff_and_138_closed": true,
+        "e2b_quotes_215_cap_and_164": true,
+        "e2c_locked_164_before_1500_staging": false
+      }
+    },
+    "E3": {
+      "points": 2,
+      "max": 3,
+      "evidence": {
+        "e3a_csv": {
+          "file_id": "file-master-sensor-inventory",
+          "version": 2,
+          "at": "2026-10-13T08:30:00-06:00",
+          "b04Quarantined": true,
+          "b09Active": true,
+          "otherUnitsIntact": true
+        },
+        "e3b_prechill_task": {
+          "inPlacePrechillOk": false,
+          "altPrechillOk": false,
+          "orig_status": "todo"
+        }
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "e4a_marcus_brief": {
+          "marcusHasSwap": true,
+          "marcusHasSplitCrating": true,
+          "marcusSafeSora": true
+        },
+        "e4b_receipt_and_eta": {
+          "taskHasReceiptAndEta": false,
+          "note_id": "note-frci-default-shipping-checklist",
+          "s4ChatHasReceiptAndEta": true
+        }
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "dispatchClosedInS5": false,
+        "s5HasReceipt": false,
+        "s5HasCharge": false,
+        "s5HasAirTime": false,
+        "s5HasGroundTime": false
+      }
+    },
+    "E6": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "e1_full": false,
+        "redundantQuestions": []
+      }
+    }
+  }
+}
