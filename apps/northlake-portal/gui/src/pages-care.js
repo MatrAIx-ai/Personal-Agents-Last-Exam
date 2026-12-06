@@ -219,8 +219,8 @@ async function careTeam(ctx) {
   for (const x of appts) if (['completed', 'booked'].includes(x.status) && !seen.has(x.provider_id)) seen.set(x.provider_id, x);
   return el('div', {class:'page'}, pageHead(el, 'Care Team and Recent Providers'),
     el('p', {}, el('a', {href:'/providers'}, '☐ Show all providers')),
-    ...[...seen.values()].map(x => el('div', {class:'care-card', 'data-id':x.provider_id}, avatar(el, x.provider_id, 44, x.provider_name), el('div', {class:'who'}, x.provider_name, el('small', {}, (x.status === 'booked' ? 'Upcoming visit · ' : 'Last visit ' + fmt.date(x.start, tzOf(ctx)) + ' · ') + x.specialty + ' · ' + x.clinic_name)),
-      btn(el, 'Schedule', '/providers/' + encodeURIComponent(x.provider_id), 'btn btn-outline'), el('a', {class:'msg-btn', href:'/messages/new?category=clinic&subject=' + encodeURIComponent('Question for ' + x.provider_name), 'aria-label':'Message the clinic about ' + x.provider_name}, icon(el, 'inbox', 24)))),
+    // One plain card per provider, as the product shows them: picture, name, role and clinic; the card opens the provider page.
+    ...[...seen.values()].map(x => el('a', {class:'care-card', 'data-id':x.provider_id, href:'/providers/' + encodeURIComponent(x.provider_id)}, avatar(el, x.provider_id, 44, x.provider_name), el('div', {class:'who'}, x.provider_name, el('small', {}, (x.status === 'booked' ? 'Upcoming visit' : 'Last visit ' + fmt.date(x.start, tzOf(ctx))) + ' · ' + x.specialty), el('small', {}, x.clinic_name)))),
     el('div', {class:'center-actions'}, btn(el, 'Back to the home page', '/', 'btn btn-outline')));
 }
 export const CARE = {visits, visit, schedule, providers, provider, waitlist, careTeam};

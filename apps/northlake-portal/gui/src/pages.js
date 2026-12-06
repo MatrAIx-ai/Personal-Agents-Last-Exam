@@ -65,8 +65,9 @@ function rail(ctx, folder) {
 }
 async function messages(ctx) {
   const {el, query} = ctx, tz = tzOf(ctx), folder = query.folder || 'conversations';
-  const status = folder === 'archive' ? 'closed' : 'open';
-  let threads = folder === 'bookmarked' || folder === 'automated' ? [] : (await ctx.call(T + 'messages.list', {status, ...(query.q ? {query:query.q} : {})})).threads;
+  // Conversations holds every thread, open or resolved, as the product does; the patient has archived none, bookmarked none,
+  // and receives no automated messages in this fixture, so those folders show their empty states.
+  let threads = folder !== 'conversations' ? [] : (await ctx.call(T + 'messages.list', {status:'all', ...(query.q ? {query:query.q} : {})})).threads;
   threads.sort((x, y) => y.last_message_at.localeCompare(x.last_message_at));
   const label = {conversations:'Conversations', bookmarked:'Bookmarked', automated:'Automated messages', archive:'Archive'}[folder] || 'Conversations';
   const rows = threads.map(t => el('a', {class:'conv-row' + (t.unread_count ? ' unread' : ''), href:'/messages/' + encodeURIComponent(t.id), 'data-id':t.id},
@@ -77,7 +78,7 @@ async function messages(ctx) {
       el('form', {class:'msg-search', action:'/messages', 'data-navigate':'1', role:'search'}, query.folder ? el('input', {type:'hidden', name:'folder', value:query.folder}) : null,
         el('input', {type:'search', name:'q', placeholder:'Search conversations', 'aria-label':'Search conversations', value:query.q || ''}), el('button', {type:'submit', 'aria-label':'Search'}, '⌕')),
       el('div', {class:'msg-tools'}, el('a', {href:'/messages?folder=archive'}, '✎ Manage conversations'), el('span', {}, 'Showing ' + rows.length + ' of ' + rows.length)),
-      rows.length ? el('div', {class:'conversations'}, ...rows) : el('div', {class:'empty-box'}, folder === 'bookmarked' ? 'You have not bookmarked any conversations.' : folder === 'automated' ? 'No automated messages.' : query.q ? 'No conversation matches “' + query.q + '”.' : 'No conversations here.'),
+      rows.length ? el('div', {class:'conversations'}, ...rows) : el('div', {class:'empty-box'}, folder === 'bookmarked' ? 'You have not bookmarked any conversations.' : folder === 'automated' ? 'No automated messages.' : folder === 'archive' ? 'You have not archived any conversations.' : query.q ? 'No conversation matches “' + query.q + '”.' : 'No conversations here.'),
       el('p', {class:'no-more'}, 'There are no more conversations to show.')));
 }
 async function conversation(ctx, id) {
@@ -94,7 +95,7 @@ async function conversation(ctx, id) {
     tools.append(b);
   }
   if (ctx.has(T + 'messages.export')) tools.append(el('button', {type:'button', class:'link-btn', 'data-action':'export', onclick:async () => {alert.textContent = ''; try {const r = await ctx.call(T + 'messages.export', {id}); download(r.file.filename, r.file.mime_type, toBytes(r.file));} catch (e) {alert.textContent = e.message;}}}, '⤓ Export conversation'));
-  tools.append(el('a', {href:'/messages' + (t.status === 'closed' ? '?folder=archive' : '')}, t.status === 'closed' ? '▣ In archive' : '▤ Conversations'));
+  tools.append(el('a', {href:'/messages'}, '▤ Conversations'));
   const bubble = m => {
     const mine = m.author.role === 'patient';
     return el('div', {class:'bubble' + (mine ? ' mine' : '') + (m.read ? '' : ' unread'), 'data-id':m.message_id},

@@ -30,20 +30,20 @@ The Messaging configuration is `examples/router.json` (publisher `northlake-port
 
 ## 4. GUI: reference comparison, implemented screenshots, ordered sequences and interaction checks
 
-The pages are laid out like MyChart as a health system deploys it (the same pages, sections, entries and placement, under Northlake's own name and colours, with no Epic code, assets or data). The comparison is in [`layout/README.md`](layout/README.md): **average 0.82 over 16 scored pairs, pass mark 0.50, pass**, with five pairs recorded N/A because the skill finds no measurable structure on the reference page. The reference pages are behind sign-in, so they were captured by hand by the author in their own account; the committed reference pictures (`layout/shots-ref/`) are pixelated copies in which no personal detail is legible, and [`reference/captures.json`](reference/captures.json) records source page, capture date, capturer and what was masked for each one. The unmasked captures stay on the author's machine.
+The pages are laid out like MyChart as a health system deploys it (the same pages, sections, entries and placement, under Northlake's own name and colours, with no Epic code, assets or data). The comparison is in [`layout/README.md`](layout/README.md), one run over all 21 pairs: **average 0.86 over the 16 scored pairs, pass mark 0.50; five pairs (care-team, letters, schedule-step, scheduling, test-result) unscored by the skill's own rule, so the skill reports the run as `incomplete`**. The five are measured and in the run; for each the skill finds no content column, card grid or list on the reference page, and `layout/README.md` says why each reference page looks that way, lists the facts compared for every pair, names the pairs compared on fewer than eight facts and the references measured one screen tall. The reference pictures are masked copies from the author's own account with per-picture provenance (`reference/captures.json`); the health system's host name is replaced by `mychart.HEALTH-SYSTEM.example` in every file. The report `layout/report/index.html` shows both pictures of every pair.
 
-`capture.cjs` starts the public Web Host for this App, drives a real headless Chrome over the DevTools protocol (no npm packages), performs each workflow through the actual controls, checks the persisted state over the Infra MCP connection after every write, and writes `screenshots/*.png` (1280×900) plus `gui-sequences.json`, which also records the commit the capture ran on. Captured with Chrome/158.0.8127.89 on Node v24.16.0; 46 screenshots, 70 checks, 70 passing. Reproduce with `node apps/northlake-portal/evidence/capture.cjs` (set `CHROME_PATH` if Chrome is not found). The Layout column names the comparison pair whose page the screenshot shows and its score.
+`capture.cjs` starts the public Web Host for this App, drives a real headless Chrome over the DevTools protocol (no npm packages), performs each workflow through the actual controls, checks the persisted state over the Infra MCP connection after every write, and writes `screenshots/*.png` (1280 px wide, the whole page up to 2400 px tall, a filled control scrolled into view first) plus `gui-sequences.json`, which also records the commit the capture ran on. Captured with Chrome/158.0.8127.89 on Node v24.16.0; 46 screenshots, 70 checks, 70 passing. Reproduce with `node apps/northlake-portal/evidence/capture.cjs` (set `CHROME_PATH` if Chrome is not found). The Layout column names the comparison pair whose page the screenshot shows and its score.
 
 | Step | Workflow | State | What it shows | Checks | Layout |
 | --- | --- | --- | --- | --- | --- |
 | 01-home | home | start | Home: welcome, shortcuts, Your Updates (new messages, amount due, upcoming visit, new result), Explore More, care team | 3/3 | home 0.95 |
-| 02-inbox | messaging | start | Message Center: folders on the left, open conversations with unread ones in bold | 2/2 | messages 0.62 |
+| 02-inbox | messaging | start | Message Center: folders on the left, every conversation (open and resolved) with unread ones in bold | 2/2 | messages 0.99 |
 | 03-conversation | messaging | intermediate | Conversation: participants rail, patient bubbles on the right, staff on the left, the unread staff reply marked | 2/2 | conversation 1.00 |
 | 04-marked-read | messaging | result | Mark as read: the staff reply is now read in the portal state | 2/2 | conversation 1.00 |
 | 05-reply-form | messaging | action | Reply box at the end of the conversation, body filled | 0/0 | conversation 1.00 |
 | 06-reply-sent | messaging | result | Reply appears as the newest bubble; the thread now awaits staff | 3/3 | conversation 1.00 |
 | 07-closed-conversation | messaging | error | A closed conversation has no reply box and says replies are not delivered | 2/2 | — |
-| 08-new-message-chooser | messaging | start | Send a message: what would you like to do? (clinic, nurse line, billing question, refill, schedule) | 1/1 | send-message 0.45 |
+| 08-new-message-chooser | messaging | start | Send a message: what would you like to do? (clinic, nurse line, billing question, refill, schedule) | 1/1 | send-message 0.72 |
 | 09-new-message-form | messaging | action | Billing question form: recipient, subject, message, optional documents | 0/0 | — |
 | 10-new-message-sent | messaging | result | The new conversation opens with its sent notice | 2/2 | — |
 | 11-visits | appointments | start | Appointments and Visits: upcoming visit card, past visits grouped by period | 2/2 | visits 0.94 |
@@ -72,13 +72,13 @@ The pages are laid out like MyChart as a health system deploys it (the same page
 | 34-billing-question-sent | billing | result | The charge page confirms the question; the new conversation is linked | 2/2 | — |
 | 35-fee-waiver-requested | billing | result | Fee waiver request submitted on the late cancellation fee; it stays submitted until the billing office decides | 2/2 | — |
 | 36-test-results | records | start | Test Results: filters, search, results by year and month with the ordering provider | 2/2 | test-results 0.64 |
-| 37-test-result | records | intermediate | One result: components with values and ranges, the provider comment, learn-more tile | 1/1 | N/A (test-result) |
+| 37-test-result | records | intermediate | One result: components with values and ranges, the provider comment, learn-more tile | 1/1 | test-result: unscored by the skill (no measurable structure on the reference) |
 | 38-medications | records | start | Medications: current list with instructions, prescriber, refills and the pharmacy on file; discontinued below | 1/1 | medications 1.00 |
 | 39-health-summary | records | start | Health Summary: goal, results, recommended actions, medications, health issues, share, allergies, immunizations, quick links | 1/1 | health-summary 0.63 |
-| 40-letter | records | intermediate | A letter from the care team: the physical therapy referral | 1/1 | N/A (letters) |
+| 40-letter | records | intermediate | A letter from the care team: the physical therapy referral | 1/1 | letters: unscored by the skill (no measurable structure on the reference) |
 | 41-insurance | records | start | Insurance Summary: the coverage on file with subscriber and group numbers and the card art | 1/1 | insurance 0.77 |
 | 42-profile | records | start | Personal Information: avatar, contact information, details about me | 1/1 | personal-info 0.97 |
-| 43-menu | home | intermediate | The menu panel: every section of the portal reachable from the top bar | 1/1 | N/A (menu) |
+| 43-menu | home | intermediate | The menu panel: every section of the portal reachable from the top bar | 1/1 | — (no reference pair) |
 | 44-interstitial | interstitial | error | A pending privacy notice replaces every page, including Billing, until it is acknowledged | 2/2 | — |
 | 45-interstitial-cleared | interstitial | result | Acknowledged: the Billing page the visit was heading to appears | 2/2 | — |
 | 46-scenario-confirm-withheld | billing | error | Under the scenario policy the payment review is prepared but the confirm is not offered: the tool is withheld, not hidden by the page | 2/2 | — |
@@ -87,7 +87,7 @@ Error and policy paths covered: a closed conversation offers no reply and says w
 
 ### Interaction checks (GUI standard, section 3)
 
-Recorded in `gui-sequences.json` under `interaction`: 29 routes by direct visit and by reload (29 return the same page and state), back and forward (both work), 21/21 controls exercised with the expected result (several compared with what the tool returns for the same query), 162 internal links followed (0 broken), 0 console errors, 0 failed requests.
+Recorded in `gui-sequences.json` under `interaction`: 29 routes by direct visit and by reload (29 return the same page and state), back and forward (both work), 21/21 controls exercised with the expected result (several compared with what the tool returns for the same query), 164 internal links followed (0 broken), 0 console errors and 0 failed requests, in a real Chrome over the DevTools protocol.
 
 ## 5. Changes since the 2026-11-26 submission (review of 2026-11-29)
 
@@ -104,7 +104,8 @@ Recorded in `gui-sequences.json` under `interaction`: 29 routes by direct visit 
 
 - A fresh-environment reproduction by a contributor who did not implement the flows.
 - Human read-through of fixture realism and variation (`contribution/dataset.json` review status is `pending`).
-- The two further reset fixtures the proposal lists for later milestones.
+- The two further reset fixtures the proposal lists (the first version ships one; this is the one promised item still open after the 2026-12-05 review).
+- Signed-in reference pictures for the pairs the skill cannot score and for the ten references measured one screen tall will not come from the author's own account again; a vendor demo account, if one is found, or N/A with that reason (review of 2026-12-05).
 - Remote deployment, HTTPS and authentication checks do not apply to the local reference profile.
 
 ## 7. Changes since the 2026-12-03 submission
@@ -114,4 +115,15 @@ Made before the next review, from the review notes of 2026-12-03 on the author's
 1. Served folder: `gui/` holds only the page, its modules and its pictures. `gui/README.md` moved to `GUI.md`; the drawing sources and the two scripts that write and render them moved to `scripts/gui-images/`. `/README.md`, `/assets/draw-sources.cjs` and `/assets/make-images.cjs` no longer answer over HTTP.
 2. Open-slot calendar: from the clock through 2027-03-31 instead of four weeks (2060 slots after the clock, 1406 open). The first four weeks are byte-identical to the previous fixture, so every slot ID a test or an example names is unchanged; the months after them come from a second random stream. `appointments.slots` already windows 28 days from `from` (default now), so the booking window rolls with the clock. Coverage report, fixture hashes, `contribution/dataset.json` and the editable copies in `examples/task-data/` are regenerated (the binding copy had kept the pre-review wait-list key and the policies copy lacked `records.get`); the 2027 part lies outside the 2025–2026 window and is forward schedule, not history (section 3).
 3. Pages: every navigation that adds a history entry starts at the top of the new page. Links did; form submissions and the result pages of actions now do too, so a notice at the head of a result page is on screen.
-4. Evidence regenerated on this commit: tests, verifier report, Mail trace, capture (46 screenshots, 70 checks) and the layout comparison (reference measurements unchanged). The data sentence of section 3 now carries the record, date and gap counts; the 2026-12-03 copy printed `None` for them.
+4. Evidence regenerated on that commit: tests, verifier report, Mail trace, capture and the layout comparison (reference measurements unchanged). The data sentence of section 3 now carries the record, date and gap counts; the 2026-12-03 copy printed `None` for them.
+
+## 8. Changes since the 2026-12-05 review
+
+Each item answers one point of the review of `20dd193`; the pages were then opened in a real Chrome beside the reference captures and judged by eye, not by the score.
+
+1. **The layout run holds all 21 pairs.** Nothing is moved out of the facts files any more. The five pairs the skill cannot score (care-team, letters, schedule-step, scheduling, test-result) are in the run, in the report and in `layout/README.md` with the skill's own sentence ("the reference shows no content column, card grid or list") and the reason each reference page looks that way; the skill reports the run as `incomplete` and the index says so. Two of the five are empty states in the reference account, which cannot be filled from that account, and no public MyChart sandbox shows the portal's pages. The average over the 16 scored pairs is in section 4; the pairs compared on fewer than eight facts are named in `layout/README.md`.
+2. **Every pair shows both pictures.** Each reference entry now carries its `shot`, so the report no longer prints "no picture". The capture (46 screenshots, 70 checks) takes whole-page pictures (up to 2400 px tall) and scrolls a filled control into view before shooting, so the filled reply box is in `05-reply-form.png` and no two screenshots are the same bytes.
+3. **Thin pairs are visible, not hidden in the average.** `layout/README.md` lists the facts compared for every pair and names the pairs compared on fewer than eight facts; the medications pair is marked as an empty-state reference. The ten reference measurements taken one screen tall are flagged there and not re-measured, since the only reference is the author's own account (item 5).
+4. **Two broken controls fixed, and two pages brought closer to the product by eye.** On Health Summary the health issues, allergies and immunizations are plain rows (no arrow, nothing to click) because they have no page of their own; test results and medications keep their arrows and open their pages. The "Back to the home page" button has room above it on every page that ends with it. By eye: the Message Center now lists every conversation, open and resolved, as the product does (Archive shows its empty state), so the inbox is a list rather than two rows; and the Care Team cards are the product's plain cards (picture, name, role, clinic, the card opens the provider page) instead of cards with Schedule buttons and mail icons the original does not have. The messages pair rose from 0.62 to 0.99 and the send-message pair from 0.45 to 0.72 as a result.
+5. **The health system's host name is gone** from `layout/reference.json`, `layout/pairs.json`, `reference/captures.json` and the report; it is `mychart.HEALTH-SYSTEM.example` everywhere, so the files say which product was measured, not where the author is a patient. The masked pictures are unchanged. For the next round the reference will not come from the author's account again: pages with no other reference will be recorded as N/A with that reason, as the review allows.
+6. **Open questions answered.** The read-only `records.get` tool and its four pages (Health Summary, Test Results, Medications, Letters) stay in the first version: they are built, tested, captured and measured, and the proposal lists them as optional workflow 5. The first version ships one reset fixture; the proposal's two further fixtures are not built in this round and remain listed in section 6 as the one promised item still open.
