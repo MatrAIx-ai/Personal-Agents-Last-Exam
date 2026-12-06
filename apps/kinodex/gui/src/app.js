@@ -416,6 +416,18 @@ const CSS3 = `
 .lb-bar .lb-updated{margin-right:auto;text-transform:none;letter-spacing:0}
 .empty-box{padding:52px 20px;text-align:center;color:var(--muted);border:1px solid #cfd1dc;border-radius:6px;background:#fff}
 .lb-side{display:flex;flex-direction:column;gap:20px}
+.sub-band{display:flex;align-items:center;gap:18px;margin:6px 0 20px;padding:14px 20px;border-radius:10px;background:var(--indigo-dark);color:#fff}
+.sub-band .page-head-title,.sub-band .page-head-title a{margin:0;font-weight:600;color:#cfd0ef;text-decoration:none}
+.sub-band .title-xl{margin:0;color:#fff}
+.sub-layout{grid-template-columns:minmax(0,1fr) 380px}
+.sub-main>:first-child{margin-top:0}
+.explore-card{display:flex;gap:14px;align-items:flex-start;padding:12px;border:1px solid #cfd1dc;border-radius:8px;background:#fff}
+.explore-card small{display:block;margin:2px 0 8px}
+.explore-links{display:flex;flex-direction:column;border:1px solid #cfd1dc;border-radius:8px;background:#fff}
+.explore-link{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:500}
+.explore-link:first-child{border-top:0}
+.explore-link:hover{background:var(--indigo-soft)}
+
 .side-actions{display:flex;flex-direction:column;border-radius:8px;overflow:hidden;background:var(--indigo-soft);border:1px solid #d6d4f2}
 .side-actions>*{display:block;text-align:center;padding:10px 12px;border:0;border-top:1px solid #d6d4f2;border-radius:0;background:transparent;color:var(--indigo-dark);font-weight:500;text-decoration:none}
 .side-actions>*:first-child{border-top:0}
@@ -744,6 +756,21 @@ const empty = (title, text) => el('div', {class: 'empty', 'data-empty': ''}, el(
 const crumbs = (...items) => el('nav', {class: 'crumbs', 'aria-label': 'Breadcrumb'},
   ...items.flatMap((x, i) => [i ? el('span', {class: 'sep', 'aria-hidden': 'true'}, '/') : null,
     x.path ? link(x.path, {}, x.text) : el('span', {'aria-current': 'page'}, x.text)]));
+// IMDb's cast, parents guide and episode pages: a dark band with the title's picture, its name and the page's heading, then the
+// page in a main column beside "More to explore", the title's other pages (captures: IMDb fullcredits, parentalguide, episodes).
+function subPage(t, here, heading, ...main) {
+  const id = t.title_id, ex = (key, text, path, note) => key === here ? null : link(path, {class: 'explore-link', 'data-explore': key}, el('span', {}, text), note ? el('small', {class: 'muted'}, note) : null);
+  return [el('div', {class: 'sub-band'}, link(['title', id], {'aria-label': t.name}, poster(t, 'sm')),
+      el('div', {}, el('p', {class: 'page-head-title'}, link(['title', id], {}, t.name + ' (' + yearOf(t) + ')')), el('h2', {class: 'title-xl'}, heading))),
+    el('div', {class: 'lb-layout sub-layout'}, el('div', {class: 'sub-main'}, ...main),
+      el('aside', {class: 'lb-side', 'aria-label': 'More to explore'}, el('h4', {class: 'side-head'}, 'More to explore'),
+        el('div', {class: 'explore-card'}, poster(t, 'md'), el('div', {}, el('strong', {}, t.name), el('small', {class: 'muted'}, (t.kind === 'series' ? 'TV Series' : 'Film') + ' · ' + yearOf(t) + ' · ' + t.certification),
+          el('div', {class: 'chips'}, ...t.genres.map(g => el('span', {class: 'chip'}, g))))),
+        el('p', {class: 'prose'}, t.synopsis),
+        el('nav', {class: 'explore-links', 'aria-label': 'This title'}, ex('title', 'Title page', ['title', id]), ex('credits', 'Full cast & crew', ['title', id, 'credits']),
+          ex('guide', 'Parents guide', ['title', id, 'guide'], t.certification), t.kind === 'series' ? ex('episodes', 'Episodes', ['title', id, 'episodes'], plural(t.seasons.length, 'season')) : null,
+          ex('watch', 'Where to watch', ['watch', t.name]), ex('reviews', 'Reviews', ['reviews']))))];
+}
 const head = (text, more) => el('h3', {class: 'sec-head'}, text, more || null);
 const readOnlyNote = () => writable() ? null : el('div', {class: 'banner info', 'data-read-only': ''},
   el('p', {}, el('strong', {}, 'Read-only access'), 'This account can browse Kinodex but cannot log watches, change the watchlist or lists, set alerts or suggest edits.'));
@@ -1083,14 +1110,14 @@ async function listDialog(t) {
 async function showCredits(id) {
   const [{title: t}, {credits}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]);
   paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Full cast & crew'}),
-    el('h2', {class: 'title-l'}, 'Full cast & crew'), el('p', {class: 'muted'}, t.name + ' (' + yearOf(t) + ')'),
+    ...subPage(t, 'credits', 'Full cast & crew',
     ...ROLES.map(([role, heading]) => {
       const xs = credits.filter(c => c.role === role);
       return xs.length ? el('section', {class: 'section', 'data-role': role}, head(heading + ' (' + xs.length + ')'),
         el('table', {class: 'table card credits-table'}, el('tbody', {}, ...xs.map(c => el('tr', {'data-credit-id': c.credit_id},
           el('td', {}, el('span', {class: 'who-cell'}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(c.person_name)), link(['person', c.person_id], {}, c.person_name))), el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
           role === 'actor' ? el('td', {class: 'muted'}, 'billed #' + c.billing_order) : null))))) : null;
-    }));
+    })));
 }
 
 // ---------- People: a filmography from the credits ----------
@@ -1122,8 +1149,7 @@ async function showGuide(id, version) {
   const here = t.releases.find(x => x.region === account.region) || t.releases[0], elsewhere = t.releases.filter(x => x !== here);
   const worst = CATEGORIES.map(([k, text]) => [text, g.categories[k].severity]).filter(([, s]) => s === 'moderate' || s === 'severe');
   paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Parents guide'}),
-    el('div', {class: 'page-head'}, link(['title', id], {'aria-label': t.name}, poster(t, 'sm')),
-      el('div', {}, el('p', {class: 'page-head-title'}, t.name + ' (' + yearOf(t) + ')'), el('h2', {class: 'title-xl'}, 'Parents guide'))),
+    ...subPage(t, 'guide', 'Parents guide',
     el('p', {class: 'cert-line', 'data-certifications': ''},
       el('span', {class: 'cert-box', 'data-region': here.region, title: 'Certification in ' + here.region}, here.certification),
       el('span', {}, 'Certified ' + here.certification + ' in ' + here.region),
@@ -1147,7 +1173,7 @@ async function showGuide(id, version) {
         el('p', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'hide-spoilers', onclick: () => toggle(false)}, 'Hide spoilers'))]
         : [el('p', {'data-withheld': withheld}, withheld === 1 ? '1 item in this version contains a spoiler and is hidden. The severities and summaries above leave it out.'
           : withheld ? withheld + ' items in this version contain spoilers and are hidden. The severities and summaries above leave them out.' : 'This version has no spoiler items.'),
-        withheld ? el('p', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'show-spoilers', onclick: () => toggle(true)}, 'Show spoilers')) : null]));
+        withheld ? el('p', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'show-spoilers', onclick: () => toggle(true)}, 'Show spoilers')) : null])));
 }
 
 // ---------- Episodes: by season, synopses after the person's furthest logged episode hidden ----------
@@ -1163,7 +1189,8 @@ async function showEpisodes(id, season, person) {
   const pick = select('as_of_person', people.map(p => [p.person_id, p.owner ? p.name + ' (you)' : p.name]), person || people.find(p => p.owner)?.person_id);
   pick.addEventListener('change', () => { location.hash = hashOf('title', id, 'episodes', s, pick.value === people.find(p => p.owner)?.person_id ? null : pick.value); });
   paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Episodes'}),
-    el('h2', {class: 'title-l'}, 'Episodes'), el('p', {class: 'muted'}, t.name + ' (' + yearOf(t) + ') · ' + plural(t.seasons.length, 'season')),
+    ...subPage(t, 'episodes', 'Episode list',
+    el('p', {class: 'muted'}, plural(t.seasons.length, 'season') + ' · ' + plural(t.seasons.reduce((n, x) => n + x.episode_count, 0), 'episode')),
     el('div', {class: 'chips', 'aria-label': 'Seasons'}, ...t.seasons.map(x => link(['title', id, 'episodes', x.season_number, person], {class: 'chip', 'aria-current': x.season_number === s ? 'page' : false, 'data-season': x.season_number}, x.name))),
     el('div', {class: 'filters'}, field('Spoiler-safe for', pick),
       el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': all ? 'hide-synopses' : 'show-synopses', onclick: () => { if (all) ui.allSynopses.delete(id); else ui.allSynopses.add(id); refresh(); }},
@@ -1180,7 +1207,7 @@ async function showEpisodes(id, season, person) {
         el('div', {class: 'ep-actions'}, seen ? badge('Watched ' + day(seen.watched_on, {dow: false}), 'ok') : null,
           can(T.log) ? link(['log', id, e.episode_id], {class: 'btn', 'data-action': 'log-episode'}, 'Log') : null),
         e.synopsis_withheld ? el('p', {class: 'syn withheld'}, 'Synopsis hidden to avoid spoilers.') : el('p', {class: 'syn'}, e.synopsis));
-    })));
+    }))));
 }
 
 // ---------- Suggest an edit: the correction form ----------
@@ -1542,10 +1569,20 @@ async function showReviews(r) {
   const source = ['mine', 'public'].includes(r.args[0]) ? r.args[0] : 'all';
   const [reviews, cat, diary] = await Promise.all([readReviews({source, limit: 100}), catalog(), source === 'public' ? [] : call(T.diary, {limit: 500}).then(x => x.entries)]);
   const entries = new Map(diary.map(e => [e.entry_id, e]));
+  const mineN = reviews.filter(r => r.source === 'mine').length, spoilerN = reviews.filter(r => r.contains_spoilers).length;
+  // Letterboxd's reviews page keeps the list left and the numbers about it in a column at the right.
   paint(el('h2', {class: 'title-l'}, 'Reviews'),
-    el('div', {class: 'chips'}, ...[['all', 'All'], ['mine', 'Yours'], ['public', 'From others']].map(([k, text]) => link(['reviews', k], {class: 'chip', 'aria-current': k === source ? 'page' : false, 'data-source': k}, text))),
-    el('p', {class: 'muted'}, 'Newest first. Reviews marked as containing spoilers stay hidden until you choose to read them.'),
-    reviews.length ? el('div', {class: 'card pad', 'data-review-list': ''}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.'));
+    el('div', {class: 'lb-layout'},
+      el('div', {},
+        el('div', {class: 'chips'}, ...[['all', 'All'], ['mine', 'Yours'], ['public', 'From others']].map(([k, text]) => link(['reviews', k], {class: 'chip', 'aria-current': k === source ? 'page' : false, 'data-source': k}, text))),
+        el('p', {class: 'muted'}, 'Newest first. Reviews marked as containing spoilers stay hidden until you choose to read them.'),
+        reviews.length ? el('div', {class: 'card pad', 'data-review-list': ''}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.')),
+      el('aside', {class: 'lb-side', 'aria-label': 'About these reviews'}, el('h4', {class: 'side-head'}, 'About these reviews'),
+        el('div', {class: 'side-stat'}, el('span', {}, 'Reviews shown'), el('strong', {}, String(reviews.length))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'Yours'), el('strong', {}, String(mineN))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'From others'), el('strong', {}, String(reviews.length - mineN))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'Behind a spoiler warning'), el('strong', {}, String(spoilerN))),
+        ratingsCard(ratingSummary(reviews)))));
 }
 
 // ---------- Lists ----------
