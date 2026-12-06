@@ -3,9 +3,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 
+const zone = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', timeZoneName: 'longOffset'});
 function stamp(year, month, day, hour, minute) {
   const pad = value => String(value).padStart(2, '0');
-  return year + '-' + pad(month) + '-' + pad(day) + 'T' + pad(hour) + ':' + pad(minute || 0) + ':00-08:00';
+  const wall = year + '-' + pad(month) + '-' + pad(day) + 'T' + pad(hour) + ':' + pad(minute || 0) + ':00';
+  for (const offset of ['-08:00', '-07:00']) {
+    const actual = zone.formatToParts(new Date(wall + offset)).find(part => part.type === 'timeZoneName').value;
+    if (actual === 'GMT' + offset) return wall + offset;
+  }
+  throw Error('Nonexistent Los Angeles wall time ' + wall);
 }
 
 function account(id, person, handle, name, followers, created, kind) {

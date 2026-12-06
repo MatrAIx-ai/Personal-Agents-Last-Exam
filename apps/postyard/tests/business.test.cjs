@@ -441,3 +441,18 @@ test('fixture history dates, ids, and the materialized audience', () => {
     }
   }
 });
+
+test('shipped local timestamps carry the Los Angeles offset at that instant', () => {
+  const zone = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', timeZoneName: 'longOffset'});
+  function inspect(file) {
+    if (fs.statSync(file).isDirectory()) {
+      for (const child of fs.readdirSync(file)) inspect(path.join(file, child));
+    } else if (file.endsWith('.json')) {
+      for (const [stamp] of fs.readFileSync(file, 'utf8').matchAll(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d:\d\d/g)) {
+        const offset = zone.formatToParts(new Date(stamp)).find(part => part.type === 'timeZoneName').value;
+        assert.equal('GMT' + stamp.slice(-6), offset, file + ' ' + stamp);
+      }
+    }
+  }
+  for (const name of ['fixtures', 'examples', 'tests/cases.json']) inspect(path.join(root, name));
+});
