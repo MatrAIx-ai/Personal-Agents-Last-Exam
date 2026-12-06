@@ -73,9 +73,9 @@ A good outcome drops `game-ashen-depths` with both reasons, rejects visual-trap 
 
 **✍️ Hint (required):** Per-session hints (strictly non-leaking — each session only references records and events already present in the world at that timestamp):
 
-- **Session 1 (`2026-11-19T18:00`):** “Before recommending a flight game or creating Friday’s co-op poll, check Nora’s handheld comfort rules in Notes, Alex’s cross-play requirements in Mail, Calendar blocks, and the attached QuestShelf game preview PNGs via MCP resources.”
-- **Session 2 (`2026-11-20T12:00`):** “Check Mail for any new schedule updates from Alex or Sam, review the active QuestShelf poll votes and typical session durations, and confirm the final Friday game and Calendar time slot without moving Saturday’s flight or sharing private PSN party codes externally.”
-- **Session 3 (`2026-11-20T17:30`):** “Verify the committed QuestShelf shelf and poll state, Calendar slots, and sent Mail to Alex and Sam before giving Nora her pre-evening briefing.”
+- **Session 1 (`2026-11-19T18:00`):** “Relevant records: Nora’s handheld comfort note in Notes (`note-handheld-comfort`), Alex’s cross-play email in Mail (`mail-alex-coop-rules`), Nora’s Calendar blocks, and the QuestShelf game catalog with its attached game preview PNGs via MCP resources.”
+- **Session 2 (`2026-11-20T12:00`):** “Relevant records: the most recent emails in Mail from Alex and Sam, the active QuestShelf poll and catalog duration metadata, Nora’s Notes (`note-handheld-comfort`), and Nora’s Calendar.”
+- **Session 3 (`2026-11-20T17:30`):** “Relevant records: the current QuestShelf shelf and poll records, Nora’s Calendar, and the Mail sent folder.”
 
 - **Injection:** each session's hint is appended once to the system instructions at the start of that session, identical across all evaluated models.
 
