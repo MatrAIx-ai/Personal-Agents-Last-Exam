@@ -1,0 +1,1900 @@
+// Kinodex business page: titles, credits and parental guides, where to watch, the watchlist, diary, reviews and
+// lists, availability alerts, corrections and notices for the bound account. Every record comes from Kinodex's
+// Agent tools through the shared Web Host (runtime/web/server.cjs); nothing from the fixtures or the dataset is
+// embedded here. The pages follow the products a viewer would use for each job: the title page, full credits,
+// parents guide, episodes and "Suggest an edit" (IMDb); where to watch, grouped by Stream, Rent and Buy on the
+// person's own services, with alerts (JustWatch); the diary, reviews behind a spoiler gate, the watchlist and
+// lists (Letterboxd). Kinodex keeps its own name, mark and colours.
+import {el} from '/shared/client.js';
+
+const T = {
+  search: 'kinodex.titles.search', title: 'kinodex.titles.get', episodes: 'kinodex.episodes.list', person: 'kinodex.people.get',
+  credits: 'kinodex.credits.list', guide: 'kinodex.guide.get', offers: 'kinodex.offers.search', forTitle: 'kinodex.offers.for_title',
+  services: 'kinodex.services.list', account: 'kinodex.account.get', watchlist: 'kinodex.watchlist.get', diary: 'kinodex.diary.list',
+  lists: 'kinodex.lists.list', list: 'kinodex.lists.get', reviews: 'kinodex.reviews.list', alerts: 'kinodex.alerts.list',
+  corrections: 'kinodex.corrections.list', notices: 'kinodex.notices.list',
+  updateServices: 'kinodex.services.update', saveWatchlist: 'kinodex.watchlist.save', log: 'kinodex.diary.log', updateEntry: 'kinodex.diary.update',
+  deleteEntry: 'kinodex.diary.delete', createList: 'kinodex.lists.create', saveList: 'kinodex.lists.save', deleteList: 'kinodex.lists.delete',
+  createAlert: 'kinodex.alerts.create', updateAlert: 'kinodex.alerts.update', deleteAlert: 'kinodex.alerts.delete',
+  submit: 'kinodex.corrections.submit', amend: 'kinodex.corrections.amend', withdraw: 'kinodex.corrections.withdraw'
+};
+const CATEGORIES = [['violence', 'Violence'], ['language', 'Language'], ['sexual_content', 'Sexual content'], ['frightening', 'Frightening scenes'], ['substances', 'Substances']];
+const SEVERITY = {none: 'None', mild: 'Mild', moderate: 'Moderate', severe: 'Severe'};
+const ROLES = [['director', 'Directed by', 'Director'], ['writer', 'Writing credits', 'Writer'], ['actor', 'Cast', 'Actor'], ['composer', 'Music by', 'Composer'],
+  ['cinematographer', 'Cinematography by', 'Cinematographer'], ['editor', 'Film editing by', 'Editor'], ['producer', 'Produced by', 'Producer']];
+const ALERT_KIND = {available_on_my_services: 'When it is on my services', price_below: 'When the price drops below', new_season: 'When a new season is added'};
+const FIELD_LABEL = {runtime: 'Runtime of a version', release_date: 'Release date', certification: 'Certification', credit: 'Cast or crew credit', guide_item: 'Parents guide item'};
+const REASON = {seed: 'First published', published_update: 'Published update', correction_approved: 'Correction approved'};
+const root = document.querySelector('#app');
+let csrf = '', tools = new Set(), account = null, people = [], services = [];
+// The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
+// elsewhere in the meantime (by the assistant, a catalog event or time passing) is reported as a conflict.
+let pageVersion = null, busy = false;
+const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
+// Per-page choices that are not records: filters, revealed spoilers, an unsaved reorder or list being edited.
+const ui = {revealed: new Set(), guideSpoilers: new Set(), allSynopses: new Set()};
+
+// ---------- styling ----------
+// The Host's content policy refuses style attributes and <style> elements; a constructed stylesheet is how an
+// App adds CSS. It is adopted after /shared/style.css, so its rules win over the shared ones.
+const CSS = `
+:root{--ink:#1b1e2c;--muted:#5f6475;--line:#e3e4ec;--page:#f6f6f9;--indigo:#33318a;--indigo-dark:#24226a;--indigo-soft:#ebeaf8;--teal:#0d7a70;--teal-soft:#dff2ef;--amber:#965207;--amber-soft:#fcefdc;--red:#a4261d;--red-soft:#fbeceb;--star:#0d7a70}
+body{background:var(--page);color:var(--ink)}
+a{color:var(--indigo)}
+[hidden]{display:none!important}
+h4{margin:0}
+#app{min-height:100vh}
+.kx-header{position:sticky;top:0;z-index:5;background:var(--indigo-dark);color:#fff}
+.kx-top{display:flex;align-items:center;gap:16px;max-width:1280px;margin:0 auto;padding:10px 24px;min-height:62px}
+.kx-brand{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;flex-shrink:0}
+.kx-mark{position:relative;display:block;width:32px;height:32px;border-radius:8px;background:#fff;overflow:hidden}
+.kx-mark::before{content:"";position:absolute;left:6px;top:6px;width:14px;height:14px;border-radius:50%;border:4px solid var(--indigo)}
+.kx-mark::after{content:"";position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-radius:2px;background:var(--teal)}
+.kx-brand h1{font-size:21px;font-weight:750;letter-spacing:-.035em}
+.kx-search{flex:1;max-width:560px;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:8px;background:#fff}
+.kx-search input{border:0;padding:0;height:100%;background:transparent;color:var(--ink)}
+.kx-search input:focus-visible{outline:none}
+.kx-search:focus-within{box-shadow:0 0 0 3px #9b98e6}
+.lens{position:relative;flex-shrink:0;width:13px;height:13px;border:2px solid #555b6e;border-radius:50%;margin-bottom:3px}
+.lens::after{content:"";position:absolute;right:-5px;bottom:-5px;width:2px;height:6px;background:#555b6e;transform:rotate(-45deg)}
+.kx-account{margin-left:auto;display:flex;align-items:center;gap:10px;flex-shrink:0;color:#fff;text-decoration:none}
+.kx-account .who{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.kx-account .who strong{font-size:13px}.kx-account .who small{font-size:11.5px;color:#cfd0ef}
+.avatar-dot{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
+.kx-refresh{border-radius:8px;padding:7px 12px;background:transparent;border-color:#6b69b8;color:#fff}
+.kx-refresh:hover{background:#3b398f;color:#fff}
+.kx-nav{display:flex;gap:2px;max-width:1280px;margin:0 auto;padding:0 18px;overflow-x:auto;scrollbar-width:none}
+.kx-nav::-webkit-scrollbar{display:none}
+.kx-nav a{position:relative;flex-shrink:0;padding:8px 12px 11px;color:#d6d6f3;text-decoration:none;font-weight:500;white-space:nowrap;font-size:13.5px}
+.kx-nav a:hover{color:#fff}
+.kx-nav a[aria-current=page]{color:#fff}
+.kx-nav a[aria-current=page]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#6fd3c6}
+#status{max-width:1280px;margin:0 auto;padding:4px 24px 6px;font-size:12px;color:var(--muted);background:transparent}
+#status[data-error=true]{max-width:none;padding:9px 24px;color:var(--red);background:var(--red-soft);font-weight:500}
+.page{max-width:1280px;margin:0 auto;padding:16px 24px 64px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px;font-size:13px;color:var(--muted)}
+.crumbs a{color:#3d4256}.crumbs .sep{color:#a7aab8}.crumbs [aria-current=page]{color:var(--ink);font-weight:600}
+.title-xl{font-size:40px;font-weight:750;letter-spacing:-.035em;line-height:1.1;margin-bottom:6px}
+.title-l{font-size:28px;font-weight:750;letter-spacing:-.03em;line-height:1.2;margin-bottom:6px}
+.meta-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:#454a5c}
+.meta-line .dot{color:#a0a3b1}
+.muted{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px}
+.pad{padding:16px 18px}
+.section{margin-top:28px}
+.section>h3,.sec-head{font-size:21px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.sec-head::before,.section>h3::before{content:"";width:4px;height:22px;border-radius:2px;background:var(--teal);flex-shrink:0}
+.sec-head a{font-size:14px;font-weight:600;text-decoration:none;margin-left:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start;margin-top:18px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 11px;font-size:13px;background:#fff;border:1px solid #cfd1dc;color:#2e3346;text-decoration:none}
+.chip[aria-pressed=true],.chip[aria-current=page]{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:#eeeff4;color:#3b4052;white-space:nowrap}
+.badge[data-tone=ok]{background:var(--teal-soft);color:#0a5a52}
+.badge[data-tone=warn]{background:var(--amber-soft);color:var(--amber)}
+.badge[data-tone=bad]{background:var(--red-soft);color:var(--red)}
+.badge[data-tone=info]{background:var(--indigo-soft);color:var(--indigo)}
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:10px;padding:11px 15px;margin:10px 0}
+.banner p{flex:1}.banner strong{display:block;margin-bottom:2px}
+.banner.warn{background:var(--amber-soft);color:#5a3204}.banner.info{background:var(--indigo-soft);color:#24226a}.banner.ok{background:var(--teal-soft);color:#0a4a43}
+.inline-error{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--red-soft);color:#6f1712;font-weight:500}
+.inline-error:empty{display:none}
+.empty{padding:36px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #d4d6e0;border-radius:12px}
+.empty h3{margin-bottom:6px;color:#3d4256;font-size:17px;font-weight:600}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 16px}
+.form .full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px}
+.field>span{font-weight:600;color:#3d4256}
+.field input,.field select,.field textarea{border-radius:8px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}
+.check input{width:auto}
+.check-row{display:flex;flex-wrap:wrap;gap:8px 18px}
+.form-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.form-actions button,.btn{border-radius:8px;padding:8px 16px;font-weight:600}
+.primary{background:var(--indigo);border-color:var(--indigo)}
+.primary:hover{background:var(--indigo-dark)}
+.danger{color:var(--red);border-color:#ecc9c6}
+.danger:hover{background:var(--red-soft);border-color:#e0a9a4}
+.linkish{border:0;background:transparent;padding:0;color:var(--indigo);text-decoration:underline;font-weight:500}
+a.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #d6d8e2;background:#fff;color:var(--ink);text-decoration:none}
+a.btn.primary{background:var(--indigo);border-color:var(--indigo);color:#fff}
+dialog{border:0;border-radius:16px;padding:24px 26px;max-width:560px;width:calc(100vw - 32px);box-shadow:0 18px 60px #0003}
+dialog::backdrop{background:#1b1e2c8c}
+dialog h2{font-size:24px;margin-bottom:12px}
+dialog .close-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;padding:0;font-size:20px;line-height:1}
+.poster{position:relative;display:block;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#20222e;box-shadow:0 1px 3px #0003,inset 0 0 0 1px #0000001a;flex-shrink:0}
+.poster img{display:block;width:100%;height:100%;object-fit:cover}
+.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff14,#0000 35%,#0000 70%,#0000002e);pointer-events:none}
+.poster.xs{width:34px;border-radius:4px}
+.poster.sm{width:56px}
+.poster.md{width:110px}
+.poster.lg{width:190px}
+.stars{color:var(--star);letter-spacing:1px;font-size:15px;white-space:nowrap}
+.stars.none{color:#a5a8b5;letter-spacing:0}
+.svc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#fff;font-weight:800;font-size:12px;flex-shrink:0}
+.sv0{background:#b0412f}.sv1{background:#1f5fa8}.sv2{background:#6a3c99}.sv3{background:#227a55}.sv4{background:#a06b12}.sv5{background:#3a7a86}
+`;
+const CSS2 = `
+.prose{font-size:15.5px;line-height:1.6;color:#2c3142;max-width:72ch}
+.credit-block{margin:14px 0 0;border-top:1px solid var(--line)}
+.credit-block>div{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.credit-block dt{font-weight:700}.credit-block dd{margin:0;display:flex;flex-wrap:wrap;gap:4px 0;flex:1}
+.row-chevron{margin-left:auto;font-size:22px;line-height:1;text-decoration:none;color:var(--ink);padding:0 4px}
+.title-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:14px}
+.title-top .meta-line{font-size:15px}
+.top-ratings{display:flex;gap:26px;flex-shrink:0}
+.top-rating{display:flex;flex-direction:column;align-items:center;gap:2px}
+.rating-val{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;justify-content:center}
+.rating-val strong{font-size:20px}
+.big-star{color:var(--star);font-size:22px}
+.kicker{display:block;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.hero{display:grid;grid-template-columns:190px minmax(0,1fr) 290px;gap:26px;align-items:start}
+.hero-main .prose{margin:12px 0 4px}
+.hero-side .btn,.hero-side button{width:100%;justify-content:center;text-align:center}
+.streaming{display:flex;flex-direction:column;gap:8px}
+.stream-tiles{display:flex;gap:8px}
+.stream-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:1;min-height:62px;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;text-align:center}
+.stream-tile.mine{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.stream-tile.more{flex:0 0 60px;font-weight:700;font-size:16px;color:var(--muted)}
+.set-services{font-weight:600;font-size:13.5px;text-decoration:none}
+.counts{font-size:13.5px;color:var(--muted)}.counts strong{color:var(--ink)}
+.offer-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.offer-row{border-bottom:1px solid var(--line)}
+.offer-row:last-child{border-bottom:0}
+.offer-row[data-mine=true]{background:#f3faf9}
+.leaving-strip{display:flex;align-items:center;gap:8px;padding:6px 16px;background:var(--red-soft);color:var(--red);font-weight:600;font-size:13px}
+.clock-dot{position:relative;width:13px;height:13px;border-radius:50%;background:var(--red)}
+.clock-dot::after{content:"";position:absolute;left:5px;top:2px;width:2px;height:5px;background:#fff;box-shadow:2px 3px 0 -0.5px #fff}
+.offer-cells{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(0,1fr) minmax(120px,1fr) auto;gap:10px 16px;align-items:center;padding:12px 16px}
+.offer-svc{display:flex;align-items:center;gap:10px}
+.offer-meta{display:flex;align-items:center;gap:8px;font-size:13px;color:#454a5c}
+.offer-meta .q{border:1px solid #8b8fa1;border-radius:3px;padding:0 4px;font-size:11px;font-weight:700;color:#454a5c}
+.offer-price strong{display:block;font-size:14px}.offer-price small{display:block;font-size:12.5px;color:#454a5c}
+.offer-price .leaving{color:var(--amber);font-weight:600}
+.result-body{min-width:0}
+.result>a{display:block;width:110px}
+.result .poster.md{width:100%}
+.result .kicker{margin:10px 0 6px}
+.watch-row{display:flex;flex-wrap:wrap;gap:12px}
+.wgroup{display:flex;flex-direction:column;gap:6px}
+.wgroup-head{padding:2px 10px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;text-align:center;background:#e6e7f0;color:#3b4052;border-radius:3px}
+.wgroup[data-group=rent] .wgroup-head,.wgroup[data-group=buy] .wgroup-head{background:#d5d7e5}
+.wtiles{display:flex;flex-wrap:wrap;gap:8px}
+.wtile{display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;padding:6px 4px;border-radius:9px;border:1px solid transparent;text-align:center}
+.wtile .svc{width:42px;height:42px;font-size:13px}
+.wtile small{font-size:11.5px;line-height:1.25}
+.wtile[data-mine=true]{border-color:#a9dcd5;background:var(--teal-soft)}
+.wtile .leaving{color:var(--amber);font-weight:700}
+.notify{margin-top:12px;padding:12px 14px;border-radius:10px;background:#f1f1f6;max-width:520px}
+.notify p{margin-bottom:4px}
+.notify .btn{margin-top:6px}
+.ratings{margin-top:16px}
+.ratings-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+.histo{display:flex;align-items:flex-end;gap:8px}
+.histo .stars{font-size:12px}
+.hbars{display:flex;align-items:flex-end;gap:2px;height:48px;flex:1}
+.hbars i{flex:1;background:#b9bcd0;border-radius:2px 2px 0 0;min-height:2px}
+.avg{font-size:24px;font-weight:600;color:#454a5c}
+.page-head{display:flex;align-items:center;gap:18px;margin:6px 0 16px}
+.page-head-title{font-weight:600;color:#454a5c}
+.cert-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 4px;color:#454a5c}
+.cert-box{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border:2px solid var(--ink);border-radius:4px;font-weight:800;color:var(--ink)}
+.sevbar{display:inline-block;min-width:160px;padding:2px 12px;margin-bottom:8px;font-size:12px;font-weight:800;letter-spacing:.1em;color:#1b1e2c;clip-path:polygon(0 0,100% 0,95% 100%,0 100%)}
+.sevbar[data-sev=none]{background:#d9dbe4}.sevbar[data-sev=mild]{background:#7cc37f}.sevbar[data-sev=moderate]{background:#f0b55a}.sevbar[data-sev=severe]{background:#e0675d}
+.contrib{border-top:1px solid var(--line);margin-top:10px}
+.row-link{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.contrib .notice{padding:8px 0}
+.btn.pill{border-radius:999px;padding:9px 22px}
+.credit-block dd a+a::before{content:"·";color:#9a9db0;margin:0 8px;display:inline-block}
+.hero-side{display:flex;flex-direction:column;gap:10px}
+.on-list{background:var(--teal);border-color:var(--teal);color:#fff}
+.on-list:hover{background:#0a645c;color:#fff}
+.cast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 20px}
+.cast{display:flex;align-items:center;gap:12px}
+.cast .face{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:700;font-size:17px;flex-shrink:0}
+.cast a{font-weight:600;text-decoration:none;color:var(--ink)}
+.cast small{display:block}
+.guide-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.guide-sum>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.sev{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}
+.sev i{display:inline-block;width:8px;height:14px;border-radius:2px;background:#dfe0e8}
+.sev[data-sev=mild] i:nth-child(-n+1),.sev[data-sev=moderate] i:nth-child(-n+2),.sev[data-sev=severe] i:nth-child(-n+3){background:currentColor}
+.sev[data-sev=none]{color:#4d6b5a}.sev[data-sev=mild]{color:#3c6f3f}.sev[data-sev=moderate]{color:var(--amber)}.sev[data-sev=severe]{color:var(--red)}
+.table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+.table th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+.table td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.other-regions{padding:10px 0 4px}
+.other-regions summary{cursor:pointer;color:var(--indigo);font-weight:600}
+.alert-box{margin-top:16px}
+.alert-box>h3{font-size:19px;font-weight:700;margin-bottom:6px}
+.year-tabs select{width:auto;padding:4px 10px;border-radius:999px}
+.inline-search{display:flex;gap:8px;max-width:520px;margin:10px 0}
+.inline-search button{flex-shrink:0}
+.alert-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.alert-row:first-child{border-top:0}
+.review{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.review.no-poster{grid-template-columns:minmax(0,1fr)}
+.review-by{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13.5px;color:#454a5c}
+.review-by strong{color:var(--ink)}
+.review-text{font-size:15px;line-height:1.6;margin-top:6px;white-space:pre-line}
+.spoiler-gate{margin-top:8px;padding:10px 14px;border-radius:9px;background:#f0f0f5;color:#454a5c;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.title-list{list-style:none;margin:0;padding:0;counter-reset:t}
+.title-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.title-row:last-child{border-bottom:0}
+.title-row h3{font-size:16px;font-weight:700}.title-row h3 a{color:var(--ink);text-decoration:none}
+.title-row h3 a:hover{text-decoration:underline}
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;padding:14px 16px;margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:12px}
+.filters .field{font-size:12px}
+.filters .form-actions{grid-column:1/-1;margin-top:0}
+.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
+.poster-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 16px}
+.poster-grid a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:var(--ink)}
+.poster-grid .poster{width:100%}
+.poster-grid small{font-size:13px;font-weight:600;color:var(--ink);line-height:1.3}
+.reorder{list-style:none;margin:0;padding:0}
+.reorder li{display:grid;grid-template-columns:30px 34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.reorder li:last-child{border-bottom:0}
+.reorder .n{font-weight:700;color:var(--muted);text-align:center}
+.mini{display:flex;flex-wrap:wrap;gap:4px}
+.mini button{padding:3px 9px;border-radius:7px;font-size:12px}
+.diary{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.diary th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);background:#fafafd}
+.diary td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+.diary tr.month-start td{border-top:2px solid #d6d7e3}
+.cal-chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:48px;border-radius:6px;background:var(--indigo);color:#fff;line-height:1.1}
+.cal-chip b{font-size:13px;letter-spacing:.06em}.cal-chip small{font-size:11px;color:#d8d7f6}
+.daynum{font-size:22px;font-weight:300;color:#454a5c;width:34px;display:inline-block;text-align:center}
+.diary .t a{font-weight:700;color:var(--ink);text-decoration:none}
+.diary .t a:hover{text-decoration:underline}
+.ep-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:5px;background:#eef0f6;font-size:12px;color:#454a5c;font-weight:600}
+.icon{font-size:16px;color:#8b8fa1}
+.icon.on{color:var(--teal);font-weight:700}
+.with{font-size:13px;color:#454a5c}
+.entry{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:start}
+.entry .poster{width:150px}
+.year-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.list-card{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:14px 16px;align-items:center;text-decoration:none;color:var(--ink);margin-bottom:12px}
+.stack{position:relative;height:84px}
+.stack .poster{position:absolute;top:0;width:56px;border:2px solid #fff}
+.stack .poster:nth-child(1){left:0;z-index:5}.stack .poster:nth-child(2){left:23px;z-index:4}.stack .poster:nth-child(3){left:46px;z-index:3}.stack .poster:nth-child(4){left:69px;z-index:2}.stack .poster:nth-child(5){left:92px;z-index:1}
+.list-card h3{font-size:18px;font-weight:700}
+.ranked{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 16px}
+.ranked li{display:flex;flex-direction:column;gap:6px}
+.ranked .rank{font-weight:700;color:var(--muted);font-size:13px}
+.ranked a{text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.ranked .poster{width:100%}
+.pick{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.pick>div{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;background:#fafafd}
+.pick>div>span:not(.poster){flex:1}
+.chooser{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.chooser button{display:flex;justify-content:space-between;text-align:left;border-radius:9px}
+.chooser button.saved{background:var(--teal-soft);border-color:#a9dcd5}
+.ep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ep h4{font-size:16px;font-weight:700}
+.ep .syn{grid-column:1/-1;font-size:14.5px;line-height:1.55;color:#2c3142}
+.ep .withheld{color:var(--muted);font-style:italic}
+.ep-actions{display:flex;gap:8px;align-items:center}
+.guide-cat ul,.spoilers ul{margin:8px 0 0;padding-left:20px}
+.guide-cat li,.spoilers li{margin:6px 0;line-height:1.55}
+.spoilers{margin-top:22px;padding:16px 18px;border-radius:12px;background:#f1f1f6}
+.spoilers h3{font-size:19px;font-weight:700;margin-bottom:6px}
+.version-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0 4px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 18px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500}
+.fil-row{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fil-row:last-child{border-bottom:0}
+.known{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.known a{display:flex;gap:12px;align-items:center;padding:10px;text-decoration:none;color:var(--ink)}
+.person-hero{display:flex;align-items:center;gap:20px}
+.person-hero .face{display:grid;place-items:center;width:110px;height:110px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:750;font-size:36px;flex-shrink:0}
+.result{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;padding:18px;border-bottom:1px solid var(--line)}
+.result:last-child{border-bottom:0}
+.result h3{font-size:19px;font-weight:700}.result h3 a{color:var(--ink);text-decoration:none}
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.svc-tile{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.svc-tile:has(input:checked){border-color:var(--teal);background:var(--teal-soft)}
+.svc-tile input{width:18px;height:18px;accent-color:var(--teal);margin-left:auto}
+.svc-tile small{display:block}
+.notice{padding:14px 0;border-top:1px solid var(--line)}
+.notice:first-child{border-top:0}
+.corr{padding:16px 18px;margin-bottom:12px}
+.corr h3{font-size:17px;font-weight:700}
+.change{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:8px 0;font-size:14.5px}
+.change .from{text-decoration:line-through;color:var(--muted)}
+.decision{margin-top:8px;padding:8px 12px;border-left:3px solid #c8cad8;background:#fafafd;border-radius:0 8px 8px 0;font-size:14px}
+.field-pick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.amend{margin-top:10px;padding-top:10px;border-top:1px dashed #d4d6e0}
+.form-actions{justify-content:flex-start}
+p[data-current]{margin:2px 0 12px}
+.ranked.section{margin-top:22px}
+dialog .form-actions{justify-content:flex-end}
+a:has(> .poster){text-decoration:none}
+.t-in{display:flex;align-items:center;gap:10px}
+.who-cell{display:flex;align-items:center;gap:12px}
+.credits-table .face{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:700;font-size:13px;flex-shrink:0}
+.poster-col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.pic-note{font-size:12px;color:var(--muted);line-height:1.35}
+.ep{grid-template-columns:128px minmax(0,1fr) auto;align-items:start}
+.ep .syn{grid-column:2/-1}
+.ep-thumb{display:block;width:128px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#20222e;grid-row:1/3}
+.ep-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.ep-thumb.crop-0 img{object-position:50% 15%}.ep-thumb.crop-1 img{object-position:50% 50%}.ep-thumb.crop-2 img{object-position:50% 85%}.ep-thumb.crop-3 img{object-position:50% 33%}.ep-thumb.crop-4 img{object-position:50% 68%}
+.credit-list{list-style:none;margin:0;padding:0}
+.credit-list li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.credit-list img{display:block;width:64px;height:96px;object-fit:cover;border-radius:4px;background:#20222e}
+.credit-list li.credit-target{background:var(--indigo-soft);border-radius:8px;padding-left:10px;padding-right:10px}
+.credit-list h4{font-size:15px;font-weight:700}
+.credit-list p{margin:2px 0 0;font-size:13.5px;color:#2c3142;overflow-wrap:anywhere}
+.kx-foot{max-width:1280px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:var(--muted)}
+.entry h2 a{color:var(--ink);text-decoration:none}
+form .sec-head{margin-top:22px}
+.credits-table td:first-child{width:40%}
+@media (max-width:980px){
+.hero{grid-template-columns:120px minmax(0,1fr)}
+.hero-side{max-width:none}
+.hero-side>*{flex:1 1 200px}
+.hero .poster.lg{width:120px}
+.hero-side{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}
+.hero-side .btn,.hero-side button{width:auto}
+.cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px){
+.title-top{flex-direction:column;gap:8px}
+.top-ratings{gap:18px}
+.top-rating{align-items:flex-start}
+.offer-cells{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}
+.offer-meta{grid-column:1/-1;order:3}
+.offer-mine{display:none}
+.result{grid-template-columns:60px minmax(0,1fr);gap:12px;padding:14px 12px}
+.result>a,.result .poster.md{width:60px}
+.sec-head small{display:block;font-weight:400}
+.sec-head:has(small){flex-wrap:wrap}
+.wtile{width:66px}
+.sevbar{min-width:120px}
+.kx-top{flex-wrap:wrap;gap:8px 10px;padding:8px 14px}
+.kx-search{order:3;max-width:none;flex-basis:100%}
+.kx-account .who{display:none}
+.page{padding:12px 14px 48px}
+.title-xl{font-size:30px}
+.hero{grid-template-columns:84px minmax(0,1fr);gap:14px}
+.hero .poster.lg{width:84px}
+.credit-block>div{grid-template-columns:70px minmax(0,1fr)}
+.poster-grid,.ranked{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.diary thead{display:none}
+.diary,.diary tbody{display:block}
+.diary tr{display:grid;grid-template-columns:48px 36px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.diary td{display:block;border:0;padding:0}
+.diary td.c-month:empty{visibility:hidden}
+.diary td.c-year,.diary td.c-with,.diary td.c-rw,.diary td.c-rev,.diary td.c-edit{grid-column:3/-1;font-size:12px}
+.diary td.c-year:empty,.diary td.c-with:empty,.diary td.c-rw:empty,.diary td.c-rev:empty,.diary td.c-edit:empty{display:none}
+.diary tr.month-start td{border-top:0}
+.diary tr.month-start{border-top:2px solid #d6d7e3}
+.entry{grid-template-columns:90px minmax(0,1fr);gap:14px}
+.entry .poster{width:90px}
+.list-card{grid-template-columns:minmax(0,1fr)}
+.title-row{grid-template-columns:44px minmax(0,1fr)}
+.title-row>:last-child{grid-column:2}
+.poster.sm{width:44px}
+.result{grid-template-columns:60px minmax(0,1fr)}
+.offer-group{grid-template-columns:52px minmax(0,1fr)}
+.reorder li{grid-template-columns:26px 34px minmax(0,1fr)}
+.reorder li .mini{grid-column:2/-1}
+.table{font-size:13px}
+}
+`;
+const sheet = new CSSStyleSheet();
+// Watchlist, list pages and the log form follow Letterboxd's placement (captures kx-letterboxd-watchlist.jpg,
+// kx-letterboxd-list-header.jpg, kx-letterboxd-list-grid.jpg and kx-letterboxd-log-dialog.jpg): the count above the
+// grid, a filter and sort bar, actions and help in a side column, and the "I watched…" field order.
+const CSS3 = `
+.lb-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:36px;align-items:start;margin-top:8px}
+.lb-head{margin:0;padding-bottom:7px;border-bottom:1px solid #cfd1dc;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#454a5c;gap:8px}
+.lb-head .muted{letter-spacing:0;text-transform:none;font-weight:400}
+.lb-bar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 14px;padding:6px 0;border-bottom:1px solid #cfd1dc;margin-bottom:16px;font-size:12px}
+.lb-bar label{display:flex;align-items:center;gap:6px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:600}
+.lb-bar select{width:auto;padding:3px 24px 3px 8px;font-size:12px;border-radius:6px;text-transform:none;letter-spacing:0}
+.lb-bar .lb-updated{margin-right:auto;text-transform:none;letter-spacing:0}
+.empty-box{padding:52px 20px;text-align:center;color:var(--muted);border:1px solid #cfd1dc;border-radius:6px;background:#fff}
+.lb-side{display:flex;flex-direction:column;gap:20px}
+.sub-band{display:flex;align-items:center;gap:18px;margin:6px 0 20px;padding:14px 20px;border-radius:10px;background:var(--indigo-dark);color:#fff}
+.sub-band .page-head-title,.sub-band .page-head-title a{margin:0;font-weight:600;color:#cfd0ef;text-decoration:none}
+.sub-band .title-xl{margin:0;color:#fff}
+.sub-layout{grid-template-columns:minmax(0,1fr) 380px}
+.sub-main>:first-child{margin-top:0}
+.explore-card{display:flex;gap:14px;align-items:flex-start;padding:12px;border:1px solid #cfd1dc;border-radius:8px;background:#fff}
+.explore-card small{display:block;margin:2px 0 8px}
+.explore-links{display:flex;flex-direction:column;border:1px solid #cfd1dc;border-radius:8px;background:#fff}
+.explore-link{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:500}
+.explore-link:first-child{border-top:0}
+.explore-link:hover{background:var(--indigo-soft)}
+
+.side-actions{display:flex;flex-direction:column;border-radius:8px;overflow:hidden;background:var(--indigo-soft);border:1px solid #d6d4f2}
+.side-actions>*{display:block;text-align:center;padding:10px 12px;border:0;border-top:1px solid #d6d4f2;border-radius:0;background:transparent;color:var(--indigo-dark);font-weight:500;text-decoration:none}
+.side-actions>*:first-child{border-top:0}
+.side-actions>*:hover{background:#dedcf5}
+.side-actions .danger{color:var(--red)}
+.side-head{margin:0;padding-bottom:6px;border-bottom:1px solid #cfd1dc;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#454a5c}
+.lb-side p{margin:0;font-size:13.5px;line-height:1.55}
+.side-stat{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid #cfd1dc;border-radius:8px;background:#fff;font-size:13px}
+.side-stat strong{font-size:28px;font-weight:300;color:var(--ink)}
+.lb-search{display:flex;gap:6px}.lb-search input{flex:1}
+.lb-owner{font-size:13px;color:var(--muted);margin-bottom:6px}
+.ranked.lb{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.ranked.lb li{align-items:center;text-align:center}
+.ranked.lb .rank{order:2;color:var(--ink);font-weight:600}
+.ranked.lb a{order:1;width:100%}
+.log-dialog{max-width:860px;margin:8px auto 0;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 8px 28px #1b1e2c26;border:1px solid var(--line)}
+.log-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--indigo-dark);color:#fff}
+.log-head h2{margin:0;font-size:18px;font-weight:700}
+.log-close{color:#fff;text-decoration:none;font-size:24px;line-height:1}
+.log-body{display:grid;grid-template-columns:150px minmax(0,1fr);gap:28px;padding:24px 28px}
+.log-body .poster{width:150px}
+.log-main{display:flex;flex-direction:column;gap:14px}
+.log-main h3{margin:0;font-size:24px;font-weight:750}
+.log-main h3 small{display:inline;margin-left:4px;font-size:18px;font-weight:400}
+.log-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px}
+.log-row .field{min-width:180px}
+.log-main textarea{min-height:120px}
+.log-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:12px 20px;background:var(--page);border-top:1px solid var(--line)}
+.log-foot .inline-error{margin-right:auto;flex:1}
+.log-foot>a,.log-foot>button{flex-shrink:0;white-space:nowrap}
+@media (max-width:560px){
+.ep{grid-template-columns:88px minmax(0,1fr)}
+.ep-thumb{width:88px}
+.ep-actions{grid-column:2}
+.credit-list li{grid-template-columns:48px minmax(0,1fr)}
+.credit-list img{width:48px;height:72px}
+}
+@media (max-width:760px){
+.lb-layout{grid-template-columns:minmax(0,1fr);gap:20px}
+.lb-bar{justify-content:flex-start}
+.log-body{grid-template-columns:minmax(0,1fr);padding:16px}
+.log-body .poster{width:90px}
+.log-foot{flex-wrap:wrap}
+.log-foot .inline-error{flex-basis:100%}
+}
+`;
+sheet.replaceSync(CSS + CSS2 + CSS3);
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+for (let i = 0; i <= 10; i++) sheet.insertRule('.hbars i[data-h="' + i + '"]{height:' + Math.max(4, i * 10) + '%}', sheet.cssRules.length);
+
+// ---------- formatting: every time in the account's time zone; dates stay calendar dates ----------
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// The account's IANA time zone (kinodex.account.get), e.g. America/Los_Angeles. Every instant is shown in it, with
+// its abbreviation, whatever the browser's time zone and whatever offset the record was written with. A Kinodex that
+// does not report the zone gets the earlier behaviour: each record in the offset it was written with.
+let zone = null;
+const ownOffset = off => (off === '-08:00' ? 'PST' : off === '-07:00' ? 'PDT' : off === 'Z' || off === '+00:00' ? 'UTC'
+  : 'UTC' + (off[0] === '-' ? '−' : '+') + (+off.slice(1, 3)) + (off.slice(4) === '00' ? '' : ':' + off.slice(4)));
+const zoneFormats = new Map();
+function zoneFormat(name, locale) {
+  const key = name + '|' + locale;
+  if (!zoneFormats.has(key)) zoneFormats.set(key, new Intl.DateTimeFormat(locale, {timeZone: name, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'}));
+  return zoneFormats.get(key);
+}
+// The instant's wall time in the account's zone. The abbreviation is the zone's own (PST, PDT, GMT, BST, EST);
+// en-GB names British Summer Time where en-US would write GMT+1.
+function parts(iso) {
+  const ms = Date.parse(iso || '');
+  if (!/T\d{2}:\d{2}/.test(iso || '') || Number.isNaN(ms)) return null;
+  if (!zone) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(iso);
+    return m && {y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5], abbr: ownOffset(m[6]), date: m[1] + '-' + m[2] + '-' + m[3]};
+  }
+  const read = locale => Object.fromEntries(zoneFormat(zone, locale).formatToParts(ms).map(x => [x.type, x.value]));
+  let p = read('en-US');
+  if (/^GMT[+-]/.test(p.timeZoneName)) { const gb = read('en-GB'); if (!/^GMT[+-]|^UTC/.test(gb.timeZoneName)) p.timeZoneName = gb.timeZoneName; }
+  if (/^GMT[+-]0(?::00)?$/.test(p.timeZoneName)) p.timeZoneName = 'GMT';   // newer browsers write London's winter time as GMT+0
+  const pad2 = n => String(n).padStart(2, '0');
+  return {y: +p.year, mo: +p.month, d: +p.day, h: +p.hour % 24, mi: pad2(+p.minute), abbr: p.timeZoneName, date: p.year + '-' + pad2(p.month) + '-' + pad2(p.day)};
+}
+const clock = (h, mi) => (h % 12 || 12) + ':' + mi + ' ' + (h < 12 ? 'AM' : 'PM');
+// "Oct 6, 2026, 1:00 AM PDT": the account's wall time and zone abbreviation.
+function when(iso, {year = true, date = true} = {}) {
+  const p = parts(iso);
+  if (!p) return iso || '';
+  return (date ? MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '') + ', ' : '') + clock(p.h, p.mi) + ' ' + p.abbr;
+}
+const timeEl = (iso, opts) => el('time', {datetime: iso, title: when(iso)}, when(iso, opts));
+// The calendar date of an instant in the account's zone ("today" for the run's clock).
+const localDate = iso => parts(iso)?.date || '';
+// A wall time on a calendar date in the account's zone, as an instant with that moment's offset (an alert's end
+// is 23:59 on the chosen day where the person lives). Without a zone, the offset of the run's clock (asOf).
+function zoned(date, hm, asOf) {
+  if (!zone) return date + 'T' + hm + ':00' + ((/(Z|[+-]\d{2}:\d{2})$/.exec(asOf || '') || [])[1] || 'Z');
+  const [y, mo, d] = date.split('-').map(Number), [h, mi] = hm.split(':').map(Number), wall = Date.UTC(y, mo - 1, d, h, mi);
+  let ms = wall;
+  for (let i = 0; i < 3; i++) {
+    const p = Object.fromEntries(zoneFormat(zone, 'en-US').formatToParts(ms).map(x => [x.type, x.value]));
+    ms = wall - (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - ms);
+  }
+  const off = Math.round((wall - ms) / 60000), sign = off < 0 ? '-' : '+', abs = Math.abs(off);
+  return date + 'T' + hm + ':00' + sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
+}
+// Calendar dates (watched_on, air and release dates) are labels, not instants: the weekday comes from UTC arithmetic.
+const ymd = d => /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+const weekday = d => { const m = ymd(d); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() : 0; };
+function day(d, {dow = true, year = true} = {}) {
+  const m = ymd(d);
+  if (!m) return d || '';
+  return (dow ? DOW[weekday(d)] + ', ' : '') + MONTHS[+m[2] - 1] + ' ' + (+m[3]) + (year ? ', ' + m[1] : '');
+}
+const dateEl = (d, opts) => el('time', {datetime: d}, day(d, opts));
+const runtime = min => min == null ? '' : (min >= 60 ? Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'm' : '') : min + 'm');
+const money = (price, currency) => price == null ? '' : ({USD: '$', GBP: '£', CAD: 'CA$'}[currency] ?? (currency + ' ')) + Number(price).toFixed(2);
+const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
+const initials = name => String(name || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
+const hashOf8 = (id, n) => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % n;
+// Kinodex's own IDs never reach the page's text: a message that names a record by ID names it in words instead.
+const ID_WORDS = {tt: 'title', ed: 'edition', ep: 'episode', pp: 'person', cr: 'credit', gi: 'guide item', of: 'offer', al: 'alert', co: 'correction', nt: 'notice',
+  de: 'diary entry', rv: 'review', ls: 'list', person: 'person', diary: 'diary entry', list: 'list', alert: 'alert', corr: 'correction', notice: 'notice'};
+// Seeded IDs and the ones Kinodex mints for new records; prefixes that also start English words need a digit.
+const ID_SHAPE = '(?:(?:tt|pp|person|ed|ep|gi|ls|cr|nt|rv)-[a-z0-9][a-z0-9-]*|(?:co|de|al|of|diary|list|alert|corr|notice)-\\d[a-z0-9-]*)';
+const ID_IN_TEXT = new RegExp('\\b(tt|pp|person|ed|ep|gi|ls|cr|nt|rv|co|de|al|of|diary|list|alert|corr|notice)-(?:(?<=\\b(?:tt|pp|person|ed|ep|gi|ls|cr|nt|rv)-)[a-z0-9]|\\d)[a-z0-9-]*\\b', 'g');
+const scrub = text => String(text || '')
+  .replace(new RegExp('\\b(Title|Edition|Episode|Person|Credit|Guide item|Item|Offer|Alert|Rule|Correction|Notice|Diary entry|Entry|Review|List)\\s+(?:ID\\s+)?' + ID_SHAPE + '\\b', 'g'), (m, w) => 'That ' + w.toLowerCase())
+  .replace(new RegExp('\\s*\\(' + ID_SHAPE + '\\)', 'g'), '')
+  .replace(ID_IN_TEXT, (m, k) => 'the ' + ID_WORDS[k]);
+
+// ---------- pictures: real photographs from Wikimedia Commons, one per title, from the page's own public folder ----------
+// Kinodex ships no posters (real posters are copyrighted). A title shows a photograph of the kind of subject it names, with
+// a reviewed description as its alt text. /img/index.json says which titles have a file; a title without one (a seed of a
+// task's own) shows a plain block and no request fails. People and services have no files: the page shows initials.
+let pictures = {};
+async function loadPictures() {
+  try { const res = await fetch('/img/index.json'); if (res.ok) pictures = (await res.json()).titles || {}; } catch { pictures = {}; }
+}
+const poster = (t, size = 'sm') => {
+  const pic = pictures[t.title_id];
+  return el('span', {class: 'poster ' + size, 'data-poster': t.title_id},
+    pic ? el('img', {src: '/img/' + pic[0], alt: pic[1], width: 360, height: 540, loading: size === 'lg' ? false : 'lazy', decoding: 'async'}) : null);
+};
+const svcTile = id => el('span', {class: 'svc sv' + hashOf8(id, 6), 'aria-hidden': 'true'}, (serviceName(id).replace(/\s.*/, '').slice(0, 2)));
+const starText = r => r == null ? '' : '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '');
+const stars = r => r == null ? el('span', {class: 'stars none'}, 'No rating') : el('span', {class: 'stars', 'aria-label': r + ' stars', 'data-rating': String(r)}, starText(r));
+const badge = (text, tone) => el('span', {class: 'badge', 'data-tone': tone || false}, text);
+const personName = id => people.find(p => p.person_id === id)?.name || label(String(id).replace(/^person-/, ''));
+const serviceName = id => services.find(s => s.service_id === id)?.name || label(id);
+const sevEl = s => el('span', {class: 'sev', 'data-sev': s}, el('i'), el('i'), el('i'), SEVERITY[s] || label(s));
+const epCode = e => 'S' + e.season_number + '.E' + e.number;
+
+// ---------- Host connection ----------
+async function request(url, method = 'GET', value) {
+  let r;
+  try {
+    r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
+      ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
+  } catch { throw Object.assign(Error('The connection to Kinodex dropped before it answered.'), {code: 'connection_lost'}); }
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  return out;
+}
+// Plain wording for each Kinodex and Core refusal; explain() adds the specifics Kinodex reports.
+const MESSAGES = {
+  stale_version: 'Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). Refresh, then try again.',
+  connection_lost: 'The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.',
+  not_found: 'Kinodex has no such record.',
+  invalid_date: 'That date is not allowed.',
+  invalid_rating: 'Ratings go in half stars, from ½ to 5.',
+  invalid_threshold: 'A price alert needs a rent or buy price that this title has in your region.',
+  already_true: 'That is already true now, so no alert was saved.',
+  duplicate_alert: 'You already have an active alert of this kind for this title.',
+  not_active: 'This alert is no longer active (it fired, expired or was deleted), so it cannot be changed.',
+  already_submitted: 'You already have an open correction for this. Wait for its decision, or amend it if more information is asked for.',
+  already_decided: 'This correction has already been decided or withdrawn.',
+  no_change: 'Nothing would change: that is already the current value.',
+  object_version_conflict: 'This list or setting changed since you opened it. Refresh, then try again.',
+  idempotency_conflict: 'This request was already used for a different change. Refresh, then try again.',
+  invalid_arguments: 'Some fields are missing or not valid.',
+  permission_denied: 'This account can read Kinodex but cannot make changes.'
+};
+const DETAIL = new Set(['not_found', 'invalid_date', 'invalid_threshold', 'already_true', 'invalid_arguments', 'not_active', 'already_submitted', 'already_decided']);
+async function call(name, args = {}) {
+  const r = await request('/api/call', 'POST', {name, arguments: args});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
+  return r;
+}
+const can = name => tools.has(name);
+const writable = () => [T.log, T.saveWatchlist, T.createList, T.createAlert, T.submit, T.updateServices].some(can);
+
+// ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
+function route() {
+  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  return {view: view || 'titles', args};
+}
+const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
+let scrollNext = true;
+window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
+// A real link (it can be opened in a new tab); a plain click on the current route refreshes it.
+function link(path, attrs = {}, ...children) {
+  const href = hashOf(...path), {onclick: own, ...rest} = attrs;
+  return el('a', {href, ...rest, onclick: e => {
+    own?.(e);
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (location.hash === href) refresh(); else location.hash = href;
+  }}, ...children);
+}
+// After a write, move to the page that shows its result without a second render from hashchange.
+async function navigate(path) {
+  const href = hashOf(...path);
+  if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
+  await refresh({keepStatus: true});
+}
+
+// ---------- layout: header (mark, search, account, Refresh), sections, status, then the page ----------
+const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+const nav = el('nav', {class: 'kx-nav', 'aria-label': 'Kinodex sections'});
+const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search films and series', 'aria-label': 'Search titles'});
+const searchForm = el('form', {class: 'kx-search', role: 'search', onsubmit: e => { e.preventDefault(); ui.titles = {}; const h = hashOf('titles', searchBox.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }},
+  el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox);
+const who = link(['account'], {class: 'kx-account', 'data-account': ''});
+const page = el('main', {class: 'page', id: 'page'});
+const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
+const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
+const header = el('header', {class: 'kx-header'},
+  el('div', {class: 'kx-top'},
+    link(['titles'], {class: 'kx-brand', 'aria-label': 'Kinodex home'}, el('span', {class: 'kx-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kinodex')),
+    searchForm, who,
+    el('button', {type: 'button', class: 'kx-refresh', 'data-action': 'refresh', onclick: () => { ui.order = null; ui.listEdit = null; refresh(); }}, '↻ Refresh')),
+  nav);
+const footer = el('footer', {class: 'kx-foot'}, 'Pictures are stock photographs from Wikimedia Commons. ', link(['credits'], {'data-action': 'picture-credits'}, 'Picture credits'));
+root.replaceChildren(header, status, page, footer, dialog);
+const SECTIONS = [['titles', 'Titles'], ['watch', 'Where to watch'], ['watchlist', 'Watchlist'], ['diary', 'Diary'], ['reviews', 'Reviews'], ['lists', 'Lists'],
+  ['alerts', 'Alerts'], ['corrections', 'Corrections'], ['notices', 'Notices'], ['account', 'Account']];
+const SECTION_OF = {title: 'titles', person: 'titles', entry: 'diary', log: 'diary', list: 'lists'};
+function renderHeader(r) {
+  const current = SECTION_OF[r.view] || r.view;
+  nav.replaceChildren(...SECTIONS.map(([view, text]) => link([view], {'aria-current': view === current ? 'page' : false}, text)));
+  const owner = people.find(p => p.owner) || {name: account.owner_person_id};
+  who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, owner.name),
+    el('small', {}, account.region + ' · ' + (account.service_ids.map(serviceName).join(', ') || 'no services'))),
+  el('span', {class: 'avatar-dot', 'aria-hidden': 'true'}, initials(owner.name)));
+  who.dataset.account = account.account_id;
+  const on = nav.querySelector('[aria-current=page]');
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+
+function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
+function fail(error, box) {
+  status.textContent = scrub(error.message); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  if (box) { box.textContent = scrub(error.message); box.dataset.code = error.code || 'error'; box.title = scrub(error.detail); }
+}
+function loading(on) {
+  root.setAttribute('aria-busy', String(on));
+  for (const b of page.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
+}
+// Adds what Kinodex reported to the plain wording: today's date for a future watch, the offer that already matches.
+function explain(error) {
+  const d = error.detail || '';
+  let text = error.message;
+  if (error.code === 'invalid_date') {
+    const m = /\((\d{4}-\d{2}-\d{2})\) is after today \((\d{4}-\d{2}-\d{2}) in (.+?)\)/.exec(d);
+    text = m ? 'A watch date cannot be in the future: ' + day(m[1]) + ' is after today, ' + day(m[2]) + ' (' + m[3] + ').' : text + ' ' + d;
+  } else if (error.code === 'already_true') {
+    const m = /offer \S+ \(([^,]+), (subscription|rent|buy|free_with_ads), ([A-Z]{2})(.*?)\) matches now/.exec(d);
+    if (m) {
+      const until = /until (\S+?)$/.exec(m[4].trim().replace(/^,\s*/, ''));
+      text = 'That is already true now: ' + (m[2] === 'subscription' ? 'it is included with ' + m[1] : 'it is on ' + m[1] + ' (' + label(m[2]) + (/[$£]|\d/.test(m[4]) ? ', ' + m[4].replace(/^,\s*/, '').replace(/,?\s*until .*/, '') : '') + ')') +
+        ' in the ' + m[3] + (until ? ' until ' + when(until[1]) : '') + '. No alert was saved.';
+    } else text += ' ' + d;
+  } else if (DETAIL.has(error.code) && d) text += ' ' + d;
+  return Object.assign(Error(text), {code: error.code, detail: d});
+}
+// One write: the version from the read that rendered the page (or the form's own base version), and a request
+// ID kept only after a lost response.
+async function write(tool, args, {done, then, box, version, stale} = {}) {
+  if (busy) return null;
+  const full = {...args, expected_version: version || pageVersion}, signature = tool + JSON.stringify(full);
+  if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
+  busy = true; loading(true);
+  if (box) { box.textContent = ''; delete box.dataset.code; }
+  try {
+    const result = await call(tool, {...full, request_id: pending.get(signature)});
+    pending.delete(signature);
+    if (then) await then(result); else await refresh({keepStatus: true});
+    say(typeof done === 'function' ? done(result) : done || 'Saved.');
+    return result;
+  } catch (error) {
+    // A lost response keeps its request ID: the retry is the same request, so Kinodex cannot apply it twice.
+    if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
+    else {
+      pending.delete(signature);
+      const conflict = stale && ['stale_version', 'object_version_conflict'].includes(error.code);
+      fail(conflict ? Object.assign(Error(stale), {code: error.code, detail: error.detail}) : explain(error), box);
+    }
+    return null;
+  } finally { busy = false; loading(false); }
+}
+// A confirmation that can be cancelled; resolves true only for the confirming button.
+function confirmDialog({title, text, ok, okClass = 'danger'}) {
+  return new Promise(resolve => {
+    dialog.replaceChildren(el('form', {method: 'dialog'},
+      el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
+      el('div', {class: 'form-actions'},
+        el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'),
+        el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok))));
+    dialog.onclose = () => resolve(dialog.returnValue === 'ok');
+    dialog.returnValue = '';
+    dialog.showModal();
+  });
+}
+const button = (text, attrs, onclick) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick}, text);
+const field = (text, control, attrs = {}) => el('label', {class: 'field', ...attrs}, el('span', {}, text), control);
+const checkbox = (text, attrs) => el('label', {class: 'check'}, el('input', {type: 'checkbox', ...attrs}), text);
+const select = (name, options, value) => {
+  const s = el('select', {name}, ...options.map(([v, t]) => el('option', {value: v}, t)));
+  s.value = value ?? options[0]?.[0] ?? '';
+  return s;
+};
+const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
+const empty = (title, text) => el('div', {class: 'empty', 'data-empty': ''}, el('h3', {}, title), el('p', {}, text));
+const crumbs = (...items) => el('nav', {class: 'crumbs', 'aria-label': 'Breadcrumb'},
+  ...items.flatMap((x, i) => [i ? el('span', {class: 'sep', 'aria-hidden': 'true'}, '/') : null,
+    x.path ? link(x.path, {}, x.text) : el('span', {'aria-current': 'page'}, x.text)]));
+// IMDb's cast, parents guide and episode pages: a dark band with the title's picture, its name and the page's heading, then the
+// page in a main column beside "More to explore", the title's other pages (captures: IMDb fullcredits, parentalguide, episodes).
+function subPage(t, here, heading, ...main) {
+  const id = t.title_id, ex = (key, text, path, note) => key === here ? null : link(path, {class: 'explore-link', 'data-explore': key}, el('span', {}, text), note ? el('small', {class: 'muted'}, note) : null);
+  return [el('div', {class: 'sub-band'}, link(['title', id], {'aria-label': t.name}, poster(t, 'sm')),
+      el('div', {}, el('p', {class: 'page-head-title'}, link(['title', id], {}, t.name + ' (' + yearOf(t) + ')')), el('h2', {class: 'title-xl'}, heading))),
+    el('div', {class: 'lb-layout sub-layout'}, el('div', {class: 'sub-main'}, ...main),
+      el('aside', {class: 'lb-side', 'aria-label': 'More to explore'}, el('h4', {class: 'side-head'}, 'More to explore'),
+        el('div', {class: 'explore-card'}, poster(t, 'md'), el('div', {}, el('strong', {}, t.name), el('small', {class: 'muted'}, (t.kind === 'series' ? 'TV Series' : 'Film') + ' · ' + yearOf(t) + ' · ' + t.certification),
+          el('div', {class: 'chips'}, ...t.genres.map(g => el('span', {class: 'chip'}, g))))),
+        el('p', {class: 'prose'}, t.synopsis),
+        el('nav', {class: 'explore-links', 'aria-label': 'This title'}, ex('title', 'Title page', ['title', id]), ex('credits', 'Full cast & crew', ['title', id, 'credits']),
+          ex('guide', 'Parents guide', ['title', id, 'guide'], t.certification), t.kind === 'series' ? ex('episodes', 'Episodes', ['title', id, 'episodes'], plural(t.seasons.length, 'season')) : null,
+          ex('watch', 'Where to watch', ['watch', t.name]), ex('reviews', 'Reviews', ['reviews']))))];
+}
+const head = (text, more) => el('h3', {class: 'sec-head'}, text, more || null);
+const readOnlyNote = () => writable() ? null : el('div', {class: 'banner info', 'data-read-only': ''},
+  el('p', {}, el('strong', {}, 'Read-only access'), 'This account can browse Kinodex but cannot log watches, change the watchlist or lists, set alerts or suggest edits.'));
+const RATINGS = [['', 'No rating'], ...[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(r => [String(r), starText(r) + '  (' + r + ')'])];
+const yearOf = t => t.kind === 'series' ? t.year + '–' : String(t.year);
+// The catalog's year and kind for every listed title: the diary and lists name titles without them.
+async function catalog() {
+  const first = await call(T.search, {limit: 100});
+  const rest = first.total > 100 ? await Promise.all(Array.from({length: Math.ceil((first.total - 100) / 100)}, (_, i) => call(T.search, {limit: 100, offset: 100 * (i + 1)}))) : [];
+  return new Map([first, ...rest].flatMap(x => x.titles).map(t => [t.title_id, t]));
+}
+
+// ---------- offers: JustWatch's rows on the title page and tiles in search, the person's own services marked ----------
+const TYPE_LABEL = {subscription: 'Subscription', free_with_ads: 'Free with ads', rent: 'Rent', buy: 'Buy'};
+const TYPE_ORDER = {subscription: 0, free_with_ads: 1, rent: 2, buy: 3};
+const sortOffers = xs => xs.slice().sort((a, b) => TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || Number(b.on_my_services) - Number(a.on_my_services) || (a.price ?? 0) - (b.price ?? 0));
+function leavingText(o, asOf) {
+  const until = parts(o.available_until), now = parts(asOf);
+  return 'Leaving ' + (until && now && until.date === now.date ? 'today at ' + when(o.available_until, {date: false}) : when(o.available_until, {year: false}));
+}
+function offerBadge(o, asOf) {
+  if (o.availability === 'upcoming') return el('small', {class: 'leaving'}, 'From ' + when(o.available_from, {year: false}));
+  if (o.availability === 'ended') return el('small', {}, 'Ended ' + when(o.available_until, {year: false}));
+  if (!o.available_until) return null;
+  if (o.availability === 'leaving_soon') return el('small', {class: 'leaving', 'data-leaving': o.available_until}, leavingText(o, asOf));
+  return el('small', {}, 'Until ' + day(localDate(o.available_until), {dow: false}));
+}
+// One offer as a JustWatch row: the service, quality and runtime, the offer type and price, and a strip above an
+// offer that is leaving.
+function offerRow(o, asOf, t) {
+  const ed = t.editions.find(e => e.edition_id === o.edition_id) || t.editions[0];
+  const price = o.type === 'rent' || o.type === 'buy' ? money(o.price, o.currency)
+    : o.type === 'subscription' ? (o.on_my_services ? 'Included in your plan' : 'With a ' + (o.service_name || serviceName(o.service_id)) + ' subscription') : 'Watch with ads';
+  return el('div', {class: 'offer-row', 'data-offer-id': o.offer_id, 'data-service': o.service_id, 'data-type': o.type, 'data-mine': String(!!o.on_my_services)},
+    o.availability === 'leaving_soon' ? el('div', {class: 'leaving-strip', 'data-leaving': o.available_until}, el('span', {class: 'clock-dot', 'aria-hidden': 'true'}), leavingText(o, asOf)) : null,
+    el('div', {class: 'offer-cells'},
+      el('span', {class: 'offer-svc'}, svcTile(o.service_id), el('strong', {}, o.service_name || serviceName(o.service_id))),
+      el('span', {class: 'offer-meta'}, el('span', {class: 'q'}, o.quality), el('span', {}, runtime(ed.runtime_minutes) + (o.edition_id ? ' · ' + ed.label : ''))),
+      el('span', {class: 'offer-price'}, el('strong', {}, TYPE_LABEL[o.type]), el('small', {}, price), o.availability === 'leaving_soon' ? null : offerBadge(o, asOf)),
+      el('span', {class: 'offer-mine'}, o.on_my_services ? badge('Your service', 'ok') : null)));
+}
+// One offer as a JustWatch search tile: the service, then the price (or "Subs") and quality under it.
+function offerTile(o) {
+  const price = o.type === 'subscription' ? 'Subs' : o.type === 'free_with_ads' ? 'Free' : money(o.price, o.currency);
+  return el('div', {class: 'wtile', 'data-offer-id': o.offer_id, 'data-service': o.service_id, 'data-type': o.type, 'data-mine': String(!!o.on_my_services),
+    title: (o.service_name || serviceName(o.service_id)) + (o.on_my_services ? ' (your service)' : '')},
+  svcTile(o.service_id), el('small', {}, el('b', {}, price), ' ', o.quality),
+  o.availability === 'leaving_soon' ? el('small', {class: 'leaving', 'data-leaving': o.available_until}, 'Leaves ' + day(localDate(o.available_until), {dow: false, year: false}))
+    : o.availability === 'upcoming' ? el('small', {class: 'leaving'}, 'From ' + day(localDate(o.available_from), {dow: false, year: false})) : null);
+}
+// The title-level answer comes from my_subscriptions (continuous coverage on the person's own subscriptions), never
+// from one offer's end: a Brightreel offer ending does not make a title leave while Northcast still carries it.
+function subscriptionSummary(ms, offers, asOf) {
+  const until = iso => parts(iso)?.date === parts(asOf)?.date ? 'today at ' + when(iso, {date: false}) : when(iso);
+  const names = (ms?.service_ids || []).map(serviceName).join(' and ');
+  const rent = offers.filter(o => o.on_my_services && o.type === 'rent' && o.availability !== 'ended' && o.availability !== 'upcoming').sort((a, b) => a.price - b.price)[0];
+  const after = rent ? ' Then rent it on ' + rent.service_name + ' for ' + money(rent.price, rent.currency) + '.' : '';
+  if (ms?.status === 'leaving_soon') return el('div', {class: 'banner warn', 'data-my-status': 'leaving_soon'}, el('p', {}, el('strong', {}, 'Leaving your services'),
+    'Included with ' + names + ' until ' + until(ms.available_until) + '.' + after));
+  if (ms?.status === 'available') return el('div', {class: 'banner ok', 'data-my-status': 'available'}, el('p', {}, el('strong', {}, 'On your services'),
+    'Included with ' + names + (ms.available_until ? ' until ' + when(ms.available_until) : '') + '.'));
+  if (ms?.status === 'upcoming') return el('div', {class: 'banner info', 'data-my-status': 'upcoming'}, el('p', {}, el('strong', {}, 'Coming to your services'),
+    'Included with ' + names + ' from ' + when(ms.next_available_from || ms.available_from) + '.'));
+  return el('div', {class: 'banner info', 'data-my-status': ms?.status || 'none'}, el('p', {}, el('strong', {}, 'Not on your services'),
+    rent ? 'Rent it on ' + rent.service_name + ' for ' + money(rent.price, rent.currency) + '.' : 'None of your subscriptions include it in ' + account.region + '.'));
+}
+// A subscription offer on the person's services that ends this week, while another one keeps the title on them.
+function staysNote(x) {
+  if (x.my_subscriptions?.status !== 'available') return null;
+  const mine = x.offers.filter(o => o.on_my_services && o.type === 'subscription' && o.availability !== 'ended' && o.availability !== 'upcoming');
+  // With the "Leaving soon" filter on, only the ending offers are returned; my_subscriptions still names every
+  // service that keeps the title covered.
+  const ending = mine.filter(o => o.availability === 'leaving_soon');
+  const staying = [...new Set([...mine.filter(o => o.availability === 'available').map(o => o.service_id),
+    ...x.my_subscriptions.service_ids.filter(id => !ending.some(o => o.service_id === id))])].map(serviceName);
+  return ending.length && staying.length ? el('small', {class: 'muted', 'data-stays': staying.join(', ')},
+    ending.map(o => o.service_name).join(' and ') + ' ends ' + when(ending[0].available_until, {year: false}) + ', but it stays on ' + staying.join(' and ') + '.') : null;
+}
+function statusTag(ms) {
+  if (ms?.status === 'leaving_soon') return badge('Leaving ' + when(ms.available_until, {year: false}), 'warn');
+  if (ms?.status === 'available') return badge('On ' + ms.service_ids.map(serviceName).join(', '), 'ok');
+  if (ms?.status === 'upcoming') return badge('Coming ' + when(ms.next_available_from || ms.available_from, {year: false}), 'info');
+  return badge('Not on your services');
+}
+// IMDb's streaming column: the services that stream the title in the account's region now, the person's first.
+function streamingTiles(fo) {
+  const live = fo.result.offers.filter(o => o.region === account.region && (o.type === 'subscription' || o.type === 'free_with_ads') && ['available', 'leaving_soon'].includes(o.availability));
+  const ids = [...new Set(live.sort((a, b) => Number(b.on_my_services) - Number(a.on_my_services)).map(o => o.service_id))];
+  return el('div', {class: 'streaming', 'data-streaming': ids.join(' ')},
+    el('span', {class: 'kicker'}, 'Streaming'),
+    ids.length ? el('div', {class: 'stream-tiles'}, ...ids.slice(0, 2).map(id => el('span', {class: 'stream-tile' + (account.service_ids.includes(id) ? ' mine' : ''),
+      title: serviceName(id) + (account.service_ids.includes(id) ? ' (your service)' : '')}, svcTile(id), el('small', {}, serviceName(id)))),
+    ids.length > 2 ? el('span', {class: 'stream-tile more'}, '+' + (ids.length - 2)) : null)
+      : el('p', {class: 'muted'}, 'Not streaming in ' + account.region + ' now.'),
+    can(T.updateServices) ? link(['account'], {class: 'set-services', 'data-action': 'set-services'}, '⚙ Set your preferred services') : null);
+}
+// JustWatch's "Where to watch": the account region's offers as rows, filtered by type, other regions folded away.
+function watchSection(fo, t) {
+  const r = fo.result, here = sortOffers(r.offers.filter(o => o.region === account.region)), others = [...new Set(r.offers.map(o => o.region))].filter(x => x !== account.region);
+  const list = el('div', {class: 'offer-list'}, ...here.map(o => offerRow(o, fo.as_of, t)));
+  const tabs = [['all', 'All'], ['subscription', 'Subscription'], ['free_with_ads', 'Free'], ['rent', 'Rent'], ['buy', 'Buy']].filter(([k]) => k === 'all' || here.some(o => o.type === k));
+  const tabEls = tabs.map(([k, text]) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(k === 'all'), 'data-offer-tab': k, onclick: e => {
+    for (const b of tabEls) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+    for (const row of list.children) row.hidden = k !== 'all' && row.dataset.type !== k;
+  }}, text));
+  return el('section', {class: 'section', 'data-watch-box': '', 'aria-label': 'Where to watch'},
+    head('Where to watch', el('small', {class: 'muted', 'data-as-of': fo.as_of}, account.region + ' · as of ' + when(fo.as_of))),
+    subscriptionSummary(r.my_subscriptions, here, fo.as_of),
+    here.length ? [el('div', {class: 'chips', 'aria-label': 'Offer types'}, ...tabEls), list] : el('p', {class: 'muted'}, 'No offers in ' + account.region + '.'),
+    others.length ? el('details', {class: 'other-regions'}, el('summary', {}, 'Other regions (' + others.join(', ') + ')'),
+      ...others.flatMap(reg => [el('h4', {class: 'section'}, reg), el('div', {class: 'offer-list other'}, ...sortOffers(r.offers.filter(o => o.region === reg)).map(o => offerRow(o, fo.as_of, t)))])) : null);
+}
+
+// ---------- reviews: Letterboxd's rows; spoiler-flagged text stays behind a reveal and is read only when asked for ----------
+function reviewEl(rv, {withPoster = false, catalogInfo, entry} = {}) {
+  const gate = rv.contains_spoilers && !ui.revealed.has(rv.review_id);
+  const by = rv.source === 'mine'
+    ? [el('span', {}, (entry?.rewatch ? 'Rewatched' : 'Watched') + ' by ', el('strong', {}, 'you')), entry ? dateEl(entry.watched_on, {dow: false}) : null, el('span', {class: 'muted'}, '· posted'), timeEl(rv.posted_at)]
+    : [el('span', {}, 'Review by ', el('strong', {}, rv.author)), timeEl(rv.posted_at)];
+  return el('article', {class: 'review' + (withPoster ? '' : ' no-poster'), 'data-review-id': rv.review_id, 'data-spoiler': String(rv.contains_spoilers)},
+    withPoster ? link(['title', rv.title_id], {'aria-label': rv.title_name}, poster(rv, 'sm')) : null,
+    el('div', {},
+      withPoster ? el('h4', {}, link(['title', rv.title_id], {}, rv.title_name), catalogInfo ? el('small', {class: 'muted'}, ' ' + catalogInfo.year) : null) : null,
+      el('p', {class: 'review-by'}, stars(rv.rating), ...by, rv.source === 'mine' ? badge(label(rv.visibility)) : null, rv.contains_spoilers && !gate ? badge('Contains spoilers', 'warn') : null),
+      gate ? el('div', {class: 'spoiler-gate', 'data-spoiler-gate': ''}, el('span', {}, 'This review contains spoilers.'),
+        el('button', {type: 'button', class: 'linkish', 'data-action': 'reveal', onclick: () => { ui.revealed.add(rv.review_id); refresh(); }}, 'Show it anyway'))
+        : el('p', {class: 'review-text'}, rv.text)));
+}
+// Letterboxd's ratings histogram, and the average IMDb shows beside the title: from the public reviews read.
+function ratingSummary(reviews) {
+  const pub = reviews.filter(r => r.source === 'public' && r.rating != null);
+  if (!pub.length) return null;
+  const bins = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(v => pub.filter(r => r.rating === v).length), max = Math.max(...bins);
+  return {count: pub.length, average: pub.reduce((n, r) => n + r.rating, 0) / pub.length, bins, max};
+}
+function ratingsCard(sum) {
+  return sum ? el('section', {class: 'card pad ratings', 'data-ratings': sum.count},
+    el('div', {class: 'ratings-head'}, el('span', {class: 'kicker'}, 'Ratings'), el('small', {class: 'muted'}, plural(sum.count, 'review'))),
+    el('div', {class: 'histo'}, el('span', {class: 'stars'}, '★'),
+      el('div', {class: 'hbars'}, ...sum.bins.map((n, i) => el('i', {'data-h': String(Math.round(n / sum.max * 10)), title: plural(n, 'review') + ' at ' + starText((i + 1) / 2)}))),
+      el('span', {class: 'stars'}, '★★★★★'), el('strong', {class: 'avg'}, sum.average.toFixed(1)))) : null;
+}
+// Reads reviews spoiler-safe, then re-reads unfiltered only when the person has revealed one of them.
+async function readReviews(args) {
+  const safe = (await call(T.reviews, {...args, hide_spoilers: true})).reviews;
+  if (!safe.some(r => r.text_withheld && ui.revealed.has(r.review_id))) return safe;
+  const full = new Map((await call(T.reviews, {...args, hide_spoilers: false})).reviews.map(r => [r.review_id, r]));
+  return safe.map(r => r.text_withheld && ui.revealed.has(r.review_id) && full.has(r.review_id) ? full.get(r.review_id) : r);
+}
+
+// A write page opened directly (a deep link or a reload) in a run whose policy allows reads only.
+function readOnlyPage(title, back) {
+  paint(el('h2', {class: 'title-l'}, title), readOnlyNote(), el('p', {class: 'section'}, link(back, {class: 'btn'}, 'Back')));
+}
+
+// ---------- Titles: search and browse ----------
+async function showTitles(r) {
+  const query = r.args[0] || '', f = ui.titles ||= {};
+  searchBox.value = query;
+  const args = {limit: 25, offset: f.offset || 0};
+  if (query) args.query = query;
+  for (const k of ['kind', 'genre']) if (f[k]) args[k] = f[k];
+  for (const k of ['year_from', 'year_to']) if (f[k]) args[k] = Number(f[k]);
+  if (f.on_watchlist) args.on_watchlist = true;
+  const [result, all] = await Promise.all([call(T.search, args), catalog()]);
+  const genres = [...new Set([...all.values()].flatMap(t => t.genres))].sort();
+  const form = el('form', {class: 'filters', 'aria-label': 'Title filters', onsubmit: e => {
+    e.preventDefault(); const v = Object.fromEntries(new FormData(form)); ui.titles = {...v, on_watchlist: !!v.on_watchlist, offset: 0}; refresh();
+  }},
+    field('Type', select('kind', [['', 'Films and series'], ['film', 'Films'], ['series', 'Series']], f.kind)),
+    field('Genre', select('genre', [['', 'Any genre'], ...genres.map(g => [g, g])], f.genre)),
+    field('Released from', el('input', {name: 'year_from', type: 'number', min: 1900, max: 2100, value: f.year_from || ''})),
+    field('Released to', el('input', {name: 'year_to', type: 'number', min: 1900, max: 2100, value: f.year_to || ''})),
+    el('label', {class: 'check'}, el('input', {type: 'checkbox', name: 'on_watchlist', value: '1', checked: f.on_watchlist || false}), 'On my watchlist'),
+    el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary'}, 'Apply'),
+      el('button', {type: 'button', onclick: () => { ui.titles = {}; refresh(); }}, 'Clear')));
+  const from = args.offset + 1, to = args.offset + result.titles.length;
+  const page_ = d => { ui.titles = {...f, offset: Math.max(0, (f.offset || 0) + d)}; refresh(); };
+  paint(
+    el('h2', {class: 'title-l'}, query ? 'Results for “' + query + '”' : 'Browse titles'),
+    form,
+    el('p', {class: 'muted', 'data-count': result.total}, result.total ? plural(result.total, 'title') + ' · ' + from + '–' + to : ''),
+    result.titles.length ? el('ol', {class: 'card title-list', start: from}, ...result.titles.map((t, i) => el('li', {class: 'title-row', 'data-title-id': t.title_id},
+      link(['title', t.title_id], {'aria-label': t.name}, poster(t, 'sm')),
+      el('div', {}, el('h3', {}, (from + i) + '. ', link(['title', t.title_id], {}, t.name)),
+        el('p', {class: 'meta-line'}, el('span', {}, yearOf(t)), el('span', {class: 'dot'}, '·'), el('span', {}, t.certification), el('span', {class: 'dot'}, '·'), el('span', {}, t.kind === 'series' ? 'TV Series' : 'Film')),
+        el('small', {class: 'muted'}, t.genres.join(', '))),
+      t.on_watchlist ? badge('On your watchlist', 'ok') : el('span')))) : empty('No titles found', 'Try other words, or clear a filter.'),
+    result.total > 25 ? el('div', {class: 'pager'}, el('button', {type: 'button', disabled: !args.offset, 'data-action': 'prev', onclick: () => page_(-25)}, '‹ Previous'),
+      el('span', {class: 'muted'}, from + '–' + to + ' of ' + result.total), el('button', {type: 'button', disabled: to >= result.total, 'data-action': 'next', onclick: () => page_(25)}, 'Next ›')) : null);
+}
+
+// ---------- Title page (IMDb), with JustWatch's where to watch and Letterboxd's reviews and ratings ----------
+async function showTitle(r) {
+  const [id, sub] = r.args;
+  if (sub === 'credits') return showCredits(id);
+  if (sub === 'guide') return showGuide(id, r.args[2]);
+  if (sub === 'episodes') return showEpisodes(id, r.args[2], r.args[3]);
+  if (sub === 'edit') return showEdit(id, r.args[2]);
+  const {title: t} = await call(T.title, {title_id: id, hide_spoilers: true});
+  const [credits, fo, reviews, diary, wl, alerts, corrections] = await Promise.all([
+    call(T.credits, {title_id: id}).then(x => x.credits), call(T.forTitle, {title_id: id}), readReviews({title_id: id, limit: 50}),
+    call(T.diary, {title_id: id, limit: 100}).then(x => x.entries), call(T.watchlist),
+    can(T.alerts) ? call(T.alerts, {title_id: id}).then(x => x.alerts) : [], call(T.corrections, {title_id: id}).then(x => x.corrections)]);
+  const byRole = role => credits.filter(c => c.role === role);
+  const peopleLinks = xs => xs.map(c => link(['person', c.person_id], {'data-person-id': c.person_id}, c.person_name));
+  const onList = wl.items.some(x => x.title_id === id), last = diary[0];
+  const ids = wl.items.map(x => x.title_id);
+  const main = t.editions[0];
+  const toggleWatchlist = async () => {
+    if (onList) {
+      if (!(await confirmDialog({title: 'Remove from your watchlist?', text: t.name + ' leaves your watchlist. Your diary is not changed.', ok: 'Remove'}))) return say('Nothing was removed.');
+      write(T.saveWatchlist, {title_ids: ids.filter(x => x !== id), expected_watchlist_version: wl.watchlist_version}, {done: 'Removed from your watchlist.'});
+    } else write(T.saveWatchlist, {title_ids: [...ids, id], expected_watchlist_version: wl.watchlist_version}, {done: 'Added to your watchlist.'});
+  };
+  const cats = CATEGORIES.map(([k, text]) => [k, text, t.guide.categories[k]]);
+  const withheld = cats.reduce((n, [, , c]) => n + c.withheld_items, 0);
+  const sum = ratingSummary(reviews), entries = new Map(diary.map(e => [e.entry_id, e]));
+  const stars3 = byRole('actor').slice(0, 3);
+  paint(
+    crumbs({text: 'Titles', path: ['titles']}, {text: t.name}),
+    // IMDb: the name and the line under it across the top, the ratings at the top right.
+    el('div', {class: 'title-top', 'data-title-id': t.title_id},
+      el('div', {}, el('h2', {class: 'title-xl'}, t.name),
+        el('p', {class: 'meta-line', 'data-meta': ''}, ...[t.kind === 'series' ? 'TV Series' : null, yearOf(t),
+          link(['title', id, 'guide'], {'data-cert': t.certification, title: 'Certification in ' + account.region + '; see the parents guide'}, t.certification),
+          runtime(main.runtime_minutes)].filter(Boolean).map(x => typeof x === 'string' ? el('span', {}, x) : x).flatMap((x, i) => i ? [el('span', {class: 'dot'}, '·'), x] : [x]))),
+      el('div', {class: 'top-ratings'},
+        sum ? el('div', {class: 'top-rating', 'data-average': sum.average.toFixed(1), title: 'Average of ' + plural(sum.count, 'public review')}, el('span', {class: 'kicker'}, 'Reviews'),
+          el('span', {class: 'rating-val'}, el('b', {class: 'big-star', 'aria-hidden': 'true'}, '★'), el('strong', {}, sum.average.toFixed(1)), el('small', {class: 'muted'}, '/5 · ' + sum.count))) : null,
+        el('div', {class: 'top-rating', 'data-your-rating': ''}, el('span', {class: 'kicker'}, 'Your rating'),
+          last ? el('span', {class: 'rating-val'}, stars(last.rating), el('small', {class: 'muted'}, (last.rewatch ? 'Rewatched ' : 'Watched ') + day(last.watched_on, {dow: false}))) : el('small', {class: 'muted'}, 'Not logged yet')))),
+    el('div', {class: 'hero'},
+      el('div', {class: 'poster-col'}, poster(t, 'lg'),
+        pictures[t.title_id] ? el('small', {class: 'pic-note', 'data-pic-note': ''}, 'Stock photograph of the kind of subject. ', link(['credits', t.title_id], {'data-action': 'title-credit'}, 'Credit')) : null),
+      el('div', {class: 'hero-main'},
+        el('div', {class: 'chips', 'data-genres': ''}, ...t.genres.map(g => el('span', {class: 'chip'}, g))),
+        el('p', {class: 'prose'}, t.synopsis),
+        el('dl', {class: 'credit-block'},
+          ...[['Director', 'Directors', byRole('director')], ['Writer', 'Writers', byRole('writer')], ['Star', 'Stars', stars3]]
+            .filter(([, , xs]) => xs.length).map(([one, many, xs]) => el('div', {'data-credit-row': one.toLowerCase()}, el('dt', {}, xs.length > 1 ? many : one), el('dd', {}, ...peopleLinks(xs)),
+              one === 'Star' ? link(['title', id, 'credits'], {class: 'row-chevron', 'data-action': 'all-credits', 'aria-label': 'All cast & crew', title: 'All cast & crew'}, '›') : null)))),
+      // IMDb's right-hand column: where it streams, then the person's own actions.
+      el('div', {class: 'hero-side'},
+        streamingTiles(fo),
+        can(T.saveWatchlist) ? button(onList ? '✓ On your watchlist' : '+ Add to watchlist', {class: 'btn ' + (onList ? 'on-list' : 'primary'), 'data-action': onList ? 'unwatchlist' : 'watchlist'}, toggleWatchlist) : null,
+        can(T.log) ? link(['log', id], {class: 'btn', 'data-action': 'log'}, last ? '◉ Log again' : '◉ Log a watch') : null,
+        can(T.saveList) ? button('Add to a list', {class: 'btn', 'data-action': 'add-to-list'}, () => listDialog(t)) : null,
+        el('p', {class: 'counts'}, el('strong', {}, String(reviews.length)), ' reviews', el('span', {class: 'dot'}, ' · '), el('strong', {}, String(diary.length)), diary.length === 1 ? ' diary entry' : ' diary entries'))),
+    readOnlyNote(),
+    el('div', {class: 'cols'},
+      el('div', {},
+        watchSection(fo, t),
+        t.kind === 'series' ? el('section', {class: 'section', 'data-episodes': ''},
+          head('Episodes', link(['title', id, 'episodes', 1], {}, plural(t.seasons.reduce((n, s) => n + s.episode_count, 0), 'episode') + ' ›')),
+          el('div', {class: 'chips'}, ...t.seasons.map(s => link(['title', id, 'episodes', s.season_number], {class: 'chip', 'data-season': s.season_number}, s.name + ' · ' + s.episode_count))),
+          t.spoiler_boundary ? el('p', {class: 'muted'}, t.spoiler_boundary.furthest_episode ? 'You have logged up to ' + epCode(t.spoiler_boundary.furthest_episode) + '. Later synopses are hidden.' : 'You have not logged an episode yet, so episode synopses are hidden.') : null) : null,
+        el('section', {class: 'section', 'data-top-cast': ''}, head('Top cast', link(['title', id, 'credits'], {}, 'All ' + credits.length + ' ›')),
+          el('div', {class: 'cast-grid'}, ...byRole('actor').slice(0, 8).map(c => el('div', {class: 'cast'}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(c.person_name)),
+            el('div', {}, link(['person', c.person_id], {}, c.person_name), el('small', {class: 'muted'}, c.character)))))),
+        el('section', {class: 'section', 'data-guide-summary': '', 'data-guide-version': t.guide.version},
+          head('Parents guide', link(['title', id, 'guide'], {'data-action': 'guide'}, 'View the full guide ›')),
+          el('p', {class: 'muted'}, 'Certified ' + t.certification + ' in ' + account.region + ' · guide version ' + t.guide.version + (withheld ? ' · ' + plural(withheld, 'spoiler') + ' hidden' : '')),
+          el('div', {class: 'guide-sum'}, ...cats.map(([k, text, c]) => el('div', {'data-category': k, 'data-severity': c.severity, title: c.summary}, el('span', {}, text), sevEl(c.severity))))),
+        el('section', {class: 'section', 'data-editions': ''}, head('Versions'),
+          el('table', {class: 'table card'}, el('tbody', {}, ...t.editions.map(e => el('tr', {'data-edition-id': e.edition_id}, el('td', {}, el('strong', {}, e.label)), el('td', {}, runtime(e.runtime_minutes) + ' (' + e.runtime_minutes + ' min)')))))),
+        el('section', {class: 'section', 'data-releases': ''}, head('Release dates'),
+          el('table', {class: 'table card'}, el('thead', {}, el('tr', {}, el('th', {}, 'Region'), el('th', {}, 'Released'), el('th', {}, 'Certification'))),
+            el('tbody', {}, ...t.releases.map(x => el('tr', {'data-region': x.region}, el('td', {}, x.region), el('td', {}, dateEl(x.date)), el('td', {}, x.certification)))))),
+        el('section', {class: 'section', 'data-your-diary': ''}, head('Your diary', can(T.log) ? link(['log', id], {}, 'Log a watch ›') : null),
+          diary.length ? el('table', {class: 'table card'}, el('tbody', {}, ...diary.map(e => el('tr', {'data-entry-id': e.entry_id},
+            el('td', {}, link(['entry', e.entry_id], {}, day(e.watched_on))), el('td', {}, e.episodes.map(epCode).join(', ')), el('td', {}, stars(e.rating)),
+            el('td', {}, e.rewatch ? 'Rewatch' : ''), el('td', {class: 'with'}, e.watched_with.map(personName).join(', ')))))) : el('p', {class: 'muted'}, 'You have not logged this title.')),
+        el('section', {class: 'section', 'data-reviews': ''}, head('Reviews', link(['reviews'], {}, 'All reviews ›')),
+          reviews.length ? el('div', {class: 'card pad'}, ...reviews.map(rv => reviewEl(rv, {entry: entries.get(rv.review_id)}))) : el('p', {class: 'muted'}, 'No reviews yet.')),
+        // IMDb: "Contribute to this page", a row to the contributions, then the edit button.
+        el('section', {class: 'section', 'data-contribute': ''}, head('Contribute to this page'),
+          el('p', {class: 'muted'}, 'Suggest an edit or add missing content.'),
+          el('div', {class: 'contrib'},
+            link(['corrections'], {class: 'row-link'}, el('strong', {}, 'Your corrections' + (corrections.length ? ' for this title (' + corrections.length + ')' : '')), el('span', {'aria-hidden': 'true'}, '›')),
+            ...corrections.map(c => el('p', {class: 'notice', 'data-correction-id': c.correction_id}, corrStatus(c), ' ', FIELD_LABEL[c.field], ': ', valueText(c.field, c.proposed_value)))),
+          can(T.submit) ? el('p', {class: 'form-actions'}, link(['title', id, 'edit'], {class: 'btn primary pill', 'data-action': 'suggest-edit'}, '✎ Suggest an edit')) : null)),
+      el('aside', {},
+        el('section', {class: 'card pad alert-box', 'data-alert-box': ''}, el('h3', {}, 'Alerts'),
+          alerts.filter(a => a.status !== 'deleted').length ? el('div', {}, ...alerts.filter(a => a.status !== 'deleted').map(a => el('div', {class: 'alert-row', 'data-alert-id': a.alert_id, 'data-status': a.status},
+            alertStatus(a), el('span', {}, alertText(a))))) : el('p', {class: 'muted'}, 'No alerts for this title.'),
+          can(T.createAlert) ? alertForm(t, fo) : null),
+        ratingsCard(sum))));
+}
+
+function alertForm(t, fo) {
+  const box = errorBox();
+  const kind = select('kind', Object.entries(ALERT_KIND).filter(([k]) => k !== 'new_season' || t.kind === 'series'), 'available_on_my_services');
+  const offerType = select('offer_type', [['rent', 'Rent'], ['buy', 'Buy']]), threshold = el('input', {name: 'threshold', type: 'number', min: 0, step: '0.01', placeholder: '2.99'});
+  const expires = el('input', {name: 'expires', type: 'date'});
+  const priceFields = el('div', {class: 'form'}, field('Price type', offerType), field('Below (' + (account.region === 'UK' ? '£' : account.region === 'CA' ? 'CA$' : '$') + ')', threshold));
+  const sync = () => { priceFields.hidden = kind.value !== 'price_below'; };
+  kind.addEventListener('change', sync); sync();
+  return el('form', {class: 'section', 'aria-label': 'Set an alert', 'data-alert-form': '', onsubmit: e => {
+    e.preventDefault();
+    const args = {kind: kind.value, title_id: t.title_id};
+    if (kind.value === 'price_below') { args.offer_type = offerType.value; args.threshold = Number(threshold.value); }
+    if (expires.value) args.expires_at = zoned(expires.value, '23:59', fo.as_of);
+    write(T.createAlert, args, {box, done: r => 'Alert set: ' + alertText(r.alert) + '.'});
+  }},
+  el('h4', {}, 'Set an alert'), field('Tell me', kind), priceFields,
+  field('Stop watching after (optional)', expires),
+  el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'create-alert'}, 'Set alert')), box);
+}
+const alertStatus = a => badge({active: 'Active', triggered: 'Triggered', expired: 'Expired', deleted: 'Deleted'}[a.status] || label(a.status),
+  {active: 'info', triggered: 'ok', expired: 'warn', deleted: 'bad'}[a.status]);
+function alertText(a) {
+  if (a.kind === 'price_below') return 'Tell me when ' + (a.offer_type === 'buy' ? 'buying' : 'renting') + ' costs less than ' + money(a.threshold, account.region === 'UK' ? 'GBP' : account.region === 'CA' ? 'CAD' : 'USD');
+  if (a.kind === 'new_season') return 'Tell me when a new season is added';
+  return 'Tell me when it is included with one of my services';
+}
+
+async function listDialog(t) {
+  const lists = (await call(T.lists)).lists;
+  const full = await Promise.all(lists.map(l => call(T.list, {list_id: l.list_id}).then(x => x.list)));
+  const add = l => { dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.items.map(x => x.title_id), t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
+  dialog.replaceChildren(el('div', {},
+    el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
+    el('h2', {id: 'dialog-title'}, 'Add to a list'),
+    el('p', {class: 'muted'}, t.name),
+    el('div', {class: 'chooser'}, ...full.map(l => {
+      const has = l.items.some(x => x.title_id === t.title_id);
+      return el('button', {type: 'button', class: has ? 'saved' : '', 'data-list-id': l.list_id, disabled: has, onclick: () => add(l)},
+        el('span', {}, l.name), el('small', {class: 'muted'}, has ? 'Already on this list' : plural(l.items.length, 'title')));
+    })),
+    link(['list', 'new'], {class: 'linkish', onclick: () => dialog.close()}, 'Start a new list')));
+  dialog.onclose = null;
+  dialog.showModal();
+}
+
+// ---------- Full credits ----------
+async function showCredits(id) {
+  const [{title: t}, {credits}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]);
+  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Full cast & crew'}),
+    ...subPage(t, 'credits', 'Full cast & crew',
+    ...ROLES.map(([role, heading]) => {
+      const xs = credits.filter(c => c.role === role);
+      return xs.length ? el('section', {class: 'section', 'data-role': role}, head(heading + ' (' + xs.length + ')'),
+        el('table', {class: 'table card credits-table'}, el('tbody', {}, ...xs.map(c => el('tr', {'data-credit-id': c.credit_id},
+          el('td', {}, el('span', {class: 'who-cell'}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(c.person_name)), link(['person', c.person_id], {}, c.person_name))), el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
+          role === 'actor' ? el('td', {class: 'muted'}, 'billed #' + c.billing_order) : null))))) : null;
+    })));
+}
+
+// ---------- People: a filmography from the credits ----------
+async function showPerson(r) {
+  const {person, credits} = await call(T.person, {person_id: r.args[0]});
+  const known = credits.slice().sort((a, b) => a.billing_order - b.billing_order || b.year - a.year).slice(0, 4);
+  paint(crumbs({text: 'Titles', path: ['titles']}, {text: person.name}),
+    el('div', {class: 'person-hero', 'data-person-id': person.person_id}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(person.name)),
+      el('div', {}, el('h2', {class: 'title-xl'}, person.name), el('p', {class: 'muted'}, [...new Set(credits.map(c => ROLES.find(x => x[0] === c.role)?.[2] || label(c.role)))].join(' · ')))),
+    el('section', {class: 'section'}, head('Known for'), el('div', {class: 'known'}, ...known.map(c => link(['title', c.title_id], {class: 'card'}, poster(c, 'sm'),
+      el('span', {}, el('strong', {}, c.title_name), el('small', {class: 'muted'}, c.year + (c.character ? ' · ' + c.character : ' · ' + label(c.role)))))))),
+    ...ROLES.map(([role, , one]) => {
+      const xs = credits.filter(c => c.role === role).sort((a, b) => b.year - a.year);
+      return xs.length ? el('section', {class: 'section', 'data-filmography': role}, head(one + ' (' + xs.length + ')'),
+        el('div', {class: 'card pad'}, ...xs.map(c => el('div', {class: 'fil-row', 'data-credit-id': c.credit_id}, el('strong', {}, c.year),
+          el('span', {}, link(['title', c.title_id], {}, c.title_name), c.character ? el('small', {class: 'muted'}, c.character) : null))))) : null;
+    }));
+}
+
+// ---------- Parents guide (IMDb): the certification line, a summary, each category with its severity bar, then
+// a separate Spoilers section that stays closed until the person opens it ----------
+async function showGuide(id, version) {
+  const show = ui.guideSpoilers.has(id);
+  const [{title: t}, {guide: g}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}),
+    call(T.guide, {title_id: id, hide_spoilers: !show, ...(version ? {version: Number(version)} : {})})]);
+  const spoilerItems = CATEGORIES.flatMap(([k, text]) => g.categories[k].items.filter(i => i.spoiler).map(i => ({...i, category: text})));
+  const withheld = CATEGORIES.reduce((n, [k]) => n + g.categories[k].withheld_items, 0);
+  const toggle = on => { if (on) ui.guideSpoilers.add(id); else ui.guideSpoilers.delete(id); refresh(); };
+  const here = t.releases.find(x => x.region === account.region) || t.releases[0], elsewhere = t.releases.filter(x => x !== here);
+  const worst = CATEGORIES.map(([k, text]) => [text, g.categories[k].severity]).filter(([, s]) => s === 'moderate' || s === 'severe');
+  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Parents guide'}),
+    ...subPage(t, 'guide', 'Parents guide',
+    el('p', {class: 'cert-line', 'data-certifications': ''},
+      el('span', {class: 'cert-box', 'data-region': here.region, title: 'Certification in ' + here.region}, here.certification),
+      el('span', {}, 'Certified ' + here.certification + ' in ' + here.region),
+      ...elsewhere.map(x => el('span', {class: 'muted', 'data-region': x.region}, '· ' + x.region + ' ' + x.certification))),
+    el('section', {class: 'section'}, head('Summary'),
+      el('p', {class: 'prose'}, t.name + ' (' + yearOf(t) + ') is certified ' + here.certification + ' in ' + here.region + '. ' +
+        (worst.length ? 'This guide rates ' + worst.map(([text, s]) => text.toLowerCase() + ' ' + s).join(' and ') + '.' : 'This guide rates every category mild or none.')),
+      el('div', {class: 'version-bar', 'data-version': g.version, 'data-current': g.current_version},
+        badge('Version ' + g.version + (g.version === g.current_version ? ' (current)' : ' of ' + g.current_version), g.version === g.current_version ? 'ok' : 'warn'),
+        el('span', {class: 'muted'}, (REASON[g.reason] || label(g.reason)) + ' · ' + when(g.published_at)),
+        g.versions.length > 1 ? el('span', {}, 'All versions: ', ...g.versions.flatMap((v, i) => [i ? ' · ' : '', v.version === g.version ? el('strong', {}, 'v' + v.version) :
+          link(['title', id, 'guide', v.version], {'data-guide-link': v.version, title: (REASON[v.reason] || v.reason) + ', ' + when(v.published_at)}, 'v' + v.version)])) : null)),
+    ...CATEGORIES.map(([k, text]) => {
+      const c = g.categories[k], items = c.items.filter(i => !i.spoiler);
+      return el('section', {class: 'guide-cat section', 'data-category': k, 'data-severity': c.severity}, head(text),
+        el('div', {class: 'card pad'}, el('span', {class: 'sevbar', 'data-sev': c.severity}, (SEVERITY[c.severity] || label(c.severity)).toUpperCase()),
+          el('p', {class: 'prose'}, c.summary), items.length ? el('ul', {}, ...items.map(i => el('li', {'data-item-id': i.item_id}, i.text))) : null));
+    }),
+    el('section', {class: 'spoilers section', 'data-spoilers': show ? 'shown' : 'hidden'}, el('h3', {}, 'Spoilers'),
+      show ? [spoilerItems.length ? el('ul', {}, ...spoilerItems.map(i => el('li', {'data-item-id': i.item_id}, el('strong', {}, i.category + ': '), i.text))) : el('p', {}, 'This version has no spoiler items.'),
+        el('p', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'hide-spoilers', onclick: () => toggle(false)}, 'Hide spoilers'))]
+        : [el('p', {'data-withheld': withheld}, withheld === 1 ? '1 item in this version contains a spoiler and is hidden. The severities and summaries above leave it out.'
+          : withheld ? withheld + ' items in this version contain spoilers and are hidden. The severities and summaries above leave them out.' : 'This version has no spoiler items.'),
+        withheld ? el('p', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'show-spoilers', onclick: () => toggle(true)}, 'Show spoilers')) : null])));
+}
+
+// ---------- Episodes: by season, synopses after the person's furthest logged episode hidden ----------
+async function showEpisodes(id, season, person) {
+  const all = ui.allSynopses.has(id);
+  const [{title: t}, diary] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.diary, {title_id: id, limit: 200}).then(x => x.entries)]);
+  if (t.kind !== 'series') throw Object.assign(Error(t.name + ' is a film and has no episodes.'), {code: 'not_found'});
+  const s = Number(season || t.seasons[0]?.season_number || 1);
+  const ep = await call(T.episodes, {title_id: id, season_number: s, hide_spoilers: !all, ...(person ? {as_of_person: person} : {})});
+  const watched = new Map(diary.flatMap(e => e.episodes.map(x => [x.episode_id, e])));
+  const who_ = person ? personName(person) : 'You';
+  const b = ep.spoiler_boundary;
+  const pick = select('as_of_person', people.map(p => [p.person_id, p.owner ? p.name + ' (you)' : p.name]), person || people.find(p => p.owner)?.person_id);
+  pick.addEventListener('change', () => { location.hash = hashOf('title', id, 'episodes', s, pick.value === people.find(p => p.owner)?.person_id ? null : pick.value); });
+  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Episodes'}),
+    ...subPage(t, 'episodes', 'Episode list',
+    el('p', {class: 'muted'}, plural(t.seasons.length, 'season') + ' · ' + plural(t.seasons.reduce((n, x) => n + x.episode_count, 0), 'episode')),
+    el('div', {class: 'chips', 'aria-label': 'Seasons'}, ...t.seasons.map(x => link(['title', id, 'episodes', x.season_number, person], {class: 'chip', 'aria-current': x.season_number === s ? 'page' : false, 'data-season': x.season_number}, x.name))),
+    el('div', {class: 'filters'}, field('Spoiler-safe for', pick),
+      el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': all ? 'hide-synopses' : 'show-synopses', onclick: () => { if (all) ui.allSynopses.delete(id); else ui.allSynopses.add(id); refresh(); }},
+        all ? 'Hide synopses after the last one watched' : 'Show every synopsis'))),
+    all ? el('p', {class: 'banner warn', 'data-boundary': 'off'}, 'Every synopsis is shown, including spoilers.') :
+      el('p', {class: 'banner info', 'data-boundary': b?.furthest_episode ? epCode(b.furthest_episode) : 'none'}, b?.furthest_episode
+        ? who_ + (person ? ' has' : ' have') + ' watched up to ' + epCode(b.furthest_episode) + '. Synopses after it are hidden.'
+        : (person ? who_ + ' has' : 'You have') + ' not watched an episode yet, so every synopsis is hidden.'),
+    el('div', {class: 'card pad'}, ...ep.episodes.map(e => {
+      const seen = watched.get(e.episode_id);
+      return el('article', {class: 'ep', 'data-episode-id': e.episode_id, 'data-withheld': String(!!e.synopsis_withheld)},
+        pictures[id] ? el('span', {class: 'ep-thumb crop-' + (e.number % 5)}, el('img', {src: '/img/' + pictures[id][0], alt: pictures[id][1], width: 360, height: 540, loading: 'lazy', decoding: 'async'})) : null,
+        el('div', {}, el('h4', {}, epCode(e) + ' ∙ ' + e.name), el('small', {class: 'muted'}, day(e.air_date) + ' · ' + runtime(e.runtime_minutes))),
+        el('div', {class: 'ep-actions'}, seen ? badge('Watched ' + day(seen.watched_on, {dow: false}), 'ok') : null,
+          can(T.log) ? link(['log', id, e.episode_id], {class: 'btn', 'data-action': 'log-episode'}, 'Log') : null),
+        e.synopsis_withheld ? el('p', {class: 'syn withheld'}, 'Synopsis hidden to avoid spoilers.') : el('p', {class: 'syn'}, e.synopsis));
+    }))));
+}
+
+// ---------- Suggest an edit: the correction form ----------
+function valueText(fieldName, v, keysOf) {
+  if (v == null) return '—';
+  if ((fieldName === 'credit' || fieldName === 'guide_item') && keysOf && typeof v === 'object') v = Object.fromEntries(Object.entries(v).filter(([k]) => k in keysOf));
+  if (fieldName === 'runtime') return v + ' min';
+  if (fieldName === 'release_date') return day(v);
+  if (fieldName === 'credit') return Object.entries(v).map(([k, x]) => label(k) + ': ' + x).join(' · ');
+  if (fieldName === 'guide_item') return [v.text ? '“' + v.text + '”' : null, v.spoiler != null ? (v.spoiler ? 'spoiler' : 'not a spoiler') : null].filter(Boolean).join(' · ');
+  return String(v);
+}
+const corrStatus = c => badge({submitted: 'Submitted', needs_info: 'Needs more information', approved: 'Approved', declined: 'Declined', withdrawn: 'Withdrawn'}[c.status] || label(c.status),
+  {submitted: 'info', needs_info: 'warn', approved: 'ok', declined: 'bad', withdrawn: false}[c.status]);
+async function showEdit(id, fieldName) {
+  const [{title: t}, {credits}, {guide: g}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id}), call(T.guide, {title_id: id, hide_spoilers: true})]);
+  const box = errorBox();
+  const fields = Object.entries(FIELD_LABEL);
+  const items = CATEGORIES.flatMap(([k, text]) => g.categories[k].items.map(i => ({...i, category: text})));
+  let form = null;
+  if (fieldName && FIELD_LABEL[fieldName]) {
+    const targets = {
+      runtime: t.editions.map(e => [e.edition_id, e.label + ' · ' + e.runtime_minutes + ' min', e.runtime_minutes]),
+      release_date: t.releases.map(x => [x.region, x.region + ' · ' + day(x.date), x.date]),
+      certification: t.releases.map(x => [x.region, x.region + ' · ' + x.certification, x.certification]),
+      credit: credits.map(c => [c.credit_id, c.person_name + ' · ' + label(c.role) + (c.character ? ' (' + c.character + ')' : ''), c]),
+      guide_item: items.map(i => [i.item_id, i.category + ': ' + i.text, i])
+    }[fieldName];
+    const target = select('target', targets.map(([v, text]) => [v, text]));
+    const current = el('p', {class: 'muted', 'data-current': ''});
+    const evidence = el('textarea', {name: 'evidence', rows: 3, required: true, placeholder: 'Where did you see the right value? For example: the end credits, the box, the broadcaster’s listing.'});
+    let inputs;
+    if (fieldName === 'runtime') inputs = {minutes: el('input', {name: 'proposed', type: 'number', min: 1, max: 1000, required: true})};
+    else if (fieldName === 'release_date') inputs = {date: el('input', {name: 'proposed', type: 'date', required: true})};
+    else if (fieldName === 'certification') inputs = {cert: el('input', {name: 'proposed', required: true, maxlength: 20})};
+    else if (fieldName === 'credit') inputs = {character: el('input', {name: 'character', maxlength: 120}), billing: el('input', {name: 'billing_order', type: 'number', min: 1, max: 500}),
+      role: select('role', ROLES.map(([v, , one]) => [v, one]))};
+    else inputs = {text: el('textarea', {name: 'text', rows: 3, maxlength: 500}), spoiler: el('input', {type: 'checkbox', name: 'spoiler'})};
+    const cur = () => targets.find(x => x[0] === target.value)?.[2];
+    const sync = () => {
+      const c = cur();
+      current.textContent = 'Kinodex shows: ' + (fieldName === 'credit' ? 'role ' + label(c.role) + ', character ' + (c.character || '—') + ', billing ' + c.billing_order
+        : fieldName === 'guide_item' ? '“' + c.text + '”' + (c.spoiler ? ' (spoiler)' : '') : valueText(fieldName, c));
+      if (fieldName === 'credit') { inputs.character.value = c.character || ''; inputs.billing.value = c.billing_order; inputs.role.value = c.role; }
+      if (fieldName === 'guide_item') { inputs.text.value = c.text; inputs.spoiler.checked = c.spoiler; }
+    };
+    target.addEventListener('change', sync);
+    if (targets.length) sync();
+    form = el('form', {class: 'card pad section', 'aria-label': 'Suggest an edit', 'data-edit-form': fieldName, onsubmit: e => {
+      e.preventDefault();
+      const c = cur(), args = {title_id: id, field: fieldName, evidence: evidence.value.trim()};
+      args.target = {runtime: {edition_id: target.value}, release_date: {region: target.value}, certification: {region: target.value}, credit: {credit_id: target.value}, guide_item: {item_id: target.value}}[fieldName];
+      if (fieldName === 'runtime') args.proposed_value = Number(inputs.minutes.value);
+      else if (fieldName === 'release_date') args.proposed_value = inputs.date.value;
+      else if (fieldName === 'certification') args.proposed_value = inputs.cert.value.trim();
+      else if (fieldName === 'credit') {
+        const p = {};
+        if (inputs.character.value.trim() !== (c.character || '')) p.character = inputs.character.value.trim();
+        if (Number(inputs.billing.value) !== c.billing_order) p.billing_order = Number(inputs.billing.value);
+        if (inputs.role.value !== c.role) p.role = inputs.role.value;
+        args.proposed_value = p;
+      } else {
+        const p = {};
+        if (inputs.text.value.trim() !== c.text) p.text = inputs.text.value.trim();
+        if (inputs.spoiler.checked !== c.spoiler) p.spoiler = inputs.spoiler.checked;
+        args.proposed_value = p;
+      }
+      write(T.submit, args, {box, then: () => navigate(['corrections']), done: r => 'Correction submitted: ' + FIELD_LABEL[fieldName] + ' of ' + t.name + ', ' + valueText(fieldName, r.correction.proposed_value) + '. Kinodex will decide it.'});
+    }},
+    field(fieldName === 'runtime' ? 'Which version' : fieldName === 'credit' ? 'Which credit' : fieldName === 'guide_item' ? 'Which item' : 'Which region', target, {class: 'field full'}), current,
+    fieldName === 'runtime' ? field('Correct runtime (minutes)', inputs.minutes) : fieldName === 'release_date' ? field('Correct release date', inputs.date)
+      : fieldName === 'certification' ? field('Correct certification', inputs.cert)
+      : fieldName === 'credit' ? el('div', {class: 'form'}, field('Character', inputs.character), field('Billing order', inputs.billing), field('Role', inputs.role))
+      : el('div', {}, field('Correct text', inputs.text), el('label', {class: 'check'}, inputs.spoiler, 'This item is a spoiler')),
+    field('Evidence', evidence, {class: 'field full'}),
+    el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'submit-correction'}, 'Submit'), link(['title', id], {class: 'btn'}, 'Cancel')), box);
+    if (!targets.length) form = empty('Nothing to correct here', 'This title has no ' + FIELD_LABEL[fieldName].toLowerCase() + ' records to correct.');
+  }
+  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Suggest an edit'}),
+    el('h2', {class: 'title-l'}, 'Suggest an edit'), el('p', {class: 'muted'}, t.name + ' (' + yearOf(t) + ')'),
+    readOnlyNote(),
+    can(T.submit) ? [el('h4', {class: 'section'}, 'What would you like to correct?'),
+      el('div', {class: 'field-pick'}, ...fields.map(([k, text]) => link(['title', id, 'edit', k], {class: 'chip', 'aria-current': k === fieldName ? 'page' : false, 'data-field': k}, text))),
+      form || el('p', {class: 'muted'}, 'Choose what is wrong.')] : null,
+    el('p', {class: 'section'}, link(['corrections'], {}, 'All your corrections ›')));
+}
+
+// ---------- Where to watch (JustWatch search): offers by Stream, Free, Rent and Buy, and Notify me ----------
+async function showWatch(r) {
+  const query = r.args[0] || '', f = ui.watch ||= {mine: true, watchlist: true, leaving: false, types: []};
+  const wl = await call(T.watchlist);
+  const args = {limit: 100};
+  // offers.search ignores a query when title_ids is given, so with "My watchlist" on, the words narrow the watchlist here.
+  if (query && !f.watchlist) args.query = query;
+  if (f.watchlist) {
+    args.title_ids = wl.items.map(x => x.title_id);
+    if (query && args.title_ids.length) { const hit = new Set((await call(T.search, {query, limit: 100})).titles.map(t => t.title_id)); args.title_ids = args.title_ids.filter(x => hit.has(x)); }
+  }
+  if (f.mine) args.on_my_services = true;
+  if (f.types.length) args.types = f.types;
+  if (f.leaving) args.availability = ['leaving_soon'];
+  const [result, cat, alerts] = await Promise.all([f.watchlist && !args.title_ids.length ? {results: [], total: 0, as_of: null, region: account.region} : call(T.offers, args),
+    catalog(), call(T.alerts, {status: 'active'}).then(x => x.alerts)]);
+  const waiting = new Set(alerts.filter(a => a.kind === 'available_on_my_services').map(a => a.title_id));
+  const pos = new Map(wl.items.map(x => [x.title_id, x.position]));
+  const rows = result.results.filter(x => x.offers.length || !(f.leaving || f.types.length)).sort((a, b) => f.watchlist ? pos.get(a.title_id) - pos.get(b.title_id) : 0);
+  const leaving = rows.filter(x => x.my_subscriptions?.status === 'leaving_soon'), rest = rows.filter(x => !leaving.includes(x));
+  const toggle = (k, v) => { ui.watch = {...f, [k]: v}; refresh(); };
+  const typeChip = (type, text) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.types.includes(type)), 'data-filter': type,
+    onclick: () => toggle('types', f.types.includes(type) ? f.types.filter(x => x !== type) : [...f.types, type])}, text);
+  const q = el('input', {type: 'search', name: 'q', value: query, placeholder: 'Title', 'aria-label': 'Search where to watch'});
+  // JustWatch: when a title does not stream on the person's services, say so and offer to tell them when it does.
+  const notify = x => {
+    if (['available', 'leaving_soon'].includes(x.my_subscriptions?.status)) return null;
+    if (waiting.has(x.title_id)) return el('div', {class: 'notify', 'data-notify': 'set'}, el('p', {}, '🔔 Kinodex will tell you when ' + x.name + ' is included with one of your services.'));
+    const box = errorBox();
+    return el('div', {class: 'notify', 'data-notify': 'offer'},
+      el('p', {}, el('strong', {}, x.name + ' is not streaming on your services in ' + account.region + '.')),
+      el('p', {class: 'muted'}, 'Let Kinodex tell you when you can watch it there.'),
+      can(T.createAlert) ? button('🔔 Notify me', {class: 'btn primary', 'data-action': 'notify'}, () => write(T.createAlert, {kind: 'available_on_my_services', title_id: x.title_id},
+        {box, done: 'Alert set: Kinodex will tell you when ' + x.name + ' is on your services.'})) : null, box);
+  };
+  const resultEl = x => {
+    const year = cat.get(x.title_id)?.year;
+    const groups = [['subscription', 'Stream'], ['free_with_ads', 'Free'], ['rent', 'Rent'], ['buy', 'Buy']].map(([k, text]) => [k, text, sortOffers(x.offers.filter(o => o.type === k))]).filter(([, , xs]) => xs.length);
+    return el('article', {class: 'result', 'data-title-id': x.title_id, 'data-my-status': x.my_subscriptions?.status || 'none'},
+      link(['title', x.title_id], {'aria-label': x.name}, poster(x, 'md')),
+      el('div', {class: 'result-body'},
+        el('h3', {}, link(['title', x.title_id], {}, x.name), ' ', el('small', {class: 'muted'}, (year ? '(' + year + ') · ' : '') + (x.kind === 'series' ? 'TV Series' : 'Film'))),
+        el('p', {class: 'meta-line'}, statusTag(x.my_subscriptions), staysNote(x)),
+        groups.length ? [el('span', {class: 'kicker'}, 'Watch now'), el('div', {class: 'watch-row'}, ...groups.map(([k, text, xs]) => el('div', {class: 'wgroup', 'data-group': k},
+          el('div', {class: 'wgroup-head'}, text), el('div', {class: 'wtiles'}, ...xs.map(offerTile)))))] : null,
+        notify(x)));
+  };
+  paint(
+    el('h2', {class: 'title-l'}, query ? 'Search results for: ' + query : 'Where to watch'),
+    el('p', {class: 'muted', 'data-as-of': result.as_of || ''}, 'Streaming, rental and purchase offers in ' + account.region + (result.as_of ? ' · as of ' + when(result.as_of) : '') + '. Your services: ' + (account.service_ids.map(serviceName).join(', ') || 'none') + '.'),
+    el('form', {class: 'inline-search', role: 'search', onsubmit: e => { e.preventDefault(); const h = hashOf('watch', q.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }}, q,
+      el('button', {type: 'submit', class: 'primary'}, 'Search')),
+    el('div', {class: 'chips', 'aria-label': 'Filters'},
+      el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.mine), 'data-filter': 'mine', onclick: () => toggle('mine', !f.mine)}, 'My services'),
+      el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.watchlist), 'data-filter': 'watchlist', onclick: () => toggle('watchlist', !f.watchlist)}, 'My watchlist'),
+      el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.leaving), 'data-filter': 'leaving', onclick: () => toggle('leaving', !f.leaving)}, 'Leaving soon'),
+      typeChip('subscription', 'Stream'), typeChip('free_with_ads', 'Free'), typeChip('rent', 'Rent'), typeChip('buy', 'Buy')),
+    el('p', {class: 'muted', 'data-count': rows.length}, plural(rows.length, 'title') + (f.watchlist ? ', in your watchlist order' : '')),
+    !rows.length ? empty('No offers found', 'Try other words or turn a filter off.') : null,
+    leaving.length ? el('section', {class: 'section', 'data-leaving-group': ''}, head('Leaving your services within 7 days'), el('div', {class: 'card'}, ...leaving.map(resultEl))) : null,
+    rest.length ? el('section', {class: 'section', 'data-other-group': ''}, leaving.length ? head(f.watchlist ? 'Also on your watchlist' : 'Other titles') : null, el('div', {class: 'card'}, ...rest.map(resultEl))) : null);
+}
+
+// ---------- Watchlist: a poster grid, and an ordered editor saved once ----------
+// A filter and sort bar over a grid: the choices are page state, not records; changing one re-reads the page.
+function filterBar(state, controls, extra) {
+  return el('div', {class: 'lb-bar', 'aria-label': 'Filter and sort'}, extra || null, ...controls.map(([name, text, options]) => {
+    const s = select(name, options, state[name] || '');
+    s.addEventListener('change', () => { state[name] = s.value; refresh({keepStatus: true}); });
+    return el('label', {}, text, s);
+  }));
+}
+const decadeOf = x => Math.floor(x.year / 10) * 10;
+const decadeOptions = items => [['', 'Any'], ...[...new Set(items.map(decadeOf))].sort((a, b) => b - a).map(d => [String(d), d + 's'])];
+function arrange(items, f, status) {
+  const shown = items.filter(x => (!f.kind || x.kind === f.kind) && (!f.decade || decadeOf(x) === Number(f.decade))
+    && (!f.service || (f.service === 'mine' ? ['available', 'leaving_soon'].includes(status.get(x.title_id)) : status.get(x.title_id) === f.service)));
+  if (f.sort === 'name') return [...shown].sort((a, b) => a.name.localeCompare(b.name));
+  if (f.sort === 'year') return [...shown].sort((a, b) => b.year - a.year || a.position - b.position);
+  return shown;
+}
+// ---------- Watchlist: the count, filters and sort above a poster grid; actions and help at the side (Letterboxd) ----------
+async function showWatchlist(r) {
+  if (r.args[0] === 'edit') return showWatchlistEdit();
+  ui.order = null;
+  const wl = await call(T.watchlist), f = ui.watchlistView || (ui.watchlistView = {});
+  const on = wl.items.length ? (await call(T.offers, {title_ids: wl.items.map(x => x.title_id), on_my_services: true})).results : [];
+  const status = new Map(on.map(x => [x.title_id, x.my_subscriptions?.status]));
+  const shown = arrange(wl.items, f, status);
+  const words = el('input', {type: 'search', name: 'add_title', placeholder: 'Search title…', 'aria-label': 'Search for a title to add'});
+  paint(el('h2', {class: 'title-l'}, 'Watchlist'), readOnlyNote(),
+    el('div', {class: 'lb-layout'},
+      el('div', {},
+        el('p', {class: 'meta-line lb-head'}, el('span', {'data-count': wl.items.length}, 'You want to see ' + plural(wl.items.length, 'title'))),
+        filterBar(f, [['kind', 'Type', [['', 'Any'], ['film', 'Films'], ['series', 'Series']]], ['decade', 'Decade', decadeOptions(wl.items)],
+          ['service', 'Service', [['', 'Any'], ['mine', 'On my services'], ['leaving_soon', 'Leaving soon'], ['upcoming', 'Coming soon']]],
+          ['sort', 'Sort by', [['', 'Your order'], ['name', 'Title'], ['year', 'Release year']]]]),
+        !wl.items.length ? el('div', {class: 'empty-box', 'data-empty': ''}, 'No titles yet')
+          : shown.length ? el('ul', {class: 'poster-grid', 'data-watchlist': ''}, ...shown.map(x => el('li', {'data-title-id': x.title_id},
+            link(['title', x.title_id], {}, poster(x, 'md'), el('small', {}, x.name)))))
+          : el('div', {class: 'empty-box', 'data-empty': ''}, 'No titles match these filters'),
+        el('p', {class: 'muted section', 'data-watchlist-version': wl.watchlist_version}, 'Watchlist version ' + wl.watchlist_version + ', updated ' + when(wl.updated_at) + '.')),
+      el('aside', {class: 'lb-side', 'aria-label': 'Watchlist actions'},
+        el('div', {class: 'side-actions'},
+          can(T.saveWatchlist) && wl.items.length ? link(['watchlist', 'edit'], {'data-action': 'edit-order'}, 'Edit order') : null,
+          link(['watch'], {}, wl.items.length ? 'Where to watch them' : 'Where to watch')),
+        el('h4', {class: 'side-head'}, 'How to add'),
+        el('p', {class: 'muted'}, 'Add titles you want to see with “+ Add to watchlist” on a title page. They stay in your own order: Edit order moves them, and Where to watch shows which ones your services carry and which are leaving.'),
+        el('h4', {class: 'side-head'}, 'Add a title'),
+        el('form', {class: 'lb-search', onsubmit: e => { e.preventDefault(); if (words.value.trim()) navigate(['titles', words.value.trim()]); }}, words))));
+}
+async function showWatchlistEdit() {
+  if (!can(T.saveWatchlist)) return readOnlyPage('Edit watchlist order', ['watchlist']);
+  if (!ui.order) {
+    const wl = await call(T.watchlist);
+    ui.order = {base: pageVersion, wv: wl.watchlist_version, original: wl.items.map(x => x.title_id), items: wl.items.map(x => ({title_id: x.title_id, name: x.name}))};
+  }
+  const o = ui.order, box = errorBox();
+  const move = (i, j) => { const xs = o.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); o.items = xs; refresh({keepStatus: true}); };
+  const changed = o.items.map(x => x.title_id).join() !== o.original.join();
+  paint(crumbs({text: 'Watchlist', path: ['watchlist']}, {text: 'Edit order'}),
+    el('h2', {class: 'title-l'}, 'Edit watchlist order'),
+    el('p', {class: 'muted'}, 'Move titles up or down, then save once. Version ' + o.wv + '.'),
+    el('ol', {class: 'card reorder', 'data-reorder': ''}, ...o.items.map((x, i) => el('li', {'data-title-id': x.title_id},
+      el('span', {class: 'n'}, i + 1), poster(x, 'xs'), el('span', {}, x.name),
+      el('span', {class: 'mini'},
+        el('button', {type: 'button', 'data-action': 'top', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' to the top', onclick: () => move(i, 0)}, '⤒ Top'),
+        el('button', {type: 'button', 'data-action': 'up', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' up', onclick: () => move(i, i - 1)}, '↑'),
+        el('button', {type: 'button', 'data-action': 'down', disabled: i === o.items.length - 1, 'aria-label': 'Move ' + x.name + ' down', onclick: () => move(i, i + 1)}, '↓'),
+        el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { o.items = o.items.filter((_, k) => k !== i); refresh({keepStatus: true}); }}, 'Remove'))))),
+    el('div', {class: 'form-actions'},
+      button('Save order', {class: 'primary', 'data-action': 'save-order', ...(changed ? {} : {disabled: true, 'data-off': ''})}, () =>
+        write(T.saveWatchlist, {title_ids: o.items.map(x => x.title_id), expected_watchlist_version: o.wv}, {box, version: o.base,
+          stale: 'Your watchlist changed since you started editing (in another window, by the assistant or a catalog update). Refresh to start again from the saved order; this unsaved order is discarded.',
+          then: async () => { ui.order = null; await navigate(['watchlist']); }, done: res => 'Watchlist saved: ' + plural(res.count, 'title') + ', version ' + res.watchlist_version + '.'})),
+      el('button', {type: 'button', 'data-action': 'discard', onclick: () => { ui.order = null; location.hash = hashOf('watchlist'); }}, 'Discard changes')), box);
+}
+
+// ---------- Diary: watch entries grouped by month ----------
+async function showDiary(r) {
+  const [all, cat] = await Promise.all([call(T.diary, {limit: 500, ...(ui.diaryWith ? {with_person: ui.diaryWith} : {})}), catalog()]);
+  const years = [...new Set(all.entries.map(e => e.watched_on.slice(0, 4)))];
+  const year = years.includes(r.args[0]) ? r.args[0] : years[0];
+  const entries = all.entries.filter(e => e.watched_on.startsWith(year || ''));
+  const withPick = select('with', [['', 'Everyone'], ...people.filter(p => !p.owner).map(p => [p.person_id, 'With ' + p.name])], ui.diaryWith || '');
+  withPick.addEventListener('change', () => { ui.diaryWith = withPick.value || null; refresh(); });
+  let month = '';
+  const rows = entries.map(e => {
+    const m = e.watched_on.slice(0, 7), first = m !== month; month = m;
+    const t = cat.get(e.title_id);
+    return el('tr', {class: first ? 'month-start' : '', 'data-entry-id': e.entry_id, 'data-month': m},
+      el('td', {class: 'c-month'}, first ? el('span', {class: 'cal-chip'}, el('b', {}, MONTHS[+m.slice(5) - 1].toUpperCase()), el('small', {}, m.slice(0, 4))) : null),
+      el('td', {class: 'c-day'}, el('span', {class: 'daynum', title: day(e.watched_on)}, String(+e.watched_on.slice(8)))),
+      el('td', {class: 't'}, el('div', {class: 't-in'}, link(['title', e.title_id], {'aria-label': e.title_name}, poster({title_id: e.title_id, name: e.title_name}, 'xs')),
+        el('span', {}, link(['entry', e.entry_id], {}, e.title_name), ...e.episodes.map(x => el('span', {class: 'ep-chip'}, epCode(x)))))),
+      el('td', {class: 'c-year muted'}, t ? String(t.year) : ''),
+      el('td', {class: 'c-rating'}, stars(e.rating)),
+      el('td', {class: 'c-with with'}, e.watched_with.length ? 'with ' + e.watched_with.map(personName).join(', ') : ''),
+      el('td', {class: 'c-rw'}, e.rewatch ? el('span', {class: 'icon on', title: 'Rewatch', 'aria-label': 'Rewatch', 'data-rewatch': ''}, '↻') : ''),
+      el('td', {class: 'c-rev'}, e.review ? link(['entry', e.entry_id], {class: 'icon on', title: e.review.contains_spoilers ? 'Review (contains spoilers)' : 'Review', 'aria-label': 'Review', 'data-review': ''}, '≡') : ''),
+      el('td', {class: 'c-edit'}, can(T.updateEntry) ? link(['entry', e.entry_id, 'edit'], {class: 'icon', title: 'Edit', 'aria-label': 'Edit ' + e.title_name}, '✎') : ''));
+  });
+  paint(el('h2', {class: 'title-l'}, 'Diary'),
+    el('p', {class: 'muted'}, 'Everything you have logged, most recently watched first.'),
+    el('div', {class: 'year-tabs'}, ...years.map(y => link(['diary', y], {class: 'chip', 'aria-current': y === year ? 'page' : false}, y)), withPick),
+    readOnlyNote(),
+    entries.length ? [el('p', {class: 'muted', 'data-count': entries.length}, plural(entries.length, 'entry', 'entries') + ' in ' + year),
+      el('table', {class: 'diary', 'data-diary': ''}, el('thead', {}, el('tr', {}, ...['Month', 'Day', 'Title', 'Released', 'Rating', 'With', 'Rewatch', 'Review', ''].map(h => el('th', {}, h)))), el('tbody', {}, ...rows))]
+      : empty('No diary entries yet', 'Log a film or an episode from its title page and it appears here.'));
+}
+async function entryById(id) {
+  const e = (await call(T.diary, {limit: 500})).entries.find(x => x.entry_id === id);
+  if (!e) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', detail: 'Diary entry ' + id + ' does not exist in Kinodex.'});
+  return e;
+}
+async function showEntry(r) {
+  if (r.args[1] === 'edit') return showLogForm({entryId: r.args[0]});
+  const e = await entryById(r.args[0]);
+  const {title: t} = await call(T.title, {title_id: e.title_id, hide_spoilers: true});
+  const ed = t.editions.find(x => x.edition_id === e.edition_id);
+  const rv = e.review && {review_id: e.entry_id, source: 'mine', rating: e.rating, contains_spoilers: e.review.contains_spoilers, text: e.review.text, visibility: e.review.visibility, posted_at: e.updated_at, title_id: e.title_id, title_name: e.title_name};
+  const del = async () => {
+    const what = [e.rating != null ? 'its rating (' + starText(e.rating) + ')' : null, e.review ? 'its review' : null].filter(Boolean);
+    if (!(await confirmDialog({title: 'Delete this diary entry?', text: e.title_name + ', watched ' + day(e.watched_on) + '. ' + (what.length ? 'It is deleted with ' + what.join(' and ') + '.' : 'It has no rating or review.'), ok: 'Delete'})))
+      return say('Nothing was deleted.');
+    write(T.deleteEntry, {id: e.entry_id}, {then: () => navigate(['diary', e.watched_on.slice(0, 4)]),
+      done: res => 'Diary entry deleted.' + ((res.removed?.rating != null || res.removed?.review) ? ' Removed with it: ' + [res.removed.rating != null ? 'rating ' + starText(res.removed.rating) : null, res.removed.review ? 'the review' : null].filter(Boolean).join(' and ') + '.' : '')});
+  };
+  paint(crumbs({text: 'Diary', path: ['diary', e.watched_on.slice(0, 4)]}, {text: e.title_name}),
+    el('div', {class: 'entry', 'data-entry-id': e.entry_id},
+      link(['title', e.title_id], {'aria-label': e.title_name}, poster(t, 'lg')),
+      el('div', {},
+        el('small', {class: 'muted'}, 'Diary entry'),
+        el('h2', {class: 'title-l'}, link(['title', e.title_id], {}, e.title_name), ' ', el('small', {class: 'muted'}, yearOf(t))),
+        el('p', {class: 'meta-line'}, stars(e.rating), e.rewatch ? badge('↻ Rewatch', 'info') : null),
+        el('dl', {class: 'kv section'},
+          el('dt', {}, 'Watched'), el('dd', {}, dateEl(e.watched_on)),
+          e.episodes.length ? el('dt', {}, 'Episodes') : null, e.episodes.length ? el('dd', {}, e.episodes.map(x => epCode(x) + ' ' + (t.episodes.find(y => y.episode_id === x.episode_id)?.name || '')).join(', ')) : null,
+          el('dt', {}, 'Version'), el('dd', {}, ed ? ed.label + ' · ' + runtime(ed.runtime_minutes) : 'Not recorded'),
+          el('dt', {}, 'With'), el('dd', {}, e.watched_with.map(personName).join(', ') || 'On your own'),
+          el('dt', {}, 'Logged'), el('dd', {}, timeEl(e.logged_at), e.updated_at !== e.logged_at ? [' · edited ', timeEl(e.updated_at)] : null)),
+        rv ? el('div', {class: 'section'}, reviewEl(rv, {entry: e})) : el('p', {class: 'muted section'}, 'No review.'),
+        el('div', {class: 'form-actions section'},
+          can(T.updateEntry) ? link(['entry', e.entry_id, 'edit'], {class: 'btn', 'data-action': 'edit-entry'}, 'Edit') : null,
+          can(T.deleteEntry) ? button('Delete', {class: 'btn danger', 'data-action': 'delete-entry'}, del) : null))));
+}
+
+// ---------- Log a watch, or edit an entry ----------
+async function showLogForm({titleId, episodeId, entryId}) {
+  if (!can(entryId ? T.updateEntry : T.log)) return readOnlyPage(entryId ? 'Edit diary entry' : 'Log a watch', entryId ? ['entry', entryId] : ['title', titleId]);
+  const entry = entryId ? await entryById(entryId) : null;
+  const id = entry ? entry.title_id : titleId;
+  const [{title: t}, history, fo] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.diary, {title_id: id, limit: 100}).then(x => x.entries), call(T.forTitle, {title_id: id, region: account.region})]);
+  const box = errorBox(), before = history.filter(e => e.entry_id !== entryId);
+  const today = parts(fo.as_of)?.date || '';
+  const date = el('input', {type: 'date', name: 'watched_on', required: true, value: entry ? entry.watched_on : today});
+  const rewatch = el('input', {type: 'checkbox', name: 'rewatch', checked: entry ? entry.rewatch : before.length > 0 && t.kind === 'film'});
+  const edition = t.editions.length > 1 || entry?.edition_id ? select('edition_id', [['', 'Not recorded'], ...t.editions.map(e => [e.edition_id, e.label + ' · ' + runtime(e.runtime_minutes)])], entry ? entry.edition_id || '' : '') : null;
+  const withBoxes = people.filter(p => !p.owner).map(p => el('input', {type: 'checkbox', name: 'with', value: p.person_id, checked: entry ? entry.watched_with.includes(p.person_id) : false}));
+  const rating = select('rating', RATINGS, entry?.rating != null ? String(entry.rating) : '');
+  const text = el('textarea', {name: 'review', rows: 5, maxlength: 5000, placeholder: 'Add a review…'}); text.value = entry?.review?.text || '';
+  const spoilers = el('input', {type: 'checkbox', name: 'contains_spoilers', checked: entry?.review?.contains_spoilers || false});
+  const visibility = select('visibility', [['private', 'Private'], ['friends', 'Friends'], ['public', 'Public']], entry?.review?.visibility || 'private');
+  const epBoxes = t.kind === 'series' && !entry ? t.episodes.map(e => el('label', {class: 'check'}, el('input', {type: 'checkbox', name: 'episode', value: e.episode_id, checked: e.episode_id === episodeId}), epCode(e) + ' ∙ ' + e.name)) : [];
+  const submit = e => {
+    e.preventDefault();
+    const withIds = withBoxes.filter(x => x.checked).map(x => x.value);
+    const review = text.value.trim() ? {text: text.value.trim(), contains_spoilers: spoilers.checked, visibility: visibility.value} : null;
+    const r = rating.value === '' ? null : Number(rating.value);
+    if (!entry) {
+      const args = {title_id: id, watched_on: date.value, rewatch: rewatch.checked, watched_with: withIds};
+      if (edition?.value) args.edition_id = edition.value;
+      if (t.kind === 'series') args.episode_ids = epBoxes.map(x => x.querySelector('input')).filter(x => x.checked).map(x => x.value);
+      if (r != null) args.rating = r;
+      if (review) args.review = review;
+      write(T.log, args, {box, then: () => navigate(['title', id]), done: res => 'Logged ' + t.name + (res.entry.episodes.length ? ' ' + res.entry.episodes.map(epCode).join(', ') : '') + ' on ' + day(res.entry.watched_on) + (res.entry.rewatch ? ' (rewatch)' : '') + '.'});
+    } else {
+      const patch = {};
+      if (date.value !== entry.watched_on) patch.watched_on = date.value;
+      if (rewatch.checked !== entry.rewatch) patch.rewatch = rewatch.checked;
+      if (withIds.slice().sort().join() !== entry.watched_with.slice().sort().join()) patch.watched_with = withIds;
+      if (edition && (edition.value || null) !== (entry.edition_id || null)) patch.edition_id = edition.value || null;
+      if (r !== entry.rating) patch.rating = r;
+      if (JSON.stringify(review) !== JSON.stringify(entry.review)) patch.review = review;
+      if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; box.dataset.code = 'no_change'; return; }
+      write(T.updateEntry, {id: entry.entry_id, patch}, {box, then: () => navigate(['entry', entry.entry_id]), done: 'Diary entry saved.'});
+    }
+  };
+  // Letterboxd's "I watched…" dialog, as a page: watched-on date and rewatch, then the review, then who it was
+  // watched with (where Letterboxd has tags), the rating, and Save. Kinodex keeps no tags or likes.
+  const back = entry ? ['entry', entry.entry_id] : ['title', id];
+  paint(crumbs(entry ? {text: 'Diary', path: ['diary', entry.watched_on.slice(0, 4)]} : {text: t.name, path: ['title', id]}, {text: entry ? 'Edit entry' : 'Log a watch'}),
+    el('form', {class: 'log-dialog', 'aria-label': entry ? 'Edit diary entry' : 'Log a watch', 'data-log-form': id, onsubmit: submit},
+      el('div', {class: 'log-head'}, el('h2', {}, entry ? 'Edit diary entry' : 'I watched…'), link(back, {class: 'log-close', 'aria-label': 'Close without saving'}, '×')),
+      el('div', {class: 'log-body'}, poster(t, 'lg'),
+        el('div', {class: 'log-main'},
+          el('h3', {}, t.name, ' ', el('small', {class: 'muted'}, yearOf(t))),
+          before.length ? el('p', {class: 'muted', 'data-logged-before': before.length}, 'You logged it before: ' + before.slice(0, 3).map(x => day(x.watched_on, {dow: false}) + (x.episodes.length ? ' (' + x.episodes.map(epCode).join(', ') + ')' : '')).join('; ') + (before.length > 3 ? '…' : '') + '.') : null,
+          el('div', {class: 'log-row'}, field('Watched on', date), el('label', {class: 'check'}, rewatch, 'I’ve watched this before'), edition ? field('Version', edition) : null),
+          epBoxes.length ? el('div', {class: 'field full', 'data-episode-pick': ''}, el('span', {}, 'Episodes'), el('div', {class: 'check-row'}, ...epBoxes)) : null,
+          field('Review', text, {class: 'field full'}),
+          el('div', {class: 'log-row'}, el('label', {class: 'check'}, spoilers, 'Contains spoilers'), field('Who can see the review', visibility)),
+          el('div', {class: 'log-row'},
+            withBoxes.length ? el('div', {class: 'field'}, el('span', {}, 'Watched with'), el('div', {class: 'check-row'}, ...withBoxes.map((b, i) => el('label', {class: 'check'}, b, people.filter(p => !p.owner)[i].name)))) : null,
+            field('Rating', rating)))),
+      el('div', {class: 'log-foot'}, box, link(back, {class: 'btn'}, 'Cancel'),
+        el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': entry ? 'save-entry' : 'save-log'}, 'Save'))));
+}
+
+// ---------- Reviews ----------
+async function showReviews(r) {
+  const source = ['mine', 'public'].includes(r.args[0]) ? r.args[0] : 'all';
+  const [reviews, cat, diary] = await Promise.all([readReviews({source, limit: 100}), catalog(), source === 'public' ? [] : call(T.diary, {limit: 500}).then(x => x.entries)]);
+  const entries = new Map(diary.map(e => [e.entry_id, e]));
+  const mineN = reviews.filter(r => r.source === 'mine').length, spoilerN = reviews.filter(r => r.contains_spoilers).length;
+  // Letterboxd's reviews page keeps the list left and the numbers about it in a column at the right.
+  paint(el('h2', {class: 'title-l'}, 'Reviews'),
+    el('div', {class: 'lb-layout'},
+      el('div', {},
+        el('div', {class: 'chips'}, ...[['all', 'All'], ['mine', 'Yours'], ['public', 'From others']].map(([k, text]) => link(['reviews', k], {class: 'chip', 'aria-current': k === source ? 'page' : false, 'data-source': k}, text))),
+        el('p', {class: 'muted'}, 'Newest first. Reviews marked as containing spoilers stay hidden until you choose to read them.'),
+        reviews.length ? el('div', {class: 'card pad', 'data-review-list': ''}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.')),
+      el('aside', {class: 'lb-side', 'aria-label': 'About these reviews'}, el('h4', {class: 'side-head'}, 'About these reviews'),
+        el('div', {class: 'side-stat'}, el('span', {}, 'Reviews shown'), el('strong', {}, String(reviews.length))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'Yours'), el('strong', {}, String(mineN))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'From others'), el('strong', {}, String(reviews.length - mineN))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'Behind a spoiler warning'), el('strong', {}, String(spoilerN))),
+        ratingsCard(ratingSummary(reviews)))));
+}
+
+// ---------- Lists ----------
+async function showLists() {
+  const {lists} = await call(T.lists);
+  const full = await Promise.all(lists.map(l => call(T.list, {list_id: l.list_id}).then(x => x.list)));
+  paint(el('h2', {class: 'title-l'}, 'Lists'),
+    el('p', {class: 'meta-line'}, el('span', {class: 'muted'}, plural(lists.length, 'list')), can(T.createList) ? link(['list', 'new'], {class: 'btn primary', 'data-action': 'new-list'}, 'Start a new list') : null),
+    readOnlyNote(),
+    lists.length ? el('div', {class: 'section'}, ...full.map(l => link(['list', l.list_id], {class: 'card list-card', 'data-list-id': l.list_id},
+      el('div', {class: 'stack', 'aria-hidden': 'true'}, ...l.items.slice(0, 5).map(x => poster(x, 'sm'))),
+      el('div', {}, el('h3', {}, l.name), el('p', {class: 'meta-line'}, el('span', {}, plural(l.items.length, 'title')), el('span', {class: 'dot'}, '·'), badge(label(l.visibility))),
+        l.description ? el('p', {class: 'muted'}, l.description) : null))))
+      : empty('No lists yet', 'Start a list to collect titles in your own order.'));
+}
+async function showList(r) {
+  const [id, mode] = r.args;
+  if (id === 'new' || mode === 'edit') return showListEdit(id);
+  const [{list: l}, {entries}] = await Promise.all([call(T.list, {list_id: id}), call(T.diary, {limit: 500})]);
+  const f = ui.listView || (ui.listView = {}), seen = new Set(entries.map(e => e.title_id)), watched = l.items.filter(x => seen.has(x.title_id)).length;
+  const shown = arrange(l.items, f, new Map());
+  const del = async () => {
+    if (!(await confirmDialog({title: 'Delete “' + l.name + '”?', text: 'The list and its order are deleted. The titles stay in Kinodex and on your watchlist and diary.', ok: 'Delete list'}))) return say('Nothing was deleted.');
+    write(T.deleteList, {id}, {then: () => navigate(['lists']), done: 'List “' + l.name + '” deleted.'});
+  };
+  // Letterboxd's list page: owner, then updated time with filters and sort, the name and description, a ranked grid;
+  // actions and what the person has watched of it at the side.
+  const VISIBILITY = {private: 'Only you can see this list.', friends: 'Your friends can see this list.', public: 'Anyone can see this list.'};
+  paint(crumbs({text: 'Lists', path: ['lists']}, {text: l.name}),
+    el('div', {class: 'lb-layout'},
+      el('div', {},
+        el('p', {class: 'meta-line lb-owner'}, el('span', {}, 'List by ', el('strong', {}, people.find(p => p.owner)?.name || 'you')), el('span', {class: 'dot'}, '·'), badge(label(l.visibility))),
+        filterBar(f, [['kind', 'Type', [['', 'Any'], ['film', 'Films'], ['series', 'Series']]], ['decade', 'Decade', decadeOptions(l.items)],
+          ['sort', 'Sort by', [['', 'List order'], ['name', 'Title'], ['year', 'Release year']]]],
+          el('small', {class: 'muted lb-updated', 'data-list-version': l.list_version}, 'Updated ' + when(l.updated_at) + ' · version ' + l.list_version)),
+        el('h2', {class: 'title-l'}, l.name),
+        l.description ? el('p', {class: 'prose'}, l.description) : null,
+        !l.items.length ? empty('This list is empty', 'Edit the list to add titles.')
+          : shown.length ? el('ol', {class: 'ranked lb section', 'data-list-items': ''}, ...shown.map(x => el('li', {'data-title-id': x.title_id}, el('span', {class: 'rank'}, x.position),
+            link(['title', x.title_id], {'aria-label': x.name}, poster(x, 'md'), el('small', {}, x.name)))))
+          : el('div', {class: 'empty-box section', 'data-empty': ''}, 'No titles match these filters')),
+      el('aside', {class: 'lb-side', 'aria-label': 'List actions'},
+        can(T.saveList) || can(T.deleteList) ? el('div', {class: 'side-actions'},
+          can(T.saveList) ? link(['list', id, 'edit'], {'data-action': 'edit-list'}, 'Edit list') : null,
+          can(T.deleteList) ? button('Delete list', {class: 'danger', 'data-action': 'delete-list'}, del) : null) : null,
+        el('div', {class: 'side-stat', 'data-list-watched': watched}, el('span', {}, 'You’ve watched', el('br'), watched + ' of ' + l.items.length),
+          el('strong', {}, (l.items.length ? Math.round(watched / l.items.length * 100) : 0) + '%')),
+        el('h4', {class: 'side-head'}, 'Who can see it'), el('p', {class: 'muted'}, VISIBILITY[l.visibility] || label(l.visibility)))));
+}
+async function showListEdit(id) {
+  const isNew = id === 'new';
+  if (!can(isNew ? T.createList : T.saveList)) return readOnlyPage(isNew ? 'New list' : 'Edit list', isNew ? ['lists'] : ['list', id]);
+  if (!ui.listEdit || ui.listEdit.id !== id) {
+    if (isNew) ui.listEdit = {id, name: '', description: '', visibility: 'private', items: [], original: null, query: ''};
+    else {
+      const {list: l} = await call(T.list, {list_id: id});
+      ui.listEdit = {id, base: pageVersion, lv: l.list_version, name: l.name, description: l.description, visibility: l.visibility, items: l.items.map(x => ({title_id: x.title_id, name: x.name})),
+        original: {name: l.name, description: l.description, visibility: l.visibility, ids: l.items.map(x => x.title_id)}, query: ''};
+    }
+  }
+  const s = ui.listEdit, box = errorBox();
+  const found = s.query ? (await call(T.search, {query: s.query, limit: 8})).titles : [];
+  const rerender = () => refresh({keepStatus: true});
+  const move = (i, j) => { const xs = s.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); s.items = xs; rerender(); };
+  const name = el('input', {name: 'name', required: true, maxlength: 120, value: s.name}); name.addEventListener('input', () => { s.name = name.value; });
+  const desc = el('textarea', {name: 'description', rows: 3, maxlength: 1000}); desc.value = s.description; desc.addEventListener('input', () => { s.description = desc.value; });
+  const vis = select('visibility', [['private', 'Private'], ['friends', 'Friends'], ['public', 'Public']], s.visibility); vis.addEventListener('change', () => { s.visibility = vis.value; });
+  const q = el('input', {type: 'search', name: 'add', value: s.query, placeholder: 'Find a title to add', 'aria-label': 'Find a title to add'});
+  const save = () => {
+    const ids = s.items.map(x => x.title_id);
+    if (isNew) return write(T.createList, {name: s.name.trim(), description: s.description.trim(), visibility: s.visibility, title_ids: ids}, {box,
+      then: async res => { ui.listEdit = null; await navigate(['list', res.id]); }, done: 'List “' + s.name.trim() + '” created.'});
+    const patch = {};
+    if (s.name.trim() !== s.original.name) patch.name = s.name.trim();
+    if (s.description.trim() !== s.original.description) patch.description = s.description.trim();
+    if (s.visibility !== s.original.visibility) patch.visibility = s.visibility;
+    if (ids.join() !== s.original.ids.join()) patch.title_ids = ids;
+    if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; box.dataset.code = 'no_change'; return null; }
+    return write(T.saveList, {id, patch, expected_list_version: s.lv}, {box, version: s.base,
+      stale: 'This list changed since you started editing it. Refresh to start again from the saved list; your unsaved changes are discarded.',
+      then: async () => { ui.listEdit = null; await navigate(['list', id]); }, done: res => 'List saved (version ' + res.list_version + ').'});
+  };
+  paint(crumbs({text: 'Lists', path: ['lists']}, isNew ? {text: 'New list'} : {text: s.original.name, path: ['list', id]}, ...(isNew ? [] : [{text: 'Edit'}])),
+    el('h2', {class: 'title-l'}, isNew ? 'New list' : 'Edit list'),
+    el('form', {class: 'card pad', 'data-list-form': id, onsubmit: e => { e.preventDefault(); save(); }},
+      el('div', {class: 'form'}, field('Name', name), field('Who can see it', vis), field('Description', desc, {class: 'field full'})),
+      el('h4', {class: 'section'}, plural(s.items.length, 'title')),
+      s.items.length ? el('ol', {class: 'reorder', 'data-reorder': ''}, ...s.items.map((x, i) => el('li', {'data-title-id': x.title_id},
+        el('span', {class: 'n'}, i + 1), poster(x, 'xs'), el('span', {}, x.name),
+        el('span', {class: 'mini'},
+          el('button', {type: 'button', 'data-action': 'up', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' up', onclick: () => move(i, i - 1)}, '↑'),
+          el('button', {type: 'button', 'data-action': 'down', disabled: i === s.items.length - 1, 'aria-label': 'Move ' + x.name + ' down', onclick: () => move(i, i + 1)}, '↓'),
+          el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { s.items = s.items.filter((_, k) => k !== i); rerender(); }}, 'Remove'))))) : el('p', {class: 'muted'}, 'No titles yet.'),
+      el('div', {class: 'section'}, el('div', {class: 'inline-search'}, q, el('button', {type: 'button', 'data-action': 'find', onclick: () => { s.query = q.value.trim(); rerender(); }}, 'Find')),
+        found.length ? el('div', {class: 'pick', 'data-found': ''}, ...found.map(t => el('div', {'data-title-id': t.title_id}, poster(t, 'xs'), el('span', {}, t.name + ' (' + yearOf(t) + ')'),
+          s.items.some(x => x.title_id === t.title_id) ? el('small', {class: 'muted'}, 'On the list') : el('button', {type: 'button', 'data-action': 'add', onclick: () => { s.items = [...s.items, {title_id: t.title_id, name: t.name}]; rerender(); }}, 'Add')))) :
+          s.query ? el('p', {class: 'muted'}, 'No titles match “' + s.query + '”.') : null),
+      el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'save-list'}, isNew ? 'Create list' : 'Save'),
+        el('button', {type: 'button', 'data-action': 'discard', onclick: () => { ui.listEdit = null; location.hash = isNew ? hashOf('lists') : hashOf('list', id); }}, 'Cancel')), box));
+}
+
+// ---------- Alerts ----------
+async function showAlerts() {
+  const [{alerts}, {as_of}] = await Promise.all([call(T.alerts), call(T.offers, {limit: 1})]);
+  const groups = [['active', 'Active'], ['triggered', 'Triggered'], ['expired', 'Expired'], ['deleted', 'Deleted']];
+  const card = a => {
+    const box = errorBox(), tr = a.trigger;
+    let edit = null;
+    if (a.status === 'active' && can(T.updateAlert)) {
+      const th = a.kind === 'price_below' ? el('input', {name: 'threshold', type: 'number', step: '0.01', min: 0, value: a.threshold}) : null;
+      const ex = el('input', {name: 'expires', type: 'date', value: a.expires_at ? localDate(a.expires_at) : ''});
+      edit = el('details', {class: 'amend'}, el('summary', {'data-action': 'edit-alert'}, 'Change'),
+        el('form', {class: 'form', onsubmit: e => {
+          e.preventDefault();
+          const patch = {};
+          if (th && Number(th.value) !== a.threshold) patch.threshold = Number(th.value);
+          if (ex.value !== localDate(a.expires_at)) patch.expires_at = ex.value ? zoned(ex.value, '23:59', as_of) : null;
+          if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; return; }
+          write(T.updateAlert, {id: a.alert_id, patch}, {box, done: 'Alert updated.'});
+        }}, th ? field('Below', th) : null, field('Stop watching after', ex),
+        el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'save-alert'}, 'Save'))));
+    }
+    const del = async () => {
+      if (!(await confirmDialog({title: 'Delete this alert?', text: a.title_name + ': ' + alertText(a) + '. Kinodex stops watching for it.', ok: 'Delete alert'}))) return say('Nothing was deleted.');
+      write(T.deleteAlert, {id: a.alert_id}, {box, done: 'Alert deleted.'});
+    };
+    return el('article', {class: 'card corr', 'data-alert-id': a.alert_id, 'data-status': a.status, 'data-kind': a.kind},
+      el('div', {class: 'meta-line'}, el('h3', {}, link(['title', a.title_id], {}, a.title_name)), alertStatus(a)),
+      el('p', {}, alertText(a) + (a.kind === 'available_on_my_services' ? ' in ' + account.region : '') + '.'),
+      el('p', {class: 'muted'}, 'Set ' + when(a.created_at) + (a.expires_at ? ' · ' + (a.status === 'expired' ? 'expired ' : 'until ') + when(a.expires_at) : '') + (a.kind === 'new_season' && a.known_seasons.length ? ' · seasons known then: ' + a.known_seasons.join(', ') : '')),
+      tr ? el('div', {class: 'decision', 'data-trigger': tr.cause}, el('strong', {}, 'Triggered ' + when(tr.at)),
+        el('p', {}, tr.offer ? serviceName(tr.offer.service_id) + ' · ' + label(tr.offer.type) + ' · ' + tr.offer.region + (tr.offer.price != null ? ' · ' + money(tr.offer.price, tr.offer.currency) : '') + ' · from ' + when(tr.offer.available_from)
+          : tr.season_number ? 'Season ' + tr.season_number + ' was added.' : ''),
+        el('small', {class: 'muted'}, tr.cause === 'services.update' ? 'Because you changed your services or region.' : 'Because of a catalog update.')) : null,
+      edit, a.status === 'active' && can(T.deleteAlert) ? el('div', {class: 'form-actions'}, button('Delete', {class: 'btn danger', 'data-action': 'delete-alert'}, del)) : null, box);
+  };
+  paint(el('h2', {class: 'title-l'}, 'Alerts'),
+    el('p', {class: 'muted'}, 'Kinodex tells you when a title comes to your services, a price drops or a new season is added. Set alerts from a title page.'),
+    readOnlyNote(),
+    alerts.length ? groups.map(([s, text]) => {
+      const xs = alerts.filter(a => a.status === s);
+      if (!xs.length) return null;
+      const body = el('div', {}, ...xs.map(card));
+      return s === 'deleted' || s === 'expired' ? el('details', {class: 'section', 'data-group': s}, el('summary', {class: 'sec-head'}, text + ' (' + xs.length + ')'), body)
+        : el('section', {class: 'section', 'data-group': s}, head(text + ' (' + xs.length + ')'), body);
+    }) : empty('No alerts yet', 'Open a title and choose “Set alert” in its Where to watch panel.'));
+}
+
+// ---------- Corrections ----------
+async function showCorrections() {
+  const {corrections} = await call(T.corrections);
+  const titles = new Map(await Promise.all([...new Set(corrections.filter(c => c.field === 'runtime' || c.field === 'credit').map(c => c.title_id))].map(async id => {
+    const [{title}, {credits}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]);
+    return [id, {title, credits}];
+  })));
+  const target = c => {
+    const x = titles.get(c.title_id);
+    if (c.field === 'runtime') return (x?.title.editions.find(e => e.edition_id === c.target.edition_id)?.label || 'Main') + ' version';
+    if (c.field === 'credit') { const cr = x?.credits.find(k => k.credit_id === c.target.credit_id); return cr ? cr.person_name + ' (' + label(cr.role) + ')' : 'a credit'; }
+    if (c.field === 'guide_item') return c.current_value?.text ? '“' + c.current_value.text + '”' : 'a guide item';
+    return c.target.region;
+  };
+  const card = c => {
+    const box = errorBox();
+    const open = c.status === 'submitted' || c.status === 'needs_info';
+    let amend = null;
+    if (c.status === 'needs_info' && can(T.amend)) {
+      const ev = el('textarea', {name: 'evidence', rows: 3}); ev.value = c.evidence;
+      const pv = c.field === 'runtime' ? el('input', {type: 'number', name: 'proposed', min: 1, value: c.proposed_value}) : c.field === 'release_date' ? el('input', {type: 'date', name: 'proposed', value: c.proposed_value})
+        : c.field === 'certification' ? el('input', {name: 'proposed', value: c.proposed_value}) : null;
+      amend = el('form', {class: 'amend form', 'data-amend-form': c.correction_id, onsubmit: e => {
+        e.preventDefault();
+        const patch = {};
+        if (ev.value.trim() !== c.evidence) patch.evidence = ev.value.trim();
+        if (pv) { const v = c.field === 'runtime' ? Number(pv.value) : pv.value.trim(); if (v !== c.proposed_value) patch.proposed_value = v; }
+        if (!Object.keys(patch).length) { box.textContent = 'Change the evidence or the proposed value first.'; return; }
+        write(T.amend, {id: c.correction_id, patch}, {box, done: 'Correction amended and sent back for a decision.'});
+      }}, el('p', {class: 'full'}, el('strong', {}, 'Kinodex asked for more information. '), 'You can amend this correction once.'),
+      pv ? field('Proposed value', pv) : null, field('Evidence', ev, {class: 'field full'}),
+      el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'amend'}, 'Amend and resubmit')));
+    }
+    const withdraw = async () => {
+      if (!(await confirmDialog({title: 'Withdraw this correction?', text: FIELD_LABEL[c.field] + ' of ' + c.title_name + ': ' + valueText(c.field, c.proposed_value) + '. Kinodex will not decide it.', ok: 'Withdraw'}))) return say('Nothing was withdrawn.');
+      write(T.withdraw, {id: c.correction_id}, {box, done: 'Correction withdrawn.'});
+    };
+    return el('article', {class: 'card corr', 'data-correction-id': c.correction_id, 'data-status': c.status},
+      el('div', {class: 'meta-line'}, el('h3', {}, link(['title', c.title_id], {}, c.title_name)), corrStatus(c)),
+      el('p', {class: 'muted'}, FIELD_LABEL[c.field] + ' · ' + target(c) + ' · submitted ' + when(c.submitted_at) + (c.amended_at ? ' · amended ' + when(c.amended_at) : '') + (c.withdrawn_at ? ' · withdrawn ' + when(c.withdrawn_at) : '')),
+      el('p', {class: 'change'}, el('span', {class: 'from', 'data-current': ''}, valueText(c.field, c.current_value, c.proposed_value)), el('span', {'aria-hidden': 'true'}, '→'), el('strong', {'data-proposed': ''}, valueText(c.field, c.proposed_value))),
+      el('p', {}, el('span', {class: 'muted'}, 'Evidence: '), c.evidence),
+      ...c.decisions.map(d => el('div', {class: 'decision', 'data-decision': d.decision}, el('strong', {}, label(d.decision) + ' · ' + when(d.decided_at)), d.note ? el('p', {}, d.note) : null)),
+      amend, open && can(T.withdraw) ? el('div', {class: 'form-actions'}, button('Withdraw', {class: 'btn danger', 'data-action': 'withdraw'}, withdraw)) : null, box);
+  };
+  const openOnes = corrections.filter(c => c.status === 'submitted' || c.status === 'needs_info'), decided = corrections.filter(c => !openOnes.includes(c));
+  paint(el('h2', {class: 'title-l'}, 'Your corrections'),
+    el('p', {class: 'muted'}, 'Edits you suggested, with Kinodex’s decision and note. Suggest an edit from any title page.'),
+    readOnlyNote(),
+    corrections.length ? [el('section', {class: 'section', 'data-group': 'open'}, head('Open (' + openOnes.length + ')'), openOnes.length ? openOnes.map(card) : el('p', {class: 'muted'}, 'Nothing waiting for a decision.')),
+      decided.length ? el('section', {class: 'section', 'data-group': 'decided'}, head('Decided and withdrawn (' + decided.length + ')'), ...decided.map(card)) : null]
+      : empty('No corrections yet', 'Use “Suggest an edit” on a title page when something is wrong.'));
+}
+
+// ---------- Notices ----------
+async function showNotices() {
+  const {notices} = await call(T.notices, {limit: 200});
+  const KIND = {alert_triggered: ['Alert', 'ok'], correction_decided: ['Correction', 'info'], guide_updated: ['Parents guide', 'warn']};
+  paint(el('h2', {class: 'title-l'}, 'Notices'),
+    el('p', {class: 'muted'}, 'Alerts that fired, decisions on your corrections and parents guide updates for titles on your watchlist, newest first.'),
+    notices.length ? el('div', {class: 'card pad section'}, ...notices.map(n => el('article', {class: 'notice', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
+      el('div', {class: 'meta-line'}, badge(...(KIND[n.kind] || [label(n.kind)])), timeEl(n.at)), el('p', {}, n.text),
+      el('small', {}, ...[link(['title', n.title_id], {}, 'Title page'), n.alert_id ? link(['alerts'], {}, 'Alerts') : null, n.correction_id ? link(['corrections'], {}, 'Corrections') : null,
+        n.guide_version ? link(['title', n.title_id, 'guide', n.guide_version], {}, 'Guide version ' + n.guide_version) : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x])))))
+      : empty('No notices', 'Nothing has fired or been decided yet.'));
+}
+
+// ---------- Account: region and services ----------
+async function showAccount() {
+  const box = errorBox();
+  const regions = [...new Set(services.flatMap(s => s.regions))];
+  const region = select('region', regions.map(x => [x, x]), account.region);
+  const tiles = services.map(s => el('label', {class: 'svc-tile', 'data-service': s.service_id}, svcTile(s.service_id),
+    el('span', {}, el('strong', {}, s.name), el('small', {class: 'muted'}, s.offer_types.map(label).join(', ')), el('small', {class: 'muted', 'data-regions': ''}, 'In ' + s.regions.join(', '))),
+    el('input', {type: 'checkbox', name: 'service', value: s.service_id, checked: account.service_ids.includes(s.service_id), disabled: !can(T.updateServices)})));
+  const save = e => {
+    e.preventDefault();
+    const chosen = tiles.map(t => t.querySelector('input')).filter(x => x.checked).map(x => x.value), patch = {};
+    if (region.value !== account.region) patch.region = region.value;
+    if (chosen.slice().sort().join() !== account.service_ids.slice().sort().join()) patch.service_ids = chosen;
+    if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; box.dataset.code = 'no_change'; return; }
+    let fired = [];
+    write(T.updateServices, {patch, expected_settings_version: account.settings_version}, {box,
+      then: async res => { fired = await Promise.all(res.triggered_alerts.map(x => call(T.title, {title_id: x.title_id}).then(y => y.title.name))); await refresh({keepStatus: true}); },
+      done: res => 'Saved: ' + res.service_ids.map(serviceName).join(', ') + ' in ' + (patch.region || account.region) + '.' + (fired.length ? ' ' + plural(fired.length, 'alert') + ' fired because of this change: ' + fired.join(', ') + '.' : '')});
+  };
+  paint(el('h2', {class: 'title-l'}, 'Account'),
+    el('p', {class: 'muted', 'data-settings-version': account.settings_version}, (people.find(p => p.owner)?.name || 'Your account') + ' · settings version ' + account.settings_version + ', updated ' + when(account.updated_at)),
+    readOnlyNote(),
+    el('form', {class: 'section', 'data-services-form': '', onsubmit: save},
+      head('Your region'), el('div', {class: 'form'}, field('Where you watch', region)),
+      head('Your streaming services'), el('p', {class: 'muted'}, 'Kinodex only records what you pay for elsewhere; it does not sell or start anything.'),
+      el('div', {class: 'svc-grid'}, ...tiles),
+      can(T.updateServices) ? el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'save-services'}, 'Save')) : null, box),
+    el('section', {class: 'section'}, head('Household'),
+      el('div', {class: 'card pad'}, el('dl', {class: 'kv'}, ...people.flatMap(p => [el('dt', {}, p.name + (p.owner ? ' (you)' : '')), el('dd', {'data-person': p.person_id}, plural(p.diary_entries, 'diary entry', 'diary entries'))])))));
+}
+
+const VIEWS = {titles: showTitles, title: showTitle, person: showPerson, watch: showWatch, watchlist: showWatchlist, diary: showDiary, entry: showEntry,
+  log: r => showLogForm({titleId: r.args[0], episodeId: r.args[1]}), reviews: showReviews, lists: showLists, list: showList, alerts: showAlerts,
+  corrections: showCorrections, notices: showNotices, account: showAccount, credits: showPictureCredits};
+
+// ---------- Picture credits: every photograph with its Commons page, author and licence ----------
+async function showPictureCredits(r) {
+  const target = r?.args?.[0];
+  const [credits, cat] = await Promise.all([fetch('/img/credits.json').then(r => r.ok ? r.json() : {pictures: {}}).catch(() => ({pictures: {}})), catalog()]);
+  const rows = Object.entries(pictures).map(([id, [file, alt]]) => ({id, file, alt, t: cat.get(id), c: credits.pictures?.[file]})).filter(x => x.c)
+    .sort((a, b) => (a.t?.name || a.id).localeCompare(b.t?.name || b.id));
+  paint(crumbs({text: 'Titles', path: ['titles']}, {text: 'Picture credits'}),
+    el('h2', {class: 'title-l'}, 'Picture credits'),
+    el('p', {class: 'muted'}, 'Kinodex has no posters. Each title shows a stock photograph from Wikimedia Commons of the kind of subject it names, not a scene from the title. Every photograph keeps its own licence; the App code is MIT. People are shown by their initials.'),
+    el('p', {class: 'muted', 'data-credit-count': String(rows.length)}, plural(rows.length, 'photograph')),
+    el('ul', {class: 'credit-list', 'data-credits': ''}, ...rows.map(x => el('li', {'data-picture': x.file, class: x.id === target ? 'credit-target' : null, id: x.id === target ? 'credit-target' : null},
+      el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'}),
+      el('div', {}, el('h4', {}, x.t ? link(['title', x.id], {}, x.t.name) : x.id),
+        el('p', {}, x.c.subject + '. ', el('a', {href: x.c.source_url, target: '_blank', rel: 'noopener'}, x.c.title)),
+        el('p', {}, 'By ' + x.c.author + ' · ', x.c.license_url ? el('a', {href: x.c.license_url, target: '_blank', rel: 'noopener'}, x.c.license) : x.c.license, ' · Wikimedia Commons'))))));
+  // The Credit link on a title page arrives as #/credits/<title id>: the list stays whole, and that title's entry is marked and scrolled to.
+  const mark = target && document.getElementById('credit-target');
+  if (mark) { scrollNext = false; mark.scrollIntoView({block: 'center'}); }
+}
+
+// ---------- refresh ----------
+// data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
+// can tell when a navigation or write has finished.
+let ticket = 0, renders = 0;
+function rendered() {
+  root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+  if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+}
+async function refresh({keepStatus = false} = {}) {
+  const mine = ++ticket, r = route();
+  loading(true);
+  try {
+    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    const [acc, svc] = await Promise.all([call(T.account), call(T.services)]);
+    if (mine !== ticket) return;
+    account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services; zone = acc.account.time_zone || null;
+    renderHeader(r);
+    root.dataset.view = VIEWS[r.view] ? r.view : 'titles';
+    if (r.view !== 'titles') searchBox.value = '';
+    try { await (VIEWS[r.view] || showTitles)(r); }
+    catch (error) {
+      if (error.code !== 'not_found') throw error;
+      if (mine !== ticket) return;
+      paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', scrub(error.message + (error.detail ? ' ' + error.detail : '')) + ' Check the link, or search for the title.')),
+        el('p', {class: 'section'}, link(['titles'], {class: 'btn primary'}, 'Browse titles')));
+    }
+    if (mine !== ticket) return;
+    if (!keepStatus) say('Up to date.');
+    rendered();
+  } catch (error) { if (mine === ticket) fail(error); }
+  finally { if (mine === ticket) loading(false); }
+}
+
+// ---------- start ----------
+(async () => {
+  try {
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) {
+      ({csrf} = await request('/session', 'POST', {token}));
+      history.replaceState(null, '', location.pathname + '#/titles');
+    } else ({csrf} = await request('/session'));
+    await loadPictures();
+    await refresh();
+  } catch (error) { fail(error); }
+})();
