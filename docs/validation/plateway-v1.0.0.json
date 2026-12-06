@@ -1,0 +1,948 @@
+{
+  "schema": "plateway.validation.v1",
+  "checked_on": "2026-12-05",
+  "app": {
+    "app_id": "plateway",
+    "version": "1.0.0",
+    "package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
+  },
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "receiver": "mail 1.3.0",
+  "base_commit": "4d815e7",
+  "registry": {
+    "file": "apps.registry.json",
+    "entry": {
+      "app_id": "plateway",
+      "version": "1.0.0",
+      "path": "apps/plateway"
+    },
+    "initial_time": "2026-11-18T09:00:00-08:00",
+    "fixture_clock": "2026-11-18T12:00:00-05:00",
+    "shared_test_changed": "runtime/tests/clock.test.cjs: seven → eight Apps"
+  },
+  "fixture": {
+    "records": 106,
+    "orders": 52,
+    "history_orders": 40,
+    "history_range": [
+      "2025-01-01",
+      "2026-07"
+    ],
+    "task_timeline_from": "2026-01-01",
+    "clock": "2026-11-18T12:00:00-05:00",
+    "generator": "dev/generate-history.cjs",
+    "generator_seed": "2027"
+  },
+  "standalone_copy": "passed: a copy of the exact tree without ignored files (every check of runs[0]), and a directory holding only apps/plateway, runtime/, examples/apps/mail and package.json (verifier with the same package digest, npm test)",
+  "runs": [
+    {
+      "node": "v25.8.1",
+      "business_tests": {
+        "total": 140,
+        "passed": 140
+      },
+      "dataset_tests": {
+        "total": 17,
+        "passed": 17,
+        "command": "npm run dataset",
+        "npm_test_total": 157
+      },
+      "example": "passed",
+      "fixture_check": "passed",
+      "history_generator_check": "passed",
+      "public_verifier": {
+        "passed": true,
+        "checks": 50,
+        "stages": [
+          {
+            "name": "business",
+            "status": "passed"
+          },
+          {
+            "name": "event-example",
+            "status": "passed"
+          }
+        ],
+        "package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
+      },
+      "mcp_integration": {
+        "passed": true,
+        "checks": 53
+      },
+      "mail_integration": {
+        "passed": true,
+        "checks": 47
+      },
+      "browser_acceptance": {
+        "passed": true,
+        "checks": 75,
+        "restricted_checks": 16,
+        "groups": 13,
+        "group_checks": 357,
+        "browser": "chromium 141.0.7390.37",
+        "playwright": "1.56.1",
+        "browser_timezone": "Europe/London",
+        "browser_locale": "en-US"
+      },
+      "full_suite": "22/22 stages passed",
+      "web_host_tests": {
+        "total": 5,
+        "passed": 5
+      },
+      "shared_browser_job": "passed",
+      "dataset_generator_check": "passed",
+      "coverage_check": {
+        "passed": true,
+        "records": 1461,
+        "distinct_dates": {
+          "coverage": 222,
+          "basis": "records loaded into the App (dataset/full.json)",
+          "with_replay_log": 244
+        },
+        "earliest": "2025-01-01",
+        "latest": "2026-12-31",
+        "loading": "passed through real Core over MCP"
+      },
+      "fixture_coverage_check": "passed",
+      "photos_check": "passed",
+      "evidence_tool_checks": "passed",
+      "ci_verifier": "passed",
+      "minimal_copy": {
+        "verifier_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd",
+        "npm_test": "passed"
+      },
+      "binary": {
+        "source": "local installation"
+      }
+    }
+  ],
+  "public_verifier_checks": [
+    "Manifest, schemas, seed, references, media and declarations load",
+    "business standalone command succeeds",
+    "event-example standalone command succeeds",
+    "Agent discovery excludes administrative tools",
+    "Published input/output for plateway.account.get",
+    "Published input/output for plateway.restaurants.search",
+    "Published input/output for plateway.restaurants.get",
+    "Published input/output for plateway.menu_items.get",
+    "Published input/output for plateway.cart.get",
+    "Published input/output for plateway.cart.add_item",
+    "Published input/output for plateway.cart.update_item",
+    "Published input/output for plateway.cart.remove_item",
+    "Published input/output for plateway.checkout.preview",
+    "Published input/output for plateway.orders.list",
+    "Published input/output for plateway.orders.get",
+    "Published input/output for plateway.orders.place",
+    "Published input/output for plateway.orders.cancel.preview",
+    "Published input/output for plateway.orders.cancel.confirm",
+    "Published input/output for plateway.orders.report_issue",
+    "Published input/output for plateway.orders.rate",
+    "Infra exposes the lifecycle interface and host clock operation",
+    "Agent cannot call env.advance_time",
+    "Agent cannot call env.apply_event",
+    "Agent cannot call env.event_status",
+    "Agent cannot call env.load_seed",
+    "Agent cannot call env.reset",
+    "Agent cannot call env.snapshot",
+    "Agent cannot call env.validate_bundle",
+    "Real MCP business read succeeds",
+    "MCP content and structured result agree",
+    "MCP envelope remains unchanged",
+    "Read does not change business data",
+    "Caller cannot override run or role",
+    "Infra loads history, relationships and assets",
+    "Loaded historical records match input",
+    "Invalid history is rejected",
+    "Rejected history leaves business state unchanged",
+    "Declared incoming event commits",
+    "Event changes business data",
+    "Committed event is queryable",
+    "Identical event retry is deduplicated",
+    "Duplicate has no additional state change",
+    "Same event ID with changed content is rejected",
+    "Old version cannot reset a changed App",
+    "A separate run retains its own initial data",
+    "Reset returns ready",
+    "Reset restores the loaded business baseline",
+    "Reset advances epoch",
+    "New MCP process reads persisted App state",
+    "Submitted package remains unchanged"
+  ],
+  "mcp_integration_checks": [
+    "The package wire schema is byte-identical to the runtime contract",
+    "T04 placement commits",
+    "T04 the same request ID returns the stored receipt",
+    "T04 one order and one charge",
+    "T07 a cancel token for the scheduled order",
+    "T07 one minute after release orders.get shows submitted",
+    "T07 one minute after release orders.list shows submitted",
+    "T07 a new cancel preview yields a new token",
+    "T07 the original token with a fresh request and the current version is stale",
+    "T07 the stored order, refunds and notices are unchanged after release",
+    "T07 21 minutes after release orders.get shows cancelled, not accepted, with the full refund",
+    "T07 21 minutes after release orders.list shows cancelled",
+    "T07 the cancel preview is invalid_state",
+    "T07 a confirm of the new token is invalid_state",
+    "T07 the stored order, refunds and notices are still unchanged",
+    "T07 a fresh cart write commits",
+    "T07 both transitions persist with one full refund",
+    "T07 one cancellation notice dated release + 20 minutes",
+    "T07 the release is dated at its time",
+    "T06 the acceptance limit is 20 minutes after submission",
+    "T06 an acceptance at exactly the limit commits",
+    "T06 the timer applies first: cancelled, not accepted, one full refund",
+    "T09 a late acceptance commits at its at",
+    "T09 the cancelled order stays cancelled",
+    "T09 unknown-target and back-dated events are invalid_event",
+    "T09 data, notices, version and clock are preserved",
+    "T09 one denial audit row each",
+    "T11 cancellation commits",
+    "T11 an identical retry returns the stored receipt",
+    "T11 the replayed receipt equals the original",
+    "T11 one refund",
+    "T15 an unknown order is not_found",
+    "T15 a repeated request ID returns the stored receipt",
+    "T15 the same request ID with different arguments conflicts",
+    "T15 a failing write is rejected",
+    "T15 a failed call preserves data and version",
+    "T15 the Agent cannot apply events or reset",
+    "T16 the event commits",
+    "T16 an identical event and bundle under the same event ID are deduplicated",
+    "T16 the replayed event receipt equals the original",
+    "T16 changed content under the same event ID conflicts",
+    "T16 reset is ready",
+    "T16 reset restores the seed, the cart and virtual time",
+    "T16 a write with a pre-reset version is stale",
+    "T16 a seed with another seed ID loads",
+    "T16 a checkout token previewed under a different seed is stale",
+    "T16 the fixture loads five minutes after the scheduled release",
+    "T16 reads show the release",
+    "T16 the stored order is still scheduled",
+    "T16 at the same virtual time the next cart write persists the release once",
+    "T16 the clock did not move",
+    "T16 reset is ready after the clock moved",
+    "T16 reset restores the loaded seed and the virtual time given at load"
+  ],
+  "mail_integration_checks": [
+    "Mail 1.3.0 is the receiver",
+    "The package wire schema is byte-identical to the runtime contract",
+    "The package wire schema is byte-identical to Mail's receive schema",
+    "Only the run notices are pending, not seeded history",
+    "Payload for notice.order_placed matches the Mail payload schema",
+    "Payload for notice.order_accepted matches the Mail payload schema",
+    "Payload for notice.order_delivered matches the Mail payload schema",
+    "Every notice is published with a committed receipt",
+    "Message and request IDs come from the epoch and the notice",
+    "One inbox record per notice, received at the synchronized time",
+    "The delivered notice reads back in Mail",
+    "The receipt keeps the notice time as the CloudEvents time",
+    "Publishing leaves Plateway unchanged",
+    "An identical retry in the same Router session returns the first receipts marked duplicate",
+    "A retry creates no second record",
+    "A Plateway reset leaves Mail records unchanged",
+    "Both clocks agree before the next delivery",
+    "A notice written after a reset is a new message",
+    "The run writes every notice kind: placed, accepted, delayed, item refunded, delivered and cancelled",
+    "Every notice kind is published with a committed receipt",
+    "One Mail record per notice, with the notice title as subject",
+    "Every Mail body reads back as the notice text",
+    "Mail records a committed receipt for every event",
+    "Publishing leaves Plateway unchanged",
+    "Skipping for lack of a grant changes neither App",
+    "Without an Infra grant the sender publishes nothing",
+    "A Router refusal changes neither App",
+    "An ungranted publish is refused by the Router before dispatch, without halting",
+    "A refused publish creates no Mail record",
+    "The Router stays available after a pre-dispatch refusal",
+    "An incompatible contract changes neither App",
+    "An incompatible contract is rejected before dispatch",
+    "An incompatible contract creates no Mail record",
+    "A receiver rejection halts the Router",
+    "A receiver rejection creates no Mail record",
+    "A receiver rejection leaves Plateway committed state",
+    "Later deliveries wait for reconciliation",
+    "A receiver reset after Router setup invalidates the route",
+    "No Mail record is created after the receiver reset",
+    "A lost acknowledgement is unknown and halts the Router",
+    "Reconciliation in the same Mail epoch finds the committed event and exactly one record",
+    "Plateway stays committed after an unknown acknowledgement",
+    "The halted Router accepts no further delivery",
+    "After a receiver reset the unknown outcome is recorded as indeterminate",
+    "Without a bound Mail account nothing is published",
+    "No Mail record is created",
+    "The notice stays in the Plateway log"
+  ],
+  "browser_acceptance_checks": [
+    "The shared Host serves the App-owned Plateway page",
+    "The controller names all 16 business tools",
+    "Business discovery lists the 16 tools and no management operation",
+    "Times are shown in the account time zone (America/New_York), not the browser zone (Europe/London), and an active order shows its expected arrival",
+    "Every order in the account, including the 2025 history, is listed",
+    "Text search shows exactly the restaurants the App returns for \"curry\"",
+    "The cuisine filter narrows the list to Masa Verde",
+    "The list says how many restaurants deliver to the chosen address",
+    "Switching to the Office address lists only the restaurants that deliver there and says so",
+    "A closed restaurant says when it opens, that delivery can be scheduled, and shows its weekly hours",
+    "An open restaurant says when it closes",
+    "Adding without the required option shows the rule and writes nothing",
+    "Add to cart commits the dish with its options, quantity and label",
+    "At exactly 12:00, with the Office address (45-minute estimate), “Schedule for later” suggests the first time the App accepts, not 12:45",
+    "The + button raises the quantity in the App",
+    "The − button lowers it again, and the line buttons are named after the dish",
+    "When the refresh after a change fails, the page still shows the changed quantity from the App’s answer",
+    "Until a refresh succeeds, further changes are refused and nothing is written",
+    "While a line is being edited, the checkout form and Preview total stay on screen",
+    "A 41-character label is refused in the form and nothing is written",
+    "Editing a cart line changes its quantity and label in the App",
+    "Label text is displayed as text and never executed",
+    "Removing the line empties the cart in the App",
+    "Undo puts the removed line back with its options, quantity and label",
+    "The banner alone describes the unconfirmed add; the dish form only points to it",
+    "An add whose response is dropped after the commit reports the lost connection and offers Retry, not success",
+    "While that request is unanswered, a new add waits and nothing is written",
+    "Retry replays the stored receipt: the page says the add had already gone through, and the cart holds one line",
+    "A dish from another restaurant than the cart’s shows the conflict and Clear cart in place of Add as soon as it opens, writing nothing",
+    "Clear cart empties the cart and keeps the dish open with Add available again",
+    "Adding the dish after clearing leaves only that dish",
+    "The cart warns about the small-order fee below $12.00",
+    "The expired card is marked and cannot be chosen",
+    "Preview shows every line subtotal, each fee (including the small-order fee), tax once, tip and the total as the App computes them, with the address and card, and stores nothing",
+    "Editing the tip removes the total on screen at once",
+    "One click on Preview after editing the tip shows the new total",
+    "Changing the address while a preview is pending discards that preview",
+    "Place order creates exactly one order to the previewed address, charged the previewed total",
+    "The cart is empty after the order",
+    "After a reload the page reopens Orders and still shows the new order",
+    "Before Refresh the page still shows the earlier state",
+    "After an Infra acceptance, Refresh shows the order as preparing",
+    "The cancel preview of a preparing order shows the App refund and the amount kept",
+    "Keep order closes the preview and changes nothing",
+    "Cancelling the scheduled order previews a full refund",
+    "Confirming cancels the order with one full refund",
+    "The cancelled order reads in plain words and shows the net charge",
+    "A status message is shown only where it happened and goes when the shopper moves to another page, and Account marks the expired card",
+    "A cancellation confirmed after the courier picked the order up is refused as stale_version: the order is on the way and nothing is refunded",
+    "Choosing “Schedule for later” suggests exactly the first time the App accepts (Office, 45-minute estimate)",
+    "The suggested time previews without an error",
+    "Scheduling shows the restaurant hours for the chosen day",
+    "A scheduled preview shows the App delivery and release times in New York time",
+    "Scheduled checkout creates a scheduled order for Thursday 19:00 New York time",
+    "After an order (with no reload in between), checkout starts again from as soon as possible with no tip",
+    "A declining card shows payment_failed and creates no order",
+    "After a price change and Refresh, Place order and the old total are gone, the page asks to preview the total again, and nothing is placed",
+    "A change the page has not read is refused as stale_version, shown apart from stale_preview, and nothing is placed",
+    "A placement lost before it reached Plateway and retried after another change is reported as not applied, and nothing is placed",
+    "The dropped response came after the commit: the App already holds the new order",
+    "With the following refresh failing too, the page still shows Retry and Dismiss and no longer offers Place",
+    "Retry after Refresh returns the stored receipt (duplicate) and the order exists once, charged once",
+    "Reporting a missing item on the delivered order refunds that line in full",
+    "The timeline and refunds name the dish rather than an internal line ID",
+    "Rating the delivered order stores the stars and the comment",
+    "An open report form closes once its 48-hour window has passed, and the page says when reporting closed",
+    "A reorder interrupted after its first dish keeps the rest waiting behind the banner instead of finishing silently",
+    "Retry finishes the reorder: every dish once, and the order’s Office address is kept for checkout",
+    "After its 48-hour window an order offers no Report control and says when reporting closed, while Rate stays",
+    "With another restaurant’s dishes in the cart, the order shows the conflict and Clear cart instead of Reorder",
+    "After clearing, Reorder puts the same dishes, options, quantities and labels in the cart, opens it and switches checkout to the order’s Home address",
+    "Checking out a closed restaurant as soon as possible explains when it opens and suggests scheduling",
+    "A direct management request from the authenticated business session is refused (403)",
+    "At 390 px every navigation tab is visible and there is no horizontal overflow in Orders, a restaurant with a dish open, Cart and Account",
+    "No JavaScript errors and no console or CSP errors beyond the induced network failures"
+  ],
+  "browser_restricted_policy_checks": [
+    "An add that committed but got a Host error without an App status keeps its request in the banner instead of allowing a fresh add",
+    "After the policy drops orders.rate, Refresh removes the open rating form and the Rate control while the other order actions stay",
+    "Retry resends the original request ID and version unchanged",
+    "That add, retried after the seed was reloaded, is reported as unconfirmed, not as not applied",
+    "A forced orders.rate call is refused (403) and the order stays unrated",
+    "Clear cart interrupted after its first removal waits behind the banner with the rest of the cart still there",
+    "Retry finishes clearing the cart and says so; Add is available again",
+    "Clear cart rereads the cart first: when another client has already made it compatible, nothing is removed and Add is offered",
+    "Retry of a reorder whose lost answer was “sold out” skips that dish, adds the rest and names the skipped dish with its reason",
+    "Clear cart for a reorder whose dishes are all sold out now leaves the cart as it is and says why",
+    "A Clear cart click based on an outdated view removes nothing when another client has replaced the cart, and says so",
+    "Clear cart never removes a dish the page did not show: after another client adds to the same restaurant’s cart, nothing is removed",
+    "Nor a serving it did not show: after another client raises a quantity, nothing is removed",
+    "A sold-out dish is not offered Clear cart, only “Sold out right now”",
+    "No JavaScript errors and no console or CSP errors beyond the induced refusals"
+  ],
+  "not_run": [
+    "Independent base validator on the PR's own base and Node 22 (PR check base-runtime-compatibility); run locally from main at a53babc, see base_validator",
+    "Node 18.20.8 and 22.23.5 for this update",
+    "Maintainers' human review of realism and provenance",
+    "Trial runs with an Agent",
+    "Browser acceptance in CI: the shared browser job is fixed to the seven personal Apps; run locally with node apps/plateway/tests/web.browser.cjs"
+  ],
+  "delivery_evidence": {
+    "index": "apps/plateway/evidence/README.md",
+    "policy": {
+      "path": "docs/submission-evidence.md",
+      "commit": "6933c430942c64f94874083815829e4a4b20920a",
+      "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/6933c430942c64f94874083815829e4a4b20920a/docs/submission-evidence.md",
+      "applied_as": "delivery work added to the approved scope; the GUI as built and its photos are beyond the approved plan (no GUI and no media, /approve-plan a0686bf882c26cdfd3afc272830863fa62a8d3a6) and await the reviewer's agreement",
+      "same_content_on_main": "4d815e7",
+      "gui_standard": "docs/gui-standard.md (new on main at 4d815e7)"
+    },
+    "captured_on": {
+      "gui": "2026-12-05",
+      "mail": "2026-12-05",
+      "dataset_pages": "2026-12-05",
+      "layout": "2026-12-05"
+    },
+    "reference_screenshots": {
+      "hand_captures": {
+        "count": 88,
+        "records": [
+          "apps/plateway/evidence/reference/doordash/captures.json",
+          "apps/plateway/evidence/reference/doordash/captures-signed-in.json"
+        ],
+        "captured": [
+          "2026-11-30 (77, signed out)",
+          "2026-12-01 (11, signed in with an account without a card or orders; nothing ordered)"
+        ],
+        "method": "by hand in Chrome with DevTools 'Capture screenshot', desktop width and the iPhone 12 Pro preset"
+      },
+      "store_images": {
+        "count": 6,
+        "record": "apps/plateway/evidence/reference/listings/listings.json",
+        "downloaded": "2026-11-30"
+      },
+      "help_center": {
+        "count": 26,
+        "record": "apps/plateway/evidence/reference/references.json",
+        "captured": "2026-11-27",
+        "command": "node apps/plateway/evidence/tools/reference.cjs (not run again; files and dates unchanged, descriptions corrected)"
+      },
+      "saved_pages": {
+        "count": 18,
+        "kept": "outside the repository by the contributor",
+        "saved": [
+          "2026-12-02",
+          "2026-12-03",
+          "2026-12-05"
+        ],
+        "pictures": [
+          "apps/plateway/evidence/layout/report/shots (ref-)",
+          "apps/plateway/evidence/layout/390/report/shots (ref-)",
+          "apps/plateway/evidence/layout/not-measured"
+        ]
+      },
+      "notice": "apps/plateway/evidence/reference/NOTICE.md"
+    },
+    "gui_sequences": {
+      "sequences": 69,
+      "steps": 245,
+      "checks_passed": 261,
+      "index": "apps/plateway/evidence/gui/README.md",
+      "data": "apps/plateway/evidence/gui/sequences.json",
+      "account": "plateway-p-1",
+      "browser": "chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": [
+        "1280x900",
+        "390x844"
+      ],
+      "command": "node apps/plateway/evidence/tools/gui.cjs",
+      "cases": {
+        "edit_cancel": [
+          "cart +, edit, remove, undo",
+          "Keep order after a cancel preview",
+          "confirmed cancellation"
+        ],
+        "invalid_denied": [
+          "required option missing",
+          "41-character label",
+          "declining card",
+          "closed restaurant",
+          "cancel after pickup",
+          "report after its window",
+          "management request from the business session (403)",
+          "policy without plateway.orders.rate: Rate removed, forced call 403"
+        ],
+        "stale_conflicting": [
+          "stale_preview at checkout",
+          "stale_version at checkout",
+          "cart edit after another client's change",
+          "cancellation quote taken before the restaurant accepted",
+          "cancellation confirmed after the courier's pickup",
+          "report of a line another client had just reported"
+        ],
+        "outcomes": [
+          "unavailable item refunded",
+          "rejected by the restaurant",
+          "scheduled order released",
+          "not accepted within 20 minutes"
+        ],
+        "shared_state": [
+          "reloads, Back, Forward and a direct visit",
+          "writes through a second Agent MCP client",
+          "Infra events, clock moves and seed loads, each followed by Refresh"
+        ]
+      },
+      "runs": [
+        "plateway-web",
+        "plateway-web-restricted",
+        "plateway-web-states",
+        "plateway-web-phone",
+        "plateway-web-phone-restricted",
+        "plateway-web-phone-states"
+      ],
+      "per_step": "action, expected, outcome on screen (checked before capture), Infra MCP state and version, the MCP calls the recorder lists (the page's writes and previews, forced calls, Infra events, clock moves and management calls, and the second Agent's writes with arguments and result; the second Agent's reads with a result summary; not the page's own reads, its tool list request or the Infra inspector's reads), virtual time, matching acceptance check",
+      "steps_that_submit_writes": 98,
+      "reproducibility": "one capture run (2026-12-05, UTC), which removes identical copies of images at its end; a second run on a separate copy of the package on the same machine gave byte-identical images and records; Chromium runs with --disable-gpu --num-raster-threads=1 --disable-partial-raster",
+      "trace": {
+        "recorder": "apps/plateway/evidence/tools/recorder.cjs",
+        "page_requests": "writes and previews listed with raw arguments and raw reply (HTTP status and JSON body), unshortened, including tokens and fee breakdowns",
+        "ownership": "every call (page reads and tool discovery, page writes and previews, forced calls, second Agent reads and writes, Infra events, clock moves, the seed load, inspector snapshot reads) is owned when it is sent by the step open at that moment; the page load before the first sequence is owned by the setup (not listed in run.json); the two pieces of work between sequences have owners of their own and are the two entries of run.json between_sequences; a reply never changes ownership",
+        "freeze": "read the version, run the check, wait until nothing the step owns is outstanding, read the App's state; a version change since before the check stops the script; observations, version, virtual time and calls come from the frozen state; the wait and scrolling before the screenshot come after the freeze",
+        "terminal_outcome": "exactly one per call: the reply, or a failure with HTTP status and error",
+        "forced_calls": "identified by a header token bound to the exact tool and arguments it was issued for; a token sent with any other call stops the script",
+        "errors": "append-only, including a failed close of the second Agent client: a stop that a caller catches is still reported by later checks and by the teardown check; the client handle is kept until its process has exited, so the close can be retried",
+        "stops_on": [
+          "a call sent with no owner, including after the last sequence until the browser closes",
+          "a version change between a step's check and its freeze",
+          "a call sent after its step was frozen",
+          "a reply outstanding after 10 s",
+          "a failed call or a second terminal outcome",
+          "a forced-call token sent with another call",
+          "a submitting step without a write or forced call"
+        ],
+        "probes": {
+          "script": "apps/plateway/evidence/tools/probes.cjs, run by gui.cjs before capturing; results in run.json recorder_probes",
+          "cases": [
+            "outside-step page read",
+            "outside-step second-Agent call",
+            "refusal caught after the last sequence",
+            "forced call concurrent with a preview (held at a barrier until both distinct calls arrive; a barrier timeout fails the probe; overlap asserted)",
+            "forced token moved to another call",
+            "state change between the check and the freeze",
+            "write during the step's preparation",
+            "write after the screenshot",
+            "duplicate terminal event",
+            "failure after headers",
+            "request during sealing",
+            "call after the last sequence (cart seeded in the probe; status ok and exact reply)",
+            "second Agent close that fails once (reported after being caught; closed on retry)",
+            "cleanup whose first step fails (every later step runs; all failures reported)",
+            "barrier waits for both distinct calls (two previews do not open it)",
+            "late reply",
+            "second-Agent call after the screenshot",
+            "assertion failure inside a probe (HTTP server, route, second Agent process and page verified closed)",
+            "assertion failure while the second Agent close fails once (cleanup failure carried in the error; process exited)",
+            "assertion failure while the second Agent close keeps failing (three attempts, then killed; cleanup failure carried in the error)"
+          ],
+          "rule": "each must make the recorder stop with its exact expected message",
+          "cleanup": "every cleanup step, in each probe and for the suite's browser, Host and state folder, is attempted even when an earlier one fails; all failures are collected and reported, appended to the probe's own error when it has one; the second Agent client is closed up to three times until its process has exited, then killed"
+        },
+        "not_listed": [
+          "page reads, tool discovery and inspector reads (owned and waited for)"
+        ],
+        "left_out": [
+          "received_at and processed_at (host wall clock) in Infra event receipts, replaced by a note so repeated captures are identical",
+          "second Agent read replies, summarized to the fields the step checks"
+        ]
+      },
+      "images": 390,
+      "image_files": 321,
+      "recorder_probes": 70
+    },
+    "mail_demonstration": {
+      "index": "apps/plateway/evidence/mail/README.md",
+      "data": "apps/plateway/evidence/mail/demo.json",
+      "gui_steps": {
+        "1280x900": 7,
+        "390x844": 7
+      },
+      "integration_checks": 47,
+      "receiver": "mail 1.3.0",
+      "command": "node apps/plateway/evidence/tools/mail.cjs",
+      "integration_flag": "tests/mail.integration.cjs --evidence FILE",
+      "stages": {
+        "local_commit": "reported",
+        "receiver_commit": "reported",
+        "business_confirmation": "not claimed"
+      },
+      "cases": [
+        "every notice kind",
+        "delivered",
+        "duplicate retry",
+        "after a Plateway reset",
+        "missing recipient",
+        "no grant (both Apps compared)",
+        "Router refusal (both Apps compared)",
+        "incompatible contract (both Apps compared)",
+        "receiver rejection",
+        "receiver reset",
+        "unknown outcome",
+        "unknown outcome after a receiver reset"
+      ],
+      "notice_kinds": [
+        "notice.order_placed",
+        "notice.order_accepted",
+        "notice.order_delayed",
+        "notice.order_delivered",
+        "notice.order_cancelled",
+        "notice.item_refunded"
+      ]
+    },
+    "app_load_digest": {
+      "sha256": "292ff5b798a3c154a45735627382c76c2b110a5e0e25f049d45986af56f681d1",
+      "files": 79,
+      "includes": [
+        "app.json",
+        "contribution",
+        "fixtures",
+        "gui",
+        "infra",
+        "plugin.cjs",
+        "schemas",
+        "service.cjs",
+        "src",
+        "tools.json"
+      ],
+      "excludes": [
+        "README.md",
+        "LICENSE",
+        "package.json",
+        "dataset",
+        "dev",
+        "evidence",
+        "examples",
+        "tests"
+      ],
+      "algorithm": "SHA-256 over each file's package-relative path, a NUL byte and its bytes, in path order (the verifier's digestTree applied to the included files)",
+      "command": "node apps/plateway/evidence/tools/digest.cjs",
+      "note": "The verifier digest of the whole package (app.package_sha256) cannot be recorded inside the package; the commit is named in the submission comment."
+    },
+    "host": {
+      "runtime_version": "1.6.0",
+      "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
+      "files": {
+        "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
+        "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
+        "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
+        "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
+        "apps.registry.json": "fa87fb65e3ce19be1256796a579e5df0bd5cf2db8438551d965daea2b4f93cc2"
+      }
+    },
+    "browser": {
+      "locale": "en-US",
+      "timezone": "Europe/London (account America/New_York)",
+      "macos_date_field": "on macOS Chromium draws the native date field in the operating system regional format whatever the locale; values are checked in ISO form"
+    },
+    "layout": {
+      "readme": "apps/plateway/evidence/layout/README.md",
+      "tool": "apps/plateway/evidence/tools/layout.cjs",
+      "skill": "skills/env/skills/gui-layout-compare",
+      "facts_version": 9,
+      "pairs": [
+        "home",
+        "search",
+        "search-none",
+        "store",
+        "store-closed",
+        "dish",
+        "cart-empty",
+        "cart"
+      ],
+      "scores": {
+        "1280x900": {
+          "cart": 0.91,
+          "cart-empty": 0.74,
+          "dish": 0.6,
+          "home": 0.6,
+          "search": 0.7,
+          "search-none": 0.32,
+          "store": 0.6,
+          "store-closed": 0.59
+        },
+        "390x844": {
+          "cart": 0.76,
+          "cart-empty": 0.9,
+          "dish": 0.83,
+          "home": 0.79,
+          "search": 0.8,
+          "search-none": 0.08,
+          "store": 0.87,
+          "store-closed": 0.76
+        }
+      },
+      "average": {
+        "1280x900": 0.63,
+        "390x844": 0.72
+      },
+      "pass_mark": 0.5,
+      "ceiling": 0.97,
+      "result": "pass at both widths; every pair scored",
+      "not_applicable": {
+        "checkout": "a signed-in page of a real account, a private record; alternative: hand captures K1-K3, awaiting the reviewer's agreement",
+        "orders": "a signed-in page of a real account, a private record; alternative: hand capture O2, awaiting the reviewer's agreement",
+        "order tracking, cancellation, reports, ratings": "a placed order is needed",
+        "account": "opens only when signed in; the signed-in page of a real account was not captured"
+      },
+      "pixel_ratio": "each saved page drawn at the ratio it was saved at: 2 for the desktop pages, 1 for dd-cart-desktop.mhtml, 3 for the phone pages; Plateway at 1; pictures at the window size in CSS pixels"
+    },
+    "comparison_tables": {
+      "states": 94,
+      "widths": [
+        "1280 px",
+        "390 px"
+      ],
+      "with_reference_screen": 33,
+      "without_reference_screen": 61,
+      "without_plateway_image": [
+        "B11",
+        "R4",
+        "D6",
+        "D9"
+      ],
+      "related_state_only": [
+        "B12",
+        "C11",
+        "K15"
+      ]
+    },
+    "dataset_pages": {
+      "index": "apps/plateway/evidence/dataset-pages/README.md",
+      "as_of": "2026-11-18T13:00:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-2017e2497e1c",
+      "orders": 184,
+      "pages": 12
+    }
+  },
+  "delivery_dataset": {
+    "dataset_id": "plateway-delivery-2025-2026",
+    "directory": "apps/plateway/dataset",
+    "report": "apps/plateway/dataset/COVERAGE.md",
+    "report_data": "apps/plateway/dataset/COVERAGE.json",
+    "window": {
+      "from": "2025-01-01",
+      "to": "2026-12-31",
+      "time_zone": "America/New_York"
+    },
+    "design": "base seed (dataset/base.json, 2025-01-01T00:00:00-05:00, account and catalog, no orders) plus dated replay (dataset/replay.json, 1539 steps: 928 account-holder tool calls, 611 Infra events) through the App handlers; dataset/full.json is the end state",
+    "as_of": "dataset/as-of.cjs --at <instant> replays only the steps before the instant through the handlers and commits the timers due before it (timers_committed); each selection has its own seed ID (instant to the millisecond and a content hash); its bundle cites only the delivery-dataset source; later Infra events on selected objects are returned for staging, and orders still open are listed with their withheld account-holder steps",
+    "fixture_relation": "fixtures/minimal.json is unchanged; it and the dataset share the account and catalog (equal at the fixture clock, tests/t26-dataset.test.cjs) with independent order histories",
+    "records": 1461,
+    "by_kind": {
+      "orders": 197,
+      "order_lines": 543,
+      "refunds": 29,
+      "ratings": 70,
+      "line_reports": 10,
+      "notices": 612
+    },
+    "replay_steps": 1539,
+    "earliest": "2025-01-01",
+    "latest": "2026-12-31",
+    "months_with_orders": 24,
+    "orders_per_month": {
+      "min": 4,
+      "max": 13
+    },
+    "provenance": {
+      "real": 0,
+      "synthetic": 1461,
+      "mixed": 0,
+      "records_at_or_after_reference_clock": 106,
+      "label": "generated, never observed"
+    },
+    "gaps": [
+      {
+        "kind": "real_data_anchor",
+        "status": "stated gap, pending maintainer agreement",
+        "reason": "DoorDash is only the workflow reference. The approved proposal (proposals/environment/plateway-delivery.md, line 96: \"N/A: no crawling or copied menus\") excludes collecting its data, and Plateway's restaurants, menus, couriers and account are invented, so there is no real source to collect around November 2026; the whole window is synthetic."
+      },
+      {
+        "kind": "mail_history",
+        "status": "stated gap",
+        "reason": "The 612 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
+      }
+    ],
+    "loading": {
+      "instants": [
+        "2025-05-14T12:58:00.001-04:00",
+        "2026-01-01T00:00:00-05:00",
+        "2026-11-18T12:00:00-05:00",
+        "2026-12-15T00:00:00-05:00",
+        "2027-01-01T00:00:00-05:00"
+      ],
+      "seed_ids": [
+        "plateway-delivery-asof-20250514T165800.001Z-697a86f59c09",
+        "plateway-delivery-asof-20260101T050000.000Z-75d79696675e",
+        "plateway-delivery-asof-20261118T170000.000Z-ce5b3e76fd1c",
+        "plateway-delivery-asof-20261215T050000.000Z-9be337c9ebeb",
+        "plateway-delivery-asof-20270101T050000.000Z-2bf8bbd87079"
+      ],
+      "orders_read_back": [
+        41,
+        97,
+        182,
+        190,
+        197
+      ],
+      "monthly_read_back_matches": true,
+      "open_orders_match_core": true,
+      "timers_committed": [
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "commands": [
+      "node dataset/generate.cjs --check",
+      "node dataset/coverage.cjs --check --runtime ../../runtime",
+      "node dataset/as-of.cjs --at 2026-11-18T12:00:00-05:00 --summary"
+    ],
+    "distinct_dates": {
+      "coverage": 222,
+      "basis": "Counted over the records loaded into the App (dataset/full.json), which Agents and Infra read back.",
+      "with_replay_log": 244,
+      "note": "The global count over both sources adds 22 days on which the replay log holds only 27 menu or restaurant events and 28 cart edits; those days have no App record."
+    },
+    "sha256": {
+      "dataset/base.json": "671e8a11f293ecbf05e574f8b2fb550e2b8dca4f0f19edea1b4a936113a66d4e",
+      "dataset/replay.json": "8358f575b9a4298d146160c761ba30aeb36a005f36277771cf3335752a1aac28",
+      "dataset/full.json": "ed6a13e94697b6c47c1cb547846264147e170beef1cb94ae0c30c733545afe9d",
+      "dataset/COVERAGE.json": "1c225796b1f2317515b3799074be98a90059e3a7b14dd1e8fef3ed717fd9130a",
+      "dataset/COVERAGE.md": "91b8f9cf71bb87039cc18c1e576e66b3b466211dd4311b10f72c03d3d577fac4",
+      "contribution/dataset.json": "039e37fd2efeb56f0541e4e280c51fc007f12c8dd506e055ec3382ad748ef623"
+    },
+    "tests": "tests/t26-dataset.test.cjs and tests/t28-fixture-coverage.test.cjs: 17 tests, run by npm run dataset and by npm test after the 140 business tests (157 in total); kept out of tests/business.test.cjs"
+  },
+  "declarations": {
+    "capabilities_ui": "account holder web page (pale.web) and reviewer renderer",
+    "gui_json": {
+      "status": "implemented",
+      "entrypoint": {
+        "kind": "local_web",
+        "location": "#example"
+      },
+      "audience": [
+        "reviewer"
+      ],
+      "pale_web_audience": [
+        "agent",
+        "user"
+      ],
+      "audience_note": "The GUI schema allows only agent and reviewer as the top-level audience, and Core's contribution loader refuses anything but reviewer (Reference GUI is reviewer-only), so the page's agent and user audience is declared in the pale.web extension."
+    },
+    "renderer": "gui/src/view.js"
+  },
+  "fixture_coverage": {
+    "review_item": "review of November 29, item 2 (coverage report)",
+    "report": "apps/plateway/dataset/FIXTURE_COVERAGE.md",
+    "report_data": "apps/plateway/dataset/FIXTURE_COVERAGE.json",
+    "command": "node dataset/fixture-coverage.cjs --check",
+    "test": "tests/t28-fixture-coverage.test.cjs",
+    "fixture": "fixtures/minimal.json",
+    "fixture_sha256": "349c8f5686595306a340da9cd3d9401c0d57cbd826762eb42ac5b840c4f8f62a",
+    "time_zone": "America/New_York",
+    "date_field": "placed_at",
+    "orders": 52,
+    "distinct_dates": 52,
+    "by_source": {
+      "generated": 40,
+      "authored": 12
+    },
+    "months_with_orders": 23,
+    "window_months": 24,
+    "gaps": [
+      {
+        "month": "2026-12",
+        "reason": "starts after the fixture clock 2026-11-18T12:00:00-05:00"
+      }
+    ],
+    "separate_from": "the delivery dataset report dataset/COVERAGE.md"
+  },
+  "browser_check_groups": [
+    "browse",
+    "cart",
+    "checkout",
+    "frame",
+    "home",
+    "layout",
+    "load",
+    "orders",
+    "photos",
+    "reorder",
+    "routes",
+    "tracking",
+    "window"
+  ],
+  "no_map": {
+    "reason": "The approved proposal excludes courier tracking and maps (proposals/environment/plateway-delivery.md, line 131), and the App holds no coordinates for restaurants, addresses or couriers.",
+    "instead": "a four-step stage bar and the arrival time on the order page and on Home"
+  },
+  "dataset_in_gui": {
+    "command": "node apps/plateway/dev/load-dataset.cjs <run> [--at INSTANT] [--state-dir DIR] [--registry FILE]",
+    "does": "builds the as-of selection of the delivery dataset with dataset/as-of.cjs and loads its data, clock and provenance bundle into a running Host's run with Infra env.load_seed; Refresh then shows it",
+    "default_at": "2026-11-18T12:00:00-05:00"
+  },
+  "evidence_tools": {
+    "commands": [
+      "node apps/plateway/evidence/tools/gui.cjs",
+      "node apps/plateway/evidence/tools/failures.cjs --check",
+      "node apps/plateway/evidence/tools/mail.cjs",
+      "node apps/plateway/evidence/tools/dataset-pages.cjs",
+      "node apps/plateway/evidence/tools/layout.cjs (see evidence/layout/README.md)",
+      "node apps/plateway/evidence/tools/digest.cjs",
+      "node --test apps/plateway/evidence/tools/links.test.cjs apps/plateway/evidence/tools/layout.test.cjs apps/plateway/evidence/tools/digest.test.cjs"
+    ],
+    "widths": [
+      "1280x900",
+      "390x844"
+    ],
+    "injected_failures": [
+      "failNextDiscovery:GET /api/tools#1",
+      "dropAfterCommit:plateway.cart.add_item#1",
+      "dropBeforeSend:plateway.orders.place#1",
+      "dropAfterCommit:plateway.orders.place#1",
+      "failNextDiscovery:GET /api/tools#2",
+      "dropAfterCommit:plateway.cart.add_item#2",
+      "answerAfterCommit:plateway.cart.add_item#1",
+      "dropAfterCommit:plateway.cart.remove_item#1",
+      "dropAfterCommit:plateway.cart.add_item#3"
+    ],
+    "failure_index": "apps/plateway/evidence/gui/failures.json"
+  },
+  "ci_verifier": {
+    "command": "node runtime/ci/verify-submissions.cjs <copy> <output>",
+    "selection_full": true,
+    "apps": {
+      "calendar": true,
+      "contacts": true,
+      "files": true,
+      "lyra": true,
+      "mail": true,
+      "messages": true,
+      "notes": true,
+      "plateway": true,
+      "tasks": true
+    },
+    "plateway_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
+  },
+  "base_validator": {
+    "command": "node runtime/ci/verify-submissions.cjs <copy of this tree> <output>, run from a separate copy of main at a53babc, whose runtime/ equals that of 4d815e7 (git diff a53babc 4d815e7 -- runtime is empty), without a base SHA",
+    "selection_full": true,
+    "apps": {
+      "calendar": true,
+      "contacts": true,
+      "files": true,
+      "lyra": true,
+      "mail": true,
+      "messages": true,
+      "notes": true,
+      "plateway": true,
+      "tasks": true
+    },
+    "plateway_checks": 50,
+    "plateway_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd",
+    "runtime_differs_from_tree_only_in": [
+      "runtime/tests/clock.test.cjs"
+    ]
+  }
+}
