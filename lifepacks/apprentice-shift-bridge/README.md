@@ -349,3 +349,45 @@ full states, exact task source, source manifest, logs and tests are retained in
 `intermediate-verifier-nop.zip` and
 `intermediate-verifier-reference-unconfigured.zip` in the archive index. Earlier
 archives retain their bytes. Verifier-only credentials/network remain unvalidated.
+
+
+## Verifier credential isolation (0.1.7)
+
+A fresh Harbor 0.27.0 Docker probe completed all four sessions with no trial
+exception. The base Task is revision 9f23b2a on the unchanged pinned Core/adapter.
+Only disposable probe copies of the solution and verifier scripts were replaced;
+this run does not execute the Task reference or assign its 20-point score.
+
+Each verifier received a fresh invalid marker through the host-resolved
+[verifier.env] template, read the collected state and verified the marker hash.
+In every session the non-root Agent found neither credential variable in its
+own or readable process environments, and could not see verifier tests/logs.
+A byte scan of all 32 retained job files found no marker plaintext. The host
+source variable was also absent in the verifier: only the explicitly mapped
+target variable arrived. This tests the specific observed access paths, not
+every possible exploit. No actual credential, provider request or model call
+was used. The probe's reward of 1 means these assertions passed, not Task success.
+
+verifier-credential-isolation.json records all four results; the matching archive
+retains the complete job, exact probe scripts/configuration, base manifest,
+generator and checks. The initial CLI invocation stopped at its environment
+confirmation before execution and is also retained. All 32 prior archives remain
+unchanged; the archive set now has 33 entries.
+
+To reproduce after building the exact pinned Task, use
+scripts/prepare_verifier_probe.py BUILT_TASK NEW_PROBE_DIR NEW_MARKER_FILE.
+It refuses existing destinations, keeps the mode-0600 marker outside both Task
+directories, and inserts only a host-variable placeholder into the probe. Invoke
+Harbor 0.27.0 with the generated marker assigned to APPRENTICE_ISOLATION_TOKEN
+in the host process, the probe path, oracle agent, one attempt and zero retries.
+Do not substitute a real key. Afterward inspect all four step reports and scan
+every job file for the marker without printing it. The generator itself makes no
+API call and does not start a run.
+
+The verifier reports **Node v22.23.5** in this pinned image. A judge lock generated
+on the author's Node v26.5.0 will correctly fail the runtime check; the eventual
+evaluation configuration must pin the container runtime and /tests provider
+path. Actual judge configuration delivery, provider network access, semantic
+quality and the frozen model batch remain unvalidated. Existing local-run
+convenience scripts inherit a shared host environment and are not this isolation
+boundary; never pass real judge credentials to those local replay commands.
