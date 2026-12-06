@@ -76,6 +76,12 @@ function validateSeed(ctx, data) {
     for (const row of post.revisions) {
       if (row.revision !== previous + 1 || !VISIBILITY.has(row.visibility)) fail('invalid_seed', 'Revision numbers must be contiguous.');
       if (row.correction_note && chars(row.correction_note) > 500) fail('invalid_seed', 'A correction note is longer than 500 characters.');
+      for (const mention of row.mentions || []) {
+        const target = accountById(data, mention.account_id);
+        if (!target || target.handle !== mention.handle || target.person_id !== mention.person_id) {
+          fail('invalid_seed', 'A revision mention does not match its account.');
+        }
+      }
       previous = row.revision;
       instant(row.created_at, 'invalid_seed');
     }
@@ -167,6 +173,9 @@ function validateSeed(ctx, data) {
     if (counts[asset.role] > limit.count) fail('invalid_seed', 'Too many ' + asset.role + ' images.');
     if (asset.mime !== limit.mime || asset.byte_length < 1) fail('invalid_seed', 'A media file does not match its role.');
     if (asset.bytes_base64) {
+      if (asset.bytes_base64.length !== 4 * Math.ceil(asset.byte_length / 3)) {
+        fail('invalid_seed', 'Encoded length does not match byte_length for ' + asset.asset_id);
+      }
       const bytes = Buffer.from(asset.bytes_base64, 'base64');
       if (bytes.toString('base64') !== asset.bytes_base64) fail('invalid_seed', 'Invalid base64 for ' + asset.asset_id);
       const hash = createHash('sha256').update(bytes).digest('hex');

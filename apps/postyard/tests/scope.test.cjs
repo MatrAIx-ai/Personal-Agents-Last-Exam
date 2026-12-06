@@ -553,12 +553,11 @@ test('seeds reject a public revision without a receipt and an early later partit
 
 test('a note image is stored and an oversized cover is not ready', () => {
   const photo = jpeg(16, 16, [10, 20, 30]);
-  const huge = jpeg(16, 16, [1, 2, 3]);
-  const padded = Buffer.concat([huge, Buffer.alloc(80 * 1024)]);
+  const large = jpeg(3072, 3072, [1, 2, 3]);
   const world = minimal(data => {
     data.media = [
       {asset_id: 'note-photo', role: 'note', mime: 'image/jpeg', width: 16, height: 16, byte_length: photo.length, bytes_base64: photo.toString('base64')},
-      {asset_id: 'big-cover', role: 'cover', mime: 'image/jpeg', width: 16, height: 16, byte_length: padded.length, bytes_base64: padded.toString('base64')}
+      {asset_id: 'big-cover', role: 'cover', mime: 'image/jpeg', width: 3072, height: 3072, byte_length: large.length, bytes_base64: large.toString('base64')}
     ];
   }, '2026-11-18T11:00:00-08:00');
   const posted = world.call('postyard.notes.post', {text: 'With a picture.', image_asset_id: 'note-photo'});

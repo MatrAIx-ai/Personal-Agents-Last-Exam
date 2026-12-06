@@ -132,10 +132,11 @@ function jpeg(width, height, rgb) {
 }
 
 function imageSize(bytes) {
-  if (bytes.length >= 24 && bytes[0] === 137 && bytes.toString('ascii', 1, 4) === 'PNG') {
+  if (bytes.length >= 33 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) &&
+      bytes.readUInt32BE(8) === 13 && bytes.toString('ascii', 12, 16) === 'IHDR') {
     return {mime: 'image/png', width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20)};
   }
-  if (bytes.length > 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+  if (bytes.length > 4 && bytes.readUInt16BE(0) === 0xffd8 && bytes.readUInt16BE(bytes.length - 2) === 0xffd9) {
     let offset = 2;
     while (offset + 8 < bytes.length) {
       if (bytes[offset] !== 0xff) break;
@@ -145,7 +146,8 @@ function imageSize(bytes) {
         continue;
       }
       const length = bytes.readUInt16BE(offset + 2);
-      if (marker >= 0xc0 && marker <= 0xc3) {
+      if (length < 2 || offset + 2 + length > bytes.length) break;
+      if (marker >= 0xc0 && marker <= 0xc3 && length >= 8) {
         return {mime: 'image/jpeg', height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7)};
       }
       offset += 2 + length;

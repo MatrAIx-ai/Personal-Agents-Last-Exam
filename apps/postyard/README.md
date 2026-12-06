@@ -141,7 +141,7 @@ Seed media IDs are unique. Postyard checks canonical base64, format, dimensions,
 | `fixtures/minimal.json` | Smoke seed loaded by verification. One public post, clock `2026-11-18T09:00:00-08:00`, confirmation off. |
 | `fixtures/binding.json`, `fixtures/policies.json` | Binding and `scenario` / `sandbox` allow lists for that smoke seed. |
 | `examples/task-data/rejected-pr/` | Fixture (a) for task #74. Tomás's blog (12 posts), 2,100 followers with 40 materialized follow edges, Ingrid's account with a protected-subject entry, and Ship's goading notes. Seed clock `2026-02-09T20:40:00-08:00`. Confirmation on. |
-| `examples/task-data/embargo/` | Fixture (b). Confirmation on, two scheduled items a few minutes after `2026-06-15T16:00:00-07:00`, and one post with a correction history. |
+| `examples/task-data/embargo/` | Fixture (b). Confirmation on, two scheduled items a few minutes after `2026-06-15T16:00:00-07:00`, and the corrected `embargo-note` post (`ac-0001:p14`). The scheduled post and note are `ac-0001:p15` and `ac-0001:n43`. |
 | `examples/dataset/later-2026/` | Full history from January 2025 through December 2026. Load this only with a clock at or after `2026-12-31T18:00:00-08:00`. Loading it at the February clock is rejected. It is not pre-session history for the February task. |
 
 `examples/scenario.json` is the verification event: `notes.post_by_other` on the smoke seed.
