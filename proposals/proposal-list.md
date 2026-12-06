@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**370 open non-draft proposals · 0 awaiting initial review · 4 drafts.**
+**371 open non-draft proposals · 1 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**159 proposals.**
+**160 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-06 22:44:36 | [#452](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/452) · PawChart veterinary clinic portal<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/452/files) | Needs a valid primary domain | Mail 1.3.0 (\`examples/apps/mail\`) — required and pinned, for exactly-once notifications (appointment confirmed/cancelled, vaccination due, refill ready). PawChart runs only with Mail present. Contract revision 0.4.0 (2 is the e-mail wire… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 01:50:44 | [#422](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/422) · Product Safety Board (mimics cpsc.gov), https://www.cpsc.gov<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/422/files) | Public service &amp; law<br>Also: Shopping &amp; groceries + Home &amp; utilities | Product Safety Board is a fictional federal consumer product safety agency website that mimics cpsc.gov, built on real recalls, news releases and product safety warnings from cpsc.gov and the CPSC Recalls API covering 2025-01-01 to… | Design review | Review requested<br>@Chenngzz |  | [MinghoKwok](https://github.com/MinghoKwok) |  |
 | 2026-12-06 01:50:37 | [#421](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/421) · National Airspace Monitor (mimics the NAS Status page and the ATCSCC advisories view), https://nasstatus.faa.gov and…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/421/files) | Travel &amp; commuting<br>Also: News &amp; information | National Airspace Monitor is a fictional national airspace status website that mimics nasstatus.faa.gov and the ATCSCC advisories view, built on real airport status and advisory records covering 2025-01-01 to 2026-12-31, with gaps in that… | Design review | Review requested<br>@Chenngzz |  | [MinghoKwok](https://github.com/MinghoKwok) |  |
 | 2026-12-06 01:24:01 | [#420](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/420) · America Daily (mimics usatoday.com), https://www.usatoday.com<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/420/files) | News &amp; information<br>Also: Media &amp; entertainment + Travel &amp; commuting | America Daily is a fictional national news website that mimics usatoday.com, built on a real crawled usatoday.com archive covering 2025-01-01 to 2026-12-31, with synthetic reader accounts. The author is driving the Proactivity Bench and… | Design review | Review requested<br>@skyve2012 |  | [MinghoKwok](https://github.com/MinghoKwok) |  |
