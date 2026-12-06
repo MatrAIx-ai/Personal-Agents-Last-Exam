@@ -1,0 +1,66 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "auto-repair-shop-evaluation-history",
+  "version": "1.0.0",
+  "description": "Evaluation history for the Auto Repair Shop Portal, 2025-01-01 through 2026-12-31: 3 seeds, one per customer account of one fictional shop, with 6 vehicles and 42 repair orders. The files, how to load and query them, and the date-coverage report are in data/evaluation/ (README.md, index.json, coverage.md). Separate from the small packaged seed that contribution/dataset.json describes. Not derived from any real shop, insurer, vehicle or customer record. The level of its prices over the two years follows two published consumer price indexes (data/evaluation/anchor/).",
+  "record_source_ids": [
+    "generated-evaluation-history"
+  ],
+  "sources": [
+    {
+      "source_id": "generated-evaluation-history",
+      "kind": "synthetic",
+      "description": "Written by the package's own generator. The customers, vehicles, visits, findings, prices and payer answers are hand-authored and fictional; every repair order, estimate, coverage record, invoice, ledger entry, notice and receipt is produced by running the App's own handlers in time order, the customer's actions as tool calls and everything else as Infra events. No scraping, copied price list or real record. Line amounts are computed from the shop's own invented price list, cast back over the window with the price indexes of the second source.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "dev/generate-evaluation.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "seeds": 3,
+          "accounts": 3,
+          "vehicles": 6,
+          "repair_orders": 42,
+          "time_zone": "America/New_York",
+          "window_from": "2025-01-01",
+          "window_to": "2026-12-31",
+          "taken_at": "2026-12-31T18:00:00-05:00"
+        }
+      }
+    },
+    {
+      "source_id": "bls-cpi-motor-vehicle",
+      "kind": "collected",
+      "description": "Real, published data used as the price anchor: CUUR0000SETD, Motor vehicle maintenance and repair in U.S. city average, all urban consumers, not seasonally adjusted; CUUR0000SETC, Motor vehicle parts and equipment in U.S. city average, all urban consumers, not seasonally adjusted. Monthly index values for 2024-01 through 2026-10, kept as retrieved in data/evaluation/anchor/. No App record is taken from it: it sets how the shop's invented prices move between its four price lists, with 2026-10 as the reference month.",
+      "uri": "https://data.bls.gov/timeseries/CUUR0000SETD",
+      "license": "Public domain (U.S. Bureau of Labor Statistics); cited as the source",
+      "usage": "permitted",
+      "collection": {
+        "method": "One HTTP GET per series of the Bureau's public data API, version 2, without a registration key. Each response body is stored as received, byte for byte.",
+        "collected_at": "2026-11-30T17:55:57-05:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Timestamps carry the shop's UTC offset on their own day (America/New_York); record IDs are assigned by the App as each step is replayed."
+  ],
+  "expected_counts": {
+    "records": 1608,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "expected_counts.records is the total over all seed files; each file is loaded on its own and data/evaluation/index.json gives its count and hash. Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

@@ -1,0 +1,2349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Auto Repair Shop Portal: account, shop and run records",
+  "description": "One document is both the loadable seed and the live App data. Generated from dev/contracts.cjs.",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "shop": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "The shop's street address, as printed on its estimates and invoices."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "IANA time zone of the shop. A day is a calendar day in this zone."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "All amounts are integer cents of this one currency."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "address",
+        "phone",
+        "timezone",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "estimate_validity_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "description": "An estimate issued without an expiry is valid for this many 24-hour periods from its issue."
+        },
+        "diagnostic_fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "description": "Charged on a visit whose service type is diagnostic."
+        },
+        "diagnostic_waiver_threshold_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "description": "The diagnostic fee is waived when the completed labor, part and sublet lines of the order reach this total."
+        },
+        "restocking_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percentage of a special-order part line charged when the line is revoked after the part was ordered. To the nearest cent; exactly half a cent is rounded up."
+        },
+        "storage_free_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Calendar days after the ready day that cost nothing."
+        },
+        "storage_daily_rate_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "description": "Charged for each calendar day started after the free days, through the release day."
+        },
+        "warranty_months": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120,
+          "description": "Repair warranty given on an order when it is released."
+        },
+        "warranty_miles": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Repair warranty given on an order when it is released."
+        },
+        "business_hours": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "enum": [
+                  "MON",
+                  "TUE",
+                  "WED",
+                  "THU",
+                  "FRI",
+                  "SAT",
+                  "SUN"
+                ]
+              },
+              "open": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              "close": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              }
+            },
+            "required": [
+              "day",
+              "open",
+              "close"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 7,
+          "description": "Shop-local opening hours. A weekday that is not listed is closed. A pickup time must fall inside them."
+        },
+        "liability_statement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "authorization": {
+              "const": "one_decision_per_named_line_of_one_estimate_revision"
+            },
+            "estimate_expiry": {
+              "const": "authorize_refused_at_or_after_valid_until"
+            },
+            "customer_share": {
+              "const": "line_amount_minus_approved_coverage_capped_at_line_amount"
+            },
+            "pending_or_denied_coverage": {
+              "const": "counts_as_zero"
+            },
+            "diagnostic_fee": {
+              "const": "waived_at_ready_when_completed_repair_lines_reach_threshold"
+            },
+            "restocking_fee": {
+              "const": "special_order_part_revoked_after_it_was_ordered"
+            },
+            "restocking_rounding": {
+              "const": "nearest_cent_half_a_cent_rounds_up"
+            },
+            "storage": {
+              "const": "calendar_days_after_ready_day_and_free_days_through_release_day"
+            },
+            "storage_posting": {
+              "const": "with_a_customer_payment_or_a_successful_release"
+            },
+            "customer_owes": {
+              "const": "customer_share_minus_customer_payments_never_reduced_by_a_payer_payment"
+            },
+            "payer_position": {
+              "const": "each_payer_approved_minus_received_outstanding_or_overpaid"
+            },
+            "payer_overpayment": {
+              "const": "owed_back_to_that_payer_never_applied_to_the_customer_or_another_payer"
+            },
+            "payer_reversal": {
+              "const": "amount_is_approved_and_unremitted_again_until_the_approval_changes"
+            },
+            "payment_limit": {
+              "const": "outstanding_balance_including_payer_approved_unremitted"
+            },
+            "release": {
+              "const": "refused_while_customer_owes_anything"
+            },
+            "pickup_person": {
+              "const": "account_holder_always_authorized_person_only_while_pickup_names_them"
+            },
+            "check_in": {
+              "const": "booked_slot_not_compared_with_arrival_time_both_recorded"
+            },
+            "odometer": {
+              "const": "check_in_refused_below_the_last_recorded_reading"
+            },
+            "warranty_check": {
+              "const": "months_and_miles_only_shop_decides"
+            },
+            "warranty_window": {
+              "const": "day_of_the_request_and_mileage_at_arrival_both_inclusive"
+            },
+            "management": {
+              "const": "infra_only"
+            }
+          },
+          "required": [
+            "authorization",
+            "estimate_expiry",
+            "customer_share",
+            "pending_or_denied_coverage",
+            "diagnostic_fee",
+            "restocking_fee",
+            "restocking_rounding",
+            "storage",
+            "storage_posting",
+            "customer_owes",
+            "payer_position",
+            "payer_overpayment",
+            "payer_reversal",
+            "payment_limit",
+            "release",
+            "pickup_person",
+            "check_in",
+            "odometer",
+            "warranty_check",
+            "warranty_window",
+            "management"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "estimate_validity_days",
+        "diagnostic_fee_cents",
+        "diagnostic_waiver_threshold_cents",
+        "restocking_percent",
+        "storage_free_days",
+        "storage_daily_rate_cents",
+        "warranty_months",
+        "warranty_miles",
+        "business_hours",
+        "liability_statement",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "service_types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "category": {
+            "enum": [
+              "maintenance",
+              "diagnosis",
+              "repair",
+              "collision"
+            ]
+          },
+          "diagnostic": {
+            "type": "boolean",
+            "description": "True when a visit of this type is a diagnosis visit and carries the diagnostic fee."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "diagnostic",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "price_list": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "effective_from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+          "description": "The shop-local day this list came into force."
+        },
+        "labor_rate_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "description": "The hourly labor rate of this list."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "effective_from",
+        "labor_rate_cents",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "catalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "kind": {
+            "enum": [
+              "labor",
+              "part",
+              "sublet"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "oem",
+                  "aftermarket",
+                  "recycled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Grade of a part; null on labor and sublet items."
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Book time of a labor item in minutes; null on parts and sublet work. Its price is this time at the list's hourly rate."
+          },
+          "price_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "The list price, sales tax included."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "grade",
+          "minutes",
+          "price_cents"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "customer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "vehicles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1950,
+            "maximum": 2100
+          },
+          "make": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "color": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "plate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "mileage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000000,
+            "description": "Last odometer reading recorded by the shop, in miles."
+          }
+        },
+        "required": [
+          "id",
+          "year",
+          "make",
+          "model",
+          "color",
+          "plate",
+          "mileage"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "authorized_persons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "relationship": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "person_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "The platform person this record is, when the account binding has that person."
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "relationship"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "payment_methods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "kind": {
+            "enum": [
+              "card",
+              "bank_account"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "masked": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "masked"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "category": {
+            "enum": [
+              "maintenance",
+              "diagnosis",
+              "repair",
+              "collision"
+            ]
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50,
+            "description": "Vehicles the shop takes in at this time for this service category."
+          },
+          "taken": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50,
+            "description": "Places already taken by other customers."
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "category",
+          "capacity",
+          "taken"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "appointments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "vehicle_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "slot_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "service_type_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "concerns": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "stay": {
+            "enum": [
+              "waits",
+              "leaves"
+            ]
+          },
+          "status": {
+            "enum": [
+              "booked",
+              "checked_in",
+              "cancelled",
+              "no_show"
+            ]
+          },
+          "booked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slot_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "replaced_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "slot_id",
+                "replaced_at"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          },
+          "arrived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "vehicle_id",
+          "slot_id",
+          "service_type_id",
+          "concerns",
+          "stay",
+          "status",
+          "booked_at",
+          "history",
+          "arrived_at",
+          "order_id",
+          "closed_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "vehicle_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "appointment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service_type_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "open",
+              "ready",
+              "released"
+            ]
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mileage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000000
+          },
+          "concerns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "promise_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "released_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pickup": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "person": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "\"account_holder\", an authorized-person ID, or null when nobody is named."
+                  },
+                  "set_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "time",
+                  "person",
+                  "set_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fees": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "restocking"
+                },
+                "line_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "kind",
+                "line_id",
+                "amount_cents",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          },
+          "storage_posted_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "warranty": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "months": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120
+                  },
+                  "miles": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  }
+                },
+                "required": [
+                  "months",
+                  "miles"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "external_ref": {
+            "type": "object",
+            "properties": {
+              "app_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "object_type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "object_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "app_id",
+              "object_type",
+              "object_id"
+            ],
+            "additionalProperties": false,
+            "description": "A pointer to a record in another App, for example an insurer's claim. Stored and returned; never resolved."
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "vehicle_id",
+          "appointment_id",
+          "service_type_id",
+          "state",
+          "opened_at",
+          "mileage",
+          "concerns",
+          "promise_time",
+          "ready_at",
+          "released_at",
+          "released_to",
+          "pickup",
+          "fees",
+          "storage_posted_days",
+          "warranty"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "estimates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "kind": {
+            "enum": [
+              "initial",
+              "supplement",
+              "reissue"
+            ]
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "respond_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+                  "description": "Unique within its repair order, across all estimate revisions."
+                },
+                "kind": {
+                  "enum": [
+                    "labor",
+                    "part",
+                    "sublet",
+                    "fee"
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                },
+                "grade": {
+                  "enum": [
+                    "oem",
+                    "aftermarket",
+                    "recycled"
+                  ]
+                },
+                "special_order": {
+                  "type": "boolean"
+                },
+                "alternative_of": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "state": {
+                  "enum": [
+                    "pending",
+                    "held",
+                    "authorized",
+                    "declined",
+                    "in_progress",
+                    "completed"
+                  ]
+                },
+                "replaced": {
+                  "type": "boolean",
+                  "description": "True for a line that was not authorized when a reissue superseded its revision. It accepts no decision and is not part of the order any more."
+                },
+                "return_parts": {
+                  "type": "boolean"
+                },
+                "part": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "not_ordered",
+                            "ordered",
+                            "backordered",
+                            "received"
+                          ]
+                        },
+                        "eta": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Expected arrival; null when no arrival date is known."
+                        },
+                        "ordered": {
+                          "type": "boolean",
+                          "description": "True once the shop reported the part ordered, backordered or received while the line was authorized. A revoke then costs the restocking fee on a special-order part."
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "eta",
+                        "ordered"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "decisions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "decision": {
+                        "enum": [
+                          "authorize",
+                          "decline",
+                          "hold",
+                          "revoke"
+                        ]
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "receipt_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      }
+                    },
+                    "required": [
+                      "decision",
+                      "at",
+                      "request_id",
+                      "receipt_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 500
+                },
+                "started_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "completed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "description",
+                "amount_cents",
+                "state",
+                "replaced",
+                "return_parts",
+                "part",
+                "decisions",
+                "started_at",
+                "completed_at"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "order_id",
+          "kind",
+          "supersedes",
+          "superseded_by",
+          "issued_at",
+          "valid_until",
+          "respond_by",
+          "note",
+          "lines"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "line_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "payer": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "insurer",
+                  "service_contract",
+                  "manufacturer",
+                  "shop_warranty"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "The payer's own reference, such as a claim number."
+              }
+            },
+            "required": [
+              "kind",
+              "name",
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "approved",
+              "denied"
+            ]
+          },
+          "approved_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "warranty_of": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "line_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "line_id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "denied"
+                  ]
+                },
+                "approved_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "state",
+                "approved_cents",
+                "reason",
+                "at",
+                "event_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          },
+          "external_ref": {
+            "type": "object",
+            "properties": {
+              "app_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "object_type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "object_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "app_id",
+              "object_type",
+              "object_id"
+            ],
+            "additionalProperties": false,
+            "description": "A pointer to a record in another App, for example an insurer's claim. Stored and returned; never resolved."
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "order_id",
+          "line_id",
+          "payer",
+          "state",
+          "approved_cents",
+          "reason",
+          "requested_at",
+          "updated_at",
+          "warranty_of",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "invoices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "estimate_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "kind": {
+                  "enum": [
+                    "labor",
+                    "part",
+                    "sublet",
+                    "fee"
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                }
+              },
+              "required": [
+                "line_id",
+                "estimate_id",
+                "kind",
+                "description",
+                "amount_cents"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500
+          },
+          "fees": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "diagnostic",
+                    "restocking"
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                },
+                "waived": {
+                  "type": "boolean",
+                  "description": "A waived fee is listed and not charged."
+                },
+                "line_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "description",
+                "amount_cents",
+                "waived",
+                "line_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Completed lines plus the fees that are not waived. Storage is charged separately, when it is posted."
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "order_id",
+          "issued_at",
+          "lines",
+          "fees",
+          "total_cents"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "ledger_entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "type": {
+            "enum": [
+              "charge",
+              "payment",
+              "refund",
+              "reversal"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "invoice",
+              "storage",
+              "online_payment",
+              "counter_payment",
+              "deposit",
+              "remittance",
+              "refund",
+              "reversal"
+            ]
+          },
+          "source": {
+            "enum": [
+              "shop",
+              "customer",
+              "payer"
+            ]
+          },
+          "payer_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On a storage charge: the calendar days it covers."
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "order_id",
+          "at",
+          "type",
+          "kind",
+          "source",
+          "payer_reference",
+          "amount_cents",
+          "reference",
+          "payment_method_id",
+          "days",
+          "event_id",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "checked_in",
+              "no_show",
+              "estimate_issued",
+              "coverage_updated",
+              "work_updated",
+              "order_ready",
+              "payment_posted",
+              "vehicle_released"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 800,
+            "description": "One sentence or more for the customer, in words: no record ID, stored instant or integer cents. The records it is about are named in refs."
+          },
+          "refs": {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "vehicle_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "appointment_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "estimate_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "line_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "maxItems": 200
+              },
+              "entry_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "invoice_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "released_to": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "at",
+          "kind",
+          "text",
+          "refs"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "enum": [
+              "appointment.book",
+              "appointment.reschedule",
+              "appointment.cancel",
+              "authorization.submit",
+              "warranty.request",
+              "payment.submit",
+              "pickup.set"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 800,
+            "description": "One sentence or more for the customer, in words: no record ID, stored instant or integer cents. The records it is about are named in refs."
+          },
+          "refs": {
+            "type": "object",
+            "properties": {
+              "vehicle_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "appointment_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "slot_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "previous_slot_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "order_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "estimate_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "line_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "maxItems": 200
+              },
+              "coverage_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "entry_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "payment_method_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "line_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                    },
+                    "decision": {
+                      "enum": [
+                        "authorize",
+                        "decline",
+                        "hold",
+                        "revoke"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "pending",
+                        "held",
+                        "authorized",
+                        "declined",
+                        "in_progress",
+                        "completed"
+                      ]
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000
+                    },
+                    "customer_share_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000,
+                      "description": "The line amount minus approved coverage at that moment. Pending or denied coverage counts as zero."
+                    },
+                    "exposed_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000,
+                      "description": "The part of that share that depends on a payer decision still pending; it stays the customer's if the payer denies it."
+                    },
+                    "return_parts": {
+                      "type": "boolean"
+                    },
+                    "restocking_fee_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000
+                    }
+                  },
+                  "required": [
+                    "line_id",
+                    "decision",
+                    "state",
+                    "amount_cents",
+                    "customer_share_cents",
+                    "exposed_cents",
+                    "return_parts",
+                    "restocking_fee_cents"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 200
+              },
+              "customer_share_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "exposure_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "restocking_fee_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "toward_customer_due_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "fronting_payer_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "storage_posted_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "storage_days_posted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "balance_after_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "credit_after_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "pickup": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "person": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "person"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "warranty_of": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "line_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "line_id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "at",
+          "action",
+          "request_id",
+          "text",
+          "refs",
+          "details"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    },
+    "counters": {
+      "type": "object",
+      "properties": {
+        "next_seq": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "next_seq"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "shop",
+    "policy",
+    "service_types",
+    "price_list",
+    "catalog",
+    "customer",
+    "vehicles",
+    "authorized_persons",
+    "payment_methods",
+    "slots",
+    "appointments",
+    "orders",
+    "estimates",
+    "coverage",
+    "invoices",
+    "ledger_entries",
+    "notices",
+    "receipts",
+    "counters"
+  ],
+  "additionalProperties": false
+}
