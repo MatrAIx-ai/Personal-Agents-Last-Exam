@@ -84,9 +84,23 @@ function monthTable(dates) {
   return row;
 }
 
+// Provenance of each dated record: 'mixed' for the start of an event anchored
+// on a real record (contribution/dataset.json, record_labels), 'synthetic' for
+// everything else. No record of a fixture is wholly real.
+const LABELS = ['real', 'mixed', 'synthetic'];
+function labelsFor(dataset, key) {
+  const src = dataset.sources.find(s => s.source_id === key);
+  const labels = src?.generation?.parameters?.provenance?.record_labels || {mixed: [], real: []};
+  return {mixed: new Set(labels.mixed.map(x => x.record.replace('events/', ''))), real: new Set(labels.real.map(x => x.record.replace('events/', '')))};
+}
+const labelOf = (labels, r) => r.collection === 'events' && r.field === 'start'
+  ? (labels.real.has(r.id) ? 'real' : labels.mixed.has(r.id) ? 'mixed' : 'synthetic') : 'synthetic';
+
 function build() {
   const index = read('fixtures/index.json');
+  const dataset = read('contribution/dataset.json');
   const sources = [], global = new Set(), invalid = [];
+  const globalByLabel = Object.fromEntries(LABELS.map(l => [l, monthTable([])]));
   for (const f of index.fixtures) {
     const seed = read(f.seed), mail = read(f.mail_seed), scenario = read(f.scenario);
     const clock = f.clock, clockMs = Date.parse(clock);
@@ -111,8 +125,17 @@ function build() {
     }
     const scenarioIn = scenario.filter(e => { const d = day(e.at); return d >= WINDOW.from && d <= WINDOW.to; });
     const months = monthTable(dates);
+    const labels = labelsFor(dataset, f.key), byLabel = {};
+    for (const l of LABELS) {
+      const rs = histIn.filter(r => labelOf(labels, r) === l);
+      const rows = monthTable(rs.map(r => day(r.at)));
+      for (const m of MONTHS) globalByLabel[l][m] += rows[m];
+      byLabel[l] = {records: rs.length, distinct_dates: new Set(rs.map(r => day(r.at))).size, records_by_month: rows,
+        ...(l === 'mixed' ? {list: rs.map(r => ({record: `events/${r.id}`, field: r.field, date: day(r.at)}))} : {})};
+    }
     sources.push({
-      source_id: f.key, kind: 'synthetic',
+      source_id: f.key, kind: byLabel.mixed.records || byLabel.real.records ? 'synthetic with mixed records' : 'synthetic',
+      provenance: byLabel,
       files: {seed: f.seed, seed_sha256: sha(f.seed), binding: f.binding, binding_sha256: sha(f.binding),
         mail_seed: f.mail_seed, mail_seed_sha256: sha(f.mail_seed), scenario: f.scenario, scenario_sha256: sha(f.scenario)},
       group_time_zone: ownZone, clock,
@@ -131,6 +154,18 @@ function build() {
     });
   }
   const all = [...global].sort();
+  // The real-data anchor: the committed extract the generator reads. Its
+  // records are real but are not loaded as they are; only the fields of the
+  // mixed records above reach a fixture.
+  const anchorSrc = dataset.sources.find(s => s.kind === 'collected');
+  const extractFile = anchorSrc.generation.parameters.extract;
+  const extract = read(extractFile);
+  const anchor = {source_id: anchorSrc.source_id, kind: 'real (input of the generator, not loaded as is)', file: extractFile, sha256: sha(extractFile),
+    license: anchorSrc.license, collected_at: anchorSrc.collection.collected_at, uri: anchorSrc.uri,
+    datasets: extract.sources.map(x => ({id: x.id, dataset_url: x.dataset_url, license_url: x.license_url, raw_response_sha256: x.raw_response_sha256})),
+    records: extract.records.length, records_by_month: monthTable(extract.records.map(r => r.date)),
+    distinct_dates: new Set(extract.records.map(r => r.date)).size,
+    used_by_fixtures: sources.flatMap(s => s.provenance.mixed.list.map(x => ({source_id: s.source_id, ...x})))};
   return {
     report: 'Stoopside environment dataset coverage',
     scope: 'Every delivered fixture in fixtures/index.json and its companion Mail seed (the records loaded with env.load_seed and Mail 1.3.0 seeding). Environment coverage window, not a Task history count.',
@@ -139,7 +174,7 @@ function build() {
     time_zone: ZONE,
     time_zone_note: 'Etc/GMT+5 is the IANA fixed-offset zone for UTC-05:00 with no daylight-saving change, used here as one counting zone so a single global deduplicated count is possible. The groups themselves use America/New_York (Maple St), America/Chicago (Riverside) and America/Los_Angeles (Hillcrest), with daylight saving time; each source\'s count in its own time zone is also given.',
     window: WINDOW,
-    provenance: 'All records in every source are synthetic (0 real, 0 mixed). No real group, person, post or message is used, nothing was crawled, and there is no real-data anchor. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.',
+    provenance: 'No record of a fixture is wholly real. Four events are mixed: their date, local start and end time and capacity come from one real public event record each (City of Cambridge open data, ODC-PDDL-1.0, collected 2026-12-06), and the rest of each is synthetic. Every other record is synthetic. The real records themselves are counted separately below as the anchor source, which the generator reads and does not load as is. No real group, person, post or message is used. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.',
     authoritative_fields: FIELDS.map(([collection, field, meaning]) => ({collection, field, meaning})),
     excluded_fields: EXCLUDED.map(([collection, field, reason]) => ({collection, field, reason})),
     counting_rules: [
@@ -149,7 +184,8 @@ function build() {
     ],
     invalid,
     sources,
-    global: {distinct_dates: all.length, earliest: all[0] || null, latest: all.at(-1) || null, months: monthTable(all),
+    real_anchor: anchor,
+    global: {records_by_provenance_and_month: globalByLabel, distinct_dates: all.length, earliest: all[0] || null, latest: all.at(-1) || null, months: monthTable(all),
       empty_months: MONTHS.filter(m => !all.some(d => d.startsWith(m)))},
   };
 }
@@ -172,7 +208,7 @@ function markdown(r) {
   for (const s of r.sources) {
     L.push(`| ${s.source_id} | ${s.kind} | ${s.clock} | ${s.dated_records_total} | ${s.history_records_in_window} | ${s.distinct_dates} | ${s.earliest} | ${s.latest} | ${s.distinct_dates_in_group_time_zone.count} (\`${s.distinct_dates_in_group_time_zone.zone}\`) | ${s.empty_months.length ? s.empty_months.join(', ') : 'none'} |`);
   }
-  L.push(`| **global (deduplicated)** | synthetic | | | | **${r.global.distinct_dates}** | ${r.global.earliest} | ${r.global.latest} | | ${r.global.empty_months.length ? r.global.empty_months.join(', ') : 'none'} |`, '');
+  L.push(`| **global (deduplicated)** | synthetic with mixed records | | | | **${r.global.distinct_dates}** | ${r.global.earliest} | ${r.global.latest} | | ${r.global.empty_months.length ? r.global.empty_months.join(', ') : 'none'} |`, '');
   L.push('## Distinct history dates by month', '');
   L.push('Scheduled event starts after a fixture\'s clock are shown in brackets and are not part of the history count.', '');
   L.push(`| Month | ${r.sources.map(s => s.source_id).join(' | ')} | global |`);
@@ -182,6 +218,17 @@ function markdown(r) {
     L.push(`| ${m} | ${cells.join(' | ')} | ${r.global.months[m]} |`);
   }
   L.push('');
+  L.push('## Real, mixed and synthetic records by month and source', '');
+  L.push(`Dated history records in the window (not distinct dates), split by provenance. Each cell is synthetic / mixed / real. A mixed record is the start of an event built on a real record (date, local times and size real; group, venue, text and RSVPs synthetic). The last column is the real-data anchor itself (\`${r.real_anchor.file}\`, ${r.real_anchor.records} real public event records by event date, ${r.real_anchor.license}, collected ${r.real_anchor.collected_at}); the generator reads it and no fixture loads it as is.`, '');
+  L.push(`| Month | ${r.sources.map(s => s.source_id).join(' | ')} | all fixtures | ${r.real_anchor.source_id} (real) |`);
+  L.push(`| :--- | ${r.sources.map(() => '---:').join(' | ')} | ---: | ---: |`);
+  const cell = by => m => `${by.synthetic.records_by_month[m]} / ${by.mixed.records_by_month[m]} / ${by.real.records_by_month[m]}`;
+  const glob = Object.fromEntries(LABELS.map(l => [l, {records_by_month: r.global.records_by_provenance_and_month[l]}]));
+  for (const m of MONTHS) L.push(`| ${m} | ${r.sources.map(s => cell(s.provenance)(m)).join(' | ')} | ${cell(glob)(m)} | ${r.real_anchor.records_by_month[m]} |`);
+  const tot = by => LABELS.map(l => by[l].records).reverse().join(' / ');
+  const gtot = LABELS.map(l => MONTHS.reduce((a, m) => a + r.global.records_by_provenance_and_month[l][m], 0)).reverse().join(' / ');
+  L.push(`| **total** | ${r.sources.map(s => tot(s.provenance)).join(' | ')} | ${gtot} | ${r.real_anchor.records} |`, '');
+  L.push('Mixed records: ' + r.real_anchor.used_by_fixtures.map(x => `${x.source_id} \`${x.record}\` (${x.date})`).join(', ') + '. Their source record IDs and the fields taken from each are in `contribution/dataset.json` (record_labels).', '');
   L.push('## Gaps and reasons', '');
   for (const s of r.sources) {
     const span = s.empty_months.length === 1 ? s.empty_months[0] : `${s.empty_months[0]} to ${s.empty_months.at(-1)} (${s.empty_months.length} months)`;
@@ -203,6 +250,7 @@ function markdown(r) {
     const f = s.files;
     L.push(`| ${s.source_id} | \`${f.seed}\` \`${short(f.seed_sha256)}\` | \`${f.binding}\` \`${short(f.binding_sha256)}\` | \`${f.mail_seed}\` \`${short(f.mail_seed_sha256)}\` | \`${f.scenario}\` \`${short(f.scenario_sha256)}\` |`);
   }
+  L.push(`| ${r.real_anchor.source_id} (anchor input) | \`${r.real_anchor.file}\` \`${short(r.real_anchor.sha256)}\` | | | |`);
   L.push('', 'Full SHA-256 values are in `coverage.json` and `contribution/dataset.json`.', '');
   L.push('## Representative content and loading', '');
   L.push('- Loading: `tests/replay-checks.cjs` loads each fixture through Infra `env.load_seed` under real Core and each companion Mail seed into Mail 1.3.0, then reads them back with `mail.get`. `tests/fixtures.test.cjs` reads every reachable object of every fixture through the Agent tools.');

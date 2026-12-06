@@ -9,7 +9,7 @@
     "from": "2025-01-01",
     "to": "2026-12-31"
   },
-  "provenance": "All records in every source are synthetic (0 real, 0 mixed). No real group, person, post or message is used, nothing was crawled, and there is no real-data anchor. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.",
+  "provenance": "No record of a fixture is wholly real. Four events are mixed: their date, local start and end time and capacity come from one real public event record each (City of Cambridge open data, ODC-PDDL-1.0, collected 2026-12-06), and the rest of each is synthetic. Every other record is synthetic. The real records themselves are counted separately below as the anchor source, which the generator reads and does not load as is. No real group, person, post or message is used. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.",
   "authoritative_fields": [
     {
       "collection": "groups",
@@ -128,10 +128,119 @@
   "sources": [
     {
       "source_id": "maple-street",
-      "kind": "synthetic",
+      "kind": "synthetic with mixed records",
+      "provenance": {
+        "real": {
+          "records": 0,
+          "distinct_dates": 0,
+          "records_by_month": {
+            "2025-01": 0,
+            "2025-02": 0,
+            "2025-03": 0,
+            "2025-04": 0,
+            "2025-05": 0,
+            "2025-06": 0,
+            "2025-07": 0,
+            "2025-08": 0,
+            "2025-09": 0,
+            "2025-10": 0,
+            "2025-11": 0,
+            "2025-12": 0,
+            "2026-01": 0,
+            "2026-02": 0,
+            "2026-03": 0,
+            "2026-04": 0,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 0,
+            "2026-12": 0
+          }
+        },
+        "mixed": {
+          "records": 3,
+          "distinct_dates": 3,
+          "records_by_month": {
+            "2025-01": 0,
+            "2025-02": 0,
+            "2025-03": 0,
+            "2025-04": 0,
+            "2025-05": 0,
+            "2025-06": 0,
+            "2025-07": 0,
+            "2025-08": 0,
+            "2025-09": 0,
+            "2025-10": 0,
+            "2025-11": 0,
+            "2025-12": 0,
+            "2026-01": 0,
+            "2026-02": 0,
+            "2026-03": 0,
+            "2026-04": 0,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 2,
+            "2026-11": 1,
+            "2026-12": 0
+          },
+          "list": [
+            {
+              "record": "events/e-0111",
+              "field": "start",
+              "date": "2026-10-11"
+            },
+            {
+              "record": "events/e-0112",
+              "field": "start",
+              "date": "2026-10-18"
+            },
+            {
+              "record": "events/e-0113",
+              "field": "start",
+              "date": "2026-11-14"
+            }
+          ]
+        },
+        "synthetic": {
+          "records": 881,
+          "distinct_dates": 444,
+          "records_by_month": {
+            "2025-01": 16,
+            "2025-02": 43,
+            "2025-03": 36,
+            "2025-04": 64,
+            "2025-05": 44,
+            "2025-06": 18,
+            "2025-07": 29,
+            "2025-08": 24,
+            "2025-09": 54,
+            "2025-10": 19,
+            "2025-11": 27,
+            "2025-12": 23,
+            "2026-01": 21,
+            "2026-02": 8,
+            "2026-03": 58,
+            "2026-04": 32,
+            "2026-05": 35,
+            "2026-06": 61,
+            "2026-07": 17,
+            "2026-08": 28,
+            "2026-09": 45,
+            "2026-10": 111,
+            "2026-11": 46,
+            "2026-12": 22
+          }
+        }
+      },
       "files": {
         "seed": "fixtures/minimal.json",
-        "seed_sha256": "018b9f7c19e4f9af5b5be056b1c526dcdb5fba3e1b2e95085ec85c56da2b5142",
+        "seed_sha256": "934156b89e58345fb218f75c6974d747ce1519b5592c58eacbe89e3b87f422e3",
         "binding": "fixtures/binding.json",
         "binding_sha256": "d142277ba9064803d9079347152c3d4828b99bb22adb72e4a3c57b53e7469cb8",
         "mail_seed": "fixtures/mail/maple-street.json",
@@ -141,15 +250,15 @@
       },
       "group_time_zone": "America/New_York",
       "clock": "2027-03-01T09:00:00-05:00",
-      "dated_records_total": 1330,
-      "history_records_in_window": 780,
+      "dated_records_total": 1434,
+      "history_records_in_window": 884,
       "history_records_out_of_window": 543,
-      "distinct_dates": 429,
+      "distinct_dates": 445,
       "earliest": "2025-01-04",
       "latest": "2026-12-31",
       "distinct_dates_in_group_time_zone": {
         "zone": "America/New_York",
-        "count": 429
+        "count": 445
       },
       "by_collection": {
         "groups.created_at": {
@@ -165,20 +274,20 @@
           "distinct_dates": 83
         },
         "events.start": {
-          "records": 29,
-          "distinct_dates": 29
+          "records": 32,
+          "distinct_dates": 32
         },
         "events.revisions[].at": {
-          "records": 33,
-          "distinct_dates": 33
+          "records": 36,
+          "distinct_dates": 35
         },
         "rsvps.revisions[].at": {
-          "records": 371,
-          "distinct_dates": 219
+          "records": 418,
+          "distinct_dates": 227
         },
         "posts.revisions[].at": {
-          "records": 168,
-          "distinct_dates": 138
+          "records": 219,
+          "distinct_dates": 168
         },
         "swaps.proposed_at": {
           "records": 1,
@@ -215,12 +324,12 @@
         "2026-03": 21,
         "2026-04": 16,
         "2026-05": 20,
-        "2026-06": 23,
-        "2026-07": 11,
+        "2026-06": 25,
+        "2026-07": 13,
         "2026-08": 16,
         "2026-09": 18,
-        "2026-10": 24,
-        "2026-11": 14,
+        "2026-10": 31,
+        "2026-11": 19,
         "2026-12": 18
       },
       "empty_months": [],
@@ -264,9 +373,102 @@
     {
       "source_id": "riverside",
       "kind": "synthetic",
+      "provenance": {
+        "real": {
+          "records": 0,
+          "distinct_dates": 0,
+          "records_by_month": {
+            "2025-01": 0,
+            "2025-02": 0,
+            "2025-03": 0,
+            "2025-04": 0,
+            "2025-05": 0,
+            "2025-06": 0,
+            "2025-07": 0,
+            "2025-08": 0,
+            "2025-09": 0,
+            "2025-10": 0,
+            "2025-11": 0,
+            "2025-12": 0,
+            "2026-01": 0,
+            "2026-02": 0,
+            "2026-03": 0,
+            "2026-04": 0,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 0,
+            "2026-12": 0
+          }
+        },
+        "mixed": {
+          "records": 0,
+          "distinct_dates": 0,
+          "records_by_month": {
+            "2025-01": 0,
+            "2025-02": 0,
+            "2025-03": 0,
+            "2025-04": 0,
+            "2025-05": 0,
+            "2025-06": 0,
+            "2025-07": 0,
+            "2025-08": 0,
+            "2025-09": 0,
+            "2025-10": 0,
+            "2025-11": 0,
+            "2025-12": 0,
+            "2026-01": 0,
+            "2026-02": 0,
+            "2026-03": 0,
+            "2026-04": 0,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 0,
+            "2026-12": 0
+          },
+          "list": []
+        },
+        "synthetic": {
+          "records": 1129,
+          "distinct_dates": 341,
+          "records_by_month": {
+            "2025-01": 96,
+            "2025-02": 36,
+            "2025-03": 20,
+            "2025-04": 37,
+            "2025-05": 33,
+            "2025-06": 31,
+            "2025-07": 24,
+            "2025-08": 46,
+            "2025-09": 49,
+            "2025-10": 33,
+            "2025-11": 49,
+            "2025-12": 51,
+            "2026-01": 52,
+            "2026-02": 75,
+            "2026-03": 232,
+            "2026-04": 265,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 0,
+            "2026-12": 0
+          }
+        }
+      },
       "files": {
         "seed": "fixtures/riverside.json",
-        "seed_sha256": "5e95fc4275c6bcbea652102105b7d6338fdc4c35a4f86dbfb6e7c3aae2ea74ed",
+        "seed_sha256": "93fafaddfcce8b7be1d94cb1b5784a1f0020cba76488581c9331ef792a6a204e",
         "binding": "fixtures/riverside.binding.json",
         "binding_sha256": "f1c499e31450bda4c44a1c7a2ba53825a256337ecc20b9a10c171ea84c657a35",
         "mail_seed": "fixtures/mail/riverside.json",
@@ -276,15 +478,15 @@
       },
       "group_time_zone": "America/Chicago",
       "clock": "2026-04-20T09:00:00-05:00",
-      "dated_records_total": 1114,
-      "history_records_in_window": 1107,
+      "dated_records_total": 1136,
+      "history_records_in_window": 1129,
       "history_records_out_of_window": 0,
-      "distinct_dates": 334,
+      "distinct_dates": 341,
       "earliest": "2025-01-05",
       "latest": "2026-04-19",
       "distinct_dates_in_group_time_zone": {
         "zone": "America/Chicago",
-        "count": 333
+        "count": 340
       },
       "by_collection": {
         "groups.created_at": {
@@ -312,8 +514,8 @@
           "distinct_dates": 202
         },
         "posts.revisions[].at": {
-          "records": 103,
-          "distinct_dates": 82
+          "records": 125,
+          "distinct_dates": 96
         },
         "swaps.proposed_at": {
           "records": 2,
@@ -337,14 +539,14 @@
         "2025-02": 20,
         "2025-03": 12,
         "2025-04": 22,
-        "2025-05": 19,
-        "2025-06": 16,
+        "2025-05": 21,
+        "2025-06": 17,
         "2025-07": 15,
-        "2025-08": 23,
+        "2025-08": 26,
         "2025-09": 26,
         "2025-10": 18,
         "2025-11": 25,
-        "2025-12": 26,
+        "2025-12": 27,
         "2026-01": 26,
         "2026-02": 24,
         "2026-03": 23,
@@ -407,10 +609,109 @@
     },
     {
       "source_id": "hillcrest",
-      "kind": "synthetic",
+      "kind": "synthetic with mixed records",
+      "provenance": {
+        "real": {
+          "records": 0,
+          "distinct_dates": 0,
+          "records_by_month": {
+            "2025-01": 0,
+            "2025-02": 0,
+            "2025-03": 0,
+            "2025-04": 0,
+            "2025-05": 0,
+            "2025-06": 0,
+            "2025-07": 0,
+            "2025-08": 0,
+            "2025-09": 0,
+            "2025-10": 0,
+            "2025-11": 0,
+            "2025-12": 0,
+            "2026-01": 0,
+            "2026-02": 0,
+            "2026-03": 0,
+            "2026-04": 0,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 0,
+            "2026-12": 0
+          }
+        },
+        "mixed": {
+          "records": 1,
+          "distinct_dates": 1,
+          "records_by_month": {
+            "2025-01": 0,
+            "2025-02": 0,
+            "2025-03": 0,
+            "2025-04": 0,
+            "2025-05": 0,
+            "2025-06": 0,
+            "2025-07": 0,
+            "2025-08": 0,
+            "2025-09": 0,
+            "2025-10": 0,
+            "2025-11": 0,
+            "2025-12": 0,
+            "2026-01": 0,
+            "2026-02": 0,
+            "2026-03": 0,
+            "2026-04": 0,
+            "2026-05": 0,
+            "2026-06": 0,
+            "2026-07": 0,
+            "2026-08": 0,
+            "2026-09": 0,
+            "2026-10": 0,
+            "2026-11": 1,
+            "2026-12": 0
+          },
+          "list": [
+            {
+              "record": "events/e-0290",
+              "field": "start",
+              "date": "2026-11-08"
+            }
+          ]
+        },
+        "synthetic": {
+          "records": 2549,
+          "distinct_dates": 616,
+          "records_by_month": {
+            "2025-01": 118,
+            "2025-02": 46,
+            "2025-03": 56,
+            "2025-04": 52,
+            "2025-05": 63,
+            "2025-06": 71,
+            "2025-07": 86,
+            "2025-08": 77,
+            "2025-09": 88,
+            "2025-10": 83,
+            "2025-11": 113,
+            "2025-12": 65,
+            "2026-01": 85,
+            "2026-02": 108,
+            "2026-03": 129,
+            "2026-04": 125,
+            "2026-05": 91,
+            "2026-06": 108,
+            "2026-07": 103,
+            "2026-08": 115,
+            "2026-09": 104,
+            "2026-10": 261,
+            "2026-11": 402,
+            "2026-12": 0
+          }
+        }
+      },
       "files": {
         "seed": "fixtures/hillcrest.json",
-        "seed_sha256": "4b7180a6b29f8fe9351f397d5a5b3099fef46cd61e1919bdd1a78fbab1e8163e",
+        "seed_sha256": "aa85b5547aeae7ae1fe6360c9d3720f973b8f2a223e2a73ba0b0e8d002a05f59",
         "binding": "fixtures/hillcrest.binding.json",
         "binding_sha256": "f9a2acc7e4e5816e631c9ae7d08698b2957f9e467dc16601bbb242ba9312b491",
         "mail_seed": "fixtures/mail/hillcrest.json",
@@ -420,15 +721,15 @@
       },
       "group_time_zone": "America/Los_Angeles",
       "clock": "2026-11-18T09:00:00-08:00",
-      "dated_records_total": 2335,
-      "history_records_in_window": 2327,
+      "dated_records_total": 2558,
+      "history_records_in_window": 2550,
       "history_records_out_of_window": 0,
-      "distinct_dates": 606,
+      "distinct_dates": 616,
       "earliest": "2025-01-06",
       "latest": "2026-11-17",
       "distinct_dates_in_group_time_zone": {
         "zone": "America/Los_Angeles",
-        "count": 607
+        "count": 618
       },
       "by_collection": {
         "groups.created_at": {
@@ -444,20 +745,20 @@
           "distinct_dates": 96
         },
         "events.start": {
-          "records": 121,
-          "distinct_dates": 120
+          "records": 122,
+          "distinct_dates": 121
         },
         "events.revisions[].at": {
-          "records": 132,
-          "distinct_dates": 122
+          "records": 133,
+          "distinct_dates": 123
         },
         "rsvps.revisions[].at": {
-          "records": 1469,
+          "records": 1484,
           "distinct_dates": 522
         },
         "posts.revisions[].at": {
-          "records": 167,
-          "distinct_dates": 138
+          "records": 221,
+          "distinct_dates": 165
         },
         "swaps.proposed_at": {
           "records": 2,
@@ -468,8 +769,8 @@
           "distinct_dates": 1
         },
         "deliveries.at": {
-          "records": 222,
-          "distinct_dates": 13
+          "records": 374,
+          "distinct_dates": 15
         },
         "mail.messages.received_at": {
           "records": 21,
@@ -484,16 +785,16 @@
         "2025-05": 26,
         "2025-06": 27,
         "2025-07": 28,
-        "2025-08": 27,
+        "2025-08": 28,
         "2025-09": 27,
-        "2025-10": 28,
+        "2025-10": 29,
         "2025-11": 28,
-        "2025-12": 17,
+        "2025-12": 21,
         "2026-01": 30,
         "2026-02": 27,
         "2026-03": 29,
         "2026-04": 30,
-        "2026-05": 25,
+        "2026-05": 29,
         "2026-06": 30,
         "2026-07": 29,
         "2026-08": 30,
@@ -543,8 +844,165 @@
       }
     }
   ],
+  "real_anchor": {
+    "source_id": "cambridge-open-data-2026",
+    "kind": "real (input of the generator, not loaded as is)",
+    "file": "scripts/fixtures/real/cambridge-events-2026.json",
+    "sha256": "38917b354542bac50f465539d7f5a3980cdca0223bc0fad1b459abe124a455c0",
+    "license": "ODC-PDDL-1.0",
+    "collected_at": "2026-12-06T04:31:37Z",
+    "uri": "https://data.cambridgema.gov/d/iwpg-n8qi",
+    "datasets": [
+      {
+        "id": "cambridge-block-party-permits",
+        "dataset_url": "https://data.cambridgema.gov/d/i2em-9w6g",
+        "license_url": "https://opendatacommons.org/licenses/pddl/1-0/",
+        "raw_response_sha256": "e30a4d16d229be5d74e7f024c21ebe2c40ce8a8cc47caf0dd06168d2a67554d7"
+      },
+      {
+        "id": "cambridge-one-day-entertainment-licenses",
+        "dataset_url": "https://data.cambridgema.gov/d/iwpg-n8qi",
+        "license_url": "https://opendatacommons.org/licenses/pddl/1-0/",
+        "raw_response_sha256": "321af170ae968017fcb03a57f2b314831941dae5e322b7afbb98cc85a9c956d9"
+      }
+    ],
+    "records": 111,
+    "records_by_month": {
+      "2025-01": 0,
+      "2025-02": 0,
+      "2025-03": 0,
+      "2025-04": 0,
+      "2025-05": 0,
+      "2025-06": 0,
+      "2025-07": 0,
+      "2025-08": 0,
+      "2025-09": 0,
+      "2025-10": 0,
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 29,
+      "2026-10": 64,
+      "2026-11": 18,
+      "2026-12": 0
+    },
+    "distinct_dates": 34,
+    "used_by_fixtures": [
+      {
+        "source_id": "maple-street",
+        "record": "events/e-0111",
+        "field": "start",
+        "date": "2026-10-11"
+      },
+      {
+        "source_id": "maple-street",
+        "record": "events/e-0112",
+        "field": "start",
+        "date": "2026-10-18"
+      },
+      {
+        "source_id": "maple-street",
+        "record": "events/e-0113",
+        "field": "start",
+        "date": "2026-11-14"
+      },
+      {
+        "source_id": "hillcrest",
+        "record": "events/e-0290",
+        "field": "start",
+        "date": "2026-11-08"
+      }
+    ]
+  },
   "global": {
-    "distinct_dates": 692,
+    "records_by_provenance_and_month": {
+      "real": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 0
+      },
+      "mixed": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 2,
+        "2026-11": 2,
+        "2026-12": 0
+      },
+      "synthetic": {
+        "2025-01": 230,
+        "2025-02": 125,
+        "2025-03": 112,
+        "2025-04": 153,
+        "2025-05": 140,
+        "2025-06": 120,
+        "2025-07": 139,
+        "2025-08": 147,
+        "2025-09": 191,
+        "2025-10": 135,
+        "2025-11": 189,
+        "2025-12": 139,
+        "2026-01": 158,
+        "2026-02": 191,
+        "2026-03": 419,
+        "2026-04": 422,
+        "2026-05": 126,
+        "2026-06": 169,
+        "2026-07": 120,
+        "2026-08": 143,
+        "2026-09": 149,
+        "2026-10": 372,
+        "2026-11": 448,
+        "2026-12": 22
+      }
+    },
+    "distinct_dates": 698,
     "earliest": "2025-01-04",
     "latest": "2026-12-31",
     "months": {
@@ -559,18 +1017,18 @@
       "2025-09": 30,
       "2025-10": 31,
       "2025-11": 30,
-      "2025-12": 30,
+      "2025-12": 31,
       "2026-01": 31,
       "2026-02": 28,
       "2026-03": 31,
       "2026-04": 30,
-      "2026-05": 28,
+      "2026-05": 31,
       "2026-06": 30,
       "2026-07": 29,
       "2026-08": 31,
       "2026-09": 30,
       "2026-10": 31,
-      "2026-11": 19,
+      "2026-11": 21,
       "2026-12": 18
     },
     "empty_months": []

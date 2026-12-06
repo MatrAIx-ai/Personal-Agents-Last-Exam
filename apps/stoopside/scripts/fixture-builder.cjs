@@ -407,6 +407,20 @@ function build(spec) {
     postChanges: fn => { const main = stream; stream = rng(spec.editStream); fn(); stream = main; },
     skipPost: p => Number(p.id.slice(2)) >= spec.firstPostNo, skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id),
     skipRsvp: r => Number(r.id.slice(2)) < 1001});
+  // Events anchored on real public records (spec.anchors; see history.cjs
+  // addAnchors), with their own stream and the IDs the spec gives.
+  let anchored = [];
+  if (spec.anchors) {
+    const anchorRand = rng(spec.anchorStream);
+    anchored = H.addAnchors(data, {anchors: spec.anchors, records: require('./fixtures/real/cambridge-events-2026.json').records, K: timeKit(anchorRand, ZONE),
+      rand: anchorRand, at, iso, clock, eventId: a => a.id, rsvpNo: spec.anchorRsvpNo, family: g => spec.childGroups.includes(g)});
+  }
+  // Extra posts for busy weeks (spec.extra), numbered from spec.extraPostNo,
+  // with their own stream.
+  if (spec.extra?.length) {
+    const extraRand = rng(spec.extraStream);
+    H.addExtraPosts(data, {extra: spec.extra, K: timeKit(extraRand, ZONE), rand: extraRand, at, iso, clock, postNo: spec.extraPostNo});
+  }
   // Deliveries are recorded for posts from spec.deliveriesFrom on; older
   // notification history was not imported. Recipients follow the app's own rule.
   const T = require('../src/transitions.cjs');
@@ -431,7 +445,7 @@ function build(spec) {
       return ms(s.lock_at) > clock;
     })},
   };
-  return {data, binding, mail: mailSeed(spec, data)};
+  return {data, binding, mail: mailSeed(spec, data), anchored};
 }
 
 // Background text for a group in a month: spec.texts[group] lists, for each

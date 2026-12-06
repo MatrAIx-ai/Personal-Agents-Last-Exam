@@ -204,6 +204,22 @@ const NEEDS = require('./fixture-builder.cjs').NEEDS;
 // September, the block before its summer party, the run club before races).
 const BUSY = {[P]: ['09', '05'], [G]: ['03', '04', '05'], [B]: ['04', '06'], [RUN]: ['03', '10']};
 
+// Events anchored on real public records from around November 2026
+// (scripts/fixtures/real/cambridge-events-2026.json, City of Cambridge open
+// data, ODC-PDDL-1.0). Each takes its date, local start and end time and
+// expected size from the record; the rest is the fixture's own (see
+// history.cjs addAnchors). They draw from their own stream.
+const REAL = require('./fixtures/real/cambridge-events-2026.json');
+const ANCHOR_STREAM = 20261014, EXTRA_STREAM = 20261115;
+const ANCHORS = [
+  {record: '1232156', group: B, title: 'Fall block party', venue: '200 block of Maple St', guest_limit: 2,
+    description: 'A smaller second party for the fall: the 200 block is closed to cars from 2:30 to 6. Bring a chair and something for the shared grill; chalk, bubbles and the cornhole boards are on us. If it rains we will say so here by noon.'},
+  {record: '1230691', group: G, title: 'Free outdoor concert in the garden', venue: 'Elm Ave garden lawn', guest_limit: 2,
+    description: 'Neighbors with guitars, a fiddle and a small brass group play on the lawn from 2 to 6. Free and open to everyone, plot holder or not. Bring a blanket or a chair, keep to the paths between the beds, and leave dogs at home this time.'},
+  {record: '1236787', group: P, title: 'Fall carnival', venue: 'Maple St School gym', guest_limit: 3,
+    description: 'Games, a cake walk and face painting in the gym from 2 to 5. Game tickets are sold at the door and every dollar goes to the fifth-grade trip fund. Children need a place too; babies under two do not count.'},
+];
+
 function build() {
   stream = rng(20270301);
   const K = require('./fixture-builder.cjs').timeKit(rand, ZONE);
@@ -506,6 +522,14 @@ function build() {
     postChanges: fn => { const main = stream; stream = rng(EDIT_STREAM); fn(); stream = main; },
     skipPost: p => Number(p.id.slice(2)) >= 300, skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id),
     skipRsvp: r => Number(r.id.slice(2)) < 1001});
+  // The anchored events (see ANCHORS), numbered e-0111 on with RSVPs from r-1501.
+  const anchorRand = rng(ANCHOR_STREAM);
+  let anchorNo = 111;
+  const anchored = H.addAnchors(data, {anchors: ANCHORS, records: REAL.records, K: require('./fixture-builder.cjs').timeKit(anchorRand, ZONE), rand: anchorRand,
+    at, iso, clock: CLOCK, eventId: () => 'e-' + pad(anchorNo++), rsvpNo: 1501, family: g => g === P});
+  // Extra posts for busy weeks (TEXT.extra), numbered p-0400 on, with their own stream.
+  const extraRand = rng(EXTRA_STREAM);
+  H.addExtraPosts(data, {extra: TEXT.extra || [], K: require('./fixture-builder.cjs').timeKit(extraRand, ZONE), rand: extraRand, at, iso, clock: CLOCK, postNo: 400});
   // Deliveries are recorded for posts from 2027-01-01 on (older notification
   // history was not imported); recipients follow the app's own audience rule.
   const T = require('../src/transitions.cjs');
@@ -529,7 +553,7 @@ function build() {
     ],
     objects: {groups: GROUPS.map(g => g.id), events: ['e-0117', 'e-0118', 'e-0121', 'e-0125', 'e-0127', 'e-0130', 'e-0140'], sheets: ['s-0022', 's-0024', 's-0026']},
   };
-  return {data, binding};
+  return {data, binding, anchored};
 }
 
 // The manifest seed: Hillcrest, whose clock is the shared apps.registry.json
@@ -558,33 +582,69 @@ function buildAll() {
   const B = require('./fixture-builder.cjs');
   return FIXTURES.map(f => {
     if (!f.spec) {
-      const {data, binding} = build();
-      return {...f, data, bindingData: binding, mailSeed: B.mailSeed({mail: require('./fixtures/maple-street-mail.cjs')}, data)};
+      const {data, binding, anchored} = build();
+      return {...f, data, bindingData: binding, anchored, mailSeed: B.mailSeed({mail: require('./fixtures/maple-street-mail.cjs')}, data)};
     }
     const spec = require(f.spec);
     const out = B.build(spec);
-    return {...f, data: out.data, bindingData: out.binding, mailSeed: out.mail, clock: spec.clock, history_from: spec.historyFrom.slice(0, 10), rng_seed: spec.rngSeed, zone: spec.zone};
+    return {...f, data: out.data, bindingData: out.binding, mailSeed: out.mail, anchored: out.anchored, clock: spec.clock, history_from: spec.historyFrom.slice(0, 10), rng_seed: spec.rngSeed, zone: spec.zone};
   });
 }
 
 // Provenance recorded for every source (docs/submission-evidence.md section 3).
+const ANCHOR_SOURCE = 'cambridge-open-data-2026';
 const PROVENANCE = {
-  kind: 'synthetic',
+  kind: 'synthetic, with a few mixed records anchored on real open data (see record_labels)',
   real_records: 0,
-  real_anchor: 'none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor',
+  real_anchor: 'Real public community events held between 2026-09-12 and 2026-11-21, collected on 2026-12-06 from two City of Cambridge, Massachusetts open datasets published under ODC-PDDL-1.0 (source ' + ANCHOR_SOURCE + ', extract scripts/fixtures/real/cambridge-events-2026.json, 111 records with names, addresses and free text removed). Four events are mixed records built on one record each (record_labels lists them): the record gives the date, the local start and end time and the capacity (its expected size); the group, title wording, venue, description, RSVP window and RSVPs are synthetic. Every other record is synthetic. No data from the brand platform is used.',
   generation: 'Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).',
-  language_model_assistance: 'The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir\'s weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs. A fixed-seed generator draws who else answers a past event and when, background members\' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group\'s own time zone. Member email addresses take one of several styles at one of eight fictional domains under reserved names, fixed by a hash of the name.',
+  language_model_assistance: 'The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, extra posts for busy weeks, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir\'s weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs, apart from the anchored events, whose date, times and size come from the real record. A fixed-seed generator draws who else answers a past event and when, background members\' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group\'s own time zone. Hand-written extra posts for busy weeks (before and after the larger events) come on top, so a group can have up to six posts in a month; their day is written by hand and their time, author and repliers are drawn from a separate stream. Member email addresses take one of several styles at one of eight made-up mail domains, fixed by a hash of the name; dig found no A, MX or NS record for any of them, or for the outside senders\' domains, on 2026-12-05.',
 };
 // What a person has read. The 2026-11-28/29 read-through by the author covered
 // Riverside and Hillcrest as they stood at commit 69ea3d8. The third-review
 // changes regenerated every fixture after that (see READ_STATUS), so no fixture
 // in its present form has been read by anyone.
-const READ_STATUS = 'pending: the data was regenerated for the third review after the last read-through. Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event.';
+const READ_STATUS = 'pending: the data was regenerated for the third and fifth reviews after the last read-through. Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Added for the fifth review and not read by anyone yet: fuller bios, reworded stock replies, the anchored events and the extra posts for busy weeks.';
 const HUMAN_REVIEW = {
   riverside: READ_STATUS + ' Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from the time of one post on a clock-change day. New since then: seven monthly book nights.',
   hillcrest: READ_STATUS + ' Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from two reworded choir posts and the time of one post on a clock-change day. New since then: 90 weekly Tuesday rehearsals.',
   'maple-street': READ_STATUS + ' Maple St has never had a human read-through. For this version its 53 replies were rewritten to answer their posts and 11 misdated post texts were reworded, with AI assistance; a person still has to read all of it.',
 };
+
+// Which records of a fixture are mixed (anchored on a real record); every
+// other record is synthetic.
+function recordLabels(f) {
+  return {default: 'synthetic', real: [], mixed: f.anchored.map(({event_id, record: r, kept}) => ({record: 'events/' + event_id, source_id: ANCHOR_SOURCE,
+    source_dataset: r.source, source_record_id: r.source_record_id, source_title: r.title,
+    real_fields: {date: r.date, ...(kept.start ? {start: `${r.start} (local)`} : {}), ...(kept.end ? {end: `${r.end} (local)`} : {}),
+      ...(kept.capacity ? {capacity: r.size, capacity_from: r.size_meaning} : {})},
+    synthetic_fields: ['group_id', 'title (worded for the group from the record title)', 'venue', 'description', 'guest_limit', 'host_member_ids', 'created_at', 'rsvp_open', 'rsvp_close', 'RSVPs to the event',
+      ...(kept.start ? [] : ['start time']), ...(kept.end ? [] : ['end time']), ...(kept.capacity ? [] : ['capacity'])]}))};
+}
+// The real-data anchor as a collected source.
+function anchorSource() {
+  const file = 'scripts/fixtures/real/cambridge-events-2026.json';
+  const text = fs.readFileSync(path.join(root, file));
+  const byMonth = {};
+  for (const r of REAL.records) byMonth[r.date.slice(0, 7)] = (byMonth[r.date.slice(0, 7)] || 0) + 1;
+  return {
+    source_id: ANCHOR_SOURCE,
+    kind: 'collected',
+    description: 'Real public community events held in Cambridge, Massachusetts between 2026-09-12 and 2026-11-21, from two City of Cambridge open datasets: Block Party Permits (' + REAL.sources[0].dataset_url + ') and One-Day Alcohol and/or Entertainment License 2018-present (' + REAL.sources[1].dataset_url + '). Only public event fields are kept: category, a short title, date, local start and end time, expected size, place type and indoors or outdoors. Applicant, host and contact names, organisations, street addresses, coordinates, free-text descriptions and permit conditions are removed. Four fixture events are built on these records (see each fixture source\'s record_labels).',
+    uri: REAL.sources[1].dataset_url,
+    license: 'ODC-PDDL-1.0',
+    usage: 'permitted',
+    collection: {method: 'Socrata SODA API queries (one per dataset, listed in parameters.datasets), reduced to public event fields by scripts/fixtures/real/extract.py', collected_at: REAL.collected_at},
+    generation: {method: 'extract', tool: 'apps/stoopside/scripts/fixtures/real/extract.py', tool_version: '1', seed: null,
+      parameters: {extract: file, extract_sha256: require('node:crypto').createHash('sha256').update(text).digest('hex'), records: REAL.records.length,
+        records_by_month: byMonth, license_url: REAL.sources[0].license_url,
+        datasets: REAL.sources.map(x => ({id: x.id, title: x.title, publisher: x.publisher, dataset_url: x.dataset_url, api_query: x.api_query, license: x.license,
+          license_url: x.license_url, dataset_updated_at: x.dataset_updated_at, raw_response_sha256: x.raw_response_sha256, raw_rows: x.raw_rows,
+          kept_fields: x.kept_fields, removed_fields: x.removed_fields, ...(x.filter ? {filter: x.filter} : {})})),
+        used_by: FIXTURES.map(f => f.key).filter(k => k !== 'riverside'),
+        not_used_by: {riverside: 'Riverside\'s clock is 2026-04-20, before every anchor record, and a fixture has no history after its clock.'}}},
+  };
+}
 
 function dataset(all, sha, scenarioSha) {
   const counts = f => ({groups: f.data.groups.length, members: f.data.members.length, events: f.data.events.length, rsvps: f.data.rsvps.length,
@@ -593,10 +653,10 @@ function dataset(all, sha, scenarioSha) {
   return {
     schema_version: 'pale.dataset.v1',
     dataset_id: 'stoopside-community-groups',
-    version: '0.6.0',
-    description: 'Three synthetic community-group fixtures (Maple St, Riverside, Hillcrest), each with 3-4 groups, 60-90 members, 25-40 one-off events (Hillcrest also has the choir\'s weekly Tuesday rehearsal, 90 plain events), 6-10 sign-up sheets, RSVP and post history from January 2025, a companion Mail seed and an example scenario. The manifest seed is Hillcrest. For reproducible checks; not a benchmark task. All records are synthetic: no real group, person, post or message is used, nothing was crawled or collected, and there is no real-data anchor (the approved plan has no collection, and the reviewer confirmed that synthetic data is acceptable). Coverage of 2025-01-01 to 2026-12-31 by month and source is in evidence/coverage.md (scripts/coverage-report.cjs).',
-    record_source_ids: [MANIFEST],
-    sources: all.map(f => ({
+    version: '0.7.0',
+    description: 'Three community-group fixtures (Maple St, Riverside, Hillcrest), each with 3-4 groups, 60-90 members, 25-40 one-off events (Hillcrest also has the choir\'s weekly Tuesday rehearsal, 90 plain events), 6-10 sign-up sheets, RSVP and post history from January 2025, a companion Mail seed and an example scenario. The manifest seed is Hillcrest. For reproducible checks; not a benchmark task. The records are synthetic apart from four mixed events anchored on real public events of autumn 2026 (City of Cambridge open data, ODC-PDDL-1.0, collected 2026-12-06; source ' + ANCHOR_SOURCE + '): their date, local times and size are real and the rest is synthetic. No real group, person, post or message is used. Coverage of 2025-01-01 to 2026-12-31 by month, source and provenance (real, mixed, synthetic) is in evidence/coverage.md (scripts/coverage-report.cjs).',
+    record_source_ids: [MANIFEST, ANCHOR_SOURCE],
+    sources: [...all.map(f => ({
       source_id: f.key,
       kind: 'synthetic',
       description: f.description + ' People, groups, events (titles, venues and descriptions), sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup\'s public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside\'s own rules.',
@@ -604,20 +664,21 @@ function dataset(all, sha, scenarioSha) {
       license: 'CC0-1.0',
       usage: 'permitted',
       collection: null,
-      generation: {method: 'scripted', tool: f.tool, tool_version: '0.6.0', seed: f.rng_seed,
-        parameters: {provenance: {...PROVENANCE, human_review: HUMAN_REVIEW[f.key]}, fixture: f.seed, fixture_sha256: sha(f.data), binding: f.binding, binding_sha256: sha(f.bindingData), mail_seed: f.mail,
+      generation: {method: 'scripted', tool: f.tool, tool_version: '0.7.0', seed: f.rng_seed,
+        parameters: {provenance: {...PROVENANCE, mixed_records: f.anchored.length, record_labels: recordLabels(f), human_review: HUMAN_REVIEW[f.key]}, fixture: f.seed, fixture_sha256: sha(f.data), binding: f.binding, binding_sha256: sha(f.bindingData), mail_seed: f.mail,
           mail_seed_sha256: sha(f.mailSeed), scenario: f.scenario, scenario_sha256: scenarioSha(f.scenario), history_from: f.history_from, clock: f.clock,
           counts: counts(f)}},
-    })),
+    })), anchorSource()],
     transformations: [
       'Each fixture has one IANA time zone (America/New_York, America/Chicago, America/Los_Angeles); every timestamp carries the UTC offset the zone has on that date, daylight saving time included. IDs are stable across resets.',
       'Retention: each fixture keeps delivery records (who was notified of which post) from the first day of the month before its clock month, about seven weeks: Maple St from 2027-01-01, Riverside from 2026-03-01, Hillcrest from 2026-10-01. Older delivery records are not in the seed; posts, RSVPs, memberships and their revisions are kept for the whole history. The companion Mail seed is the user\'s mailbox as it stands at the clock: recent weeks in full and a few older threads that were kept.',
+      'Anchored events: four events take their date, local start and end time and capacity from one real record each in scripts/fixtures/real/cambridge-events-2026.json (Maple St e-0111, e-0112, e-0113 in America/New_York, the records\' own zone; Hillcrest e-0290, whose local times are kept as Pacific time). The extract keeps public event fields only; it is built from the raw API responses by scripts/fixtures/real/extract.py, and the raw responses are not committed because they name applicants.',
       'A weekly series is written as plain events, one per week, each with its own RSVPs (the approved plan has no recurrence feature). Riverside\'s book circle meets monthly.',
       'The manifest seed is fixtures/hillcrest.json (clock 2026-11-18 09:00 PST, the shared registry time); Maple St and Riverside load with env.load_seed, their own binding and their own clock (see README). scripts/generate-fixture.cjs --cutoff builds any fixture as a coherent prefix at an earlier clock.',
     ],
     expected_counts: {records: all.find(f => f.key === MANIFEST).data.events.length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'pending', reviewer: null, notes: 'Pending. The data was regenerated for the third review (events moved off Saturdays, weekly rehearsals and monthly book nights added, daylight saving time, varied display names and email domains, new RSVP timing and attendance), so the earlier approval no longer describes these files. What was read before: Rohan Pandey, the author, read every group page of Riverside and Hillcrest on 2026-11-28 and 2026-11-29 at commit 69ea3d8 and approved that version; Maple St was not read. What awaits a read now: all three fixtures as regenerated, and all of Maple St for the first time, by someone other than the author. The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and not done. Automated checks (scripts/check-fixtures.cjs, the realism tests, scripts/text-audit.cjs) do not replace the read.'},
+    review: {status: 'pending', reviewer: null, notes: 'Pending. The data was regenerated for the third review (events moved off Saturdays, weekly rehearsals and monthly book nights added, daylight saving time, varied display names and email domains, new RSVP timing and attendance) and again for the fifth (fuller bios, made-up mail domains, reworded stock replies, four events anchored on real open data, extra posts for busy weeks), so the earlier approval no longer describes these files. What was read before: Rohan Pandey, the author, read every group page of Riverside and Hillcrest on 2026-11-28 and 2026-11-29 at commit 69ea3d8 and approved that version; Maple St was not read. What awaits a read now: all three fixtures as regenerated, and all of Maple St for the first time, by someone other than the author. The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and not done. Automated checks (scripts/check-fixtures.cjs, the realism tests, scripts/text-audit.cjs) do not replace the read.'},
   };
 }
 

@@ -278,4 +278,91 @@ function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => 
   return out;
 }
 
-module.exports = {postSchedule, replyCount, answerCount, answerOf, emailOf, DOMAINS, OUTSIDE_DOMAINS, fixJoins, topUpRsvps, changeHistory, stateAt, weighted, DAY, HOUR, MINUTE};
+
+// Events anchored on real public records (scripts/fixtures/real/, see the
+// dataset provenance). The record gives the date, the local start and end
+// times and the expected size, which becomes the capacity; the group, venue,
+// title wording, description, RSVP window and every RSVP are the fixture's own.
+// An anchor may give its own start, end or capacity (a club's part in a larger
+// public event); then only the record's other fields are kept, and `kept` says
+// which.
+// They are added after the rest of the history and draw from their own PRNG
+// stream, so they never move a generated record. The user never answers one,
+// and only members who joined at least a day before RSVPs open answer.
+function addAnchors(data, {anchors, records, K, rand, at, iso, clock, eventId, rsvpNo, family = () => false, user = 'm-001'}) {
+  const out = [];
+  for (const a of anchors) {
+    const r = records.find(x => x.source_record_id === a.record);
+    if (!r) throw new Error(`anchor record ${a.record} is not in the extract`);
+    const kept = {date: true, start: !a.start, end: !a.end, capacity: a.capacity == null};
+    const start = ms(at(r.date, a.start || r.start)), end = ms(at(r.date, a.end || r.end)) + (!a.end && r.ends_next_day ? DAY : 0);
+    if (!(start < clock)) throw new Error(`anchor record ${a.record} is after the clock`);
+    const host = data.memberships.find(m => m.group_id === a.group && m.role === 'organizer').member_id;
+    const floor = ms(data.memberships.find(m => m.group_id === a.group && m.member_id === host).created_at) + HOUR;
+    const capacity = a.capacity ?? r.size;
+    const w = K.eventWindow(start, capacity, null, floor);
+    const e = {id: eventId(a), group_id: a.group, title: a.title, description: a.description, start: iso(start), end: iso(end), venue: a.venue,
+      capacity, guest_limit: a.guest_limit, rsvp_open: iso(w.open), rsvp_close: iso(w.close), host_member_ids: [host], state: 'published',
+      created_by: host, created_at: iso(w.created), revisions: [{seq: nextSeq(), at: iso(w.created), action: 'created', state: 'published', fields: {}, notify: null, actor: host}]};
+    data.events.push(e);
+    const pool = data.memberships.filter(m => m.group_id === a.group && m.state === 'member' && m.member_id !== user &&
+      ms(m.created_at) + DAY <= w.open).map(m => m.member_id).sort();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const count = answerCount(rand, e, pool.length);
+    let used = 0;
+    for (const m of pool.slice(0, count).sort()) {
+      const x = answerOf(rand, e, {family: family(a.group)});
+      const size = x.answer === 'yes' ? 1 + x.guests + x.children : 0;
+      if (size && used + size > capacity) continue;
+      used += size;
+      const when = iso(K.answerTime(w, clock));
+      data.rsvps.push({id: 'r-' + String(rsvpNo++).padStart(4, '0'), event_id: e.id, member_id: m, answer: x.answer, guests: x.guests, children: x.children,
+        created_at: when, updated_at: when, waitlisted_at: null, offer_expires_at: null, reconfirm_by: null,
+        revisions: [{seq: nextSeq(), at: when, answer: x.answer, guests: x.guests, children: x.children, reason: 'rsvp'}]});
+    }
+    out.push({event_id: e.id, record: r, kept});
+  }
+  data.events.sort((a, b) => a.id.localeCompare(b.id));
+  data.rsvps.sort((a, b) => a.id.localeCompare(b.id));
+  return out;
+}
+
+// Extra hand-written posts for busy weeks (the `extra` list in the fixture's
+// text file): a post on a given local day with its own replies, in order. A
+// reply marked {author: true} is the post's author answering. Their time of
+// day, author and repliers draw from their own PRNG stream after the rest of
+// the history, so they never move a generated record. Authors and repliers are
+// members of the group (never the user) who joined at least a day before.
+function addExtraPosts(data, {extra, K, rand, at, iso, clock, postNo, user = 'm-001'}) {
+  const pad = n => String(n).padStart(4, '0');
+  const pool = (g, t) => data.memberships.filter(m => m.group_id === g && m.member_id !== user && ms(m.created_at) + DAY <= t &&
+    stateAt(m, t) === 'member').map(m => m.member_id).sort();
+  const pick = list => list[Math.floor(rand() * list.length)];
+  const post = (g, author, t, text, extra = {}) => {
+    const when = iso(t);
+    const p = {id: 'p-' + pad(postNo++), group_id: g, kind: 'post', audience: 'group', event_id: null, parent_id: null, author_member_id: author,
+      text, state: 'published', created_at: when, updated_at: when, revisions: [{seq: nextSeq(), at: when, state: 'published', text}], ...extra};
+    data.posts.push(p);
+    return p;
+  };
+  for (const x of extra) {
+    const t = K.awakeOn(ms(at(x.date, '12:00')));
+    if (!(t < clock - DAY)) throw new Error(`extra post on ${x.date} is too close to the clock`);
+    const people = pool(x.group, t);
+    if (!people.length) throw new Error(`no member can post in ${x.group} on ${x.date}`);
+    const author = pick(people), p = post(x.group, author, t, x.text);
+    let last = t, left = people.filter(m => m !== author);
+    for (const r of x.replies || []) {
+      const reply = K.between(last + 10 * MINUTE, last + (last === t ? 2 : 1.5) * DAY, y => y * y);
+      if (!(reply < clock)) throw new Error(`a reply to the ${x.date} post falls after the clock`);
+      const who = r.author ? author : pick(left.filter(m => pool(x.group, reply).includes(m)));
+      if (!who) throw new Error(`no member left to reply to the ${x.date} post`);
+      post(x.group, who, reply, r.author ? r.text : r, {kind: 'comment', parent_id: p.id});
+      left = left.filter(m => m !== who);
+      last = reply;
+    }
+  }
+  data.posts.sort((a, b) => ms(a.created_at) - ms(b.created_at) || a.id.localeCompare(b.id));
+}
+
+module.exports = {addExtraPosts, addAnchors, postSchedule, replyCount, answerCount, answerOf, emailOf, DOMAINS, OUTSIDE_DOMAINS, fixJoins, topUpRsvps, changeHistory, stateAt, weighted, DAY, HOUR, MINUTE};

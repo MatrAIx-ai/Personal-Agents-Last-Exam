@@ -22,6 +22,8 @@ module.exports = {
   childGroups: [S],
   firstEventNo: 151,
   upcomingRsvpNo: 501,
+  extraStream: 20260301,
+  extraPostNo: 401,
   firstPostNo: 301,
   groups: [
     {id: C, name: 'Riverside Co-op Residents', description: 'Residents of the Riverside housing co-op, buildings A to C: work days, the courtyard garden and building news.', created: '2025-01-08', requires_approval: false, hide_from_member_list: false, hide_rsvps: false},
@@ -212,7 +214,7 @@ module.exports = {
       proposed_at: '2026-04-19T18:00:00-05:00', expires_at: '2026-04-21T18:00:00-05:00', decided_at: null},
   ],
   // Background texts, replies, past-event descriptions and post edits: fixtures/text/riverside.json.
-  ...(({texts, replies, replies_for = {}, descriptions, edits = {}}) => ({texts, replies, repliesFor: replies_for, descriptions, edits}))(require('./text/riverside.json')),
+  ...(({texts, replies, replies_for = {}, descriptions, edits = {}, extra = []}) => ({texts, replies, repliesFor: replies_for, descriptions, edits, extra}))(require('./text/riverside.json')),
   // Hand-written posts: [group, author, time, text, extra]. Names in links use first names only.
   posts: [
     [S, 4, '2025-11-09T09:07:00-06:00', 'Awards night MVP: Marguerite (Daisy on here) for running the snack table all season.'],

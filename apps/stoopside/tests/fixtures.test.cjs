@@ -229,15 +229,29 @@ test('the committed coverage report (evidence/coverage.json and .md) matches a f
   assert.deepEqual(maple.empty_months, [], 'Maple St is the full-window source: every month of 2025 and 2026 has history');
   assert.deepEqual(fresh.global.empty_months, []);
   for (const s of fresh.sources) {
-    assert.equal(s.kind, 'synthetic');
+    // Every record is synthetic apart from the mixed events anchored on real
+    // records; the split adds up to the history in the window.
+    const labels = require('../contribution/dataset.json').sources.find(x => x.source_id === s.source_id).generation.parameters.provenance.record_labels;
+    assert.equal(s.kind, labels.mixed.length ? 'synthetic with mixed records' : 'synthetic');
+    assert.equal(s.provenance.real.records, 0);
+    assert.deepEqual(s.provenance.mixed.list.map(x => x.record).sort(), labels.mixed.map(x => x.record).sort());
+    assert.equal(s.provenance.synthetic.records + s.provenance.mixed.records, s.history_records_in_window);
     // A source's history ends at its clock: every empty month is after it.
     for (const m of s.empty_months) assert.ok(m > s.clock.slice(0, 7), `${s.source_id}: ${m} is empty before the clock`);
     // The hashes are those of the files on disk, and match contribution/dataset.json.
     const ds = require('../contribution/dataset.json').sources.find(x => x.source_id === s.source_id).generation.parameters;
     assert.equal(s.files.seed_sha256, ds.fixture_sha256);
     assert.equal(s.files.mail_seed_sha256, ds.mail_seed_sha256);
-    assert.equal(ds.provenance.kind, 'synthetic');
+    assert.match(ds.provenance.kind, /^synthetic/);
   }
+  // The real-data anchor: a collected source with a licence, a collection date
+  // and the hash of the committed extract.
+  const anchor = require('../contribution/dataset.json').sources.find(x => x.kind === 'collected');
+  assert.equal(fresh.real_anchor.source_id, anchor.source_id);
+  assert.equal(fresh.real_anchor.sha256, anchor.generation.parameters.extract_sha256);
+  assert.equal(anchor.license, 'ODC-PDDL-1.0');
+  assert.ok(Date.parse(anchor.collection.collected_at));
+  assert.ok(fresh.real_anchor.used_by_fixtures.length >= 4);
 });
 
 // ---- Realistic history (docs/submission-evidence.md section 3) ------------------

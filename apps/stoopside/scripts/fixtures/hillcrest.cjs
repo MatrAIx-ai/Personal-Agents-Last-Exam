@@ -23,7 +23,18 @@ module.exports = {
   childGroups: [L],
   firstEventNo: 151,
   upcomingRsvpNo: 601,
+  extraStream: 20261101,
+  extraPostNo: 501,
   firstPostNo: 401,
+  // An event anchored on a real public record from November 2026 (City of
+  // Cambridge open data, scripts/fixtures/real/): its date, local start and
+  // end time and size come from the record and are kept as local Pacific time.
+  anchorStream: 20261108,
+  anchorRsvpNo: 2501,
+  anchors: [
+    {record: '1235846', id: 'e-0290', group: L, title: 'Book launch and art show', venue: 'Hillcrest Library community room', guest_limit: 2,
+      description: 'A neighborhood writers\' anthology launches with short readings at 4, and the community room walls show work by library patrons through the end of the month. Light refreshments from 3. Free and open to all; children welcome and need a place.'},
+  ],
   groups: [
     {id: H, name: 'Hillcrest Community Choir', description: 'A friendly community choir. Rehearsals on Tuesdays, two concerts a year.', created: '2025-01-09', requires_approval: false, hide_from_member_list: false, hide_rsvps: false},
     {id: D, name: 'Hillcrest Dog Park Friends', description: 'Neighbors who keep the Hillcrest dog park clean, safe and fun.', created: '2025-01-11', requires_approval: false, hide_from_member_list: true, hide_rsvps: false},
@@ -245,7 +256,7 @@ module.exports = {
       proposed_at: '2026-11-17T20:00:00-08:00', expires_at: '2026-11-19T20:00:00-08:00', decided_at: null},
   ],
   // Background texts, replies, past-event descriptions and post edits: fixtures/text/hillcrest.json.
-  ...(({texts, replies, replies_for = {}, descriptions, edits = {}}) => ({texts, replies, repliesFor: replies_for, descriptions, edits}))(require('./text/hillcrest.json')),
+  ...(({texts, replies, replies_for = {}, descriptions, edits = {}, extra = []}) => ({texts, replies, repliesFor: replies_for, descriptions, edits, extra}))(require('./text/hillcrest.json')),
   posts: [
     [D, 4, '2025-11-02T10:07:00-08:00', 'Welcome Archibald (Archie here) and his beagle, Pickle.'],
     [D, 10, '2026-05-10T09:42:00-07:00', 'Thanks to Augustus (Gus here) for the new water bowls by the gate.'],
