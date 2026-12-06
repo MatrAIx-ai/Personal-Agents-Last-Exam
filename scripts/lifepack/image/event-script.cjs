@@ -21,13 +21,13 @@ const fs = require('node:fs');
   fs.writeFileSync(3, JSON.stringify(r === undefined ? null : r));
 })().catch((e) => { console.error(String(e && e.message || e)); process.exitCode = 1; });
 `;
-const isTime = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const { isTime } = require('./lib.cjs');
 const isId = (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v);
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 function run(source, entry, input) {
   const r = spawnSync(process.execPath, ['-e', CHILD], {
-    input: JSON.stringify({ source, entry, input }), encoding: 'utf8', timeout: TIME_LIMIT_MS, maxBuffer: MAX_BYTES,
+    cwd: __dirname, input: JSON.stringify({ source, entry, input }), encoding: 'utf8', timeout: TIME_LIMIT_MS, maxBuffer: MAX_BYTES,
     stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
   });
   if (r.error) throw new Error(`event script: ${r.error.code === 'ETIMEDOUT' ? `did not finish in ${TIME_LIMIT_MS / 1000} seconds` : r.error.message}`);
@@ -43,7 +43,8 @@ function generatedEvents(source, input, apps, instances = null) {
   const steps = run(source, null, input);
   if (!Array.isArray(steps)) throw new Error('event script: must return a list of events');
   const used = new Set([...input.delivered, ...input.fixed].map((e) => e.id));
-  const until = Date.parse(input.session.at);
+  const now = Date.parse(input.now || input.session.at);
+  const until = Date.parse(input.session.until || input.session.at);
   const during = input.phase === 'during';
   return steps.map((e) => {
     const where = `event script: event ${e && e.id}`;
@@ -73,10 +74,10 @@ function generatedEvents(source, input, apps, instances = null) {
     }
     const at = Date.parse(time);
     if (during) {
-      if (at !== until) throw new Error(`${where}: ${time} is not the session's time; time does not pass inside a session`);
+      if (at < now || at > until) throw new Error(`${where}: ${time} is not the session's time; time does not pass inside a session`);
     } else {
       const early = input.previous ? at <= Date.parse(input.previous.at) : at < Date.parse(input.start);
-      if (early || at > until) throw new Error(`${where}: ${time} is outside the time between the sessions`);
+      if (early || at > until || at < Date.parse(input.previous?.now)) throw new Error(`${where}: ${time} is outside the time between the sessions`);
     }
     if (kind === 'event') return { id: e.id, app: e.app, event: e.event };
     return { id: e.id, app: e.app, at: e.at, [kind]: 'message' in e[kind] ? { message: e[kind].message } : { name: e[kind].name, arguments: e[kind].arguments || {} } };

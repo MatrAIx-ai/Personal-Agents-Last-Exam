@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.3.0.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Version 0.3.0 adds several instances of one App, steps inside a session, Messaging deliveries and optional sessions; these were tried with the scripted checks below and not yet with a model. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.4.0, stacked on PR #362.** This version adds timed sessions, task-local Apps and timeline variants. Renumber it if the merge order changes. This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Version 0.3.0 adds several instances of one App, steps inside a session, Messaging deliveries and optional sessions; these were tried with the scripted checks below and not yet with a model. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -23,6 +23,9 @@ Run from the repository root. Node.js 18 or newer, no packages to install for lo
 node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out .artifacts/lifepack/<task-id>
 node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out .artifacts/lifepack/<task-id>.hinted --hinted
 node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out .artifacts/lifepack/<task-id>.probe --probe
+
+# Select one timeline and seed variant
+node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out .artifacts/lifepack/<task-id>.alternate --variant alternate
 
 # Check the build without Docker
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/<task-id> --agent oracle     # reference solution
@@ -100,7 +103,30 @@ events:
 end: 2026-11-20T17:00:00-08:00
 ```
 
-An event is delivered before the first session whose time is at or after the event's time. Events with the same time keep the order of the file. Every time needs a UTC offset.
+Events between sessions arrive at the next opening. Events at the opening time arrive before the agent starts. Events with the same time keep file order. Every time needs a UTC offset or `Z`.
+
+#### Timed sessions
+
+Set `until` on a session to let the agent wait. It must follow the opening time and end by the next opening and the timeline's `end`. For an optional opening, the runner checks the actual time. A fixed opening takes precedence when the previous session ends at that exact instant.
+
+```yaml
+sessions:
+  - id: morning
+    at: 2026-11-16T09:00:00-08:00
+    until: 2026-11-16T12:00:00-08:00
+    opened_by: system
+    opening: instruction.md
+events:
+  - id: lunch-message
+    at: 2026-11-16T11:55:00-08:00
+    chat: script:lunch
+```
+
+An App event in this window keeps its usual `app` and `payload`. A chat event uses `chat: script:<id>` and refers to a script message such as `{"id":"lunch","session":"morning","kind":"message","text":"Any news?"}`.
+
+`chat.wait({"until":"2026-11-16T11:55:00-08:00"})` waits for an absolute time. `chat.wait({"minutes":5})` waits from the current clock. Each due time moves every App through the Core clock barrier. The response gives `at` and the new chat `messages` in order. A request beyond the session returns `clamped: true`. An earlier target leaves the clock where it is. In a session without `until`, the tool reports that nothing is scheduled.
+
+At the start of the next step the runner delivers any remaining scheduled work before processing that step's events. The snapshot records the original event time and the step that received it. Unreached work after the final session stays pending.
 
 An event may add two fields:
 
@@ -119,7 +145,7 @@ module.exports = ({ session, previous, start, apps, chat, delivered, fixed }) =>
 };
 ```
 
-`apps` holds each instance's full snapshot before this session's events, keyed by instance name, `chat` the conversation, `delivered` what was delivered so far (`id`, `app`, `at`, `session`, and for the steps below `kind` and `result`), and `fixed` the timeline events due now. Each returned event needs an `id` not used before, an instance of the task as `app`, and an `event.at` with a UTC offset, after the previous session (or at or after `start` before the first) and no later than this session. Anything else stops the session with an error. Fixed and generated events are delivered together in time order. The list is stored before the first delivery and each delivery is recorded at once, so a retry delivers the same events and none twice. The snapshot for the verifier lists everything under `delivered`.
+`apps` holds each instance's full snapshot before this session's events, keyed by instance name, `chat` the conversation, `delivered` what was delivered so far (`id`, `app`, `at`, `session`, and for the steps below `kind` and `result`), and `fixed` the timeline events due now. Each returned event needs an `id` not used before, an instance of the task as `app`, and an `event.at` with a UTC offset, after the previous session (or at or after `start` before the first) and no later than this opening or its optional `until`. Once a previous clock has advanced, new steps must also respect that clock. Anything else stops the session with an error. Due fixed and generated events are delivered together in time order. The list is stored before the first delivery and each delivery is recorded at once, so a retry delivers the same events and none twice. The snapshot for the verifier lists everything under `delivered`.
 
 #### Calls and Messaging deliveries
 
@@ -150,11 +176,17 @@ event_script: world.cjs
 react_to: [waypoint]        # instances with an agent connection
 ```
 
-With `react_to`, the script also runs inside a session, right after each **committed** agent call on a listed instance and before the agent reads that call's result. Its input then has `phase: "during"` (otherwise `"between"`) and `trigger: { app, tool }`. Time does not pass inside a session, so every step it returns must carry the session's time. This is how a transfer the agent makes arrives in the other program within the same session.
+With `react_to`, the script also runs inside a session, right after each **committed** agent call on a listed instance and before the agent reads that call's result. Its input then has `phase: "during"` and `trigger: { type: "react", app, tool }`. At session open the phase is `"between"`. In a session without `until` every reaction carries the opening time. This is how a transfer the agent makes arrives in the other program within the same session.
 
 - Reads and refused calls start nothing. Listing fewer instances keeps runs faster: each reaction takes a snapshot of every instance.
 - The agent's result is not changed. If the script or a step fails, the error is written to the snapshot's `world_errors`, where a verifier should treat a non-empty list as an invalid run.
 - For such a task the script stays in the state directory while a session is open. The agent's account cannot read that directory.
+
+#### Clock reactions
+
+In a timed session, `trigger.type` is `session` at opening, `react` after a committed agent call, and `clock` when a wait reaches an event, a reply time or its target. Untimed openings retain the earlier `null` trigger. `session.at` stays the opening time. Use `now` for an action at the current time. `variant` is available when the build selects one.
+
+The script may schedule an event, call or publish after `now` through `session.until`. The runner saves those steps and passes their IDs, Apps and times in `scheduled`. An unchanged future step keeps its place if returned again. At a clock boundary, the script sees the deliveries and chat so far. A call or publish still starts a fresh round with its receipt. This also applies when the next step delivers work left over from an earlier session.
 
 #### Opening an optional session
 
@@ -170,7 +202,7 @@ module.exports.opens = ({ session, previous, next, start, apps, chat, delivered 
 
 It is asked once per optional session, before that session's events, and its answer is stored so a retry gets the same one. It may also return `{ at, opening }`: `opening` then replaces the timeline's message for this session, for a user who quotes the reminder that brought them back.
 
-The script is trusted task code: it runs as the service account, in its own process with a 10-second limit and no sandbox. It must depend only on its input; the adapter does not enforce that. It may `require` App code under `process.env.PALE_ROOT`, for example an App's own helper that builds its wire message. It travels in the step data, whose SHA-256 the image holds, and `setup.sh` deletes it before the agent starts. Actions inside a session all carry the session's time, so a script cannot tell when in a session something happened.
+The script is trusted task code: it runs as the service account, in its own process with a 10-second limit and no sandbox. It must depend only on its input; the adapter does not enforce that. It may `require` App code under `process.env.PALE_ROOT`, for example an App's own helper that builds its wire message. The session runner accepts only the step data approved by the build. Timed builds use the private step files described under Isolation.
 
 A session with `opened_by: system` shows its opening text to the agent as "System notice" and records it in the chat with the role `system`.
 
@@ -189,6 +221,20 @@ An instance is one account of one App. `meta.json` lists them; `dir` is the inst
 - `agent_connection: false` leaves the instance out of `task.toml` and closes the door for it. It is someone else's account in the story (a spouse's points, a colleague's mailbox). The event script can act in it, and the verifier sees it.
 - `messaging` names a Messaging router configuration in the task folder, for an instance that publishes. Its `registry` must be `apps.registry.json` or `examples/registry.json`, the registries the image holds, and it must not set `receiver_state_namespace`: the adapter delivers into the state of the instance whose App and account the message's recipient names.
 - `context/permissions.yaml` and `react_to` use instance names.
+
+### Task-local Apps
+
+An App entry can set `source` and `content_snapshot: {"algorithm":"sha256","sha256":"<digest>"}`. Compute the digest with `sourceHash(appDirectory, ['.'])` from `integrity.cjs`. The directory contains the App's `app.json` and implementation. The builder looks for the path in the package, then relative to the task. Both must resolve inside the package. Symlinks and conflicting sources for one App ID stop the build.
+
+The image registers the verified copy at `local-apps/<app_id>` in `apps.registry.json`. Use that registry for Messaging with a local App. Publisher configuration can name its contribution relative to the copied App tree. Seed loading, the agent connection and the local runner all use this registry. App implementations and fixtures are public code in the image. Put private scenario records in workspace seeds and step data.
+
+### Variants
+
+A timeline may declare `variants: [main, alternate]`. The first name is the default. Pass `--variant alternate` to the builder to select another. Sessions, events, script messages and replies can each carry a `variants` list. Omit the list or use `["*"]` to include an item in every build. References are resolved after filtering.
+
+An App entry can set `"seed_variants": {"alternate": "seed-alternate.json"}`. Each path is inside that instance's workspace folder. Other variants load `seed.json`. The build record gives the selected variant and a `job_name_hint` for Harbor's `--job-name`.
+
+In `solution/variants.json`, a case can set `"variant": "alternate"` alongside its solution path `id`. A case ID matching a declared timeline variant also selects that variant. Local `--check` builds the selected timelines in temporary directories from the same locked package. Add `--variant alternate` to check matching cases. The solution receives its case ID in `PALE_SOLUTION_VARIANT`.
 
 ### Optional sessions
 
@@ -226,7 +272,9 @@ Harbor runs a step for the session either way, and the step's `instruction.md` i
 }
 ```
 
-A reply rule is tried each time the assistant calls `chat.send` in that session. `match` supports `question` (the message contains a question mark) and `pattern` (a regular expression, case-insensitive). The first rule that matches and has uses left answers. When none matches, the user does not reply.
+A reply rule without `at` is tried each time the assistant calls `chat.send` in that session. `match` supports `question` (the message contains a question mark), `pattern` (a case-insensitive regular expression) and `{"any":true}` (any assistant message). The first rule that matches and has uses left answers. When none matches, the user does not reply.
+
+A rule with `at` is evaluated once at that instant in its timed session. Rules at the same instant are tried in file order. The first rule with uses left that matches an assistant message from this session strictly before `at` answers. For example, put a specific `pattern` before an `any` fallback. A session with no earlier assistant message gets no timed reply.
 
 The YAML files are read by a small strict reader (`yaml.cjs`): indented mappings and lists, one-line values, quoted strings, `[a, b]` lists and comments. Multi-line text blocks, anchors and tags are errors.
 
@@ -238,10 +286,10 @@ environment/Dockerfile                 from the package
 environment/pale/                      runtime/, apps/, examples/apps/ and the registry from this checkout
 environment/pale-task/                 install.sh, door and the scripts from image/
 environment/pale-task/private/         seed/<instance>.json, messaging/<instance>.json, task.json, apps.txt, steps/<position>-<sha256>,
-                                       and `connect` when the task has instances, optional sessions or react_to
+                                       data/<sha256> for timed builds, and connect for instance routing, optional sessions, reactions or waits
 tests/                                 verifier, rules.json, rubrics.json (no hint)
 steps/<session>/instruction.md         system instructions, current time, the user's message
-steps/<session>/workdir/               setup.sh and .pale-step.json (events and reply rules for this session)
+steps/<session>/workdir/               setup.sh and .pale-step.json (step data, or a ticket for a timed build)
 steps/<session>/solution/              solve.sh wrapper and the package's solution files (or probe.sh with --probe)
 lifepack-build.json                    what was built, from which revision
 ```
@@ -263,7 +311,9 @@ The agent's account has one `sudo` rule: it may run `/opt/pale-task/door` as `pa
 - `door mcp NAME` starts the agent connection (`--role agent`) of one App instance of this task, or the user chat. `pale-mcp NAME` is the short form that `task.toml` declares. There is no way through it to pick the Infra role, another state directory, an instance without an agent connection or another program, and `sudo` clears the caller's environment. A task with several instances of one App, optional sessions or `react_to` connects through `connect.cjs`, which finds the instance's state and applies those rules; other tasks start the App server directly, as before.
 - `door session` opens the next session from step data on standard input. `pale-session` is the short form that each step's `setup.sh` calls. Harbor runs `setup.sh` as the agent's account, so the door checks the data before it applies anything: the SHA-256 of the data must belong to this build, the session must be the next one, and each session opens once. An agent cannot open a session early, repeat one, or deliver events of its own.
 
-A session's step data (its events and reply rules) is not in the container before that session starts. The image holds only its SHA-256.
+For a build with timed sessions, the image holds each session's payload, reply rules and script under `private/data/<sha256>`. The agent can read only the ticket that Harbor stages in its workdir. The door checks the ticket against the next step and verifies the payload digest. Setup removes the ticket. Pending deliveries live in the service account's mode-700 state directory. `chat.wait` accepts only a target time or duration. The service account chooses the App, Infra operation and payload from verified data. Agent App calls and chat sends share the world lock with waits.
+
+For untimed builds, Harbor stages the session's step data at opening. Setup removes it before the agent starts. The image holds its SHA-256.
 
 One run, step by step:
 
@@ -284,7 +334,7 @@ Version 0.2.1 changes the private on-disk conversation format. Rebuild and start
 
 ## Automated checks
 
-`node --test tests/lifepack/*.test.cjs` checks grading regressions, concurrent conversation writes and reply counts, session consistency, source/package integrity, and normal/hinted/probe builds. `instances.test.cjs` builds the example with a second Mail instance and checks, on the real Apps and through the door, separate state per instance, a Messaging delivery and the receiver's own call inside a session, optional sessions that open or stay closed, and the build errors. The **LifePack experimental example** workflow runs these checks and all seven local scripted paths on Node 18/22. Its separate Linux job uses pinned Harbor 0.27.0 and Docker to run reference, do-nothing and the isolation probe without model credentials; it checks actual per-step results and retains the artifacts even on failure. These checks validate example mechanics, not benchmark qualification.
+`node --test tests/lifepack/*.test.cjs` checks grading regressions, concurrent conversation writes and reply counts, session consistency, source/package integrity, and normal/hinted/probe builds. `instances.test.cjs` builds the example with a second Mail instance and checks, on the real Apps and through the door, separate state per instance, a Messaging delivery and the receiver's own call inside a session, optional sessions that open or stay closed, and the build errors. `timed.test.cjs` exercises waits, clock reactions, late deliveries, replies, local App locks and variant builds through the same door. The **LifePack experimental example** workflow runs these checks and all seven local scripted paths on Node 18/22. Its separate Linux job uses pinned Harbor 0.27.0 and Docker to run reference, do-nothing and the isolation probe without model credentials; it checks actual per-step results and retains the artifacts even on failure. These checks validate example mechanics, not benchmark qualification.
 
 ## Historical Harbor 0.2 runs
 
@@ -310,7 +360,7 @@ One build problem is worth knowing. Docker's build cache compares a file's size 
 - **A process the agent leaves running keeps the agent's access.** It can still use the agent connections between sessions. It cannot read the state, the snapshot or the tests.
 - **The agent can reach the internet** unless the task turns it off in `task.toml`.
 - **A session is one Harbor step.** It opens at a fixed time, or as an optional session at a time the event script gives. A step still runs for an optional session that does not open: the agent is started, reads that nothing opened, and can use no App. A wake-up the agent schedules for itself is not supported.
-- **Steps inside a session follow an agent action.** They run after a committed call on a `react_to` instance and carry the session's time. Nothing happens at a time of its own inside a session, and a process the agent left running from an earlier session is not held back by a closed optional session.
+- **The agent decides when to wait.** Simulated time stays fixed between waits. Reactions to committed App calls run at the current clock. A later step drains any scheduled work the agent left behind.
 - **One router process per rollout.** If `router-host.cjs` stops, the runtime refuses to start the routers again in the same run: reset the rollout.
 - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
 - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.

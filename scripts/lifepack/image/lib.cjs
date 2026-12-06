@@ -45,6 +45,13 @@ function instance(task, name) {
 // because Core stores one state per App in a directory.
 const stateDirOf = (i) => (i.name === i.app_id ? STATE_DIR : path.join(STATE_DIR, 'instances', i.name));
 
+// Core compares instants at millisecond precision. Reject normalized dates such as February 30.
+function isTime(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)) return false;
+  const day = value.slice(0, 10);
+  return Number.isFinite(Date.parse(value)) && new Date(day).toISOString().startsWith(day);
+}
+
 function humanTime(at, timezone) {
   const f = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   return `${f.format(new Date(at))} (${timezone}, ${at})`;
@@ -158,7 +165,7 @@ class Conn {
   }
 
   async close() {
-    if (this.child.exitCode !== null) return;
+    if (this.child.exitCode !== null || this.child.signalCode !== null) return;
     const done = new Promise((resolve) => this.child.once('exit', resolve));
     this.child.stdin.end();
     const timer = setTimeout(() => this.child.kill('SIGTERM'), 2000);
@@ -222,5 +229,5 @@ async function withConns(role, clientName, fn) {
   }
 }
 
-module.exports = { PALE_ROOT, TASK_DIR, PRIVATE_DIR, STATE_DIR, RUN_ID, REGISTRY, CONVERSATION_FILE, ROUTER_SOCKET, readJson, writeJson, taskConfig, instance, stateDirOf, humanTime,
+module.exports = { PALE_ROOT, TASK_DIR, PRIVATE_DIR, STATE_DIR, RUN_ID, REGISTRY, CONVERSATION_FILE, ROUTER_SOCKET, readJson, writeJson, taskConfig, instance, stateDirOf, humanTime, isTime,
   withChatLock, withWorldLock, updateConversation, serverArgs, routerArgs, messagingConfig, publish, Conn, withConns };

@@ -7,14 +7,14 @@
 //
 // It does one of three things:
 //   - No session is open, because the last optional session did not open: it answers as a server with no tools.
-//   - The task reacts to agent actions on this instance (react_to in context/timeline.yaml): it passes every message
-//     through and, after each committed tools/call, lets the task's world react before the agent reads the result.
+//   - Timed sessions and reacting instances forward each request under the world lock. A committed tool
+//     call on a react_to instance lets the script react before the agent reads the result.
 //   - Otherwise it starts the App server on this process's own input and output and stays out of the way.
 const fs = require('node:fs');
 const readline = require('node:readline');
 const { spawn } = require('node:child_process');
-const { CONVERSATION_FILE, readJson, taskConfig, instance, serverArgs, updateConversation, withChatLock } = require('./lib.cjs');
-const { react } = require('./world.cjs');
+const { CONVERSATION_FILE, readJson, taskConfig, instance, serverArgs, updateConversation, withChatLock, withWorldLock, Conn } = require('./lib.cjs');
+const { reactLocked } = require('./world.cjs');
 
 const name = process.argv[2];
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\n');
@@ -42,39 +42,43 @@ function plain(args) {
   child.on('exit', (code, signal) => process.exit(code === null ? (signal ? 1 : 0) : code));
 }
 
-function reacting(args) {
-  const child = spawn(process.execPath, args, { stdio: ['pipe', 'pipe', 'inherit'] });
-  const calls = new Map(); // request ID -> tool name, for the tools/call requests still waiting for their result
-  readline.createInterface({ input: process.stdin }).on('line', (line) => {
-    try { const m = JSON.parse(line); if (m && m.method === 'tools/call' && m.id !== undefined) calls.set(m.id, m.params && m.params.name); } catch { /* the server answers a bad line */ }
-    child.stdin.write(line + '\n');
-  }).on('close', () => child.stdin.end());
-  // Results leave in the order the server wrote them. A committed action waits here until the world has reacted.
-  let queue = Promise.resolve();
-  readline.createInterface({ input: child.stdout }).on('line', (line) => {
-    queue = queue.then(async () => {
-      let m = null;
-      try { m = JSON.parse(line); } catch { /* passed through as it is */ }
-      if (m && m.id !== undefined && calls.has(m.id)) {
-        const tool = calls.get(m.id);
-        calls.delete(m.id);
-        const result = m.result && m.result.structuredContent;
-        if (result && result.status === 'committed') {
-          try { await react(name, tool); }
+// Keep one Core agent connection. Forward each request under the same world lock as waits and session
+// changes, including its reaction. Parallel clients cannot observe half of a clock barrier.
+async function coordinated(args) {
+  const child = new Conn(name, process.execPath, args);
+  try {
+    for await (const line of readline.createInterface({ input: process.stdin })) {
+      let m;
+      try { m = JSON.parse(line); }
+      catch { out({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }); continue; }
+      if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') {
+        out({ jsonrpc: '2.0', id: m?.id ?? null, error: { code: -32600, message: 'Invalid request' } });
+        continue;
+      }
+      if (m.id === undefined) {
+        child.child.stdin.write(line + '\n');
+        continue;
+      }
+      await withWorldLock(async () => {
+        const state = await withChatLock(() => readJson(CONVERSATION_FILE));
+        const open = state.session;
+        if ((open.closed || state.boundary || state.transition) && !['initialize', 'ping'].includes(m.method)) {
+          const reply = m.method === 'tools/list' ? { result: { tools: [] } } : { error: { code: -32601, message: 'Session unavailable.' } };
+          out({ jsonrpc: '2.0', id: m.id, ...reply });
+          return;
+        }
+        const r = await child.request(m.method, m.params);
+        if (m.method === 'tools/call' && r.result?.structuredContent?.status === 'committed' && open.world?.react_to.includes(name)) {
+          const tool = m.params.name;
+          try { await reactLocked(name, tool); }
           catch (e) {
-            // The action itself is committed. The failure is kept for the verifier: a world that could not react
-            // leaves the run in a state the task did not describe.
-            process.stderr.write(`pale: the task world failed after ${tool}: ${e.message}\n`);
-            await updateConversation((c) => { c.world_errors = [...(c.world_errors || []), { session: c.session.id, app: name, tool, message: e.message }]; }).catch(() => {});
+            await updateConversation((c) => { (c.world_errors ||= []).push({ session: open.id, app: name, tool, message: e.message }); });
           }
         }
-      }
-      process.stdout.write(line + '\n');
-    });
-  });
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => child.kill(signal));
-  child.on('error', (e) => { process.stderr.write(`${e.message}\n`); process.exit(1); });
-  child.on('exit', (code) => queue.finally(() => process.exit(code === null ? 1 : code)));
+        out({ ...r, id: m.id });
+      });
+    }
+  } finally { await child.close(); }
 }
 
 (async () => {
@@ -83,6 +87,6 @@ function reacting(args) {
   const session = fs.existsSync(CONVERSATION_FILE) ? (await withChatLock(() => readJson(CONVERSATION_FILE))).session : null;
   if (session && !session.id && session.closed) return closed();
   const args = serverArgs(name, 'agent', task);
-  if (session && session.world && session.world.react_to.includes(name)) return reacting(args);
+  if (task.sessions?.some((s) => s.until) || session?.world?.react_to.includes(name)) return coordinated(args);
   return plain(args);
 })().catch((e) => { process.stderr.write(`connect: ${e.message}\n`); process.exit(2); });

@@ -2,7 +2,7 @@
 'use strict';
 // Turns one LifePack task into a directory that Harbor can run.
 //
-//   node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out <dir> [--hinted] [--probe] [--force]
+//   node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out <dir> [--variant NAME] [--hinted] [--probe] [--force]
 //
 //   --hinted   add the hint from tests/hints.md to every session's opening text
 //   --probe    run probe.sh in place of the reference solution, to check what the agent's account can reach
@@ -13,7 +13,7 @@
 // The build also separates the agent from the Apps: the agent runs as its own account and reaches the Apps
 // only through image/door (see image/install.sh).
 //
-// Supported in this version (adapter "harbor-steps" 0.3):
+// Supported in this version (adapter "harbor-steps" 0.4):
 //   - any number of sessions, each opened by a fixed user message or a fixed system notice
 //   - optional sessions, which the task's event script opens, at a time it gives, depending on what the agent did
 //   - events that arrive before or between sessions, delivered with env.apply_event
@@ -23,16 +23,16 @@
 //   - several instances of one App, each with its own state, with or without an agent connection
 //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
 // Not supported, and reported as an error instead of being skipped:
-//   - sessions opened by a wake-up the agent schedules for itself, events at a time inside a session
+//   - sessions opened by a wake-up the agent schedules for itself
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
-const { humanTime } = require('./image/lib.cjs');
-const { IGNORED, verifyTask } = require('./integrity.cjs');
+const { humanTime, isTime } = require('./image/lib.cjs');
+const { IGNORED, verifyTask, sourceHash } = require('./integrity.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.3.0', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.4.0', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -46,7 +46,7 @@ const MARKER = 'lifepack-build.json';
 
 function usage(message) {
   if (message) console.error(`Error: ${message}\n`);
-  console.error('Usage: node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out <dir> [--hinted] [--probe] [--force]');
+  console.error('Usage: node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out <dir> [--variant NAME] [--hinted] [--probe] [--force]');
   process.exit(2);
 }
 function options(argv) {
@@ -54,7 +54,10 @@ function options(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--out') out.out = argv[++i];
-    else if (a === '--hinted') out.hinted = true;
+    else if (a === '--variant') {
+      out.variant = argv[++i];
+      if (!isId(out.variant)) usage('--variant needs a variant name');
+    } else if (a === '--hinted') out.hinted = true;
     else if (a === '--probe') out.probe = true;
     else if (a === '--force') out.force = true;
     else if (a.startsWith('--')) usage(`unknown option ${a}`);
@@ -67,7 +70,6 @@ function options(argv) {
 
 const problems = [];
 const need = (condition, message) => { if (!condition) problems.push(message); return !!condition; };
-const isTime = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const isId = (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(value);
 function confined(root, relative) {
   if (typeof relative !== 'string' || path.isAbsolute(relative)) throw new Error(`expected a package-relative path: ${relative}`);
@@ -103,7 +105,44 @@ function load(taskDir) {
   return task;
 }
 
-// Checks the timeline and returns the sessions with their opening text, due events and reply rules.
+// Filter before resolving references or assigning events to sessions.
+function selectVariant(task, requested) {
+  const declared = task.timeline.variants;
+  if (declared !== undefined && (!Array.isArray(declared) || !declared.length || !declared.every(isId) || new Set(declared).size !== declared.length)) {
+    throw new Error('timeline variants must be a non-empty list of unique names');
+  }
+  task.variant = requested || declared?.[0];
+  if (declared && !declared.includes(task.variant)) throw new Error(`unknown variant: ${task.variant}`);
+  for (const [owner, field] of [[task.timeline, 'sessions'], [task.timeline, 'events'], [task.script, 'messages'], [task.script, 'replies']]) {
+    if (!owner[field]) continue;
+    owner[field] = owner[field].filter(({ variants }) => {
+      if (variants === undefined) return true;
+      if (!Array.isArray(variants) || !variants.length || !variants.every((v) => v === '*' || (isId(v) && (!declared || declared.includes(v))))) {
+        throw new Error(`${field}: invalid variants list`);
+      }
+      return variants.includes('*') || variants.includes(task.variant);
+    });
+  }
+}
+
+function localSource(task, app) {
+  const root = path.resolve(task.dir, '../..');
+  // Paths normally start at the package root. A task-relative source can also reach a sibling dependency.
+  if (typeof app.source !== 'string' || path.isAbsolute(app.source)) throw new Error('source must be a relative path inside the package');
+  const fromPackage = path.resolve(root, app.source);
+  const fromTask = path.resolve(task.dir, app.source);
+  const from = fromPackage.startsWith(root + path.sep) && fs.existsSync(fromPackage) ? fromPackage : fromTask;
+  const dir = confined(root, path.relative(root, from));
+  if (fs.realpathSync(dir) !== path.resolve(fs.realpathSync(root), path.relative(root, dir))) throw new Error('symlinks are not supported in App source paths');
+  const hash = sourceHash(dir, ['.']);
+  if (app.content_snapshot?.algorithm !== 'sha256' || app.content_snapshot.sha256 !== hash) throw new Error(`${app.app_id}: source content_snapshot mismatch`);
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'app.json'), 'utf8'));
+  if (manifest.app_id !== app.app_id || (app.version && manifest.version !== app.version)) throw new Error(`${app.app_id}: source manifest identity mismatch`);
+  const prior = task.sources.get(app.app_id);
+  if (prior && prior.hash !== hash) throw new Error(`${app.app_id}: conflicting sources for one App`);
+  task.sources.set(app.app_id, { dir, hash, version: manifest.version });
+}
+
 function plan(task) {
   const { timeline, script, meta, permissions } = task;
   if (!timeline || !meta || !permissions) return [];
@@ -114,13 +153,17 @@ function plan(task) {
   // An instance is one account of one App. Its name is its folder under environment/workspace/, and the name of its
   // connection, of its seed and of its entry in a snapshot. An App that appears once is usually named after itself.
   const instances = task.instances = [];
+  task.sources = new Map();
   for (const app of meta.apps || []) {
     const name = app.dir || app.app_id;
     const where = `environment/workspace/meta.json: App instance ${name}`;
     const dir = confined(path.join(task.dir, 'environment/workspace'), name);
     if (!need(isId(app.app_id), `invalid App ID: ${app.app_id}`) || !need(isId(name), `${where}: dir must be lowercase letters, digits and hyphens`)) continue;
     if (!need(!instances.some((i) => i.name === name), `${where}: two entries share this folder; give each instance of an App its own dir`)) continue;
-    need(fs.existsSync(path.join(dir, 'seed.json')), `environment/workspace/${name}/seed.json is missing`);
+    if ('source' in app) localSource(task, app);
+    if ('seed_variants' in app && (!app.seed_variants || typeof app.seed_variants !== 'object' || Array.isArray(app.seed_variants))) throw new Error(`${where}: invalid seed_variants`);
+    const seed = app.seed_variants && Object.hasOwn(app.seed_variants, task.variant) ? app.seed_variants[task.variant] : 'seed.json';
+    need(fs.statSync(confined(dir, seed), { throwIfNoEntry: false })?.isFile(), `environment/workspace/${name}/${seed} is missing`);
     need(!('agent_connection' in app) || typeof app.agent_connection === 'boolean', `${where}: agent_connection must be true or false`);
     let messaging = null;
     if ('messaging' in app) {
@@ -134,7 +177,7 @@ function plan(task) {
         need(!messaging || !('receiver_state_namespace' in messaging), `${app.messaging}: remove receiver_state_namespace; the adapter delivers into the receiving instance's own state`);
       }
     }
-    instances.push({ name, app_id: app.app_id, account_id: typeof app.account_id === 'string' ? app.account_id : null, agent: app.agent_connection !== false, messaging });
+    instances.push({ name, seed, app_id: app.app_id, account_id: typeof app.account_id === 'string' ? app.account_id : null, agent: app.agent_connection !== false, messaging });
   }
   const apps = instances.map((i) => i.name);
   need(apps.length > 0, 'environment/workspace/meta.json: apps is empty');
@@ -174,7 +217,7 @@ function plan(task) {
       const f = confined(task.dir, s.opening);
       if (need(fs.existsSync(f), `${where}: opening file ${s.opening} not found`)) opening = fs.readFileSync(f, 'utf8');
     } else problems.push(`${where}: opening is required (a file path, or script:<message id>)`);
-    out.push({ id: s.id, at: optional ? null : s.at, optional, opened_by: s.opened_by, opening: opening && opening.trim(), events: [], replies: [], event_script: null, react_to: [] });
+    out.push({ id: s.id, ...('until' in s ? { until: s.until } : {}), at: optional ? null : s.at, optional, opened_by: s.opened_by, opening: opening && opening.trim(), events: [], replies: [], event_script: null, react_to: [] });
   }
   const fixedSessions = out.filter((s) => !s.optional);
   if (out.some((s) => s.optional)) {
@@ -182,11 +225,34 @@ function plan(task) {
     need(out.length && !out[0].optional && !out[out.length - 1].optional, 'context/timeline.yaml: the first and the last session need a fixed time');
   }
 
+  for (const [index, s] of out.entries()) {
+    if (!('until' in s)) continue;
+    const next = out.slice(index + 1).find((x) => !x.optional);
+    need(isTime(s.until) && (s.optional || Date.parse(s.until) > Date.parse(s.at)) &&
+      (!next || Date.parse(s.until) <= Date.parse(next.at)) && isTime(timeline.end) && Date.parse(s.until) <= Date.parse(timeline.end),
+      `session ${s.id}: until must follow at and be within the next session and timeline end`);
+  }
   const seenEvents = new Set();
   for (const [i, e] of (timeline.events || []).entries()) {
     const where = `context/timeline.yaml: event ${e && e.id}`;
     if (!need(e && isId(e.id) && isTime(e.at), `${where}: id and at are required`)) continue;
     need(!('when' in e) && !('condition' in e), `${where}: conditions on a single event are not supported; use event_script`);
+    const at = Date.parse(e.at);
+    const target = fixedSessions.find((s) => Date.parse(s.at) === at)
+      || fixedSessions.find((s) => at <= Date.parse(s.until || s.at));
+    if (!need(target, `${where}: it is later than the last session, so it would never be delivered`)) continue;
+    if ('chat' in e) {
+      const m = typeof e.chat === 'string' && e.chat.startsWith('script:') && messages.get(e.chat.slice(7));
+      const owner = out.find((s) => s.id === m?.session);
+      const optionalOwner = owner?.optional && at < Date.parse(target.at) &&
+        out.slice(out.indexOf(owner) + 1).find((s) => !s.optional) === target;
+      if (!need(m && m.kind === 'message' && typeof m.text === 'string' && (owner === target || optionalOwner), `${where}: chat needs a script message in session ${target.id}`)) continue;
+      need(!('app' in e || 'instance' in e || 'payload' in e), `${where}: chat replaces app and payload`);
+      need(!seenEvents.has(`chat/${e.id}`), `${where}: duplicate chat event id`);
+      seenEvents.add(`chat/${e.id}`);
+      target.events.push({ id: e.id, app: 'chat', at: e.at, message: { id: m.id, text: m.text }, order: i });
+      continue;
+    }
     // `instance` names the instance when the task has several of one App; without it the App's own name is the instance.
     const to = instances.find((i) => i.name === (e.instance || e.app));
     if (!need(to, `${where}: ${e.instance ? `instance "${e.instance}"` : `App "${e.app}"`} is not in meta.json`)) continue;
@@ -200,11 +266,6 @@ function plan(task) {
     if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
     const event = JSON.parse(fs.readFileSync(payloadFile, 'utf8'));
     need(event.at === e.at, `${where}: the payload's "at" (${event.at}) must equal the timeline's (${e.at})`);
-    const target = fixedSessions.find((s) => Date.parse(s.at) >= Date.parse(e.at));
-    if (!need(target, `${where}: it is later than the last session, so it would never be delivered`)) continue;
-    const before = fixedSessions[fixedSessions.indexOf(target) - 1];
-    need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
-    // An event after the previous session's opening lands "between" sessions only because a session has no length here.
     target.events.push({ id: e.id, app: to.name, order: i, event, ...(Array.isArray(allow) && allow.length ? { allow_status: allow } : {}) });
   }
   // An optional session may open before some of the events of the window it sits in. It carries the same list as
@@ -212,7 +273,8 @@ function plan(task) {
   for (const s of out.filter((x) => x.optional)) {
     const next = out.slice(out.indexOf(s) + 1).find((x) => !x.optional);
     if (!next) continue;
-    s.events = next.events;
+    // The next fixed opening owns a tie with the optional session's end.
+    s.events = next.events.filter((e) => Date.parse(e.event?.at || e.at) < Date.parse(next.at));
     s.next = { id: next.id, at: next.at };
   }
   // The event script is task code that returns the events due before a session, given what the agent did so far.
@@ -236,16 +298,20 @@ function plan(task) {
     }
     for (const s of out) s.react_to = list;
   }
-  for (const s of fixedSessions) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
+  for (const s of out) s.events.sort((a, b) => Date.parse(a.event?.at || a.at) - Date.parse(b.event?.at || b.at) || a.order - b.order);
 
   for (const r of script.replies || []) {
     const where = `context/user/script.json: reply ${r && r.id}`;
     const target = out.find((s) => s.id === r.session);
     if (!need(target, `${where}: session "${r.session}" is not in the timeline`)) continue;
     const keys = Object.keys(r.match || {});
-    need(keys.length > 0 && keys.every((k) => ['question', 'pattern'].includes(k)), `${where}: match supports only "question" and "pattern"`);
+    need(keys.length > 0 && keys.every((k) => ['question', 'pattern', 'any'].includes(k)), `${where}: match supports "any", "question" and "pattern"`);
     need(typeof r.text === 'string' && r.text, `${where}: text is required`);
-    target.replies.push({ id: r.id, match: r.match, text: r.text, max_uses: r.max_uses || 1 });
+    need(!('any' in (r.match || {})) || r.match.any === true, `${where}: any must be true`);
+    if ('at' in r) need(isTime(r.at) && target.until && (target.optional || Date.parse(r.at) >= Date.parse(target.at)) &&
+      Date.parse(r.at) <= Date.parse(target.until), `${where}: reply at must be inside its session`);
+    need(r.max_uses === undefined || (Number.isInteger(r.max_uses) && r.max_uses >= 0), `${where}: invalid max_uses`);
+    target.replies.push({ ...('at' in r ? { at: r.at } : {}), id: r.id, match: r.match, text: r.text, max_uses: r.max_uses ?? 1 });
   }
   return out;
 }
@@ -287,12 +353,26 @@ function build(task, sessions, opts, integrity) {
   for (const f of ['apps.registry.json', 'examples/registry.json', 'package.json', 'LICENSE']) {
     if (fs.existsSync(path.join(REPO, f))) write(path.join(out, 'environment/pale', f), fs.readFileSync(path.join(REPO, f)));
   }
+  if (task.sources.size) {
+    const pale = path.join(out, 'environment/pale');
+    const file = path.join(pale, 'apps.registry.json');
+    const registry = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const [app_id, source] of task.sources) {
+      const entry = { app_id, version: source.version, path: `local-apps/${app_id}` };
+      const dest = path.join(pale, entry.path);
+      copyDir(source.dir, dest);
+      if (sourceHash(dest, ['.']) !== source.hash) throw new Error(`${app_id}: copied source content_snapshot mismatch`);
+      registry.apps = registry.apps.filter((app) => app.app_id !== app_id);
+      registry.apps.push(entry);
+    }
+    write(file, JSON.stringify(registry, null, 2) + '\n');
+  }
   const assets = require(path.join(REPO, 'runtime/core/assets.cjs'));
   const { inside } = require(path.join(REPO, 'runtime/core/registry.cjs'));
   for (const app of instances) {
     const dir = confined(path.join(task.dir, 'environment/workspace'), app.name);
     const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
-    const payload = { data: read('seed.json'), binding: read('binding.json'), policies: read('policies.json') };
+    const payload = { data: read(app.seed), binding: read('binding.json'), policies: read('policies.json') };
     if (fs.existsSync(path.join(dir, 'catalog.json'))) {
       payload.bundle = assets.fromPackage({ dir, dataset: read('dataset.json'), resources: { catalog: read('catalog.json'), directory: path.join(dir, 'assets') } }, inside);
     }
@@ -306,7 +386,8 @@ function build(task, sessions, opts, integrity) {
   }
   write(path.join(out, 'environment/pale-task/private/apps.txt'), apps.join('\n') + '\n');
   // Tasks that need none of this keep the direct App server start in the door (see image/door).
-  const connect = instances.some((i) => i.name !== i.app_id) || sessions.some((s) => s.optional || s.react_to.length);
+  const timed = sessions.some((s) => s.until);
+  const connect = timed || instances.some((i) => i.name !== i.app_id) || sessions.some((s) => s.optional || s.react_to.length);
   if (connect) write(path.join(out, 'environment/pale-task/private/connect'), '');
 
   // ---- tests/: everything the verifier runs. The hint never goes into the container.
@@ -331,11 +412,19 @@ function build(task, sessions, opts, integrity) {
     const stepData = JSON.stringify({
       id: s.id, at: s.at, opened_by: s.opened_by, opening: s.opening, event_script: s.event_script,
       ...(s.optional ? { optional: true, next: s.next, speaker: user } : {}), ...(s.react_to.length ? { react_to: s.react_to } : {}),
-      events: s.events.map(({ id, app, event, allow_status }) => ({ id, app, event, ...(allow_status ? { allow_status } : {}) })),
+      ...(s.until ? { until: s.until } : {}),
+      events: s.events.map(({ order, ...event }) => event),
       replies: s.replies, nonce: crypto.randomBytes(16).toString('hex'),
     }, null, 2) + '\n';
-    s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
-    write(path.join(step, 'workdir/.pale-step.json'), stepData);
+    let ticket = stepData;
+    if (timed) {
+      // Harbor stages workdir as the agent. Only the one-use ticket crosses that account.
+      const digest = crypto.createHash('sha256').update(stepData).digest('hex');
+      write(path.join(out, 'environment/pale-task/private/data', digest), stepData);
+      ticket = JSON.stringify({ digest });
+    }
+    s.sha256 = crypto.createHash('sha256').update(ticket).digest('hex');
+    write(path.join(step, 'workdir/.pale-step.json'), ticket);
     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');
     write(path.join(step, 'workdir/setup.sh'), [
       '#!/bin/bash',
@@ -364,8 +453,8 @@ function build(task, sessions, opts, integrity) {
     if (opts.probe) {
       // The IDs of events that are due in later sessions, encoded so the probe's search does not find its own command line.
       // An optional session carries its window's events itself, so only what later windows hold is "later" for it.
-      const own = new Set(s.events.flatMap((e) => [e.id, e.event.event_id]));
-      const laterIds = sessions.slice(sessions.indexOf(s) + 1).flatMap((x) => x.events.flatMap((e) => [e.id, e.event.event_id])).filter((id) => id && !(s.optional && own.has(id)));
+      const own = new Set(s.events.flatMap((e) => [e.id, e.event?.event_id]));
+      const laterIds = sessions.slice(sessions.indexOf(s) + 1).flatMap((x) => x.events.flatMap((e) => [e.id, e.event?.event_id])).filter((id) => id && !(s.optional && own.has(id)));
       const encoded = Buffer.from([...new Set(laterIds)].join('\n')).toString('base64');
       write(path.join(step, 'solution/probe.sh'), fs.readFileSync(path.join(__dirname, 'probe.sh')), 0o755);
       write(path.join(step, 'solution/solve.sh'), [
@@ -389,9 +478,9 @@ function build(task, sessions, opts, integrity) {
   }
 
   write(path.join(out, 'environment/pale-task/private/task.json'), JSON.stringify({
-    task_id: task.id, start: task.timeline.start, timezone: task.timeline.timezone, apps: instances.map((i) => i.name),
+    task_id: task.id, ...(task.variant ? { variant: task.variant } : {}), start: task.timeline.start, timezone: task.timeline.timezone, apps: instances.map((i) => i.name),
     instances: instances.map((i) => ({ name: i.name, app_id: i.app_id, account_id: i.account_id, agent: i.agent, messaging: !!i.messaging })),
-    sessions: sessions.map((s) => ({ id: s.id, at: s.at, ...(s.optional ? { optional: true } : {}) })),
+    sessions: sessions.map((s) => ({ id: s.id, at: s.at, ...(s.until ? { until: s.until } : {}), ...(s.optional ? { optional: true } : {}) })),
   }, null, 2) + '\n');
 
   // ---- task.toml: the author's configuration plus the generated sessions, App connections and agent account.
@@ -424,11 +513,12 @@ function build(task, sessions, opts, integrity) {
   } catch { /* not a git checkout */ }
   write(path.join(out, MARKER), JSON.stringify({
     format: 'lifepack', format_version: '1.0', adapter: ADAPTER, task_id: task.id, hinted: opts.hinted, probe: opts.probe,
+    ...(task.variant ? { variant: task.variant, ...(task.timeline.variants ? { variants: task.timeline.variants } : {}), job_name_hint: `${task.id}-${task.variant}` } : {}),
     source: path.relative(REPO, task.dir), checkout_revision: revision, runtime_modified: dirty,
     runtime_revision: integrity.dependencies['pale-runtime'].revision, integrity,
     agent_user: AGENT_USER, verifier: 'separate container', apps,
     instances: instances.map((i) => ({ name: i.name, app_id: i.app_id, agent: i.agent, messaging: !!i.messaging })),
-    steps: sessions.map((s) => ({ id: s.id, at: s.at, ...(s.optional ? { optional: true } : {}), ...(s.react_to.length ? { react_to: s.react_to } : {}), opened_by: s.opened_by, event_script: s.event_script ? crypto.createHash('sha256').update(s.event_script).digest('hex') : null, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
+    steps: sessions.map((s) => ({ id: s.id, at: s.at, ...(s.until ? { until: s.until } : {}), ...(s.optional ? { optional: true } : {}), ...(s.react_to.length ? { react_to: s.react_to } : {}), opened_by: s.opened_by, event_script: s.event_script ? crypto.createHash('sha256').update(s.event_script).digest('hex') : null, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
   }, null, 2) + '\n');
   return out;
 }
@@ -452,6 +542,7 @@ function main() {
     need(!hasChatApp(task), 'environment/workspace/meta.json: an App cannot be named "chat"; that name is the user chat');
   }
   if (opts.hinted) need(task.hint && task.hint.trim(), 'tests/hints.md is empty, so a hinted build cannot be made');
+  if (task.timeline && task.script) selectVariant(task, opts.variant);
   const sessions = plan(task);
   if (problems.length) {
     console.error(`Cannot build ${task.id}:`);
@@ -463,6 +554,7 @@ function main() {
   catch (error) { console.error(`Cannot build ${task.id}: ${error.message}`); process.exit(1); }
   const out = build(task, sessions, opts, integrity);
   console.log(`${task.id}: ${sessions.length} session(s) -> ${path.relative(process.cwd(), out) || '.'}${opts.hinted ? ' (hinted)' : ''}${opts.probe ? ' (probe)' : ''}`);
+  if (task.variant) console.log(`  Harbor job name: --job-name ${task.id}-${task.variant}`);
   for (const s of sessions) console.log(`  ${s.id}  ${s.optional ? 'optional, before ' + (s.next && s.next.at) : s.at}  events: ${s.events.map((e) => e.id).join(', ') || 'none'}  reply rules: ${s.replies.length}`);
 }
 
