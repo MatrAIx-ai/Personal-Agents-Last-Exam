@@ -26,7 +26,7 @@ async function init() {
         ok(await conn.call('env.load_seed', { ...payload, expected_version: await version(conn), request_id: 'seed', virtual_now: task.start }), ['ready'], `load ${name}`);
       }
     });
-    writeJson(CONVERSATION_FILE, { chat: { messages: [] }, sessions: [], session: { id: null, at: task.start, replies: [], used: {}, opened: [] } });
+    writeJson(CONVERSATION_FILE, { ...(task.record_tool_calls ? { tool_calls: [], trace: 0 } : {}), chat: { messages: [] }, sessions: [], session: { id: null, at: task.start, replies: [], used: {}, opened: [] } });
     console.log(`initialized ${task.instances.length} App instances at ${task.start}`);
   });
 }
@@ -135,9 +135,9 @@ async function snapshot(outFile) {
   const task = taskConfig();
   // The world lock keeps a snapshot from landing in the middle of a reaction to an agent action.
   return withWorldLock(async () => {
-    const { session, sessions, chat, delivered, world_errors: errors } = await withChatLock(() => readJson(CONVERSATION_FILE));
+    const { session, sessions, chat, delivered, tool_calls, world_errors: errors } = await withChatLock(() => readJson(CONVERSATION_FILE));
     const { world, ...open } = session;
-    const out = { task_id: task.task_id, session: open, sessions: sessions || [], chat, delivered: delivered || [], world_errors: errors || [], apps: {} };
+    const out = { task_id: task.task_id, ...(task.variant ? { variant: task.variant } : {}), ...(tool_calls ? { tool_calls } : {}), session: open, sessions: sessions || [], chat, delivered: delivered || [], world_errors: errors || [], apps: {} };
     await withConns('infra', 'pale-task-snapshot', async (conns) => { out.apps = await snapshots(task, conns); });
     writeJson(path.resolve(outFile), out);
   });

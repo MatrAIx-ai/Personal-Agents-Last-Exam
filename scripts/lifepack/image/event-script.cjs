@@ -79,7 +79,8 @@ function generatedEvents(source, input, apps, instances = null) {
       const early = input.previous ? at <= Date.parse(input.previous.at) : at < Date.parse(input.start);
       if (early || at > until || at < Date.parse(input.previous?.now)) throw new Error(`${where}: ${time} is outside the time between the sessions`);
     }
-    if (kind === 'event') return { id: e.id, app: e.app, event: e.event };
+    if ('recheck' in e && (kind !== 'event' || typeof e.recheck !== 'boolean')) throw new Error(`${where}: recheck is a boolean for an App event`);
+    if (kind === 'event') return { id: e.id, app: e.app, event: e.event, ...(e.recheck ? { recheck: true } : {}) };
     return { id: e.id, app: e.app, at: e.at, [kind]: 'message' in e[kind] ? { message: e[kind].message } : { name: e[kind].name, arguments: e[kind].arguments || {} } };
   });
 }
@@ -102,4 +103,10 @@ function sessionTime(source, input) {
   return { at, opening: opening === null ? null : opening.trim() };
 }
 
-module.exports = { generatedEvents, sessionTime };
+function replyMatches(source, input) {
+  const result = run(source, 'matches', input);
+  if (typeof result !== 'boolean') throw new Error('event script: matches must return a boolean');
+  return result;
+}
+
+module.exports = { generatedEvents, sessionTime, replyMatches };

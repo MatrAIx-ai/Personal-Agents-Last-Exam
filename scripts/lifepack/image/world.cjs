@@ -160,7 +160,7 @@ async function deliver(task, open, moment, fixed, script) {
       }
       // The list ends at the first call or publish. What comes after it is asked for again in the next round, when
       // the script has seen that outcome: a step that follows from it, at the same time, then runs before later events.
-      const first = due.findIndex((s) => s.call || s.publish);
+      const first = due.findIndex((s) => s.call || s.publish || s.recheck);
       const events = first === -1 ? due : due.slice(0, first + 1);
       pending = { session: session.id, phase, events, done: [] };
       await updateConversation((c) => { c.pending = pending; });
@@ -187,7 +187,7 @@ async function deliver(task, open, moment, fixed, script) {
     // Only a call or a publish has an outcome the script has not seen, and later steps may still wait behind it.
     // A list of events alone was the whole of what is due, and ends the moment.
     if ((script || moment.beforeObserve) && !observe) { observe = true; continue; }
-    if (!pending.events.some((s) => s.call || s.publish)) return done;
+    if (!pending.events.some((s) => s.call || s.publish || s.recheck)) return done;
   }
   throw new Error(`event script: still returning steps after ${MAX_ROUNDS} rounds`);
 }

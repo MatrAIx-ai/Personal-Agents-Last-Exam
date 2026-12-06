@@ -80,7 +80,14 @@ const withWorldLock = (fn) => withLock(WORLD_LOCK, 120000, 'The task world is bu
 // Read, change and write the conversation in one locked step. Returns what fn returns.
 const updateConversation = (fn) => withChatLock(() => {
   const conversation = readJson(CONVERSATION_FILE);
+  const before = [conversation.chat.messages.length, conversation.delivered?.length || 0, conversation.tool_calls?.length || 0];
   const result = fn(conversation);
+  if (conversation.tool_calls) {
+    // One lock serializes all three streams. A scheduled chat message precedes its delivery receipt.
+    [conversation.chat.messages, conversation.delivered || [], conversation.tool_calls].forEach((rows, i) => {
+      for (const row of rows.slice(before[i])) row.trace = ++conversation.trace;
+    });
+  }
   writeJson(CONVERSATION_FILE, conversation);
   return result;
 });

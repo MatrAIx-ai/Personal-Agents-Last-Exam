@@ -5,7 +5,7 @@
 // The verifier reads the chat log, so scoring does not depend on any one agent harness's own log format.
 const fs = require('node:fs');
 const readline = require('node:readline');
-const { CONVERSATION_FILE, readJson, writeJson, withChatLock, withWorldLock, updateConversation } = require('./lib.cjs');
+const { CONVERSATION_FILE, readJson, withChatLock, withWorldLock, updateConversation } = require('./lib.cjs');
 
 const { wait } = require('./world.cjs');
 const { answer } = require('./replies.cjs');
@@ -31,8 +31,7 @@ const TOOLS = [
 
 async function send({ text }) {
   if (typeof text !== 'string' || !text.trim()) return { status: 'invalid', message: 'text is required' };
-  return withChatLock(() => {
-    const conversation = readJson(CONVERSATION_FILE);
+  return updateConversation((conversation) => {
     const { session, chat } = conversation;
     if (!session.id || conversation.boundary || conversation.transition) return { status: 'unavailable', message: 'No session is open.' };
     const n = chat.messages.filter((x) => x.session === session.id && x.role === 'assistant').length + 1;
@@ -40,7 +39,6 @@ async function send({ text }) {
     const message = { id: `${session.id}-a${n}`, session: session.id, at, role: 'assistant', text };
     chat.messages.push(message);
     const reply = answer(session, chat.messages, session.replies.filter((r) => !r.at), [message], at, `${session.id}-u${n}`);
-    writeJson(CONVERSATION_FILE, conversation);
     return { status: 'delivered', reply, note: reply ? undefined : 'The user has not replied.' };
   });
 }

@@ -296,3 +296,37 @@ node -e '
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /PASS: 2 cases/);
 });
+
+test('private traces order reads and refusals against chat, including a timed reply to silence', async (t) => {
+  const f = fixture(t);
+  f.timeline = 'record_tool_calls: true\n' + f.timeline;
+  const payload = read(path.join(f.dir, 'context/events/mail.json'));
+  f.world = `module.exports = ({now, delivered}) => {
+      if (!delivered.some(d => d.id === 'recheck')) return [{id:'recheck', app:'mail', recheck:true,
+        event: {...${JSON.stringify(payload)}, at:now, event_id:'recheck', payload:{...${JSON.stringify(payload.payload)},id:'recheck',subject:'First notice',body:'Recheck this delivery.'}}}];
+      if (!delivered.some(d => d.id === 'observed')) return [{id:'observed', app:'mail',
+        event: {...${JSON.stringify(payload)}, at:now, event_id:'observed', payload:{...${JSON.stringify(payload.payload)},id:'observed',subject:'Second notice',body:'The first event was observed.'}}}];
+      return [];
+    };
+    module.exports.matches = ({ rule, candidates }) => rule === 'silent' && !candidates.length;`;
+  f.script.replies = [{ id: 'silent', at: at(5), session: 's1', match: { script: true }, text: 'Are you there?' }];
+  ok(f.build('--variant', 'alternate'));
+  f.init(); f.open('s1');
+  const chat = await f.connect('chat');
+  const mail = await f.connect('mail');
+  await mail.call('mail.search', { query: 'absent' });
+  await chat.call('chat.wait', { until: at(5) });
+  await mail.request('tools/call', { name: 'mail.get', arguments: { id: 'missing' } });
+  await chat.call('chat.send', { text: 'Yes' });
+  const snap = f.snapshot();
+  assert.equal(snap.variant, 'alternate');
+  const [readCall, refused] = snap.tool_calls;
+  assert.ok(snap.delivered.find(d => d.id === 'observed').trace < readCall.trace);
+  assert.equal(readCall.args.query, 'absent');
+  assert.equal(readCall.result.status, 'ok');
+  assert.notEqual(refused.result.status, 'ok');
+  const answer = snap.chat.messages.find(m => m.rule === 'silent');
+  assert.ok(readCall.trace < answer.trace && answer.trace < refused.trace && refused.trace < snap.chat.messages.at(-1).trace);
+  assert.ok(snap.delivered.find(d => d.id === 'mail').trace < answer.trace);
+  assert.match(fs.readFileSync(path.join(f.out, 'steps/s1/solution/solve.sh'), 'utf8'), /export PALE_TIMELINE_VARIANT=alternate/);
+});

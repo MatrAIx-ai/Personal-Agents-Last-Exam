@@ -365,3 +365,9 @@ One build problem is worth knowing. Docker's build cache compares a file's size 
 - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
 - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
 - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
+
+For tasks that grade read or refused calls, set `record_tool_calls: true` in the timeline. The private verifier snapshot then includes agent App calls with their arguments and results. Calls, chat messages and deliveries share a monotonically increasing `trace` so ties on the simulated clock can be resolved. The snapshot also names the selected timeline variant.
+
+A timed task with an event script may use `"match": {"script": true}` on a reply. The script's `matches({rule, at, messages, candidates})` must return a boolean. Timed rules may match an empty candidate list. Immediate rules see the current assistant message as their candidate. File order and use limits apply as usual.
+
+A generated App event may set `recheck: true` to observe its committed state immediately, as after a publish. This allows delivery of a notice whose ID the App mints while applying that event. The oracle wrapper sets `PALE_TIMELINE_VARIANT` to the selected variant.

@@ -44,7 +44,7 @@ function plain(args) {
 
 // Keep one Core agent connection. Forward each request under the same world lock as waits and session
 // changes, including its reaction. Parallel clients cannot observe half of a clock barrier.
-async function coordinated(args) {
+async function coordinated(args, recordCalls) {
   const child = new Conn(name, process.execPath, args);
   try {
     for await (const line of readline.createInterface({ input: process.stdin })) {
@@ -68,6 +68,10 @@ async function coordinated(args) {
           return;
         }
         const r = await child.request(m.method, m.params);
+        if (recordCalls && m.method === 'tools/call') {
+          await updateConversation((c) => c.tool_calls.push({ session: open.id, at: open.now || open.at,
+            app: name, name: m.params?.name, args: m.params?.arguments || {}, result: r.result?.structuredContent || r.error }));
+        }
         if (m.method === 'tools/call' && r.result?.structuredContent?.status === 'committed' && open.world?.react_to.includes(name)) {
           const tool = m.params.name;
           try { await reactLocked(name, tool); }
@@ -87,6 +91,6 @@ async function coordinated(args) {
   const session = fs.existsSync(CONVERSATION_FILE) ? (await withChatLock(() => readJson(CONVERSATION_FILE))).session : null;
   if (session && !session.id && session.closed) return closed();
   const args = serverArgs(name, 'agent', task);
-  if (task.sessions?.some((s) => s.until) || session?.world?.react_to.includes(name)) return coordinated(args);
+  if (task.record_tool_calls || task.sessions?.some((s) => s.until) || session?.world?.react_to.includes(name)) return coordinated(args, task.record_tool_calls);
   return plain(args);
 })().catch((e) => { process.stderr.write(`connect: ${e.message}\n`); process.exit(2); });
