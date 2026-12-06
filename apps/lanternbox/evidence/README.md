@@ -5,23 +5,24 @@ What a reviewer needs to compare the page with the original and to follow each w
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
 - **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `4d815e7` (runtime 1.6.0).
 - **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). `w4-01` shows the whole page; the others show the first screen.
-- **Account:** `lanternbox-okoro`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock (18 November 2026, 12:00 PM New York time). Every person, title and number in the screenshots is invented.
+- **Account:** `lanternbox-okoro`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock (18 November 2026, 12:00 PM New York time). Every person and every viewing in the screenshots is invented; the films, their pictures and their credits are real (see `data/` and the Credits page).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
 ## Reference pages, pairing and layout scores
 
 The page follows the original platform (Netflix). Each workflow's main page is paired with the original's page for the same step, in the same state and at the same viewport, 1280 × 900, and measured with `pale-env:gui-layout-compare`. Files, commands and versions are in [`layout/README.md`](layout/README.md); the report page is [`layout/report/index.html`](layout/report/index.html) (open it from a checkout).
 
-| Workflow | Original page (measured 3 December 2026) | Lanternbox screenshot | Layout | Note |
+| Workflow | Original page (measured 6 December 2026, signed out) | Lanternbox screenshot | Layout | Note |
 | :--- | :--- | :--- | :--- | :--- |
-| W1 The catalog | https://www.netflix.com/browse/genre/34399 (a catalog page, signed out) | `w1-01-catalog.png` | 0.95 | Worst row: picture share, 66% against 23%. Lanternbox draws every poster on the page; the original loads its posters as the page is scrolled. |
-| W1, W2 A title with its episodes | https://www.netflix.com/title/80057281 (a series, signed out) | `w1-03-series-as-sana.png` | 0.99 | Worst row: rail height, 369 against 321. |
+| W1 The catalog | https://www.netflix.com/browse/genre/34399 (a catalog page) | `w1-01-catalog.png` | 0.94 | Worst row: picture share, 58% against 23%. Lanternbox's pictures are all loaded; the original loads its pictures as the page is scrolled. |
+| W1, W2 A title with its episodes | https://www.netflix.com/title/80057281 (a series) | `w1-03-series-as-sana.png` | 0.99 | Worst row: rail height, 369 against 321. |
+| W4 Change plan | https://www.netflix.com/signup/planform, after "Next" (the plans side by side; public, no account) | `w4-03-pending-downgrade.png` | 0.83 | Worst rows: the original's plan page has no top bar (Lanternbox keeps its bar on every page), and its cards are 686 px tall against 640. |
 | W3 Profiles | Manage Profiles | `w3-03-profile.png` | N/A | The original shows it only to a signed-in paying member. |
 | W3 Viewing history and devices | Viewing activity; Manage access and devices | `w3-04-hidden-viewing.png` | N/A | As above; a capture would also show a real member's history. |
-| W4 Plan and billing | Membership; Change plan | `w4-01-plan-and-billing.png` | N/A | As above. |
+| W4 Plan and billing | Membership | `w4-01-plan-and-billing.png` | N/A | As above. |
 | W1 Notifications | the bell's list | `w1-06-notifications.png` | N/A | As above. |
 
-Result: [layout 0.97 -> pass](layout/report/index.html), two pairs measured and four N/A.
+Result: [layout 0.92 -> pass](layout/report/index.html), three pairs measured and four N/A. The four N/A pages need a signed-in, paying member's session; they can be measured the same way if a reviewer agrees to a capture from such a session.
 
 For the four N/A pages the approved plan names these help articles; they describe the steps and are not used as layout references, because a help article is not the page of the step it describes.
 
@@ -31,14 +32,14 @@ For the four N/A pages the approved plan names these help articles; they describ
 | Viewing history and device activity | https://help.netflix.com/en/node/101917 | Profiles, "Viewing history" with Hide and Unhide; Plan and billing, "Devices" with Sign out |
 | Cancelling | https://help.netflix.com/en/node/407 | Plan and billing: Cancel plan, Undo pending change |
 
-Both pictures of each measured pair are side by side in the report page: the original's two public pages were captured signed out, at the same viewport, and are kept in `layout/report/shots/` as evidence only. No picture is kept for the four N/A pages. Lanternbox reuses no text, title, artwork, name or code of the original, and its rules are its own.
+Both pictures of each measured pair are side by side in the report page: the original's three public pages were captured signed out, at the same viewport, and are kept in `layout/report/shots/` as evidence only. No picture is kept for the four N/A pages. Lanternbox reuses no text, title, artwork, name or code of the original, and its rules are its own.
 
 What is the same and what differs:
 
-- **Same frame.** A dark page; one bar across the top with the name, the sections, search and who is watching; a billboard for one title; then the catalog as rails of posters, five across, moved by arrows. A title has its own page: a strip of anchors under the bar, the billboard, the facts, and each season as a rail of episode cards, three across.
-- **Same pages.** The catalog (with its search and filters), a title, a profile, plan and billing, and notifications each have their own address. Reload, back, forward and a pasted link return the same page.
-- **Pictures.** Every title has a poster and every episode a still, drawn by the page from the title's own name and genre, and every profile a face tile in its own colour. None is real artwork and no image file is shipped.
-- **Different on purpose.** There is no player: a position is set in a form (minutes:seconds), because what a task changes is the stored position. "Viewing as" can also be nobody, which shows the whole catalog, because the account holder's agent acts for every profile. Each plan says in words whether a move is possible now and why not, which the original shows only after the attempt. Every title is in one rail, the one of its first genre.
+- **Same frame.** A dark page; one bar across the top with the name, the sections, search and who is watching; a billboard for one title; then the catalog as rails of pictures, five across, moved by arrows. A title has its own page: a strip of anchors under the bar, the billboard, the facts, and each season as a rail of episode cards, three across.
+- **Same pages.** The catalog (with its search and filters), a title, a profile, plan and billing, the plans side by side, notifications and credits each have their own address. Reload, back, forward and a pasted link return the same page.
+- **Pictures.** Every title and every episode has a real picture: one frame of the film itself, kept as a file in `gui/public/pics/` (112 files) with its source, second and SHA-256 in `data/catalog/pictures.json`. The films are in the public domain in the United States or under a Creative Commons licence; the Credits page of the App (`w1-09-credits.png`) lists the basis for each. Nothing is drawn or generated. A rail card sets the title's name over its picture, and a profile's picture is a square cut of one of the freely licensed animated films.
+- **Different on purpose.** There is no player: a position is set in a form (minutes:seconds), because what a task changes is the stored position. "Viewing as" can also be nobody, which shows the whole catalog, because the account holder's agent acts for every profile. Each plan says in words whether a move is possible now and why not, which the original shows only after the attempt. The catalog is a small one of freely licensed films, most of them old, so the pictures are mostly black and white. Every title is in one rail, the one of its first genre.
 
 ## Ordered sequences
 
@@ -50,8 +51,8 @@ Each step: where it starts → the control → what the form or page confirms �
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | the access link | open it | status line names the account, plan, status and App time with its zone | "The page opens on the catalog as the account holder and names the account" (0) | `w1-01-catalog.png` |
 | 2, empty | Home | search "zeppelin" | "No titles match.", count 0 | "A search with no match says so" (0) | `w1-02-empty-search.png` |
-| 3 | Home, viewing as Sana | select Harbor Lights | "Next up: nothing new to watch" | "As Sana, every released episode is watched: nothing is next" (0) | `w1-03-series-as-sana.png` |
-| 4 | the same title | Viewing as → Dele | "Next up: Season 2, episode 4 · Spring Tide" | "As Dele, the same series is next up at season 2, episode 4" (0) | `w1-04-series-as-dele.png` |
+| 3 | Home, viewing as Sana | select Private Snafu | "Next up: nothing new to watch" | "As Sana, every released episode is watched: nothing is next" (0) | `w1-03-series-as-sana.png` |
+| 4 | the same title | Viewing as → Dele | "Next up: Season 2, episode 4 · A Lecture on Camouflage" | "As Dele, the same series is next up at season 2, episode 4" (0) | `w1-04-series-as-dele.png` |
 | 5 | Home | Viewing as → Timi (kids) | 19 titles, none above 7+ | "As the kids profile the catalog leaves out everything above 7+" (4) | `w1-05-kids-catalog.png` |
 | 6 | Infra applies `examples/scenario.json` (a new episode) | Notifications | the notice, newest first, with its label | "The event's notification appears after a refresh" (16) | `w1-06-notifications.png` |
 | 7 | Plan and billing | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (19) | `w1-07-narrow.png` |
@@ -61,13 +62,13 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1, confirmation | Harbor Lights as Dele | Mark watched on season 2, episode 4 | "Mark … as watched for Dele? This is recorded as marked by hand; it adds no viewing to the history." | — | `w2-01-mark-watched-confirm.png` |
+| 1, confirmation | Private Snafu as Dele | Mark watched on season 2, episode 4 | "Mark … as watched for Dele? This is recorded as marked by hand; it adds no viewing to the history." | — | `w2-01-mark-watched-confirm.png` |
 | 2 | the form | Mark watched | episode reads "watched (marked by hand)" | "Mark watched stores the progress as set by hand and adds no viewing" (1) | — |
-| 3 | episode 5 | Set position → 10:00 | the form takes minutes:seconds | — | `w2-02-set-position-form.png` |
-| 4 | the form | Save | episode reads "at 10:00 of 47 min (set by hand)" | "Set position stores the position for that profile only" (2) | `w2-03-progress-after.png` |
+| 3 | episode 5 | Set position → 2:00 | the form takes minutes:seconds | — | `w2-02-set-position-form.png` |
+| 4 | the form | Save | episode reads "at 2:00 of 5 min (set by hand)" | "Set position stores the position for that profile only" (2) | `w2-03-progress-after.png` |
 | 5, refused | episode 5 | Set position → "ten minutes" → Save | the form asks for minutes:seconds; no request is made | "A position that is not minutes:seconds is refused in the form before any request" (2) | — |
 | 6, refused | episode 5 | Set position → 999:59 → Save | the form stays open with `invalid_position` | "A refused write stays visible in the form and changes nothing" (2) | `w2-04-refused-position.png` |
-| 7 | Paper Kites as Dele | Add to watchlist → Add | the button becomes Remove from watchlist | "Add to watchlist stores the entry on the chosen profile" (3) | — |
+| 7 | The Kid as Dele | Add to watchlist → Add | the button becomes Remove from watchlist | "Add to watchlist stores the entry on the chosen profile" (3) | — |
 | 8 | the same title | Remove from watchlist → Remove | — | "Remove from watchlist removes it" (4) | — |
 | 9 | Profiles, Sana | Hide on the newest viewing | the row leaves the default list | "Hide stores the flag and takes the viewing out of the default list" (8) | — |
 | 10 | the same profile | tick "Show hidden viewings" | the row is back, marked hidden, with Unhide | — | `w3-04-hidden-viewing.png` |
@@ -90,7 +91,7 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | Plan and billing | read | status, the three plans with why a move is not possible, devices, the last 12 charges | — | `w4-01-plan-and-billing.png` |
+| 1 | Plan and billing | read, then Change plan | status, devices, the last 12 charges; Change plan opens the plans side by side at `#/plans`, each with why a move is or is not possible | "Change plan opens the plans page at its own address" | `w4-01-plan-and-billing.png` |
 | 2, refused | the plans | Move to Basic → Confirm | the form stays open with `too_many_profiles` | "A downgrade with too many profiles is refused in the form" (10) | `w4-02-refused-downgrade.png` |
 | 3 | the plans | Move to Premium → Confirm | "Premium · $22.99 a month" | "An upgrade takes effect at once" (11) | — |
 | 4 | the plans | Move to Standard → Confirm | "Pending change: downgrade to Standard at Dec 3, 2026, 12:00 AM"; the plan is still Premium | "A downgrade is stored as pending and shown with its date" (12) | `w4-03-pending-downgrade.png` |
@@ -107,13 +108,16 @@ No screenshot of its own; each step is a browser check of `tests/web.browser.cjs
 
 | Step | Start | Control | Result (browser check) |
 | :--- | :--- | :--- | :--- |
-| 1 | any page | paste `#/title/ttl-harbor-lights` | "A direct link opens that title’s page" |
+| 1 | any page | paste `#/title/ttl-private-snafu` | "A direct link opens that title’s page" |
 | 2 | a title | "Episodes" in the strip under the bar | "The strip under the bar moves the page to the episodes" |
 | 3 | Home | the right and left arrows of "Dramas" | "The arrows of a rail move its posters forward and back" |
 | 4 | Home | kind → Films | "The kind filter is in the address and narrows the catalog" |
 | 5 | Home | "More info" on the billboard | "“More info” on the billboard opens the title" |
 | 6 | that title | Back, Forward, Reload | "Back, forward and reload return the same page" |
 | 7 | any page | paste an unknown address | "An unknown address opens Home" |
+| 7a | Home | read the cards | "Every title on the catalog has a picture of its own, served by the Host" |
+| 7b | a series | read the episode cards and the facts | "Every episode has a still of its own, and the title names its year, director and source" |
+| 7c | the foot of any page | Credits and licences, then Reload | "The footer opens the credits page, which gives a licence and a source for every title's pictures"; "The credits page survives a reload and no picture or file was missing" (`w1-09-credits.png`) |
 | 8 | the whole run | read the browser console | "The browser console shows no error except the two this test causes on purpose" (a dropped response and a refused management request) |
 
 ## Other evidence
