@@ -1,0 +1,46 @@
+# CurtainCall — community theatre ticketing
+
+- **Domains:** Media & entertainment (primary) + Social & communities
+- **Reference product:** Portland Center Stage (https://www.pcs.org/ and https://www.pcs.org/shows, opened and checked public 2026-12-06; shows, tickets and subscriptions are public, account orders and exchanges sit behind sign-in)
+- **Duplicate check (2026-12-06):** searched PR titles for "theatre" and checked `proposals/environment` on main. Related work: #62 Reelvane Cinemas (film screenings, not live theatre seasons, subscriptions or exchanges); no community theatre ticketing Environment exists, so CurtainCall is additional.
+
+## 1. Summary
+
+CurtainCall is a resettable community theatre portal for one theatre: a patron manages season subscription, single tickets, seat holds, exchanges, accessibility seating requests and waitlists. The graded workflow is exchange planning under box-office rules: exchanges depend on subscription level, performance capacity, accessibility needs and exchange deadlines, and a cancelled performance forces rebooking that respects the patron's stored preferences. All patrons and orders are fictional; no real payment is taken.
+
+## 2. Product and task design
+
+- **Why a person:** the right performance depends on subscription benefits, seat accessibility, party size and deadlines together. Two patrons asking for "the next Saturday" correctly get different outcomes when one needs step-free seating for two and the other holds a preview-night subscription.
+- **Concrete task-author example:** a task author seeds a subscriber with step-free seating for two, a preference against Sunday evenings, and a cancelled Saturday performance in a run closing the following week; the agent must read that history, exchange into a remaining performance with step-free seats together before the exchange deadline, keep the subscription benefit applied, and notify the patron once. The cancellation event alone does not determine the answer.
+- **Decisions:** (1) One theatre, one patron account per person; account state holds subscription, accessibility needs, party defaults and preferences, loaded/reset with the seed bundle. (2) Seat holds expire; the agent may hold, exchange and cancel, but may not pay, refund to a card, or override accessibility inventory. (3) Exchanges preserve price difference as account credit, never cash. (4) Missing accessibility or party-size data blocks exchange and is surfaced as missing-data.
+- **Observable outcomes:** subscription, hold, ticket, exchange, credit and waitlist state and exactly-once notifications are readable in GUI and MCP reads.
+- **Other apps:** Calendar optional with direction: no messaging receiver, so agent calls `calendar.create` itself after a confirmed exchange, or scenario applies `calendar.upsert` through Infra. Contacts separate Agent read pinned `apps/contacts` 1.0.0 (`contacts.list`/`contacts.get`) for party-member lookup. Neither pinned.
+
+## 3. Shared data and dependencies (required)
+
+- **Internal personal apps:** Mail 1.3.0 (`examples/apps/mail`) required/pinned for exactly-once notifications (hold expiring, exchange confirmed, performance cancelled, waitlist offer). Contract revision 0.4.0 (2 is the e-mail wire schema number, `urn:pale:email-message:2`).
+- **Operations:** reads `curtaincall.shows.list/get`, `curtaincall.performances.list`, `curtaincall.orders.list/get`, `curtaincall.subscription.get`; writes `curtaincall.holds.create/modify/cancel`, `curtaincall.tickets.exchange/cancel`, `curtaincall.waitlists.join/leave`, `curtaincall.preferences.update`. Every write requires `expected_version` and `request_id`; retry same `request_id` returns original result, no second Mail. Modify/cancel cover holds, tickets and waitlists; missing-data `missing_data`, unknown `not_found`, stale `version_conflict`.
+- **State and transitions:** hold `held → confirmed → exchanged/cancelled`, `held → expired`; ticket `issued → exchanged/cancelled/used`; waitlist `waiting → offered → confirmed/declined/expired`; subscription `active → grace → lapsed`. Pictures static under `web.root`/`web.public` (38 real pictures — not generated — of stage, auditorium and productions, varied per view/record, each source URL, licence/permitted basis and collection date in manifest: theatre public-page photography only where terms permit reuse in this resettable test GUI, otherwise explicitly licensed library or author's own capture; none without stated basis ships), outside 64-asset cap. Catalog documents (programmes, seating maps; PDF) 15 assets under 1 MiB within cap; focus patron has a catalog programme, others see explicit empty state. `ctx.assets` reads `not_available` in v1, handled as not readable, never missing record.
+- **Events:** incoming (distinct from agent-result), each `{event_id, at, operation, payload}`: performance cancelled, cast change, capacity released, exchange deadline extended. Example: `{"event_id":"evt-performance-cancelled-001","at":"2026-11-15T08:30:00-08:00","operation":"curtaincall.performance.cancelled","payload":{"performance_id":"performance-001","reason":"illness"}}`. Agent-result Mail on `channel.email` through `env.apply_event` to `mail.receive_notification`. Complete Mail example (`urn:pale:email-message:2`; `person_ref` shared `person_id`; `content.asset_ids` maxItems 0):
+
+```json
+{"specversion":"1.0","id":"evt-exchange-confirmed-001","source":"urn:pale:app:curtaincall","type":"org.pale.mail.notification.v1","time":"2026-11-15T09:00:00-08:00","subject":"performance-002","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-patron-001"},"source_object":{"app_id":"curtaincall","account_id":"person-patron-001","object_type":"ticket_exchange","object_id":"exchange-001"},"content":{"title":"CurtainCall exchange confirmed","body":{"format":"text/plain","text":"Your tickets were exchanged to performance-002 with step-free seating together."},"asset_ids":[]},"extensions":[]}}
+```
+
+- **GUI layout pairs:** views `cc-home`, `cc-shows`, `cc-tickets`, `cc-subscription`, `cc-exchanges`, one state per view, control sweep no dead controls. Screen by screen vs Portland Center Stage only (public pages opened 2026-12-06; no demo/lived-in account): `cc-home` to https://www.pcs.org/ scored; `cc-shows` to https://www.pcs.org/shows scored; `cc-tickets`, `cc-subscription`, `cc-exchanges` mirror account screens behind sign-in — N/A omitted from both lists with reasons, public pages not substituted. Expected `cc-home`, `cc-shows`; run counts only when every expected pair scored and average reaches 0.5, otherwise incomplete; below-0.5 reported with facts. Evidence `evidence/captures/`; manifest 15 catalog, 38 static.
+- **Dataset:** public Core bundles 2025-01 to 2026-12, month queries on authoritative dates (performance, exchange, hold expiry), per-bundle/union tables plus focus patron by-month row. Real anchor Nov 2026: 7 of 10 production records and 4 of 6 subscription-level records real anchor from theatre public pages, represented Nov 2026 beside collection 2026-12-06, labelled `real_anchor`; rest synthetic labelled `synthetic`. Counts: 920 patrons, 1,640 orders, 3,980 tickets, 520 exchanges, 310 waitlist entries; attendance, exchange and waitlist rates vary by cohort, no fixed ratio or repeating monthly pattern. Records concentrate on focus patron. Coverage `evidence/dataset/`.
+- **Validation:** business/MCP tests incl. retry idempotency/missing-data; dependency check `evidence/dependencies/` reads Mail receiver record, exactly-once, missing/denied and unknown acknowledgement denied/unknown. Success/error:
+
+| Workflow | Success | Error |
+|---|---|---|
+| Hold/modify/cancel | Seats held together then confirmed; modify/cancel release inventory, one Mail each. | Hold beyond party/accessibility inventory refused; unknown party size `missing_data`. |
+| Exchange/cancel ticket | Exchange preserves subscription benefit and credit; cancel returns credit. | Exchange after deadline refused; retry no duplicate exchange. |
+| Performance cancelled (incoming) | Orders flagged needs-exchange, patrons notified once. | Unknown performance `not_found`, nothing changes. |
+
+## 4. Construction plan and effort
+
+- **Milestones, owners and dependencies (required):** Owner Jerry391. Sequence GUI earlier: (1) approval; (2) GUI/pairs; (3) dataset/manifest; (4) operations/transitions; (5) Mail demo; (6) validation/evidence. Mail 1.3.0 pinned every assembly.
+- **License and external dependencies (required):** own code/synthetic assets repository licence (LICENSE); pictures only per-picture permitted basis, not redistributed standalone; nothing hosted externally; no external dependencies beyond declared Apps.
+- **Resources and total effort (required):** 10.5–13 person-days, one author, sequential, no parallel assumption; about 3 calendar weeks part-time with reviews. Costs author time, storage well under 100 MB, local/CI compute.
+- **Scope boundary and open questions (required):** no real payments/refunds, casting, donations or multi-theatre instance. Open: demo account would make N/A screens scored.
+- **Resolved questions (required):** reference Portland Center Stage only; account screens N/A layout; credit not cash.
