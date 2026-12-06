@@ -1,0 +1,314 @@
+{
+  "schema": "counterline.reference-capture.v1",
+  "captured_on": "2026-11-29",
+  "method": "Playwright Chromium (headless) through the environment's HTTPS proxy, deviceScaleFactor 1, locale en-US; a live page is captured as its first screen at the stated viewport, a documentation figure as the element the article page renders; JPEG; requests spaced 8 s apart. Host probes with curl.",
+  "redaction": "Before each screenshot, people's names and pictures on the page (links to user profiles, avatars) are blurred in the page. The documentation figures show Zendesk's sample data.",
+  "robots": "support.zendesk.com/robots.txt disallows /hc/*/search and /hc/*/requests/ (allows /hc/*/requests/new); www.zendesk.com/robots.txt (read in Chromium; curl gets a Cloudflare 403) allows /service/. Only allowed paths are opened.",
+  "rights": "The screenshots are Zendesk's property (pages and product screenshots from Zendesk's public help center and documentation); they are not covered by this package's MIT license and are kept only as review evidence for a workflow comparison. See NOTICE.",
+  "probes": [
+    {
+      "url": "https://support.zendesk.com/robots.txt",
+      "client": "curl",
+      "http_status": 200,
+      "outcome": "reachable"
+    },
+    {
+      "url": "https://support.zendesk.com/hc/en-us/requests/new",
+      "client": "curl",
+      "http_status": 403,
+      "outcome": "bot challenge (Cloudflare); not solved"
+    },
+    {
+      "url": "https://www.zendesk.com/robots.txt",
+      "client": "curl",
+      "http_status": 403,
+      "outcome": "refused by the site"
+    },
+    {
+      "url": "https://www.zendesk.com/service/messaging/",
+      "client": "curl",
+      "http_status": 403,
+      "outcome": "refused by the site"
+    },
+    {
+      "url": "https://web-assets.zendesk.com/",
+      "client": "curl",
+      "http_status": null,
+      "outcome": "refused by the network proxy (host not allowed in this environment)"
+    },
+    {
+      "url": "https://zen-marketing-documentation.s3.amazonaws.com/docs/en/chat_quick_replies.png",
+      "client": "curl",
+      "http_status": 200,
+      "outcome": "reachable"
+    },
+    {
+      "url": "https://support.zendesk.com/hc/en-us/requests/new",
+      "client": "Chromium",
+      "http_status": 403,
+      "title": "Just a moment...",
+      "outcome": "bot challenge (Cloudflare); not solved"
+    },
+    {
+      "url": "https://www.zendesk.com/service/messaging/",
+      "client": "Chromium",
+      "http_status": 200,
+      "title": "Best messaging platform | Zendesk live chat & messaging",
+      "outcome": "page loads; 3 of 3 product images from web-assets.zendesk.com did not load (host refused by the network proxy)"
+    }
+  ],
+  "captures": [
+    {
+      "id": "zendesk-hc-article-1280",
+      "workflow": "W1 Help center article",
+      "kind": "page",
+      "url": "https://support.zendesk.com/hc/en-us/articles/4408837910426-Help-center-guide-for-end-users",
+      "http_status": 200,
+      "page_title": "Help center guide for end users – Zendesk help",
+      "shows": "Zendesk's own help center (support.zendesk.com, built on Zendesk Guide): header, search box, breadcrumbs and the top of an article.",
+      "viewport": "1280x800",
+      "device_scale_factor": 1,
+      "element": null,
+      "redacted_elements": 33,
+      "file": "reference/zendesk-hc-article-1280.jpg",
+      "width": 1280,
+      "height": 800,
+      "bytes": 49653,
+      "sha256": "ab567ca1865f8157bb72e3e416e54908cff680c693dea14a6538cd1589ed3912"
+    },
+    {
+      "id": "zendesk-hc-article-390",
+      "workflow": "W1 Help center article (phone width)",
+      "kind": "page",
+      "url": "https://support.zendesk.com/hc/en-us/articles/4408837910426-Help-center-guide-for-end-users",
+      "http_status": 200,
+      "page_title": "Help center guide for end users – Zendesk help",
+      "shows": "The same help-center article at phone width.",
+      "viewport": "390x844",
+      "device_scale_factor": 1,
+      "element": null,
+      "redacted_elements": 33,
+      "file": "reference/zendesk-hc-article-390.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 28935,
+      "sha256": "ab587ce9f1f91d13b857da8d4d332dd8da7459d9b2e11307b3054fb58382ce47"
+    },
+    {
+      "id": "zendesk-hc-search-results",
+      "workflow": "W1 Help center search",
+      "kind": "figure",
+      "url": "https://support.zendesk.com/hc/en-us/articles/4408837910426-Help-center-guide-for-end-users",
+      "http_status": 200,
+      "page_title": "Help center guide for end users – Zendesk help",
+      "shows": "Help-center search results as documented by Zendesk (figure in \"Help center guide for end users\"). The live search page is disallowed by robots.txt (/hc/*/search), so the documented screenshot is used.",
+      "viewport": "1280x800",
+      "device_scale_factor": 1,
+      "element": "img[src*=\"guide-content-tag-search-results\"]",
+      "image_url": "https://zen-marketing-documentation.s3.amazonaws.com/docs/en/ew%3Aguide-content-tag-search-results.png",
+      "redacted_elements": 33,
+      "redacted_boxes": [
+        [
+          0.755,
+          0.215,
+          0.855,
+          0.275
+        ],
+        [
+          0.755,
+          0.415,
+          0.855,
+          0.475
+        ],
+        [
+          0.755,
+          0.61,
+          0.855,
+          0.67
+        ],
+        [
+          0.755,
+          0.81,
+          0.855,
+          0.87
+        ]
+      ],
+      "file": "reference/zendesk-hc-search-results.jpg",
+      "width": 600,
+      "height": 281,
+      "bytes": 22238,
+      "sha256": "69e927d8a3b1ff220735d218bb15f37b7a7cfa406fc9eaf2a25d0e6c567511bf"
+    },
+    {
+      "id": "zendesk-request-form",
+      "workflow": "W1 Case intake",
+      "kind": "figure",
+      "url": "https://support.zendesk.com/hc/en-us/articles/4408846805530-Submitting-and-tracking-requests-in-the-help-center-Customer-Portal",
+      "http_status": 200,
+      "page_title": "Submitting and tracking requests in the help center Customer Portal – Zendesk help",
+      "shows": "The \"Submit a request\" form as documented by Zendesk. The live form (/hc/en-us/requests/new) answered with a Cloudflare challenge, which is not solved.",
+      "viewport": "1280x800",
+      "device_scale_factor": 1,
+      "element": "img[src*=\"hc_request_form\"]",
+      "image_url": "https://zen-marketing-documentation.s3.amazonaws.com/docs/en/hc_request_form.png",
+      "redacted_elements": 34,
+      "redacted_boxes": [
+        [
+          0.01,
+          0.1,
+          0.32,
+          0.165
+        ]
+      ],
+      "file": "reference/zendesk-request-form.jpg",
+      "width": 500,
+      "height": 443,
+      "bytes": 17871,
+      "sha256": "e55eab6fad6c092e08b14613e0d06413dc79fdd2815a2a0e5786b4f7c9671952"
+    },
+    {
+      "id": "zendesk-messaging-quick-replies",
+      "workflow": "W2 Conversation with quick replies",
+      "kind": "figure",
+      "url": "https://support.zendesk.com/hc/en-us/articles/4408831142554-Using-structured-messages-in-Zendesk-Chat",
+      "http_status": 200,
+      "page_title": "Using structured messages in Zendesk Chat – Zendesk help",
+      "shows": "A customer chat with quick-reply buttons as documented by Zendesk (\"Using structured messages in Zendesk Chat\").",
+      "viewport": "1280x800",
+      "device_scale_factor": 1,
+      "element": "img[src*=\"chat_quick_replies\"]",
+      "image_url": "https://zen-marketing-documentation.s3.amazonaws.com/docs/en/chat_quick_replies.png",
+      "redacted_elements": 21,
+      "redacted_boxes": [
+        [
+          0.04,
+          0.42,
+          0.19,
+          0.52
+        ],
+        [
+          0.22,
+          0.372,
+          0.4,
+          0.418
+        ]
+      ],
+      "file": "reference/zendesk-messaging-quick-replies.jpg",
+      "width": 200,
+      "height": 317,
+      "bytes": 9234,
+      "sha256": "07a6d5850eb47334ca77b6cce9092bbe260951db02a757f983ecf70feb6fff43"
+    },
+    {
+      "id": "zendesk-messaging-buttons",
+      "workflow": "W3 Offer with actions",
+      "kind": "figure",
+      "url": "https://support.zendesk.com/hc/en-us/articles/4408831142554-Using-structured-messages-in-Zendesk-Chat",
+      "http_status": 200,
+      "page_title": "Using structured messages in Zendesk Chat – Zendesk help",
+      "shows": "A chat message with action buttons (button template) as documented by Zendesk; the nearest public counterpart of an offer card with Accept and Decline.",
+      "viewport": "1280x800",
+      "device_scale_factor": 1,
+      "element": "img[src*=\"chat_button_template\"]",
+      "image_url": "https://zen-marketing-documentation.s3.amazonaws.com/docs/en/chat_button_template.png",
+      "redacted_elements": 21,
+      "redacted_boxes": [],
+      "file": "reference/zendesk-messaging-buttons.jpg",
+      "width": 200,
+      "height": 315,
+      "bytes": 9570,
+      "sha256": "85193b6ef4a51514f714247fb2e218a430724178d3838ac897028e19c7345711"
+    },
+    {
+      "id": "zendesk-request-list",
+      "workflow": "W4 Case list with status",
+      "kind": "figure",
+      "url": "https://support.zendesk.com/hc/en-us/articles/4408846805530-Submitting-and-tracking-requests-in-the-help-center-Customer-Portal",
+      "http_status": 200,
+      "page_title": "Submitting and tracking requests in the help center Customer Portal – Zendesk help",
+      "shows": "The customer's \"My requests\" list with a status per request, as documented by Zendesk. The live list needs sign-in and /hc/*/requests/ is disallowed by robots.txt.",
+      "viewport": "1280x800",
+      "device_scale_factor": 1,
+      "element": "img[src*=\"knw-requests\"]",
+      "image_url": "https://zen-marketing-documentation.s3.amazonaws.com/docs/en/knw-requests.png",
+      "redacted_elements": 34,
+      "redacted_boxes": [],
+      "file": "reference/zendesk-request-list.jpg",
+      "width": 600,
+      "height": 319,
+      "bytes": 20603,
+      "sha256": "b40c0aa06672370735c8509045fcd210851b6081fb4383a74ec39e63158bbfe4"
+    },
+    {
+      "id": "zendesk-request-view",
+      "workflow": "W4 Case view with status",
+      "kind": "figure",
+      "url": "https://support.zendesk.com/hc/en-us/articles/4408846805530-Submitting-and-tracking-requests-in-the-help-center-Customer-Portal",
+      "http_status": 200,
+      "page_title": "Submitting and tracking requests in the help center Customer Portal – Zendesk help",
+      "shows": "One request with its conversation and its status, as documented by Zendesk. The live view needs sign-in.",
+      "viewport": "1280x800",
+      "device_scale_factor": 1,
+      "element": "img[src*=\"Guide-Request-EU-View\"]",
+      "image_url": "https://zen-marketing-documentation.s3.amazonaws.com/docs/en/Guide-Request-EU-View.png",
+      "redacted_elements": 34,
+      "redacted_boxes": [
+        [
+          0.83,
+          0.02,
+          0.99,
+          0.075
+        ],
+        [
+          0.01,
+          0.375,
+          0.23,
+          0.45
+        ],
+        [
+          0.8,
+          0.37,
+          0.97,
+          0.42
+        ]
+      ],
+      "file": "reference/zendesk-request-view.jpg",
+      "width": 700,
+      "height": 361,
+      "bytes": 12819,
+      "sha256": "0c02340d1d17617c63e9c8dde439c9ee010739e35bfa3b2e0e71736567cbe40f"
+    }
+  ],
+  "not_captured": [
+    {
+      "view": "Live help-center search results",
+      "reason": "support.zendesk.com/robots.txt disallows /hc/*/search.",
+      "alternative": "zendesk-hc-search-results.jpg, Zendesk's documented screenshot of the same page."
+    },
+    {
+      "view": "Live \"Submit a request\" form",
+      "reason": "support.zendesk.com/hc/en-us/requests/new answers with a Cloudflare challenge (HTTP 403), which is not solved.",
+      "alternative": "zendesk-request-form.jpg, the documented form."
+    },
+    {
+      "view": "Live request list and request view with status",
+      "reason": "They need a signed-in customer and /hc/*/requests/ is disallowed by robots.txt.",
+      "alternative": "zendesk-request-list.jpg and zendesk-request-view.jpg, the documented views."
+    },
+    {
+      "view": "Zendesk product page images (www.zendesk.com/service/messaging/)",
+      "reason": "The page loads, but its product images are served from web-assets.zendesk.com, which this environment's network proxy refuses; not worked around.",
+      "alternative": "The documented conversation views from support.zendesk.com below."
+    },
+    {
+      "view": "A live messaging conversation",
+      "reason": "A real conversation would mean writing to Zendesk's own support team or AI agent; nothing is sent.",
+      "alternative": "zendesk-messaging-quick-replies.jpg and zendesk-messaging-buttons.jpg, the documented conversation views."
+    },
+    {
+      "view": "Identity checks and retention offers inside a signed-in issuer chat",
+      "reason": "Not publicly documented by Zendesk or any issuer (the approved plan says so).",
+      "alternative": "Described in evidence/parity.md with reproduction steps; no image is invented."
+    }
+  ]
+}
