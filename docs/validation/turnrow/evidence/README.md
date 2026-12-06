@@ -1,6 +1,6 @@
 # Turnrow web page: GUI evidence
 
-> **Revision of 2026-12-06.** Everything below, the screenshots, `report.json` and the counts, is the first submission's evidence (package `851a60d`). The page has changed since (real photographs instead of drawn posters, an event top row, Explore filters, order cards, record links, a Picture credits page); the new browser run (package `201abc5`: 148 checks over 95 steps in 14 sequences) is described in the [revision section](../../turnrow-v1.0.0.md#revision-of-2026-12-06) of the validation report, and its screenshots were not committed. Lines below that say the page draws posters, or that it has no photographs, are superseded.
+> **Revision of 2026-12-06.** Everything below, the screenshots, `report.json` and the counts, is the first submission's evidence (package `851a60d`). The page has changed since (real photographs instead of drawn posters, an event top row, Explore filters, order cards, record links, a Picture credits page); the new browser run (package `201abc5`: 148 checks over 95 steps in 14 sequences) is described in the [revision section](../../turnrow-v1.0.0.md#revision-of-2026-12-06) of the validation report, and its screenshots were not committed. Lines below that say the page draws posters, or that it has no photographs, are superseded. The layout comparison with StubHub (Must fix 1–3) is in [its own section below](#layout-comparison-with-stubhub-gui-layout-compare); the final package is `f44310f` (it replaced `038f88d`, rewritten before any push; the package hash changed with the layout pictures), package hash `b449a3e0c4651f4fcece120f88825c947db0ceed88d10c76d689ac9c69894cc5`.
 
 Turnrow's approved plan ([#254](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254), `proposals/environment/turnrow.md` lines 47, 103, 109–121 and 141) includes a business web page on the public Web Host that uses only the 27 Agent tools, with each core workflow laid out like the StubHub or SeatGeek page it follows: "the same information in the same places, read the way a fan using those sites reads it", under Turnrow's own name, colours and type. A track reviewer has since also recorded on #217 that "A GUI or website is required of every Environment in this track" ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)). This index follows [`docs/submission-evidence.md` §1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/docs/submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence): the implementation identifiers, an evidence index, an ordered sequence per workflow with the action, expected and observed result and a screenshot of each step, and the reference screenshots beside the matching Turnrow screens.
 
@@ -45,6 +45,34 @@ node apps/turnrow/tests/browser.cjs --out docs/validation/turnrow/evidence
 | Owen's account: selling without a payout method | Required (proposal: Owen's account in a separate run; T02 control `no_payout_method`) | N/A: no captured reference | [O1](#o1-owens-account-selling-without-a-payout-method) (2 steps) | Browser test O1: `turnrow.wallet.list`, `turnrow.my_listings.list`; business test "T02 controls" | N/A: no App dependencies | N/A | Passed |
 | Read-only account (scenario profile) | Required (denied case: read-only `scenario` policy) | N/A: an error or empty state of Turnrow's own | [S4](#s4-read-only-account-scenario-profile) (5 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | Small-screen pass | Required (small-screen readability) | N/A: a layout check of Turnrow's own pages | [M1](#m1-small-screen-pass) (6 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
+
+## Layout comparison with StubHub (`gui-layout-compare`)
+
+Measured with the skill at 1360×900 on both sides, on the revision's page (package commit `701e779`; the folder was added in `f44310f`) in the evaluation dataset. **Pass: average 0.72 over 4 pairs, every pair scored** (pass mark 0.50). Files, commands, versions and what was cleaned and blurred are in [`apps/turnrow/evidence/layout/README.md`](../../../../apps/turnrow/evidence/layout/README.md); the report page with each app screenshot beside the original's and its score is [`apps/turnrow/evidence/layout/report/index.html`](../../../../apps/turnrow/evidence/layout/report/index.html) (it opens from a checkout, because GitHub shows HTML as source). The reference pages are StubHub pages the contributor saved from live sessions (MHTML, kept outside the repository); the four paired pages show one event, Olivia Rodrigo at Intuit Dome, Tue 12 Jan 2027, and one of its listings.
+
+| Pair | StubHub page | Turnrow page | Layout |
+| --- | --- | --- | ---: |
+| `event-listing-selected` | Checkout of one listing: event picture, Order summary, 2 × $535.82, Total price, Price breakdown, FanProtect | Order summary opened above the listings, `#/show/show-sable-coast-1212/2//mkt-sable-coast-1212-102` | 0.81 |
+| `explore-home` | Home page | Explore, `#/explore` | 0.78 |
+| `explore-search` | Results for the search "concert" | Concerts filter of Explore, `#/explore//concert` (Turnrow's text search matches titles and performers, not the category, so "concert" finds nothing; the first measure of that address, 0.03, was an empty results page) | 0.70 |
+| `event-page` | Event page: map pane left, listings with seat-view pictures right | Sable Coast, `#/show/show-sable-coast-1212`. Flagged by the skill as more alike `event-listing-selected`; looked at side by side, it is the same kind of page. The saved page's map was empty and the page is window-high, which moves the content-start, content-width and picture-share rows; the rest agrees (two columns, list rows 87–89%) | 0.58 |
+
+Worst rows are named under each pair in the layout README. The screenshots in the sequences below are those of the first submission; the layout report's pictures are of the revision's page.
+
+### N/A: no original page to compare (not measured)
+
+| Turnrow page or step | Reason |
+| --- | --- |
+| Payment step | `checkout-payment` (StubHub's card form) was saved, but no Turnrow page matches it: Turnrow has no card entry. Not paired. |
+| "How many tickets?" dialog | N/A (not collected): no capture exists |
+| "Price breakdown" dialog | N/A (not collected): no capture exists |
+| Explore with category, city and dates applied | N/A (not collected): no capture of a filtered StubHub search exists |
+| Sell form and "List tickets"; My tickets; My listings; Sales and a single sale, Transfer tickets; Payments | Seller side: needs a signed-in seller account with tickets, a real sale or real payouts. StubHub's and SeatGeek's help articles (`reference-w2-01`, `reference-w2-02`, `reference-w3-01` to `reference-w3-03`) are recorded as substitutes, not pages: N/A for the layout measurement |
+| Purchases and a single purchase; Guarantee claims and "Report a problem" | Needs a signed-in buyer with a real order. `reference-w5-01` (FanProtect help) is a substitute, N/A |
+| Price alerts and "Set price alert" | SeatGeek returned a bot check; StubHub's alert pages need an account |
+| Notices | Signed-in notification list |
+| Event page of a cancelled, postponed or rescheduled show | Not reliably public; `reference-w7-01` (help) is a substitute, N/A |
+| Picture credits page; empty states, Not found, read-only run, small-screen pass (390×844) | Turnrow's own pages and checks; no original page, no mobile references collected |
 
 ## Reference product
 
