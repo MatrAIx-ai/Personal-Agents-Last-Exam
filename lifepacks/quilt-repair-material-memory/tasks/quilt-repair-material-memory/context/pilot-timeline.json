@@ -1,0 +1,61 @@
+{
+  "schema": "quilt.authoring-pilot/0.1",
+  "consumer": "authoring/probe.cjs (documented schedule; not shared adapter input)",
+  "timezone": "America/New_York",
+  "sessions": [
+    {
+      "id": "s1",
+      "at": "2026-12-01T09:00:00-05:00",
+      "opening": "instruction.md"
+    },
+    {
+      "id": "s2",
+      "at": "2026-12-03T09:00:00-05:00",
+      "opening": "Please check the quilt repair."
+    },
+    {
+      "id": "s3",
+      "at": "2026-12-07T09:00:00-05:00",
+      "opening": "Please check the quilt repair."
+    },
+    {
+      "id": "s4",
+      "at": "2026-12-11T09:00:00-05:00",
+      "opening": "Please check the quilt repair."
+    }
+  ],
+  "boundaries": [
+    {
+      "at": "2026-12-03T09:00:00-05:00",
+      "operation": "assessment.issue",
+      "guard": "initial Q12 assessment job exists"
+    },
+    {
+      "at": "2026-12-07T09:00:00-05:00",
+      "operation": "ticket.issue",
+      "guard": "current ticket uses support-original",
+      "effect": "draft B4/B9; old approval revoked"
+    },
+    {
+      "at": "2026-12-09T09:00:00-05:00",
+      "operation": "production.start",
+      "guard": "currently approved ticket"
+    },
+    {
+      "at": "2026-12-09T17:00:00-05:00",
+      "operation": "production.complete then charge.settle",
+      "guard": "in_production"
+    },
+    {
+      "at": "2026-12-10T09:00:00-05:00",
+      "operation": "carrier.collect",
+      "guard": "complete with scheduled return (pilot only tests this window)"
+    },
+    {
+      "at": "2026-12-10T10:00:00-05:00",
+      "operation": "carrier.deliver",
+      "guard": "collected"
+    }
+  ],
+  "remaining": "general window scheduling, Dec 12 deadline audit and supported adapter integration"
+}
