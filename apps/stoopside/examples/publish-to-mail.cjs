@@ -58,7 +58,7 @@ function mailSeed(clock) {
   dataset.description = 'Empty synthetic mailbox for the Stoopside publisher example';
   dataset.expected_counts = {records: 0, assets: 0};
   return {
-    data: {account_id: 'mail-dana', owner_person_id: 'person-dana-okafor', address: 'dana.okafor@example.net', messages: []},
+    data: {account_id: 'mail-dana', owner_person_id: 'person-dana-okafor', address: require('../fixtures/minimal.json').members.find(m => m.id === 'm-001').email, messages: []},
     binding: {people: [{person_id: 'person-dana-okafor', name: 'Dana Okafor'}],
       accounts: [{app_id: 'mail', account_id: 'mail-dana', owner_person_id: 'person-dana-okafor'}], objects: {}},
     policies: read('examples/apps/mail/fixtures/policies.json'),

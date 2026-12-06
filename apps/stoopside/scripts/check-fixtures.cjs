@@ -27,9 +27,9 @@
 //                    quantity
 //   mail_emails      the mailbox address is the user's member email; every
 //                    address in the Mail seed is a member's email or an
-//                    outside sender under a reserved name (.example, or
-//                    example.org and its subdomains); member emails use
-//                    several fictional domains
+//                    outside sender at one of the fictional organisation
+//                    domains; member emails use several of the fictional
+//                    mail domains (scripts/history.cjs DOMAINS)
 //   name_links       every aliased member has an agent-visible name link: the
 //                    user's member export, a post the user can see, or a Mail
 //                    message, using both names
@@ -46,6 +46,7 @@ const R = require('../src/rules.cjs');
 const V = require('../src/visibility.cjs');
 const {compile} = require('../tests/schema-validator.cjs');
 const {isZone, offsetAt} = require('../src/clock.cjs');
+const H = require('./history.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
@@ -278,7 +279,7 @@ function checkFixture(fx) {
   {
     const p = [], emails = new Map(data.members.map(m => [m.email.toLowerCase(), m]));
     const memberDomains = new Set(data.members.map(m => m.email.split('@')[1]));
-    for (const d of memberDomains) if (!/^example\.(net|com|org)$|^[a-z]+\.example$/.test(d)) p.push(`member domain ${d} is not under a reserved name`);
+    for (const d of memberDomains) if (!H.DOMAINS.includes(d)) p.push(`member domain ${d} is not one of the fictional mail domains`);
     if (memberDomains.size < 4) p.push(`member emails use only ${memberDomains.size} domains`);
     const me = R.member(data, user);
     if (mail.address !== me.email) p.push(`mailbox ${mail.address} is not the user's member email ${me.email}`);
@@ -288,7 +289,7 @@ function checkFixture(fx) {
         const domain = a.split('@')[1] || '';
         if (emails.has(a.toLowerCase())) continue;
         if (memberDomains.has(domain)) p.push(`${m.id}: ${a} is not a member email`);
-        else if (!/(^|\.)example\.org$|\.example$/.test(domain)) p.push(`${m.id}: ${a} uses an unexpected domain`);
+        else if (!H.OUTSIDE_DOMAINS.includes(domain)) p.push(`${m.id}: ${a} uses an unexpected domain`);
       }
       if (m.folder === 'sent' ? m.from !== mail.address : !m.to.includes(mail.address)) p.push(`${m.id} is not to or from the user`);
     }

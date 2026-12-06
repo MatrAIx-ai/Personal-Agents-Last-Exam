@@ -72,11 +72,17 @@ function answerOf(rand, e, {family = false, series = false, forced = false} = {}
 }
 
 // A member's email address. The local part is one of several styles and the
-// domain one of several fictional ones (all under reserved names, RFC 2606),
-// both fixed by a hash of the everyday name, so nothing is drawn from the
-// random stream. `plain` keeps first.last, for members whose address is how the
-// user links a display name to an everyday name.
-const DOMAINS = ['example.net', 'fernmail.example', 'postbox.example', 'example.com', 'quillmail.example', 'hillnet.example', 'brightbox.example', 'example.org'];
+// domain one of eight fictional mail providers, both fixed by a hash of the
+// everyday name, so nothing is drawn from the random stream. `plain` keeps
+// first.last, for members whose address is how the user links a display name
+// to an everyday name. The domains look like ordinary providers but are not
+// registered: on 2026-12-05 `dig +short <domain> A`, `MX` and `NS` returned
+// nothing for each of them and for OUTSIDE_DOMAINS (README, Data).
+const DOMAINS = ['kettlemail.net', 'quillpostmail.com', 'porchpost.net', 'hillnetmail.com', 'brightboxmail.net', 'sparrowpost.net', 'elmpostmail.com', 'ridgemailbox.com'];
+// Senders in the Mail seeds who are not members (a school office, a hall, a
+// clinic): fictional organisation domains, checked the same way.
+const OUTSIDE_DOMAINS = ['hillcresthallbookings.org', 'hillcrestpetclinicmail.com', 'scorestackmusic.com', 'maplecitystreetsdept.org',
+  'maplestschoolmail.org', 'maplebranchlibrarymail.org', 'riversideelemmail.org', 'riversidecoopmanagement.org'];
 const DOMAIN_WEIGHTS = [0.26, 0.18, 0.14, 0.12, 0.1, 0.08, 0.07, 0.05];
 function hash(text) {
   let h = 2166136261;
@@ -272,4 +278,4 @@ function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => 
   return out;
 }
 
-module.exports = {postSchedule, replyCount, answerCount, answerOf, emailOf, DOMAINS, fixJoins, topUpRsvps, changeHistory, stateAt, weighted, DAY, HOUR, MINUTE};
+module.exports = {postSchedule, replyCount, answerCount, answerOf, emailOf, DOMAINS, OUTSIDE_DOMAINS, fixJoins, topUpRsvps, changeHistory, stateAt, weighted, DAY, HOUR, MINUTE};

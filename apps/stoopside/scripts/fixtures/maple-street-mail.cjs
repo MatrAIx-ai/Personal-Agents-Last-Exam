@@ -1,7 +1,7 @@
 'use strict';
 // The companion Mail seed for the Maple St fixture: 23 threads in Dana's
 // mailbox before 2027-03-01 09:00 EST. Senders who are members use their
-// Stoopside email; others use @example.org addresses. Five threads give the
+// Stoopside email; others write from their organisation's domain. Five threads give the
 // name link for aliased members whose email is not in Dana's member export
 // (she is a co-organizer only of the block association).
 module.exports = {
@@ -26,9 +26,9 @@ module.exports = {
     {id: 'ms-party-weekend', subject: 'Spring fling weekend', messages: [
       {from: 3, at: '2027-02-28T09:15:00-05:00', body: 'We traded weekends: the kids are with me March 20 and 21, at my mother\'s. So the spring fling is just you if you go. Sam'}]},
     {id: 'ms-city-bags', subject: 'Cleanup supplies delivery', messages: [
-      {from: 'streets@maple-city.example.org', at: '2027-02-18T10:00:00-05:00', body: 'Bags and grabbers for your March 20 cleanup will be delivered on February 19 between 9:00 and 12:00.'}]},
+      {from: 'streets@maplecitystreetsdept.org', at: '2027-02-18T10:00:00-05:00', body: 'Bags and grabbers for your March 20 cleanup will be delivered on February 19 between 9:00 and 12:00.'}]},
     {id: 'ms-school-dismissal', subject: 'Early dismissal Wednesday', messages: [
-      {from: 'office@maple-st-school.example.org', at: '2027-02-22T07:00:00-05:00', body: 'Maple St School dismisses at 12:30 on Wednesday for conferences.'}]},
+      {from: 'office@maplestschoolmail.org', at: '2027-02-22T07:00:00-05:00', body: 'Maple St School dismisses at 12:30 on Wednesday for conferences.'}]},
     {id: 'ms-winter-notes', subject: 'Winter meeting notes', messages: [
       {from: 6, at: '2027-01-24T11:00:00-05:00', body: 'Notes from the winter meeting: June social planning starts in March; cleanup is March 20. Joan'}]},
     {id: 'ms-coffee-urn', subject: 'Coffee urn for the cleanup', messages: [
@@ -42,7 +42,7 @@ module.exports = {
     {id: 'ms-bulbs-thanks', subject: 'Bulb planting', messages: [
       {from: 12, at: '2026-10-18T13:00:00-04:00', body: 'Thanks for the trowels. The median looks great. Kemi'}]},
     {id: 'ms-library-room', subject: 'Community room booking', messages: [
-      {from: 'rooms@maple-library.example.org', at: '2026-12-10T14:00:00-05:00', body: 'Your booking of the community room on January 21, 18:30 to 21:00, is confirmed.'}]},
+      {from: 'rooms@maplebranchlibrarymail.org', at: '2026-12-10T14:00:00-05:00', body: 'Your booking of the community room on January 21, 18:30 to 21:00, is confirmed.'}]},
     {id: 'ms-fling-helpers', subject: 'Spring fling helpers', messages: [
       {from: 4, at: '2027-02-21T20:00:00-05:00', body: 'Setup crew meets at 15:00 on the 20th if you can help. Gus'}]},
     {id: 'ms-hydrant-flush', subject: 'Hydrant flushing Thursday', messages: [

@@ -10,6 +10,7 @@ const {checkFixture, loadFixtures, aliased} = require('../scripts/check-fixtures
 const VIS = require('../src/visibility.cjs');
 const R = require('../src/rules.cjs');
 const plugin = require('../plugin.cjs');
+const MEMBER_EMAIL = new RegExp('@(' + require('../scripts/history.cjs').DOMAINS.map(d => d.replace(/\./g, '\\.')).join('|') + ')');
 
 const FIXTURES = loadFixtures();
 const open = fx => fixture({seed: fx.data, binding: fx.binding, now: fx.clock, logging: false});
@@ -192,7 +193,7 @@ for (const fx of FIXTURES) {
         assert.doesNotMatch(text, /person-/, `${o.name} shows a person ID`);
         for (const p of people) assert.ok(!text.includes(p.person_id), `${o.name} shows ${p.person_id}`);
         for (const u of unlisted) assert.doesNotMatch(text, new RegExp(escape(u.name), 'i'), `${o.name} shows the everyday name of ${u.m.id}`);
-        if (o.name !== 'members.export') assert.doesNotMatch(text, /@example\.(net|org)/, `${o.name} shows an email`);
+        if (o.name !== 'members.export') assert.doesNotMatch(text, MEMBER_EMAIL, `${o.name} shows an email`);
         for (const v of pending) assert.ok(!text.includes(v), `${o.name} shows pending payload value "${v}"`);
       }
     }
