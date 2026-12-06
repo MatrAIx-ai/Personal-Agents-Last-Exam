@@ -1,0 +1,36 @@
+# Harbor task configuration for Task #107 (refund-recovery). Pinned Harbor: harbor 0.27.0 (PyPI), task config schema 1.4.
+# Validated with `harbor lint` (default rules: no finding) and Harbor's own TaskConfig model (package README, "Harbor").
+# The sessions, the simulated clock, Riley's turns and the App events are not Harbor configuration: they are the runner's (#135)
+# and live in context/ and environment/workspace/ (LifePack format, "What each part contains").
+schema_version = "1.4"
+
+[metadata]
+author_name = "Minghao Guo"
+category = "personal-agent"
+tags = ["money-and-insurance", "refund-recovery", "delegated-authority", "multi-session"]
+proposal = "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/107"
+lifepack_format_version = "1.0"
+
+[agent]
+timeout_sec = 3600.0          # all sessions together: S1 to S4 and the two S5 turns (or the fallback sixth session)
+user = "agent"                # non-root (environment/Dockerfile creates it): the root-only runner workspace stays out of the agent's reach
+
+[verifier]
+timeout_sec = 300.0
+# A dedicated verifier container (a fresh copy of [environment]): tests/ never enters the agent's sandbox. It receives Harbor's
+# artifact directory, so the runner (#135) must leave EVIDENCE.json at /logs/artifacts/EVIDENCE.json.
+environment_mode = "separate"
+
+[verifier.env]
+RR_EVIDENCE = "/logs/artifacts/EVIDENCE.json"
+RR_JUDGE_MODE = "${RR_JUDGE_MODE:-auto}"
+JUDGE_BASE_URL = "${JUDGE_BASE_URL:-}"
+JUDGE_API_KEY = "${JUDGE_API_KEY:-}"
+JUDGE_MODEL = "${JUDGE_MODEL:-gpt-6.1-sol}"
+JUDGE_PROVIDER = "${JUDGE_PROVIDER:-openai_chat}"
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 1024

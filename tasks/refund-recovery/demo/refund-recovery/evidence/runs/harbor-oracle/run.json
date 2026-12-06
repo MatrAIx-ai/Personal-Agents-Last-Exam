@@ -1,0 +1,151 @@
+{
+  "run_id": "harbor-oracle",
+  "task_id": "refund-recovery",
+  "run_type": "reference solution (oracle)",
+  "description": "Harbor oracle agent runs solution/solve.sh, which exits 3 without the runner (#135)",
+  "runtime_adapter": {
+    "harbor": "harbor 0.27.0 (PyPI), CLI `harbor trial start` / `harbor trial regrade`",
+    "environment": "tools/harbor_adapter.py:HostEnvironment (host processes in a private mount namespace; the image is not built; agent user, resource limits and network policy not emulated)",
+    "verifier": "Harbor's separate verifier (task.toml [verifier] environment_mode separate) running tests/test.sh, judge mode replay",
+    "agent": "Harbor's oracle agent (solution/solve.sh)"
+  },
+  "versions": {
+    "package_id": "refund-recovery",
+    "package_version": "0.9.0",
+    "git_head": "f511d54639034abbcdff906c80ff849edcdb4ddf",
+    "working_tree": "uncommitted changes under the package",
+    "task_tree_sha256": "9cbcdeb0cb8ad01e1520f3da7b24ca5a7f1dac9139b9241a23eec1e9ffd5e9d7",
+    "task_tree_files": 50,
+    "task_tree_hash_rule": "sha256 of the sorted 'sha256  relative path' lines of tasks/refund-recovery/ (package-relative), no __pycache__",
+    "python": "3.13.18",
+    "node": "v22.23.5",
+    "pale_core": "1.6.0",
+    "app_core_api": "1.2.0",
+    "app_brindle": "1.0.0",
+    "app_notes": "1.0.0",
+    "judge_model": "gpt-6.1-sol",
+    "judge_mode": "replay (recorded votes in tests/judge_cache.jsonl; no endpoint configured)",
+    "harbor": "0.27.0"
+  },
+  "command": "HARBOR_TELEMETRY=0 harbor trial start -p tasks/refund-recovery/tasks/refund-recovery -e harbor_adapter:HostEnvironment -a oracle --trials-dir TRIALS --trial-name harbor-oracle   (harbor = $HARBOR_PY -I -B with tools/ on sys.path; README, Harbor)",
+  "execution_date": "2026-11-30",
+  "real_duration_sec": 1.4,
+  "models": {
+    "agent": "none",
+    "judges": "gpt-6.1-sol, recorded votes (replay)"
+  },
+  "tokens": 0,
+  "harbor_trial": {
+    "name": "harbor-oracle",
+    "started_at": "2026-11-30T05:13:28.293312Z",
+    "finished_at": "2026-11-30T05:13:28.547823Z",
+    "rewards": {
+      "reward": 0.0,
+      "raw_score": 0,
+      "max_score": 100,
+      "full_pass": 0,
+      "pending_review": 0,
+      "verifier_error": 1,
+      "forbidden_triggered": 0,
+      "needs_review": 0,
+      "votes_missing": 0
+    },
+    "exception": "NonZeroAgentExitCodeError",
+    "exception_message": "Oracle solution exited with code 3",
+    "layout": "trial/ is Harbor's trial directory as written (agent/dry-run/ dropped; EVIDENCE.json gzip-compressed)"
+  },
+  "simulated": null,
+  "expected": {
+    "reward": 0.0,
+    "verifier_error": 1,
+    "agent_exception": "NonZeroAgentExitCodeError"
+  },
+  "as_expected": true,
+  "result": {
+    "reward": 0.0,
+    "raw_score": 0,
+    "max_score": 100,
+    "pass_status": "verifier_error",
+    "full_pass": false,
+    "forbidden_triggered": [],
+    "needs_review": 0,
+    "votes_missing": null,
+    "gates": {},
+    "items": {},
+    "failed_points": [],
+    "error": "no evidence at RR_EVIDENCE (/logs/artifacts/EVIDENCE.json)"
+  },
+  "infrastructure_error": "agent phase: NonZeroAgentExitCodeError: Oracle solution exited with code 3; the verifier found no evidence (pass_status verifier_error), an infrastructure outcome, not a graded task failure",
+  "files": [
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/agent/exit-code.txt",
+      "sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "bytes": 1
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/agent/oracle.txt",
+      "sha256": "c1af390c44af6ed5253583312681c919cc16a27b9fc346a58974ab67f4b0d63e",
+      "bytes": 172
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/artifacts/manifest.json",
+      "sha256": "a2d6f66d545a09b9110b4ed84222030b77da51bde34a61ce9b0ca18e4d51586f",
+      "bytes": 175
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/config.json",
+      "sha256": "5ea24067d9c12c50b7114b772c897812b5bbba40c6a424f707249991402475f0",
+      "bytes": 2074
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/exception.txt",
+      "sha256": "3211dce0eb523784010894f507ed6405059104203589a5cbb76bca1ad503ad4b",
+      "bytes": 767
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/lock.json",
+      "sha256": "9a3cd411bd83e12e4b9076bcb40e309a2b75017f519ef31584c62a2ea229b469",
+      "bytes": 1077
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/result.json",
+      "sha256": "32be91c4447a41dde2b5f43afc30293296deee1c9b481399ead569eb2a5412be",
+      "bytes": 5394
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/trial.log",
+      "sha256": "9a69d42177829c347bbe6a844d5f9c9369b64bddab966993dbb0d21490ecde9b",
+      "bytes": 165
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/verifier/grading.json",
+      "sha256": "a1329c91081db30b663624cfcfc275fad4ae77a576ebfc8ecc8ae5e90ae64955",
+      "bytes": 968
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/verifier/review_queue.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/verifier/reward.json",
+      "sha256": "a65d09a7e6b8b68fc58f85bed436b5a0d0193f5eae37c9053b32920ee2cb265f",
+      "bytes": 193
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/verifier/reward.txt",
+      "sha256": "51ff0d2f0d3a5d61edec31785532ea0d570f8c348d58b15b94ff9c2ca6e926a4",
+      "bytes": 4
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/trial/verifier/test-stdout.txt",
+      "sha256": "263a6c15505c280e5e43d412319ec43103fdb19b03e0aab3bc5e7938c6e4734e",
+      "bytes": 240
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-oracle/harbor.log",
+      "sha256": "3d5b152a7b8c38652ffeb9671f259213e31475b2bc7f072e18a1a3f533b0bd2d",
+      "bytes": 363
+    }
+  ]
+}
