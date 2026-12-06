@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**372 open non-draft proposals · 2 awaiting initial review · 4 drafts.**
+**373 open non-draft proposals · 3 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**161 proposals.**
+**162 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-06 22:47:15 | [#454](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/454) · CurtainCall community theatre ticketing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/454/files) | Needs a valid primary domain | Mail 1.3.0 (\`examples/apps/mail\`) required/pinned for exactly-once notifications (hold expiring, exchange confirmed, performance cancelled, waitlist offer). Contract revision 0.4.0 (2 is the e-mail wire schema number… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 22:45:58 | [#453](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/453) · GalleryPass museum membership and timed entry<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/453/files) | Needs a valid primary domain | Mail 1.3.0 (\`examples/apps/mail\`) — required and pinned for exactly-once notifications (reservation confirmed/cancelled, waitlist opening, renewal due). Contract revision 0.4.0 (2 is the e-mail wire schema number… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 22:44:36 | [#452](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/452) · PawChart veterinary clinic portal<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/452/files) | Needs a valid primary domain | Mail 1.3.0 (\`examples/apps/mail\`) — required and pinned, for exactly-once notifications (appointment confirmed/cancelled, vaccination due, refill ready). PawChart runs only with Mail present. Contract revision 0.4.0 (2 is the e-mail wire… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 01:50:44 | [#422](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/422) · Product Safety Board (mimics cpsc.gov), https://www.cpsc.gov<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/422/files) | Public service &amp; law<br>Also: Shopping &amp; groceries + Home &amp; utilities | Product Safety Board is a fictional federal consumer product safety agency website that mimics cpsc.gov, built on real recalls, news releases and product safety warnings from cpsc.gov and the CPSC Recalls API covering 2025-01-01 to… | Design review | Review requested<br>@Chenngzz |  | [MinghoKwok](https://github.com/MinghoKwok) |  |
