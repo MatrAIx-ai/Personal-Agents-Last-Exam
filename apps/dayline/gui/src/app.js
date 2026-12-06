@@ -3,7 +3,7 @@
 // Agent tools through the shared Web Host (runtime/web/server.cjs); nothing from the fixtures is embedded
 // here. The layout follows Google News's section, Full Coverage and Saved stories pages (a header with
 // search and section tabs, one column of story clusters, each lead with its picture), with Dayline's own
-// name and colours. The pictures are Dayline's own artwork, served as image files (see "pictures" below).
+// name and colours. The pictures are real photographs from Wikimedia Commons, served as image files (see "pictures" below).
 import {el} from '/shared/client.js';
 
 const T = {
@@ -108,6 +108,13 @@ a{color:var(--ink)}
 .pic-credit-compact{display:block;width:0;min-width:100%;margin-top:4px;font-size:11px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
 .pic-credit-name{overflow-wrap:normal;word-break:keep-all}
 .pic-credit{margin:0 0 10px;font-size:12px;color:var(--muted)}
+.credit-row{display:flex;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.credit-list,.credit-row{min-width:0}
+.credit-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.credit-row .outside-link{white-space:normal;overflow-wrap:anywhere}
+.credit-row p{margin:0 0 2px;font-size:13px;overflow-wrap:anywhere}
+.credit-row small{color:var(--muted);overflow-wrap:anywhere}
+.credit-thumb{flex-shrink:0;width:80px;height:48px;border-radius:6px;object-fit:cover;background:#dfe6f1}
 .run-line{margin:0;padding:6px 16px;border-top:1px solid var(--line);background:#f4f7fb;color:#44516a;font-size:13px;text-align:center}
 .run-line[hidden]{display:none}
 .source-tag{background:#eef3fb;color:#2c4f86}
@@ -330,13 +337,17 @@ const initial = name => String(name || '?').replace(/^(the|el|la)\s+/i, '').char
 const glyph = symbol => el('span', {'aria-hidden': 'true'}, symbol);
 
 // ---------- pictures ----------
-// Original artwork made for Dayline by dev/build-pictures.cjs and served by the Host from gui/public: a
-// scene for every edition of the evaluation dataset, chosen by its headline's subject, and a mark for
-// every outlet. gui/public/img/pictures.json maps each edition and outlet to its file and gives each
-// scene's caption. An edition published later by an event shows its story's first picture.
-let pictures = {editions: {}, stories: {}, outlets: {}};
+// Real photographs from Wikimedia Commons, collected by dev/collect-pictures.cjs under CC0, public-domain, CC BY or
+// CC BY-SA licences and served by the Host from gui/public: one for every edition of the evaluation dataset, chosen by
+// its headline's subject. gui/public/img/index.json maps each edition to its file and alt text, and
+// gui/public/img/credits.json names the source page, author and licence of every file (the Picture credits page lists
+// them). The dataset is invented, so a photograph only stands in for the kind of subject a headline names; the page
+// labels it "Stock photo". An edition published later by an event shows its story's first picture. Outlets have no
+// picture files: the page shows an initial for each.
+let pictures = {editions: {}, stories: {}}, pictureCredits = {};
 async function loadPictures() {
-  try { const r = await fetch('/img/pictures.json'); if (r.ok) pictures = await r.json(); } catch { /* the page works without pictures */ }
+  try { const r = await fetch('/img/index.json'); if (r.ok) pictures = await r.json(); } catch { /* the page works without pictures */ }
+  try { const r = await fetch('/img/credits.json'); if (r.ok) pictureCredits = (await r.json()).pictures; } catch { /* the credits page says so */ }
 }
 // The sections to show when Dayline has not answered: the last list this browser read from this Host, else the
 // static list of the evaluation dataset (the default run), or of the real-news snapshot when the address names one of
@@ -352,27 +363,37 @@ async function knownFronts(r) {
   return real.some(f => f.front_page_id === r.arg) ? real : evaluation;
 }
 const SIZES = {lead: [280, 168], thumb: [104, 104], hero: [688, 300]};
-// A real edition's picture is its own file under /real/, with its credit and licence in its source; every picture says
-// what it is on the picture itself: "Photo: NASA" for an agency photo, "Illustration" for everything else. A Wikimedia
-// Commons file carries its author and licence under it wherever it appears ("Wikideas1 / Commons, CC0"); the edition
-// page gives the full credit, with links, under its larger picture.
-function picture(e, kind, {lazy = false} = {}) {
-  const real = e.source?.image, own = pictures.editions[e.edition_id];
-  const file = real ? real.file : own?.[0] ? 'img/' + own[0] : pictures.stories[e.story_id] ? 'img/' + pictures.stories[e.story_id] : null;
+// What the page knows about an edition's picture: the evaluation run's photograph (its credit from credits.json), or a
+// real edition's own file under /real/ (its credit and licence in its source). Every picture says what it is on the
+// picture itself: "Photo: NASA" for an agency photo, "Stock photo" for a photograph that only stands in for the subject
+// (every picture of the evaluation run, and the real-news items without an agency photo), "Illustration" for a Commons
+// graphic (a chart, a flag). In the real-news run a Commons picture carries its author and licence under it wherever it
+// appears ("Wikideas1 / Commons, CC0"); in both runs the edition page gives the full credit, with links, under its
+// larger picture, and the Picture credits page lists every file.
+function pictureOf(e) {
+  const real = e.source?.image;
+  if (real) return {...real, tag: real.kind === 'photo' ? 'photo' : real.kind === 'stock' ? 'stock' : 'illustration', shown: real.kind === 'photo' ? real.label : real.kind === 'stock' ? 'Stock photo' : 'Illustration',
+    alt: real.label + ' (shown with “' + e.headline + '”)'};
+  const own = pictures.editions[e.edition_id], file = own ? own[0] : pictures.stories[e.story_id];
   if (!file) return null;
-  const [width, height] = SIZES[kind];
-  const alt = real ? real.label + ' (for “' + e.headline + '”)' : (own?.[1] || 'Illustration') + ' (illustration for “' + e.headline + '”)';
-  const commons = real && real.kind === 'illustration' && real.credit !== 'Dayline' && kind !== 'hero';
-  return el('span', {class: 'pic-frame pic-frame-' + kind},
-    el('img', {class: 'pic pic-' + kind, src: '/' + file, width, height, loading: lazy ? 'lazy' : false, decoding: 'async', alt}),
-    el('span', {class: 'pic-label', 'data-pic-label': real?.kind === 'photo' ? 'photo' : 'illustration'}, real?.kind === 'photo' ? real.label : 'Illustration'),
-    commons ? el('span', {class: 'pic-credit-compact', 'data-pic-credit-compact': ''}, el('span', {class: 'pic-credit-name'}, real.credit), ' / Commons, ' + real.licence) : null);
+  const c = pictureCredits[file];
+  return {file: 'img/' + file, kind: 'stock', tag: 'stock', shown: 'Stock photo', credit: c?.author || null, licence: c?.license || null, licence_url: c?.license_url || null, source_url: c?.source_url || null,
+    label: c ? 'Stock photo: ' + c.author + ' / Wikimedia Commons, ' + c.license : 'Stock photo',
+    alt: (own ? own[1] : 'Photograph') + ', shown with “' + e.headline + '”'};
 }
-// The outlet's mark, or its initial when the outlet has none.
+function picture(e, kind, {lazy = false} = {}) {
+  const p = pictureOf(e);
+  if (!p) return null;
+  const [width, height] = SIZES[kind];
+  const commons = e.source?.image && p.credit && p.kind !== 'photo' && kind !== 'hero';
+  return el('span', {class: 'pic-frame pic-frame-' + kind},
+    el('img', {class: 'pic pic-' + kind, src: '/' + p.file, width, height, loading: lazy ? 'lazy' : false, decoding: 'async', alt: p.alt}),
+    el('span', {class: 'pic-label', 'data-pic-label': p.tag}, p.shown),
+    commons ? el('span', {class: 'pic-credit-compact', 'data-pic-credit-compact': ''}, el('span', {class: 'pic-credit-name'}, p.credit), ' / Commons, ' + p.licence) : null);
+}
+// The outlet's initial: Dayline's outlets are invented, so no logo or mark stands for one.
 function badge(id, name, size = '') {
-  const file = pictures.outlets[id], px = size ? 44 : 18;
-  return file ? el('img', {class: 'outlet-mark' + (size ? ' large' : ''), src: '/img/' + file, width: px, height: px, alt: name + ' logo'})
-    : el('span', {class: 'outlet-mark outlet-initial' + (size ? ' large' : ''), 'aria-hidden': 'true'}, initial(name));
+  return el('span', {class: 'outlet-mark outlet-initial' + (size ? ' large' : ''), 'aria-hidden': 'true'}, initial(name));
 }
 
 // ---------- records collected from public sources (the real-news run) ----------
@@ -535,7 +556,8 @@ function renderTabs(r) {
     el('span', {class: 'tab-divider', 'aria-hidden': 'true'}),
     tab('saved', '', 'Reading list', r.view === 'saved', savedKnown ? savedIds.size : null),
     tab('history', '', 'History', r.view === 'history'),
-    tab('outlets', '', 'Outlets', r.view === 'outlets'));
+    tab('outlets', '', 'Outlets', r.view === 'outlets'),
+    tab('credits', '', 'Picture credits', r.view === 'credits'));
   subTabs.hidden = !['saved', 'history'].includes(r.view);
   subTabs.replaceChildren(link(['saved'], {class: 'sub-tab', 'aria-current': r.view === 'saved' ? 'page' : false}, 'Reading list'),
     link(['history'], {class: 'sub-tab', 'aria-current': r.view === 'history' ? 'page' : false}, 'History'));
@@ -651,9 +673,9 @@ async function renderEdition(id) {
   // A revision names the earlier version it replaces; the earlier version names the revision that replaced it.
   const first = s?.update_of ? (await call(T.edition, {edition_id: s.update_of})).edition : null;
   const later = s ? story.editions.find(x => x.source?.update_of === e.edition_id) : null;
-  const img = s?.image;
+  const img = pictureOf(e);
   const credit = img ? el('p', {class: 'pic-credit', 'data-pic-credit': ''}, img.label,
-    img.licence_url ? [' · ', outside(img.licence_url, img.licence, {'data-pic-licence': ''})] : img.credit === 'Dayline' ? null : [' · ', img.licence],
+    img.licence_url ? [' · ', outside(img.licence_url, img.licence, {'data-pic-licence': ''})] : img.licence ? [' · ', img.licence] : null,
     img.source_url ? [' · ', outside(img.source_url, 'Picture source', {'data-pic-source': ''})] : null) : null;
   const sourceBlock = s ? el('section', {class: 'source-block', 'aria-label': 'Source', 'data-source': ''},
     el('h3', {}, 'Source'),
@@ -841,7 +863,26 @@ async function showOutlets() {
       el('p', {}, 'Last refreshed ', timeEl(o.source.refreshed_at))) : null,
     el('button', {type: 'button', 'data-action': 'outlet-latest', onclick: () => go('search', '*', new URLSearchParams({outlet_id: o.outlet_id}).toString())}, 'Latest from ' + o.name)))));
 }
-const VIEWS = {front: showFront, story: showStory, edition: showEdition, search: showSearch, saved: showSaved, history: showHistory, outlets: showOutlets};
+// The Picture credits page: every photograph of the run on show, with its Commons page, author and licence
+// (gui/public/img/credits.json). The evaluation run lists its stock photographs; the real-news run lists the Commons
+// files of its snapshot (agency photos are credited on their edition's page). 100 rows at a time.
+async function showCredits(r) {
+  const limit = Math.max(100, Number(r.arg) || 100), real = outlets.some(o => o.source);
+  if (!Object.keys(pictureCredits).length) await loadPictures();
+  const rows = Object.entries(pictureCredits).filter(([key]) => real ? key.startsWith('real/') : key.startsWith('e/')).sort(([a], [b]) => a < b ? -1 : 1);
+  head({symbol: '©', title: 'Picture credits', count: plural(rows.length, 'picture')});
+  if (!rows.length) { list.replaceChildren(empty('No picture credits to show', 'The credits file could not be read.')); return; }
+  list.replaceChildren(
+    el('p', {class: 'fiction-note', 'data-note': 'picture-credits'}, (real ? 'These are Wikimedia Commons files used in the real-news run, each under its own licence. An agency photo is credited on its edition\'s page. '
+      : 'Every picture in this run is a resized photograph from Wikimedia Commons, used under its own licence. The outlets, people and events in this run are fictional; a picture only stands in for the kind of subject a headline names. ')
+      + 'Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
+    el('div', {class: 'panel credit-list'}, ...rows.slice(0, limit).map(([key, c]) => el('article', {class: 'credit-row', 'data-credit-file': ''},
+      el('img', {class: 'credit-thumb', src: '/' + (real ? key : 'img/' + key), width: 80, height: 48, loading: 'lazy', decoding: 'async', alt: (c.subject || c.title.replace(/\.\w+$/, '')) + (/\.jpg$/.test(key) ? ' (photograph)' : ' (graphic)')}),
+      el('div', {}, el('p', {}, outside(c.source_url, el('span', {'data-verbatim': ''}, c.title.replace(/\.\w+$/, '')), {'data-credit-source': ''})),
+        el('small', {}, 'By ', el('span', {'data-verbatim': ''}, c.author), ' · ', c.license_url ? outside(c.license_url, c.license, {'data-credit-licence': ''}) : c.license, ' · Wikimedia Commons'))))),
+    ...(rows.length > limit ? [el('button', {type: 'button', class: 'more', 'data-action': 'more-credits', onclick: () => go('credits', String(limit + 100))}, 'Show more')] : []));
+}
+const VIEWS = {front: showFront, story: showStory, edition: showEdition, search: showSearch, saved: showSaved, history: showHistory, outlets: showOutlets, credits: showCredits};
 // An address that names no page (#/nonsense) is not found, as an unknown edition or front page is, and no tab is current.
 const noSuchPage = () => { throw Object.assign(Error('Dayline has no page at this address.'), {code: 'not_found'}); };
 

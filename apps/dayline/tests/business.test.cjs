@@ -593,24 +593,34 @@ test('every snapshot picture is local, free and labelled', () => {
     const img = e.source.image, file = path.join(dir, img.file.replace(/^real\//, '')), side = JSON.parse(fs.readFileSync(file.replace(/\.[a-z]+$/, '.json'), 'utf8'));
     const data = fs.readFileSync(file);
     assert.deepEqual([side.file, side.kind, side.label, side.licence], [img.file, img.kind, img.label, img.licence], e.edition_id + ' sidecar');
-    if (img.credit === 'Dayline') {
-      assert.deepEqual([img.kind, img.label, path.extname(file)], ['illustration', 'Illustration (Dayline)', '.svg'], e.edition_id);
-      assert.match(data.toString(), /^<svg /);
-      continue;
-    }
+    assert.notEqual(img.credit, 'Dayline', e.edition_id + ': nothing in the snapshot is drawn');
+    assert.notEqual(path.extname(file), '.svg', e.edition_id + ': no SVG picture');
     const kind = sniff(data);
     assert.ok(kind && '.' + kind.ext === path.extname(file), e.edition_id + ': the file is the image its name says');
-    assert.ok(data.length <= sources.limits.image_bytes && Math.max(kind.width, kind.height) <= sources.limits.image_side, e.edition_id + ' limits');
-    assert.ok(img.kind === 'photo' ? /^Photo: / .test(img.label) : /^Illustration: .+ \/ Wikimedia Commons, /.test(img.label), e.edition_id + ' label');
+    assert.ok(img.kind === 'stock' ? data.length <= 400 * 1024 : data.length <= sources.limits.image_bytes && Math.max(kind.width, kind.height) <= sources.limits.image_side, e.edition_id + ' limits');
+    assert.ok(img.kind === 'photo' ? /^Photo: / .test(img.label) : img.kind === 'stock' ? /^Stock photo: .+ \/ Wikimedia Commons, /.test(img.label) && path.extname(file) === '.jpg' : /^Illustration: .+ \/ Wikimedia Commons, /.test(img.label), e.edition_id + ' label');
     assert.ok(img.licence && img.credit && /^https:\/\//.test(img.source_url), e.edition_id + ' licence fields');
     assert.equal(blocked.has(decodeURIComponent(img.source_url.split('/File:')[1] || '').replace(/_/g, ' ')), false, e.edition_id + ' blocked file');
-    downloaded++; bytes += data.length;
+    if (img.kind !== 'stock') { downloaded++; bytes += data.length; }   // stock photographs (collected by dev/collect-pictures.cjs, not by the refresh) are outside the refresh's picture limits
   }
   assert.ok(downloaded <= sources.limits.images && bytes <= sources.limits.images_bytes_total);
   // Every file in the folder belongs to an edition.
   const named = new Set(seed.editions.flatMap(e => [e.source.image.file.replace(/^real\//, ''), e.source.image.file.replace(/^real\//, '').replace(/\.[a-z]+$/, '.json')]));
   // Every file in the folder belongs to an edition, except the sections' names (fronts.json, read when Dayline cannot answer).
   assert.deepEqual(fs.readdirSync(dir).filter(n => !named.has(n) && n !== 'fronts.json'), []);
+});
+
+test('the pictures are real, credited photographs: every edition has one, nothing is drawn', () => {
+  const {spawnSync} = require('node:child_process'), path = require('node:path'), fs = require('node:fs');
+  const r = spawnSync(process.execPath, [path.join(__dirname, '../dev/check-pictures.cjs')], {encoding: 'utf8'});
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(fs.existsSync(path.join(__dirname, '../dev/build-pictures.cjs')), false, 'the drawn-picture generator is gone');
+  const catalog = require('../contribution/assets.catalog.json').extensions.find(x => x.namespace === 'dayline.web_pictures').data;
+  assert.equal(catalog.media_type, 'image/jpeg');
+  assert.equal(catalog.files.editions, require('../data/evaluation/seed.json').editions.length);
+  const credits = require('../gui/public/img/credits.json').pictures;
+  assert.equal(Object.keys(credits).filter(k => k.startsWith('e/')).length, catalog.files.editions);
+  for (const c of Object.values(credits)) assert.match(c.license, /^(CC0|Public domain|CC BY(-SA)? \d)/i);
 });
 
 test('the evaluation dataset holds no real record, and no CC BY-SA text leaves the snapshot', () => {

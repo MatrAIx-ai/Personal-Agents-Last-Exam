@@ -71,7 +71,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   const PW = require('playwright/package.json').version;
   // Network boundary: in every browser context, a request to anything but the loopback Host is recorded and answered
   // here by a stub page, so nothing leaves the machine. The final checks allow only top-level navigations to outside
-  // links the test clicked (the original items, their licences and sources).
+  // links the test clicked (the original items, their licences and sources, and picture credits' Commons and licence pages).
   const LOOPBACK = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\//;
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (...args) => {
@@ -311,8 +311,6 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     }
     return [...cards.values()];
   }
-  // The drawn pictures matching a selector: a digest of each canvas's pixels, so that "one picture per
-  // edition, no picture repeated" can be checked.
   // The pictures matching a selector, once loaded: each image file, whether it decoded, its alt text and a
   // digest of the bytes the page received, so "a picture of its own for every edition, none broken, none
   // repeated" is checked on the pictures' content, not only their file names.
@@ -358,7 +356,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
 
     // W1. One story reached from two sections (approved proposal check: "open one story from two sections").
     sequence('w1', 'Story discovery from two sections', {product: 'Google News', page: 'Section page, then Full Coverage', url: 'https://news.google.com/'});
-    await step(page, 'Click the Valley tab.', 'One story cluster per story in editorial order, lead story first; each cluster groups the outlets\' editions of its story; each lead has a drawn picture of its own.', async () => {
+    await step(page, 'Click the Valley tab.', 'One story cluster per story in editorial order, lead story first; each cluster groups the outlets\' editions of its story; each lead has a stock photograph of its own.', async () => {
       await tab(page, 'Valley');
       const front = await a.agent.call('dayline.front_page.get', {front_page_id: 'local'});
       const cards = await cardsShown(page), expected = cardsExpected(front);
@@ -370,11 +368,12 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('W1 the two Valley Line editions on the Valley page share one cluster, the earlier entry leading', railEntries.length === 2 && rail && same(rail.editions, railEntries));
       const pics = await pictures(page, '#records .story-card img.pic-lead');
       check('W1 every cluster\'s lead shows a picture of its own (distinct bytes), loaded, with alt text', pics.length === cards.length && distinctLoaded(pics));
-      // Every scene the package ships is a different picture: one per edition, no two with the same bytes.
-      const index = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/pictures.json'), 'utf8')), files = Object.values(index.editions).map(([f]) => f);
+      // Every photograph the package ships is a different picture: one per edition, no two with the same bytes, each credited.
+      const index = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/index.json'), 'utf8')), files = Object.values(index.editions).map(([f]) => f);
+      const credits = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures;
       const digests = new Set(files.map(f => crypto.createHash('sha256').update(fs.readFileSync(path.join(pkg, 'gui/public/img', f))).digest('hex')));
-      report.pictures = {scene_files: files.length, distinct_scenes: digests.size, editions_in_dataset: data('seed.json').editions.length, outlet_marks: Object.keys(index.outlets).length};
-      check('W1 the package ships one distinct scene per edition of the dataset', files.length === report.pictures.editions_in_dataset && digests.size === files.length);
+      report.pictures = {photograph_files: files.length, distinct_photographs: digests.size, editions_in_dataset: data('seed.json').editions.length, credited: files.filter(f => credits[f]?.source_url && credits[f]?.author && credits[f]?.license).length};
+      check('W1 the package ships one distinct, credited photograph per edition of the dataset', files.length === report.pictures.editions_in_dataset && digests.size === files.length && report.pictures.credited === files.length);
       return cards.length + ' story clusters for ' + front.entries.length + ' entries: ' + cards.map(c => c.story + ' (' + c.editions.join(', ') + ')').join('; ') + '; ' + pics.length + ' lead pictures, all different files, e.g. "' + pics[0].alt + '"';
     });
     await step(page, 'Click "Eastbank\'s Ortega comes through in extra innings".', 'The Valley Daily edition opens on its own page with its picture, byline and publication time in the account\'s time zone.', async () => {
@@ -822,11 +821,23 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('S5 a place typed as shown finds its editions', shown.length > 0 && same(shown, expected.editions.map(e => e.edition_id)));
       return (await text(page, '.collection-count')) + '; Place field "' + (await page.inputValue('input[name=geography]')) + '"';
     });
-    await step(page, 'Click the Outlets tab.', 'Each outlet is shown by name with its own mark; no IDs.', async () => {
+    await step(page, 'Click the Outlets tab.', 'Each outlet is shown by name with an initial (no logo or mark); no IDs.', async () => {
       await tab(page, 'Outlets');
-      const marks = await pictures(page, '.outlet-card img.outlet-mark');
-      check('S5 every outlet card shows a mark file of its own', marks.length === (await a.agent.call('dayline.outlets.list')).outlets.length && distinctLoaded(marks));
-      return marks.length + ' outlets: ' + (await page.locator('.outlet-card h3').allInnerTexts()).join(', ');
+      const names = (await a.agent.call('dayline.outlets.list')).outlets.map(o => o.name);
+      const initials = await page.locator('.outlet-card .outlet-mark').allInnerTexts();
+      check('S5 every outlet card shows its initial and no picture file', initials.length === names.length && initials.every((t, i) => t.trim() === names[i].replace(/^(the|el|la)\s+/i, '').charAt(0).toUpperCase()) && (await page.locator('.outlet-card img').count()) === 0);
+      return names.length + ' outlets: ' + (await page.locator('.outlet-card h3').allInnerTexts()).join(', ');
+    });
+    await step(page, 'Click the Picture credits tab.', 'Every photograph\'s Commons page, author and licence are listed, each outside link opening a new tab with rel noopener; the page says the outlets, people and events are fictional and that CC BY-SA pictures stay under that licence.', async () => {
+      await tab(page, 'Picture credits');
+      await page.waitForSelector('[data-credit-file]');
+      const rows = await page.locator('[data-credit-file]').evaluateAll(xs => xs.map(x => ({source: x.querySelector('[data-credit-source]'), licence: x.querySelector('[data-credit-licence]'), text: x.textContent}))
+        .map(x => ({source: x.source && x.source.getAttribute('href'), target: x.source && x.source.target, rel: x.source && x.source.rel, licence: x.licence ? x.licence.getAttribute('href') : 'plain', text: x.text})));
+      const note = await text(page, '[data-note=picture-credits]'), credits = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures, expected = Object.keys(credits).filter(k => k.startsWith('e/')).length;
+      check('S5 the Picture credits page lists a Commons page, author and licence for each picture (100 at first, then Show more), with links that open a new tab with rel noopener',
+        rows.length === Math.min(100, expected) && rows.every(r => /^https:\/\/commons\.wikimedia\.org\//.test(r.source) && r.target === '_blank' && /noopener/.test(r.rel) && /^(https:\/\/|plain$)/.test(r.licence) && /By .+ · /.test(r.text))
+        && /fictional/.test(note) && /CC BY-SA/.test(note) && (await page.locator('[data-action=more-credits]').count()) === (expected > 100 ? 1 : 0));
+      return rows.length + ' of ' + expected + ' credits shown, e.g. "' + rows[0].text.replace(/\s+/g, ' ').slice(0, 120) + '"';
     });
     await step(page, 'Open the Sports front page, an edition, History, the reading list and a search in a second browser whose time zone is Asia/Tokyo; this one runs in ' + TIMEZONE + '.', 'Both browsers show the same text, every time in the account zone: the browser\'s zone is never used. Card times read "… ago", "Yesterday" or a date, measured from Dayline\'s clock (MCP as_of), with the full time as the tooltip.', async () => {
       const tokyo = await open(a, DESKTOP, 'Asia/Tokyo'), routes = ['#/front/sports', '#/edition/strike-faro-1', '#/history', '#/saved', '#/search/Gulls'], diff = [];
@@ -871,7 +882,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const ROUTES = [['#/front/local', 'the Valley front page'], ['#/front/sports', 'the Sports front page'], ['#/story/gulls-owls', 'a story\'s full coverage'],
       ['#/story/gulls-owls/gulls-recap-1', 'full coverage opened from an edition'], ['#/edition/strike-faro-1', 'an edition\'s page'],
       ['#/search/Gulls', 'search results'], ['#/search/' + encodeURIComponent('*') + '/' + encodeURIComponent('section=sports&published_after=2026-10-13'), 'filtered search results'],
-      ['#/saved', 'the reading list'], ['#/history', 'History'], ['#/history/100', 'History after "Show more"'], ['#/history/200', 'History at Dayline\'s 200-row limit'], ['#/outlets', 'Outlets'], ['#/edition/no-such-edition', 'an unknown edition'], ['#/nonsense', 'an address that names no page']];
+      ['#/saved', 'the reading list'], ['#/history', 'History'], ['#/history/100', 'History after "Show more"'], ['#/history/200', 'History at Dayline\'s 200-row limit'], ['#/outlets', 'Outlets'], ['#/credits', 'Picture credits'], ['#/credits/200', 'Picture credits after "Show more"'], ['#/edition/no-such-edition', 'an unknown edition'], ['#/nonsense', 'an address that names no page']];
     const base = new URL(page.url()).origin + '/';
     const states = [];
     for (const [hash, what] of ROUTES) {
@@ -890,7 +901,9 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         report.routes.push({route: hash, what, view: shown.view, records: shown.records.length, images: media.images, broken_images: media.broken, truncation_note: media.note, same_after_reload: same(shown, reloaded), same_on_direct_visit: same(shown, direct)});
         check('S6 ' + what + ': the same page and state after a reload and on a direct visit', same(shown, reloaded) && same(shown, direct) && !shown.error && shown.route === hash);
         const missing = hash.includes('no-such') || hash === '#/nonsense';
-        if (!missing) check('S6 ' + what + ': shows pictures, none broken', media.images > 0 && media.broken === 0);
+        // Outlets are invented, so their cards show an initial and no picture file; every other page shows pictures.
+        if (hash === '#/outlets') check('S6 Outlets: an initial on every outlet card and no picture file', media.images === 0 && (await page.locator('.outlet-card').count()) > 0 && (await page.locator('.outlet-card .outlet-mark').count()) === (await page.locator('.outlet-card').count()));
+        else if (!missing) check('S6 ' + what + ': shows pictures, none broken', media.images > 0 && media.broken === 0);
         if (hash === '#/nonsense') check('S6 an address that names no page shows the not-found page, with no tab current and no stories', shown.title === 'Not found' && shown.tab === null && shown.records.length === 0);
         if (hash === '#/search/Gulls' || hash === '#/history/200') check('S6 ' + what + ': a list cut at Dayline\'s limit says so', /Showing (the|your) \d+/.test(media.note || ''));
         return shown.view + ' "' + (shown.title || shown.detail) + '", ' + shown.records.length + ' editions listed, ' + media.images + ' pictures' + (shown.filters.length ? ', filters ' + shown.filters.join(' ') : '') + (media.note ? '; note "' + media.note + '"' : '') + '; identical after the reload and on the direct visit';
@@ -941,7 +954,9 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const labelOf = n => (n.getAttribute('aria-label') || n.innerText || n.value || n.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       const seen = new Map();
       for (const old of document.querySelectorAll('[data-sweep]')) old.removeAttribute('data-sweep'); // elements kept across redraws
-      return [...document.querySelectorAll(scope + ' :is(a[href], button, summary, select, input, [role=menuitem])')].filter(vis).map(n => {
+      // The Picture credits page repeats one row up to 100 times: its first 5 rows are clicked (S5 checks every row's attributes).
+      const rows = [...document.querySelectorAll('[data-credit-file]')], sampled = n => rows.indexOf(n.closest('[data-credit-file]')) < 5;
+      return [...document.querySelectorAll(scope + ' :is(a[href], button, summary, select, input, [role=menuitem])')].filter(n => vis(n) && (!n.closest('[data-credit-file]') || sampled(n))).map(n => {
         const key = keyOf(n), label = labelOf(n), id = key + '|' + label, nth = seen.get(id) || 0;
         seen.set(id, nth + 1); n.setAttribute('data-sweep', id + '#' + nth);
         return {key, sweep: id + '#' + nth, label, disabled: n.disabled === true, tag: n.tagName.toLowerCase(), type: n.type || '',
@@ -954,7 +969,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       ['#/story/gulls-owls', 'body', null, 'a story\'s full coverage'], ['#/edition/strike-wire-1', 'body', null, 'an edition\'s page'],
       ['#/search/Valdora', 'body', null, 'search results'], ['#/search/Valdora', '.filter-bar', pg => pg.click('.filter-bar summary'), 'the search filters'],
       ['#/saved', 'body', null, 'the reading list'], ['#/saved', 'dialog', pg => pg.click('[data-action=remove-saved]').then(() => pg.waitForSelector('dialog[open]')), 'the remove dialog'],
-      ['#/history', 'body', null, 'History'], ['#/outlets', 'body', null, 'Outlets']];
+      ['#/history', 'body', null, 'History'], ['#/outlets', 'body', null, 'Outlets'], ['#/credits', 'body', null, 'Picture credits (the links and thumbnails of its first 5 rows)']];
     // One sweep over routes and panels on one page; the real-news run (R1) reuses it. An outside link (an "Original"
     // link, a licence) responds when a new tab opens at exactly its address; that tab, and any other a click opened
     // (the menu's "Open the original"), is closed at once.
@@ -1014,6 +1029,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         const out = [];
         for (const n of document.querySelectorAll('#app *')) {
           if (!vis(n) || n.closest(control) || n.querySelector(control)) continue;
+          if (n.closest('[data-credit-file]') && [...document.querySelectorAll('[data-credit-file]')].indexOf(n.closest('[data-credit-file]')) >= 5) continue;
           const st = getComputedStyle(n), box = n.getBoundingClientRect(), filled = st.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/, 0\)$/.test(st.backgroundColor);
           const pill = parseFloat(st.borderTopLeftRadius) >= 8 && filled && box.height <= 60 && box.width <= 360 && n.innerText.trim() !== '';
           if (!(st.cursor === 'pointer' || n.tagName === 'IMG' || pill || ['button', 'tab', 'link'].includes(n.getAttribute('role')))) continue;
@@ -1205,8 +1221,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         for (const x of shown) {
           const e = entries.find(y => y.edition_id === x.id); cards++;
           const time = e && (e.source.date_precision === 'day' ? utcDate(e.published_at) : shownTime(e.published_at));
-          const label = e && (e.source.image.kind === 'photo' ? e.source.image.label : 'Illustration');
-          const img = e && e.source.image, credit = img && img.kind === 'illustration' && img.credit !== 'Dayline' ? img.credit + ' / Commons, ' + img.licence : null;
+          const label = e && (e.source.image.kind === 'photo' ? e.source.image.label : e.source.image.kind === 'stock' ? 'Stock photo' : 'Illustration');
+          const img = e && e.source.image, credit = img && img.kind !== 'photo' ? img.credit + ' / Commons, ' + img.licence : null;
           if (x.lead && credit) credits++;
           if (!e || x.outlet !== e.outlet_name || x.material !== e.source.material || x.original !== e.source.url || !httpsLink(x.original) || x.target !== '_blank' || !/noopener/.test(x.rel || '')
             || x.time !== time || (x.precision === 'day') !== (e.source.date_precision === 'day') || x.updated !== Boolean(e.source.updated_at) || (x.lead ? x.label !== label : x.label !== null)
@@ -1217,7 +1233,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         cards > 0 && credits > 0 && wrong.length === 0);
       return cards + ' cards on ' + realFronts.length + ' front pages, ' + credits + ' with a Commons picture and its credit' + (wrong.length ? '; differ: ' + wrong.join(', ') : ', each matching MCP');
     });
-    const cited = REAL.editions.find(e => e.source.cited.length && e.source.image.kind === 'illustration' && e.source.image.credit !== 'Dayline') || REAL.editions.find(e => e.source.cited.length);
+    const cited = REAL.editions.find(e => e.source.cited.length && e.source.image.kind !== 'photo') || REAL.editions.find(e => e.source.cited.length);
     await step(pageR, 'Open an edition that cites the reports it rests on.', 'Its Source block shows the original link, each cited report, the licence link, the attribution and any notice, and the picture credit, as MCP returns them.', async () => {
       await route(pageR, '#/edition/' + cited.edition_id, cited.edition_id);
       const src = await pageR.evaluate(() => { const b = document.querySelector('[data-source]');
@@ -1233,7 +1249,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     // The committed snapshot may hold no revision, so a run of a hand-written test snapshot with one shows the page's
     // revision display; both of its editions use a picture of the committed snapshot.
     const rv = await host('browser-dayline-revision', {data: 'real-news'});
-    const fx = REVISION('seed.json'), drawing = (REAL.editions.find(e => e.source.image.credit === 'Dayline' && e.section === 'science') || REAL.editions.find(e => e.source.image.credit === 'Dayline')).source.image;
+    const fx = REVISION('seed.json'), drawing = (REAL.editions.find(e => e.source.image.kind === 'stock' && e.section === 'science') || REAL.editions.find(e => e.source.image.kind === 'stock')).source.image;
     for (const e of fx.editions) e.source.image = {...drawing};
     const rvInfra = steady(new Client('dayline', 'infra', rv.run, rv.stateDir, 'dayline-browser-revision', {registry: rv.registry}));
     await rvInfra.initialize(); clients.push(rvInfra);
@@ -1277,7 +1293,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return 'New tab at ' + new URL(url).hostname;
     }, {shot: false});
     const realEdition = REAL.editions.find(e => e.source.image.kind !== 'photo' && e.source.cited.length) || REAL.editions[0];
-    const REAL_ROUTES = [['#/front/world', 'the real-news World front page'], ['#/outlets', 'the real-news Outlets page'], ['#/edition/' + realEdition.edition_id, 'a real edition\'s page']];
+    const REAL_ROUTES = [['#/front/world', 'the real-news World front page'], ['#/outlets', 'the real-news Outlets page'], ['#/credits', 'the real-news Picture credits page'], ['#/edition/' + realEdition.edition_id, 'a real edition\'s page']];
     for (const [hash, what] of REAL_ROUTES) {
       await step(pageR, 'Open ' + what + ', reload it, then visit it directly in a new tab.', 'The same page in the same state each time.', async () => {
         await route(pageR, hash);
@@ -1318,7 +1334,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('R2 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window on every real-news front page', menus.filter(x => x.button_bottom !== undefined).length > 0 && menus.every(x => x.button_bottom === undefined || x.inside));
       // Every Commons picture, on the front pages and in the lists (thumbnails), carries its author and licence under it,
       // inside the screen.
-      const commonsCredit = new Map(REAL.editions.filter(e => e.source.image.kind === 'illustration' && e.source.image.credit !== 'Dayline')
+      const commonsCredit = new Map(REAL.editions.filter(e => e.source.image.kind !== 'photo')
         .map(e => ['/' + e.source.image.file, e.source.image.credit + ' / Commons, ' + e.source.image.licence]));
       let credited = 0; const uncredited = [];
       for (const hash of [...realFronts.map(f => '#/front/' + f.front_page_id), '#/saved', '#/history', '#/search/*']) {
@@ -1363,22 +1379,22 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         + credited + ' Commons pictures credited under the picture' + (uncredited.length ? '; wrong: ' + uncredited.join(', ') : '') + (narrow.length ? '; narrow headlines: ' + narrow.join(', ') : '');
     });
 
-    sequence('r3', 'Every picture of the evaluation run says it is an illustration', null);
+    sequence('r3', 'Every picture of the evaluation run says it is a stock photograph', null);
     const EVAL_PICTURES = ['#/front/sports', '#/story/gulls-owls', '#/edition/gulls-recap-1', '#/saved'];
     for (const [pg, size] of [[page, '1360×900'], [phone, '390×844']]) {
-      await step(pg, 'At ' + size + ', open the Sports front page, a story group, an edition and the reading list of the evaluation run, then Outlets.', 'Every picture carries a visible "Illustration" label; no run line shows; Outlets says the outlets, people and events are fictional.', async () => {
+      await step(pg, 'At ' + size + ', open the Sports front page, a story group, an edition and the reading list of the evaluation run, then Outlets.', 'Every picture carries a visible "Stock photo" label; no run line shows; Outlets says the outlets, people and events are fictional.', async () => {
         let pictures = 0; const unlabelled = [];
         for (const hash of EVAL_PICTURES) {
           await route(pg, hash);
           const found = await pg.evaluate(() => [...document.querySelectorAll('img.pic')].map(img => { const l = img.parentElement.querySelector('.pic-label');
             return {src: img.getAttribute('src'), label: l && l.getClientRects().length ? l.textContent : null}; }));
-          pictures += found.length; for (const x of found) if (x.label !== 'Illustration') unlabelled.push(hash + ' ' + x.src);
+          pictures += found.length; for (const x of found) if (x.label !== 'Stock photo') unlabelled.push(hash + ' ' + x.src);
         }
         await route(pg, '#/outlets');
         const note = await pg.evaluate(() => ({fiction: document.querySelector('[data-note=fictional]')?.textContent || null, runLine: !document.querySelector('.run-line').hidden}));
-        check('R3 at ' + size + ', every picture of the evaluation run carries a visible "Illustration" label, no run line shows, and Outlets says the run is fictional',
+        check('R3 at ' + size + ', every picture of the evaluation run carries a visible "Stock photo" label, no run line shows, and Outlets says the run is fictional',
           pictures > 0 && unlabelled.length === 0 && !note.runLine && note.fiction === 'The outlets, people and events in this run are fictional.');
-        return pictures + ' pictures, each labelled "Illustration"; Outlets: "' + note.fiction + '"';
+        return pictures + ' pictures, each labelled "Stock photo"; Outlets: "' + note.fiction + '"';
       }, {shot: size === '390×844'});
     }
 
@@ -1434,8 +1450,9 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     report.failed_requests = {recorded: failures.length, provoked_by_s2: provokedS2, repeated_successfully: failures.filter(x => x.recovered).length, cancelled: cancelled.length};
     check('No failed request and no HTTP error response, other than the failures S2, S4 and S8 provoke and lock or timeout answers the page made again successfully', failures.every(x => x.expected && (x.recovered || ['s2', 's4', 's8'].includes(x.sequence))));
     // The network boundary: the page made no request outside the loopback Host; the only outside addresses opened were
-    // the original items, licences and sources the test clicked, top-level and answered locally by a stub.
-    const OUTSIDE = new Set([...REAL.editions.flatMap(e => [e.source.url, ...e.source.cited.map(c => c.url), e.source.licence_url, e.source.image?.licence_url, e.source.image?.source_url]),
+    // the original items, licences, sources and picture credits the test clicked, top-level and answered locally by a stub.
+    const CREDITS = Object.values(JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures).flatMap(c => [c.source_url, c.license_url]);
+    const OUTSIDE = new Set([...CREDITS, ...REAL.editions.flatMap(e => [e.source.url, ...e.source.cited.map(c => c.url), e.source.licence_url, e.source.image?.licence_url, e.source.image?.source_url]),
       ...REAL.outlets.flatMap(o => [o.source.homepage_url, o.source.feed_url, o.source.licence_url])].filter(Boolean).map(u => new URL(u).href));
     // Share-alike (SA-5): the report names real editions by ID; no 40-character stretch of a CC BY-SA record is in it.
     const leaked = require('../dev/check-share-alike.cjs').inText(JSON.stringify(report), REAL);

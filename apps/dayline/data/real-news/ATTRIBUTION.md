@@ -44,7 +44,7 @@ Day pages used:
 
 ## Pictures
 
-Every picture in `gui/public/real/` has a sidecar `.json` with its kind, credit, licence and source. Agency photos are credited to the agency; Wikimedia Commons files are shown as illustrations under the licence named on their file page; the refresh refuses a Commons file that is a JPEG or that its categories mark as a photograph, since a photograph would be read as a picture of the reported event, and a person reviews every file it keeps; Dayline illustrations are original artwork under the MIT licence. Commons files declined in review are listed in `dev/real-news-sources.json` and never taken again.
+Every picture in `gui/public/real/` has a sidecar `.json` with its kind, credit, licence and source. Agency photos are credited to the agency; Wikimedia Commons graphics (maps, flags, charts) are shown as illustrations under the licence named on their file page; the refresh refuses a Commons file that is a JPEG or that its categories mark as a photograph, and a person reviews every file it keeps. An edition without a picture of its own gets, from `dev/collect-pictures.cjs`, a Wikimedia Commons stock photograph of an object of its section (coins for business, a globe for world news), labelled "Stock photo" and credited to its author under its own licence (CC0, public domain, CC BY or CC BY-SA); it is never a picture of the reported event. Nothing is drawn. Commons files declined in review are listed in `dev/real-news-sources.json` and never taken again. Review entries dated before the stock photographs that mention Dayline illustrations or drawings are historical: those drawings are no longer in the snapshot.
 
 ## Global Voices authors
 
@@ -85,3 +85,7 @@ Licences checked on the file and item pages (2026-12-04T00:02:27Z):
 - Global Voices https://globalvoices.org/2026/12/03/albanias-recent-protests-sparked-misleading-claims-cross-borders-and-screens/ (global-voices-e3f41bac96): dropped: its byline names an outside organisation (Faktoje Center); the partner's terms may apply, and the item does not state CC BY
 - Global Voices https://globalvoices.org/2026/12/02/ugandan-fishing-communities-wait-for-accountability-over-a-conservation-project-that-led-to-violence-and-killings/ (global-voices-ed4dd2184f): kept: written by Lorena Cotza (from the post's text ("This post by …")); no republication note; the site states "This site is licensed as Creative Commons Attribution 3.0"
 - Global Voices https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/ (global-voices-f08b76658f): kept: written by Eduardo Avila (from the page's post header ("Written by")); no republication note; the site states "This site is licensed as Creative Commons Attribution 3.0"
+
+### 2026-12-05: one chart replaced
+
+- Oil prices.webp replaced by a Wikimedia Commons stock photograph (a fuel nozzle filling a car): declined at the review of 2026-12-05: a chart of world crude oil prices, shown with Germany's cap on petrol and diesel prices

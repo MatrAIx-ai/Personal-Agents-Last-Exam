@@ -1,8 +1,8 @@
 #!/bin/bash
-# The layout run, end to end. Run in a fresh copy of the repository, it reproduces the committed facts files,
-# capture/blur-regions.json and the layout-compare.txt files byte for byte. A picture can differ slightly inside an
-# image (Dayline's pictures; a blurred area of a Google News picture), and the report pages differ in their build
-# time. From the repository root:
+# The layout run, end to end. A fresh run does not reproduce the committed files byte for byte: the committed
+# candidate facts were captured on ports 8710-8714 by a copy of steps 3 and 5, and this script serves on 4400-4404, so
+# the page addresses recorded in them differ; pictures can differ slightly inside an image, and the report pages differ
+# in their build time. The measured scores and flags are what a re-run is compared against. From the repository root:
 #   PY=... MHTML=... BEFORE=... apps/dayline/evidence/layout/capture/measure.sh
 # PY: Python with Playwright 1.56 (pip install playwright==1.56.0); Google Chrome installed (--browser chrome, the
 #   skill's default). The skill's scripts are used unmodified.

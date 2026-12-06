@@ -61,7 +61,7 @@ function checkSource(idx, e, code) {
     }
   }
   if (s.image !== null) {
-    if (!/^real\/[a-z0-9-]+\.(jpg|png|webp|svg)$/.test(s.image.file)) bad('the image file must be under real/');
+    if (!/^real\/[a-z0-9-]+\.(jpg|png|webp)$/.test(s.image.file)) bad('the image file must be under real/');
     if ((s.image.licence_url !== null && !https(s.image.licence_url)) || (s.image.source_url !== null && !https(s.image.source_url))) bad('links must be https');
   }
 }

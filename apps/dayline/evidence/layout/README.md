@@ -2,10 +2,10 @@
 
 Dayline's pages are measured against Google News's pages in a real browser with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare/` on `main` at `4d815e7`; its scripts are the same as at `a53babc`, used unmodified). The skill compares the structure each browser laid out and scores each page pair from 0 to 1: the top bar, side rail, columns, content column, cards, list rows and picture share. The score supports layout review; it is not App acceptance, which follows the review checklist. It adds to the reference screenshots and the ordered sequences of the GUI evidence index and does not replace them.
 
-**Result: pass at both sizes, complete: every expected pair is scored.**
+**Result: pass at both sizes, complete: every expected pair is scored.** Dayline's side was measured again on 2026-12-05, after real photographs replaced its drawn pictures, against the same Google News facts. Every score is the same as before to two decimals, and no current pair is below 0.60.
 - **Desktop, 1360×900:** `section`, `full-coverage`, `saved` and `saved-after-remove`, with an average of **0.97** against the default pass mark of 0.50. `layout_compare.py --json` reports `complete: true`, `status: pass` and `expected_pairs: 4`.
 - **Phone, 390×844:** the same four pages plus `save-menu`, with an average of **0.79**. `layout_compare.py --json` reports `complete: true`, `status: pass` and `expected_pairs: 5`.
-- **Before the GUI iteration** (package `69c0e26`), the desktop pages scored **0.51** against the same references.
+- **Before the GUI iteration** (package `69c0e26`; historical, not measured again), the desktop pages scored **0.51** against the same references.
 - **Also measured, outside the expected pairs:**
   - Dayline's Valley front page against the Sports section, as context: **0.95** ([valley/](valley/layout-compare.txt)).
   - The empty Saved stories page, an empty state: measured as context, the skill leaves it unscored ("the reference shows no content column, card grid or list"). Its facts and that output are kept in [saved-empty/](saved-empty/layout-compare.txt), beside the run and in neither list. The side-by-side stays in the GUI evidence index.
@@ -39,7 +39,7 @@ Each pair shows the same page in the same state on both sides. The saved pages a
 | **Average per pair** (5 pairs) | | | | **0.79** |
 | **Average per distinct page** (3 Google News pages) | | | | **0.79** |
 
-**Measured package.** Dayline was measured on package commit `76a7408`. The files in this folder are not part of what the pages show.
+**Measured package.** After more pictures were replaced, the seven pairs whose pages show a replaced picture (`section`, `saved` and `saved-after-remove` at both sizes, and the phone `save-menu`) were measured again on the package of the second picture review (2026-12-05); each score and flag is the same as in the run before. The `full-coverage` pairs and the Valley and empty-list context pages show no replaced picture and keep the facts of the package of the first picture review. The page code is the same at both; alt text changed. Those two packages were commits of a local history that was squashed before anything was pushed, so their commit names no longer exist; the page code they ran is the page code of the package this folder ships with. A third review replaced nine more evaluation pictures (`gulls-20250801-preview`, `gulls-20260720-wire`, `gulls-20260810-recap`, `gulls-20260911-recap`, `gulls-20261022-wire`, `calder-housing-permits-2025-2`, `faro-20260611-concejo`, `jobs-20260904-tallywire`, `nat-20261221`). None of them shows on any page of these pairs or on the Valley page (checked by listing every picture those pages load on the evaluation dataset at 1360 and 390 px: the Sports front page, the Gulls story group, the saved lists of runs S4 and S5; the Valley page is `#/front/local`), so no pair was measured again.
 
 **The saved states, side by side.**
 - **Google News:** the contributor saved Sports stories in their account for the capture. The desktop page was saved with 4 stories, and the phone page later with 5. After stories were removed, both pages were saved again with 3. The 3 are not a subset of the desktop 4: they are the stories still saved at that point.
@@ -62,21 +62,23 @@ Each pair shows the same page in the same state on both sides. The saved pages a
   - Phone: Sports 0.86, Full Coverage 0.75 and Saved stories 0.74.
   - Before: Sports 0.20, Full Coverage 0.52 and Saved stories 0.67.
 
-**Same page, same state.** Each Google News page was rendered by installed Google Chrome from the file saved in Brave before measuring. The first screen of every pair was then checked side by side:
+**Same page, same state.** Each Google News page was rendered by installed Google Chrome from the file saved in Brave (measured on 2026-12-03, not again). On 2026-12-05 the contributor's own check, not an independent audit, looked at the measured first screens of all nine current pairs side by side (and again at those of the seven re-measured pairs), the three flagged ones included:
 - `section` shows the Sports section from the top on both sides.
 - `full-coverage` shows a story's full coverage on both sides.
 - `saved` and `saved-after-remove` show the saved-items page with the counts above on both sides.
 - `save-menu` shows the Sports page with the lead story's menu open on both sides.
 
-The skill flags five pairs as "more alike the reference page …" than their own reference. The side-by-side check above shows the right pairing in each, and the margins are small:
+On the saved pages Google News's stories are blurred whole, so what shows the same page there is the header, the "Saved stories" tab and the card block; the story counts are those recorded when the pages were saved.
 
-| Run | Pair | Own reference | Flagged reference | Margin | Why |
-| --- | --- | ---: | ---: | ---: | --- |
-| Desktop | saved-after-remove | 0.99 | saved, 1.00 | 0.01 | Both references are the same Saved stories page, with 4 and 3 stories. |
-| Phone | saved | 0.74 | saved-after-remove, 0.75 | 0.01 | The same page with 5 and 3 stories. |
-| Phone | full-coverage | 0.75 | saved, 0.76 | 0.01 | On a phone, both Google News pages are one column of cards under the same 56 px bar. |
-| Before | saved | 0.67 | saved-after-remove, 0.67 | 0.00 | Both references are the same Saved stories page, with 4 and 3 stories. |
-| Before | section | 0.20 | saved-after-remove, 0.24 | 0.04 | The 69c0e26 Sports page, with two stories in a reading-pane layout, resembles no reference well. |
+The skill marks a pair that scores higher against another reference page of the same run than against its own ("more alike the reference page …"). On 2026-12-05 it marks three current pairs. The side-by-side check shows the right pairing in each, and each margin is 0.01:
+
+| Run | Pair | Own score | Nearest other reference page | Why |
+| --- | --- | ---: | ---: | --- |
+| Desktop | saved-after-remove | 0.99 | saved, 1.00 | Both references are the same Saved stories page, with 4 and 3 stories. |
+| Phone | saved | 0.74 | saved-after-remove, 0.75 | The same page with 5 and 3 stories. |
+| Phone | full-coverage | 0.75 | saved, 0.76 | On a phone, both Google News pages are one column of cards under the same 56 px bar, and Dayline's story group, like its reading list, counts no picture (its thumbnails are under 100 px). |
+
+The historical "before" run (`69c0e26`) also marks two: `saved` (0.67; saved-after-remove, 0.67) and `section` (0.20; saved-after-remove, 0.24).
 
 ## Where the pages differ
 
@@ -86,7 +88,7 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 | --- | ---: | --- | --- |
 | section (desktop) | 0.96 | list row height 315 / 436 px, 72%; picture share 10% / 9%, 85%. Top bar 113/113, content start 276/276 and cells per row 5/5 agree at 100%. | Both pages show one column of story clusters, a lead with its picture and other outlets' articles beside it. Google News places three articles beside each lead, and Dayline places at most two, so Dayline's clusters are shorter. |
 | full-coverage (desktop) | 0.97 | content start 124 / 148 px, 84%; picture share 5% / 6%, 87%; content width 1046 / 935, 89% | The structure agrees: a title over a two-across grid of 516 px tiles, each with its outlet, headline, time and picture. Dayline's content starts higher and runs wider. Google News's page also has more sections ("Top news", "Posts on X", "All coverage"); Dayline's story group has one "Coverage" panel, since the story has four editions. |
-| saved, saved-after-remove (desktop) | 0.98, 0.99 | picture share 5% / 3% and 4% / 2%, 87–90%; content width 1031 / 932–938, 90–91%; card height 181 / 162, 90% | Both pages show the saved stories as cards three across, about 335 px wide (3×336 / 3×333). Each Dayline card also has a footer with the saved time and Remove, which makes it taller. |
+| saved, saved-after-remove (desktop) | 0.98, 0.99 | picture share 5% / 3% and 4% / 2%, 87–90%; content width 1038 / 932–938, 90%; card height 181 / 162, 90% | Both pages show the saved stories as cards three across, about 335 px wide (3×336 / 3×333). Each Dayline card also has a footer with the saved time and Remove, which makes it taller. |
 | All phone pairs | 0.74–0.86 | top bar 154 / 56 px, 36% | **Dayline's design:** on a phone, Dayline's header keeps the search field and the section tabs on screen, under the brand and Refresh, so search and the sections stay on screen. Google News's phone bar is 56 px, with the menu button, the logo, a search icon, the apps button and the account. |
 | full-coverage, saved, saved-after-remove (phone) | 0.75, 0.74, 0.75 | picture share 0 / 15–26%, 0% | **Dayline's design:** on a phone, Dayline's story group and reading list show an 88×88 px thumbnail beside each headline. The skill counts only pictures of at least 100 px on each side, so these pages count none. Google News opens these pages with a full-width photo. On the Sports page, where Dayline's leads are full width, the shares are 33% / 25%. |
 | section, save-menu (phone) | 0.86 | card height 519 / 465 px, 90%; content start 26 / 16 px, 90% | The structure agrees: one column of story cards, the first lead with a full-width picture. |
@@ -96,11 +98,17 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 | Difference | Google News | Dayline | Evidence |
 | --- | --- | --- | --- |
 | **Remove asks first** | Removing a saved story asks nothing: one click on the bookmark icon removes it at once. The toast reads "Story removed from Following", with **no Undo**, and the card stays on the page until a reload. | Remove opens a dialog with Cancel and Remove, because the evidence checklist asks for a cancel case. After Remove, the card leaves the list at once and the notice reads "Removed from your reading list." | w3-05 (the dialog), w3-07 (after Remove). Neither moment is in a saved page, so neither is scored. |
-| **Picture labels** | News photos, unlabelled. | Every edition picture of the evaluation dataset is drawn for it and carries a visible "Illustration" label. | Every Dayline picture in this folder. |
+| **Picture labels** | News photos of the event, unlabelled. | Every edition picture of the evaluation dataset is a Wikimedia Commons photograph that stands in for the kind of subject the headline names, and carries a visible "Stock photo" label. | Every Dayline picture in this folder. |
 
 **Before** (package `69c0e26`, [before/layout-compare.txt](before/layout-compare.txt)): the pages had a 138 px header with the status line in it, a reading pane beside the page (two columns, the content starting at 48–65 px), and no pictures. The Sports front page scored 0.20, Full Coverage 0.52, and Saved stories 0.67 with 4 and with 3 saved. "Before" is measured at 1360×900 only.
 
-**Pictures.** Dayline's pictures in these runs are original artwork made for it, one scene per edition and one mark per outlet (`gui/public/img/`, from `dev/build-pictures.cjs`). On the desktop section and Full Coverage pages their share (5–10%) is close to Google News's photo share (6–9%).
+**Pictures.** Dayline's pictures in these runs are real photographs from Wikimedia Commons (`gui/public/img/e/`, collected by `dev/collect-pictures.cjs`), each credited in `gui/public/img/credits.json` with its Commons page, author and licence. On the desktop section and Full Coverage pages their share (5–10%) is close to Google News's photo share (6–9%).
+
+**What changed on 2026-12-05.**
+- Dayline's pictures: drawn SVG scenes and outlet marks became Commons photographs and outlet initials, and the picture label "Illustration" became "Stock photo". The header gained the "Picture credits" tab.
+- Measured again: every Dayline page of both sizes, and the Valley and empty-list context pages; later the same day, the seven pairs that show a further replaced picture. The desktop saved pages' content width reads 1038 px (1031 before); no score changed to two decimals.
+- Not measured again: the Google News pages (their facts and blurred pictures are the committed ones of 2026-12-03) and "before".
+- No layout change was made for this measurement.
 
 ## How the Google News pages were taken
 
@@ -131,7 +139,7 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
   - Every area gets one treatment: it is shrunk 16 times, scaled back up and given a 24 px Gaussian blur, so no face, name or word can be read. An area under the open menu stops at the menu's edge, so the menu stays readable.
   - This was done before the reports were built. It changes no fact.
   - Every published Google News picture was checked whole and at full size.
-- **Dayline's pictures** show only the evaluation dataset's invented outlets, people and places, and are not blurred.
+- **Dayline's pictures** are Wikimedia Commons stock photographs under their own licences (CC0, public domain, CC BY, CC BY-SA; authors in `gui/public/img/credits.json`) and are not blurred. The screenshots in this folder show them resized and cropped; a CC BY-SA photograph in a screenshot stays under CC BY-SA. They were screened as the App README's [Pictures](../../README.md#pictures) section says, which does not guarantee a clean set.
 - **What the files hold:**
   - `reference.json`, `phone/reference.json`, `valley/reference.json` and `saved-empty/reference.json`: facts and each page's file name and public URL only. They hold no text from the pages, no local path and no account detail.
   - The Dayline facts files: the local Host's addresses (`http://127.0.0.1:…`).
@@ -158,15 +166,15 @@ No help page is used as a pair.
 
 | Item | Value |
 | --- | --- |
-| App | Dayline package commit `76a7408`, on the public Web Host `runtime/web/server.cjs` of `main` `a53babc` (merged into the branch; unchanged since), Node 22.23.2. "Before" is package `69c0e26`, the package pushed before the GUI iteration, on the same Host. |
+| App | Dayline's package of the second picture review for the seven pairs named under Measured package, of the first picture review for the `full-coverage` pairs and the context pages (see Measured package: both are commits of a squashed local history), on the public Web Host `runtime/web/server.cjs` of `main` `a53babc` (merged into the branch; unchanged since), Node 22.23.5. "Before" is package `69c0e26`, the package pushed before the GUI iteration, measured on 2026-12-03 with Node 22.23.2. |
 | Runs | Synthetic only: the evaluation dataset, reader Ana Torres, at the dataset clock 2026-10-14 07:00 PDT, started by `capture/dayline-hosts.cjs`:<br>• run `layout-a` as shipped (the Sports and Valley front pages, the story group, the menu);<br>• runs `layout-s4` and `layout-s5`: an Agent MCP session removes every saved edition, then saves 4 or 5 Sports editions;<br>• run `layout-s3`: the four of run S4, then the first removed;<br>• run `layout-c`: every saved edition removed (the empty list). |
-| Browser | Google Chrome 158.0.8127.107, headless, through Playwright 1.56.0 on Python 3.13.7, for every page on both sides. |
+| Browser | Dayline's side (2026-12-05): installed Google Chrome 158.0.8127.108, headless, through Playwright 1.56.0 on Python 3.13.18. Google News's side and "before" (2026-12-03): Google Chrome 158.0.8127.107, Playwright 1.56.0, Python 3.13.7. |
 | Viewport, settle | 1360×900 (the desktop viewport of the GUI evidence) and 390×844 (its phone viewport, M1) on both sides; device scale 1; settle time 1200 ms (the skill's default). |
 | Facts | `facts_version` 9 in every facts file. |
 | Reference capture | Saved 2026-12-03 19:22–20:04 UTC (`saved-empty.mhtml`: 2026-12-02 19:26–19:33 UTC). |
-| Measured | Every page on both sides, and "before", in one run of `capture/measure.sh` on 2026-12-03 between 22:11 and 22:15 UTC. |
+| Measured | Dayline's pages: 2026-12-05 09:42–09:43 UTC, and the seven re-measured pairs at 18:58 UTC, with the commands of steps 3 and 5 of `capture/measure.sh` on ports 8710–8714 in place of 4400–4404. Google News's pages and "before": one run of `capture/measure.sh` on 2026-12-03 between 22:11 and 22:15 UTC. |
 
-`capture/measure.sh` runs every step, from the repository root:
+`capture/measure.sh` runs every step, from the repository root (the whole script was last run on 2026-12-03):
 
 ```sh
 PY=/path/to/python-with-playwright-1.56 MHTML=/path/to/mhtml-folder BEFORE=/path/to/copy-of-db11a25 \
@@ -189,17 +197,13 @@ Its steps:
 - `saved` and `saved-after-remove`: `#/saved` on runs S4 and S3.
 
 **Reproducing.**
-- **Step 5 alone:** re-running it from this folder rebuilds the five `layout-compare.txt` files byte for byte. It also rebuilds both reports, identical except for the time on each report's "built" line.
-- **All of `capture/measure.sh`,** run again in a fresh copy of the repository (an archive of `76a7408` with this folder's `capture/` scripts), gave the same 64 files:
-  - **byte for byte:** every facts file, `capture/blur-regions.json` and the five `layout-compare.txt` files;
-  - **Dayline's desktop `section` picture:** it differed inside Dayline's pictures on that page (the scenes and the outlet marks), in 55,900 pixels by up to 51 of 255 in a colour channel. The pictures look the same, and no fact changed. The difference repeats: each run in the checkout gives one picture, each run in a fresh copy the other, and its cause is not known;
-  - **two blurred Google News phone pictures** (`section` and `save-menu`): they differed inside the blurred areas, by up to 12 of 255 in a colour channel, and by at most 4 in a few pixels at their edges. An earlier run showed the same for the phone `full-coverage` picture. The blur hides any difference in what lies under it, and no fact changed;
-  - **the reports:** they differed only in their build time.
-- **Picture paths:** every `shot` path in the facts files resolves inside this folder.
+- **The scores:** after the later measurement, `layout_compare.py` rebuilt the desktop and phone `layout-compare.txt` files byte for byte as committed before it.
+- **The whole script** was run twice on 2026-12-03, on package `76a7408` with the drawn pictures of that time (details in this file's history). It was not repeated for the photographs.
+- **Picture paths:** every `shot` path in the facts files and every file the two report pages name exists inside this folder (checked on 2026-12-05).
 
 ## Files
 
-- `reference.json`, `candidate.json`: the measured facts of Google News's desktop pages and of Dayline at `76a7408`, in pair order, with their pictures in `shots-ref/` (blurred) and `shots-app/`. They are enough to rerun step 5.
+- `reference.json`, `candidate.json`: the measured facts of Google News's desktop pages and of Dayline (commits as under How it was measured), in pair order, with their pictures in `shots-ref/` (blurred) and `shots-app/`. They are enough to rerun step 5.
 - `layout-compare.txt`: the desktop scores, with every structure table.
 - `report/`: the desktop report page and its own copies of the pictures, so it opens alone.
 - `phone/`: the same for 390×844: `reference.json`, `candidate.json`, `shots-ref/` (blurred), `shots-app/`, `layout-compare.txt` and `report/`.

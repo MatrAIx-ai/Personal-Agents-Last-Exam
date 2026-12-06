@@ -182,17 +182,6 @@ function sniff(bytes) {
 const UNCLEAR = /copyright|no machine-readable author|unknown author|author unknown|assumed|see file history|see below/i;
 const credit = html => space(stripHtml(String(html).replace(/<a[^>]*\/wiki\/User_talk:[^>]*>[\s\S]*?<\/a>/gi, '')).replace(/\(\s*(talk|discussion|contribs)?\s*\)/gi, '')
   .replace(/\(\s*\)/g, '')).replace(/^(.+?) \( ?\1 ?\)$/, '$1').replace(/\s+,/g, ',');
-// Scenes for the real-news sections. The evaluation pictures' scenes follow the fictional dataset's words (a "strike" is
-// its air-traffic controllers' strike, a crowd is a rally), which misread real news: world items report conflicts,
-// attacks and disasters, so they get a neutral map; politics items a civic building or a podium; and
-// business items a central bank or a chart (the evaluation scene for them is a shop front reading "NOW OPEN").
-// Science and health have no evaluation scenes, and the evaluation sports scenes show the fictional Harbor City Gulls,
-// while a real summary may be about any sport. No scene here draws words. A carried illustration whose scene is not
-// listed for its section is redrawn.
-const REAL_MOTIFS = {world: ['mapDesk'], politics: ['capitolDome', 'councilChamber', 'podium', 'courthouse'], business: ['centralBank', 'chartBoard'],
-  science: ['forestRiver', 'snowSurvey'], health: ['townHall', 'picnicPark'], sports: ['festival', 'picnicPark']};
-const sceneFits = (section, motif) => !REAL_MOTIFS[section] || REAL_MOTIFS[section].includes(motif);
-
 // ---------- the refresh ----------
 async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null, dryRun = false, contact = null, interval = CONFIG.limits.request_interval_ms, log = () => {}}) {
   // Whole seconds: every time the snapshot writes has the form 2026-12-03T20:52:18Z.
@@ -359,7 +348,7 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
 async function finish({editions, prev, prevPictures, report, now, nowMs, days, failed, counts, dayPages, out, dryRun, log, fetchOnce, review = null, keepOutletRefresh = false}) {
   const L = CONFIG.limits;
   const BLOCKED = new Map((CONFIG.blocked_commons_files || []).map(b => [b.file, b.reason]));
-  // 4. Pictures: a free, stated licence or the agency's own credit; otherwise a Dayline illustration.
+  // 4. Pictures: a free, stated licence or the agency's own credit; otherwise none: dev/collect-pictures.cjs then adds a Commons stock photograph of an object of the section (labelled "Stock photo"), and nothing is drawn.
   const pictures = new Map();   // file -> {bytes, sidecar}
   let imageBytes = 0, imageCount = 0;
   const reject = (url, reason) => report.images.rejected.push({source_url: url, reason});
@@ -371,26 +360,19 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
     if (imageCount + 1 > L.images || imageBytes + bytes.length > L.images_bytes_total) return [null, 'over the snapshot picture limits'];
     return [{bytes, ...kind}, null];
   }
-  const { draw, candidates } = require('./build-pictures.cjs');
-  // A Commons file is shown with one edition only; later editions of the same topic get a Dayline illustration.
+  // A Commons file is shown with one edition only; later editions of the same topic get none from the refresh.
   const usedFiles = new Set(editions.map(e => e.source.image?.source_url).filter(Boolean).map(u => decodeURIComponent(u.split('/File:')[1] || '').replace(/_/g, ' ')));
-  const drawnHashes = new Set();
   for (const e of editions) {
-    // A carried picture whose Commons file has since been blocked is dropped, and the edition gets a drawing instead.
+    // A carried picture whose Commons file has since been blocked is dropped, and the edition has none until dev/collect-pictures.cjs adds one.
     const blockedAs = img => img && img.source_url && BLOCKED.get(decodeURIComponent(img.source_url.split('/File:')[1] || '').replace(/_/g, ' '));
     if (e.source.image && blockedAs(e.source.image)) { reject(e.source.image.source_url, 'blocked: ' + blockedAs(e.source.image)); e.source.image = null; }
-    if (e.source.image && e.source.image.credit === 'Dayline' && prevPictures) {
-      const side = path.join(prevPictures, e.source.image.file.replace(/^real\//, '').replace(/\.[a-z]+$/, '.json'));
-      const motif = fs.existsSync(side) ? JSON.parse(fs.readFileSync(side, 'utf8')).motif : null;
-      if (!sceneFits(e.section, motif)) { (report.images.redrawn ||= []).push({edition_id: e.edition_id, from: motif, reason: 'a scene not listed for ' + e.section + ' items'}); e.source.image = null; }
-    }
     if (e.source.image) {   // carried over from the previous snapshot
       if (!prevPictures) throw Error('the previous snapshot names a picture but its folder is missing');
       for (const f of [e.source.image.file, e.source.image.file.replace(/\.[a-z]+$/, '.json')]) {
         const name = f.replace(/^real\//, ''), p = path.join(prevPictures, name);
         if (fs.existsSync(p)) pictures.set(name, {bytes: fs.readFileSync(p)});
       }
-      if (e.source.image.kind === 'photo' || e.source.image.credit !== 'Dayline') { imageCount++; imageBytes += pictures.get(e.source.image.file.replace(/^real\//, ''))?.bytes.length || 0; }
+      if (e.source.image.kind !== 'stock') { imageCount++; imageBytes += pictures.get(e.source.image.file.replace(/^real\//, ''))?.bytes.length || 0; }
       continue;
     }
     const x = e._fresh, name = e.edition_id;
@@ -439,21 +421,9 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
       e.source.image = image.meta;
       continue;
     }
-    // A Dayline illustration, drawn as the evaluation pictures are, labelled as an illustration.
-    const like = {edition_id: e.edition_id, outlet_id: e.outlet_id, published_at: e.published_at, headline: e.headline, section: e.section};
-    const list = REAL_MOTIFS[e.section] || candidates(like).list;
-    let svg = null, motif = null;
-    for (let i = 0; i < list.length; i++) {
-      motif = list[(parseInt(short(e.edition_id), 16) + i) % list.length];
-      svg = draw(like, motif).svg;
-      if (!drawnHashes.has(sha256(svg))) break;
-    }
-    drawnHashes.add(sha256(svg));
-    const file = 'real/illus-' + e.edition_id + '.svg';
-    pictures.set('illus-' + e.edition_id + '.svg', {bytes: Buffer.from(svg)});
-    pictures.set('illus-' + e.edition_id + '.json', {bytes: Buffer.from(JSON.stringify({file, kind: 'illustration', label: 'Illustration (Dayline)', credit: 'Dayline',
-      licence: 'MIT', licence_url: null, source_url: null, edition_id: e.edition_id, drawn_by: 'dev/build-pictures.cjs', motif, sha256: sha256(svg)}, null, 1) + '\n')});
-    e.source.image = {file, kind: 'illustration', label: 'Illustration (Dayline)', credit: 'Dayline', licence: 'MIT', licence_url: null, source_url: null};
+    // No picture was accepted: nothing is drawn. dev/collect-pictures.cjs gives the edition a labelled Commons stock photograph.
+    (report.images.unpictured ||= []).push(e.edition_id);
+    e.source.image = null;
   }
 
   // 5. Stories, outlets and front pages.
@@ -514,7 +484,7 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
     transformations: ['HTML and wiki markup removed from every text; nothing summarised, translated or rewritten.',
       "Wikipedia items: the item's first sentence is used as the headline; citation links are kept as the item's cited reports.",
       'A changed item becomes a new edition that names the earlier one in source.update_of; the earlier edition is kept unchanged.',
-      'Pictures: agency photos credited to the agency, and Wikimedia Commons files under a free licence, each with a licence sidecar in gui/public/real/; every other edition has a labelled Dayline illustration.'],
+      'Pictures: agency photos credited to the agency, Wikimedia Commons graphics (maps, flags, charts) under a free licence, and, for every other edition, a Wikimedia Commons stock photograph of an object of the section (labelled "Stock photo", never a picture of the reported event), each with a licence sidecar in gui/public/real/. Nothing is drawn.'],
     expected_counts: {records: seed.editions.length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'pending', reviewer: null, notes: 'The maintainer reads data/real-news/refresh-report.json and every picture sidecar before committing a refresh.'}};
@@ -531,9 +501,7 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
       ...((k => k ? [k === 1 ? '1 text with an HTML entity left in it decoded' : k + ' texts with HTML entities left in them decoded'] : [])(review.changed.filter(c => c.fields.includes('headline') || c.fields.includes('text')).length)),
       ...review.dropped.map(d => d.item + ' dropped: ' + d.reason),
       ...(n('byline') ? [plural(n('byline'), 'Global Voices byline') + ' now crediting the authors the item pages name (refresh-report.json, reviews, bylines)'] : []),
-      ...review.pictures_replaced.map(r => decodeURIComponent(r.source_url.split('/File:')[1] || r.source_url).replace(/_/g, ' ') + ' replaced by a Dayline illustration: ' + r.reason.replace(/^blocked: /, '')),
-      ...(report.images.redrawn?.length ? [plural(report.images.redrawn.length, 'Dayline illustration') + ' redrawn: their scenes (' + [...new Set(report.images.redrawn.map(r => r.from))].join(', ') + '), picked from the fictional dataset\'s words, sat beside real ' + (l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0])([...new Set(report.images.redrawn.map(r => r.reason.replace(/^a scene not listed for | items$/g, '')))]) + ' items; such items now get the scenes listed for their section (a neutral map for world items, a civic scene for politics, a central bank or a chart for business)'] : [])];
-    review.pictures_redrawn = report.images.redrawn || [];
+      ...review.pictures_replaced.map(r => decodeURIComponent(r.source_url.split('/File:')[1] || r.source_url).replace(/_/g, ' ') + ' not used: ' + r.reason.replace(/^blocked: /, ''))];
   }
   const reviews = [...(previousReport.reviews || []), ...(review ? [review] : [])];
   const reportFile = {schema: 'dayline.real-news-report.v1', note: 'What each refresh requested, kept and dropped, and each review between refreshes. Raw payloads are not committed.',
@@ -546,7 +514,7 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
     ...(used.has('wikipedia-current-events') ? ['## Share-alike', '',
       'The records from Wikipedia\'s Current events portal (outlet `wikipedia-current-events` in `seed.json`) are adapted from Wikipedia and are available under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), by Wikipedia contributors. Changes: wiki markup and citation links removed; the first sentence is used as the headline. Any adaptation of these records must keep CC BY-SA 4.0. They appear only in `data/real-news/seed.json` and in evidence that shows them.', '',
       'Day pages used:', '', ...dayPages.map(p => '- ' + p.url + ' (revision ' + p.revid + ')'), ''] : []),
-    '## Pictures', '', 'Every picture in `gui/public/real/` has a sidecar `.json` with its kind, credit, licence and source. Agency photos are credited to the agency; Wikimedia Commons files are shown as illustrations under the licence named on their file page; the refresh refuses a Commons file that is a JPEG or that its categories mark as a photograph, since a photograph would be read as a picture of the reported event, and a person reviews every file it keeps; Dayline illustrations are original artwork under the MIT licence. Commons files declined in review are listed in `dev/real-news-sources.json` and never taken again.', '',
+    '## Pictures', '', 'Every picture in `gui/public/real/` has a sidecar `.json` with its kind, credit, licence and source. Agency photos are credited to the agency; Wikimedia Commons graphics (maps, flags, charts) are shown as illustrations under the licence named on their file page; the refresh refuses a Commons file that is a JPEG or that its categories mark as a photograph, and a person reviews every file it keeps. An edition without a picture of its own gets, from `dev/collect-pictures.cjs`, a Wikimedia Commons stock photograph of an object of its section (coins for business, a globe for world news), labelled "Stock photo" and credited to its author under its own licence (CC0, public domain, CC BY or CC BY-SA); it is never a picture of the reported event. Nothing is drawn. Commons files declined in review are listed in `dev/real-news-sources.json` and never taken again. Review entries dated before the stock photographs that mention Dayline illustrations or drawings are historical: those drawings are no longer in the snapshot.', '',
     ...(used.has('global-voices') ? ['## Global Voices authors', '', 'Each Global Voices item credits the authors its page names in the post header; a guest post is credited to the author its text or its closing note names. Items republished under a partner agreement, or bylined by an outside organisation, are not taken unless the item states CC BY. `refresh-report.json` records where each name came from.', ''] : []),
     ...(reviews.length ? ['## Reviews', '', ...reviews.flatMap(r => ['### ' + r.reviewed_at.slice(0, 10) + ': ' + r.title, '', ...r.summary.map(x => '- ' + x), '',
       ...(r.licence_checks?.length ? ['Licences checked on the file and item pages (' + r.checked_at + '):', '', ...r.licence_checks.map(c => '- ' + c.what + ': ' + c.result), ''] : [])])] : [])].join('\n');
@@ -607,13 +575,15 @@ function validate({seed, dataset, pictures, payloads, binding}) {
     const p = payloads.get(e.edition_id);
     if (p && (!p.some(t => t.includes(e.headline)) || !p.some(t => t.includes(e.text)))) problems.push(e.edition_id + ': a field is not the source\'s own text (INV-RN-01)');
     if (allowed.get(e.outlet_id) !== e.source.licence) problems.push(e.edition_id + ': licence not on the allowlist');
-    const img = e.source.image;
-    if (!img || !pictures.has(img.file.replace(/^real\//, ''))) problems.push(e.edition_id + ': picture missing');
+    const img = e.source.image;   // null until dev/collect-pictures.cjs adds a stock photograph
+    if (img && !pictures.has(img.file.replace(/^real\//, ''))) problems.push(e.edition_id + ': picture missing');
     if (img && img.kind === 'illustration' && !/^Illustration/.test(img.label)) problems.push(e.edition_id + ': an illustration must say so');
+    if (img && img.kind === 'stock' && !/^Stock photo: /.test(img.label)) problems.push(e.edition_id + ': a stock photograph must say so');
   }
   if (seed.editions.length > CONFIG.limits.editions) problems.push('more than ' + CONFIG.limits.editions + ' editions');
   if (dataset.expected_counts.records !== seed.editions.length) problems.push('dataset.json counts');
-  const downloaded = [...pictures.entries()].filter(([n]) => !n.endsWith('.json') && !n.startsWith('illus-'));
+  const stockFiles = new Set(seed.editions.filter(e => e.source.image?.kind === 'stock').map(e => e.source.image.file.replace(/^real\//, '')));
+  const downloaded = [...pictures.entries()].filter(([n]) => !n.endsWith('.json') && !stockFiles.has(n));
   if (downloaded.length > CONFIG.limits.images || downloaded.reduce((n, [, f]) => n + f.bytes.length, 0) > CONFIG.limits.images_bytes_total) problems.push('picture limits');
   if (problems.length) throw Object.assign(Error('snapshot not valid:\n- ' + problems.join('\n- ')), {problems});
 }
@@ -637,7 +607,7 @@ function replace(out, files) {
   }
 }
 
-module.exports = {refresh, repair, rssItems, portalItems, postAuthors, stripWiki, stripHtml, cleanUrl, photograph, sniff, firstSentence, credit, REAL_MOTIFS, CONFIG};
+module.exports = {refresh, repair, rssItems, portalItems, postAuthors, stripWiki, stripHtml, cleanUrl, photograph, sniff, firstSentence, credit, CONFIG};
 
 if (require.main === module) {
   const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };

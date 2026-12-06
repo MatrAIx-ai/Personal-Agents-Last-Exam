@@ -5,7 +5,7 @@ require('./no-network.cjs'); // refuses any connection that is not to this machi
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
-const {refresh, repair, rssItems, portalItems, stripHtml, cleanUrl, photograph, REAL_MOTIFS, CONFIG} = require('../dev/refresh-real-news.cjs');
+const {refresh, repair, rssItems, portalItems, stripHtml, cleanUrl, photograph, CONFIG} = require('../dev/refresh-real-news.cjs');
 const {compile} = require('./schema-validator.cjs');
 const {validateSeed} = require('../src/model.cjs');
 
@@ -107,13 +107,13 @@ test('normalises each source: fields, authors, citations, dates, and what it dro
   assert.ok(seed.outlets.every(o => o.source.refreshed_at === NOW));
 });
 
-test('rejects non-free pictures and labels every illustration', async () => {
+test('rejects non-free pictures, labels every picture it keeps and draws nothing', async () => {
   const {seed, report, files: out} = await run();
   const reasons = report.images.rejected.map(r => r.reason);
   for (const r of ['licence not allowed: Fair use', 'no licence URL', 'non-free', 'restricted: personality', 'credited to Getty Images, not NASA',
     'not a JPEG, PNG or WebP file', 'over 1280 px', 'already shown with another edition']) assert.ok(reasons.includes(r), r);
   assert.ok(reasons.some(r => r.startsWith('author or rights unclear: No machine-readable author')));
-  assert.equal(byHeadline(seed, 'Ash from the example volcano').source.image.label, 'Illustration (Dayline)');
+  assert.equal(byHeadline(seed, 'Ash from the example volcano').source.image, null, 'a refused picture leaves the edition without one; nothing is drawn');
   assert.deepEqual(report.images.accepted.map(a => a.source_url).sort(), ['https://commons.wikimedia.org/wiki/File:Example_volcano.png', 'https://images.nasa.test/flyby.png']);
   const volcano = byHeadline(seed, 'An eruption').source.image, flyby = byHeadline(seed, 'Example probe').source.image;
   assert.equal(volcano.kind, 'illustration');
@@ -121,21 +121,16 @@ test('rejects non-free pictures and labels every illustration', async () => {
   assert.equal(flyby.kind, 'photo');
   assert.equal(flyby.label, 'Photo: NASA');
   for (const start of ['Delegates', 'Voters in', 'Two countries', 'Example Athlete', 'Example crew', 'Example telescope', 'Example rover']) {
-    const image = byHeadline(seed, start).source.image;
-    assert.equal(image.label, 'Illustration (Dayline)', start);
-    assert.match(image.file, /^real\/illus-[a-z0-9-]+\.svg$/);
+    assert.equal(byHeadline(seed, start).source.image, null, start + ': no picture until dev/collect-pictures.cjs adds a stock photograph');
   }
-  // Only the two accepted pictures were downloaded into the snapshot; every other file is a labelled illustration.
+  assert.ok(report.images.unpictured.length >= 7, 'the report lists the editions left without a picture');
+  // Only the two accepted pictures were downloaded into the snapshot; nothing else (no drawing) is written.
   const names = [...out.pictures.keys()].filter(n => !n.endsWith('.json'));
-  assert.deepEqual(names.filter(n => !n.startsWith('illus-')).sort(), [byHeadline(seed, 'An eruption').edition_id + '.png', byHeadline(seed, 'Example probe').edition_id + '.png'].sort());
-  const drawn = names.filter(n => n.startsWith('illus-')).map(n => sha(out.pictures.get(n).bytes));
-  assert.equal(new Set(drawn).size, drawn.length, 'every illustration is different');
-  // A real item's illustration never shows the evaluation world's fictional team.
-  for (const n of names.filter(n => n.startsWith('illus-'))) assert.doesNotMatch(out.pictures.get(n).bytes.toString(), /gulls/i, n);
+  assert.deepEqual(names.sort(), [byHeadline(seed, 'An eruption').edition_id + '.png', byHeadline(seed, 'Example probe').edition_id + '.png'].sort());
   for (const n of names) assert.ok(out.pictures.has(n.replace(/\.[a-z]+$/, '.json')), 'sidecar for ' + n);
 });
 
-test('a blocked Commons file is never taken, and a carried one is replaced by a drawing', async () => {
+test('a blocked Commons file is never taken, and a carried one is dropped', async () => {
   const blocked = 'Example volcano.png';
   CONFIG.blocked_commons_files.push({file: blocked, reason: 'declined in review (test)'});
   try {
@@ -143,14 +138,14 @@ test('a blocked Commons file is never taken, and a carried one is replaced by a 
     // A fresh pick is refused, with the reason in the report.
     const fresh = await run({out: outIn(tmp())});
     assert.ok(fresh.report.images.rejected.some(r => r.reason === 'blocked: declined in review (test)'));
-    assert.equal(byHeadline(fresh.seed, 'An eruption').source.image.label, 'Illustration (Dayline)');
+    assert.equal(byHeadline(fresh.seed, 'An eruption').source.image, null);
     // A snapshot that still shows the file drops it at the next refresh.
     CONFIG.blocked_commons_files.pop();
     const first = await run({out});
     assert.match(byHeadline(first.seed, 'An eruption').source.image.label, /^Illustration: Jane Example/);
     CONFIG.blocked_commons_files.push({file: blocked, reason: 'declined in review (test)'});
     const second = await run({now: LATER, previous: first.seed, out});
-    assert.equal(byHeadline(second.seed, 'An eruption').source.image.label, 'Illustration (Dayline)');
+    assert.equal(byHeadline(second.seed, 'An eruption').source.image, null);
     assert.ok(second.report.images.rejected.some(r => /Example_volcano\.png$/.test(r.source_url) && r.reason === 'blocked: declined in review (test)'));
     fs.rmSync(dir, {recursive: true, force: true});
   } finally { CONFIG.blocked_commons_files = CONFIG.blocked_commons_files.filter(b => b.file !== blocked); }
@@ -250,7 +245,7 @@ test('the snapshot validates: seed schema, the App\'s own checks, dataset counts
   assert.equal(generated.sha256, sha(out.data['seed.json']));
   assert.deepEqual(dataset.sources.filter(s => s.kind === 'collected').map(s => s.license).sort(),
     ['CC-BY-3.0', 'CC-BY-SA-4.0', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD']);
-  for (const e of seed.editions) assert.ok(out.pictures.has(e.source.image.file.replace(/^real\//, '')), e.edition_id);
+  for (const e of seed.editions) assert.ok(e.source.image === null || out.pictures.has(e.source.image.file.replace(/^real\//, '')), e.edition_id);
   assert.ok(JSON.parse(out.data['clock.json']).initial_time > NOW);
 });
 
@@ -305,7 +300,7 @@ test('takes no Commons photograph: beside a news item it would read as a picture
   try {
     const {seed, report} = await run();
     assert.ok(report.images.rejected.some(r => r.reason === 'a photograph; beside a news item it would be read as a picture of the reported event'));
-    assert.equal(byHeadline(seed, 'An eruption').source.image.label, 'Illustration (Dayline)');
+    assert.equal(byHeadline(seed, 'An eruption').source.image, null);
   } finally { delete info.mime; }
 });
 
@@ -337,14 +332,10 @@ test('a repair applies the rules offline and records a review; the next refresh 
   assert.equal(JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8')).reviews.length, 1);
 });
 
-test('the real-news scenes draw no words, and none is a festive scene beside world or politics news', () => {
-  const {draw} = require('../dev/build-pictures.cjs');
-  for (const [section, motifs] of Object.entries(REAL_MOTIFS)) for (const m of motifs) {
-    const {svg} = draw({edition_id: 'example-1', outlet_id: 'example', published_at: '2026-12-02T12:00:00Z', headline: 'Example', section}, m);
-    assert.doesNotMatch(svg, /<text/, section + ': ' + m + ' draws words');
-  }
-  assert.deepEqual(REAL_MOTIFS.world, ['mapDesk']);
-  for (const m of ['rally', 'festival', 'shopFront', 'controlTower', 'ballotBox']) assert.equal([...REAL_MOTIFS.world, ...REAL_MOTIFS.politics, ...REAL_MOTIFS.business].includes(m), false, m);
+test('the refresh script draws nothing and no drawn-picture generator is loaded', () => {
+  const script = fs.readFileSync(path.join(__dirname, '../dev/refresh-real-news.cjs'), 'utf8');
+  assert.doesNotMatch(script, /build-pictures|<svg|REAL_MOTIFS/);
+  assert.equal(fs.existsSync(path.join(__dirname, '../dev/build-pictures.cjs')), false);
 });
 
 test('the maintainer script refuses to run without a contact for the User-Agent', () => {
