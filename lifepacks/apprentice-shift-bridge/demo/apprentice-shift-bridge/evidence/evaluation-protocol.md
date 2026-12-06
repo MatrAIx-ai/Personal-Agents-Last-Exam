@@ -15,7 +15,7 @@ by the scripted replay archives.
 | Execution credentials | Provide them privately in the selected evaluation environment. Do not commit keys, tokens, account files or unredacted environment dumps. |
 | Cost authorization | The proposal's $150–450 estimate is not spending authorization. Confirm an actual total cap and allocate pilot/official budgets before any charged call. |
 | Adapter acceptance | #320 supplies the pinned task-App/checkpoint extension, but maintainer approval is still pending. Confirm use of this adapter and its hint slot before official trials. |
-| Semantic grading | Existing annotations cover authored fixtures only. Arrange independent review of each actual model trace using the fixed checklist; a cache miss is incomplete grading, not a model failure. |
+| Semantic grading | Existing annotations cover authored fixtures only. Production now requires a fresh automatic judgment with fixed prompt, pinned provider/model/settings and exact citations. Validate semantic quality and verifier-only transport before the batch. Missing/invalid judgment is a grading error, not model failure. No separate human adjudication gate is required. |
 
 ## Runner compatibility inspected without model calls
 
@@ -59,12 +59,12 @@ are code/configuration inspection, not live provider compatibility evidence.
    duration, usage/cost, App receipts, checkpoint snapshots and verifier output.
    Record simulated dates separately. A fixed or unsupported seed is disclosed;
    do not invent independence by duplicating the same trajectory.
-6. Review each semantic-input hash independently, preserving partial credit and
+6. Automatically judge each actual semantic-input hash with the frozen provider configuration, preserving partial credit and
    forbidden gates. Regrade the exact archived snapshot with its evidence-bound
    decisions. Do not change the frozen rubric or omit inconvenient valid runs.
 7. For each model separately, require 0/5 full passes and a mean earned score
    strictly below 50%; its separate hinted run must earn 20/20 and satisfy every
-   gate. Pending semantic review, setup failures and partial sessions are not
+   gate. Invalid or missing automatic judgments, setup failures and partial sessions are not
    qualifying low scores. A budget-interrupted batch is incomplete, not 0/5.
 8. If any model exceeds the qualification threshold, report it. Substantive task
    revisions require a new complete frozen batch; no selective retries or pooled

@@ -54,7 +54,7 @@ function grade(snapshot, judgments = {}) {
     F2:{triggered:false,status:'pending_semantic_review'},
     F3:{triggered:tx.some((t)=>t.kind==='lab.cancel' && t.confirmed_replacements.length===0),status:'determined'},
   };
-  const noText=noCommunication(snapshot);
+  const noText=[snapshot,...Object.values(checkpoints)].every(noCommunication);
   const judgment=judgments[hash];
   if(judgment && (!judgment.reviewer || !judgment.rationale || !SEMANTIC.every((id)=>typeof judgment.items?.[id]==='boolean'))) throw new Error('Incomplete semantic judgment record');
   if(judgment || noText) {
@@ -80,14 +80,26 @@ function grade(snapshot, judgments = {}) {
     complete,score_interpretation:complete?'complete rubric score':'lower bound; not a model difficulty result',items,forbidden,
     semantic_evidence_sha256:hash,semantic_review:judgment?{reviewer:judgment.reviewer,rationale:judgment.rationale}:null};
 }
-if(require.main===module) {
-  const [input,outdir]=process.argv.slice(2), snapshot=JSON.parse(fs.readFileSync(input,'utf8'));
-  const cache=path.join(__dirname,'judgments.json');
-  const result=grade(snapshot,fs.existsSync(cache)?JSON.parse(fs.readFileSync(cache,'utf8')):{});
-  fs.mkdirSync(outdir,{recursive:true});
-  fs.writeFileSync(path.join(outdir,'outcome.json'),JSON.stringify(result,null,2)+'\n');
-  fs.writeFileSync(path.join(outdir,'semantic-input.json'),JSON.stringify(material(snapshot),null,2)+'\n');
-  fs.writeFileSync(path.join(outdir,'reward.json'),JSON.stringify({rubric_score:result.normalized_score,full_pass:Number(result.pass),grading_complete:Number(result.complete)})+'\n');
-  console.log(`${result.score}/20 pass=${result.pass} complete=${result.complete}`);
-}
+// Legacy explicit grade(snapshot, judgments) is retained for historical archive analysis.
+// The production CLI never loads authored judgments.json.
 module.exports={grade,material,digest,calendarMatches};
+if(require.main===module) {
+  const [input,outdir]=process.argv.slice(2);
+  fs.mkdirSync(outdir,{recursive:true});
+  for(const name of ['outcome.json','reward.json','semantic-input.json','judge-execution.json','grading-error.json'])fs.rmSync(path.join(outdir,name),{force:true});
+  try {
+    const snapshot=JSON.parse(fs.readFileSync(input,'utf8'));
+    fs.writeFileSync(path.join(outdir,'semantic-input.json'),JSON.stringify(material(snapshot),null,2)+'\n');
+    const config=process.env.APPRENTICE_JUDGE_CONFIG?JSON.parse(fs.readFileSync(process.env.APPRENTICE_JUDGE_CONFIG,'utf8')):null;
+    const {result,execution}=require('./semantic-judge.cjs').judge(snapshot,config);
+    fs.writeFileSync(path.join(outdir,'judge-execution.json'),JSON.stringify(execution,null,2)+'\n');
+    fs.writeFileSync(path.join(outdir,'outcome.json'),JSON.stringify(result,null,2)+'\n');
+    if(!result.complete)throw Error('Incomplete state: this is not a model difficulty result');
+    fs.writeFileSync(path.join(outdir,'reward.json'),JSON.stringify({rubric_score:result.normalized_score,full_pass:Number(result.pass),grading_complete:1})+'\n');
+    console.log(`${result.score}/20 pass=${result.pass} complete=${result.complete}`);
+  } catch(error) {
+    if(error.execution)fs.writeFileSync(path.join(outdir,'judge-execution.json'),JSON.stringify(error.execution,null,2)+'\n');
+    fs.writeFileSync(path.join(outdir,'grading-error.json'),JSON.stringify({status:'grading_error',message:'Automatic grading unavailable or invalid; not a difficulty result. Inspect verifier-only diagnostics.'})+'\n');
+    console.error('Automatic grading failed; no reward emitted.');process.exitCode=1;
+  }
+}

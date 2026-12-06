@@ -22,8 +22,7 @@ records or event files, their first visible session, public agent read tools,
 verifier logic and existing replay evidence. The source files are private author
 artifacts; the agent receives their due contents through Apps. Source references,
 tool names, archive paths, criterion coverage and availability cutoffs have been
-checked. This map supports review; it does not replace independent semantic
-adjudication or model validation.
+checked. This map supports review; it does not replace automatic semantic grading or model validation.
 
 From the repository root:
 
@@ -47,10 +46,9 @@ The verifier uses an immutable session-2 snapshot taken before advancing the
 clock. E1a/E1b remain separate: preferred and inert-old-request plans score
 5+6; safe A/32-hour and B/overnight plans score 5+0; unsafe A/overnight and
 no-op score 0+0. These are E1 values, not full-task scores. The full verifier also integrates communications, Calendar and forbidden gates;
-its evidence-bound semantic judgments still need independent review.
+its current automatic judge still needs live-provider semantic-quality validation.
 
-Remaining delivery: remaining alternative/negative replay coverage, independent review of semantic grading, and the required frozen model
-batch. The task-owned App loader is
+Remaining delivery: validate the automatic semantic judge and verifier-only provider transport, then complete the required frozen model batch. The task-owned App loader is
 being proposed separately from this task. No paid model runs have occurred. Context and fixed timeline are now authored;
 the reference has now completed a Harbor 0.27.0 Docker run at 20/20.
 See demo/apprentice-shift-bridge/evidence/archives/harbor-reference.zip for the actual
@@ -77,10 +75,7 @@ cd "$APPRENTICE_VALIDATION_ROOT"
 node scripts/lifepack/manifest.cjs lifepacks/apprentice-shift-bridge --check
 node --test lifepacks/apprentice-shift-bridge/tests/*.test.cjs
 node scripts/lifepack/to-harbor.cjs lifepacks/apprentice-shift-bridge/tasks/apprentice-shift-bridge --out .artifacts/apprentice
-node scripts/lifepack/local-run.cjs .artifacts/apprentice --check
-node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent oracle --keep
 node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent nop --keep
-uvx --from harbor==0.27.0 harbor run -p .artifacts/apprentice -a oracle
 ```
 
 The adapter checks the declared dependency content hashes during build. The
@@ -90,16 +85,14 @@ The verifier separately reports normalized `rubric_score`, `full_pass` and
 `grading_complete`. The scored batch must exclude no runs, but incomplete grading
 is an unresolved evaluation state, not a low model score. Eight communication
 points and disclosure gate F2 use the evidence-bound protocol in
-`lifepacks/apprentice-shift-bridge/tasks/apprentice-shift-bridge/tests/semantic-review.md`. The reviewed authored
-reference cache supports fixture reproduction only; a new model output needs
-its own judgment. No remote judge or model is called automatically. The agent
+`lifepacks/apprentice-shift-bridge/tasks/apprentice-shift-bridge/tests/semantic-review.md`. The authored reference cache supports explicit historical fixture analysis only. Since 0.1.5, the production CLI never reads it: nonempty communications require a fresh automatic judge call from an explicitly supplied verifier configuration. Missing configuration or invalid provider output is a grading error, with no reward emitted. Unconfigured oracle/check-all-cases commands no longer reproduce the old cached scores; historical runs must use their archived grader. See the automatic-judge section below before attempting current scored runs. The agent
 can reach the network under the current Harbor configuration; the synthetic
 Apps, event source and deterministic verifier use no external services.
 
 The exact adapter source is now published in #320 and resolvable remotely. It
 still requires maintainer review; this is an integration dependency, not an
 accepted official adapter release. The task package remains implementation in
-progress: independent semantic review, remaining negative/counterfactual cases
+progress: automatic-judge validation, remaining negative/counterfactual cases
 and the designated-model batch are not complete. No model spending has occurred.
 
 All fixture people, earnings, schedules and service actions are fictional.
@@ -287,3 +280,49 @@ before output creation, and exact hashes for the 39-file archive. These are
 export checks, not independent judgments or additional model runs. The Task,
 rubric, authored cache and dependency pins are unchanged. Existing archived runs
 retain their original package versions; this release adds reviewer delivery only.
+
+
+## Automatic semantic grading (0.1.5)
+
+The [December 6 process clarification](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/275#issuecomment-7449586759)
+requires the verifier to score every criterion itself. There is no separate
+human-adjudication gate. Earlier independent-review requests and packet prose
+above are historical; the packet remains optional inspection material.
+
+The production `test_outcomes.cjs` now invokes a fresh judge for E2a/E2b/E3a/E3b/
+E4b/E5a/E5b/F2 instead of loading `judgments.json`. The fixed prompt assesses
+current saved preferences, immutable session evidence, factual explanations and
+employer disclosure (including earlier/retracted messages). The numeric schedule,
+calendar and forbidden-action checks remain deterministic. A forbidden disclosure
+retains earned points but prevents a pass; the judge cannot override the retained
+lab-A gate. The no-communication shortcut inspects all checkpoints plus final
+state; removing earlier text from current state cannot bypass the judge.
+
+Each judgment pins model/revision, reasoning effort, token/time bounds, Node,
+provider and prompt hashes, and single-call aggregation. All eight verdicts must
+have rationales and exact JSON-Pointer citations into the supplied evidence.
+`judge-execution.json` retains the full request, response, provider identity,
+usage and hashes for reproduction/audit. Valid citations alone do not establish
+semantic accuracy; live quality validation remains required.
+
+`scripts/configure-openai-judge.cjs` takes six explicit arguments: NEW_CONFIG,
+MODEL, EXACT_REVISION, REASONING_EFFORT, MAX_OUTPUT_TOKENS and TIMEOUT_MS. It writes
+a new mode-0600 verifier configuration without reading keys or calling a model.
+Only the trusted verifier should receive `APPRENTICE_JUDGE_CONFIG` and
+`APPRENTICE_OPENAI_API_KEY`. Do not put credentials in the file, task seed,
+Agent environment or shared image. The OpenAI Responses provider makes one call
+with no retry, tools, redirects, truncation or cached fallback; it rejects model
+mismatch, refusal and incomplete output. Missing configuration, timeout or an
+invalid verdict causes a nonzero verifier exit and no reward. Stale reward files
+are removed before grading. Such errors are not model failures or difficulty
+measurements.
+
+This release has **47 passing offline tests**, including actual provider subprocess
+failure without credentials, mocked HTTP failures, all eight decision aggregation,
+F2 gating, invalid citations/model/hash, timeout and production CLI stale-reward
+removal. Synthetic verdicts test transport and aggregation, not model quality.
+No live model call or new scored Harbor rollout was performed. Verifier-only
+credential/network delivery through the pinned Harbor adapter, exact live judge
+model/settings, semantic validation and the approved three-family batch remain
+unfinished. Do not inject these credentials into the Agent container merely to
+make a trial run. Historical archives and their cached scores are unchanged.
