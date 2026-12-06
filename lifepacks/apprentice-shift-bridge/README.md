@@ -391,3 +391,57 @@ path. Actual judge configuration delivery, provider network access, semantic
 quality and the frozen model batch remain unvalidated. Existing local-run
 convenience scripts inherit a shared host environment and are not this isolation
 boundary; never pass real judge credentials to those local replay commands.
+
+
+## Container-specific judge preparation (0.1.8)
+
+Use scripts/prepare_openai_evaluation.py for Harbor evaluation copies. The older
+configure-openai-judge.cjs helper produces a host-local lock; its host path and
+Node version are not suitable for the separate Docker verifier.
+
+The new preparer takes BUILT_TASK and NEW_OUTPUT plus explicit --model,
+--revision, --node-version, --effort, --max-output-tokens and --timeout-ms.
+For the verified pinned image, the Node version is v22.23.5. It creates a new
+copy only, places the mode-0600 lock under tests/automatic-judge-config.json,
+pins the container provider path /tests/openai-judge-provider.cjs and hashes
+the exact copied provider/prompt. It verifies that all production verifier
+files match this package before writing. No changes are made to the source
+build, runtime, approved design or Agent environment.
+
+Only verifier.env receives APPRENTICE_JUDGE_CONFIG (the /tests lock path) and
+APPRENTICE_OPENAI_API_KEY (a host-resolved APPRENTICE_JUDGE_API_KEY placeholder).
+The command never reads the host key, invokes Harbor or calls a model.
+The eventual host process supplies the credential after configuration/quality
+checks and explicit spending authorization. Do not put keys in configuration
+files or run the shared-environment local replay with those keys.
+
+The preparer refuses existing output, modified verifier sources, symlinks,
+a shared verifier, preexisting/step-specific verifier environment, judge
+variables in Agent/shared environment, wrong-task/probe builds, non-exact Node
+versions and a judge timeout that leaves less than five seconds for verifier
+bookkeeping. judge-preparation.json records hashes of the original build,
+original/prepared TOML, verifier sources and judge lock. These hashes establish
+the prepared inputs, not model availability or semantic accuracy.
+
+59 offline package tests pass, including 11 preparer cases. Model identifiers in
+these tests are explicitly synthetic; they do not claim a deployed model exists.
+
+
+A fresh Harbor 0.27.0 Docker control used the prepared container lock and the
+unchanged production verifier/provider. Only the API-key mapping was removed
+from a disposable evaluation copy. The oracle traversed all four sessions:
+s1–s3 deferred the judge and reported incomplete progress; s4 loaded the exact
+v22.23.5 lock and /tests provider, then the provider exited 1 without credentials.
+The actual retained request passed payload validation, and rechecking the absent
+credential rejected before fetch. No network/model call occurred.
+
+The final reward file is absent and Harbor records reward_valid=false plus a
+RewardFileNotFoundError at s4. This is the expected negative-control result,
+not a zero-score model run. The outer process exiting zero or trial-level
+exception_info being null does not override the failed step and invalid reward.
+All four checkpoint states, full provider request/response, exact configuration,
+source hashes, tests and complete job are retained in
+container-judge-no-credential.zip and its readable JSON report. The set now
+contains 34 verified run archives, with the prior 33 unchanged. Authenticated
+provider access, network egress, live semantic validation and formal model
+qualification remain outstanding.
