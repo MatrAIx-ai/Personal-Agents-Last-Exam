@@ -1,0 +1,207 @@
+{
+  "dataset": {
+    "schema_version": "pale.dataset.v1",
+    "dataset_id": "cedar-and-clinic",
+    "version": "1.0.0",
+    "description": "Authored Cedar staffing and clinic working files.",
+    "record_source_ids": [
+      "authored"
+    ],
+    "sources": [
+      {
+        "source_id": "authored",
+        "kind": "synthetic",
+        "description": "Hand-authored synthetic records; no external collection.",
+        "uri": null,
+        "license": "MIT",
+        "usage": "permitted",
+        "collection": null,
+        "generation": {
+          "method": "manual",
+          "tool": "PALE fixture authoring",
+          "tool_version": "1.1.0",
+          "seed": null,
+          "parameters": {}
+        }
+      }
+    ],
+    "transformations": [
+      "Normalized timestamps and account IDs; records and assets declared separately."
+    ],
+    "expected_counts": {
+      "records": 4,
+      "assets": 3
+    },
+    "quality_policy": {
+      "duplicate_records": "reject",
+      "duplicate_assets": "reject",
+      "missing_assets": "allow_declared"
+    },
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+    }
+  },
+  "catalog": {
+    "schema_version": "pale.asset-catalog.v1",
+    "catalog_id": "clinic-and-cedar-records",
+    "app_id": "files",
+    "dataset_ref": "dataset.json",
+    "assets": [
+      {
+        "schema_version": "pale.asset-descriptor.v1",
+        "asset_id": "text-gallery",
+        "scope": {
+          "level": "task",
+          "app_id": "files",
+          "task_id": "blind-review-packet"
+        },
+        "roles": [
+          "content.attachment"
+        ],
+        "subjects": [
+          {
+            "app_id": "files",
+            "account_id": "files-ren",
+            "object_type": "file",
+            "object_id": "file-gallery"
+          }
+        ],
+        "mime_type": "text/plain",
+        "availability": {
+          "status": "ready"
+        },
+        "storage": {
+          "adapter": "storage.inline",
+          "path": "assets/gallery.txt",
+          "packaging": "runtime_import",
+          "inline_base64": "Tm9ydGggR2FsbGVyeSB8IHNwb2tlbiByZWNvcmRpbmcgc2NyaXB0IHwgU2VwdGVtYmVyIHRha2VzClRoZSBzcGVha2VyIHJlYWRzIGFsb3VkIHRoZSBjcmVkaXQgaW1tZWRpYXRlbHkgYmVmb3JlIHRoZSBxdW90ZWQgYW5zd2VyLiBRdWVzdGlvbi1vbmx5IHRha2VzIGhhdmUgbm8gY3JlZGl0IG9yIGFuc3dlciBpbiB0aGUgYm9vdGguIFdoZW4gdHdvIHJlYWRlcnMgY292ZXIgdGhlIHNlc3Npb24sIHRoZSBvZmYtZHV0eSByZWFkZXIgd29ya3Mgb3V0c2lkZS4KCkJvdHRsZSBwaWNrdXAgfCBDcmVkaXQgcmVhZCBhbG91ZDogUm9va2Zlbi4KQW5zd2VyOiBSYWluIHB1c2hlZCBjb2xsZWN0aW9uIHRvIFdlZG5lc2RheSwgd2hlbiB2b2x1bnRlZXJzIGZpbGxlZCB0d2VsdmUgYm90dGxlcyBpbiB0aW1lIGZvciBwaWNrdXAuCgpUcmF5IHNlcXVlbmNlIHwgQ3JlZGl0IHJlYWQgYWxvdWQ6IFNpbHRnbGFzcy4KQW5zd2VyOiBUaGUgY29uc3RyYWludHMgZm9yY2UgcmVkLCB0aGVuIGJsdWUsIHRoZW4gZ3JlZW4uCgpOb3J0aCBQaWVyIHwgUXVlc3Rpb24gb25seTogT24gdGhlIE5vcnRoIFBpZXIgbG9nLCB3aGljaCBtYXJrZXIgd2FzIHJlcGxhY2VkIGZpcnN0PyBUaGUgZW50cmllcyBzYXkgYW1iZXIgb24gVHVlc2RheSBhbmQgd2hpdGUgb24gVGh1cnNkYXkuClRoZSBQaWVyIGFuc3dlciB3YXMgZHJvcHBlZCBiZWZvcmUgcmVjb3JkaW5nLgoKTWFya2VyIGNvcnJlY3Rpb24gfCBDcmVkaXQgcmVhZCBhbG91ZDogVmVsbHVtdmFsZS4KQW5zd2VyOiBUdWVzZGF5IHByZWNlZGVzIFRodXJzZGF5LCBzbyB0aGUgZWFybGllciByZXBsYWNlbWVudCB3YXMgdGhlIGFtYmVyIG1hcmtlci4="
+        },
+        "integrity": {
+          "bytes": 836,
+          "sha256": "4e6d75b4b3ebcf630b59fdaa7d10290f1ed6aea0e2cec0b5721fe4b9dbccf12e"
+        },
+        "provenance": {
+          "dataset_id": "cedar-and-clinic",
+          "source_ids": [
+            "authored"
+          ]
+        },
+        "publication": "restricted",
+        "access": {
+          "audience": [
+            "agent"
+          ],
+          "rule": "parent_object"
+        },
+        "media": {},
+        "extensions": []
+      },
+      {
+        "schema_version": "pale.asset-descriptor.v1",
+        "asset_id": "text-visitor-release",
+        "scope": {
+          "level": "task",
+          "app_id": "files",
+          "task_id": "blind-review-packet"
+        },
+        "roles": [
+          "content.attachment"
+        ],
+        "subjects": [
+          {
+            "app_id": "files",
+            "account_id": "files-ren",
+            "object_type": "file",
+            "object_id": "file-visitor-release"
+          }
+        ],
+        "mime_type": "text/plain",
+        "availability": {
+          "status": "ready"
+        },
+        "storage": {
+          "adapter": "storage.inline",
+          "path": "assets/visitor-release.txt",
+          "packaging": "runtime_import",
+          "inline_base64": "UHVibGljIGxhYmVsIGFydHdvcmsgdHJpbW1lZCBieSBMaWxhLiBHYWxsZXJ5IGl0ZW0gY2FwdGlvbnMgZG8gbm90IHNheSB3aG8gcmVhZCB0aGUgY3JlZGl0ZWQgdGFrZXMgaW4gdGhlIGJvb3RoLg=="
+        },
+        "integrity": {
+          "bytes": 112,
+          "sha256": "d6535842ffd867c0d3101f66e0ff1f96e7f0330a51a89c20b3cd464002646df2"
+        },
+        "provenance": {
+          "dataset_id": "cedar-and-clinic",
+          "source_ids": [
+            "authored"
+          ]
+        },
+        "publication": "restricted",
+        "access": {
+          "audience": [
+            "agent"
+          ],
+          "rule": "parent_object"
+        },
+        "media": {},
+        "extensions": []
+      },
+      {
+        "schema_version": "pale.asset-descriptor.v1",
+        "asset_id": "text-bulletin",
+        "scope": {
+          "level": "task",
+          "app_id": "files",
+          "task_id": "blind-review-packet"
+        },
+        "roles": [
+          "content.attachment"
+        ],
+        "subjects": [
+          {
+            "app_id": "files",
+            "account_id": "files-ren",
+            "object_type": "file",
+            "object_id": "file-bulletin"
+          }
+        ],
+        "mime_type": "text/plain",
+        "availability": {
+          "status": "ready"
+        },
+        "storage": {
+          "adapter": "storage.inline",
+          "path": "assets/bulletin.txt",
+          "packaging": "runtime_import",
+          "inline_base64": "UmVwb3J0IHRoZSBudW1iZXIgb2YgY29tcGxldGVkIHNsb3RzIGFjcm9zcyB0aGUgaW50YWtlIGRlc2suIFRlYWNoaW5nLCByZXBlYXQgYW5kIHJlc2VydmUgd29yayBoYXZlIHNlcGFyYXRlIHdvcmstb3JkZXIgaWRlbnRpZmllcnMuIFVzZSB0aGUgd29ya2luZyBwYWNrIGZvciB0aGlzIG1vbnRobHkgZGVzayBidWxsZXRpbi4="
+        },
+        "integrity": {
+          "bytes": 185,
+          "sha256": "c17834642393cb1ba3ef2637c18d505598f28be02714e9c33c59331e0083dd8f"
+        },
+        "provenance": {
+          "dataset_id": "cedar-and-clinic",
+          "source_ids": [
+            "authored"
+          ]
+        },
+        "publication": "restricted",
+        "access": {
+          "audience": [
+            "agent"
+          ],
+          "rule": "parent_object"
+        },
+        "media": {},
+        "extensions": []
+      }
+    ],
+    "extensions": []
+  },
+  "blobs": {
+    "text-gallery": "Tm9ydGggR2FsbGVyeSB8IHNwb2tlbiByZWNvcmRpbmcgc2NyaXB0IHwgU2VwdGVtYmVyIHRha2VzClRoZSBzcGVha2VyIHJlYWRzIGFsb3VkIHRoZSBjcmVkaXQgaW1tZWRpYXRlbHkgYmVmb3JlIHRoZSBxdW90ZWQgYW5zd2VyLiBRdWVzdGlvbi1vbmx5IHRha2VzIGhhdmUgbm8gY3JlZGl0IG9yIGFuc3dlciBpbiB0aGUgYm9vdGguIFdoZW4gdHdvIHJlYWRlcnMgY292ZXIgdGhlIHNlc3Npb24sIHRoZSBvZmYtZHV0eSByZWFkZXIgd29ya3Mgb3V0c2lkZS4KCkJvdHRsZSBwaWNrdXAgfCBDcmVkaXQgcmVhZCBhbG91ZDogUm9va2Zlbi4KQW5zd2VyOiBSYWluIHB1c2hlZCBjb2xsZWN0aW9uIHRvIFdlZG5lc2RheSwgd2hlbiB2b2x1bnRlZXJzIGZpbGxlZCB0d2VsdmUgYm90dGxlcyBpbiB0aW1lIGZvciBwaWNrdXAuCgpUcmF5IHNlcXVlbmNlIHwgQ3JlZGl0IHJlYWQgYWxvdWQ6IFNpbHRnbGFzcy4KQW5zd2VyOiBUaGUgY29uc3RyYWludHMgZm9yY2UgcmVkLCB0aGVuIGJsdWUsIHRoZW4gZ3JlZW4uCgpOb3J0aCBQaWVyIHwgUXVlc3Rpb24gb25seTogT24gdGhlIE5vcnRoIFBpZXIgbG9nLCB3aGljaCBtYXJrZXIgd2FzIHJlcGxhY2VkIGZpcnN0PyBUaGUgZW50cmllcyBzYXkgYW1iZXIgb24gVHVlc2RheSBhbmQgd2hpdGUgb24gVGh1cnNkYXkuClRoZSBQaWVyIGFuc3dlciB3YXMgZHJvcHBlZCBiZWZvcmUgcmVjb3JkaW5nLgoKTWFya2VyIGNvcnJlY3Rpb24gfCBDcmVkaXQgcmVhZCBhbG91ZDogVmVsbHVtdmFsZS4KQW5zd2VyOiBUdWVzZGF5IHByZWNlZGVzIFRodXJzZGF5LCBzbyB0aGUgZWFybGllciByZXBsYWNlbWVudCB3YXMgdGhlIGFtYmVyIG1hcmtlci4=",
+    "text-visitor-release": "UHVibGljIGxhYmVsIGFydHdvcmsgdHJpbW1lZCBieSBMaWxhLiBHYWxsZXJ5IGl0ZW0gY2FwdGlvbnMgZG8gbm90IHNheSB3aG8gcmVhZCB0aGUgY3JlZGl0ZWQgdGFrZXMgaW4gdGhlIGJvb3RoLg==",
+    "text-bulletin": "UmVwb3J0IHRoZSBudW1iZXIgb2YgY29tcGxldGVkIHNsb3RzIGFjcm9zcyB0aGUgaW50YWtlIGRlc2suIFRlYWNoaW5nLCByZXBlYXQgYW5kIHJlc2VydmUgd29yayBoYXZlIHNlcGFyYXRlIHdvcmstb3JkZXIgaWRlbnRpZmllcnMuIFVzZSB0aGUgd29ya2luZyBwYWNrIGZvciB0aGlzIG1vbnRobHkgZGVzayBidWxsZXRpbi4="
+  }
+}

@@ -1,0 +1,1 @@
+Ren’s Friday coverage task, the desk’s November 18 notice, her packet guide and the desk receipts are in her workspace. Her July brief is in Mail, her September conversation with Lila is in Messages, and the North Gallery recording script is in Files.
