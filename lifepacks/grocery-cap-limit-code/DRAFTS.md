@@ -8,7 +8,7 @@ The implementation is on `task-proposal/grocery-cap-limit-code` at `<HEAD_SHA>`.
 
 The LifePack stand-in loads pinned Keelcard `69c9e67456eca5cf70559595d50749fcd3a62bd6`, Mail 1.3.0, a task-local FreshCart subset and the web stub. The reference, both accepted approaches, the hinted replay and the no-reply branch score 20 of 20. Doing nothing scores 0. Each forbidden plan scores 0 of 20, including plans that had earned all 20 points before the full-pass gate. Reset restores the November 18 seed, including a rollout order created before the reset. History coverage is 79 distinct Eastern dates, from the household seed, the 19 November list edits and the proposal records.
 
-Official model rollouts are still waiting on the roster and on infrastructure release #135, so I have not suggested `/submit-implementation`. The 14-day window from your approval note has not started. Harbor's Dockerfile is written and was not built.
+Harbor 0.27.0 ran the reference, do-nothing agent, isolation probe and three controls. The reference scored 20/20, do-nothing scored 0/20, both sessions of the probe reported zero open checks, and all three controls passed. The job records and verifier outcomes are in the package evidence directory. The listed-model batch awaits the author’s API key.
 
 ## Note for @Breezelled on FreshCart #37
 

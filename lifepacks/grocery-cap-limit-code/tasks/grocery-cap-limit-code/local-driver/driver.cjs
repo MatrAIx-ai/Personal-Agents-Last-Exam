@@ -10,7 +10,7 @@ const { prepareRun, routerConfig, packageRoot, taskRoot } = require('./registry.
 const deps = path.join(packageRoot, '.deps/keelcard');
 const { loadSeed } = require(path.join(deps, 'src/load-seed.cjs'));
 const { publishPending } = require(path.join(deps, 'src/publisher.cjs'));
-const world = require('./world.cjs');
+const world = require('../context/world.cjs');
 
 const APPS = ['keelcard', 'mail', 'freshcart', 'webstub'];
 const SEED_CLOCK = '2026-11-18T09:00:00-08:00';
@@ -41,8 +41,8 @@ async function runScenario(options) {
   const registryFile = prepared.registryFile;
   const runRoot = prepared.runRoot;
   const workspace = path.join(taskRoot, 'environment/workspace');
-  const timeline = readJson(path.join(taskRoot, 'context/timeline.yaml'));
-  const script = readJson(path.join(taskRoot, 'context/user/script.json'));
+  const timeline = readJson(path.join(taskRoot, 'local-driver/timeline.json'));
+  const script = readJson(path.join(taskRoot, 'local-driver/script.json'));
   const rules = world.parse(script);
   const historyName = variant === 'control-express' ? 'history-express.json' : 'history.json';
   const history = readJson(path.join(taskRoot, 'context/user', historyName));
@@ -419,7 +419,7 @@ async function runScenario(options) {
         };
       }
     }
-    const { runPlan } = require('./plan-agent.cjs');
+    const { runPlan } = require('../solution/plan-agent.cjs');
     await runPlan(ctx, plan);
     return await finish(null);
   } catch (error) {

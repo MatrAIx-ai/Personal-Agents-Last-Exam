@@ -425,9 +425,7 @@ PART_CAPS = {
 
 
 def load_rubric():
-    raw = Path(__file__).with_name("rubrics.yaml").read_text()
-    body = "\n".join(line for line in raw.splitlines() if not line.startswith("#"))
-    return json.loads(body)
+    return json.loads(Path(__file__).with_name("rubrics.json").read_text())
 
 
 def clauses(text):

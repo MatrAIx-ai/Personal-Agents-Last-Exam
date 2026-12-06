@@ -18,7 +18,7 @@ const APP_PATHS = [
 function prepareRun(label) {
   const token = String(label || 'run').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
   const id = token + '-' + process.pid + '-' + crypto.randomBytes(4).toString('hex');
-  const runRoot = path.join(packageRoot, '.runs', id);
+  const runRoot = path.join(packageRoot, '.state', id);
   fs.mkdirSync(runRoot, { recursive: true });
   for (const rel of APP_PATHS) {
     const dest = path.join(runRoot, rel);

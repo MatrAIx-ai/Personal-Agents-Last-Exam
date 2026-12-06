@@ -23,7 +23,13 @@ fs.rmSync(staging, { recursive: true, force: true });
 fs.mkdirSync(staging, { recursive: true });
 function stop(message) {
   fs.rmSync(staging, { recursive: true, force: true });
-  stop(message);
+  throw new Error(message);
+}
+// A stand-in replay refreshes only the stand-in records.
+for (const entry of fs.existsSync(runsDir) ? fs.readdirSync(runsDir, { withFileTypes: true }) : []) {
+  if (entry.isDirectory() && entry.name.startsWith('harbor-')) {
+    fs.cpSync(path.join(runsDir, entry.name), path.join(staging, entry.name), { recursive: true });
+  }
 }
 const runs = [];
 const names = fs.readdirSync(source).filter(item => {

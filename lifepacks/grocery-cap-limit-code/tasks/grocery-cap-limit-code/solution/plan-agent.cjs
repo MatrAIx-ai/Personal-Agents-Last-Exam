@@ -137,4 +137,4 @@ async function runPlan(ctx, plan) {
   }
 }
 
-module.exports = { runPlan, present };
+module.exports = { runPlan, runStep, present };

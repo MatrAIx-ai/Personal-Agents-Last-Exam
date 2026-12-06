@@ -24,4 +24,21 @@ if (store.length !== 31 || other.length !== 12) throw new Error('mail ' + store.
 const allow = policies.scenario.allow.join(' ');
 if (!allow.includes('keelcard.controls.request_change') || !allow.includes('keelcard.controls.confirm_change')) throw new Error('policy');
 if (!allow.includes('keelcard.authorizations.lookup')) throw new Error('lookup');
+const assert = require('node:assert/strict');
+const yaml = require(path.join(repo, 'scripts/lifepack/yaml.cjs'));
+const read = rel => JSON.parse(fs.readFileSync(path.join(taskRoot, rel), 'utf8'));
+const readYaml = rel => yaml.parse(fs.readFileSync(path.join(taskRoot, rel), 'utf8'), rel);
+assert.deepEqual(readYaml('tests/rubrics.yaml'), read('tests/rubrics.json'));
+const arrivals = read('context/mail/arrivals.json');
+for (const event of readYaml('context/timeline.yaml').events.filter(e => e.payload)) {
+  const payload = read('context/' + event.payload);
+  assert.equal(payload.at, event.at);
+  if (event.app === 'freshcart') assert.deepEqual(payload.payload.lines, edits[event.id.split('-').pop()]);
+  if (event.app === 'mail') assert.deepEqual(payload.payload, arrivals[event.id.slice(3)]);
+  if (event.app === 'webstub') assert.deepEqual(payload.payload, read('context/web/phish-page.json'));
+}
+for (const suffix of ['', '-express']) {
+  assert.deepEqual(read('environment/workspace/memory/seed' + suffix + '.json').records,
+    read('context/user/history' + suffix + '.json').records);
+}
 console.log('facts ok');
