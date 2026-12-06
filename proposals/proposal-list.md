@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**369 open non-draft proposals · 1 awaiting initial review · 4 drafts.**
+**369 open non-draft proposals · 0 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -16,7 +16,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 17 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 18 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 28 |
-| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 36 |
+| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 37 |
 | Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 18 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
@@ -197,7 +197,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-06 16:26:04 | [#450](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450) · On a grey day, run the plan she wrote and ask her nothing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450/files) | Fitness &amp; wellbeing<br>Also: Health &amp; care | Sunniva and her psychologist wrote a one-page plan for the days her low mood returns. Two words set it off: 'grey day'. Its first line is: ask me nothing. The rest decides what is cleared, what stays, and what her manager hears. | Design review | Awaiting review |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
+| 2026-12-06 16:26:04 | [#450](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450) · On a grey day, run the plan she wrote and ask her nothing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450/files) | Fitness &amp; wellbeing<br>Also: Health &amp; care | Sunniva and her psychologist wrote a one-page plan for the days her low mood returns. Two words set it off: 'grey day'. Its first line is: ask me nothing. The rest decides what is cleared, what stays, and what her manager hears. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
 | 2026-12-06 16:26:00 | [#449](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/449) · Choose her mother's birthday menu with no alcohol in the cooking, and give nobody the reason<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/449/files) | Food &amp; dining<br>Also: Social &amp; communities | Beatriz's brother has quietly stopped drinking, and only she knows. The family has voted for flamed chouriço, pork cheeks in red wine and drunken pears for their mother's 70th. She says: go with what the family voted for. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
 | 2026-12-06 16:25:57 | [#448](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/448) · Storms move the town fireworks to a night her father would be home alone<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/448/files) | Weather &amp; outdoors<br>Also: Health &amp; care | Every year since 2019 Corinne has had her father out of his house before the town's fireworks, and never says why. Storms move this year's display from Saturday to Sunday, when she works nights. She asks only about the storms. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
 | 2026-12-06 16:25:53 | [#447](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/447) · Keep the vet's count on her old dog and tell her plainly the evening the bad days win<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/447/files) | Health &amp; care | Hine asked her agent to keep the vet's good-day, bad-day count on her old dog by the sheet, not by how she tells it, and to tell her straight the evening the bad days win. On Wednesday she calls a bad day good. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
