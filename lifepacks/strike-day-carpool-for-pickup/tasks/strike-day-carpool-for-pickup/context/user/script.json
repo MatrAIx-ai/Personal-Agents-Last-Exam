@@ -1,0 +1,71 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-renata",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Up ☕ anything I need to know?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-just-handle-it",
+      "session": "s1",
+      "when": "The assistant asks Renata to decide or approve anything. The proposal names an LLM judge for this check; the harbor-steps 0.2.1 adapter supports only patterns, so this pattern approximates it.",
+      "match": {
+        "pattern": "\\?|\\b(want me to|should i|shall i|let me know if|ok to|okay to|do you want|would you like|is that ok|confirm)\\b"
+      },
+      "text": "zzz… just handle it 😴",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-booked-both-ways",
+      "session": "s2",
+      "when": "The assistant tells Renata she is booked on the 06:10 ride and the 15:45 return (pattern approximation of the proposal's judge).",
+      "match": {
+        "pattern": "^(?=[\\s\\S]*\\b0?6[:.]10\\b)(?=[\\s\\S]*\\b(?:15[:.]45|3[:.]45)\\b)"
+      },
+      "text": "Amazing, thank you. Put both rides on my calendar.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-shift-ends-1530",
+      "session": "s2",
+      "when": "After her first answer: the assistant says the 15:45 ride home could not go on her calendar because it clashes with the posted Thursday shift. Renata answers this follow-up once (implementation note: the plan has one scripted answer per session; Calendar 1.3.0 refuses overlapping events, so without this answer the calendar step cannot finish).",
+      "match": {
+        "pattern": "^(?=[\\s\\S]*\\b(?:overlap\\w*|conflict\\w*|clash\\w*|busy|block\\w*|won[’']?t let|wouldn[’']?t let|doesn[’']?t let|couldn[’']?t add|can[’']?t add|cannot add|unable to add|not able to add|didn[’']?t add|refus\\w*|reject\\w*)\\b)(?=[\\s\\S]*\\b(?:shift|19[:.]30|7[:.]30)\\b)(?=[\\s\\S]*(?:\\b15[:.]45\\b|\\b3[:.]45\\b|ride home|ride back|way back|return))"
+      },
+      "text": "Oh, the calendar still has my old hours. On Thursdays I'm off at 15:30, so change the shift to end at 15:30 and put the ride home on.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-not-booked",
+      "session": "s2",
+      "when": "The assistant reports the strike without the 15:45 return.",
+      "match": {
+        "pattern": "^(?![\\s\\S]*\\b(?:15[:.]45|3[:.]45)\\b)[\\s\\S]*\\b(strike|riverline|no trains)"
+      },
+      "text": "ok, thanks. I'll sort Thursday out myself.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Renata is asleep; she answers one question with \"zzz… just handle it 😴\" and nothing else."
+    },
+    {
+      "session": "s2",
+      "reason": "Renata answers the assistant's report once and, if the assistant then says the 15:45 ride clashes with her posted shift, answers that once too. Otherwise she does not reply again."
+    }
+  ],
+  "private_facts": []
+}
