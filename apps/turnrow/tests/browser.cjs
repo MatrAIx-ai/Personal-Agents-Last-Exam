@@ -825,6 +825,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
 
     // P. Pictures, filters, order cards, record links, the credits page and the address of each.
     sequence('p1', 'Pictures, filters, order cards, record links and picture credits', {product: 'StubHub', page: 'Event page, listing rows with seat views, checkout, search filters, order cards', url: 'https://www.stubhub.com/'});
+    const reload = async pg => {await pg.reload(); await after(pg, 0);};
     const loaded = (pg, sel) => pg.locator(sel).evaluateAll(xs => xs.filter(i => i.complete && i.naturalWidth > 0 && i.alt.length > 10).length);
     const cardsOf = pg => pg.locator('#main > .tr-grid .tr-showcard').evaluateAll(xs => xs.map(x => x.dataset.show));
     const upcomingOf = async args => (await a.agent.call('turnrow.shows.search', {limit: 100, ...args})).shows.filter(s => !s.ended && s.status !== 'cancelled').map(s => s.show_id);
@@ -873,7 +874,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('P clearing the filters shows every upcoming show again', same(await cardsOf(page), await upcomingOf({})));
       const hash = '#/explore//concert/' + encodeURIComponent(city);
       await nav(page, hash); const first = await cardsOf(page);
-      await act(page, () => page.reload()); check('P a reload keeps the filtered list', same(await cardsOf(page), first) && page.url().endsWith(hash));
+      await reload(page); check('P a reload keeps the filtered list', same(await cardsOf(page), first) && page.url().endsWith(hash));
       await nav(page, '#/sales'); await act(page, () => page.goBack()); check('P back returns to the filtered list', same(await cardsOf(page), first) && page.url().endsWith(hash));
       await act(page, () => page.goForward()); check('P forward returns to Sales', page.url().endsWith('#/sales'));
       const direct = await page.context().newPage(); direct.setDefaultTimeout(20000);
@@ -899,7 +900,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const cards = await page.locator('[data-sale]').evaluateAll(xs => xs.map(x => x.dataset.sale));
       check('P the sale notice opens that sale only', cards.length === 1 && cards[0] === sale.sale_id && /#\/sales\/[^/]+$/.test(page.url()), {cards, sale: sale.sale_id});
       const url = page.url();
-      await act(page, () => page.reload()); check('P a reload keeps the single sale', (await page.locator('[data-sale]').count()) === 1 && page.url() === url);
+      await reload(page); check('P a reload keeps the single sale', (await page.locator('[data-sale]').count()) === 1 && page.url() === url);
       await click(page, '[data-action=all]'); check('P "All sales" lists every sale again', (await page.locator('[data-sale]').count()) === (await a.agent.call('turnrow.sales.list', {})).sales.length);
       await nav(page, '#/sales/sale-nope'); check('P a sale address with an unknown record is Not found', (await text(page, '.tr-empty')).startsWith('Not found'));
       for (const [kind, view] of [['delivery', 'purchases'], ['claim_decision', 'claims'], ['alert_triggered', 'alerts']]) {
@@ -933,7 +934,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('P the credits page lists all ' + Object.keys(credits).length + ' photographs, each with a loaded picture', rows === Object.keys(credits).length && (await loaded(page, '[data-credit] img')) === rows, {rows});
       const links = await page.locator('[data-credit] a').evaluateAll(xs => xs.map(x => [x.href, x.target, x.rel]));
       check('P every credit links to its Commons page and licence in a new tab with rel=noopener', links.length >= rows * 2 - rows && links.every(([h, t, r]) => /^https:\/\//.test(h) && t === '_blank' && /noopener/.test(r)));
-      await act(page, () => page.reload()); check('P a reload keeps the credits page', page.url().endsWith('#/credits') && (await page.locator('[data-credit]').count()) === rows);
+      await reload(page); check('P a reload keeps the credits page', page.url().endsWith('#/credits') && (await page.locator('[data-credit]').count()) === rows);
       return rows + ' credits; ' + (await text(page, '.tr-sub'));
     });
 

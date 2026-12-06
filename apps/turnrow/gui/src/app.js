@@ -1152,7 +1152,7 @@ async function showCredits() {
     ...kinds.map(([k, heading]) => {
       const rows = Object.entries(pictures).filter(([f]) => f.startsWith(k + '/'));
       return el('section', {class: 'tr-card', 'data-credits': heading}, el('h3', {}, heading + ' (' + rows.length + ')'),
-        ...rows.map(([f, c]) => el('div', {class: 'tr-credit', 'data-credit': f}, el('img', {src: '/img/' + f, alt: c.subject + ' (stock photograph)', class: 'tr-photo tr-thumb row', decoding: 'async', loading: 'lazy'}),
+        ...rows.map(([f, c]) => el('div', {class: 'tr-credit', 'data-credit': f}, el('img', {src: '/img/' + f, alt: c.subject + ' (stock photograph)', class: 'tr-photo tr-thumb row', decoding: 'async'}),
           el('span', {}, el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), ' · ', c.author, ' · ',
             c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : c.license)))); 
     }));
