@@ -34,13 +34,33 @@ const cached = title => [rawFile(title, 'image/jpeg'), rawFile(title, 'image/png
 // ---------- Commons ----------
 const ALLOWED = /^(cc0\b|cc[- ]zero|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i, FORBIDDEN = /\b(nc|nd|gfdl|fair use|non-?commercial|no derivatives)\b/i;
 // Titles and descriptions that point at faces, logos, drawings or documents.
-const SKIP = /\b(logo|portrait|selfie|people|person|woman|women|man|men|boy|girl|child|children|baby|crowd|face|smil\w+|group|family|couple|bride|wedding|player|players|team|diagram|drawing|illustration|painting|map of|flag|flags|coat of arms|stamp stamp|poster|scan|cover|manuscript|screenshot of|template|icon|sketch|cartoon|nude|bikini|actor|actress|singer|politician|president|governor|senator|mayor|soldier|police|funeral|protest|rally|parade|audience|fans|spectators|supporters|candidate|speaker|speech|ceremony|meeting|conference|interview|pitcher|batter|catcher|umpire|coach|athlete|runner|swimmer|skater)\b/i;
+const SKIP = /\b(statue|statues|sculpture|logo|portrait|selfie|people|person|woman|women|man|men|boy|girl|child|children|baby|crowd|face|smil\w+|group|family|couple|bride|wedding|player|players|team|diagram|drawing|illustration|painting|map of|flag|flags|coat of arms|stamp stamp|poster|scan|cover|manuscript|screenshot of|template|icon|sketch|cartoon|nude|bikini|actor|actress|singer|politician|president|governor|senator|mayor|soldier|police|funeral|protest|rally|parade|audience|fans|spectators|supporters|candidate|speaker|speech|ceremony|meeting|conference|interview|pitcher|batter|catcher|umpire|coach|athlete|runner|swimmer|skater)\b/i;
 // Titles that name text, graphics or brands (a chart, a signature, a scoreboard, a sign, a stamp, a map, a logo, a drink or fuel maker)
 // are never assigned, whatever search found them; they are checked when a picture is picked and when one is kept.
 const EXTRA = /\b(signature|autograph|postcard|chart|graph|temperature|warming|stripes|calculator|scoreboard|sign|signs|signage|banner|billboard|advertisement|sponsor|poster|timetable|departures|arrivals|stamp|stamps|map|maps|atlas|logo|brand|coca[- ]cola|pepsi|bp|shell|esso|texaco|wrigley|cubs|fenway|yankee|dodgers|c1000|departure|flight|airport information|world|continent|countries|dodger|nohitter|no-hitter|newspaper|lithograph|engraving|etching|watercolou?r|oil on canvas|catalogue|catalog|notice|document|letter|plat|plan|advert|brochure|leaflet|flyer|label|silhouette|canvas|artwork|silkscreen|painting|print|woodcut|pinup|pin-up)\b/i;
 // For a CC BY or CC BY-SA file the author line must name someone: a bare address or an unknown author is not taken.
 const UNCLEAR = /^(es )?https?:|no machine-readable|unknown author|author unknown|assumed|see file history|see below/i;
 const unnamed = (author, license) => !/^(cc0|public domain|pd)/i.test(license) && (author === 'Unknown' || UNCLEAR.test(author));
+// Commons "author" metadata is free text: some files carry a sentence, a derivative-work note, a place or a date. The credits page
+// shows the creator's name or Commons username, so these exact strings are replaced by what the Commons file page names.
+const AUTHORS = {
+  'Ad Meskens You are free to use this picture for any purpose as long as you credit its author, Ad Meskens . Example: © Ad Meskens / Wikimedia Commons If you use ': 'Ad Meskens',
+  'This Photo was taken by Timothy A. Gonsalves . Feel free to use my photos, but please mention me as the author. I would much appreciate if you send me an email ': 'Timothy A. Gonsalves',
+  'The original uploader was Ellmist at English Wikipedia . Later versions were uploaded by Minesweeper at en.wikipedia .': 'Ellmist (English Wikipedia)',
+  'Visible_Pinball_III.jpg : Kevin Tiell for the Pacific Pinball Museum derivative work: Sven Manguard': 'Kevin Tiell for the Pacific Pinball Museum; derivative work by Sven Manguard',
+  'Unknown author Unknown author': 'Unknown author', 'Unknown artist Unknown artist': 'Unknown author', 'Unknown': 'Unknown author',
+  'Surrey County Council, Margaret Broomfield, 2010-01-04 19:34:31': 'Margaret Broomfield (Surrey County Council)',
+  'Podknox , User:AlanM1': 'Podknox; AlanM1', 'User:Piotrus': 'Piotrus', 'User:S Sepp': 'S Sepp',
+  'Gascoyne, Joel, 1650-1705 [cartographer]': 'Joel Gascoyne', 'inkknife_2000 (7.5 million views +)': 'inkknife_2000',
+  'Thomas Ullrich Jubinus at de.wikipedia': 'Thomas Ullrich Jubinus',
+  'Kecko from Rural area, Eastern Switzerland': 'Kecko', 'Afghanistan Matters from Brunssum, Netherlands': 'Afghanistan Matters',
+  'NASA Goddard Space Flight Center from Greenbelt, MD, USA': 'NASA Goddard Space Flight Center', 'cometstarmoon from Madison, Wis., United States of Disregard': 'cometstarmoon',
+  'whatsthatpicture from Hanwell, London, UK': 'whatsthatpicture', 'Anita Ritenour from Santa Maria, CA, USA': 'Anita Ritenour', 'Artem Svetlov from Moscow, Russia': 'Artem Svetlov',
+  'F. D. Richards from Clinton, MI': 'F. D. Richards', 'Gareth Talbot from Glasgow, Scotland': 'Gareth Talbot', 'James Petts from London, England': 'James Petts',
+  'Ken Lund from Reno, Nevada, USA': 'Ken Lund', 'Michael Gaylard from Horsham, UK': 'Michael Gaylard', 'Paul van de Velde from Netherlands': 'Paul van de Velde',
+  'Rachel C from Scotland': 'Rachel C', 'Richard Peat from Arborfield, UK': 'Richard Peat', 'Sarah from UK': 'Sarah', 'david fraser from waikanae, new zealand': 'david fraser',
+};
+const cleanAuthor = a => AUTHORS[a] || a, cleanLicense = l => l.replace(/\b(us)$/, 'US');
 const text = s => (s || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
 async function api(params) {
   const url = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({format: 'json', ...params});
@@ -130,7 +150,7 @@ function resize(raw, dest) {
   const scale = Math.max(W / pw, H / ph), rw = Math.ceil(pw * scale), rh = Math.ceil(ph * scale);
   execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '60', '-z', String(rh), String(rw), '-c', String(H), String(W), raw, '--out', dest], {stdio: 'ignore'});
 }
-const creditOf = c => ({title: c.title.replace(/^File:/, ''), source_url: c.source, author: c.author, license: c.license, license_url: c.license_url, collected: c.collected || today, from: 'Wikimedia Commons', subject: DESCRIPTIONS[c.title]});
+const creditOf = c => ({title: c.title.replace(/^File:/, ''), source_url: c.source, author: cleanAuthor(c.author), license: cleanLicense(c.license), license_url: c.license_url, collected: c.collected || today, from: 'Wikimedia Commons', subject: DESCRIPTIONS[c.title]});
 // The alt text is the reviewed description of the picture, never the search phrase and never the Commons title.
 const altOf = c => (DESCRIPTIONS[c.title] || 'Not yet described') + ' (photograph)';
 

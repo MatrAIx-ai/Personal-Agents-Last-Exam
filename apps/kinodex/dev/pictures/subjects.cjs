@@ -20,7 +20,7 @@ module.exports = {
   'tt-tinderbox': ['burnt warehouse ruin', 'fire damaged building', 'riverside warehouses'],
   'tt-second-helpings': ['wooden spoon cooking pot kitchen', 'kitchen utensils hanging', 'ship galley kitchen'],
   'tt-mudlark': ['river foreshore mud low tide', 'clay pipes found', 'thames foreshore pebbles'],
-  'tt-who-took-the-pier': ['seaside pier at dusk', 'victorian pier seaside', 'pier pilings sea'],
+  'tt-who-took-the-pier': ['pier pilings sea', 'seaside pier at dusk', 'victorian pier seaside'],
   'tt-paperweight': ['paper shredder strips', 'glass paperweight', 'stacked paper documents'],
   'tt-the-weight-of-snow': ['avalanche mountain road snow', 'snow covered mountain village norway', 'snowed in village'],
   'tt-halfway': ['motorway service station', 'motorway at dusk', 'roadside rest area'],

@@ -342,6 +342,7 @@ a:has(> .poster){text-decoration:none}
 .credit-list{list-style:none;margin:0;padding:0}
 .credit-list li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
 .credit-list img{display:block;width:64px;height:96px;object-fit:cover;border-radius:4px;background:#20222e}
+.credit-list li.credit-target{background:var(--indigo-soft);border-radius:8px;padding-left:10px;padding-right:10px}
 .credit-list h4{font-size:15px;font-weight:700}
 .credit-list p{margin:2px 0 0;font-size:13.5px;color:#2c3142;overflow-wrap:anywhere}
 .kx-foot{max-width:1280px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:var(--muted)}
@@ -977,7 +978,7 @@ async function showTitle(r) {
           last ? el('span', {class: 'rating-val'}, stars(last.rating), el('small', {class: 'muted'}, (last.rewatch ? 'Rewatched ' : 'Watched ') + day(last.watched_on, {dow: false}))) : el('small', {class: 'muted'}, 'Not logged yet')))),
     el('div', {class: 'hero'},
       el('div', {class: 'poster-col'}, poster(t, 'lg'),
-        pictures[t.title_id] ? el('small', {class: 'pic-note', 'data-pic-note': ''}, 'Stock photograph of the kind of subject. ', link(['credits'], {}, 'Credit')) : null),
+        pictures[t.title_id] ? el('small', {class: 'pic-note', 'data-pic-note': ''}, 'Stock photograph of the kind of subject. ', link(['credits', t.title_id], {'data-action': 'title-credit'}, 'Credit')) : null),
       el('div', {class: 'hero-main'},
         el('div', {class: 'chips', 'data-genres': ''}, ...t.genres.map(g => el('span', {class: 'chip'}, g))),
         el('p', {class: 'prose'}, t.synopsis),
@@ -1796,7 +1797,8 @@ const VIEWS = {titles: showTitles, title: showTitle, person: showPerson, watch: 
   corrections: showCorrections, notices: showNotices, account: showAccount, credits: showPictureCredits};
 
 // ---------- Picture credits: every photograph with its Commons page, author and licence ----------
-async function showPictureCredits() {
+async function showPictureCredits(r) {
+  const target = r?.args?.[0];
   const [credits, cat] = await Promise.all([fetch('/img/credits.json').then(r => r.ok ? r.json() : {pictures: {}}).catch(() => ({pictures: {}})), catalog()]);
   const rows = Object.entries(pictures).map(([id, [file, alt]]) => ({id, file, alt, t: cat.get(id), c: credits.pictures?.[file]})).filter(x => x.c)
     .sort((a, b) => (a.t?.name || a.id).localeCompare(b.t?.name || b.id));
@@ -1804,11 +1806,14 @@ async function showPictureCredits() {
     el('h2', {class: 'title-l'}, 'Picture credits'),
     el('p', {class: 'muted'}, 'Kinodex has no posters. Each title shows a stock photograph from Wikimedia Commons of the kind of subject it names, not a scene from the title. Every photograph keeps its own licence; the App code is MIT. People are shown by their initials.'),
     el('p', {class: 'muted', 'data-credit-count': String(rows.length)}, plural(rows.length, 'photograph')),
-    el('ul', {class: 'credit-list', 'data-credits': ''}, ...rows.map(x => el('li', {'data-picture': x.file},
+    el('ul', {class: 'credit-list', 'data-credits': ''}, ...rows.map(x => el('li', {'data-picture': x.file, class: x.id === target ? 'credit-target' : null, id: x.id === target ? 'credit-target' : null},
       el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'}),
       el('div', {}, el('h4', {}, x.t ? link(['title', x.id], {}, x.t.name) : x.id),
         el('p', {}, x.c.subject + '. ', el('a', {href: x.c.source_url, target: '_blank', rel: 'noopener'}, x.c.title)),
         el('p', {}, 'By ' + x.c.author + ' · ', x.c.license_url ? el('a', {href: x.c.license_url, target: '_blank', rel: 'noopener'}, x.c.license) : x.c.license, ' · Wikimedia Commons'))))));
+  // The Credit link on a title page arrives as #/credits/<title id>: the list stays whole, and that title's entry is marked and scrolled to.
+  const mark = target && document.getElementById('credit-target');
+  if (mark) { scrollNext = false; mark.scrollIntoView({block: 'center'}); }
 }
 
 // ---------- refresh ----------
