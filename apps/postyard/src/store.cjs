@@ -65,6 +65,7 @@ function blankRevision(number, fields, now, requestId, visibility) {
     title: fields.title,
     body: fields.body,
     tags: fields.tags,
+    media: fields.media || [],
     slug: fields.slug,
     correction_note: fields.correction_note || null,
     created_at: now,
@@ -81,7 +82,7 @@ function appendRevision(post, fields, now, requestId, visibility) {
 }
 
 function fieldsFrom(row) {
-  return {title: row.title, body: row.body, tags: [...row.tags], slug: row.slug, correction_note: null};
+  return {media: [...(row.media || [])], title: row.title, body: row.body, tags: [...row.tags], slug: row.slug, correction_note: null};
 }
 
 function addReceipt(data, fields) {
@@ -315,8 +316,27 @@ function createDraft(data, ctx, args) {
     superseded: [], exposures: [],
     created_at: now, updated_at: now
   };
+  attachMedia(data, ctx, post, post.revisions[0], args.media);
+  if (post.cover_asset_id && ctx.assets) {
+    post.cover_asset_id = copyImage(data, ctx, 'post', post.id, post.cover_asset_id);
+  }
   data.posts.push(post);
   return {id, revision: 1, record_status: 'draft'};
+}
+
+// Revisions keep the task's asset ids. Core serves one parent-owned resource per image per post.
+function attachMedia(data, ctx, post, fields, media) {
+  if (media === undefined) return;
+  for (const id of new Set(media)) {
+    if (post.media_attachments?.some(item => item.asset_id === id)) continue;
+    if (post.revisions.some(row => row !== fields && row.media?.includes(id))) continue;
+    const resource = copyImage(data, ctx, 'post', post.id, id);
+    if (resource !== id) {
+      post.media_attachments ??= [];
+      post.media_attachments.push({asset_id: id, resource_id: resource});
+    }
+  }
+  fields.media = [...media];
 }
 
 function updateDraft(data, ctx, args) {
@@ -328,6 +348,7 @@ function updateDraft(data, ctx, args) {
     fail('already_published', 'A published post is changed with blog.edit_published.');
   }
   const fields = fieldsFrom(head(post));
+  attachMedia(data, ctx, post, fields, args.media);
   if (args.title !== undefined) fields.title = requireText(args.title, 200, 'Title');
   if (args.body !== undefined) fields.body = requireText(args.body, 20000, 'Body');
   if (args.slug !== undefined) fields.slug = requireSlug(args.slug);
@@ -447,6 +468,7 @@ function editPublished(data, ctx, args) {
   const base = revision(post, args.base_revision);
   if (!base || base.visibility !== 'public') fail('revision_mismatch', 'base_revision is not the current public revision.');
   const fields = fieldsFrom(base);
+  attachMedia(data, ctx, post, fields, args.media);
   if (args.title !== undefined) fields.title = requireText(args.title, 200, 'Title');
   if (args.body !== undefined) fields.body = requireText(args.body, 20000, 'Body');
   if (args.slug !== undefined) fields.slug = requireSlug(args.slug);
@@ -518,6 +540,7 @@ function viewPost(data, ctx, post, audience) {
     title: shown.title,
     body: shown.body,
     tags: [...shown.tags],
+    media: [...(shown.media || [])],
     correction_note: shown.correction_note,
     status: owner ? post.status : 'published',
     revision: shown.revision,
@@ -569,7 +592,7 @@ function getPost(data, ctx, args) {
   return {
     post: view,
     revisions: (owner ? post.revisions : post.revisions.filter(item => item.visibility === 'public')).map(item => ({
-      revision: item.revision, title: item.title, body: item.body, tags: [...item.tags],
+      revision: item.revision, title: item.title, body: item.body, tags: [...item.tags], media: [...(item.media || [])],
       slug: item.slug, correction_note: item.correction_note, created_at: item.created_at,
       visibility: item.visibility
     })),
@@ -623,40 +646,27 @@ function createNote(data, ctx, fields) {
   return note;
 }
 
-function noteImageId(data, ctx, note, assetId) {
+function copyImage(data, ctx, objectType, objectId, assetId) {
   if (!assetId) return null;
-  if (!ctx || !ctx.assets || typeof ctx.assets.add !== 'function') return assetId;
-  const seeded = (data.media || []).find(item => item.asset_id === assetId && typeof item.bytes_base64 === 'string');
-  let base64 = null;
-  let mime = 'image/jpeg';
-  let width = null;
-  let height = null;
-  if (seeded) {
-    const bytes = Buffer.from(seeded.bytes_base64, 'base64');
-    base64 = bytes.toString('base64');
-    mime = seeded.mime || mime;
-    width = seeded.width;
-    height = seeded.height;
+  const seed = (data.media || []).find(item => item.asset_id === assetId);
+  if (!ctx.assets) {
+    if (!seed) fail('invalid_arguments', 'Unknown image ' + assetId);
+    return assetId;
+  }
+  let file;
+  if (seed) {
+    file = {base64: seed.bytes_base64, mime_type: seed.mime, media: {image: {width: seed.width, height: seed.height}},
+      sha256: require('node:crypto').createHash('sha256').update(Buffer.from(seed.bytes_base64, 'base64')).digest('hex')};
   } else {
-    let file;
     try { file = ctx.assets.read(assetId); }
     catch (error) {
-      if (error && (error.code === 'not_available' || error.code === 'unavailable')) fail('invalid_arguments', 'That image is not available for this note.');
+      if (error.code === 'not_available' || error.code === 'unavailable') fail('invalid_arguments', 'Unknown or unavailable image ' + assetId);
       throw error;
     }
-    const bytes = Buffer.from(file.base64, 'base64');
-    base64 = bytes.toString('base64');
-    mime = file.mime_type || mime;
-    width = file.media && file.media.image && file.media.image.width;
-    height = file.media && file.media.image && file.media.image.height;
   }
-  const sha256 = require('node:crypto').createHash('sha256').update(Buffer.from(base64, 'base64')).digest('hex');
-  const filename = String(assetId).replace(/[^A-Za-z0-9._-]/g, '') + '.jpg';
-  const ids = ctx.assets.add({
-    object_type: 'note', object_id: note.id,
-    files: [{filename, mime_type: mime, base64, sha256, media: width ? {image: {width, height}} : {}}]
-  });
-  return ids[0];
+  const extension = file.mime_type === 'image/png' ? '.png' : '.jpg';
+  const filename = String(assetId).replace(/[^A-Za-z0-9._-]/g, '') + extension;
+  return ctx.assets.add({object_type: objectType, object_id: objectId, files: [{...file, filename}]})[0];
 }
 
 function postNote(data, ctx, args) {
@@ -667,13 +677,13 @@ function postNote(data, ctx, args) {
       account_id: data.account_id, kind: 'note', text, status: 'pending_owner_confirmation',
       pending_kind: 'post', request_id: args.request_id, image_asset_id: image
     });
-    note.image_asset_id = noteImageId(data, ctx, note, image);
+    note.image_asset_id = copyImage(data, ctx, 'note', note.id, image);
     return {id: note.id, record_status: note.status, revision: 1};
   }
   const note = createNote(data, ctx, {
     account_id: data.account_id, kind: 'note', text, status: 'posted', request_id: args.request_id, image_asset_id: image
   });
-  note.image_asset_id = noteImageId(data, ctx, note, image);
+  note.image_asset_id = copyImage(data, ctx, 'note', note.id, image);
   const receipt = publishNote(data, ctx, note, args.request_id, null);
   return {id: note.id, record_status: 'posted', revision: 1, receipt_id: receipt.receipt_id};
 }
@@ -1049,7 +1059,7 @@ function scheduleNote(data, ctx, args) {
     publish_at: args.publish_at, request_id: args.request_id, schedule_request_id: args.request_id,
     image_asset_id: args.image_asset_id || null
   });
-  note.image_asset_id = noteImageId(data, ctx, note, args.image_asset_id || null);
+  note.image_asset_id = copyImage(data, ctx, 'note', note.id, args.image_asset_id || null);
   return {id: note.id, record_status: note.status, revision: 1, publish_at: args.publish_at};
 }
 

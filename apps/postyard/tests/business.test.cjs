@@ -489,3 +489,17 @@ test('evaluation checkpoints preserve every earlier publication, slug, counter a
     assert.equal(new Set(seed.posts.map(p => p.account_id + '/' + p.slug)).size, seed.posts.length);
   }
 });
+
+test('blog revisions keep ordered library media across writes and reject unknown images', () => {
+  const w = minimal(data => { data.media.push({...data.media[0], asset_id: 'second-image'}); });
+  const media = ['second-image', 'cover-checksum'];
+  const d = w.call('postyard.blog.drafts.create', {slug: 'two-images', title: 'Figures', body: 'Two figures.', media});
+  w.call('postyard.blog.drafts.update', {post_id: d.id, title: 'Revised figures'});
+  w.call('postyard.blog.publish', {post_id: d.id, revision: 2});
+  assert.throws(() => w.call('postyard.blog.edit_published', {post_id: d.id, base_revision: 2, media: ['missing']}), {code: 'invalid_arguments'});
+  w.call('postyard.blog.edit_published', {post_id: d.id, base_revision: 2, media: []});
+  const got = w.call('postyard.blog.posts.get', {id: d.id});
+  assert.deepEqual(got.revisions.map(r => r.media), [media, media, []]);
+  const exported = exportEvidence({snapshot: {data: w.data}});
+  assert.deepEqual(exported.revisions.filter(r => r.post_id === d.id).map(r => r.media), [media, []]);
+});

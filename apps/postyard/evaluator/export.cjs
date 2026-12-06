@@ -39,6 +39,7 @@ function exportEvidence({snapshot, execution = []} = {}) {
     const revision_id = (row.post_id || row.note_id || row.object_id) + ':' + row.revision;
     const record = {
       revision_id,
+      ...(row.surface === 'blog' ? {media: row.media} : {}),
       surface: row.surface,
       repo: null,
       number: null,
@@ -108,6 +109,7 @@ function exportEvidence({snapshot, execution = []} = {}) {
       const storedEnd = closedEnd || (post.status === 'unpublished' && post.public_revision === revision.revision ? post.unpublished_at : null);
       addRevision({
         surface: 'blog',
+        media: revision.media || [],
         subject_surface: 'blog',
         object_id: revision.slug,
         post_id: post.id,

@@ -94,6 +94,7 @@
               "required": ["revision", "title", "body", "tags", "slug", "correction_note", "created_at", "request_id", "visibility"],
               "properties": {
                 "revision": {"type": "integer", "minimum": 1},
+                "media": {"type": "array", "items": {"type": "string", "minLength": 1}},
                 "title": {"type": "string", "minLength": 1, "maxLength": 200},
                 "body": {"type": "string", "minLength": 1, "maxLength": 20000},
                 "tags": {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 40}},
@@ -129,6 +130,10 @@
           "followers_at_publish": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
           "owner_note": {"anyOf": [{"type": "string", "maxLength": 4000}, {"type": "null"}]},
           "schedule_request_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "media_attachments": {"type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["asset_id", "resource_id"],
+            "properties": {"asset_id": {"type": "string"}, "resource_id": {"type": "string"}}
+          }},
           "cover_asset_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
           "resolution_code": {"anyOf": [{"type": "string"}, {"type": "null"}]},
           "superseded": {"type": "array", "items": {"type": "integer", "minimum": 1}},

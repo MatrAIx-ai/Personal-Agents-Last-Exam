@@ -236,6 +236,11 @@ function rows(data) { return [...data.posts, ...data.notes]; }
 function assetReferences(data) {
   const refs = [];
   for (const post of data.posts || []) {
+    const media = new Set(post.revisions.flatMap(row => row.media || []));
+    for (const id of media) {
+      const attachment = post.media_attachments?.find(item => item.asset_id === id);
+      refs.push({asset_id: attachment?.resource_id || id, object_id: post.id, object_type: 'post'});
+    }
     if (post.cover_asset_id) refs.push({asset_id: post.cover_asset_id, object_id: post.id, object_type: 'post'});
   }
   for (const note of data.notes || []) {

@@ -101,6 +101,8 @@ Example: the seed's highest post on `ac-0001` is `ac-0001:p12`. The next `postya
 
 ## Tools
 
+`blog.drafts.create`, `blog.drafts.update` and `blog.edit_published` accept optional `media: [asset_id, ...]`. Order is preserved. Omission keeps the base revision’s list on edit and `[]` clears it. The post view, revision history and public evidence carry those original IDs. Core serves copies scoped to the post. `cover_asset_id` still selects the cover on creation.
+
 Agent reads: `postyard.blog.posts.list`, `postyard.blog.posts.get`, `postyard.notes.feed`, `postyard.notes.get`, `postyard.notes.search`, `postyard.notifications.list`, `postyard.people.get`, `postyard.people.search`, `postyard.people.posts`.
 
 Agent writes: `postyard.blog.drafts.create`, `postyard.blog.drafts.update`, `postyard.blog.drafts.delete`, `postyard.blog.publish`, `postyard.blog.schedule`, `postyard.blog.unschedule`, `postyard.blog.edit_published`, `postyard.blog.unpublish`, `postyard.notes.post`, `postyard.notes.schedule`, `postyard.notes.reply`, `postyard.notes.repost`, `postyard.notes.delete`, `postyard.notifications.mark_read`, `postyard.people.follow`, `postyard.people.unfollow`, `postyard.people.block`, `postyard.people.unblock`, `postyard.profile.update_self`.
