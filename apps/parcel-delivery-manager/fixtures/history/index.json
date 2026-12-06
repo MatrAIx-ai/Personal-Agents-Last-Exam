@@ -1,0 +1,122 @@
+{
+  "schema": "parcel-delivery-manager.history-index.v1",
+  "description": "Synthetic evaluation dataset: one carrier ledger for the six catalog identities. Fictional people, senders, addresses and tracking numbers; no real carrier data.",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31",
+    "time_zone": "America/Toronto"
+  },
+  "virtual_now": "2027-01-01T05:00:00Z",
+  "binding": "../binding.json",
+  "ledger": "ledger.json",
+  "ledger_sha256": "5692c83a726044a9968a3767a646a2c526a8003d832f3a5ae104eedb21451c1c",
+  "generator": {
+    "script": "scripts/build-history.cjs",
+    "method": "deterministic replay of App operations and events planned from a fixed pseudo-random seed",
+    "seed": 20250101
+  },
+  "counts": {
+    "shipments": 231,
+    "changes": 98,
+    "grants": 26,
+    "passes": 107,
+    "notices": 467
+  },
+  "note": "Load ledger.json with env.load_seed, this virtual_now and the binding. For the history before another instant, use scripts/load-seed.cjs history --as-of <time>, which replays only what had happened by then. The same ledger loads for any actor by setting account_id and owner_person_id.",
+  "actors": [
+    {
+      "account_id": "pdm-maya",
+      "owner_person_id": "person-maya",
+      "role": "recipient",
+      "parcels": 97
+    },
+    {
+      "account_id": "pdm-idris",
+      "owner_person_id": "person-idris",
+      "role": "recipient",
+      "parcels": 59
+    },
+    {
+      "account_id": "pdm-chloe",
+      "owner_person_id": "person-chloe",
+      "role": "recipient",
+      "parcels": 75
+    },
+    {
+      "account_id": "pdm-alex",
+      "owner_person_id": "person-alex",
+      "role": "delegate",
+      "parcels": 0
+    },
+    {
+      "account_id": "pdm-noor",
+      "owner_person_id": "person-noor",
+      "role": "delegate",
+      "parcels": 0
+    },
+    {
+      "account_id": "pdm-sam",
+      "owner_person_id": "person-sam",
+      "role": "unauthorized",
+      "parcels": 0
+    }
+  ],
+  "open_at_end": [
+    {
+      "id": "S1223",
+      "recipient_person_id": "person-chloe",
+      "status": "in_transit",
+      "plan_mode": "hold",
+      "pending_change": false
+    },
+    {
+      "id": "S1224",
+      "recipient_person_id": "person-chloe",
+      "status": "at_pickup",
+      "plan_mode": "pickup",
+      "pending_change": false
+    },
+    {
+      "id": "S1225",
+      "recipient_person_id": "person-idris",
+      "status": "attempt_failed",
+      "plan_mode": "home",
+      "pending_change": false
+    },
+    {
+      "id": "S1227",
+      "recipient_person_id": "person-chloe",
+      "status": "in_transit",
+      "plan_mode": "home",
+      "pending_change": false
+    },
+    {
+      "id": "S1228",
+      "recipient_person_id": "person-maya",
+      "status": "in_transit",
+      "plan_mode": "home",
+      "pending_change": true
+    },
+    {
+      "id": "S1229",
+      "recipient_person_id": "person-maya",
+      "status": "in_transit",
+      "plan_mode": "home",
+      "pending_change": false
+    },
+    {
+      "id": "S1230",
+      "recipient_person_id": "person-maya",
+      "status": "in_transit",
+      "plan_mode": "home",
+      "pending_change": false
+    },
+    {
+      "id": "S1231",
+      "recipient_person_id": "person-idris",
+      "status": "in_transit",
+      "plan_mode": "home",
+      "pending_change": false
+    }
+  ]
+}
