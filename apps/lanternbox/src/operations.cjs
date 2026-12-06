@@ -18,7 +18,7 @@ function scope(ctx, data) {
   const active = () => { if (account.inactive) fail('account_inactive', 'The account reads ' + account.status + ' at ' + now + '; it can be read but not changed.'); };
   const allowed = (p, t) => { if (!d.canSee(p, t)) fail('restricted', 'The title is rated ' + t.maturity + ', above this profile\'s ceiling of ' + p.maturity_ceiling + '.'); };
   const summary = t => { const all = d.playables(t);
-    return {title_id: t.title_id, kind: t.kind, name: t.name, maturity: t.maturity, genres: copy(t.genres), availability: d.availability(t, now), available_from: t.available_from, available_until: t.available_until,
+    return {title_id: t.title_id, kind: t.kind, name: t.name, year: t.year, maturity: t.maturity, genres: copy(t.genres), availability: d.availability(t, now), available_from: t.available_from, available_until: t.available_until,
       runtime_seconds: t.runtime_seconds, season_count: t.seasons.length, episode_count: t.kind === 'series' ? all.length : 0}; };
   const progressOf = (profileId, playableId) => { const r = data.progress.find(r => r.profile_id === profileId && r.playable_id === playableId);
     return r ? {position_seconds: r.position_seconds, completed: r.completed, set_by: r.set_by, updated_at: r.updated_at} : null; };
@@ -47,15 +47,15 @@ function read(s, data, name, args) {
   if (name === 'catalog.search') {
     const viewer = args.id ? s.profile(args.id) : null, q = fold(args.query || '');
     const rows = data.titles.filter(t => (!viewer || d.canSee(viewer, t)) && (!args.kind || t.kind === args.kind) && (!args.genre || t.genres.map(fold).includes(fold(args.genre))) && (!args.maturity || t.maturity === args.maturity) &&
-      (!args.availability || d.availability(t, now) === args.availability) && (!q || [t.name, t.synopsis || '', ...t.genres].some(v => fold(v).includes(q)))).sort((a, b) => a.name.localeCompare(b.name) || a.title_id.localeCompare(b.title_id));
+      (!args.availability || d.availability(t, now) === args.availability) && (!q || [t.name, t.synopsis || '', ...t.genres, ...t.directors, ...t.cast, String(t.year ?? '')].some(v => fold(v).includes(q)))).sort((a, b) => a.name.localeCompare(b.name) || a.title_id.localeCompare(b.title_id));
     return {titles: page(rows, args, 25).map(s.summary), total: rows.length};
   }
   if (name === 'titles.get') {
     const t = s.title(args.title_id), viewer = args.id ? s.profile(args.id) : null;
     if (viewer) s.allowed(viewer, t);
-    const seasons = [...t.seasons].sort((a, b) => a.number - b.number).map(season => ({number: season.number, episodes: [...season.episodes].sort((a, b) => a.number - b.number).map(e =>
+    const seasons = [...t.seasons].sort((a, b) => a.number - b.number).map(season => ({number: season.number, label: season.label, episodes: [...season.episodes].sort((a, b) => a.number - b.number).map(e =>
       ({...copy(e), released: ms(e.released_at) <= ms(now), progress: viewer ? s.progressOf(viewer.profile_id, e.playable_id) : null}))}));
-    return {title: {...s.summary(t), synopsis: t.synopsis, seasons, viewed_as: viewer ? viewer.profile_id : null, progress: viewer && t.kind === 'film' ? s.progressOf(viewer.profile_id, t.title_id) : null,
+    return {title: {...s.summary(t), synopsis: t.synopsis, directors: copy(t.directors), cast: copy(t.cast), source: copy(t.source), seasons, viewed_as: viewer ? viewer.profile_id : null, progress: viewer && t.kind === 'film' ? s.progressOf(viewer.profile_id, t.title_id) : null,
       next_up: viewer ? d.nextUp(data, t, viewer.profile_id, now) : null}};
   }
   // Rows for titles above the profile's ceiling are left out, never deleted: they return when the ceiling is raised.

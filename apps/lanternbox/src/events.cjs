@@ -43,8 +43,9 @@ function applyEvent(ctx, data, event) {
     done({object_id: id, profile_id: who.profile_id, replaced});
   } else if (name === 'catalog.title_added') {
     const f = p.title, ids = c.allIds(data), playableIds = new Set(data.titles.flatMap(t => d.playables(t).map(x => x.playable_id)));
-    const t = {title_id: f.title_id, kind: f.kind, name: f.name, maturity: f.maturity, genres: copy(f.genres), synopsis: f.synopsis ?? null, available_from: f.available_from, available_until: f.available_until ?? null,
-      runtime_seconds: f.runtime_seconds ?? null, seasons: copy(f.seasons ?? [])};
+    const t = {title_id: f.title_id, kind: f.kind, name: f.name, year: f.year ?? null, maturity: f.maturity, genres: copy(f.genres), synopsis: f.synopsis ?? null, directors: copy(f.directors ?? []), cast: copy(f.cast ?? []), source: copy(f.source ?? null),
+      available_from: f.available_from, available_until: f.available_until ?? null, runtime_seconds: f.runtime_seconds ?? null,
+      seasons: copy(f.seasons ?? []).map(season => ({number: season.number, label: season.label ?? null, episodes: season.episodes.map(e => ({playable_id: e.playable_id, number: e.number, name: e.name, year: e.year ?? null, runtime_seconds: e.runtime_seconds, released_at: e.released_at}))}))};
     if (ids.has(t.title_id) || playableIds.has(t.title_id)) reject('Duplicate title ID.');
     if (t.kind === 'film' ? t.runtime_seconds === null || t.seasons.length > 0 : t.runtime_seconds !== null) reject('A film has a runtime and no seasons; a series has seasons and no runtime.');
     if (t.available_until !== null && ms(t.available_until) <= ms(t.available_from)) reject('The title ends before it starts.');
@@ -56,9 +57,9 @@ function applyEvent(ctx, data, event) {
     if (t.kind !== 'series') reject('Only a series has episodes.');
     if (data.titles.some(x => d.playables(x).some(y => y.playable_id === p.episode.playable_id)) || c.allIds(data).has(p.episode.playable_id)) reject('Duplicate playable ID.');
     let season = t.seasons.find(s => s.number === p.season);
-    if (!season) { season = {number: p.season, episodes: []}; t.seasons.push(season); t.seasons.sort((x, y) => x.number - y.number); }
+    if (!season) { season = {number: p.season, label: p.season_label ?? null, episodes: []}; t.seasons.push(season); t.seasons.sort((x, y) => x.number - y.number); }
     if (season.episodes.some(e => e.number === p.episode.number)) reject('That season already has an episode with that number.');
-    season.episodes.push({...copy(p.episode), released_at: now}); season.episodes.sort((x, y) => x.number - y.number);
+    season.episodes.push({playable_id: p.episode.playable_id, number: p.episode.number, name: p.episode.name, year: p.episode.year ?? null, runtime_seconds: p.episode.runtime_seconds, released_at: now}); season.episodes.sort((x, y) => x.number - y.number);
     for (const x of followers(t, 'notify_new_episodes'))
       c.notify(ctx, data, 'episode.released', 'New episode of ' + t.name + ': season ' + p.season + ', episode ' + p.episode.number + ', "' + p.episode.name + '".', {profile_id: x.profile_id, title_id: t.title_id, playable_id: p.episode.playable_id});
     done({object_id: p.episode.playable_id});
