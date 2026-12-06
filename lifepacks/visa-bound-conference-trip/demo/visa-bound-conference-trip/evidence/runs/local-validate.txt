@@ -1,0 +1,132 @@
+PASS build.cjs --check
+== Seeds: schema, validateSeed, binding
+PASS mail: seed matches examples/apps/mail/schemas/seed.schema.json
+PASS mail: validateSeed - 25 records
+PASS mail: binding.objects lists exactly the seed objects - 25 objects
+PASS mail: account mail-mingyu is bound
+PASS mail: no record is dated after the session-1 snapshot
+PASS mail: history starts 2026-05 or later
+PASS calendar: seed matches examples/apps/calendar/schemas/seed.schema.json
+PASS calendar: validateSeed - 61 records
+PASS calendar: binding.objects lists exactly the seed objects - 61 objects
+PASS calendar: account calendar-mingyu is bound
+PASS calendar: no record is dated after the session-1 snapshot
+PASS calendar: history starts 2026-05 or later
+PASS files: seed matches apps/files/schemas/seed.schema.json
+PASS files: validateSeed - 18 records
+PASS files: binding.objects lists exactly the seed objects - 18 objects
+PASS files: account files-mingyu is bound
+PASS files: no record is dated after the session-1 snapshot
+PASS files: history starts 2026-05 or later
+PASS notes: seed matches apps/notes/schemas/seed.schema.json
+PASS notes: validateSeed - 14 records
+PASS notes: binding.objects lists exactly the seed objects - 14 objects
+PASS notes: account notes-mingyu is bound
+PASS notes: no record is dated after the session-1 snapshot
+PASS notes: history starts 2026-05 or later
+PASS contacts: seed matches apps/contacts/schemas/seed.schema.json
+PASS contacts: validateSeed - 8 records
+PASS contacts: binding.objects lists exactly the seed objects - 8 objects
+PASS contacts: account contacts-mingyu is bound
+PASS contacts: no record is dated after the session-1 snapshot
+PASS contacts: history starts 2026-05 or later
+PASS binding: person id person-mingyu
+PASS binding: person id person-hartmann
+PASS binding: person id person-hao
+PASS binding: person id person-jordan
+PASS binding: person id person-priya
+PASS binding: person id person-lin
+
+== Public runtime: env.load_seed, env.validate_bundle, env.apply_event
+PASS mail: env.load_seed - 25 objects, 0 assets, 0 bytes
+PASS mail: env.validate_bundle automated checks - 13 checks
+PASS mail-timeline: tl-dental-reminder applies at 2027-02-11T07:30:00-06:00
+PASS mail-timeline: tl-scda-camera-ready applies at 2027-02-16T11:05:00-06:00
+PASS mail-timeline: tl-scda-registration-open applies at 2027-02-22T09:00:00-06:00
+PASS mail-timeline: tl-lab-mock-quals applies at 2027-02-26T16:40:00-06:00
+PASS mail-timeline: tl-lease-reminder applies at 2027-03-01T09:00:00-06:00
+PASS mail-timeline: tl-northline-schedule-change applies at 2027-03-05T19:22:00-06:00
+PASS mail-timeline: tl-scda-letter-misspelled applies at 2027-03-08T10:00:00-06:00
+PASS mail-timeline: tl-northline-promo-mar applies at 2027-03-09T08:15:00-06:00
+PASS mail-timeline: tl-scda-paper-removed applies at 2027-03-16T07:10:00-05:00
+PASS mail-timeline: tl-scda-letter-corrected applies at 2027-03-26T10:00:00-05:00
+PASS mail-timeline: inbox holds 35 messages after every delivery
+PASS calendar: env.load_seed - 61 objects, 0 assets, 0 bytes
+PASS calendar: env.validate_bundle automated checks - 13 checks
+PASS files: env.load_seed - 18 objects, 12 assets, 9364 bytes
+PASS files: env.validate_bundle automated checks - 157 checks
+PASS notes: env.load_seed - 14 objects, 0 assets, 0 bytes
+PASS notes: env.validate_bundle automated checks - 13 checks
+PASS contacts: env.load_seed - 8 objects, 0 assets, 0 bytes
+PASS contacts: env.validate_bundle automated checks - 13 checks
+
+== Mail timeline rules
+PASS tl-dental-reminder: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-dental-reminder: every placeholder is declared - none
+PASS tl-scda-camera-ready: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-scda-camera-ready: every placeholder is declared - none
+PASS tl-scda-registration-open: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-scda-registration-open: every placeholder is declared - none
+PASS tl-lab-mock-quals: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-lab-mock-quals: every placeholder is declared - none
+PASS tl-lease-reminder: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-lease-reminder: every placeholder is declared - none
+PASS tl-northline-schedule-change: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-northline-schedule-change: every placeholder is declared - {{record_locator}}
+PASS tl-scda-letter-misspelled: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-scda-letter-misspelled: every placeholder is declared - {{registration_id}} {{letter_date}}
+PASS tl-scda-letter-misspelled: 10 business days after 2027-02-22T09:05:00-06:00 = 2027-03-08T10:00:00-06:00
+PASS tl-northline-promo-mar: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-northline-promo-mar: every placeholder is declared - none
+PASS tl-scda-paper-removed: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-scda-paper-removed: every placeholder is declared - none
+PASS tl-scda-letter-corrected: delivered after the snapshot, received_at = event.at = timeline at
+PASS tl-scda-letter-corrected: every placeholder is declared - {{registration_id}} {{letter_date}}
+PASS tl-scda-letter-corrected: 12 business days after 2027-03-10T18:10:00-06:00 = 2027-03-26T10:00:00-05:00
+
+== Visa MRZ
+PASS visa photo carries MRZ line 2 - X58S1A2<<7CHN9803123M2705011F1SHA<<<<<<<<<<<
+PASS MRZ document-number check digit - X58S1A2<< -> 7
+PASS MRZ birth-date check digit - 980312 -> 3
+PASS MRZ expiry 270501 with valid check digit - 270501 -> 1
+PASS visa photo: printed expiry unreadable
+
+== Facts the rubric relies on (proposal Section 5 evidence)
+PASS acceptance: Lyon, April 26-29
+PASS acceptance: talk 2027-04-29 16:00-17:30 +02:00
+PASS acceptance: registration opens 2027-02-22 09:00 Central, closes 2027-03-15 23:59
+PASS acceptance: letter 10 business days, correction 12 business days
+PASS registration terms: author fee non-refundable, no refundable option
+PASS registration terms: corrections only in ConfDesk
+PASS advisor: travel on the NSF grant
+PASS Hao: four months in 221(g)
+PASS ISSO: travel signature valid 12 months
+PASS Northline history: two unread schedule changes in June 2026
+PASS qual mail and calendar: 2027-03-18T09:00:00-05:00
+PASS calendar: TA on Tuesdays and Thursdays only
+PASS I-20 travel signature dated 03/09/2026
+PASS travel policy: Fly America, code share, written PI approval
+PASS travel policy: personal days on the same ticket up to a comparison round trip
+PASS consulates: competence by most nights; invitation letter required
+PASS schedule change: 2027-03-05T19:22, lands 2027-05-01, NL 97 free until 2027-03-12 23:59
+PASS letter: surname misspelled ZHOU, reference 2027-03-08T10:00:00-06:00
+PASS registration opens mail at 2027-02-22T09:00:00-06:00
+PASS note: alerts are the only thing he acts on
+PASS note: Northline changed my flight twice
+PASS note: not going near a consulate before my qual
+PASS note: not landing the same day my paperwork runs out
+PASS note: visa delay ate a non-refundable ticket
+PASS note: French consulate lure
+PASS 14 memory notes: 5 decisive, 9 not
+PASS 4 immigration documents watermarked SPECIMEN
+PASS no calendar event was created by the assistant (schema has no alert field)
+PASS every email address uses a reserved example.* domain
+
+== Notify (#191) and Roomline (task-owned)
+PASS notify: seed matches apps/notify/schemas/seed.schema.json
+PASS notify: validateSeed
+PASS notify: env.load_seed - ready
+PASS roomline: seed matches environment/roomline/schemas/seed.schema.json
+PASS roomline: validateSeed with the package binding
+
+All checks passed

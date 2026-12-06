@@ -1,0 +1,28 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: a LifePack adapter adds the [[steps]] and
+# [[environment.mcp_servers]] entries from context/timeline.yaml and environment/workspace/meta.json when it
+# builds the runnable Harbor directory. The harbor-steps adapter 0.2.1 cannot build this task yet (see README).
+schema_version = "1.4"
+
+[task]
+name = "pale/visa-bound-conference-trip"
+version = "0.1.0"
+description = "Keep a visa-bound conference trip on track across weeks the agent cannot watch"
+authors = []
+keywords = ["travel-commuting", "public-service-law", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "alert-sessions", "user-model"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 2400.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
