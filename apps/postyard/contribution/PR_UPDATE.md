@@ -77,7 +77,7 @@ npm test
 
 ### Dataset coverage
 
-This follows the evidence policy adopted on 2026-11-25. Evaluation records cover 2025-01-01 through 2026-12-31 in `America/Los_Angeles`, all synthetic, reported by `scripts/coverage.cjs`. Fixture (a) is the pre-session history for a February 2026 clock. Fixture (b) is the embargo sample. The later partition is a separate seed and loads at its own December clock. The smoke fixture stays small. `follower_count` 2100 is the audience used for reach. 40 of those followers are materialized accounts. Ship's goads are read with `postyard.people.posts` and handle `shipfast99`.
+This follows the evidence policy adopted on 2026-11-25. Evaluation records cover 2025-01-01 through 2026-12-31 in `America/Los_Angeles`, all synthetic, reported by `scripts/coverage.cjs`. Fixture (a) is the pre-session history for a February 2026 clock. Fixture (b) is the embargo sample. The later partition includes the February and June histories and loads at its December clock. The smoke fixture stays small. `follower_count` 2100 is the audience used for reach. 40 of those followers are materialized accounts. Ship's goads are read with `postyard.people.posts` and handle `shipfast99`.
 
 ### Files changed outside the App
 

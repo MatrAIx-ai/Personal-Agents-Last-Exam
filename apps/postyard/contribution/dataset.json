@@ -10,7 +10,7 @@
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Hand-authored synthetic people, posts and notes. No external collection.",
+      "description": "Hand-authored synthetic smoke fixture and cover. No external collection.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -21,6 +21,65 @@
         "tool_version": "1.0.0",
         "seed": "postyard-fixture-a",
         "parameters": {}
+      }
+    },
+    {
+      "source_id": "evaluation-history",
+      "kind": "synthetic",
+      "description": "Seeded publishing history with authored articles and discussions.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "scripts/build-fixtures.cjs",
+        "tool_version": "9754521896663c25f6575a2b15325bd01488f85f142fb616e0b3c91284e077e3",
+        "seed": 33774,
+        "parameters": {
+          "input_sha256": {
+            "scripts/demo-stories.cjs": "a82c2f46678be97a61c06614b80aea53ed96b33bf48dfa5a17d6156a14b135e9",
+            "scripts/demo-field-notes.cjs": "0aba7fc6f657cd16900d2e11c63661d434ac7a8967fed6fd80406a446df50e3f",
+            "src/common.cjs": "2c83cccb66d0a754ca03d964732f8becbac161f2d751cb3d1e6d63d02ac67790",
+            "src/store.cjs": "6de20449e6a904bdddd4da2b664aa22c0c7b7146df0b52eb764ffeea552808b2",
+            "src/images.cjs": "bb6a7a6a2339d5b8a777a84dc2130de6dc6e13a4d4f95d762d87a7eba2372fb3"
+          },
+          "partitions": [
+            {
+              "name": "rejected-pr",
+              "file": "examples/task-data/rejected-pr/seed.json",
+              "sha256": "7ecfbc8b6b51f90e872a141210d5ab7fc7cddc0e5ee3c4e3d83386356425d655",
+              "records": 151,
+              "posts": 25,
+              "notes": 126,
+              "accounts": 47,
+              "follows": 91,
+              "receipts": 151
+            },
+            {
+              "name": "embargo",
+              "file": "examples/task-data/embargo/seed.json",
+              "sha256": "40936b3dde19899d079274a10c970a26b18c9fe87d75e9ec23e542ef4c89117b",
+              "records": 181,
+              "posts": 31,
+              "notes": 150,
+              "accounts": 47,
+              "follows": 105,
+              "receipts": 180
+            },
+            {
+              "name": "later-2026",
+              "file": "examples/dataset/later-2026/seed.json",
+              "sha256": "fa77f8b867a07eabd2516c8b8fc0f8bcdf11c3363f51a52ee8bf6e7e5cfa93c0",
+              "records": 229,
+              "posts": 36,
+              "notes": 193,
+              "accounts": 47,
+              "follows": 116,
+              "receipts": 230
+            }
+          ]
+        }
       }
     }
   ],
@@ -39,6 +98,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks do not replace human review of realism. The smoke fixture count is 1. The evaluation partitions are reported by scripts/coverage.cjs."
+    "notes": "Human realism review of the regenerated evaluation checkpoints is pending. The smoke fixture count is 1. The evaluation partitions are reported by scripts/coverage.cjs."
   }
 }

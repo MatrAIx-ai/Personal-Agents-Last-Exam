@@ -28,7 +28,10 @@ function collect(seed, source) {
   }
   for (const post of seed.posts || []) push('post', post.published_at);
   for (const note of seed.notes || []) push('note', note.published_at);
-  for (const edge of seed.follows || []) push('follow', edge.at);
+  for (const edge of seed.follows || []) {
+    push('follow', edge.at);
+    if (edge.ended_at) push('unfollow', edge.ended_at);
+  }
   return rows;
 }
 
@@ -37,7 +40,7 @@ function summarize(rows) {
   for (let year = 2025; year <= 2026; year += 1) {
     for (let month = 1; month <= 12; month += 1) months.push(year + '-' + String(month).padStart(2, '0'));
   }
-  const byMonth = Object.fromEntries(months.map(month => [month, {post: 0, note: 0, follow: 0, sources: {}}]));
+  const byMonth = Object.fromEntries(months.map(month => [month, {post: 0, note: 0, follow: 0, unfollow: 0, sources: {}}]));
   const included = [];
   const excluded = [];
   const sources = {};
@@ -55,7 +58,7 @@ function summarize(rows) {
     entry.rows += 1;
     entry.dates.add(date);
     bucket[row.kind] += 1;
-    const source = bucket.sources[row.source] || (bucket.sources[row.source] = {post: 0, note: 0, follow: 0, dates: new Set()});
+    const source = bucket.sources[row.source] || (bucket.sources[row.source] = {post: 0, note: 0, follow: 0, unfollow: 0, dates: new Set()});
     source[row.kind] += 1;
     source.dates.add(date);
   }
@@ -67,7 +70,7 @@ function summarize(rows) {
   const source_totals = Object.fromEntries(Object.entries(sources).map(([name, item]) => [name, {rows: item.rows, distinct_dates: item.dates.size, excluded: item.excluded}]));
   return {
     months: byMonth,
-    empty_months: months.filter(month => byMonth[month].post + byMonth[month].note + byMonth[month].follow === 0),
+    empty_months: months.filter(month => byMonth[month].post + byMonth[month].note + byMonth[month].follow + byMonth[month].unfollow === 0),
     source_totals,
     row_count: included.length,
     excluded_count: excluded.length,
@@ -83,16 +86,19 @@ function sourceHash(file) {
 }
 
 function reportFor(files) {
-  const rows = files.flatMap(item => collect(read(item.file), item.name));
-  const summary = summarize(rows);
+  const bySource = files.map(item => summarize(collect(read(item.file), item.name)));
+  const full = files.findIndex(item => item.name === 'later-2026');
+  const summary = bySource[full];
   return {
+    ...summary,
+    source_totals: Object.assign({}, ...bySource.map(report => report.source_totals)),
     timezone: 'America/Los_Angeles',
     coverage: '2025-01-01 through 2026-12-31',
     provenance: 'synthetic',
     anchor: 'Postyard has no external archive. November 2026 is synthetic, the same as every other month.',
-    layout: 'Fixture (a) holds history through 2026-02-09. Fixture (b) is the June embargo sample. examples/dataset/later-2026 holds March through December 2026 and loads at its own December clock. The smoke seed is included in the source hashes.',
-    source_hashes: Object.fromEntries(files.map(item => [item.name, sourceHash(item.file)])),
-    ...summary
+    layout: 'Monthly and overall totals count the full December ledger once. Source totals describe each loadable checkpoint independently; smoke is a separate verification scenario.',
+    source_hashes: Object.fromEntries(files.map(item => [item.name, sourceHash(item.file)]))
+
   };
 }
 
@@ -103,6 +109,27 @@ const FILES = [
   {name: 'smoke', file: 'fixtures/minimal.json'}
 ];
 
+function evaluationSource() {
+  const script = 'scripts/build-fixtures.cjs';
+  return {
+    source_id: 'evaluation-history', kind: 'synthetic', description: 'Seeded publishing history with authored articles and discussions.',
+    uri: null, license: 'MIT', usage: 'permitted', collection: null,
+    generation: {
+      method: 'scripted', tool: script, tool_version: sourceHash(script), seed: 33774,
+      parameters: {
+        input_sha256: Object.fromEntries(['scripts/demo-stories.cjs', 'scripts/demo-field-notes.cjs', 'src/common.cjs',
+          'src/store.cjs', 'src/images.cjs'].map(file => [file, sourceHash(file)])),
+        partitions: FILES.filter(item => item.name !== 'smoke').map(({file}) => {
+          const data = read(file);
+          return {name: path.basename(path.dirname(file)), file, sha256: sourceHash(file),
+            records: data.posts.length + data.notes.length, posts: data.posts.length, notes: data.notes.length,
+            accounts: data.accounts.length, follows: data.follows.length, receipts: data.receipts.length};
+        })
+      }
+    }
+  };
+}
+
 function outputPath(argv) {
   const flag = argv.indexOf('--output');
   if (flag >= 0 && argv[flag + 1]) return path.resolve(argv[flag + 1]);
@@ -110,6 +137,13 @@ function outputPath(argv) {
 }
 
 if (require.main === module) {
+  if (process.argv.includes('--update-dataset')) {
+    const dataset = read('contribution/dataset.json');
+    dataset.sources = [...dataset.sources.filter(source => source.source_id !== 'evaluation-history'), evaluationSource()];
+    fs.writeFileSync(path.join(root, 'contribution/dataset.json'), JSON.stringify(dataset, null, 2) + '\n');
+  }
+  require('node:assert/strict').deepEqual(read('contribution/dataset.json').sources.find(source =>
+    source.source_id === 'evaluation-history'), evaluationSource(), 'Evaluation hashes or counts differ; regenerate with --update-dataset.');
   const report = reportFor(FILES);
   const out = outputPath(process.argv);
   fs.mkdirSync(path.dirname(out), {recursive: true});
