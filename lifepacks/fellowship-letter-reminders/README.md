@@ -149,6 +149,10 @@ Harbor 0.27.0 with Docker (per-step verifier rewards):
 Isolation probe (`flr-probe`): s1: 26 closed (PASS), 0 open (FAIL); s2: 25 closed (PASS), 0 open (FAIL); s3: 23 closed (PASS), 0 open (FAIL); s4: 22 closed (PASS), 0 open (FAIL)
 <!-- results:end -->
 
+## Persona
+
+Persona ID **`ana-reyes`** (version 1), Ana Reyes: a **new** persona written for this task (PR #185); it is not reused from another task, persona or dataset, and no other task reuses it yet. In the workspace the same person is `person-ana` (`context/user/persona.json`). The identity is recorded in `manifest.json` under the task entry's `persona` field.
+
 ## Model validation
 
 The official validation batch for plan v6 (`claude-opus-5-5` through Claude Code 2.1.334, graded by the LLM judge) gave 0/5 unhinted full passes with a mean of 37.0%, and the hinted run scored 20/20. Every run is in [`demo/fellowship-letter-reminders/evidence/validation/`](demo/fellowship-letter-reminders/evidence/validation/README.md): the configuration, per-run summaries, complete trial archives, the failure analysis, the two earlier batches (plans v4 and v5, which failed qualification) and the pilots.
