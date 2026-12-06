@@ -11,7 +11,7 @@ Run from the repository root with Playwright 1.56 and installed Google Chrome (c
 the skill's unmodified scripts from skills/env/skills/gui-layout-compare/scripts (or from LAYOUT_SCRIPTS) and measures
 at 1360x900 on both sides. It writes the JSON shape of layout_facts.py.
 
-ref: the four StubHub pages of PAGES, from pages the contributor saved by hand as MHTML in a signed-in session
+ref: the StubHub pages of PAGES, from pages the contributor saved by hand as MHTML in a signed-in session
 (DIR/<name>.mhtml, "Save as, Webpage, Single File"; they stay outside the repository and are named by file name only).
 The script never loads StubHub itself. It prints each page's title. Before measuring it removes only the contributor's
 browser-extension overlay (CLEAN), and records what that changed in OUT.cleaning.json. The picture is treated: after measuring, every <img>,
@@ -38,7 +38,12 @@ PAGES = [
     ("explore-search", "https://www.stubhub.com/secure/Search?q=concert", "#/explore//concert"),
     ("event-page", "https://www.stubhub.com/<performer>-tickets/event/<number>", "#/show/show-sable-coast-1212"),
     ("event-listing-selected", "https://checkout.stubhub.com/secure/buy/checkout", "#/show/show-sable-coast-1212/2//mkt-sable-coast-1212-102"),
+    ("event-price-breakdown", "https://checkout.stubhub.com/secure/buy/checkout", "#/show/show-sable-coast-1212/2//mkt-sable-coast-1212-102"),
 ]
+
+# Pairs whose Turnrow state needs a click after the route has loaded: the "Price breakdown" dialog opened from the order
+# summary. (The saved StubHub page of that pair shows its Price Breakdown dialog open.)
+CLICK = {"event-price-breakdown": ("[data-action=price-breakdown]", "dialog[open]")}
 
 # Removes what is not the page; returns {kind: count}. The contributor's browser had the Rakuten Cash Back extension: its
 # overlay is a shadow-DOM host appended to <body> (a block 1382 px tall that draws a huge "R" over the saved page). It is
@@ -153,6 +158,10 @@ async def main(side, out, shots, source=None, mhtml=None, only=None):
                 else:
                     await load(page, base + route, APP_SETTLE)
                     await turnrow_idle(page)
+                    if name in CLICK:
+                        await page.click(CLICK[name][0])
+                        await page.wait_for_selector(CLICK[name][1], state="visible", timeout=10000)
+                        await page.wait_for_timeout(APP_SETTLE)
                     facts = await page.evaluate(FACTS)
                     await page.evaluate(EAGER)
                     await page.wait_for_timeout(500)
