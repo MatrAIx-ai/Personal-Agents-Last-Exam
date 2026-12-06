@@ -328,6 +328,44 @@ Phone viewport 390×844; every page measures 390 px wide.
 | 5 | At 390×844, open the Diary. | Readable without horizontal scrolling. | Page width 390 px | [m1-05](m1-05.png) |
 | 6 | At 390×844, open the Lists. | Readable without horizontal scrolling. | Page width 390 px | [m1-06](m1-06.png) |
 
+## Layout comparison with the original pages
+
+Part 3 of the GUI standard: the `gui-layout-compare` skill measured 13 pairs of a Kinodex page and a saved page of the original product, at 1360×900 on both sides, and scored each from 0 to 1. Everything is in [`apps/kinodex/evidence/layout/`](../../../../apps/kinodex/evidence/layout/README.md): the facts, `layout-compare.txt`, the capture scripts and the report page [`report/index.html`](../../../../apps/kinodex/evidence/layout/report/index.html), which shows each Kinodex screenshot beside the original's with its score (it opens from a checkout, because GitHub shows HTML as source). **Average 0.56 over 13 pairs against the pass mark of 0.50: a pass, complete.** The measured package is `40bc024` (the GUI revision of this round); the original pages were saved on 2026-12-06 and stay outside the repository (`~/PALE-captures/kinodex`). The reference pictures are blurred where they would show the account that saved them (see the README's Privacy section).
+
+| Pair | Original page (as saved) | Kinodex page and state | Layout |
+| --- | --- | --- | ---: |
+| `title` | IMDb, The Shawshank Redemption | `#/title/tt-lantern-hill` | 0.54 |
+| `title-series` | IMDb, Breaking Bad | `#/title/tt-harbor-lights` | 0.52 |
+| `credits` | IMDb, Full cast & crew | `#/title/tt-lantern-hill/credits` | 0.61 |
+| `person` | IMDb, Tim Robbins | `#/person/pp-0019` | 0.53 |
+| `search` | IMDb, titles for "lighthouse" | `#/titles/light` (Kinodex has one "lighthouse" title, so a word with three results is used; same page) | 0.50 |
+| `guide` | IMDb, Parents guide | `#/title/tt-lantern-hill/guide` | 0.65 |
+| `episodes` | IMDb, Breaking Bad season 1 | `#/title/tt-harbor-lights/episodes/1` | 0.496; worst rows: top bar 101 against 270, list row height 101 against 243 (IMDb's rows hold a picture, a three-line synopsis and a rating; Kinodex hides synopses after the last episode watched) |
+| `watch-search` | JustWatch, search "shawshank" (one result, "My Services" on) | `#/watch/copper` | 0.49; worst rows: top bar 101 against 216, content start 64 against 286 |
+| `watch-title` | JustWatch, The Shawshank Redemption title page | `#/watch/tidewater` with My services and My watchlist off: Kinodex's Where to watch page for one title, because Kinodex has no separate per-title offers page (its offers are a section of the title page, paired with IMDb's) | 0.28; one column of tiles against rows beside an "About" column; not changed |
+| `diary` | Letterboxd, a member's diary | `#/diary` | 0.71 |
+| `lists` | Letterboxd, a member's lists | `#/lists` | 0.59 |
+| `list` | Letterboxd, a ranked list | `#/list/ls-01` | 0.66 |
+| `reviews` | Letterboxd, reviews of the Shawshank Redemption | `#/reviews` | 0.65 |
+
+The skill's "more alike another page" flags were each checked in the side-by-side; every pair shows the same kind of page (the README's table gives each reason).
+
+**Pages with no original (N/A), and why:**
+
+| Kinodex page | Layout | Reason |
+| --- | --- | --- |
+| Watchlist (`#/watchlist`) | N/A | **Not collected:** no capture exists. Letterboxd's watchlist uses the same poster-grid layout as its list pages (`list`, 0.66). |
+| Member profile | N/A | `profile` (a Letterboxd member's public profile) was saved, but **no Kinodex page matches it**; Kinodex's Account page is region and services settings. Not paired. |
+| Log a watch (`#/log/...`) | N/A | Letterboxd's "I watched..." dialog exists only for a signed-in member; the help page about diary logging is not the page. |
+| Suggest an edit (`#/title/.../edit/...`) and Corrections (`#/corrections`) | N/A | IMDb's contribution editor and "Your edits" need an IMDb sign-in. |
+| Alerts (`#/alerts`) | N/A | JustWatch shows alert rules only to a signed-in account; its public "Notify me" tile is covered by `watch-search`. |
+| Account: region and services (`#/account`) | N/A | JustWatch's settings page and IMDb's preferred services need a sign-in. |
+| Notices (`#/notices`) | N/A | The original products show them only in a signed-in account's notifications. |
+| Watchlist editor (`#/watchlist/edit`), list editor (`#/list/.../edit`, `#/list/new`) | N/A | Letterboxd's editors need a signed-in member. |
+| JustWatch title page offers and the Letterboxd film page (ratings and reviews) | N/A as pages of their own | They are sections of the Kinodex title page, not separate pages; the title page is paired once, with IMDb (`title`). JustWatch's title page is paired with Kinodex's Where to watch for one title (`watch-title`). |
+| Diary entry (`#/entry/...`) | N/A | A member's single entry exists only on the public diary row, covered by `diary`. |
+| Picture credits (`#/credits`) | N/A | Kinodex's own page; the original products have no counterpart. |
+
 ## Intentional differences from the reference
 
 - **Pictures.** At package 7808750, which these screenshots show, posters were painted on a canvas from each title's ID and name. Since 2026-12-06 each title shows a stock photograph from Wikimedia Commons of the kind of subject it names (see the [revision section](../../kinodex-v1.0.0.md#gui-revision-of-2026-12-06)); these screenshots were not retaken. Services are tiles with initials and people are initials. Kinodex ships no Agent media and copies no branding.
@@ -350,5 +388,6 @@ Phone viewport 390×844; every page measures 390 px wide.
 | GUI (browser acceptance) | `node apps/kinodex/tests/browser.cjs` | PASS, 157 checks over 105 steps in 20 sequences, Node 22.23.2 and 18.20.8 (157 checks) |
 | MCP | `npm run app:verify -- --app apps/kinodex`; `node apps/kinodex/examples/mcp-walkthrough.cjs`; `node apps/kinodex/examples/dataset-demo.cjs` | Verifier 52 checks; walkthrough 119 checks; dataset demo 36 checks |
 | Business (App only) | `cd apps/kinodex && npm test` | 46/46, Node 22.23.2; 46/46, Node 18.20.8 |
+| Layout (`gui-layout-compare`) | commands in [`apps/kinodex/evidence/layout/README.md`](../../../../apps/kinodex/evidence/layout/README.md) | Average 0.56 over 13 pairs, pass mark 0.50: pass (package `40bc024`) |
 
 Screenshots do not replace the MCP or business tests; all three run separately.
