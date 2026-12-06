@@ -5,7 +5,7 @@ import {groupPicture, eventPicture, categoryOf, groupCategory, CATEGORIES, categ
 // business state of its own. Business rules are applied by the tools: the page
 // only formats their results and hides controls that the current profile does
 // not list, or that the user's role in the group shown by the tools cannot use.
-// Pictures (group and event photos, generated art, initials avatars) are
+// Pictures (group and event photos, initials avatars) are
 // presentation only; see gui/img/PROVENANCE.md.
 //
 // Pages (path routes, History API; the Host serves index.html for each):

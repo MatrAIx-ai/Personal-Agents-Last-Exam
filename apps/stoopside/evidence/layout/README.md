@@ -59,8 +59,8 @@ evidence index as image pairs for a manual look. No help article stands in for a
   both put a wide main column beside a narrow one with event cards under it; the pair is the event page on both sides.
 - **Place.** A Stoopside group has no location field, so the place line is the first word of the group's name with
   its time zone ("Hillcrest · Pacific Time").
-- **Pictures.** CC0 and public-domain photos from Wikimedia Commons matched to the group and the event title, or
-  generated art (see `../../gui/img/PROVENANCE.md`), not organizer uploads; members are initials avatars.
+- **Pictures.** Photos from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA) matched to the group and the
+  event title (see `../../gui/img/PROVENANCE.md`), not organizer uploads; members are initials avatars.
 
 ## How it was measured
 

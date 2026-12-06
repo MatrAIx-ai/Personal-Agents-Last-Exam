@@ -395,3 +395,34 @@ test('cut-offs inside the window pass every history check and leave the user wor
     assert.ok(work[k] > 0, `${k} leaves nothing to do`);
   }
 });
+
+// ---- Photos -----------------------------------------------------------------------
+
+test('photos: every file is listed in PROVENANCE.md with an allowed license, and is under 200 KB', () => {
+  const dir = path.join(__dirname, '../gui/img/photos');
+  const files = fs.readdirSync(dir).sort();
+  const rows = fs.readFileSync(path.join(__dirname, '../gui/img/PROVENANCE.md'), 'utf8').split('\n')
+    .filter(l => /^\| [a-z0-9-]+\.jpg \|/.test(l)).map(l => l.split(' | ').map(c => c.replace(/^\| |\s*\|$/g, '')));
+  assert.deepEqual(rows.map(r => r[0]).sort(), files);
+  for (const [file, page, author, license, url] of rows) {
+    assert.match(page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, file);
+    assert.ok(author, `${file} has an author`);
+    assert.match(license, /^(CC0|Public domain|CC BY(-SA)? [0-9.]+)$/, file);
+    assert.doesNotMatch(license, /NC|ND/, file);
+    if (/^CC BY/.test(license)) assert.match(url, /^https:\/\/creativecommons\.org\/licenses\/by(-sa)?\/[0-9.]+\/$/, file);
+    assert.ok(fs.statSync(path.join(dir, file)).size < 200 * 1024, `${file} is under 200 KB`);
+  }
+});
+
+test('photos: the picture map is current, no photo repeats on neighbouring cards and none is used more than 4 times per fixture', () => {
+  const PM = require('../scripts/picture-map.cjs');
+  const all = PM.fixtures(), map = {};
+  for (const f of all) Object.assign(map, PM.assign(f.data));
+  assert.equal(fs.readFileSync(path.join(__dirname, '../gui/src/picture-map.js'), 'utf8'), PM.render(map), 'run node scripts/picture-map.cjs');
+  for (const f of all) {
+    const uses = {};
+    for (const e of f.data.events) { const p = map[e.group_id + '|' + e.id]; uses[p] = (uses[p] || 0) + 1; }
+    for (const [p, n] of Object.entries(uses)) assert.ok(n <= 4, `${f.key}: ${p} is used ${n} times`);
+    for (const l of PM.lists(f, map)) assert.equal(l.repeats, 0, `${f.key} ${l.name}`);
+  }
+});

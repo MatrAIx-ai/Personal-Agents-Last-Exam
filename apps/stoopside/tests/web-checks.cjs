@@ -159,7 +159,7 @@ async function main() {
     ok('group discovery shows a card for exactly the groups groups.list returns', JSON.stringify(await page.locator('#records [data-record-id]').evaluateAll(n => n.map(x => x.dataset.recordId))) === JSON.stringify(groups.map(g => g.id)));
     ok('group cards show the member count and the user\'s membership from the tool', (await text('#records [data-record-id=g-block]')).includes(`${groups.find(g => g.id === 'g-block').member_count} members`) &&
       (await text('#records [data-record-id=g-runclub]')).includes('Request pending'));
-    ok('every group card has its own cover picture', await page.locator('#records [data-record-id] img[data-photo], #records [data-record-id] svg[data-art]').count() === groups.length &&
+    ok('every group card has its own cover picture', await page.locator('#records [data-record-id] img[data-photo]').count() === groups.length && await page.locator('svg[data-art]').count() === 0 &&
       new Set(await page.locator('#records [data-record-id] img[data-photo]').evaluateAll(n => n.map(x => x.getAttribute('src')))).size === await page.locator('#records [data-record-id] img[data-photo]').count());
     ok('the header ends with the signed-in member (avatar menu with the display name from profile.get), not with host-shell text',
       (await page.locator('[data-signed-in]').innerText()).length >= 0 && await page.locator('[data-signed-in] [data-avatar]').count() >= 1 &&
@@ -171,7 +171,11 @@ async function main() {
     await go('/find?source=EVENTS');
     const findUpcoming = (await tool('events.list', {})).events;
     ok('Find events shows one picture card for each upcoming event events.list returns', JSON.stringify(await page.locator('#records [data-event-id]').evaluateAll(n => n.map(x => x.dataset.eventId))) === JSON.stringify(findUpcoming.map(e => e.id)) &&
-      await page.locator('#records [data-event-id] .st-pic > img, #records [data-event-id] .st-pic > svg').count() === findUpcoming.length);
+      await page.locator('#records [data-event-id] .st-pic > img[data-photo]').count() === findUpcoming.length);
+    {
+      const shown = await page.locator('#records [data-event-id] .st-pic > img[data-photo]').evaluateAll(n => n.map(x => x.dataset.photo));
+      ok('Find events shows a photo on every card and never the same photo on two neighbouring cards', shown.length > 1 && shown.every((p, i) => p && p !== shown[i - 1]));
+    }
     await page.locator('[data-field=filter-places]').selectOption('full');
     await page.waitForFunction(() => location.search.includes('places=full')); await idle();
     ok('the Places filter keeps only the full events, and its choice is in the address', JSON.stringify(await page.locator('#records [data-event-id]').evaluateAll(n => n.map(x => x.dataset.eventId))) === JSON.stringify(findUpcoming.filter(e => e.places_free <= 0).map(e => e.id)));
@@ -185,7 +189,7 @@ async function main() {
       waitingSwaps.length === 1 && await page.locator('[data-waiting=swap]').count() === 1 &&
       (await text('[data-waiting=swap]')).includes(`${waitingSwaps[0].from.display_name} offers you snacks for your coffee urn and cups`) &&
       await page.locator('[data-waiting=swap]').getAttribute('href') === '/sheet/s-0022');
-    ok('the home page shows upcoming events from the user\'s groups as picture cards', await page.locator('[data-list=home-events] .st-ecard img, [data-list=home-events] .st-ecard svg').count() >= 4);
+    ok('the home page shows upcoming events from the user\'s groups as picture cards', await page.locator('[data-list=home-events] .st-ecard img[data-photo]').count() >= 4);
     await noIds('the home page');
     await shot('00-home.png', 'Home: welcome with group pictures, what waits for the user, events near them as picture cards, their groups',
       {full: true, pairs: []});
@@ -744,6 +748,13 @@ async function main() {
     ok('on Hillcrest, Show more reaches every past choir event back to 2025, and a summer one is labelled PDT', choirPast.length > 0 && choirPast.at(-1).start.startsWith('2025') &&
       JSON.stringify(await hc.locator('[data-list=past] [data-event-id]').evaluateAll(n => n.map(x => x.dataset.eventId))) === JSON.stringify(choirPast.map(e => e.id)) &&
       choirSummer && (await hc.locator(`[data-list=past] [data-event-id="${choirSummer.id}"]`).innerText()).includes(' PDT'));
+    {
+      const shown = await hc.locator('[data-list=past] [data-event-id] img[data-photo]').evaluateAll(n => n.map(x => x.dataset.photo));
+      const uses = {};
+      for (const p of shown) uses[p] = (uses[p] || 0) + 1;
+      ok(`on Hillcrest, the ${shown.length} past choir cards show photos, never the same one on neighbouring cards, and no photo more than four times`,
+        shown.length === choirPast.length && shown.every((p, i) => p && p !== shown[i - 1]) && Math.max(...Object.values(uses)) <= 4);
+    }
     await goOn(hc, '/group/g-choir/discussions');
     await showAllOn(hc, 'threads');
     const choirPosts = (await hcTool('posts.list', {group_id: 'g-choir'})).posts;

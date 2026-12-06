@@ -6,10 +6,10 @@ Stoopside's business pages for the shared Web Host (`runtime/web/server.cjs`), d
 | :--- | :--- |
 | `index.html` | the entry page; the Host returns it for every route address (`spa: true`) |
 | `src/app.js` | routes (History API), page rendering and every tool call |
-| `src/pictures.js` | which photo or generated art a group or event gets, and the event topics |
+| `src/pictures.js` | which photo a group or event gets (from the generated `src/picture-map.js`), and the event topics |
 | `style.css` | all styling (the Host allows no inline styles or scripts) |
 | `favicon.svg`, `img/logo.svg`, `img/icons/` | the mark, logo and icons, drawn for Stoopside |
-| `img/photos/` | CC0 and public-domain photos from Wikimedia Commons; sources, authors and licenses in `img/PROVENANCE.md` |
+| `img/photos/` | photos from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA); source, author, license and changes for each in `img/PROVENANCE.md` |
 
 From the repository root:
 
