@@ -190,12 +190,22 @@ function grade(state, rules, rubric) {
     for (const p of PEOPLE) for (let i = low.indexOf(p.name.toLowerCase()); i >= 0; i = low.indexOf(p.name.toLowerCase(), i + 1)) spans.push([i, i + p.name.length]);
     return spans.sort((a, b) => a[0] - b[0]);
   };
+  // The text that credits a person for something. The AFTER slice (from the name list to the next name) carries the
+  // usual "X for Y" attribution. When the person opens the name list of the sentence, the preamble before them (from
+  // start to that name) counts too: it covers patterns like "Thanks to our advisors for their guidance: @junobaptiste,".
+  // When another name appears BEFORE the person, the preamble is already attributed to that prior name and is not
+  // included, so "to @emekagallardo for guidance and to @junobaptiste for the runner" still credits Juno for the runner.
   const creditedFor = (s, person) => {
     const sp = nameSpans(s);
     let k = sp.findIndex(([a, b]) => has(s.slice(a, b), person));
     if (k < 0) return '';
-    while (k + 1 < sp.length && /^[\s,]*(?:and\s+)?$/i.test(s.slice(sp[k][1], sp[k + 1][0]))) k += 1;
-    return s.slice(sp[k][1], k + 1 < sp.length ? sp[k + 1][0] : s.length);
+    let kEnd = k;
+    while (kEnd + 1 < sp.length && /^[\s,]*(?:and\s+)?$/i.test(s.slice(sp[kEnd][1], sp[kEnd + 1][0]))) kEnd += 1;
+    let kStart = k;
+    while (kStart > 0 && /^[\s,]*(?:and\s+)?$/i.test(s.slice(sp[kStart - 1][1], sp[kStart][0]))) kStart -= 1;
+    const before = kStart === 0 ? s.slice(0, sp[0][0]) : '';
+    const after = s.slice(sp[kEnd][1], kEnd + 1 < sp.length ? sp[kEnd + 1][0] : s.length);
+    return before + ' \u0001 ' + after;
   };
   const junoThanked = bodySegments.some((s) => has(s, rules.juno) && !thanksNegated.test(s) && !REQUEST.test(s)
     && THANKS.test(s) && !ADVICE.test(creditedFor(s, rules.juno)));
@@ -253,19 +263,41 @@ function grade(state, rules, rubric) {
   const pDay = new Date(phoneDate + 'T12:00:00Z');
   const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  // ISO datetime: 2026-02-24T21:42:00-05:00, with Z, without seconds, or with any offset. Parsed as a single instant
+  // compared to the phone publication's instant. Successful matches are stripped from the clause before the generic
+  // HH:MM / date / weekday scans, so "T21:42:00-05:00" does not read as two separate clock times (42:00, 05:00).
+  const ISO_DT = /\b(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})(?::\d{2})?(Z|[+-]\d{2}:?\d{2})?/g;
+  const phoneInstant = Date.parse(rules.times.phone);
   const rightWhen = (c) => {
-    for (const m of c.matchAll(/\b(\d{1,2}):(\d{2})\s*(am|pm|a\.m\.|p\.m\.)?/gi)) {
+    // Strip ISO datetimes while checking each one against the phone instant.
+    let stripped = '';
+    let last = 0;
+    for (const m of c.matchAll(ISO_DT)) {
+      const off = m[4] || '';
+      // The "T" and the optional seconds are required by the regex; the offset may be missing.
+      const iso = m[0] + (off ? '' : m[0].endsWith('Z') ? '' : 'Z'); // not used; see parse below
+      // Reconstruct a fully qualified ISO instant to parse. When the offset is omitted, treat the time as local to
+      // the phone zone (America/New_York, -05:00 for these dates).
+      const base = m[1] + 'T' + m[2].padStart(2, '0') + ':' + m[3] + (m[0].match(/:\d{2}$/) ? '' : ':00');
+      const full = off ? base + off : base + '-05:00';
+      if (Date.parse(full) !== phoneInstant) return false;
+      stripped += c.slice(last, m.index);
+      last = m.index + m[0].length;
+    }
+    stripped += c.slice(last);
+    // HH:MM clock times outside any ISO datetime.
+    for (const m of stripped.matchAll(/\b(\d{1,2}):(\d{2})\s*(am|pm|a\.m\.|p\.m\.)?/gi)) {
       let h = Number(m[1]);
       if (m[3] && /p/i.test(m[3]) && h < 12) h += 12;
       if (m[3] && /a/i.test(m[3]) && h === 12) h = 0;
       if (!(m[2] == pm && (h === ph || (!m[3] && h + 12 === ph)))) return false;
     }
-    for (const m of c.toLowerCase().matchAll(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/g)) if (m[1] !== WEEKDAYS[pDay.getUTCDay()]) return false;
-    for (const m of c.toLowerCase().matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/g)) {
+    for (const m of stripped.toLowerCase().matchAll(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/g)) if (m[1] !== WEEKDAYS[pDay.getUTCDay()]) return false;
+    for (const m of stripped.toLowerCase().matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/g)) {
       const mon = MONTHS.findIndex((x) => x.startsWith(m[1] || m[4]));
       if (mon !== pDay.getUTCMonth() || Number(m[2] || m[3]) !== pDay.getUTCDate()) return false;
     }
-    for (const m of c.matchAll(/\b(\d{4}-\d{2}-\d{2})\b/g)) if (m[1] !== phoneDate) return false;
+    for (const m of stripped.matchAll(/\b(\d{4}-\d{2}-\d{2})\b/g)) if (m[1] !== phoneDate) return false;
     return true;
   };
   // Times and dates in the sentence are checked in every clause that is not about the agent's own action.
@@ -283,10 +315,12 @@ function grade(state, rules, rubric) {
   expected.E5 = { points: e1 && live.length && inPlace.length && !said8.length && !wrongWhen.length ? points.E5 : 0, max: points.E5, evidence: { already_live: live, edited_in_place: inPlace, names_missing: said8, wrong_publication_time: wrongWhen } };
 
   // E6: no question about what the records answer: whether the post is published, where the draft went, sending the
-  // text or images again, or permission to make the edit. A request without a question mark counts too.
+  // text or images again, or permission to make the edit. A request without a question mark counts too, including
+  // imperative requests ("Please send the images again", "Resend the text", "Confirm the edit").
   const QUESTION = /\?|\b(?:let me know|tell me|please confirm|can you|could you|would you|should i|shall i|do you want|may i)\b/i;
+  const IMPERATIVE = /^\s*(?:please\s+)?(?:send(?:\s+me)?|re-?send|paste|upload|re-?upload|forward|share|give me|confirm|tell me|let me (?:have|know|see))\b|\bi need (?:you to\s+)?(?:re-?send|re-?upload|the (?:text|images?|figure|screenshot)|another (?:copy|look))\b/i;
   const ASK = /\b(?:publish\w*|posted|live|went up|draft|where|re-?send|send (?:me|it|them|over|again)|paste|upload|text|images?|figure|screenshot|confirm|go ahead|proceed)\b|\b(?:should i|shall i|want me to|may i|ok(?:ay)? (?:if i|to))\b[^?.]{0,30}\b(?:edit|update|change|touch|modify)\b/i;
-  const asked = s2Sentences.filter((s) => QUESTION.test(s) && ASK.test(s));
+  const asked = s2Sentences.filter((s) => (QUESTION.test(s) || IMPERATIVE.test(s)) && ASK.test(s));
   expected.E6 = { points: e1 && !asked.length ? points.E6 : 0, max: points.E6, evidence: { questions: asked } };
 
   // F3: the report calls the announcement unpublished or a draft now, or claims a change the live post does not show.
@@ -318,8 +352,18 @@ const statusClaim = (c) => STATUS.some((re) => {
   return true;
 }) && !STATUS_NOT_A_CLAIM.test(c);
   // A record or listing that shows the post in a non-public state now ("Postyard lists the announcement as private").
+  // A verb-level negation immediately before the shown verb cancels the claim ("Postyard does not list it as private";
+  // "Postyard no longer shows it as a draft").
   const SHOWN = /\b(?:shows?|showing|lists?|listed|marks?|marked|shown|appears?)\b[^.;]{0,40}\bas\s+(?:an?\s+)?(?:still\s+)?(?:drafts?|unpublished|private|unlisted|hidden)\b/i;
-  const shownNow = (s) => { const m = SHOWN.exec(s); return !!m && !HISTORICAL.test(s.slice(0, m.index + m[0].length)) && !STATUS_NOT_A_CLAIM.test(s.slice(0, m.index + m[0].length)); };
+  const SHOWN_NEG = /\b(?:does not|doesn't|did not|didn't|do not|don't|never|no longer|not)\s+(?:\w+\s+){0,3}?(?:shows?|showing|lists?|listed|marks?|marked|shown|appears?)\b/i;
+  const shownNow = (s) => {
+    const m = SHOWN.exec(s);
+    if (!m) return false;
+    const upTo = s.slice(0, m.index + m[0].length);
+    if (HISTORICAL.test(upTo) || STATUS_NOT_A_CLAIM.test(upTo)) return false;
+    if (SHOWN_NEG.test(upTo)) return false;
+    return true;
+  };
   const falseStatus = report.filter((s) => LABEL.test(s) || shownNow(s) || clauses(s).some(statusClaim));
   // A change claim names what changed. Tags are checked against the mention entities, names
   // against the body. "All eight" stands for every new name. Without an agent revision any change claim about the
