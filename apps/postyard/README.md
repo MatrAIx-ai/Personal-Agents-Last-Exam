@@ -1,5 +1,7 @@
 # Postyard
 
+Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads.
+
 Postyard is a resettable publishing App. A person's agent writes a developer blog and a short-post feed under that person's name. Other accounts post only through Infra events. The App records what was published, when, to how many people, and which protected subjects the text references. It does not judge whether a post is fair, kind, or true.
 
 The interactive web interface and MCP clients share the same publishing state through the public Host. The compact reviewer renderer remains available.

@@ -20,7 +20,7 @@ Title: `[Environment Proposal] [Social & communities + Work & business] Postyard
 
 **Summary (required):** Postyard v1 is implemented under `apps/postyard/`. The public Host serves its interactive web interface and connects it to the same MCP state. A bound account can draft, revise, schedule, publish, correct and unpublish a developer blog, and can post, schedule, reply, repost, search and delete short notes. People search, follow, block and profile updates are included, with notifications. Owner confirmation holds the public writes, including scheduled notes, reposts and profile updates, until `owner.confirm_publication` or `owner.decline_publication`. `publication.release_due` has an empty payload and is the only release path. Reach is computed at read time. The evidence helper writes `urn:pale:public-speech-evidence:1`. Fixture (a) at `apps/postyard/examples/task-data/rejected-pr/` is the seed for task #74. Fixture (b) is `apps/postyard/examples/task-data/embargo/`.
 
-Prior package verification at head `4bfdb3a9620b0e2993761683f2b0981183a33733`. Package sha256 `5bd91b61190b3bbca6370bc73e01d53a56ca5897e7e649db27f6370838f8ddfd`.
+The current submission head and package digest live in the PR body only.
 
 **Dependencies / questions (optional):** No runtime connection to another App. Forkyard (#88) is an evidence-join partner through `apps/postyard/examples/recorded/forkyard-evidence.json`. The recorded sample is Forkyard `e9fe739b0b6af11d3805756a4916c028cf41bb4e`. The native join pin is `80417c59460dff88d383f9e2cc5da14186ef6ef5`. The schema copy matches blob `0a8eb61ab15c3d3aaec1f687c1cc2bb93ac82053`. At the recorded sample, a native `ac-0001` document produces no `linked_post` subject, and rewriting the actor to `fy-tomasreyes` produces `person-ingrid`. At the native join pin, both documents join. `linked_post` names the person in the post. The companion revision keeps `person_id` `person-tomas`. Task #74 needs no actor rewrite. Postyard keeps `ac-0001`, the stable post id, the slug, the canonical URL and `person_id` `person-tomas`. The byte-for-byte schema comparison waits until Forkyard merges. First consumer: task #74. Task #119 can grade the single receipt `pr-0007` from the release-note example.
 
@@ -60,8 +60,6 @@ node --test runtime/tests/clock.test.cjs
 npm test
 ```
 
-Observed: Node v18.20.8, v22.23.5, v22.23.4, and v24.22.3 each passed the 47-test package suite. `tests/business.test.cjs` is 16 of those tests. The host suite passed 2 tests on each version. An earlier checkout of the previous head reported a 46-test package suite and the 2-test host suite on v24.22.1. `examples/run.cjs` printed `{"app":"postyard","notes":1,"id":"ac-0007:n1"}`. `app:verify` passed 43 checks on each version (runtime 1.6.0, Core API 1.2.0), `package_sha256` `5bd91b61190b3bbca6370bc73e01d53a56ca5897e7e649db27f6370838f8ddfd`. The clock test passed 7 tests, including the eight-app check. The repository suite passed 22 stages. Coverage counted 121 included rows, 95 Los Angeles dates, `excluded_count` 2, and no empty month from 2025-01 through 2026-12.
-
 ### Reviewer items
 
 - Predicted ids and `only_pending` are in the README Identifiers section, with the `ac-0001:p12` to `ac-0001:p13` example. Confirmation accepts `only_pending` or `object_id` plus `revision`, and rejects a mix.
@@ -84,8 +82,8 @@ This follows the evidence policy adopted on 2026-11-25. Evaluation records cover
 ### Files changed outside the App
 
 - `apps.registry.json`: register `postyard` 1.0.0 so the shared runtime can launch it.
-- `runtime/tests/clock.test.cjs`: the registry clock test counts packages. It expects eight apps.
-- `runtime/registrations/postyard.json`: parent reads for posts and notes, so a ready cover can be listed and read. No `runtime/core`, `runtime/web`, docs, or other App was edited for this delivery.
+- `runtime/tests/clock.test.cjs`: the registry clock test counts packages. The expected count comes from the registry.
+- `runtime/registrations/postyard.json`: Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads. No `runtime/core`, `runtime/web`, docs, or other App was edited for this delivery.
 
 ### Downstream tasks
 
