@@ -68,7 +68,8 @@ window.addEventListener('popstate', () => render());
 
 // ---------- frame ----------
 const MENU = [['/', 'Home'], ['/eforms/travel-signature', 'Travel Signature Request'], ['/requests', 'My Requests'], ['/documents', 'My I-20']];
-function frame(active, title, content) {
+// Home has no Forms rail, as the office's own home page has none; the other pages keep it beside the page.
+function frame(active, title, content, {rail = true} = {}) {
   const d = doc(), p = pending();
   return h('div', {class:'portal'},
     h('header', {class:'head'},
@@ -76,7 +77,7 @@ function frame(active, title, content) {
         d ? h('span', {class:'school-user'}, d.holder_name) : null)),
       h('div', {class:'office-strip'}, h('div', {class:'wrap office'}, h('a', {class:'office-name', href:'/'}, 'International Student Services'), h('span', {class:'office-sub'}, 'Passage student portal'))),
       h('nav', {class:'nav', 'aria-label':'Portal'}, h('div', {class:'wrap nav-in'}, MENU.map(([href, label]) => h('a', {href, 'aria-current':active === href ? 'page' : null}, label))))),
-    h('div', {class:'cols'},
+    h('div', {class:'cols' + (rail ? '' : ' wide')},
       h('main', {class:'main'}, h('h1', {}, title), content,
         h('div', {class:'contact'},
       h('section', {class:'contact-card'}, h('img', {src:'/img/tile-office.svg', alt:'', width:'44', height:'44'}), h('h2', {}, 'Processing'),
@@ -85,11 +86,12 @@ function frame(active, title, content) {
         h('p', {}, d && d.current_signature ? 'Travel signature ' + SIGNATURE[d.current_signature.status].toLowerCase() + ' until ' + shortDay(d.current_signature.valid_until) + '.' : 'No travel signature on file.')),
       h('section', {class:'contact-card'}, h('img', {src:'/img/tile-requests.svg', alt:'', width:'44', height:'44'}), h('h2', {}, 'Email'),
         h('p', {}, 'You get an email when a request is received and when your I-20 is signed.')))),
-      h('aside', {class:'side'}, h('div', {class:'side-box'}, h('h2', {}, 'Forms'),
+      rail ? h('aside', {class:'side'}, h('div', {class:'side-box'}, h('h2', {}, 'Forms'),
         h('ul', {}, h('li', {}, h('a', {href:'/eforms/travel-signature'}, 'F-1 Travel Signature Request')), h('li', {}, h('a', {href:'/requests'}, 'My Requests' + (p ? ' (1 in processing)' : ''))), h('li', {}, h('a', {href:'/documents'}, 'My I-20'))),
-        h('p', {class:'side-note'}, 'Today at the office: ' + shortDay(state.status.today), h('br'), zoneName(state.status.timezone))))),
+        h('p', {class:'side-note'}, officeDay()))) : null),
     h('footer', {class:'foot'}, h('div', {class:'wrap'}, (d ? d.school + ' · ' : '') + 'International Student Services. Dates and times are the office\'s.')));
 }
+const officeDay = inline => ['Today at the office: ' + shortDay(state.status.today), inline ? ' · ' : h('br'), zoneName(state.status.timezone)];
 const facts = (...rows) => h('dl', {class:'facts'}, rows.filter(Boolean).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
 const badge = (status, text) => h('span', {class:'badge', 'data-status':status}, text);
 function signatureLine(d) {
@@ -103,7 +105,7 @@ function signatureLine(d) {
 // ---------- home ----------
 function homePage() {
   const d = doc(), p = pending();
-  const tile = (href, img, title, text) => h('a', {class:'tile', href}, h('img', {src:'/img/' + img + '.svg', alt:'', width:'52', height:'52'}), h('div', {}, h('h3', {}, title), h('p', {}, text)));
+  const tile = (href, img, title, text) => h('a', {class:'tile', href}, h('span', {class:'tile-pic'}, h('img', {src:'/img/' + img + '.svg', alt:'', width:'64', height:'64'})), h('div', {}, h('h3', {}, title), h('p', {}, text)));
   return frame('/', 'Welcome, ' + d.holder_name, [
     h('p', {class:'lead'}, 'Use this portal to ask the international office for a travel signature on your Form I-20 and to follow your requests.'),
     signatureLine(d),
@@ -112,7 +114,8 @@ function homePage() {
     h('div', {class:'tiles'},
       tile('/eforms/travel-signature', 'tile-eform', 'Travel Signature Request', 'Ask the office to sign your I-20 for travel.'),
       tile('/requests', 'tile-requests', 'My Requests', state.requests.length + (state.requests.length === 1 ? ' request' : ' requests') + (p ? ', 1 in processing.' : ', none in processing.')),
-      tile('/documents', 'tile-documents', 'My I-20', 'The travel signatures on your Form I-20.'))]);
+      tile('/documents', 'tile-documents', 'My I-20', 'The travel signatures on your Form I-20.')),
+    h('p', {class:'office-day muted'}, officeDay(true))], {rail:false});
 }
 
 // ---------- the e-form ----------

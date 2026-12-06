@@ -1,5 +1,5 @@
-/* VisaSlot: a visa appointment site. A white header with the logo and the menu, a picture banner
-   with the page title, a centred body, forms as label and control rows in a bordered box. */
+/* VisaSlot: a visa appointment site. A white header with the logo and the menu, the breadcrumb and
+   the page title, a centred body, forms as label and control rows in a bordered box. */
 :root{--navy:#1b3a6b;--gold:#b07a00;--ink:#222a35;--soft:#5d6877;--line:#d9dee6;--bg:#f6f7f9;--red:#c0271e;--green:#2e8b4e;--blue:#2a6fd6;--amber:#f2a900;
  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:16px;color:var(--ink)}
 *{box-sizing:border-box}
@@ -19,14 +19,12 @@ button,select,input{font:inherit;color:inherit}
 .menu a{color:var(--ink);text-decoration:none;text-transform:uppercase;font-size:14.5px;font-weight:600;letter-spacing:.3px;padding:10px 0;border-bottom:3px solid transparent}
 .menu a:hover,.menu a[aria-current=page]{color:var(--navy);border-color:var(--amber)}
 
-.hero{position:relative;height:310px;overflow:hidden;background:#2a2140}
-.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hero-in{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;gap:42px;color:#fff}
-.hero h1{font-size:40px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.45)}
-.crumbs{display:flex;flex-wrap:wrap;gap:12px;font-size:16px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
-.crumbs a{color:#fff;text-decoration:none}.crumbs a:hover{text-decoration:underline}
+.page-head{display:grid;gap:12px;padding:34px 0 0;margin-bottom:30px}
+.page-head h1{font-size:40px;font-weight:400;color:var(--ink)}
+.crumbs{display:flex;flex-wrap:wrap;gap:10px;font-size:15px;color:var(--soft)}
+.crumbs a{color:var(--navy);text-decoration:none}.crumbs a:hover{text-decoration:underline}
 
-.body{padding-top:44px;padding-bottom:64px;min-height:340px}
+.body{padding-bottom:64px;min-height:340px}
 .intro{margin-bottom:28px;display:grid;gap:10px;font-size:17px;line-height:1.55}
 .intro h2{font-size:26px;font-weight:600}
 .warn{color:var(--red);font-weight:700}.warn a{color:var(--ink)}
@@ -57,10 +55,10 @@ button,select,input{font:inherit;color:inherit}
 .center > div{flex:1;min-width:0}.center h3{font-size:17px}.center p{color:var(--soft);font-size:14.5px;margin-top:2px}
 .center-go{color:var(--navy);font-weight:700;white-space:nowrap}
 
-.form-title{font-size:26px;font-weight:400;color:var(--soft);text-align:center;padding-bottom:18px;border-bottom:1px solid #e3a45a;margin:0 auto 26px;max-width:860px}
-.form-box{max-width:760px;margin:0 auto;border:1px solid var(--line);padding:26px 30px 30px;background:#fff}
+.form-title{font-size:26px;font-weight:400;color:var(--soft);text-align:center;padding-bottom:18px;border-bottom:1px solid #e3a45a;margin:0 0 30px}
+.form-box{max-width:990px;margin:0 auto;border:1px solid var(--line);padding:30px 40px 34px;background:#fff}
 .form-head{font-size:14px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:20px}
-.form-row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 20px;align-items:start;margin-bottom:16px}
+.form-row{display:grid;grid-template-columns:292px minmax(0,1fr);gap:8px 20px;align-items:start;margin-bottom:16px}
 .form-label{font-weight:700;font-size:15px;padding-top:10px}
 .form-control{display:grid;gap:8px;justify-items:start;align-content:start;grid-auto-rows:max-content}
 .form-control small{color:var(--soft);font-size:13.5px}
@@ -118,7 +116,7 @@ select:disabled{background:#f3f5f8;color:var(--soft)}
 .stay{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}
 .stay select{width:210px}.stay input{width:170px}
 .stay label{display:grid;gap:3px;font-size:13.5px;font-weight:700}
-.result{max-width:760px;margin:26px auto 0}
+.result{max-width:990px;margin:26px auto 0}
 .result .centers{grid-template-columns:1fr;margin-top:16px}
 .dialog{border:0;border-radius:4px;padding:26px;width:min(92vw,520px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .dialog::backdrop{background:rgba(20,28,40,.55)}
@@ -132,8 +130,7 @@ select:disabled{background:#f3f5f8;color:var(--soft)}
 @media (max-width:860px){
  .top-in{min-height:0;padding-top:14px;padding-bottom:10px}
  .menu{gap:0 18px;width:100%}.menu a{font-size:13.5px;padding:8px 0}
- .hero{height:190px}.hero h1{font-size:28px}.hero-in{gap:18px}.crumbs{font-size:14.5px}
- .body{padding-top:26px}
+ .page-head{padding:18px 0 0;margin-bottom:20px;gap:8px}.page-head h1{font-size:28px}.crumbs{font-size:14px}
  .cards{grid-template-columns:1fr 1fr;gap:12px}.card{padding:18px 10px}
  .centers,.two,.docs,.foot-in{grid-template-columns:1fr}
  .form-box{padding:18px 16px 22px}.form-row{grid-template-columns:1fr;gap:4px}.form-label{padding-top:0}

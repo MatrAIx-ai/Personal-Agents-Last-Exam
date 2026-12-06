@@ -30,7 +30,8 @@ BLS = "https://software.blsgermanyvisa.com/bls_appmnt/bls-appointment-usa/"
 
 
 async def bls(page, state):
-    """The BLS booking page for Los Angeles, Schengen, Individual; `state` is calendar or time."""
+    """The BLS booking page for Los Angeles, Schengen, Individual; `state` is calendar (the date picker
+    open) or date (the first available day chosen, the next choice not made)."""
     await lf.load(page, BLS, SETTLE)
     for select, text in (("#valCenterLocationId", "Los Angeles"), ("#valCenterLocationTypeId", "Schengen"), ("#valAppointmentForMembers", "Individual")):
         url = await page.evaluate("([s, t]) => { const o = [...document.querySelector(s).options].find(o => o.text.trim() === t); return o ? o.value : null; }", [select, text])
@@ -43,7 +44,7 @@ async def bls(page, state):
     # are where the browser laid them out; the date picker is opened without scrolling to it.
     await page.evaluate("() => document.querySelector('#valAppointmentDate').focus({preventScroll:true})")
     await page.wait_for_timeout(1200)
-    if state == "time":
+    if state == "date":
         await page.evaluate("() => document.querySelector('.datepicker-days td.label-available').click()")
         try:
             await page.wait_for_load_state("networkidle", timeout=20000)
@@ -69,10 +70,12 @@ async def plain(page, url, reject=None):
 
 # name -> (how to reach the original, the App's route)
 PAIRS = {
+    # Documents, Manage Appointments, an appointment and Reschedule have no BLS page in the same state:
+    # its checklist is a PDF, and its cancel, reprint and reschedule pages ask for a reference number
+    # first. They are N/A, with the reasons in apps/visaslot/evidence/README.md.
     "visaslot": {
         "book-calendar": (lambda p: bls(p, "calendar"), "/book?center=de-losangeles"),
-        "book-time": (lambda p: bls(p, "time"), "/book?center=de-losangeles&date=2027-01-12&time=09:00"),
-        "documents": (lambda p: plain(p, "https://www.germany.info/us-en/service/visa/business-visa-963542"), "/documents"),
+        "book-date": (lambda p: bls(p, "date"), "/book?center=de-losangeles&date=2027-01-12"),
     },
     # ConfDesk's original is ConfTool. Only one of its pages that ConfDesk has is public: the personal-data form
     # (the 23rd EATS Annual Conference's installation, "Register New" as it first opens, nothing entered), where
@@ -80,7 +83,10 @@ PAIRS = {
     "confdesk": {
         "letter-correction": (lambda p: plain(p, "https://www.conftool.net/eats2026/register.php"), "/letters/correction"),
     },
+    # My Requests and My I-20 are a student's own records behind the university's sign-in: N/A, with the
+    # reasons in apps/passage/evidence/README.md.
     "passage": {
+        "home": (lambda p: plain(p, "https://www.cpp.edu/international/students/index.shtml", "Reject All"), "/"),
         "travel-signature": (lambda p: plain(p, "https://cpp.edu/international/students/isso-forms/travel-signature-request.shtml", "Reject All"), "/eforms/travel-signature"),
     },
 }

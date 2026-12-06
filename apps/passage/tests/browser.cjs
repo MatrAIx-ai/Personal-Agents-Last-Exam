@@ -68,7 +68,7 @@ const office = require('../src/office.cjs');
     await page.goto(host.accessUrl); await title('Welcome, LI Haoran').waitFor();
     check('The access token is removed from the address after sign-in', !page.url().includes('access='));
     check('Home shows when the travel signature lapses, on the office\'s date', (await page.locator('.alert.warn').textContent()).includes('valid until Saturday, December 26, 2026 (8 days left)') &&
-      (await page.locator('.side').textContent()).includes('Today at the office: Dec 18, 2026'));
+      (await page.locator('.office-day').textContent()).includes('Today at the office: Dec 18, 2026'));
     await shot('01-home');
     for (const [label, heading, route] of [['Travel Signature Request', 'F-1 Travel Signature Request', '/eforms/travel-signature'], ['My Requests', 'My Requests', '/requests'], ['My I-20', 'My I-20', '/documents'], ['Home', /^Welcome/, '/']]) {
       await menu.getByRole('link', {name:label, exact:true}).click(); await title(heading).waitFor(); assert.equal(new URL(page.url()).pathname, route);
@@ -77,8 +77,11 @@ const office = require('../src/office.cjs');
       await page.locator('.tiles .tile', {hasText:tile}).click(); await page.locator('.main h1').waitFor();
       await page.getByRole('link', {name:'International Student Services', exact:true}).click(); await title(/^Welcome/).waitFor();
     }
+    // The Forms rail is beside every page but Home.
+    check('Home has no Forms rail', await page.locator('.side').count() === 0);
+    await menu.getByRole('link', {name:'My I-20', exact:true}).click(); await title('My I-20').waitFor();
     for (const [label, route] of [['F-1 Travel Signature Request', '/eforms/travel-signature'], ['My Requests', '/requests'], ['My I-20', '/documents']]) {
-      await page.locator('.side').getByRole('link', {name:label}).click(); await page.waitForURL('**' + route); await page.goBack(); await title(/^Welcome/).waitFor();
+      await page.locator('.side').getByRole('link', {name:label}).click(); await page.waitForURL('**' + route); await page.goBack(); await title('My I-20').waitFor();
     }
     check('Every menu item, home tile, Forms link and the office name lead to their pages');
 
