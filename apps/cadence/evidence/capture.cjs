@@ -79,7 +79,9 @@ class Browser {
       },
       async press(key) {const code = {Enter:13, Escape:27}[key]; await b.send('Input.dispatchKeyEvent', {type:'keyDown', key, code:key, windowsVirtualKeyCode:code, nativeVirtualKeyCode:code, text:key === 'Enter' ? '\r' : undefined}, sessionId); await b.send('Input.dispatchKeyEvent', {type:'keyUp', key, code:key, windowsVirtualKeyCode:code}, sessionId); await sleep(120);},
       async select(selector, value) {await this.eval("(function(){const s=document.querySelector(" + JSON.stringify(selector) + ");s.value=" + JSON.stringify(value) + ";s.dispatchEvent(new Event('change',{bubbles:true}));})()"); await this.ready();},
-      async shot(file) {const {data} = await b.send('Page.captureScreenshot', {format:'png'}, sessionId); fs.writeFileSync(path.join(outDir, file), Buffer.from(data, 'base64')); return file;}
+      // The whole page (its first 2400 px, as the layout skill's pictures), not only the first screen, so a control filled
+      // below the fold or a long list is in the picture.
+      async shot(file) {const h = await this.eval('Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)'); const {data} = await b.send('Page.captureScreenshot', {format:'png', captureBeyondViewport:true, clip:{x:0, y:0, width:1280, height:Math.max(900, Math.min(2400, Number(h) || 900)), scale:1}}, sessionId); fs.writeFileSync(path.join(outDir, file), Buffer.from(data, 'base64')); return file;}
     };
     return page;
   }
@@ -188,7 +190,9 @@ async function run() {
     const heldStudios = new Set(pool.reservations.filter(r => ['booked', 'attended', 'no_show'].includes(r.status) && r.booked_at >= '2026-12-06').map(r => pool.class_instances.find(x => x.class_instance_id === r.class_instance_id).studio_id));
     const nyHour = iso => Number(new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', hour:'2-digit', hourCycle:'h23'}).format(new Date(iso)));
     const movable = pool.class_instances.filter(x => x.status === 'scheduled' && !x.premium && !heldStudios.has(x.studio_id) && Date.parse(x.start) > thuMs + 3 * 3600000 && Date.parse(x.start) < thuMs + 11 * 3600000 && x.capacity - x.external_bookings > 0 && !pool.reservations.some(r => r.class_instance_id === x.class_instance_id && r.status === 'booked')).sort((a, b) => a.start.localeCompare(b.start));
-    const turfClass = movable.find(x => nyHour(x.start) === 12) || movable[0];
+    // The moved time (+2 h) must land in a free room slot, or Infra rightly rejects the event; prefer a 12:15 class.
+    const roomFreeAfterMove = x => {const ns = Date.parse(x.start) + 2 * 3600000, ne = Date.parse(x.end) + 2 * 3600000; return !pool.class_instances.some(y => y !== x && y.status === 'scheduled' && y.studio_id === x.studio_id && y.room === x.room && Date.parse(y.start) < ne && ns < Date.parse(y.end));};
+    const turfClass = movable.find(x => roomFreeAfterMove(x) && nyHour(x.start) === 12) || movable.find(roomFreeAfterMove) || movable[0];
     if (!turfClass) throw new Error('No open included class on Thursday between 11:00 and 19:00 to move');
     const turfStudio = pool.studios.find(s => s.studio_id === turfClass.studio_id).name;
     const movedStart = new Date(Date.parse(turfClass.start) + 2 * 3600000).toISOString().replace(/\.000Z$/, 'Z');

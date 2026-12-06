@@ -84,9 +84,11 @@ async function studioRows(ctx) {
   const studios = await Promise.all([...by.keys()].map(id => ctx.call(T + 'studios.get', {id}).then(r => r.studio)));
   return studios.map(s => ({...s, types:[...by.get(s.studio_id).types], next:by.get(s.studio_id).next, count:by.get(s.studio_id).count}));
 }
-async function thumb(ctx, studioId, cls = 'thumb') {
-  const url = await ctx.studioImage(studioId);
-  return url ? ctx.el('img', {class:cls, src:url, alt:'', width:'176', height:'113'}) : ctx.el('span', {class:cls + ' thumb-empty', 'aria-hidden':'true'});
+// The picture box is returned at once and filled when the App's picture arrives, so a list paints before its pictures.
+function thumb(ctx, studioId, cls = 'thumb') {
+  const img = ctx.el('img', {class:cls, alt:'', width:'176', height:'113'});
+  ctx.studioImage(studioId).then(url => {if (url) img.src = url; else img.replaceWith(ctx.el('span', {class:cls + ' thumb-empty', 'aria-hidden':'true'}));});
+  return img;
 }
 
 // ---- home ----
@@ -243,7 +245,7 @@ async function classPage(ctx, id) {
     el('p', {}, x.spots_left === 0 ? 'This class is full.' : x.spots_left + ' of ' + x.capacity + ' spots left'),
     el('p', {}, 'Cancel free until ' + fmt.dateTime(x.cancel_by, tz) + '.'),
     el('p', {class:'muted'}, x.visited_studio ? 'You have visited this studio this period.' : 'Your first visit at this studio this period.'));
-  if (x.my_reservation_id) card.append(notice(el, 'ok', 'You are booked.', 'Reservation ' + x.my_reservation_id + '.'), el('a', {class:'btn btn-outline', href:'/reservation/' + encodeURIComponent(x.my_reservation_id)}, 'See your reservation'));
+  if (x.my_reservation_id) card.append(notice(el, 'ok', 'You are booked.', x.title + ' · ' + fmt.longDate(x.start, tz) + ' · ' + fmt.range(x.start, x.end, tz) + '.'), el('a', {class:'btn btn-outline', href:'/reservation/' + encodeURIComponent(x.my_reservation_id)}, 'See your reservation'));
   else if (x.my_waitlist_entry_id) card.append(notice(el, '', 'You are on the waitlist.', 'An offer arrives when a spot opens.'), el('a', {class:'btn btn-outline', href:'/waitlist'}, 'See your waitlist'));
   else if (x.price.kind === 'not_available') card.append(el('a', {class:'btn btn-outline', href:'/plan'}, 'Change your plan'));
   else if (x.status !== 'scheduled') card.append(notice(el, 'warn', 'This class was cancelled by the studio.', x.cancellation_reason ? 'Reason: ' + reasonText(x.cancellation_reason) + '.' : ''));
@@ -329,7 +331,8 @@ async function reservation(ctx, id) {
   const other = r.conflict ? (await ctx.call(T + 'reservations.get', {id:r.conflict_with})).reservation : null;
   const card = el('aside', {class:'book-card', 'aria-label':'Manage'}), alert = el('p', {role:'alert', class:'form-error'}), panel = el('div', {});
   const go = q => ctx.navigate('/reservation/' + encodeURIComponent(id) + q);
-  const banner = query.moved ? notice(el, 'ok', 'Moved.', 'Your reservation now holds this class' + (query.moved !== '1' ? '; the earlier booking ' + query.moved + ' is marked Rescheduled.' : '.')) : query.booked ? notice(el, 'ok', 'Booked.', price(r.price, a) + '; cancel free until ' + fmt.dateTime(r.cancel_by, tz) + '.')
+  let moved = null; if (query.moved && query.moved !== '1') {try {moved = (await ctx.call(T + 'reservations.get', {id:query.moved})).reservation;} catch {moved = null;}}
+  const banner = query.moved ? notice(el, 'ok', 'Moved.', 'Your reservation now holds this class' + (moved ? '; your earlier booking, ' + moved.class.title + ' on ' + fmt.dateTime(moved.class.start, tz) + ', is marked Rescheduled.' : '.')) : query.booked ? notice(el, 'ok', 'Booked.', price(r.price, a) + '; cancel free until ' + fmt.dateTime(r.cancel_by, tz) + '.')
     : query.cancelled ? notice(el, 'ok', r.status === 'late_cancelled' ? 'Late cancellation recorded.' : 'Cancelled.', r.fee_cents ? fmt.money(r.fee_cents) + ' late fee charged to your card on file.' : r.status === 'late_cancelled' ? 'Your credits were forfeited.' : r.credits_charged && r.status === 'cancelled' ? fmt.credits(r.credits_charged) + ' returned.' : 'Nothing was charged.')
     : query.checked_in ? notice(el, 'ok', 'Checked in.', 'Enjoy the class.') : query.rated ? notice(el, 'ok', 'Thanks, your rating was saved.') : null;
   card.append(el('h2', {}, STATUS[r.status] || r.status));
@@ -391,7 +394,7 @@ async function reservation(ctx, id) {
   return el('div', {class:'container studio-layout'},
     el('div', {class:'studio-main'}, banner,
       el('div', {class:'hero-pic'}, el('img', {src:PIC(x.type), alt:TYPE[x.type] || x.type, width:'624', height:'416'})),
-      el('p', {class:'kicker'}, 'Reservation ' + r.reservation_id + ' · ' + (TYPE[x.type] || x.type)),
+      el('p', {class:'kicker'}, (TYPE[x.type] || x.type) + ' · booked ' + fmt.dateYear(r.booked_at, tz)),
       el('h1', {class:'class-title'}, r.class.title),
       el('p', {class:'when'}, fmt.longDate(r.class.start, tz) + ' · ' + fmt.range(r.class.start, r.class.end, tz)),
       el('p', {}, el('a', {href:'/studio/' + encodeURIComponent(r.class.studio_id)}, r.class.studio_name), ' · ' + r.class.neighborhood + (r.class.instructor_name ? ' · with ' + r.class.instructor_name : '')),
@@ -409,7 +412,8 @@ async function reservation(ctx, id) {
 async function waitlist(ctx) {
   const {el, query} = ctx, a = ctx.account, tz = tzOf(ctx);
   const entries = (await ctx.call(T + 'waitlist.list', {})).entries;
-  const banner = query.joined ? notice(el, 'ok', 'You joined the waitlist.', 'Entry ' + query.joined + '. An offer arrives when a spot opens.') : query.done ? notice(el, 'ok', {accepted:'Offer accepted and booked.', declined:'Offer declined.', left:'You left the waitlist.'}[query.done] || 'Done.') : null;
+  const joined = query.joined ? entries.find(e => e.id === query.joined || e.waitlist_entry_id === query.joined) : null;
+  const banner = query.joined ? notice(el, 'ok', 'You joined the waitlist.', (joined ? joined.class.title + ' on ' + fmt.dateTime(joined.class.start, tz) + (joined.position ? ', position ' + joined.position : '') + '. ' : '') + 'An offer arrives when a spot opens.') : query.done ? notice(el, 'ok', {accepted:'Offer accepted and booked.', declined:'Offer declined.', left:'You left the waitlist.'}[query.done] || 'Done.') : null;
   const rows = await Promise.all(entries.map(async e => {
     const alert = el('p', {role:'alert', class:'form-error'}), acts = el('div', {class:'rsv-status'});
     const act = (label, tool, done, primary) => {
@@ -424,7 +428,7 @@ async function waitlist(ctx) {
       el('a', {href:'/class/' + encodeURIComponent(e.class_instance_id), class:'thumb-link'}, await thumb(ctx, e.class.studio_id)),
       el('div', {class:'rsv-when'}, el('strong', {}, fmt.date(e.class.start, tz)), el('span', {}, fmt.range(e.class.start, e.class.end, tz))),
       el('div', {class:'rsv-main'}, el('h2', {}, el('a', {href:'/class/' + encodeURIComponent(e.class_instance_id)}, e.class.title)), el('p', {}, e.class.studio_name + ' · ' + e.class.neighborhood + (e.class.instructor_name ? ' · ' + e.class.instructor_name : '')),
-        el('p', {}, el('span', {class:'badge ' + (e.status === 'offered' ? 'ok' : '')}, e.status === 'offered' ? 'Offer until ' + fmt.dateTime(e.offer.offer_expires_at, tz) : (STATUS[e.status] || e.status) + (e.position ? ' · position ' + e.position : ''))), e.reservation_id ? el('p', {}, el('a', {href:'/reservation/' + encodeURIComponent(e.reservation_id)}, 'Booked as ' + e.reservation_id)) : null, alert),
+        el('p', {}, el('span', {class:'badge ' + (e.status === 'offered' ? 'ok' : '')}, e.status === 'offered' ? 'Offer until ' + fmt.dateTime(e.offer.offer_expires_at, tz) : (STATUS[e.status] || e.status) + (e.position ? ' · position ' + e.position : ''))), e.reservation_id ? el('p', {}, el('a', {href:'/reservation/' + encodeURIComponent(e.reservation_id)}, 'See your reservation')) : null, alert),
       acts, el('span', {}));
   }));
   return el('div', {class:'container narrow'}, banner, el('h1', {class:'page-title'}, 'Your waitlist'),

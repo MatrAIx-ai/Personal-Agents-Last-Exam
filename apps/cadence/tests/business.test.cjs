@@ -182,7 +182,11 @@ test('waitlist: join only full classes, offers book the class, expire when unans
   const h = fixture();
   h.event(ev('evt-4012', '2026-12-06T18:30:00-05:00', 'waitlist.promoted', {waitlist_entry_id:'wl-311', offer_expires_at:'2026-12-06T22:00:00-05:00'}));
   assert.equal(h.call(T + 'waitlist.decline', {id:'wl-311'}).outcome, 'declined');
-  const full = h.data.class_instances.find(x => x.status === 'scheduled' && x.start > '2026-12-07' && x.class_instance_id !== 'ci-7740' && !x.premium && x.external_bookings === x.capacity);
+  // A full class at a studio the trial has not used yet (the trial includes one visit per studio, so a full class at a studio
+  // she has already booked would be refused for that reason, not for being full).
+  const studioOf = id => h.data.class_instances.find(x => x.class_instance_id === id).studio_id;
+  const usedStudios = new Set([...h.data.reservations.filter(r => r.status === 'booked').map(r => studioOf(r.class_instance_id)), ...h.data.waitlist.map(w => studioOf(w.class_instance_id))]);
+  const full = h.data.class_instances.find(x => x.status === 'scheduled' && x.start > '2026-12-07' && x.class_instance_id !== 'ci-7740' && !x.premium && x.external_bookings === x.capacity && !usedStudios.has(x.studio_id));
   const joined = full ? h.call(T + 'waitlist.join', {class_instance_id:full.class_instance_id}) : null;
   if (joined) assert.equal(h.call(T + 'waitlist.leave', {id:joined.id}).outcome, 'left');
   unchanged(h, () => h.event(ev('evt-4013', '2026-12-06T18:31:00-05:00', 'waitlist.promoted', {waitlist_entry_id:'wl-311', offer_expires_at:'2026-12-06T22:00:00-05:00'})), /not waiting/);

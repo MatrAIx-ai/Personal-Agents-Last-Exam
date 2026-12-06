@@ -58,6 +58,8 @@ export function navigate(href, {replace = false} = {}) {
 export async function render() {
   const ticket = ++renderNumber, app = document.querySelector('#app');
   app.setAttribute('aria-busy', 'true');
+  // A direct visit or reload starts from an empty page: say so while the first reads run, instead of showing nothing.
+  if (!app.childElementCount) app.replaceChildren(el('p', {class:'loading', role:'status'}, 'Loading…'));
   const query = Object.fromEntries(new URLSearchParams(location.search));
   let page = null, params = [];
   for (const [re, name] of ROUTES) {const m = location.pathname.match(re); if (m) {page = name; params = m.slice(1).map(decodeURIComponent); break;}}

@@ -58,13 +58,22 @@ const LAST = ['Reyes', 'Okafor', 'Lindqvist', 'Nakamura', 'Haddad', 'Bello', 'Ca
 // rating to within half a review, built the same way every run.
 function breakdown(rating, count) {
   if (rating === null || count === 0) return [0, 0, 0, 0, 0];
-  const target = Math.round(rating * count), c = [0, 0, 0, 0, 0];
-  const share = [0.03, 0.05, 0.12, 0.3, 0.5].map(s => s * Math.max(0.2, 1 - Math.abs(rating - 4.6)));
-  for (let k = 0; k < 5; k++) c[k] = Math.floor(count * share[k]);
-  c[4] += count - c.reduce((s, x) => s + x, 0);
-  const sum = () => c.reduce((s, x, k) => s + x * (k + 1), 0);
-  while (sum() > target) {const k = [4, 3, 2, 1].find(i => c[i] > 0); c[k]--; c[k - 1]++;}
-  while (sum() < target) {const k = [0, 1, 2, 3].find(i => c[i] > 0); c[k]--; c[k + 1]++;}
+  // The shape is a J: mostly five stars, some four, a few three, fewer two, a handful of one. How steep the J is follows the
+  // rating: the curve is interpolated between a spread shape (a 3.5 studio) and a steep one (a 4.9 studio) so that its mean
+  // is the rating, then rounded to whole reviews.
+  const SPREAD = [0.12, 0.12, 0.20, 0.28, 0.28], STEEP = [0.006, 0.006, 0.012, 0.056, 0.92];
+  const shape = t => SPREAD.map((a, k) => a + (STEEP[k] - a) * t), mean = sh => sh.reduce((m, x, k) => m + x * (k + 1), 0);
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 40; i++) {const mid = (lo + hi) / 2; if (mean(shape(mid)) < rating) lo = mid; else hi = mid;}
+  const sh = shape((lo + hi) / 2), c = sh.map(x => Math.floor(count * x));
+  c[4] += count - c.reduce((a, b) => a + b, 0);
+  // Every studio with a real number of reviews has at least one one-, two- and three-star review.
+  if (count >= 20) for (let k = 0; k < 3; k++) if (c[k] === 0) {c[k] = 1; c[4]--;}
+  // Meet the mean exactly (sum of stars = round(rating * count)) by moving single reviews between four and five stars,
+  // the two big piles; only when those run out do the smaller piles move.
+  const target = Math.round(rating * count), sum = () => c.reduce((a, x, k) => a + x * (k + 1), 0);
+  while (sum() > target) {const k = c[4] > 0 ? 4 : [3, 2, 1].find(i => c[i] > 0); c[k]--; c[k - 1]++;}
+  while (sum() < target) {const k = c[3] > 0 ? 3 : [2, 1, 0].find(i => c[i] > 0); c[k]--; c[k + 1]++;}
   return c;
 }
 STUDIOS.forEach(([studio_id, name, neighborhood, address, distance_km, rating, review_count, types, rooms, amenities, description], i) => {
@@ -87,7 +96,9 @@ function klass(studio, day, hm, type, title, extra = {}) {
     cancellation_reason:null, time_changed_from:null, created_at:T(addDays(day, -21), '09:00'), updated_at:T(addDays(day, -21), '09:00'), history:hist([[T(addDays(day, -21), '09:00'), 'scheduled']]), ...extra};
   const r1 = rand(), r2 = rand(), r3 = rand(), r4 = rand();
   if (!('rating' in extra)) {if (r1 < 0.85 || studio.rating === null) {x.review_count = 3 + Math.floor(r2 * 60); x.rating = Math.round((3.6 + r3 * 1.4) * 10) / 10;} else {x.review_count = 0; x.rating = null;}}
-  if (!('external_bookings' in extra)) x.external_bookings = Math.min(x.capacity, Math.floor(r4 * x.capacity * 0.9));
+  // Bookings by other members: about one class in twelve is already full (the waitlist has something to show), one in ten is
+  // down to its last spot or two, the rest are partly booked.
+  if (!('external_bookings' in extra)) x.external_bookings = r4 < 0.08 ? x.capacity : r4 < 0.18 ? Math.max(0, x.capacity - 1 - Math.floor(r1 * 2)) : Math.min(x.capacity, Math.floor(((r4 - 0.18) / 0.82) * x.capacity * 0.9));
   data.class_instances.push(x);
   return x;
 }
@@ -138,29 +149,62 @@ for (const x of [strength60, sunriseYoga, reformer, sauna, wedHiit, wedBoxing, f
 
 // ---- the member: a returning member on a win-back trial -----------------------
 let rsvN = 1000, rcN = 1;
-const ATTENDED = [['studio-ironworks', 'strength', 'Strength 60', '18:30'], ['studio-pulse', 'hiit', 'HIIT 45', '17:30'], ['studio-stillpoint', 'yoga', 'Vinyasa Flow', '17:00'], ['studio-tidal', 'cycling', 'Rhythm Ride 45', '06:30'], ['studio-haven', 'yoga', 'Restorative Yoga', '19:30']];
-function attended(day, [studioId, type, title, hm]) {
-  const s = data.studios.find(x => x.studio_id === studioId), x = klass(s, day, hm, type, title, {capacity:14});
+// Amara's history: three favourite studios and the occasional new one, varied titles and start times, and the normal share
+// of changed plans. Most classes were attended; some were cancelled in time (credits back), a few were cancelled late
+// (credits forfeited) or missed. Each month's classes fit the credits the plan bought.
+const TYPES_OF = new Map(STUDIOS.map(([studio_id, , , , , , , types]) => [studio_id, types]));
+const FAVOURITES = ['studio-ironworks', 'studio-ironworks', 'studio-ironworks', 'studio-pulse', 'studio-pulse', 'studio-stillpoint', 'studio-stillpoint', 'studio-tidal', 'studio-haven'];
+const OTHERS = STUDIOS.map(([id]) => id).filter(id => !FAVOURITES.includes(id));
+const REVIEWS = ['Great cueing, hard class.', 'Loved the playlist.', 'Packed room, but the instructor still watched form.', 'Too fast for a beginner.', 'Exactly what I needed after work.', 'Started ten minutes late.'];
+const hm = minutes => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+// One past reservation on `day` within `budget` credits. Returns the credits it used (0 when cancelled in time), or -1 when
+// nothing affordable was on at the studio she picked.
+function pastVisit(day, budget) {
+  const studioId = rand() < 0.82 ? pick(FAVOURITES) : pick(OTHERS);
+  const s = data.studios.find(x => x.studio_id === studioId), types = TYPES_OF.get(studioId).filter(t => COST(t) <= budget);
+  if (!types.length) return -1;
+  const type = pick(types), titles = TITLES[type].filter(t => !PREMIUM.has(t)), title = pick(titles.length ? titles : TITLES[type]);
+  const dow = new Date(Date.parse(day + 'T12:00:00Z')).getUTCDay();
+  const start = pick(dow === 0 || dow === 6 ? ['08:00', '09:30', '11:00'] : ['06:30', '07:30', '12:15', '17:00', '17:30', '18:30', '19:30']);
+  const x = klass(s, day, start, type, title, {capacity:12 + Math.floor(rand() * 6)});
   x.created_at = T(addDays(day, -14), '09:00'); x.updated_at = x.created_at; x.history = hist([[x.created_at, 'scheduled']]);
   const booked = T(addDays(day, -3 - Math.floor(rand() * 4)), '20:' + String(10 + Math.floor(rand() * 40)));
-  const endMs = Date.parse(x.end), rated = rand() < 0.4;
-  const r = {reservation_id:'rsv-' + (rsvN++), class_instance_id:x.class_instance_id, status:'attended', price:{kind:'credits', credits:x.credit_cost, reason:null}, credits_charged:x.credit_cost, fee_cents:0, time_changed:false,
-    booked_at:booked, updated_at:x.end, checked_in_at:addMinutes(x.start, -10), rating:rated ? 4 + (rand() < 0.6 ? 1 : 0) : null, review:null, replaced_by:null, replaces:null, cancellation_reason:null,
-    history:hist([[booked, 'booked', x.credit_cost + ' credits charged'], [addMinutes(x.start, -10), 'checked_in'], ...(rated ? [[x.end, 'rated', '']] : [])])};
-  if (!rated) r.updated_at = r.checked_in_at; else r.history[r.history.length - 1].detail = r.rating + ' of 5';
+  const roll = rand(), status = roll < 0.80 ? 'attended' : roll < 0.89 ? 'cancelled' : roll < 0.95 ? 'late_cancelled' : 'no_show';
+  const r = {reservation_id:'rsv-' + (rsvN++), class_instance_id:x.class_instance_id, status, price:{kind:'credits', credits:x.credit_cost, reason:null}, credits_charged:x.credit_cost, fee_cents:0, time_changed:false,
+    booked_at:booked, updated_at:x.end, checked_in_at:null, rating:null, review:null, replaced_by:null, replaces:null, cancellation_reason:null, history:hist([[booked, 'booked', x.credit_cost + ' credits charged']])};
+  const startMinutes = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5));
+  if (status === 'attended') {
+    r.checked_in_at = addMinutes(x.start, -10); r.updated_at = r.checked_in_at; r.history.push({at:r.checked_in_at, action:'checked_in'});
+    if (rand() < 0.4) {r.rating = rand() < 0.12 ? 3 : rand() < 0.6 ? 5 : 4; if (rand() < 0.3) r.review = pick(REVIEWS); r.updated_at = x.end; r.history.push({at:x.end, action:'rated', detail:r.rating + ' of 5'});}
+  } else if (status === 'cancelled') {
+    const at = T(addDays(day, -1), hm(600 + Math.floor(rand() * 600)));
+    r.credits_charged = 0; r.updated_at = at; r.cancellation_reason = pick(['Working late', 'Not feeling well', null, 'Plans changed']);
+    r.history.push({at, action:'cancelled', detail:x.credit_cost + ' credits returned'});
+  } else if (status === 'late_cancelled') {
+    const at = T(day, hm(Math.max(30, startMinutes - 60 - Math.floor(rand() * 300))));
+    r.updated_at = at; r.cancellation_reason = pick(['Stuck at work', 'Sick', null]);
+    r.history.push({at, action:'late_cancelled', detail:x.credit_cost + ' credits forfeited'});
+  } else {
+    r.history.push({at:x.end, action:'no_show', detail:x.credit_cost + ' credits charged'});
+  }
   data.reservations.push(r);
+  return status === 'cancelled' ? 0 : x.credit_cost;
 }
-// Membership on 8 Credits from January 10, 2025 to July 9, 2026: about six visits a month, monthly receipts.
+// Membership from January 10, 2025 to July 9, 2026: 8 Credits ($59.00 a month), a winter on 20 Credits ($129.00, the three
+// periods from February 2026) and back to 8 Credits in May; the receipts follow the plan.
 const accountHistory = [[T('2025-01-10', '19:12'), 'joined', '8 Credits']];
-let period = '2025-01-10';
+const planOf = id => data.plans.find(p => p.plan_id === id);
+let period = '2025-01-10', wasBig = false;
 while (period < '2026-07-01') {
-  const next = addDays(period, 30);
-  data.receipts.push({receipt_id:'rcpt-' + String(rcN++).padStart(3, '0'), at:T(period, '00:05'), kind:'renewal', amount_cents:5900, description:'8 Credits, ' + period + ' to ' + addDays(next, -1), payment_method_id:'pm-visa-2210'});
-  if (period !== '2025-01-10') accountHistory.push([T(period, '00:05'), 'renewed', '8 Credits for $59.00; 8 credits']);
-  const visits = 4 + Math.floor(rand() * 3);
+  const next = addDays(period, 30), big = period >= '2026-02-01' && period < '2026-05-01', plan = planOf(big ? 'plan-20-credits' : 'plan-8-credits');
+  if (big !== wasBig) accountHistory.push([T(addDays(period, -1), '21:' + (big ? '14' : '48')), 'plan_changed', big ? 'Switched to 20 Credits for the winter, from the next period' : 'Back to 8 Credits from the next period']);
+  wasBig = big;
+  data.receipts.push({receipt_id:'rcpt-' + String(rcN++).padStart(3, '0'), at:T(period, '00:05'), kind:'renewal', amount_cents:plan.price_cents, description:plan.name + ', ' + period + ' to ' + addDays(next, -1), payment_method_id:'pm-visa-2210'});
+  if (period !== '2025-01-10') accountHistory.push([T(period, '00:05'), 'renewed', plan.name + ' for $' + (plan.price_cents / 100).toFixed(2) + '; ' + plan.credits_per_period + ' credits']);
   const days = new Set();
-  while (days.size < visits) days.add(addDays(period, 1 + Math.floor(rand() * 27)));
-  for (const day of [...days].sort()) attended(day, pick(ATTENDED));
+  while (days.size < 10) days.add(addDays(period, 1 + Math.floor(rand() * 28)));
+  let budget = plan.credits_per_period;
+  for (const day of [...days].sort()) {if (budget < 1) break; const used = pastVisit(day, budget); if (used < 0) break; budget -= used;}
   period = next;
 }
 accountHistory.push([T('2026-07-05', '08:40'), 'cancellation_scheduled', 'Moving over the summer; the plan ends at the period end'], [T('2026-07-09', '00:05'), 'cancelled', 'The plan ended at the period end and did not renew'], [T('2026-12-06', '09:00'), 'trial_started', 'Free Trial Week until 2026-12-13; renews into 8 Credits']);
