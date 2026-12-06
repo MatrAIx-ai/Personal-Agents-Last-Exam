@@ -1,0 +1,473 @@
+{
+  "schema": "turnrow.v1-evidence-index",
+  "recorded_at": "2026-12-01T05:30:11Z",
+  "app_id": "turnrow",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "proposal": "proposals/environment/turnrow.md",
+  "proposal_commit": "13b35ce679b6cf464438f7a377d9b7ee6826a720",
+  "proposal_blob_sha": "8e89122c761d8d2e7a22a6c05da2047e75cf90f6",
+  "proposal_status": "plan approved for implementation by the assigned reviewer (Chenngzz) on 2026-11-30 at 21:28:45Z, after their review at 21:28:32Z; the proposal file is unchanged since",
+  "approval": {
+    "pr": 254,
+    "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254",
+    "reviewer": "Chenngzz",
+    "review_posted_at": "2026-11-30T21:28:32Z",
+    "approved_at": "2026-11-30T21:28:45Z",
+    "approved_by": "/approve-plan 13b35ce679b6cf464438f7a377d9b7ee6826a720",
+    "approval_comment": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7292464387",
+    "decisions": {
+      "late_delivery": "accepted until the show starts, with a 20% late fee off the payout (delivered_late); no delivery by the start is failed, with the 40% penalty",
+      "match_lowest": "compares every other active listing in the same section, excluding the seller's own; the price in effect is shown by turnrow.listings.get and the tool description",
+      "secondary_domain": "Shopping & groceries",
+      "reference_alternatives": "proposal line 121 accepted: public StubHub and SeatGeek help pages stand in for the signed-in seller delivery, payout and claim screens",
+      "dataset": "fully synthetic, marked so in dataset.json and the coverage report"
+    },
+    "gui": "part of the approved plan (proposal lines 47, 103, 109-121, 141): a business web page on the public Web Host that uses only the Agent tools, each workflow laid out like the StubHub or SeatGeek page it follows"
+  },
+  "public_runtime_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+  "app_package_commit": "851a60d050918c5469423d6ff698bc8c8ebd03ff",
+  "app_package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+  "app_package_git_tree": "963a91590c8297d14c20e5bcbaa431d95ef2f2a9",
+  "app_package_bytes": 3067849,
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "public-runtime.node18.json",
+    "base-runtime.json",
+    "mcp-walkthrough.node22.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node22.json",
+    "dataset-demo.node18.json",
+    "evidence/report.json"
+  ],
+  "tested_node": {
+    "18": "v18.20.8",
+    "22": "v22.23.2"
+  },
+  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+  "interface": {
+    "operations": 27,
+    "read": 15,
+    "write": 12,
+    "events": 5,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "standalone_event_example": "examples/run.cjs passed from a copy of apps/turnrow alone, with only PATH and LANG set, on both Node versions",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs and dev/build-dataset.cjs, run in a copy, left every file byte-identical on both Node versions",
+    "public_app_verifier": {
+      "node22": 49,
+      "node18": 49,
+      "passed": true
+    },
+    "ci_submission_verifier": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> 7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "selection": {
+        "full": false,
+        "ids": [
+          "turnrow"
+        ]
+      },
+      "node22": "turnrow: PASS",
+      "node18": "turnrow: PASS"
+    },
+    "mcp_walkthrough": {
+      "node22": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "node18": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "trace_outcomes": {
+        "ok": 26,
+        "above_price_cap": 2,
+        "committed": 26,
+        "permission_denied": 7,
+        "duplicate_replay": 3,
+        "idempotency_conflict": 1,
+        "stale_version": 1,
+        "split_not_allowed": 2,
+        "recipient_mismatch": 1,
+        "ready": 6,
+        "invalid_change": 1,
+        "price_above_max": 1,
+        "already_true": 1,
+        "target_not_found": 2,
+        "not_found": 1,
+        "claim_exists": 1,
+        "no_payout_method": 1
+      }
+    },
+    "reference_suite": {
+      "node22": {
+        "stages": 22,
+        "passed": 22
+      },
+      "node18": {
+        "stages": 22,
+        "passed": 22
+      }
+    },
+    "base_runtime_verifier": {
+      "checks": 49,
+      "passed": true,
+      "node": "v22.23.2",
+      "selection": {
+        "full": false,
+        "ids": [
+          "turnrow"
+        ]
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "version": "1.0.0",
+      "sha256": "c77fab25d45930bb5fc31acef5beffaa29288fd17172fd47085c107d2be8ca92",
+      "sha256_matches_dataset_json": true,
+      "bytes": 1750342,
+      "records": 1924,
+      "size_against_proposal": {
+        "shows": 66,
+        "proposal_shows": "about 60",
+        "saltjacks_home_games": 42,
+        "proposal_saltjacks_home_games": "about 40",
+        "row_ranges": 722,
+        "proposal_row_ranges": "about 720",
+        "market_listings_upcoming_at_clock": 876,
+        "market_listings_past_at_clock": 641,
+        "proposal_market_listings": "about 900 upcoming and 600 closed",
+        "listings": 33,
+        "proposal_listings": "about 30",
+        "sales": 30,
+        "season_game_sales": 24,
+        "proposal_sales": "30, 24 of them season games",
+        "purchases": 14,
+        "proposal_purchases": 14,
+        "claims": 2,
+        "proposal_claims": 2,
+        "alerts": 26,
+        "proposal_alerts": "about 30",
+        "late_fees": 1,
+        "failed_deliveries": 1
+      },
+      "time_zone": "America/Los_Angeles",
+      "window": [
+        "2025-01-01",
+        "2026-12-31"
+      ],
+      "dataset_clock": "2026-12-03T09:00:00-08:00",
+      "totals": {
+        "records": 3086,
+        "counted": 3086,
+        "excluded": 0,
+        "global_distinct_dates": 610,
+        "proposal_distinct_dates_aim": "about 320 (reported, not enforced)",
+        "distinct_dates_on_or_before_clock": 594,
+        "months_with_records": 24,
+        "days_without_records": 120,
+        "longest_gap": {
+          "days": 12,
+          "from": "2026-12-20",
+          "to": "2026-12-31"
+        }
+      },
+      "provenance": {
+        "fully_synthetic": true,
+        "real": 0,
+        "synthetic_authored": 15,
+        "synthetic_generated": 3071,
+        "note": "Every record is invented. Authored records are the smoke fixtures copied verbatim; the rest come from dev/build-dataset.cjs. No real-world records and no real November 2026 anchor, because no data was collected from a website."
+      },
+      "real_mcp_demo": {
+        "node22": {
+          "checks": 16,
+          "load_request_bytes": 1159472,
+          "mcp_line_limit_bytes": 2097152,
+          "mcp_calls": 72,
+          "median_call_ms": 153,
+          "slowest_call_ms": 1812.4,
+          "calls_over_500_ms": 1,
+          "validate_seed_ms": [
+            35.3,
+            23.7,
+            17.7
+          ]
+        },
+        "node18": {
+          "checks": 16,
+          "load_request_bytes": 1159472,
+          "mcp_line_limit_bytes": 2097152,
+          "mcp_calls": 72,
+          "median_call_ms": 183.5,
+          "slowest_call_ms": 1547.4,
+          "calls_over_500_ms": 1,
+          "validate_seed_ms": [
+            34.7,
+            22.3,
+            19.2
+          ]
+        }
+      },
+      "timing_note": "The demo times every MCP call against the runtime client's 6 s request timeout. The machine was shared with other builds (load average about 6 to 14 during these runs), so single calls vary; README \"Performance\" gives p50, p95 and max pooled over four Node 18 runs."
+    },
+    "browser_acceptance": {
+      "command": "node apps/turnrow/tests/browser.cjs --out docs/validation/turnrow/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "account_time_zone": "America/Los_Angeles",
+      "node22": {
+        "checks": 120,
+        "steps": 86,
+        "sequences": 13,
+        "passed": true,
+        "mcp_confirmations": 98,
+        "unexpected_console": 0,
+        "visible_scan": {
+          "states": 86,
+          "times": 351,
+          "ids_watched": 1931,
+          "hits": 0
+        }
+      },
+      "node18": {
+        "checks": 120,
+        "steps": 86,
+        "sequences": 13,
+        "passed": true,
+        "mcp_confirmations": 98,
+        "unexpected_console": 0,
+        "visible_scan": {
+          "states": 86,
+          "times": 351,
+          "ids_watched": 1931,
+          "hits": 0
+        }
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md",
+      "references": 12
+    },
+    "local_merge_with_main": {
+      "main": "b4c340d (upstream/main, \"Merge pull request #291: experimental LifePack format example\")",
+      "merged_into": "851a60d (the same package content), merged with --no-commit in a scratch worktree before the package commit was made",
+      "node": "v22.23.2",
+      "business_tests": "48/48",
+      "walkthrough_checks": 83,
+      "dataset_demo_checks": 16,
+      "verifier_checks": 49,
+      "package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+      "ci_submission_verifier": "turnrow: PASS",
+      "ci_selection": {
+        "full": false,
+        "ids": [
+          "turnrow"
+        ]
+      },
+      "reference_suite": "22/22",
+      "conflicts": 0
+    }
+  },
+  "reports": [
+    "base-runtime.json",
+    "coverage.json",
+    "dataset-demo.node18.json",
+    "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/reference-provenance.txt",
+    "evidence/report.json",
+    "mcp-walkthrough.node18.json",
+    "mcp-walkthrough.node22.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json"
+  ],
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "not_claimed": [
+    "agent or model trials",
+    "reviewer console",
+    "production deployment",
+    "maintainer acceptance",
+    "official PR CI on the implementation commit",
+    "human review of realism and invented names",
+    "reference screens for W6 price alerts (not captured) and the signed-in seller pages (help pages instead, as accepted)"
+  ],
+  "additions_to_proposal_wording": [
+    "the clock rule for every write and event, and its strict rules (README \"State and time\")",
+    "tests/consistency.cjs and tests/realism.cjs (28 rules) run by the business tests on the delivered dataset and on a bad copy",
+    "web page details beyond the plan: a maximum-price filter, \"Seats together\", a soonest-delivery sort, and change banners on each listing, sale and purchase card"
+  ],
+  "revisions": [
+    {
+      "package": "851a60d",
+      "note": "first v1 submission: package, evaluation dataset and business web page"
+    },
+    {
+      "package": "201abc5",
+      "note": "2026-12-06: real photographs, event top row, Explore filters, order cards, record links and the Picture credits page (see revision_2026_12_06)"
+    },
+    {
+      "package": "f44310f",
+      "note": "2026-12-06: layout comparison with StubHub added under apps/turnrow/evidence/layout/ (no change to the GUI, tools or data); the commit was rewritten before any push, see layout_evidence.history_rewritten"
+    },
+    {
+      "package": "7ef129f",
+      "note": "2026-12-06: fifth layout pair (event-price-breakdown) added in e46e79d and its README corrected in 7ef129f under apps/turnrow/evidence/layout/ (evidence only; no change to the GUI, tools or data)"
+    }
+  ],
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d); the revision of 2026-12-06 is in revision_2026_12_06.",
+  "revision_2026_12_06": {
+    "recorded_at": "2026-12-06",
+    "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
+    "answers": [
+      "Must fix 4 (real pictures)",
+      "Should fix 2 (event top row)",
+      "Should fix 3 (Explore filters)",
+      "Should fix 4 (order cards)",
+      "Should fix 5 (notice Open to the record)",
+      "Should fix 6 (listings total notice)",
+      "Should fix 7 (README sentence)",
+      "Must fix 1-3 (layout comparison with StubHub, apps/turnrow/evidence/layout/, commits f44310f, e46e79d and 7ef129f)"
+    ],
+    "not_answered": [
+      "Should fix 1 (move evidence to apps/turnrow/evidence/)"
+    ],
+    "merged_main": "4d815e7c733d100a6783b1d59048c7eb0e450af6 (merge 9182f48, for the Web Host picture and favicon routes)",
+    "app_package_commit": "7ef129f27cd7e7dc0158e430005e47d2a72e3248",
+    "app_package_sha256": "4eb5129a5a20521804bd650bef603212faac975c86ecb3bb46fe81b4652d1aa8",
+    "app_package_git_tree": "b1f906bc6d8f3cbb73c75a460ef5e5d5f97b092c",
+    "app_package_files": 163,
+    "app_package_bytes": 7429128,
+    "pictures": {
+      "files": 58,
+      "bytes": 2802041,
+      "show_titles": 27,
+      "venues": 3,
+      "view_pictures": 28,
+      "sections_served": 49,
+      "rejected_titles": 158,
+      "face_detector_flagged": 4,
+      "format": "640x384 JPEG",
+      "source": "Wikimedia Commons, CC0, public domain, CC BY, CC BY-SA"
+    },
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "checks": {
+      "repository_suite_node22": "22/22 stages at 7ef129f",
+      "business_tests_node22": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0
+      },
+      "public_app_verifier_node22": 49,
+      "browser": {
+        "checks": 148,
+        "steps": 95,
+        "sequences": 14,
+        "mcp_confirmations": 112,
+        "picture_requests": 418,
+        "browser": "Chromium 159.0.8154.6",
+        "playwright": "1.65.2"
+      },
+      "check_pictures": "ok",
+      "build_contracts": "no file changed",
+      "browser_report": "browser-acceptance.revision.node22.json",
+      "public_app_verifier_report": "public-runtime.revision.node22.json"
+    },
+    "not_rerun": [
+      "Node 18",
+      "walkthrough",
+      "dataset demo",
+      "coverage report",
+      "independent base validator",
+      "CI job command",
+      "local merge with main",
+      "a browser run in installed Google Chrome (the acceptance run used Playwright's Chromium 159.0.8154.6)",
+      "Playwright 1.56.1, the version pinned in the first submission (the run used 1.65.2)",
+      "committed screenshots and evidence/report.json (first submission): not regenerated, they show the earlier page"
+    ],
+    "earlier_package": {
+      "app_package_commit": "201abc5914f049f919c05808873388617289446c",
+      "app_package_sha256": "8fa229eb7a4a4324a4728d62a515c6991ff7cfa33da9a223d3be8840ef0cf1e3",
+      "app_package_git_tree": "3ce117032d75db654e6089b4b5d8f2cb4c9613b2",
+      "app_package_files": 144,
+      "app_package_bytes": 5996853,
+      "note": "the package of the revision before the layout evidence; the same GUI, tools and data"
+    },
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "browser-acceptance.revision.node22.json"
+    ],
+    "layout_evidence": {
+      "folder": "apps/turnrow/evidence/layout/",
+      "commit": "f44310f29193515501d437eee11532a611abf601",
+      "fifth_pair_commit": "e46e79d5039cd69f6bf71977ba9e581cbc019ee3",
+      "fifth_pair_readme_corrected_in": "7ef129f27cd7e7dc0158e430005e47d2a72e3248",
+      "skill_scripts": "skills/env/skills/gui-layout-compare/scripts, unmodified",
+      "viewport": "1360x900 on both sides",
+      "history_rewritten": "The unpushed commits 038f88d (layout comparison) and 4196edd (validation report) were replaced by f44310f and a new validation commit, on top of the unchanged 701e779, so that no commit that would be pushed holds the explore-home picture with the location chip, Recently viewed and favourite team unblurred. Local tag backup/turnrow-before-privacy-squash holds the old commits and is never pushed. The facts and scores did not change.",
+      "result": "pass, average 0.74 over 5 pairs, complete (the four pairs with distinct facts average 0.72: the fifth pair measures the same page structure as event-listing-selected)",
+      "pairs": {
+        "event-listing-selected": 0.81,
+        "explore-home": 0.78,
+        "explore-search": 0.7,
+        "event-page": 0.58,
+        "event-price-breakdown": 0.81
+      },
+      "flagged": "event-page: more alike event-price-breakdown (facts equal to event-listing-selected's); the same kind of page (saved map empty, window-high page)",
+      "reference": "StubHub pages saved by the contributor as MHTML, kept outside the repository; browser: Google Chrome 158.0.8127.108, Playwright 1.56.0",
+      "reference_pages_checked": [
+        "explore-home",
+        "explore-search",
+        "event-page",
+        "event-listing-selected",
+        "event-price-breakdown",
+        "checkout-payment"
+      ],
+      "not_paired": {
+        "checkout-payment": "no Turnrow page matches (no card entry)",
+        "event-quantity": "N/A (not collected)",
+        "event-price-breakdown-payment": "not opened, unused (N/A: no payment step)",
+        "explore-filtered": "N/A (not collected)",
+        "seller side, help-article substitutes and signed-in pages": "N/A (listed in apps/turnrow/evidence/layout/README.md and evidence/README.md)"
+      }
+    }
+  }
+}

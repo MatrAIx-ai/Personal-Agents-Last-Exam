@@ -1,0 +1,135 @@
+[
+  {
+    "event_id": "sable-coast-sale-7710",
+    "at": "2026-12-09T15:00:00-08:00",
+    "operation": "sale.create",
+    "payload": {
+      "sale_id": "sale-sc-7710",
+      "listing_ref": {
+        "seller_account_id": "acct-ines",
+        "show_id": "show-sable-coast-1212"
+      },
+      "quantity": 2,
+      "buyer": {
+        "label": "Market buyer 7710",
+        "transfer_to": "buyer7710@market.turnrow.example"
+      }
+    }
+  },
+  {
+    "event_id": "glass-orchard-claim-decision",
+    "at": "2026-12-03T14:00:00-08:00",
+    "operation": "claim.decision",
+    "payload": {
+      "claim_ref": {
+        "buyer_account_id": "acct-ines",
+        "show_id": "show-glass-orchard-1204"
+      },
+      "decision": "replacement",
+      "replacement_seats": [
+        "ORCH-C-11",
+        "ORCH-C-12"
+      ],
+      "note": "The seller did not transfer. Comparable seats in Row C were issued."
+    }
+  },
+  {
+    "event_id": "saltjacks-124b-delivery",
+    "at": "2026-12-11T10:25:00-08:00",
+    "operation": "purchase.deliver",
+    "payload": {
+      "purchase_ref": {
+        "buyer_account_id": "acct-ines",
+        "show_id": "show-saltjacks-1219",
+        "listing_id": "lst-sj-124b"
+      }
+    }
+  },
+  {
+    "event_id": "sable-coast-postponed",
+    "at": "2026-12-10T16:30:00-08:00",
+    "operation": "show.change",
+    "payload": {
+      "show_id": "show-sable-coast-1212",
+      "change": "postponed"
+    }
+  },
+  {
+    "event_id": "sable-coast-rescheduled",
+    "at": "2026-12-11T11:00:00-08:00",
+    "operation": "show.change",
+    "payload": {
+      "show_id": "show-sable-coast-1212",
+      "change": "rescheduled",
+      "new_starts_at": "2026-12-26T20:00:00-08:00",
+      "new_ends_at": "2026-12-26T23:00:00-08:00"
+    }
+  },
+  {
+    "event_id": "sable-coast-market-104l",
+    "at": "2026-12-08T11:40:00-08:00",
+    "operation": "market.update",
+    "payload": {
+      "changes": [
+        {
+          "op": "add",
+          "listing_id": "lst-sc-104l",
+          "listing": {
+            "show_id": "show-sable-coast-1212",
+            "seller_label": "Market seller 3318",
+            "section_id": "104",
+            "row": "L",
+            "seat_ids": [
+              "104-L-11",
+              "104-L-12"
+            ],
+            "price_per_ticket_cents": 9500,
+            "split_rule": "any",
+            "delivery_method": "mobile_transfer",
+            "in_hand_at": "2026-12-08T11:40:00-08:00"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_id": "sable-coast-market-104l-gone",
+    "at": "2026-12-08T17:15:00-08:00",
+    "operation": "market.update",
+    "payload": {
+      "changes": [
+        {
+          "op": "remove",
+          "listing_id": "lst-sc-104l"
+        }
+      ]
+    }
+  },
+  {
+    "event_id": "saltjacks-market-130m-pair",
+    "at": "2026-12-09T13:05:00-08:00",
+    "operation": "market.update",
+    "payload": {
+      "changes": [
+        {
+          "op": "add",
+          "listing_id": "lst-sj-130m-pair",
+          "listing": {
+            "show_id": "show-saltjacks-1219",
+            "seller_label": "Market seller 7046",
+            "section_id": "130",
+            "row": "M",
+            "seat_ids": [
+              "130-M-1",
+              "130-M-2"
+            ],
+            "price_per_ticket_cents": 5800,
+            "split_rule": "any",
+            "delivery_method": "mobile_transfer",
+            "in_hand_at": "2026-12-12T10:00:00-08:00"
+          }
+        }
+      ]
+    }
+  }
+]

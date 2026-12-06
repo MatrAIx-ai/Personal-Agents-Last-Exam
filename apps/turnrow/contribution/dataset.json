@@ -1,0 +1,45 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "turnrow-smoke",
+  "version": "1.0.0",
+  "description": "Hand-authored, fully synthetic smoke fixtures for Turnrow, a fan-to-fan ticket resale service: the account of Ines Varela in Port Ellery, three venues and four shows, and the records behind the proposal's three example requests, each in its own seed with its own clock (7, 8 and 3 December 2026). The package default is the first request's seed. The evaluation dataset (data/evaluation/, with its own dataset.json) is fully synthetic as well: no record was collected from a website. Not a benchmark task.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original fictional records authored for this package by @byshail. Every record is a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing is drawn at random. All people, shows, venues, teams, sellers, buyers and prices are invented; StubHub and SeatGeek inform the interaction design only, and no listing, price, seat map or text was collected or adapted.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "The three request seeds share the venues, shows, fee schedule and Ines's wallet; each adds only the market listings and records its request describes.",
+    "The evaluation dataset in data/evaluation/ contains these fixtures' market listings, wallet tickets, purchase and charge verbatim; dev/coverage-report.cjs reports its coverage by month."
+  ],
+  "expected_counts": {
+    "records": 13,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

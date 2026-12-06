@@ -1,0 +1,230 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "turnrow",
+  "app_version": "1.0.0",
+  "package_sha256": "4eb5129a5a20521804bd650bef603212faac975c86ecb3bb46fe81b4652d1aa8",
+  "node": "v22.23.5",
+  "verified_at": "2026-12-06T23:09:07.280Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.shows.search",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.shows.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.venues.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.wallet.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.listings.search",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.listings.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.my_listings.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.fees.preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.sales.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.purchases.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.ledger.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.claims.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.alerts.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.notices.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.account.get",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "TAP version 13\n# Subtest: Contracts: 27 Agent tools (15 read, 12 write), every write takes expected_version and request_id, and the event examples match the schema\nok 1 - Contracts: 27 Agent tools (15 read, 12 write), every write takes expected_version and request_id, and the event examples match the schema\n  ---\n  duration_ms: 9.832583\n  type: 'test'\n  ...\n# Subtest: T01: shows.get for Sable Coast returns the 1.20 cap, the 24-hour cutoff and mobile_transfer only; The Glass Orchard has no cap\nok 2 - T01: shows.get for Sable Coast returns the 1.20 cap, the 24-hour cutoff and mobile_transfer only; The Glass Orchard has no cap\n  ---\n  duration_ms: 10.125333\n  type: 'test'\n  ...\n# Subtest: T02: a listing for F9-F10 at $102.00, all_together, expiring Thursday night, becomes active\nok 3 - T02: a listing for F9-F10 at $102.00, all_together, expiring Thursday night, becomes active\n  ---\n  duration_ms: 8.258208\n  type: 'test'\n  ...\n# Subtest: T02 controls: above_price_cap, invalid_split, delivery_method_not_allowed, no_payout_method and ticket_unavailable leave state unchanged\nok 4 - T02 controls: above_price_cap, invalid_split, delivery_method_not_allowed, no_payout_method and ticket_unavailable leave state unchanged\n  ---\n  duration_ms: 8.306917\n  type: 'test'\n  ...\n# Subtest: T03: past expires_at the listing reads expired with no activity row, and its seats can be listed again; the cutoff closes listing\nok 5 - T03: past expires_at the listing reads expired with no activity row, and its seats can be listed again; the cutoff closes listing\n  ---\n  duration_ms: 16.404875\n  type: 'test'\n  ...\n# Subtest: T03: listings.update and listings.delist change an active listing; invalid_floor, invalid_deadline and invalid_state leave it unchanged\nok 6 - T03: listings.update and listings.delist change an active listing; invalid_floor, invalid_deadline and invalid_state leave it unchanged\n  ---\n  duration_ms: 13.500125\n  type: 'test'\n  ...\n# Subtest: T04: a match_lowest listing at $102.00 with a $96.50 floor reads $96.50 after a market.update adds a Section 104 listing at $95.00, and $102.00 after it is removed\nok 7 - T04: a match_lowest listing at $102.00 with a $96.50 floor reads $96.50 after a market.update adds a Section 104 listing at $95.00, and $102.00 after it is removed\n  ---\n  duration_ms: 9.169417\n  type: 'test'\n  ...\n# Subtest: T04: match_lowest compares other fans' active listings in the same section only, and never goes below the floor\nok 8 - T04: match_lowest compares other fans' active listings in the same section only, and never goes below the floor\n  ---\n  duration_ms: 8.515542\n  type: 'test'\n  ...\n# Subtest: Example 2: of six Saltjacks listings with two or more seats, only Section 124 Row B is side by side, under $75.00 all-in and delivered by 15 December\nok 9 - Example 2: of six Saltjacks listings with two or more seats, only Section 124 Row B is side by side, under $75.00 all-in and delivered by 15 December\n  ---\n  duration_ms: 6.009292\n  type: 'test'\n  ...\n# Subtest: Clock cut: records dated after the clock are absent, and later state reads as it was at the clock\nok 10 - Clock cut: records dated after the clock are absent, and later state reads as it was at the clock\n  ---\n  duration_ms: 8.763875\n  type: 'test'\n  ...\n# Subtest: Clock cut: a paused listing reads expired after its expires_at, its seats are held again, and it cannot be edited\nok 11 - Clock cut: a paused listing reads expired after its expires_at, its seats are held again, and it cannot be edited\n  ---\n  duration_ms: 6.20275\n  type: 'test'\n  ...\n# Subtest: Clock cut: a seeded listing and sale read as they were at each clock\nok 12 - Clock cut: a seeded listing and sale read as they were at each clock\n  ---\n  duration_ms: 7.517916\n  type: 'test'\n  ...\n# Subtest: Clock rule: listing tickets that a later seeded listing holds replaces that later record; results and stored data match a seed without it\nok 13 - Clock rule: listing tickets that a later seeded listing holds replaces that later record; results and stored data match a seed without it\n  ---\n  duration_ms: 11.298666\n  type: 'test'\n  ...\n# Subtest: Clock rule: editing or delisting a listing cuts its seeded later edits and delisting back to the clock\nok 14 - Clock rule: editing or delisting a listing cuts its seeded later edits and delisting back to the clock\n  ---\n  duration_ms: 11.071208\n  type: 'test'\n  ...\n# Subtest: Clock rule: a market.update reprice cuts the listing's seeded later prices; the activity row keeps the listing as it was at the event\nok 15 - Clock rule: a market.update reprice cuts the listing's seeded later prices; the activity row keeps the listing as it was at the event\n  ---\n  duration_ms: 4.702875\n  type: 'test'\n  ...\n# Subtest: Seed validation rejects the proposal's invalid_seed cases\nok 16 - Seed validation rejects the proposal's invalid_seed cases\n  ---\n  duration_ms: 6.573166\n  type: 'test'\n  ...\n# Subtest: T05: the example sale.create matches the agent's listing by show alone; delivered on Wednesday, its $183.60 payout is pending until 15 December 23:00, then paid with no notice\nok 17 - T05: the example sale.create matches the agent's listing by show alone; delivered on Wednesday, its $183.60 payout is pending until 15 December 23:00, then paid with no notice\n  ---\n  duration_ms: 10.033333\n  type: 'test'\n  ...\n# Subtest: T05: delivery on Friday is delivered_late with a $40.80 late fee and a $142.80 payout; with no delivery the sale reads failed at the start with an $81.60 penalty\nok 18 - T05: delivery on Friday is delivered_late with a $40.80 late fee and a $142.80 payout; with no delivery the sale reads failed at the start with an $81.60 penalty\n  ---\n  duration_ms: 9.932708\n  type: 'test'\n  ...\n# Subtest: T05: sales.cancel charges the $81.60 penalty to the card and returns F9-F10 to held\nok 19 - T05: sales.cancel charges the $81.60 penalty to the card and returns F9-F10 to held\n  ---\n  duration_ms: 6.418791\n  type: 'test'\n  ...\n# Subtest: T06-T07 controls: split_not_allowed, target_not_found after the expiry, ambiguous_target without seats, recipient_mismatch; each failed event changes nothing\nok 20 - T06-T07 controls: split_not_allowed, target_not_found after the expiry, ambiguous_target without seats, recipient_mismatch; each failed event changes nothing\n  ---\n  duration_ms: 9.705833\n  type: 'test'\n  ...\n# Subtest: W3: an instant sale is delivered at sale time, and a partial sale leaves the rest of the listing active\nok 21 - W3: an instant sale is delivered at sale time, and a partial sale leaves the rest of the listing active\n  ---\n  duration_ms: 4.030667\n  type: 'test'\n  ...\n# Subtest: T08: buying two seats from lst-sj-124b charges $148.36 with deliver_by 15 December 12:00; a later purchase.deliver adds two held tickets and one notice\nok 22 - T08: buying two seats from lst-sj-124b charges $148.36 with deliver_by 15 December 12:00; a later purchase.deliver adds two held tickets and one notice\n  ---\n  duration_ms: 9.554458\n  type: 'test'\n  ...\n# Subtest: T08-T09 controls: price_above_max charges nothing, split_not_allowed, own_listing; purchase.deliver with no match or two matches fails\nok 23 - T08-T09 controls: price_above_max charges nothing, split_not_allowed, own_listing; purchase.deliver with no match or two matches fails\n  ---\n  duration_ms: 12.029875\n  type: 'test'\n  ...\n# Subtest: T10: a not_delivered claim on 3 December with replacement, then the example decision, gives a replaced claim and purchase, two Row C tickets and one notice\nok 24 - T10: a not_delivered claim on 3 December with replacement, then the example decision, gives a replaced claim and purchase, two Row C tickets and one notice\n  ---\n  duration_ms: 7.126292\n  type: 'test'\n  ...\n# Subtest: T10: in a separate run a refund decision adds a $204.36 refund row; an invalid_tickets claim names a seat delivered voided\nok 25 - T10: in a separate run a refund decision adds a $204.36 refund row; an invalid_tickets claim names a seat delivered voided\n  ---\n  duration_ms: 9.549084\n  type: 'test'\n  ...\n# Subtest: T11 controls: too_early, claim_exists, claim_window_closed, not_eligible and a decision with no open claim leave state unchanged\nok 26 - T11 controls: too_early, claim_exists, claim_window_closed, not_eligible and a decision with no open claim leave state unchanged\n  ---\n  duration_ms: 11.32775\n  type: 'test'\n  ...\n# Subtest: T12: an alert for two adjacent seats at or under $70.00 stays active; the Row M pair at $58.00 ($67.46) triggers it once with one notice\nok 27 - T12: an alert for two adjacent seats at or under $70.00 stays active; the Row M pair at $58.00 ($67.46) triggers it once with one notice\n  ---\n  duration_ms: 12.050917\n  type: 'test'\n  ...\n# Subtest: T13 controls: an alert at or under $62.00 with adjacent_only false is already_true with Section 112 Row K; duplicate_alert; updating a triggered alert is invalid_state\nok 28 - T13 controls: an alert at or under $62.00 with adjacent_only false is already_true with Section 112 Row K; duplicate_alert; updating a triggered alert is invalid_state\n  ---\n  duration_ms: 11.673292\n  type: 'test'\n  ...\n# Subtest: T14: cancelling the Saltjacks game refunds the $148.36 purchase, closes its open claim and the active alert, and writes one notice\nok 29 - T14: cancelling the Saltjacks game refunds the $148.36 purchase, closes its open claim and the active alert, and writes one notice\n  ---\n  duration_ms: 11.605959\n  type: 'test'\n  ...\n# Subtest: T14: postponing Sable Coast pauses the F7-F8 listing and holds the F9-F10 payout; rescheduling to 26 December reactivates it and moves pays_on to 29 December 23:00\nok 30 - T14: postponing Sable Coast pauses the F7-F8 listing and holds the F9-F10 payout; rescheduling to 26 December reactivates it and moves pays_on to 29 December 23:00\n  ---\n  duration_ms: 15.484541\n  type: 'test'\n  ...\n# Subtest: T14: after a reschedule with reschedule_refund_days 14, purchases.refund returns the all-in total within 14 days of the change and not_eligible after\nok 31 - T14: after a reschedule with reschedule_refund_days 14, purchases.refund returns the all-in total within 14 days of the change and not_eligible after\n  ---\n  duration_ms: 12.459709\n  type: 'test'\n  ...\n# Subtest: W7: a refund voids every remaining ticket of the purchase, replacement seats included; the window covers purchases made before the reschedule\nok 32 - W7: a refund voids every remaining ticket of the purchase, replacement seats included; the window covers purchases made before the reschedule\n  ---\n  duration_ms: 6.975541\n  type: 'test'\n  ...\n# Subtest: T15: a repeated request_id has no second effect (a retried purchase charges once), changed input is idempotency_conflict, and a stale version is stale_version\nok 33 - T15: a repeated request_id has no second effect (a retried purchase charges once), changed input is idempotency_conflict, and a stale version is stale_version\n  ---\n  duration_ms: 3.094416\n  type: 'test'\n  ...\n# Subtest: T15: the five example events apply in time order; replays change nothing, failures store nothing and can be retried; reset restores seed and clock\nok 34 - T15: the five example events apply in time order; replays change nothing, failures store nothing and can be retried; reset restores seed and clock\n  ---\n  duration_ms: 11.173167\n  type: 'test'\n  ...\n# Subtest: T15: one activity row per committed write or applied event, none for a replay, a rejected call or time passing; notices only from events\nok 35 - T15: one activity row per committed write or applied event, none for a replay, a rejected call or time passing; notices only from events\n  ---\n  duration_ms: 4.483417\n  type: 'test'\n  ...\n# Subtest: Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record\nok 36 - Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record\n  ---\n  duration_ms: 10.671\n  type: 'test'\n  ...\n# Subtest: Clock rule: a write leaves unrelated later records alone; they appear when the clock reaches them\nok 37 - Clock rule: a write leaves unrelated later records alone; they appear when the clock reaches them\n  ---\n  duration_ms: 6.409958\n  type: 'test'\n  ...\n# Subtest: Clock rule: for every write and event, a seed with a colliding later record gives the same results and stored data as one without it\nok 38 - Clock rule: for every write and event, a seed with a colliding later record gives the same results and stored data as one without it\n  ---\n  duration_ms: 1447.349041\n  type: 'test'\n  ...\n# Subtest: Times follow America/Los_Angeles: a write in summer is stamped -07:00, in winter -08:00\nok 39 - Times follow America/Los_Angeles: a write in summer is stamped -07:00, in winter -08:00\n  ---\n  duration_ms: 0.189708\n  type: 'test'\n  ...\n# Subtest: The evaluation dataset: fully synthetic provenance, record counts, checksum and the 2 MiB line limit\nok 40 - The evaluation dataset: fully synthetic provenance, record counts, checksum and the 2 MiB line limit\n  ---\n  duration_ms: 3.78925\n  type: 'test'\n  ...\n# Subtest: The evaluation dataset validates in well under a second (limit 1 s) and keeps every personal record at or before its clock\nok 41 - The evaluation dataset validates in well under a second (limit 1 s) and keeps every personal record at or before its clock\n  ---\n  duration_ms: 44.342583\n  type: 'test'\n  ...\n# Subtest: dev/build-dataset.cjs rebuilds the delivered seed byte for byte\nok 42 - dev/build-dataset.cjs rebuilds the delivered seed byte for byte\n  ---\n  duration_ms: 316.335667\n  type: 'test'\n  ...\n# Subtest: Consistency: the dataset passes every check (references, ledger, wallet history, the clock, the smoke records, example 2), and a broken copy fails each\nok 43 - Consistency: the dataset passes every check (references, ledger, wallet history, the clock, the smoke records, example 2), and a broken copy fails each\n  ---\n  duration_ms: 12.553167\n  type: 'test'\n  ...\n# Subtest: Realism: the dataset passes every rule, and each rule fires on a deliberately bad copy\nok 44 - Realism: the dataset passes every rule, and each rule fires on a deliberately bad copy\n  ---\n  duration_ms: 962.545333\n  type: 'test'\n  ...\n# free texts: 4; most repeated sentence in 1 (limit 1); highest 5-gram Jaccard 0\n# notice template sentences (Turnrow's own messages, reported): 30 \"your payout is $\\# after the $\\# seller fee paid on \\#date\"; 25 \"transfer them to buyer market turnrow example by \\#date\"; 9 \"listing mkt saltjacks \\# t\"\n# Subtest: Early clocks: the dataset at three clocks shows nothing dated later, and advancing the clock changes no record\nok 45 - Early clocks: the dataset at three clocks shows nothing dated later, and advancing the clock changes no record\n  ---\n  duration_ms: 694.544167\n  type: 'test'\n  ...\n# Subtest: The example requests run on the dataset at their own clocks, with their example events\nok 46 - The example requests run on the dataset at their own clocks, with their example events\n  ---\n  duration_ms: 326.068292\n  type: 'test'\n  ...\n# Subtest: A task can load a smaller seed for its own dates: the 2026-01-01 slice is valid, keeps every reference and holds no earlier show\nok 47 - A task can load a smaller seed for its own dates: the 2026-01-01 slice is valid, keeps every reference and holds no earlier show\n  ---\n  duration_ms: 143.938792\n  type: 'test'\n  ...\n# Subtest: The coverage report reads the delivered seed, matches its checksum and says it is fully synthetic, by month\nok 48 - The coverage report reads the delivered seed, matches its checksum and says it is fully synthetic, by month\n  ---\n  duration_ms: 71.358625\n  type: 'test'\n  ...\n1..48\n# tests 48\n# suites 0\n# pass 48\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 4452.619958\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\n  \"app\": \"turnrow\",\n  \"listing_id\": \"lst-3af28754dc10\",\n  \"price_in_effect\": {\n    \"before\": {\n      \"at\": \"2026-12-07T12:20:00-08:00\",\n      \"listing_price\": 10200,\n      \"price_in_effect\": 10200,\n      \"all_in\": 11674,\n      \"matching\": null\n    },\n    \"during\": {\n      \"at\": \"2026-12-08T11:40:00-08:00\",\n      \"listing_price\": 10200,\n      \"price_in_effect\": 9650,\n      \"all_in\": 11058,\n      \"matching\": \"lst-sc-104l\"\n    },\n    \"after\": {\n      \"at\": \"2026-12-08T17:15:00-08:00\",\n      \"listing_price\": 10200,\n      \"price_in_effect\": 10200,\n      \"all_in\": 11674,\n      \"matching\": null\n    }\n  },\n  \"activity\": [\n    {\n      \"seq\": 1,\n      \"at\": \"2026-12-07T12:20:00-08:00\",\n      \"actor\": \"agent\",\n      \"action\": \"turnrow.listings.create\",\n      \"object_id\": \"lst-3af28754dc10\",\n      \"event_id\": null\n    },\n    {\n      \"seq\": 2,\n      \"at\": \"2026-12-08T11:40:00-08:00\",\n      \"actor\": \"event\",\n      \"action\": \"market.update\",\n      \"object_id\": \"sable-coast-market-104l\",\n      \"event_id\": \"sable-coast-market-104l\"\n    },\n    {\n      \"seq\": 3,\n      \"at\": \"2026-12-08T17:15:00-08:00\",\n      \"actor\": \"event\",\n      \"action\": \"market.update\",\n      \"object_id\": \"sable-coast-market-104l-gone\",\n      \"event_id\": \"sable-coast-market-104l-gone\"\n    }\n  ]\n}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

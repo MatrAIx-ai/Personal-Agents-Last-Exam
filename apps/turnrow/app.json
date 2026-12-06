@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "app_id": "turnrow",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:turnrow (@byshail)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/sell-pair.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "sale.create",
+    "purchase.deliver",
+    "claim.decision",
+    "show.change",
+    "market.update"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "business web page (gui/) on the public Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "No venue seat-map images, barcodes or real ticket delivery: the web page draws its section map and posters from the records, and a transfer is a recorded address.",
+    "One Turnrow account per App instance. A second account (Owen's, with no payout method) is tested in a separate run bound to that account.",
+    "Every show, venue, market listing, buyer and price is a synthetic record inside the App; there is no live market, payment or issuer.",
+    "Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.",
+    "Primary sales, transfers to friends, offers and bidding, chat, paper, PDF and will-call delivery, venue changes, taxes and more than one currency are outside this version."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
