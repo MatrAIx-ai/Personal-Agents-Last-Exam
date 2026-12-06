@@ -163,6 +163,9 @@ async def main(side, out, shots, source=None, mhtml=None, only=None):
                         await page.get_by_role("button", name=chip, exact=True).click()
                         await page.wait_for_function("(n) => Number(document.querySelector('#app').dataset.renders) > n", arg=before, timeout=60000)
                         await kinodex_idle(page)
+                    if clicks and clicks[0]:  # the pointer rests on the last chip and would draw it as hovered: move it off the page
+                        await page.mouse.move(1, 899)
+                        await page.evaluate("() => document.activeElement && document.activeElement.blur()")
                     facts = await page.evaluate(FACTS)
                     await page.evaluate(EAGER)
                     await page.wait_for_timeout(500)
