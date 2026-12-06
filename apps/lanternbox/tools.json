@@ -912,6 +912,18 @@
                 "minLength": 1,
                 "maxLength": 120
               },
+              "year": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1880,
+                    "maximum": 2100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "maturity": {
                 "enum": [
                   "all",
@@ -978,6 +990,7 @@
               "title_id",
               "kind",
               "name",
+              "year",
               "maturity",
               "genres",
               "availability",
@@ -1074,6 +1087,18 @@
               "minLength": 1,
               "maxLength": 120
             },
+            "year": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1880,
+                  "maximum": 2100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "maturity": {
               "enum": [
                 "all",
@@ -1147,6 +1172,88 @@
                 }
               ]
             },
+            "directors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "cast": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "origin": {
+                      "enum": [
+                        "real",
+                        "mixed",
+                        "synthetic"
+                      ]
+                    },
+                    "page": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^https://",
+                          "maxLength": 300
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archive": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^https://",
+                          "maxLength": 300
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "rights": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "origin",
+                    "page",
+                    "archive",
+                    "rights"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "seasons": {
               "type": "array",
               "items": {
@@ -1154,6 +1261,18 @@
                 "properties": {
                   "number": {
                     "type": "integer"
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "episodes": {
                     "type": "array",
@@ -1171,6 +1290,18 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
+                        },
+                        "year": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1880,
+                              "maximum": 2100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "runtime_seconds": {
                           "type": "integer",
@@ -1225,6 +1356,7 @@
                         "playable_id",
                         "number",
                         "name",
+                        "year",
                         "runtime_seconds",
                         "released_at",
                         "released",
@@ -1237,6 +1369,7 @@
                 },
                 "required": [
                   "number",
+                  "label",
                   "episodes"
                 ],
                 "additionalProperties": false
@@ -1329,6 +1462,7 @@
             "title_id",
             "kind",
             "name",
+            "year",
             "maturity",
             "genres",
             "availability",
@@ -1338,6 +1472,9 @@
             "season_count",
             "episode_count",
             "synopsis",
+            "directors",
+            "cast",
+            "source",
             "seasons",
             "viewed_as",
             "progress",
@@ -1777,6 +1914,18 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
+                  "year": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1880,
+                        "maximum": 2100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "maturity": {
                     "enum": [
                       "all",
@@ -1843,6 +1992,7 @@
                   "title_id",
                   "kind",
                   "name",
+                  "year",
                   "maturity",
                   "genres",
                   "availability",
