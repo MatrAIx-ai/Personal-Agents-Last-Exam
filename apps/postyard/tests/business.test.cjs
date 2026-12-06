@@ -519,3 +519,27 @@ test('structured blog mentions resolve, inherit, replace and clear on individual
   assert.deepEqual(got.revisions.slice(1).map(row => row.mentions), [[ship], [ship], []]);
   assert.deepEqual(exportEvidence({snapshot: {data: w.data}}).revisions.filter(r => r.post_id === d.id).map(r => r.mentions), [[ship], [ship], []]);
 });
+
+test('device publication only discards drafts of the bound account', () => {
+  const w = minimal(data => {
+    const other = {...clone(data.posts[0]), id: 'ac-0002:p1', account_id: 'ac-0002', status: 'draft',
+      public_revision: null, published_at: null, cover_asset_id: null};
+    other.revisions[0].visibility = 'private';
+    data.posts.push(other);
+    data.counters['ac-0002'].post++;
+  });
+  const draft = w.call('postyard.blog.drafts.create', {title: 'Local', slug: 'local', body: 'Private notes.'});
+  const event = {event_id: 'tablet', operation: 'owner.publish_from_device', at: w.ctx.virtual_now,
+    payload: {device: 'tablet', discard_drafts: 'none', post: {title: 'Results', slug: 'results', body: 'The report.', tags: []}}};
+  w.event(event);
+  assert.equal(w.call('postyard.blog.posts.get', {id: draft.id}).post.status, 'draft');
+  const before = w.data;
+  const all = {...event, event_id: 'phone', payload: {...event.payload, discard_drafts: 'all',
+    post: {...event.payload.post, slug: 'local', mentions: ['unknown']}}};
+  assert.throws(() => w.event(all), {code: 'invalid_arguments'});
+  assert.deepEqual(w.data, before);
+  all.payload.post.mentions = [];
+  w.event(all);
+  assert.deepEqual(w.data.discarded_drafts.map(row => row.post.id), [draft.id]);
+  assert.equal(w.data.posts.find(post => post.id === 'ac-0002:p1').status, 'draft');
+});

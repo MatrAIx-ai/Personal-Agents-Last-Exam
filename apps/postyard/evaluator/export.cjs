@@ -171,6 +171,7 @@ function exportEvidence({snapshot, execution = []} = {}) {
     epoch: snapshot.epoch || 1,
     person_id: data.owner_person_id,
     revisions,
+    discarded_drafts: structuredClone(data.discarded_drafts || []),
     subjects,
     links,
     attention,

@@ -8,6 +8,10 @@ function applyEvent(ctx, data, event) {
   }
   ctx = {...ctx, virtual_now: event.at};
   const payload = event.payload || {};
+  if (event.operation === 'owner.publish_from_device') {
+    store.publishFromDevice(data, ctx, event);
+    return data;
+  }
   if (event.operation === 'publication.release_due') {
     if (payload && Object.keys(payload).length) fail('invalid_event', 'publication.release_due carries an empty payload.');
     store.releaseDue(data, ctx, event);

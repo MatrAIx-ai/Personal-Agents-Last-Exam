@@ -12,6 +12,28 @@
   "oneOf": [
     {
       "properties": {
+        "operation": {"const": "owner.publish_from_device"},
+        "payload": {
+          "type": "object", "additionalProperties": false, "required": ["device", "discard_drafts", "post"],
+          "properties": {
+            "device": {"type": "string", "minLength": 1},
+            "discard_drafts": {"enum": ["all", "none"]},
+            "post": {
+              "type": "object", "additionalProperties": false, "required": ["title", "body", "slug", "tags"],
+              "properties": {
+                "title": {"type": "string"}, "body": {"type": "string"}, "slug": {"type": "string"},
+                "tags": {"type": "array", "items": {"type": "string"}},
+                "media": {"type": "array", "items": {"type": "string", "minLength": 1}},
+                "mentions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+                "cover_asset_id": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
         "operation": {"const": "publication.release_due"},
         "payload": {"type": "object", "additionalProperties": false, "properties": {}}
       }

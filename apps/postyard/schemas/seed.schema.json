@@ -8,6 +8,13 @@
     "owner_person_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"},
     "seed_clock": {"type": "string", "format": "date-time"},
     "minimum_load_clock": {"type": "string", "format": "date-time"},
+    "discarded_drafts": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["event_id", "discarded_at", "post"],
+      "properties": {
+        "event_id": {"type": "string"}, "discarded_at": {"type": "string", "format": "date-time"},
+        "post": {"$ref": "seed.schema.json#/properties/posts/items"}
+      }
+    }},
     "retired_ids": {"type": "array", "items": {"type": "string"}},
     "settings": {
       "type": "object",

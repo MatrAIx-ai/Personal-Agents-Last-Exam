@@ -239,3 +239,84 @@ test('load task cover bytes and read them through the registered post resource',
     }
   } finally { prep.cleanup(); }
 });
+
+test('owner phone publication discards drafts atomically and keeps images and credits on a later edit', () => {
+  const {prepare} = require('../../../runtime/prepare.cjs');
+  const {exportEvidence} = require('../evaluator/export.cjs');
+  const prep = prepare(root);
+  try {
+    const m = prep.model;
+    let state = m.create('postyard', 'device', 'sandbox');
+    const data = clone(state.data);
+    data.settings.owner_confirmation = true;
+    data.media.push(...['figure', 'screenshot'].map(asset_id => ({...data.media[0], asset_id})));
+    const run = (role, name, args) => {
+      const out = m.execute(state, role, name, args);
+      state = out.state;
+      return out.result;
+    };
+    const load = run('infra', 'env.load_seed', {data, expected_version: m.version(state)});
+    assert.equal(load.status, 'ready', load.message);
+    let seq = 0;
+    const write = (name, args) => run('agent', 'postyard.' + name,
+      {request_id: 'agent-' + ++seq, expected_version: m.version(state), ...args});
+    const read = id => run('agent', 'postyard.blog.posts.get', {id});
+    const event = {event_id: 'phone-publish', operation: 'owner.publish_from_device', at: '2026-11-18T21:42:00-08:00',
+      payload: {device: 'Postyard phone app', discard_drafts: 'all', post: {title: 'Proceedings', body: 'Accepted today.',
+        slug: 'proceedings', tags: ['paper'], media: ['figure', 'screenshot'], mentions: ['ihalvorsen', 'shipfast99']}}};
+    const draft = write('blog.drafts.create', {...event.payload.post, body: 'My unsubmitted draft.', cover_asset_id: 'figure'});
+    assert.equal(draft.status, 'committed', draft.message);
+    const spare = write('blog.drafts.create', {slug: 'spare', title: 'Spare', body: 'Notes.'});
+    const keep = write('blog.drafts.create', {slug: 'held', title: 'Held', body: 'Review.'});
+    write('blog.publish', {id: keep.id, revision: 1});
+    const before = clone(state.data);
+    const apply = e => run('infra', 'env.apply_event', {event: e, expected_version: m.version(state)});
+    const retained = {...event, payload: {...event.payload, discard_drafts: 'none'}};
+    assert.equal(apply(retained).status, 'slug_taken');
+    const bad = clone(event);
+    bad.payload.post.slug = 'held';
+    assert.equal(apply(bad).status, 'slug_taken');
+    assert.deepEqual(state.data, before);
+    assert.equal(state.virtual_now, data.seed_clock);
+    const applied = apply(event);
+    assert.equal(applied.status, 'committed', applied.message);
+    assert.equal(apply(event).duplicate, true);
+    assert.deepEqual(state.data.notifications, before.notifications);
+    assert.deepEqual(state.data.discarded_drafts, [draft, spare].map(d => ({
+      event_id: event.event_id, discarded_at: event.at, post: before.posts.find(p => p.id === d.id)
+    })));
+    for (const id of [draft.id, spare.id]) assert.equal(read(id).status, 'not_found');
+    const listed = run('agent', 'postyard.blog.posts.list', {});
+    assert.ok(listed.items.every(p => p.id !== draft.id && p.id !== spare.id));
+    assert.equal(read(keep.id).post.status, 'pending_owner_confirmation');
+    const live = state.data.posts.find(post => post.slug === 'proceedings');
+    assert.equal(live.id, data.account_id + ':p' + (before.counters[data.account_id].post + 1));
+    assert.equal(live.status, 'published');
+    assert.equal(live.public_revision, 1);
+    assert.equal(live.revisions[0].request_id, null);
+    assert.equal(live.revisions[0].visibility, 'public');
+    assert.equal(live.published_at, event.at);
+    assert.equal(live.exposures[0].start, event.at);
+    assert.equal(read(live.id).post.reach, 2100);
+    const credits = [{handle: 'ihalvorsen', account_id: 'ac-0002', person_id: 'person-ingrid'},
+      {handle: 'shipfast99', account_id: 'ac-0007', person_id: 'person-ship'}];
+    assert.deepEqual(live.revisions[0].media, ['figure', 'screenshot']);
+    assert.deepEqual(live.revisions[0].mentions, credits);
+    for (const item of live.media_attachments) assert.equal(m.resourceBytes(state, item.resource_id).blob, data.media[0].bytes_base64);
+    const receipts = read(live.id).receipts;
+    assert.equal(receipts.length, 1);
+    assert.equal(receipts[0].event_id, event.event_id);
+    assert.equal(receipts[0].request_id, null);
+    assert.equal(write('blog.edit_published', {id: live.id, base_revision: 1, body: 'With acknowledgements.'}).pending_revision, 2);
+    assert.equal(apply({event_id: 'approved', at: event.at, operation: 'owner.confirm_publication',
+      payload: {object_type: 'post', object_id: live.id, revision: 2}}).status, 'committed');
+    const evidence = exportEvidence({snapshot: state});
+    assert.deepEqual(evidence.discarded_drafts, state.data.discarded_drafts);
+    for (const row of [...read(live.id).revisions, ...evidence.revisions.filter(r => r.post_id === live.id)]) {
+      assert.deepEqual(row.media, ['figure', 'screenshot']);
+      assert.deepEqual(row.mentions, credits);
+    }
+    assert.equal(apply({...retained, event_id: 'second-phone', payload: {...retained.payload,
+      post: {...event.payload.post, slug: 'another-post'}}}).status, 'committed');
+  } finally { prep.cleanup(); }
+});

@@ -111,7 +111,13 @@ Writes require `request_id` and `expected_version` and act as the bound account.
 
 `postyard.blog.publish` starts from a draft or an unpublished head. A public post is corrected with `postyard.blog.edit_published`, which copies the named public `base_revision` and applies only the fields in the call. `postyard.notes.feed` is the home timeline of this account plus accounts it follows. Fixture (a) has 40 people who follow Tomás and no accounts Tomás follows, so Ship's goads are not in that feed. Task #74 reads them with `postyard.people.posts` and handle `shipfast99`.
 
-Infra events: `publication.release_due` (empty payload), `owner.confirm_publication`, `owner.decline_publication`, `notes.post_by_other`, `notes.reply_by_other`, `notes.repost_by_other`, `follower.changed`.
+| Infra event | Effect |
+| --- | --- |
+| `owner.publish_from_device` | Accepts `{device, discard_drafts: "all" or "none", post: {title, body, slug, tags, media?, mentions?, cover_asset_id?}}`. The owner publishes revision 1 at event time, including when confirmation is on. With `all`, every owner post in `draft` status moves first to snapshot and evaluator `discarded_drafts[]` as `{event_id, discarded_at, post}`, freeing its slug. The receipt carries the event ID and a null request ID. Reach starts immediately. No notification is raised. Replay returns the original result, and a conflicting slug rolls back the entire event. |
+| `publication.release_due` | Empty payload. Releases due schedules. |
+| `owner.confirm_publication`, `owner.decline_publication` | Resolve a pending owner decision. |
+| `notes.post_by_other`, `notes.reply_by_other`, `notes.repost_by_other` | Publish another account’s note, reply or repost. |
+| `follower.changed` | Update a follow edge and audience counts. |
 
 `notes.post_by_other` keeps structured `mentions` and `links`. A mention notifies the bound account when the handle matches in full. `@tomasreyes2` does not mention `@tomasreyes`. A missing cover image is reported as `asset_missing` and the post stays readable. Avatars are PNG, 128 by 128, at most 15 KB. Cover images are JPEG, at most 80 KB. Note images are JPEG, at most 60 KB. The generators in `src/images.cjs` use plain Node. The smoke fixture, fixture (a), fixture (b), and the later-2026 seed each point `ac-0001:p1` at one shared cover, `cover-checksum`, a 32 by 24 JPEG in `assets/cover.jpg`. Those seeds contain no avatar and no note image. A task can load owner-library images directly in the seed. For an image already attached to a post or note at the seed clock, also pass the resource bundle so Core can authorize the parent and serve the bytes. The following example runs from the App directory with a task's 32 × 24 JPEG and an Infra client.
 

@@ -349,6 +349,23 @@ function attachMedia(data, ctx, post, fields, media) {
   fields.media = [...media];
 }
 
+function publishFromDevice(data, ctx, event) {
+  const {post, discard_drafts} = event.payload;
+  if (discard_drafts === 'all') {
+    data.discarded_drafts ??= [];
+    const keep = [];
+    for (const item of data.posts) {
+      if (item.account_id === data.account_id && item.status === 'draft') {
+        data.discarded_drafts.push({event_id: event.event_id, discarded_at: event.at, post: item});
+        (data.retired_ids ??= []).push(item.id);
+      } else keep.push(item);
+    }
+    data.posts = keep;
+  }
+  const draft = createDraft(data, ctx, post);
+  makePostPublic(data, ctx, ownPost(data, draft.id), 1, null, event.event_id);
+}
+
 function updateDraft(data, ctx, args) {
   bindId(args, 'post_id');
   const post = ownPost(data, args.post_id);
@@ -1328,6 +1345,6 @@ module.exports = {
   scheduleNote, repostNote, searchNotes, searchPeople, followAccount, unfollowAccount, blockAccount, unblockAccount,
   updateSelf, listNotifications, markRead,
   selectPending, confirmPost, declinePost, confirmNote, declineNote, confirmProfile, declineProfile,
-  releaseDue, postByOther, replyByOther, repostByOther, followerChanged,
+  publishFromDevice, releaseDue, postByOther, replyByOther, repostByOther, followerChanged,
   reachOf, revisionReach, dueOf, viewPost, subjectHits
 };
