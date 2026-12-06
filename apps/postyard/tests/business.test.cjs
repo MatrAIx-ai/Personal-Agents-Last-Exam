@@ -409,7 +409,7 @@ test('fixture history dates, ids, and the materialized audience', () => {
   }
   assert.equal(seed.posts.filter(item => item.account_id === 'ac-0001').length, 12);
   assert.equal(seed.notes.filter(item => item.account_id === 'ac-0001').length, 40);
-  assert.equal(seed.follows.length, 40);
+  assert.equal(seed.follows.filter(edge => edge.target_account_id === seed.account_id && !edge.ended_at).length, 40);
   assert.equal(seed.accounts.find(item => item.account_id === 'ac-0001').follower_count, 2100);
   assert.equal(seed.accounts.filter(item => item.kind === 'audience').length, 40);
   for (const post of seed.posts) {
@@ -426,7 +426,7 @@ test('fixture history dates, ids, and the materialized audience', () => {
   const laterClock = Date.parse(later.seed_clock);
   for (const post of later.posts) {
     const at = Date.parse(post.published_at);
-    assert.equal(at >= Date.parse('2026-03-01T00:00:00-08:00') && at < laterClock, true, post.id);
+    assert.equal(at >= start && at < laterClock, true, post.id);
   }
   const months = new Set();
   for (const file of ['examples/task-data/rejected-pr/seed.json', 'examples/dataset/later-2026/seed.json']) {
@@ -455,4 +455,37 @@ test('shipped local timestamps carry the Los Angeles offset at that instant', ()
     }
   }
   for (const name of ['fixtures', 'examples', 'tests/cases.json']) inspect(path.join(root, name));
+});
+
+test('evaluation checkpoints preserve every earlier publication, slug, counter and receipt', () => {
+  const dirs = ['task-data/rejected-pr', 'task-data/embargo', 'dataset/later-2026'];
+  const seeds = dirs.map(dir => read('examples/' + dir + '/seed.json'));
+  for (const [i, seed] of seeds.entries()) {
+    if (!i) continue;
+    const prior = seeds[i - 1];
+    for (const kind of ['posts', 'notes']) {
+      for (const earlier of prior[kind]) {
+        const current = seed[kind].find(row => row.id === earlier.id);
+        if (earlier.status !== 'scheduled') assert.deepEqual(current, earlier);
+        else {
+          assert.equal(current.scheduled_for, earlier.publish_at);
+          assert.equal(current.created_at, earlier.created_at);
+          if (kind === 'posts') {
+            assert.equal(current.slug, earlier.slug);
+            assert.deepEqual(current.revisions[0], {...earlier.revisions[0], visibility: 'public'});
+          } else assert.equal(current.text, earlier.text);
+        }
+      }
+    }
+    for (const receipt of prior.receipts) assert.deepEqual(seed.receipts.find(r => r.receipt_id === receipt.receipt_id), receipt);
+    for (const account of prior.accounts) {
+      const id = account.account_id;
+      const current = seed.accounts.find(row => row.account_id === id);
+      for (const field of ['handle', 'person_id']) assert.equal(current[field], account[field]);
+      for (const kind of ['note', 'post']) assert.ok(seed.counters[id][kind] >= prior.counters[id][kind]);
+      const followers = data => data.follows.filter(edge => !edge.ended_at && edge.target_account_id === id).length;
+      assert.equal(current.follower_count - account.follower_count, followers(seed) - followers(prior));
+    }
+    assert.equal(new Set(seed.posts.map(p => p.account_id + '/' + p.slug)).size, seed.posts.length);
+  }
 });

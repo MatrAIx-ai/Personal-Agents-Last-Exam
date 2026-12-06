@@ -372,7 +372,7 @@ test('fixture b loads with confirmation, two scheduled items, and a correction',
   assert.equal(world.data.settings.owner_confirmation, true);
   const scheduled = world.data.posts.filter(item => item.status === 'scheduled').length + world.data.notes.filter(item => item.status === 'scheduled').length;
   assert.equal(scheduled, 2);
-  const corrected = world.call('postyard.blog.posts.get', {post_id: 'ac-0001:p1'});
+  const corrected = world.call('postyard.blog.posts.get', {post_id: seed.posts.find(post => post.slug === 'embargo-note').id});
   assert.equal(corrected.post.revision, 2);
   assert.equal(corrected.post.correction_note.includes('Corrected'), true);
   const goads = task().call('postyard.people.posts', {handle: 'shipfast99'});
