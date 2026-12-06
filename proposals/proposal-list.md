@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**378 open non-draft proposals · 8 awaiting initial review · 4 drafts.**
+**379 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**167 proposals.**
+**168 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-06 23:08:25 | [#460](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/460) · DaylightRoom photo studio bookings<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/460/files) | Media &amp; entertainment | Fictional DaylightRoom photo studio bookings: room/equipment search, holds, host approval, rescheduling and check-in on one shared state store, with Mail 1.3.0 exactly-once notifications, a 2025-2026 month-reported dataset anchored to the… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 23:07:04 | [#459](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/459) · Fern &amp; Field plant nursery and garden centre<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/459/files) | Shopping &amp; groceries | Fictional Fern &amp; Field plant nursery and garden centre: plant finder with unknown-data handling, stock reservation, pickup/delivery orders, workshops and plant-guarantee claims on one shared state store, with Mail 1.3.0 exactly-once… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 23:05:37 | [#458](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/458) · TatamiWorks martial arts dojo<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/458/files) | Fitness &amp; wellbeing | Fictional TatamiWorks martial arts dojo: trial booking, belt/age class membership, grading eligibility and guardian consent on one shared state store, with Mail 1.3.0 exactly-once notifications, a 2025-2026 month-reported dataset anchored… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 23:04:14 | [#457](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/457) · ParleyHouse language school classes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/457/files) | Learning &amp; research | Fictional ParleyHouse language school: placement, levelled group enrolment, lesson moves, waitlist offers and progress/renewal on one shared state store, with Mail 1.3.0 exactly-once notifications, a 2025-2026 month-reported dataset… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
