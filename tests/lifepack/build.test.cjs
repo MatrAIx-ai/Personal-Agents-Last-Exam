@@ -32,6 +32,51 @@ function refresh(root) {
   write(path.join(root, 'manifest.json'), manifest);
 }
 
+test('a task-owned App builds and initializes through the normal Core service', (t) => {
+  const { root, task, out } = fixture(t);
+  const source = path.join(task, 'environment/task-apps/bridge');
+  fs.cpSync(path.join(repo, 'apps/notes'), source, { recursive: true });
+  // A renamed standard App exercises the full package contract without inventing a mock runtime.
+  function rename(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) { if (entry.name !== 'assets') rename(file); }
+      else if (/\.(cjs|json)$/.test(entry.name)) fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll('notes', 'bridge'));
+    }
+  }
+  rename(source);
+  const datasetFile = path.join(source, 'contribution/dataset.json');
+  const dataset = read(datasetFile);
+  dataset.review.notes = dataset.review.bridge;
+  delete dataset.review.bridge;
+  write(datasetFile, dataset);
+  fs.copyFileSync(path.join(repo, 'apps/notes/schemas/dataset.schema.json'), path.join(source, 'schemas/dataset.schema.json'));
+  const workspace = path.join(task, 'environment/workspace');
+  fs.cpSync(path.join(workspace, 'notes'), path.join(workspace, 'bridge'), { recursive: true });
+  rename(path.join(workspace, 'bridge'));
+  const metaFile = path.join(workspace, 'meta.json');
+  const meta = read(metaFile);
+  meta.apps.push({ app_id: 'bridge', dir: 'bridge', task_app: { path: 'environment/task-apps/bridge', version: '1.0.0' } });
+  write(metaFile, meta);
+  refresh(root);
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const marker = read(path.join(out, 'lifepack-build.json'));
+  assert.equal(marker.task_apps[0].app_id, 'bridge');
+  require(path.join(out, 'environment/pale/runtime/core/runtime.cjs')).createRuntime({
+    registryFile: path.join(out, 'environment/pale/apps.registry.json'),
+  }).create('bridge');
+  const env = { ...process.env, PALE_ROOT: path.join(out, 'environment/pale'),
+    PALE_TASK_DIR: path.join(out, 'environment/pale-task'), PALE_STATE_DIR: path.join(root, '../state') };
+  const runner = path.join(env.PALE_TASK_DIR, 'pale-task.cjs');
+  const initialized = spawnSync(process.execPath, [runner, 'init'], { env, encoding: 'utf8' });
+  assert.equal(initialized.status, 0, initialized.stderr);
+  const snapshot = path.join(root, '../snapshot.json');
+  const captured = spawnSync(process.execPath, [runner, 'snapshot', snapshot], { env, encoding: 'utf8' });
+  assert.equal(captured.status, 0, captured.stderr);
+  assert.ok(read(snapshot).apps.bridge);
+});
+
 test('build pins source inputs and keeps hint and verifier out of agent workdir', (t) => {
   const out = path.join(temporary(t), 'build');
   const result = build(path.join(packageDir, 'tasks/offer-start-date'), out);
@@ -167,4 +212,96 @@ test('source lock rejects symlinks and placeholder revisions', (t) => {
   fs.symlinkSync('source', path.join(root, 'link'));
   assert.throws(() => sourceHash(root, ['link']), /symlinks are not supported/);
   assert.throws(() => verifyDependencies(root, { dependencies: [{ id: 'lifepack-harbor-steps', revision: 'the commit' }] }), /exact source commit/);
+});
+
+test('declared business rejections survive authenticated build and runner evidence capture', (t) => {
+  const { root, task, out } = fixture(t);
+  const timeline = path.join(task, 'context/timeline.yaml');
+  fs.appendFileSync(timeline, '\n');
+  fs.writeFileSync(timeline, fs.readFileSync(timeline, 'utf8').replace('    app: mail', '    app: mail\n    allow_rejections: [no_match, invalid_state]'));
+  refresh(root);
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const env = { ...process.env, PALE_ROOT: path.join(out, 'environment/pale'),
+    PALE_TASK_DIR: path.join(out, 'environment/pale-task'), PALE_STATE_DIR: path.join(root, '../state') };
+  const runner = path.join(env.PALE_TASK_DIR, 'pale-task.cjs');
+  function run(args) {
+    const r = spawnSync(process.execPath, [runner, ...args], { env, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  }
+  run(['init']);
+  for (const session of ['s1', 's2']) run(['session', path.join(out, 'steps', session, 'workdir/.pale-step.json')]);
+  const snapshot = path.join(root, '../snapshot.json');
+  run(['snapshot', snapshot]);
+  const evidence = read(snapshot);
+  assert.equal(evidence.event_attempts.length, 1);
+  assert.deepEqual(evidence.event_attempts[0].allow_rejections, ['no_match', 'invalid_state']);
+  assert.equal(evidence.event_attempts[0].result.status, 'committed');
+  assert.deepEqual(evidence.checkpoints.s1.event_attempts, []);
+  assert.deepEqual(evidence.checkpoints.s2.event_attempts, evidence.event_attempts);
+});
+test('builder rejects attempts to allow infrastructure failures', (t) => {
+  const { root, task, out } = fixture(t);
+  const timeline = path.join(task, 'context/timeline.yaml');
+  const original = fs.readFileSync(timeline, 'utf8');
+  for (const value of ['[permission_denied]', '[stale_version]', '[invalid_event]', '[no_match, no_match]', 'no_match']) {
+    fs.writeFileSync(timeline, original.replace('    app: mail', `    app: mail\n    allow_rejections: ${value}`));
+    refresh(root);
+    const result = build(task, out);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /allow_rejections/);
+  }
+});
+
+test('private service response executes through the Agent proxy and appears in verifier evidence', async (t) => {
+  const {root,task,out}=fixture(t);
+  const payload=read(path.join(task,'context/events/elena-2026-11-18.json')).payload;
+  payload.id='response-message';payload.received_at='2026-11-16T09:00:00-08:00';
+  const rules=[{id:'provider-response',app:'mail',session:'s1',tool:'mail.draft.create',event:{operation:'mail.deliver',payload}}];
+  write(path.join(task,'context/service-responses.json'),rules);refresh(root);
+  const built=build(task,out);assert.equal(built.status,0,built.stderr);
+  const env={...process.env,PALE_ROOT:path.join(out,'environment/pale'),PALE_TASK_DIR:path.join(out,'environment/pale-task'),PALE_STATE_DIR:path.join(root,'../state')};
+  const runner=path.join(env.PALE_TASK_DIR,'pale-task.cjs');
+  const run=args=>{const r=spawnSync(process.execPath,[runner,...args],{env,encoding:'utf8'});assert.equal(r.status,0,r.stderr);};
+  run(['init']);run(['session',path.join(out,'steps/s1/workdir/.pale-step.json')]);
+  assert.deepEqual(read(path.join(env.PALE_TASK_DIR,'private/task.json')).service_responses,rules);
+  const {Conn}=require('../../scripts/lifepack/image/lib.cjs');
+  const conn=new Conn('mail',process.execPath,[path.join(env.PALE_TASK_DIR,'agent-server.cjs'),'mail'],'response-proxy-test',{env});
+  try{
+    await conn.initialize();
+    assert.equal((await conn.call('env.reset')).status,'permission_denied');
+    const before=await conn.call('mail.search');
+    const args={expected_version:before.version,request_id:'proxy-write',to:['desk@example.com'],subject:'Repair inquiry',body:'Please assess'};
+    const created=await conn.call('mail.draft.create',args);assert.equal(created.status,'committed');
+    assert.equal((await conn.call('mail.draft.create',args)).duplicate,true);
+    const snap=path.join(root,'../response-snapshot.json');run(['snapshot',snap]);
+    const evidence=read(snap),attempts=evidence.event_attempts.filter(a=>a.source==='service-response');
+    assert.equal(attempts.length,2);assert.equal(attempts[1].result.duplicate,true);
+    assert.equal(evidence.apps.mail.data.messages.filter(m=>m.id==='response-message').length,1);
+    assert.equal(read(path.join(env.PALE_STATE_DIR,'service-response.json')),null);
+    assert.equal(evidence.apps.mail.virtual_now,'2026-11-16T09:00:00-08:00');
+    // Simulate losing the persisted business result after Core already committed it.
+    // Opening the next session must recover this old-session response first.
+    write(path.join(env.PALE_STATE_DIR,'service-response.json'),{app:'mail',tool:'mail.draft.create',args,
+      at:'2026-11-16T09:00:00-08:00',events:[{id:attempts[0].id,app:'mail',event:attempts[0].event,allow_rejections:[]}],next:0,result:null});
+    run(['session',path.join(out,'steps/s2/workdir/.pale-step.json')]);
+    assert.equal(read(path.join(env.PALE_STATE_DIR,'service-response.json')),null);
+    run(['snapshot',snap]);
+    const recovered=read(snap);
+    const responseAttempts=recovered.event_attempts.filter(a=>a.source==='service-response');
+    assert.equal(responseAttempts.length,3);assert.equal(responseAttempts[2].session,'s1');
+    assert.equal(responseAttempts[2].result.duplicate,true);
+    assert.equal(recovered.apps.mail.virtual_now,'2026-11-19T09:00:00-08:00');
+    assert.equal(recovered.apps.mail.data.messages.filter(m=>m.id==='response-message').length,1);
+
+  }finally{await conn.close();}
+});
+test('compiler rejects response rules for read/Infra tools, unknown sessions and invalid payloads',t=>{
+ const {root,task,out}=fixture(t);
+ const payload=read(path.join(task,'context/events/elena-2026-11-18.json')).payload;
+ const rule={id:'response',app:'mail',session:'s1',tool:'mail.draft.create',event:{operation:'mail.deliver',payload}};
+ for(const patch of [{tool:'env.reset'},{tool:'mail.search'},{session:'unknown'},{app:'unknown'},{event:{operation:'mail.deliver',payload:{}}},{event:{...rule.event,at:'2026-01-01'}}]){
+  write(path.join(task,'context/service-responses.json'),[{...rule,...patch}]);refresh(root);
+  const r=build(task,out);assert.notEqual(r.status,0);assert.match(r.stderr,/response|Response/);
+ }
 });
