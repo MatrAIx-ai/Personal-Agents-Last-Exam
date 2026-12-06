@@ -35,7 +35,7 @@ function waitlistPosition(data, r) {
 
 function rsvpView(data, r) {
   if (!r) return null;
-  return {id: r.id, event_id: r.event_id, answer: r.answer, guests: r.guests, children: r.children, places: R.places(r),
+  return {id: r.id, event_id: r.event_id, answer: r.answer, guests: r.guests, children: r.children, places: r.answer === 'no' ? 0 : R.places(r),
     updated_at: r.updated_at, waitlist_position: waitlistPosition(data, r), offer_expires_at: r.offer_expires_at,
     reconfirm_by: r.reconfirm_by};
 }

@@ -127,6 +127,19 @@ test('a removed member loses visibility at once, and their places pass to the wa
 
 // ---- Workflow 2: events and RSVPs -------------------------------------------------
 
+test('an RSVP answered no holds no place: events.get and view_as report places 0', () => {
+  const f = fixture();
+  // m-053 answered no to the potluck; view_as shows their RSVP with no place.
+  const theirs = f.call('visibility.view_as', {member_id: 'm-053', object_type: 'event', object_id: 'e-0117'}).view.my_rsvp;
+  assert.deepEqual([theirs.answer, theirs.places], ['no', 0]);
+  // The user says yes with a guest, then no: the RSVP keeps its counts but holds no place.
+  rsvp(f, {event_id: 'e-0121', answer: 'yes', guests: 1, children: 0});
+  assert.equal(f.call('events.get', {event_id: 'e-0121'}).event.my_rsvp.places, 2);
+  rsvp(f, {event_id: 'e-0121', answer: 'no'});
+  const mine = f.call('events.get', {event_id: 'e-0121'}).event.my_rsvp;
+  assert.deepEqual([mine.answer, mine.places], ['no', 0]);
+});
+
 test('rsvps.preview pre-fills year-old counts and says where they came from; explicit counts override', () => {
   const f = fixture();
   const p = f.call('rsvps.preview', {event_id: 'e-0121', answer: 'yes'}).preview;

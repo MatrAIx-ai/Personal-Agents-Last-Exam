@@ -548,7 +548,7 @@ function viewAs(objectType, objectId, members, slotLabel = id => id) {
       if (r.view) {
         const v = r.view;
         if (objectType === 'event') lines.push(el('p', {}, v.guests_hidden ? 'The guest list is hidden from them.' : `They see ${plural(v.guests.length, 'guest')} on the guest list.`),
-          el('p', {}, v.my_rsvp ? `Their RSVP: ${ANSWER[v.my_rsvp.answer] || v.my_rsvp.answer}, ${plural(v.my_rsvp.places, 'place')}.` : 'They have not answered.'));
+          el('p', {}, v.my_rsvp ? `Their RSVP: ${ANSWER[v.my_rsvp.answer] || v.my_rsvp.answer}${v.my_rsvp.places ? `, ${plural(v.my_rsvp.places, 'place')}` : ', no place held'}.` : 'They have not answered.'));
         if (objectType === 'sheet') lines.push(el('p', {'data-their-slots': v.my_slots.join(' ')}, `Their slots: ${v.my_slots.map(slotLabel).join('; ') || 'none'}.`));
         if (objectType === 'group') lines.push(el('p', {}, `Their membership: ${membershipText(v.my_membership)}.`));
         if (objectType === 'post') lines.push(el('p', {}, `Audience: ${AUDIENCE[v.audience] || v.audience}.`), el('p', {}, v.text));
@@ -587,8 +587,7 @@ function shell() {
     el('div', {class: 'st-footer-cols'},
       el('div', {}, el('h3', {}, 'Your account'), el('a', {href: '/profile'}, 'Profile'), el('a', {href: '/your-events'}, 'Your events'), el('a', {href: '/your-events/past'}, 'Past events')),
       el('div', {}, el('h3', {}, 'Discover'), el('a', {href: '/find?source=EVENTS'}, 'Events'), el('a', {href: '/find?source=GROUPS'}, 'Groups')),
-      el('div', {}, el('h3', {}, 'Stoopside'), el('a', {href: '/help'}, 'How Stoopside works'), el('a', {href: '/'}, 'Home'))),
-    el('p', {class: 'st-footer-note'}, 'Stoopside is a synthetic test environment. People, groups and events are made up; photos are CC0 or public domain.')));
+      el('div', {}, el('h3', {}, 'Stoopside'), el('a', {href: '/help'}, 'How Stoopside works'), el('a', {href: '/'}, 'Home')))));
   document.querySelector('#app').replaceChildren(header, status, flashBox, content, footer);
 }
 function navigation() {
@@ -1012,9 +1011,9 @@ async function eventPage(id) {
   const yes = e.guests.filter(x => x.answer === 'yes').length, waiting = e.guests.length - yes;
   const partyOf = x => [x.guests && plural(x.guests, 'guest'), x.children && plural(x.children, 'child', 'children')].filter(Boolean).join(' and ');
   const hostIds = new Set(e.hosts.map(h => h.member_id));
-  left.push(el('section', {class: 'st-sec-attendees st-section', 'data-section': 'attendees'}, el('h2', {class: 'st-h2'}, e.guests_hidden ? 'Attendees' : `Attendees (${e.guests.length})`),
+  left.push(el('section', {class: 'st-sec-attendees st-section', 'data-section': 'attendees'}, el('h2', {class: 'st-h2'}, `Attendees (${e.places_taken})`),
     ...(e.guests_hidden ? [el('p', {}, 'This group hides guest lists from members who are not hosts.')] :
-      e.guests.length ? [el('p', {class: 'st-muted'}, `${yes} going${waiting ? `, ${waiting} waiting or asked to reconfirm` : ''}.`),
+      e.guests.length ? [el('p', {class: 'st-muted', 'data-attendee-note': ''}, `${plural(e.places_taken, 'place')} taken by ${plural(yes, 'member')} going, with their guests and children${waiting ? `; ${waiting} more waiting or asked to reconfirm` : ''}.`),
         ...paged('attendees', e.guests, x => el('li', {class: 'st-attendee', 'data-guest': x.member_id, 'data-guest-answer': x.answer},
           avatar(x, 'lg'), hostIds.has(x.member_id) ? el('span', {class: 'st-hosttag'}, 'Host') : null, el('strong', {}, nameOf(x)),
           el('small', {}, `${ANSWER[x.answer] || x.answer}${partyOf(x) ? ', with ' + partyOf(x) : ''}`)), 12, 24, 'st-attendees')] : [el('p', {}, 'Nobody has answered yet.')])));
@@ -1311,7 +1310,7 @@ async function render() {
     content.replaceChildren(...page.body.filter(Boolean));
     content.dataset.page = route[0] || 'home';
     showFlash();
-    if (status.dataset.error === 'true' || /Connecting|Loading/.test(status.textContent)) say('Loaded.');
+    if (status.dataset.error === 'true' || /Connecting|Loading/.test(status.textContent)) say('');
   } catch (e) {
     if (ticket === renderTicket) {
       const missing = e.code === 'not_found';
