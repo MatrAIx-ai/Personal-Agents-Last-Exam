@@ -665,3 +665,25 @@ The approved plan asks for about 65 records concerning the quilt **or comparable
 `authoring/context-candidates.json` binds the annotations to exact record and seed hashes. `authoring/export-context-review.cjs NEW_DIRECTORY` exports all 430 complete source records, suggested public discovery queries, the candidate guide and an unfilled review template. It refuses stale source hashes, duplicate/missing candidates and overwriting an existing output directory. Discovery queries in the index are suggested reads, not an additional executed retrieval test.
 
 The six-file `context-review-packet.zip` retains the actual generated packet, exact annotation source and exporter; its summary lists every file hash and the unchanged source-workspace revision. The index contains 430 records/330 local dates and the template has 63 blank judgments with space for additional records and coherence findings. All exported files and the lossless archive were checked. No reviewer identity, independence attestation or relevance decision is filled in; reviewers can reject, reclassify or add candidates. The index is private author/reviewer material and is not loaded into Agent Apps or used to award points. No runtime, context, rubric or model evaluation changes are made in this evidence release.
+
+## Automatic verifier correction (0.1.33)
+
+The [December 6 maintainer clarification](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/275#issuecomment-7449586759)
+removes the previously assumed human-adjudication and history-relevance gates.
+The review packets above remain optional evidence-inspection aids, not required
+approvals. Actual history counts and scope remain reported.
+
+The verifier now has a [reproducible automatic-judge boundary](tasks/quilt-repair-material-memory/tests/automatic-judge.md)
+for E1/E5 and combines its validated verdict with the fourteen state points and
+ordered transaction gates. It no longer hardcodes incomplete grading merely
+because no human has approved it. No-op is deterministically scored as a complete
+zero-point failure. Author/manual cache annotations cannot establish automatic
+completion. Missing judge configuration, malformed responses or provider failure
+produce verification errors rather than model-failure scores.
+
+This is unfinished integration: no real provider, frozen model configuration or
+paid call is supplied yet. Contract tests use synthetic provider responses and
+do not establish semantic quality or a new full-score reference. Prior archives
+remain historical. Required next work is real-provider integration and semantic
+quality validation, followed by fresh complete reference/alternative and model
+runs. The approved rubric, context and App/dependency pins remain unchanged.

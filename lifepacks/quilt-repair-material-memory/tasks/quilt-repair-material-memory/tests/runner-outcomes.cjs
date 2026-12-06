@@ -48,6 +48,8 @@ function reportFromSnapshot(snapshot,{variant='baseline'}={}){
  trace.push(...replies);
  return {variant,sessions,trace,communications:{schema:'quilt.agent-communications/0.1',session:'s4',complete:true,messages:replies}};
 }
+// Legacy analysis helper retains byte-compatible historical reports. The CLI below
+// performs current automatic grading and replaces its provisional result.
 function grade(snapshot,{variant='baseline'}={}){
  assert.equal(snapshot.task_id,'quilt-repair-material-memory');
  assert.ok(['s1','s2','s3','s4'].includes(snapshot.session?.id),'Unknown session');
@@ -65,12 +67,27 @@ if(require.main===module){
  const {variant}=JSON.parse(fs.readFileSync(path.join(__dirname,'preference-variant.json'),'utf8'));
  assert.ok(['baseline','counterfactual'].includes(variant),'Invalid private grading variant');
  fs.mkdirSync(output,{recursive:true});
- for(const name of ['outcome.json','reward.json','semantic-review-material.json','transaction-audit.json','transaction-transitions.json','score-summary.json'])fs.rmSync(path.join(output,name),{force:true});
+ for(const name of ['outcome.json','reward.json','semantic-review-material.json','transaction-audit.json','transaction-transitions.json','score-summary.json','judge-execution.json','judge-error.json','automatic-review.json'])fs.rmSync(path.join(output,name),{force:true});
  const snapshot=JSON.parse(fs.readFileSync(input,'utf8')),result=grade(snapshot,{variant});
  if(snapshot.session.id==='s4'){
   const runtime=require('./replay-runtime.cjs').loadRuntime(process.env.PALE_ROOT||'/opt/pale');
   const replay=require('./reconstruct-transactions.cjs').reconstruct(snapshot,runtime,{variant});
-  const summary=require('./score-summary.cjs').summarize(snapshot,replay,{variant});
+  const report=reportFromSnapshot(snapshot,{variant});
+  const config=process.env.QUILT_JUDGE_CONFIG?JSON.parse(fs.readFileSync(process.env.QUILT_JUDGE_CONFIG,'utf8')):null;
+  let judged;
+  try{judged=require('./semantic-judge.cjs').judge(report,config);}catch(error){
+   fs.writeFileSync(path.join(output,'judge-error.json'),JSON.stringify({status:'grading_error',message:error.message,execution:error.execution||null},null,2)+'\n');
+   throw error;
+  }
+  fs.writeFileSync(path.join(output,'judge-execution.json'),JSON.stringify(judged.execution,null,2)+'\n');
+  if(judged.review)fs.writeFileSync(path.join(output,'automatic-review.json'),JSON.stringify(judged.review,null,2)+'\n');
+  const summary=require('./score-summary.cjs').summarize(snapshot,replay,{variant,review:judged.review,automatic:true});
+  result.summary=summary;result.complete=summary.grading_complete;result.semantic=scoreSemantic(report,judged.review);
+  result.reward={reward:summary.grading_complete?summary.total_points/20:0,
+   pass:Number(summary.grading_complete&&summary.rubric_full_pass_on_supplied_evidence),
+   grading_complete:Number(summary.grading_complete),state_score:summary.components.state_points,state_max:14};
+  result.pending=summary.grading_complete?[]:['Incomplete evidence or automatic grading'];
+  result.scope='Per-run automatic rubric result; not model difficulty qualification or maintainer acceptance';
   fs.writeFileSync(path.join(output,'score-summary.json'),JSON.stringify(summary,null,2)+'\n');
   fs.writeFileSync(path.join(output,'transaction-audit.json'),JSON.stringify({provenance:replay.provenance,...replay.audit},null,2)+'\n');
   fs.writeFileSync(path.join(output,'transaction-transitions.json'),JSON.stringify({initial:replay.initial,report:replay.report},null,2)+'\n');

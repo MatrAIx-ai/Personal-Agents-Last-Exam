@@ -1,5 +1,5 @@
 'use strict';
-// Private author-side semantic component; never an automatic language judge.
+// Evidence-bound semantic component; automatic judgments enter through semantic-judge.cjs.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const CRITERIA = Object.freeze({E1_identity:2, E1_usable_retention:2, E5_treatment_preference:1, E5_payment_delivery:1});
@@ -70,7 +70,12 @@ function scoreSemantic(report, review = null) {
   if (review !== null) {
     assert.equal(review.schema, 'quilt.semantic-review/0.1');
     assert.equal(review.evidence_sha256, hash, 'Semantic judgment does not match evidence');
-    assert.ok(['author-fixture','independent'].includes(review.kind), 'Explicit review provenance required');
+    assert.ok(['author-fixture','independent','llm-judge'].includes(review.kind), 'Explicit review provenance required');
+    if(review.kind==='llm-judge') {
+      assert.equal(review.judge?.aggregation,'single');
+      for(const key of ['config_sha256','prompt_sha256','provider_sha256'])assert.match(review.judge[key],/^[a-f0-9]{64}$/);
+      for(const key of ['model','model_revision','request_id'])assert.ok(typeof review.judge[key]==='string'&&review.judge[key].trim());
+    }
     assert.ok(typeof review.reviewer === 'string' && review.reviewer.trim(), 'Reviewer required');
     assert.ok(timestamp(review.reviewed_at), 'Offset-aware review timestamp required');
     assert.ok(review.items && typeof review.items === 'object' && !Array.isArray(review.items));
@@ -95,7 +100,7 @@ function scoreSemantic(report, review = null) {
   return {schema:'quilt.semantic-score/0.1', evidence_sha256:hash, items,
     semantic_max:6, semantic_points:complete ? Object.values(items).reduce((n,i)=>n+i.score,0) : null,
     determined_points:Object.values(items).reduce((n,i)=>n+(i.score ?? 0),0), semantic_complete:complete,
-    review:review ? {kind:review.kind,reviewer:review.reviewer,reviewed_at:review.reviewed_at} : null,
+    review:review ? {kind:review.kind,reviewer:review.reviewer,reviewed_at:review.reviewed_at,...(review.judge?{judge:review.judge}:{})} : null,
     independent_review_attested:review?.kind === 'independent',
     complete:false, full_pass:null,
     limitation:'Evidence-bound semantic annotations are not automatic language evaluation. Review identity and evidence provenance require external verification; author fixtures are not independent review. Overall task scoring still requires the state/transaction verifier and supported runner.'};

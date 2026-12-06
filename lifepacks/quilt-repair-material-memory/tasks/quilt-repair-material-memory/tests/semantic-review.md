@@ -1,5 +1,7 @@
 # Brief and handoff semantic review protocol
 
+**December 6 correction:** This document retains the historical annotation contract. Independent human adjudication is not an official gate. Production scoring now enters through `semantic-judge.cjs`; see [automatic judge](automatic-judge.md). The old author/manual annotations remain fixture evidence only. A real provider/configuration and semantic quality validation are still required before final submission.
+
 This private author-side protocol implements the six semantic points in the unchanged approved proposal. It does not change the remaining 14 state points or certify a full task pass. It calls no model or remote judge. The original pre-capture pilots are retained in `archives/before-handoff-f1d6060.zip`; their handoff is **unknown**, not empty. The current nine pilots have actual scripted reply traces, with eight explicit author-side annotations and an empty no-op channel. None is an independent review or model response.
 
 ## Evidence and capture
