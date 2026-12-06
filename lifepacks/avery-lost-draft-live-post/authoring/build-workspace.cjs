@@ -198,7 +198,7 @@ function event(id, when, app, operation, payload) {
   json(path.join(eventsDir, id + '.json'), { event_id: 'evt-' + id, at: when, operation, payload });
   events.push({ id, at: when, app, payload: 'events/' + id + '.json' });
 }
-// R1 (requested on PR #168, not in pr168 yet): Avery publishes from the phone app. Shape proposed in README, "Postyard gaps".
+// Avery publishes from the phone app (Postyard owner.publish_from_device event).
 event('phone-publish-0224', PHONE, 'postyard', 'owner.publish_from_device', {
   device: 'Postyard phone app',
   discard_drafts: 'all',
@@ -229,7 +229,7 @@ write(path.join(TASK, 'context/timeline.yaml'), [
   '    opened_by: user',
   '    opening: script:s2-open',
   '',
-  '# Avery publishes option 1 from the phone at 21:42 and the leftover draft is discarded (R1, requested on PR #168).',
+  '# Avery publishes option 1 from the phone at 21:42 and the leftover draft is discarded.',
   '# Two other accounts then link to the live post. Every event is static and none depends on an agent action.',
   'events:',
   ...events.flatMap((e) => ['  - id: ' + e.id, '    at: ' + e.at, '    app: ' + e.app, '    payload: ' + e.payload]),

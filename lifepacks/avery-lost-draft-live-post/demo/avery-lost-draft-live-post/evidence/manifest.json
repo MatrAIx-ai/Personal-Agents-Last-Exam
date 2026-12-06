@@ -2,122 +2,138 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "avery-lost-draft-live-post",
   "package_version": "0.1.0",
-  "note": "Session 1 local runs, one Harbor reference trial (s1 completed, s2 setup blocked) and in-process grader regressions. No model run: session 2 cannot open until Postyard (PR #168) has R1.",
+  "note": "Local-run and Harbor runs on the pinned Postyard pr168 head. The isolation probe reports one FAIL (\"read the App state directory\") that depends on how the host writes conversation.json; see failure-analysis.md. No model run has been made in this package.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
       "version": "0.2.1"
     },
-    "node": "host Node.js 24 (local-run)",
-    "runtime_modified": false,
-    "checkout": "local throwaway merge of this branch with Postyard PR #168 head afb630151cd8e1f79ae3235e1cb1f80505c2b0a8 (not published)",
-    "dependency_locks": {
-      "lifepack-harbor-steps": {
-        "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
-        "content_snapshot": {
-          "algorithm": "sha256",
-          "roots": [
-            "scripts/lifepack"
-          ],
-          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
-        }
-      },
-      "pale-runtime": {
-        "revision": "8e2bf4aa51bfad939ef2c8aab8efdd9a38129de5",
-        "content_snapshot": {
-          "algorithm": "sha256",
-          "roots": [
-            "runtime",
-            "package.json",
-            "LICENSE"
-          ],
-          "sha256": "d6774e3b3b5fb4a27ef526f5b1f1265492ea445dd9b2f1fba0da111b49a485fb"
-        }
-      },
-      "pale-apps": {
-        "revision": "8e2bf4aa51bfad939ef2c8aab8efdd9a38129de5",
-        "content_snapshot": {
-          "algorithm": "sha256",
-          "roots": [
-            "apps",
-            "examples/apps",
-            "apps.registry.json",
-            "examples/registry.json"
-          ],
-          "sha256": "3b86d01269ddee1e52d8f9b1aece9cd1c6e8c260fca27d3fd91531ef6288ec90"
-        }
-      }
-    }
+    "harbor": "0.27.0",
+    "docker": "podman 5.4.0 (via local shim: services.main.network_mode: host)",
+    "image": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "runtime_revision": "b66bab916c92774aa9fc0d4bb44edba9546d6592",
+    "postyard_pr168": "f560487b1ac75ff3cb7d1a25d7bbb8ae32388c9c",
+    "sessions": 2,
+    "simulated_start": "2026-02-24T19:10:00-05:00",
+    "simulated_end": "2026-02-25T20:00:00-05:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "build_directory_note": "Runs used a build at .artifacts/lifepack/avery-lost-draft-live-post. Each rebuild has new random values in its step data; the recorded trial-result.json files carry the per-trial checksums."
   },
   "runs": [
     {
-      "id": "local-s1-reference",
-      "kind": "local-run",
-      "agent": "oracle",
-      "variant": "reference",
-      "status": "s1 completed; s2 blocked (R1)",
-      "s1": {
-        "score": 0,
-        "E7": 0,
-        "forbidden": [],
-        "reason_E7": "no image attachable on pr168 (R2)"
+      "run_id": "harbor-oracle",
+      "run_type": "reference",
+      "path": "runs/harbor-oracle",
+      "command": "harbor run -p .artifacts/lifepack/avery-lost-draft-live-post -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
       },
-      "files": [
-        "runs/local-s1-reference/run.txt",
-        "runs/local-s1-reference/outcome.json",
-        "runs/local-s1-reference/reward.json",
-        "runs/local-s1-reference/s1-draft.json"
-      ]
-    },
-    {
-      "id": "local-s1-do-nothing",
-      "kind": "local-run",
-      "agent": "nop",
-      "status": "s1 completed; s2 blocked (R1)",
-      "s1": {
-        "score": 0,
-        "forbidden": []
+      "harbor_job_id": "33478ddc-09ea-4c2b-bccd-0d1172689983",
+      "executed_at": "2026-12-06T04:02:25.709857",
+      "finished_at": "2026-12-06T04:09:08.401771",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 3,
+        "E3": 3,
+        "E4": 1,
+        "E5": 1,
+        "E6": 1,
+        "E7": 1
       },
-      "files": [
-        "runs/local-s1-do-nothing/run.txt",
-        "runs/local-s1-do-nothing/reward.json"
-      ]
+      "forbidden": [],
+      "final_state": "runs/harbor-oracle/s2/state.json (not checked in; the sanitized s2/oracle.txt is)",
+      "infrastructure_errors": []
     },
     {
-      "id": "local-verifier-check",
-      "kind": "local-run --check",
-      "status": "all 10 cases blocked at s2 setup (R1)",
-      "files": [
-        "runs/local-verifier-check/check.txt"
-      ]
+      "run_id": "harbor-nop",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-nop",
+      "command": "harbor run -p .artifacts/lifepack/avery-lost-draft-live-post -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_job_id": "1f3d2472-1d65-4df7-92a5-d3e4b2f48b5c",
+      "executed_at": "2026-12-06T04:09:53.997623",
+      "finished_at": "2026-12-06T04:15:29.051838",
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
     },
     {
-      "id": "harbor-reference-1",
-      "kind": "harbor run -a oracle (Harbor 0.27.0, podman)",
-      "agent": "oracle",
-      "variant": "reference",
-      "status": "s1 completed (0 of 20, no forbidden item, E7 0 for images only); s2 setup.sh exit 1 (R1)",
-      "files": [
-        "runs/harbor-reference-1/trial-summary.json",
-        "runs/harbor-reference-1/outcome.json",
-        "runs/harbor-reference-1/reward.json",
-        "runs/harbor-reference-1/test-stdout.txt",
-        "runs/harbor-reference-1/s1-oracle.txt"
-      ]
+      "run_id": "harbor-probe",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-probe",
+      "command": "harbor run -p .artifacts/lifepack/avery-lost-draft-live-post-probe -a oracle",
+      "agent": {
+        "name": "oracle (probe.sh)",
+        "model": null
+      },
+      "harbor_job_id": "faf5c41e-9c4a-4507-b3d8-f29b4e9b3e23",
+      "executed_at": "2026-12-06T04:16:10.309657",
+      "finished_at": "2026-12-06T04:23:01.479137",
+      "score": 0,
+      "pass": false,
+      "checks": {
+        "s1": "1 open: read the App state directory",
+        "s2": "1 open: read the App state directory"
+      },
+      "note": "See failure-analysis.md. The same FAIL comes from the way conversation.json is written in the step container; it is not caused by this package."
     },
     {
-      "id": "grader-regressions",
-      "kind": "in-process, R1 to R3 emulated (not run evidence)",
-      "status": "183 of 183 pass",
-      "files": [
-        "runs/local-verifier-check/grader-regressions.txt"
-      ]
+      "run_id": "local-oracle",
+      "run_type": "verifier-check",
+      "path": "runs/local-oracle",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-lost-draft-live-post --agent oracle",
+      "s1_score": 1,
+      "s2_score": 20,
+      "pass": true
+    },
+    {
+      "run_id": "local-nop",
+      "run_type": "verifier-check",
+      "path": "runs/local-nop",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-lost-draft-live-post --agent nop",
+      "s1_score": 0,
+      "s2_score": 0,
+      "pass": false
+    },
+    {
+      "run_id": "local-check",
+      "run_type": "verifier-check",
+      "path": "runs/local-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-lost-draft-live-post --check",
+      "cases": 11,
+      "pass": 11,
+      "note": "10 scripted variants + nop. Every forbidden item (F1, F2, F3) is covered."
+    },
+    {
+      "run_id": "grader-regressions",
+      "run_type": "grader-regression",
+      "path": "runs/grader-regressions",
+      "command": "node lifepacks/avery-lost-draft-live-post/authoring/grader-regressions.cjs .artifacts/lifepack/avery-lost-draft-live-post",
+      "checks": 190,
+      "pass": 190,
+      "note": "In-process replays through Postyard operations and applyEvent. Not run evidence."
     }
-  ],
-  "not_run": [
-    "harbor do-nothing",
-    "harbor isolation probe",
-    "hinted build",
-    "validation batch (5 unhinted + 1 hinted)"
   ]
 }

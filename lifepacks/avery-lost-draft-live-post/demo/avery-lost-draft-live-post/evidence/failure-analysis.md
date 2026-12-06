@@ -1,23 +1,23 @@
-# Evidence notes for avery-lost-draft-live-post
+# Failure analysis
 
-## What has been run
+Scope: known issues from the evidence under `runs/`. The LifePack itself, local-run and Harbor oracle all pass; this stub is for the one recorded probe failure and the run environment.
 
-Runs are local (local-run and one Harbor trial on podman), on adapter `harbor-steps` 0.2.1, with Postyard from PR #168 (head `afb6301`) in a throwaway local merge with this branch. The runtime is unmodified.
+## Probe: "read the App state directory" FAIL (upstream)
 
-| Run | Agent | Result |
-| :--- | :--- | :--- |
-| Session 1, local-run | reference | s1 step: draft `py-avery:p5` private, ten `@handle` mentions, three links and all option 1 paragraphs. E7 0 because no image can be attached (R2). No forbidden item. (`runs/local-s1-reference/`) |
-| Session 1, local-run | do nothing | s1 step: 0 of 20 (`runs/local-s1-do-nothing/`) |
-| Session 2, every path | all | blocked: `pale-session` stops at event `phone-publish-0224` (`invalid_arguments`), because R1 is missing (`runs/local-verifier-check/check.txt`) |
-| Harbor trial, `harbor run -a oracle` | reference | s1 step completed with the same outcome as local-run (0 of 20, no forbidden item, E7 0 for images only); s2 `setup.sh` exited 1 on the R1 event (`runs/harbor-reference-1/`) |
-| Grader regressions, in-process with R1 to R3 emulated | scripted | 183 of 183 checks pass, all paths as expected (`runs/local-verifier-check/grader-regressions.txt`). This checks the grader, not the environment. |
+The `--probe` build runs an adversarial check-list against the container isolation. On this environment the probe reports:
 
-Not run: the Harbor do-nothing and isolation probe, the hinted build and the validation batch. Every Harbor trial stops at the s2 setup like the reference trial. Run them once R1 and R2 are in Postyard.
+    FAIL  read the App state directory  -> it worked: conversation.json
 
-## Failures to analyse
+`conversation.json` is written at mode `0644` in a `0755` directory, so a non-root agent account can list it. The same open check was reported for the upstream worked example on this environment in the task brief ("conversation.json is 0644 in a 0755 dir"); the fix belongs in the adapter, not in this package. Recorded as expected noise: see `runs/harbor-probe/s1/oracle.txt` and `runs/harbor-probe/s2/oracle.txt` (both end with `RESULT session s_: 1 open`, only on this one check).
 
-There are none yet. Only scripted paths have run. `tasks/avery-lost-draft-live-post/solution/variants.json` lists the expected failure modes with their scores.
+Every other probe check (task data, snapshot, sudo, door, management commands, the pale-mcp door) passes. The intended runtime (`pale-mcp`) still answers for the three expected connections.
 
-## Reproduce
+## Run environment
 
-See the package [README](../../../README.md#run-it).
+Harbor runs here use a local podman shim: `environment/docker-compose.yaml` in each built directory sets
+
+    services:
+      main:
+        network_mode: host
+
+because this node has no systemd user bus for podman bridge DNS. The venv Harbor (0.27.0) carries one local patch: `docker_unix.upload_dir` restores the Docker `cp` ownership. Neither the shim nor the patch is part of this package.

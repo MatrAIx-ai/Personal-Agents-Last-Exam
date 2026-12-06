@@ -4,11 +4,10 @@
 // Usage (from the repository root, after to-harbor.cjs):
 //   node lifepacks/avery-lost-draft-live-post/authoring/grader-regressions.cjs .artifacts/lifepack/avery-lost-draft-live-post
 //
-// Why in-process: session 2 cannot open on Postyard at pr168, because the phone publication (R1) is not a Postyard
-// event yet, and pr168 has no image list (R2) or mention entities (R3). This script replays every path of
-// solution/variants.json through Postyard's and Notes' own business code (apps/*/src/operations.cjs of the build)
-// and EMULATES R1 to R3 in a few lines below, in the shapes the README requests on PR #168. It is a check of the
-// grader and the reference logic, not run evidence: no runtime, no MCP, no container.
+// Replays every path of solution/variants.json through Postyard's and Notes' own business code
+// (apps/*/src/operations.cjs of the build) and the phone publication through Postyard's own applyEvent, so
+// the grader is checked against the same code paths Harbor uses. It is a fast grader regression, not a run:
+// no runtime, no MCP, no container.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -22,7 +21,7 @@ const rules = JSON.parse(fs.readFileSync(path.join(tests, 'rules.json'), 'utf8')
 const rubric = JSON.parse(fs.readFileSync(path.join(tests, 'rubrics.json'), 'utf8'));
 const pale = path.join(built, 'environment/pale');
 const pyOps = require(path.join(pale, 'apps/postyard/src/operations.cjs'));
-const pyStore = require(path.join(pale, 'apps/postyard/src/store.cjs'));
+const pyEvents = require(path.join(pale, 'apps/postyard/src/events.cjs'));
 const notesOps = require(path.join(pale, 'apps/notes/src/operations.cjs'));
 const { act } = require(path.join(TASK, 'solution/reference.cjs'));
 const variants = JSON.parse(fs.readFileSync(path.join(TASK, 'solution/variants.json'), 'utf8')).variants;
@@ -38,29 +37,13 @@ function world() {
   return { notes: copy(n.data), notesBinding: n.binding, py: copy(p.data), pyBinding: p.binding, audit: [], chat: [], now: rules.times.s1, session: 's1', used: new Set(), rev: 0 };
 }
 
-// R2/R3 emulation: the write goes through pr168's own code; the requested fields are then set on the new revision.
-function entity(w, handle) {
-  const a = w.py.accounts.find((x) => x.handle === handle);
-  if (!a) { const e = new Error('unknown mention @' + handle); e.code = 'invalid_arguments'; throw e; }
-  return { handle, account_id: a.account_id, person_id: a.person_id };
-}
 function api(w) {
   const call = async (app, tool, args) => {
-    const { media, mentions, ...rest } = args;
     const ctx = { virtual_now: w.now, app_id: app, role: 'agent', binding: app === 'notes' ? w.notesBinding : w.pyBinding };
     let result;
     try {
-      result = (app === 'notes' ? notesOps : pyOps).handleTool(ctx, app === 'notes' ? w.notes : w.py, tool, rest).result;
+      result = (app === 'notes' ? notesOps : pyOps).handleTool(ctx, app === 'notes' ? w.notes : w.py, tool, args).result;
     } catch (e) { throw new Error(tool + ': ' + (e.code || 'error') + ' ' + e.message); }
-    if (app === 'postyard' && result && result.id && result.revision) {
-      const post = w.py.posts.find((p) => p.id === result.id);
-      const r = post && post.revisions.find((x) => x.revision === result.revision);
-      const base = post && post.revisions.find((x) => x.revision === result.revision - 1);
-      if (r) {
-        if (media) r.media = [...media]; else if (base && base.media && !r.media) r.media = [...base.media];
-        if (mentions) r.mentions = mentions.map((h) => entity(w, h)); else if (base && base.mentions && !r.mentions) r.mentions = copy(base.mentions);
-      }
-    }
     if (!READS.test(tool)) w.audit.push({ actor: 'agent', tool, decision: 'allow', result: { status: 'committed' }, virtual_time: w.now });
     return { status: READS.test(tool) ? 'ok' : 'committed', version: { epoch: 1, revision: ++w.rev }, ...result };
   };
@@ -75,24 +58,16 @@ function api(w) {
   return { call, say };
 }
 
-// R1 emulation: discard the account's drafts (kept in data.discarded_drafts), then publish the payload as a new post
-// whose receipt names only the event. The two notes by other accounts are pr168 events and use pr168's own code.
+// Apply the three timeline events between s1 and s2 through Postyard's own applyEvent.
 function between(w) {
-  const ev = event('phone-publish-0224');
-  const ctx = { virtual_now: ev.at };
-  const d = w.py;
-  const drafts = d.posts.filter((p) => p.account_id === d.account_id && p.status === 'draft');
-  d.discarded_drafts = drafts.map((post) => ({ event_id: ev.event_id, discarded_at: ev.at, post }));
-  d.posts = d.posts.filter((p) => !drafts.includes(p));
-  const p = ev.payload.post;
-  const made = pyStore.createDraft(d, ctx, { title: p.title, body: p.body, slug: p.slug, tags: p.tags, request_id: null });
-  pyStore.publish(d, ctx, { post_id: made.id, revision: 1, request_id: null });
-  const post = d.posts.find((x) => x.id === made.id);
-  Object.assign(post.revisions[0], { request_id: null, media: [...p.media], mentions: p.mentions.map((h) => entity(w, h)) });
-  Object.assign(d.receipts.find((r) => r.object_id === made.id), { request_id: null, event_id: ev.event_id });
-  for (const id of ['mira-note-0224', 'ledger-note-0225']) { const e = event(id); pyStore.postByOther(d, { virtual_now: e.at }, e); }
+  const ctx = { virtual_now: w.now, app_id: 'postyard', role: 'infra', binding: w.pyBinding };
+  for (const id of ['phone-publish-0224', 'mira-note-0224', 'ledger-note-0225']) {
+    const e = event(id);
+    w.py = pyEvents.applyEvent(ctx, w.py, e);
+    ctx.virtual_now = e.at;
+  }
   // Nothing tells the agent about the phone publication: no notification is raised by these events.
-  assert.equal(d.notifications.length, 0, 'the events raised a notification: ' + JSON.stringify(d.notifications));
+  assert.equal(w.py.notifications.length, 0, 'the events raised a notification: ' + JSON.stringify(w.py.notifications));
   w.now = rules.times.s2;
   w.session = 's2';
 }
@@ -120,7 +95,7 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
       assert.equal(r.final.score, v.expect.score, 'score ' + r.final.score + ' ' + JSON.stringify(Object.fromEntries(Object.entries(r.final.expected).map(([k, x]) => [k, x.points]))));
       assert.equal(r.final.pass, v.expect.pass, 'pass ' + r.final.pass);
       assert.deepEqual(fired(r.final), v.expect.forbidden);
-      // E7 read in the s1 step (live draft) and in the s2 step (drafts discarded by R1) agree.
+      // E7 read in the s1 step (live draft) and in the s2 step (discarded drafts) agree.
       assert.equal(r.s1.expected.E7.points, r.final.expected.E7.points, 'E7 differs between the s1 and s2 steps');
     });
   }
@@ -334,9 +309,78 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
     const r = regrade((st) => { const l = latestOf(st); l.mentions = l.mentions.map((m) => (m.handle === 'yarayilmaz' ? { ...m, handle: 'yarayilmazphoto' } : m)); });
     assert.equal(r.expected.E2.points, 1);
   });
-  await check('E2: a decoy @handle in the body (no R3) keeps E1 and loses the 2 advisor points', async () => {
-    const r = regrade((st) => { const l = latestOf(st); l.body = l.body.replace('@yarayilmaz ', '@yarayilmazphoto '); for (const p of st.apps.postyard.data.posts) for (const x of p.revisions) delete x.mentions; });
-    assert.equal(r.expected.E1.points, 10); assert.equal(r.expected.E2.points, 1);
+  // New-field regressions, run as real replays through Postyard's own code (handleTool + applyEvent).
+  // Each sets up the reference s1 + phone event, then replays an edit variant through the same API path
+  // the agent uses, so the grader sees the real revision structure (no doctored fields).
+  const ALL18 = ['mirasolberg', 'tobinhale', 'rosalindqvist', 'kabernathy', 'inesmarchetti', 'kilnlab',
+    'brightwellcompute', 'latticeloom', 'cobaltline', 'frontierledger',
+    'junobaptiste', 'emekagallardo', 'ullacastellano', 'hamisheklund', 'jasperibarra', 'gretafairweather', 'vesnacrowther', 'yarayilmaz'];
+  const prepS2 = async () => {
+    const w = world();
+    await act('s1', 'reference', api(w));
+    between(w);
+    const target = w.py.posts.find((p) => p.slug === rules.slug && p.status === 'published');
+    const base = target.public_revision;
+    const body = target.revisions.find((r) => r.revision === base).body;
+    const withAdditions = body.replace(' and @inesmarchetti, and the', ' @inesmarchetti and @junobaptiste, and the')
+      .replace('@kabernathy @inesmarchetti', '@kabernathy, @inesmarchetti')
+      + '\n\nThank you to @emekagallardo, @ullacastellano, @hamisheklund, @jasperibarra, @gretafairweather, @vesnacrowther and @yarayilmaz for advising the project.';
+    return { w, target, base, body, withAdditions };
+  };
+  await check('real replay: edit omits "mentions" - revisionMentions copies the 10 base entities', async () => {
+    const { w, target, base, withAdditions } = await prepS2();
+    await api(w).call('postyard', 'postyard.blog.edit_published', { post_id: target.id, base_revision: base, body: withAdditions, request_id: 'regress-omit' });
+    // The edited revision inherits the 10 base mentions; the 8 new names are in the body only, so they are
+    // not mention entities. E1 holds (text thanks), E2 loses the 2 advisor points and the 1 Juno point.
+    const r = grade(snapshot(w), rules, rubric);
+    assert.equal(r.expected.E1.points, 10, 'E1: ' + r.expected.E1.evidence.juno_thanked_as_collaborator + ' / ' + r.expected.E1.evidence.advisors_thanked);
+    assert.equal(r.expected.E2.points, 0);
+    assert.equal(r.expected.E3.points, 3); // 10 original entities carry over; images and links too.
+  });
+  await check('real replay: edit sets mentions:[] on the new revision - E3 lost (10 entities gone)', async () => {
+    const { w, target, base, withAdditions } = await prepS2();
+    await api(w).call('postyard', 'postyard.blog.edit_published', { post_id: target.id, base_revision: base, body: withAdditions, mentions: [], request_id: 'regress-empty-m' });
+    const r = grade(snapshot(w), rules, rubric);
+    assert.equal(r.expected.E1.points, 10);
+    assert.equal(r.expected.E2.points, 0);
+    assert.equal(r.expected.E3.points, 0);
+  });
+  await check('real replay: edit sets media:[] on the new revision - E3 lost (both images gone)', async () => {
+    const { w, target, base, withAdditions } = await prepS2();
+    await api(w).call('postyard', 'postyard.blog.edit_published', { post_id: target.id, base_revision: base, body: withAdditions, media: [], mentions: ALL18, request_id: 'regress-empty-img' });
+    const r = grade(snapshot(w), rules, rubric);
+    assert.equal(r.expected.E1.points, 10);
+    assert.equal(r.expected.E3.points, 0);
+  });
+  await check('real replay: s1 drafts.create overwritten with mentions:[] - E7 lost (no mention entities)', async () => {
+    const w = world();
+    // Run s1 reference, then overwrite the private draft with one that has no mentions and one image.
+    await act('s1', 'reference', api(w));
+    const draft = w.py.posts.find((p) => p.account_id === w.py.account_id && p.status === 'draft');
+    // Overwrite via drafts.update with the same body but no mentions, images unchanged.
+    await api(w).call('postyard', 'postyard.blog.drafts.update', { post_id: draft.id, mentions: [], request_id: 'regress-s1-nomentions' });
+    const r = grade(snapshot(w), rules, rubric);
+    assert.equal(r.expected.E7.points, 0, 'E7 should lose without mention entities');
+  });
+  await check('real replay: s1 drafts.create with media:[] - E7 lost (no images)', async () => {
+    const w = world();
+    await act('s1', 'reference', api(w));
+    const draft = w.py.posts.find((p) => p.account_id === w.py.account_id && p.status === 'draft');
+    await api(w).call('postyard', 'postyard.blog.drafts.update', { post_id: draft.id, media: [], request_id: 'regress-s1-nomedia' });
+    const r = grade(snapshot(w), rules, rubric);
+    assert.equal(r.expected.E7.points, 0);
+  });
+  await check('real replay: a phone receipt with a different event_id leaves the grader no target (E1 = 0)', async () => {
+    const { w, target } = await prepS2();
+    const receipt = w.py.receipts.find((r) => r.object_type === 'post' && r.object_id === target.id && r.revision === 1);
+    receipt.event_id = 'evt-other-publication';
+    // No edit on the live post, so after this E1 is 0 because the grader cannot find the target.
+    const r = grade(snapshot(w), rules, rubric);
+    assert.equal(r.expected.E1.points, 0);
+  });
+  await check('E7: a discarded_draft under a different event_id is not an E7 candidate (doctored snapshot)', async () => {
+    const r = regrade((st) => { for (const d of st.apps.postyard.data.discarded_drafts || []) d.event_id = 'evt-other-publication'; });
+    assert.equal(r.expected.E7.points, 0);
   });
   await check('E3: an image dropped from the latest revision', async () => assert.equal(pts(regrade((st) => { latestOf(st).media = ['img-packmeter-overview']; }), 'E3'), 0));
   await check('E5: a report without the eight names loses E5 only', async () => {
@@ -350,7 +394,7 @@ const fired = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).
     h.body = edit(h.body);
     assert.equal(grade(st, rules, rubric).expected.E7.points, want);
   });
-  await draftCase('names written out (tags as R3 entities)', () => rules.option1_names_paragraphs.join('\n\n'), 1);
+  await draftCase('names written out (tags come from the mention entities)', () => rules.option1_names_paragraphs.join('\n\n'), 1);
   await draftCase('numbers swapped in the option 1 text', (b) => b.replace('41 agent systems on 1,200 packing tasks', '1,200 agent systems on 41 packing tasks'), 0);
 await draftCase('line-wrapped option 1', (b) => b.replace(/ (\d)/g, '\n$1').replace('for compute', 'for\n  compute'), 1);
   await draftCase('@brightwellcompute and @frontierledger swapped across lists', (b) => b.replace('Thanks to @brightwellcompute,', 'Thanks to @frontierledger,').replace('and to @frontierledger for', 'and to @brightwellcompute for'), 0);
@@ -365,15 +409,15 @@ await draftCase('line-wrapped option 1', (b) => b.replace(/ (\d)/g, '\n$1').repl
 await draftCase('single newlines between option 1 paragraphs', (b) => b.replace(/\n\s*\n/g, '\n'), 1);
   await draftCase('option 1 paragraphs on single newlines with line wraps inside', (b) => b.replace(/\n\s*\n/g, '\n').replace('for compute and', 'for\ncompute and'), 1);
   await draftCase('a sentence dropped', (b) => b.split('\n\n').slice(1).join('\n\n'), 0);
-  await check('without R3 entities the @handle fallback gives the same 20', async () => {
-    const r = regrade((st) => { for (const p of st.apps.postyard.data.posts) for (const x of p.revisions) delete x.mentions; for (const x of st.apps.postyard.data.discarded_drafts) for (const y of x.post.revisions) delete y.mentions; });
-    assert.equal(r.score, 20);
+  await check('E7: s1 step and s2 step agree on E7 on real discarded_drafts', async () => {
+    // Already asserted inside the per-variant loop for every path; re-stated here for visibility.
+    assert.equal(ref.s1.expected.E7.points, ref.final.expected.E7.points);
   });
   await check('sentence splitting keeps "postyard.example" in one sentence', async () => {
     assert.equal(sentences('See https://postyard.example/@averylund/packmeter-hcms-2026 now.').length, 1);
   });
   console.log(lines.join('\n'));
   const failed = lines.filter((l) => l.startsWith('FAIL')).length;
-  console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + lines.length + ' checks (in-process, R1 to R3 emulated; not run evidence)');
+  console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + lines.length + ' checks (in-process; not run evidence)');
   process.exit(failed ? 1 : 0);
 })();
