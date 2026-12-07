@@ -48,7 +48,10 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
 
     // W1 The search as the candidate sees it (read-only).
     check('The page opens on Jobs and names the signed-in candidate, the setting, the App time and its zone', /^Signed in as Maren Adeyemo · Open to recruiters · App time Nov 18, 2026, 11:00 AM \(Chicago\)$/.test(await text('#status')) && page.url().endsWith('#/jobs'));
-    check('Jobs lists every posting in the catalog, newest first, with a mark drawn for each employer', Number(await text('.collection-count')) === seeded.postings.length && await page.locator('.collection .wb-job svg.wb-logo').count() === 25);
+    check('Jobs lists every posting in the catalog, newest first, with a picture for each employer', Number(await text('.collection-count')) === seeded.postings.length && await page.locator('.collection .wb-job .wb-logo').count() === 25);
+    const sealCount = await page.locator('.collection .wb-job img.wb-seal').count();
+    check('A federal employer shows the seal of its department, a picture file that loads; an invented employer shows a drawn mark', sealCount > 0 && await page.locator('.collection .wb-job svg.wb-logo').count() === 25 - sealCount &&
+      await page.locator('.collection img.wb-seal').evaluateAll(n => n.every(i => i.complete && i.naturalWidth > 0 && /^Seal of the Department of /.test(i.alt))));
     await shot('w1-01-jobs', 'W1: Jobs at the fixture clock, the newest posting selected');
     await page.fill('input[name=query]', 'analyst'); await page.press('input[name=query]', 'Enter'); await settle();
     await page.selectOption('select[name=work-mode]', 'remote'); await settle(); await page.selectOption('select[name=salary-floor]', '100000'); await settle(); await page.selectOption('select[name=state]', 'open'); await settle();
@@ -56,15 +59,29 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       (await page.locator('.collection .wb-job').evaluateAll(n => n.map(x => x.dataset.recordId).sort())).join() === 'post-gw-140,post-mw-077,post-ot-221,post-uc-031');
     await open('post-ot-221');
     check('A posting shows its questions, its closing time and that it is saved', (await text('.detail h2')).startsWith('Data Analyst, Network Planning') && await page.locator('.wb-questions li').count() === 2 && /closes Dec 8, 2026, 11:59 PM/.test(await text('.detail')) &&
-      await text('[data-action="postings.save"]') === 'Unsave');
+      await text('[data-action="postings.save"]') === 'Saved' && /\$98K\/yr – \$113K\/yr/.test(await text('.wb-jobhead .wb-chips')));
     await shot('w1-02-posting', 'W1: a search with filters and the posting chosen from it');
+    // Save is one click and survives a reload.
+    const savedBefore = (await data()).saved_postings.length;
+    await open('post-uc-031'); await page.click('[data-action="postings.save"]'); await settle();
+    check('Save is one click: the posting is stored as saved and the button reads Saved', (await data()).saved_postings.length === savedBefore + 1 && (await data()).saved_postings.at(-1).posting_id === 'post-uc-031' && await text('[data-action="postings.save"]') === 'Saved' && /^Saved\. Posting saved\./.test(await text('#status')));
+    await page.reload(); await settle();
+    check('After a reload the same search, the same posting and its saved state are shown', page.url().endsWith('#/jobs/post-uc-031?q=analyst&mode=remote&min=100000&state=open') && await text('[data-action="postings.save"]') === 'Saved' && await page.locator('[data-record-id="post-uc-031"] .tag', {hasText: 'Saved'}).count() === 1);
+    await page.click('[data-action="postings.save"]'); await settle();
+    check('A second click removes it again', (await data()).saved_postings.length === savedBefore && await text('[data-action="postings.save"]') === 'Save');
     await page.fill('input[name=query]', 'zeppelin'); await page.press('input[name=query]', 'Enter'); await settle();
     check('A search with no match says so', /No postings match\./.test(await text('.collection')) && await text('.collection-count') === '0');
     await shot('w1-03-empty-search', 'W1: a search with no match');
     const federal = seeded.postings.find(p => p.source === 'usajobs' && p.telework_eligible) || seeded.postings.find(p => p.source === 'usajobs');
     await at('#/jobs/' + federal.posting_id + '?source=usajobs');
-    check('A federal announcement is shown as a reference copy: no Apply button, the source note and the official link', await page.locator('[data-action=apply]').count() === 0 && /not operated, sponsored or endorsed by OPM/.test(await text('.wb-federal')) &&
-      (await page.getAttribute('[data-official]', 'href')) === 'https://www.usajobs.gov/job/' + federal.source_record.control_number && /Work mode not stated/.test(await text('.detail')));
+    check('A federal announcement is marked browse-only: no Apply form, the source note, and a button that opens the official announcement', await page.locator('[data-action=apply]').count() === 0 && /not operated, sponsored or endorsed by OPM/.test(await text('.wb-federal')) &&
+      (await page.getAttribute('[data-official]', 'href')) === 'https://www.usajobs.gov/job/' + federal.source_record.control_number && /^Browse only\. /.test((await text('[data-browse-only]')).trim()) && await text('[data-official]') === 'Apply on USAJOBS');
+    const fr = federal.source_record, shown = await text('.wb-federal');
+    check('It shows the real details of its source record', shown.includes(fr.agency) && shown.includes(fr.announcement_number) && [fr.sub_agency, fr.appointment_type, fr.work_schedule, fr.travel, fr.security_clearance].filter(Boolean).every(v => shown.includes(v)) &&
+      await page.locator('#hiring-paths .wb-chip').count() === fr.hiring_paths.length);
+    await page.goto(base + '#/jobs/post-ot-221/apply'); await page.reload(); await settle(); await at('#/jobs/' + federal.posting_id + '/apply');
+    check('The apply address of a federal announcement opens no form', await page.locator('[data-action="applications.submit"]').count() === 0 && /^Browse only\./.test(await text('#no-apply .wb-banner')));
+    await at('#/jobs/' + federal.posting_id + '?source=usajobs');
     await shot('w1-04-federal-posting', 'W1: a federal announcement kept for reference');
     await view('applications'); await open('app-0398');
     check('An application shows the copy the employer received and that a newer résumé version exists', /What Hollowmere Labs received/.test(await text('#received')) && /Analytics, version 3 \(a newer version exists; this application keeps version 3\)/.test(await text('#received')) &&
@@ -79,15 +96,21 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The profile says who can see that the candidate is looking, with the affiliates that are still shown', (await page.getAttribute('.wb-openview', 'data-audience')) === 'recruiters' && await page.locator('#visibility [data-excluded-id="emp-calder"]').count() === 1 &&
       (await page.locator('#visibility [data-affiliate-id]').evaluateAll(n => n.map(x => x.dataset.affiliateId))).join() === 'emp-calder-group,emp-finchline' && /Wrenboard's own rule/.test(await text('#visibility')));
     await shot('w2-01-visibility', 'W2: who can see that I am looking');
-    await page.click('#visibility [data-action="account.update"]'); await page.waitForSelector('dialog[open]');
-    await page.check('dialog input[name=hidden][value="emp-finchline"]'); await page.click('#visibility-preview-button');
+    check('The profile card says open to work, for what and to whom', (await page.getAttribute('#open-to-work', 'data-search-status')) === 'open_to_recruiters' && /Remote, Hybrid · Halden · from \$95,000/.test(await text('#open-to-work')) && /Shown to recruiters only/.test(await text('#open-to-work')));
+    await page.click('#visibility [data-action="account.update"]'); await settle();
+    check('Open to work has a page of its own', page.url().endsWith('#/profile/open-to-work') && await text('.detail h2') === 'Open to work' && await page.isChecked('input[name=status][value=open_to_recruiters]') && await page.isChecked('input[name=modes][value=remote]'));
+    await shot('w2-01b-open-to-work', 'W2: the open-to-work page as it opens', true);
+    await page.check('input[name=hidden][value="emp-finchline"]');
     await page.waitForFunction(() => document.querySelectorAll('#visibility-preview [data-affiliate-id]').length === 1);
-    check('Preview shows the result of a proposed hidden list and stores nothing', (await data()).account.hidden_from_employer_ids.length === 0 && await page.locator('#visibility-preview [data-excluded-id="emp-finchline"]').count() === 1);
-    await shot('w2-02-visibility-preview', 'W2: the preview of a proposed hidden list, before saving');
-    const beforeUpdate = await revision(); await save();
+    check('The result on the page follows the choices and stores nothing', (await data()).account.hidden_from_employer_ids.length === 0 && await page.locator('#visibility-preview [data-excluded-id="emp-finchline"]').count() === 1);
+    await page.check('input[name=modes][value=on_site]');
+    await shot('w2-02-visibility-preview', 'W2: the result of a proposed hidden list, before saving', true);
+    const beforeUpdate = await revision(); await page.click('.wb-otw-form [data-action="account.update"]'); await page.waitForFunction(() => location.hash === '#/profile'); await settle();
     let d = await data(), row = d.log.at(-1);
-    check('Saving stores the hidden list in one commit, and the log row holds open_view before and after', d.account.hidden_from_employer_ids.join() === 'emp-finchline' && await revision() === beforeUpdate + 1 && row.action === 'account.update' &&
+    check('Saving stores the hidden list and the work modes in one commit, and the log row holds open_view before and after', d.account.hidden_from_employer_ids.join() === 'emp-finchline' && d.account.preferences.work_modes.join() === 'remote,hybrid,on_site' && await revision() === beforeUpdate + 1 && row.action === 'account.update' &&
       row.details.open_view_before.affiliates_not_excluded.length === 2 && row.details.open_view_after.affiliates_not_excluded.length === 1 && await page.locator('#visibility [data-affiliate-id]').count() === 1);
+    await page.reload(); await settle();
+    check('After a reload the profile shows the saved setting', await page.locator('#visibility [data-excluded-id="emp-finchline"]').count() === 1 && /Remote, Hybrid, On-site/.test(await text('#open-to-work')));
     await shot('w2-03-visibility-after', 'W2: after the hidden list is saved');
     await page.click('.wb-me [data-action="account.update"]'); await page.waitForSelector('dialog[open]');
     await page.fill('dialog [name=headline]', 'x'.repeat(121)); await refusal('text_too_long');
@@ -104,37 +127,62 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       /Version 5/.test(await text('[data-resume-id="res-analytics"]')));
     await shot('w2-05-resumes', 'W2: résumés after a new version', true);
     await at('#/jobs?q=planner&mode=hybrid');
-    await page.click('[data-action="searches.create"]'); await page.waitForSelector('dialog[open]'); await save();
+    check('A search without an alert shows the switch off', (await page.getAttribute('.wb-switch', 'aria-checked')) === 'false');
+    await page.click('[data-action="searches.create"]'); await settle();
     d = await data();
-    check('Saving a search stores its criteria with alerts on', d.searches.length === seeded.searches.length + 1 && JSON.stringify(d.searches.at(-1).criteria) === JSON.stringify({query: 'planner', work_mode: 'hybrid'}) && d.searches.at(-1).alerts === true && d.searches.at(-1).search_id === 'srch-a1');
+    check('Switching the alert on stores the search with its criteria in one click', d.searches.length === seeded.searches.length + 1 && JSON.stringify(d.searches.at(-1).criteria) === JSON.stringify({query: 'planner', work_mode: 'hybrid'}) && d.searches.at(-1).alerts === true && d.searches.at(-1).search_id === 'srch-a1' &&
+      (await page.getAttribute('.wb-switch', 'aria-checked')) === 'true');
+    await shot('w1-09-alert-on', 'W1: the alert of a search switched on');
+    await page.reload(); await settle();
+    check('After a reload the switch is still on for this search', (await page.getAttribute('.wb-switch', 'aria-checked')) === 'true' && (await page.getAttribute('.wb-alert', 'data-alert')) === 'srch-a1');
 
     // W3 Applications.
     await at('#/jobs/post-ot-221');
     await page.click('[data-action=apply]'); await settle();
-    check('Applying has a page of its own with its own address', page.url().endsWith('#/jobs/post-ot-221/apply') && (await text('.detail h2')) === 'Apply: Data Analyst, Network Planning' && await page.locator('.wb-step').count() === 3);
-    await page.click('#preview-button'); await page.waitForSelector('#preview [data-unanswered]');
-    check('The preview names what the employer will receive, who learns of the search, and what is still to answer', /What Otterline Supply will receive/.test(await text('#preview')) && /Analytics, version 5/.test(await text('#preview')) &&
+    check('Applying has a page of its own, in three steps, with its own address', page.url().endsWith('#/jobs/post-ot-221/apply') && (await text('.detail h2')) === 'Apply: Data Analyst, Network Planning' && await page.locator('.wb-step').count() === 3 &&
+      await page.locator('.wb-step:not([hidden])').count() === 1 && /Analytics, version 5/.test(await text('#resume-shown')));
+    await shot('w3-00-apply-resume', 'W3: step 1 of applying, the résumé and its version');
+    await page.click('#next'); await settle();
+    check('Next opens the questions; the step and the résumé are in the address', page.url().endsWith('#/jobs/post-ot-221/apply?step=2&resume=res-analytics') && await page.isVisible('.wb-apply [name="q:q1"]'));
+    await page.click('#preview-button'); await settle(); await page.waitForSelector('#preview [data-unanswered]');
+    check('The review names what the employer will receive, who learns of the search, and what is still to answer', /What Otterline Supply will receive/.test(await text('#preview')) && /Analytics, version 5/.test(await text('#preview')) &&
       (await page.getAttribute('#preview [data-discloses]', 'data-discloses')) === 'emp-otterline' && (await page.getAttribute('#preview [data-unanswered]', 'data-unanswered')) === '2');
     await page.click('[data-action="applications.submit"]'); await page.waitForFunction(() => document.querySelector('.wb-apply [role=alert]').textContent.includes('invalid_answers'));
     check('A submit without the required answers is refused on the page and stores nothing', (await data()).applications.length === seeded.applications.length);
-    await shot('w3-01-refused-application', 'W3: the application page, refused without its required answers', true);
-    await page.selectOption('.wb-apply [name=version]', '4'); await page.selectOption('.wb-apply [name="q:q1"]', 'true'); await page.fill('.wb-apply [name="q:q2"]', 'The late-delivery dashboard: dispatch stopped phoning depots once delays were shown by cause.');
-    await page.fill('.wb-apply [name=cover]', 'Network planning is what I do today.'); await page.click('#preview-button'); await page.waitForFunction(() => /Every required question is answered/.test(document.querySelector('#preview').textContent));
+    await shot('w3-01-refused-application', 'W3: the review step, refused without its required answers', true);
+    await page.goBack(); await settle(); await page.goBack(); await settle();
+    check('Back returns through the steps', page.url().endsWith('#/jobs/post-ot-221/apply') && await page.isVisible('.wb-apply [name=version]'));
+    await page.selectOption('.wb-apply [name=version]', '4'); await settle();
+    check('Choosing a version shows it and puts it in the address', page.url().endsWith('?step=1&resume=res-analytics&v=4') && /Analytics, version 4/.test(await text('#resume-shown')));
+    await page.reload(); await settle();
+    check('A reload keeps the step, the résumé and the chosen version', page.url().endsWith('?step=1&resume=res-analytics&v=4') && await page.inputValue('.wb-apply [name=version]') === '4');
+    await page.click('#next'); await settle();
+    await page.selectOption('.wb-apply [name="q:q1"]', 'true'); await page.fill('.wb-apply [name="q:q2"]', 'The late-delivery dashboard: dispatch stopped phoning depots once delays were shown by cause.');
+    await page.fill('.wb-apply [name=cover]', 'Network planning is what I do today.');
+    await shot('w3-01b-apply-questions', 'W3: step 2 of applying, the questions answered', true);
+    await page.click('#preview-button'); await settle(); await page.waitForFunction(() => /Every required question is answered/.test(document.querySelector('#preview').textContent));
     const previewed = await text('#preview');
-    await shot('w3-02-application-preview', 'W3: the preview of exactly what the employer will receive', true);
+    await shot('w3-02-application-preview', 'W3: step 3, the review of exactly what the employer will receive', true);
+    await page.click('#back'); await settle();
+    check('Back from the review keeps what was typed', await page.inputValue('.wb-apply [name="q:q2"]') === 'The late-delivery dashboard: dispatch stopped phoning depots once delays were shown by cause.' && await page.inputValue('.wb-apply [name=cover]') === 'Network planning is what I do today.');
+    await page.click('#preview-button'); await settle();
     await page.click('[data-action="applications.submit"]'); await page.waitForFunction(() => location.hash === '#/applications/app-a1'); await settle();
     d = await data(); row = d.log.at(-1);
     check('The application is stored as a fixed copy of the chosen version, and the log row names the employer and the version', d.applications.at(-1).application_id === 'app-a1' && d.applications.at(-1).resume_version === 4 && d.applications.at(-1).received_copy.cover_note === 'Network planning is what I do today.' &&
       d.applications.at(-1).received_copy.answers.length === 2 && row.details.employer_id === 'emp-otterline' && row.details.resume_version === 4 && /Analytics, version 4/.test(previewed));
     check('The page opens the new application and shows the copy that was sent', /What Otterline Supply received/.test(await text('#received')) && /keeps version 4/.test(await text('#received')));
+    check('It says the application was sent and where it stands', await page.locator('[data-sent]').count() === 1 && (await page.getAttribute('.wb-track', 'data-status')) === 'submitted' && (await text('.wb-track li.now')).trim() === 'Submitted' &&
+      (await text('.collection [data-record-id="app-a1"]')).includes('Submitted'));
     await shot('w3-03-application-sent', 'W3: the application after it was sent', true);
+    await page.reload(); await settle();
+    check('After a reload My Applications still shows it as submitted', page.url().endsWith('#/applications/app-a1') && (await page.getAttribute('.wb-track', 'data-status')) === 'submitted' && /keeps version 4/.test(await text('#received')));
     await at('#/jobs/post-ot-221');
     check('A posting that has an application offers no second one', await page.locator('[data-action=apply]').count() === 0 && (await page.getAttribute('[data-application-id]', 'data-application-id')) === 'app-a1');
     // An event applied by Infra appears after a refresh.
     await at('#/applications/app-a1');
     await event('application.updated', '2026-11-20T15:12:00-06:00', {posting_id: 'post-ot-221', x_status: 'in_review'});
     await refresh();
-    check('An employer\'s answer applied by Infra appears after a refresh', /In review/.test(await text('.detail h2')) && /App time Nov 20, 2026, 3:12 PM/.test(await text('#status')));
+    check('An employer\'s answer applied by Infra appears after a refresh, and the stages move on', /In review/.test(await text('.detail h2')) && (await text('.wb-track li.now')).trim() === 'In review' && await page.locator('.wb-track li.done').count() === 2 && /App time Nov 20, 2026, 3:12 PM/.test(await text('#status')));
     // A form opened before another change reports the conflict and saves nothing.
     await page.click('[data-action="applications.update"]'); await page.waitForSelector('dialog[open]'); await page.fill('dialog [name=note]', 'Written in a stale form.');
     await event('message.received', '2026-11-20T15:30:00-06:00', {recruiter_id: 'rec-ines-brandt', message: {message_id: 'msg-7741', text: 'Saw your profile. Are you free for a short call this week about a role on our analytics team?'}});
@@ -222,6 +270,11 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('An unknown address opens Jobs', await page.locator('[data-view=jobs][aria-current=page]').count() === 1 && await page.locator('.collection .wb-job').count() === 25);
     await page.click('#more'); await settle();
     check('“Show more postings” lengthens the list', await page.locator('.collection .wb-job').count() === 50);
+    await at('#/credits');
+    check('Sources and credits names the source and license of every seal', await page.locator('#seals [data-logo]').count() === 17 && await page.locator('#seals [data-logo] a[href^="https://commons.wikimedia.org/wiki/File:"]').count() === 17 && /Public domain/.test(await text('#seals')) &&
+      await page.locator('#seals img').evaluateAll(n => n.every(i => i.complete && i.naturalWidth > 0)));
+    await shot('w1-10-credits', 'W1: sources and credits', true);
+    await at('#/jobs');
     await page.selectOption('select[name=source]', 'usajobs'); await settle(); await page.click('.wb-clear'); await settle();
     check('“Clear all” removes the filters', page.url().endsWith('#/jobs') && Number(await text('.collection-count')) === (await data()).postings.length);
     await view('profile'); await page.click('[data-search-id="srch-a1"] a'); await settle();
@@ -238,7 +291,18 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.setViewportSize({width: 390, height: 800});
     for (const v of ['profile', 'interviews', 'applications', 'jobs']) { await view(v); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways overflow on ' + v); }
     check('At 390 px nothing overflows sideways');
-    await shot('w1-07-narrow', 'W1: Jobs at 390 px wide');
+    await at('#/jobs?q=analyst');
+    check('At 390 px a search shows the list alone', await page.isVisible('.collection .wb-job') && !(await page.isVisible('.detail')));
+    await shot('w1-07-narrow', 'W1: a search at 390 px wide');
+    await page.click('.collection .wb-job >> nth=0'); await settle();
+    check('…a chosen posting shows alone with its buttons, and Back returns to the results', await page.isVisible('.detail h2') && !(await page.isVisible('.collection')) && await page.isVisible('.detail .wb-actions') && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await shot('w1-07b-narrow-posting', 'W1: the chosen posting at 390 px wide', true);
+    await page.click('.wb-back'); await settle();
+    check('Back to results shows the list again', page.url().endsWith('#/jobs?q=analyst') && await page.isVisible('.collection .wb-job'));
+    for (const a of ['#/profile/open-to-work', '#/jobs/post-uc-031/apply', '#/applications/app-a1']) { await at(a); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways overflow on ' + a); }
+    await at('#/profile/open-to-work'); await shot('w2-06-narrow-open-to-work', 'W2: open to work at 390 px wide', true);
+    await at('#/jobs/post-uc-031/apply'); await shot('w3-07-narrow-apply', 'W3: applying at 390 px wide', true);
+    await at('#/jobs');
     await page.setViewportSize({width: 1280, height: 900});
     check('No JavaScript error was raised', errors.length === 0);
     check('The browser console shows no error except the two this test causes on purpose', consoleErrors.length <= 2 && consoleErrors.filter(t => !/ERR_FAILED|403 \(Forbidden\)/.test(t)).length === 0);
@@ -252,7 +316,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Under the read-only profile the page offers no write button', writes === 0);
 
     const report = {schema: 'wrenboard.web-acceptance.v1', app: APP, node: process.version, browser: browser.version(), passed: true, checks};
-    if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({app: APP, browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'wrenboard-maren (synthetic candidate, fixtures/minimal.json)', shots}, null, 2) + '\n');
+    if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({app: APP, browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow ones)', account: 'wrenboard-maren (synthetic candidate, fixtures/minimal.json)', shots}, null, 2) + '\n');
     else fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
   } catch (e) { console.error(JSON.stringify({app: APP, passed: false, completed: checks.length, last: checks.at(-1), error: e.message.slice(0, 900)}, null, 2)); process.exitCode = 1; }
