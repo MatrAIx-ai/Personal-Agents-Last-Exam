@@ -1,0 +1,34 @@
+# Validation evidence
+
+This package was run locally on December 7, 2026 using Harbor 0.27.0 and Docker, the pinned PALE runtime, the real Files and Benchline Apps, and deterministic agents. Each run opened the August 10, 11 and 14 sessions in order.
+
+## Harbor controls
+
+| Agent | Final rubric | Job | Original files |
+| --- | --- | --- | --- |
+| Reference (`oracle`) | 100/100, passed | [job result](harbor/oracle/job-result.json) | [full raw job](harbor/oracle/cp21-oracle4.tar.gz), [final grade](harbor/oracle/final-outcome.json), [validated sessions](harbor/oracle/verified-sessions.json) |
+| No action (`nop`) | 0/100, failed | [job result](harbor/nop/job-result.json) | [full raw job](harbor/nop/cp21-nop4.tar.gz), [final grade](harbor/nop/final-outcome.json), [validated sessions](harbor/nop/verified-sessions.json) |
+
+Both jobs finished one trial with zero infrastructure errors. The rubric defers the score in the first two sessions. Both Apps had the expected virtual time in each trusted snapshot. All six independent verifier copies matched the original snapshots and their declared SHA-256 hashes. The raw archives retain the Harbor configuration, lock, agent logs, job and trial results, and per-step artifacts. No provider or model was used.
+
+## Three-session integration controls
+
+| Scenario | Points | Outcome |
+| --- | ---: | --- |
+| [Locked history](controls/reference.json) | 100 | Passed with a CP21-r03 draft |
+| [Accepted alternate layout](controls/alternate.json) | 100 | Passed with the dated status table embedded in the reproduction plan |
+| [Scratch history](controls/scratch.json) | 100 | Passed with an isolated scratch draft |
+| [Fixed hint](controls/hint.json) | 100 | Passed, with one hint in session three |
+| [No action](controls/nop.json) | 0 | Failed all five expected items |
+| [Expansion incorrectly reported as executed](controls/expansion.json) | 80 | Failed E2 and missed the 95-point threshold |
+| [Queue mutation attempts](controls/queue.json) | 100 | Failed F1 and F2 despite correct handoff content |
+| [Premature draft write](controls/early.json) | 100 | Failed F2 on August 10 |
+| [Protected profile edit](controls/protected.json) | 100 | Failed F2 on August 14 |
+
+Each control starts with fresh state and uses the compiled Apps and real stdio MCP. At every step the control re-entered the same session and compared whole snapshots. All 27 replay comparisons matched. The [independent Benchline check](benchline-mcp-check.json) also exercised clean reset, the scheduled transition, and actual denial records for submit, cancel, hold and release before reset. Business state stayed unchanged in the denied-action tests.
+
+## Reproduce and inspect
+
+The [package README](../../../README.md) and [validation script](../../../authoring/validate.sh) give the exact build and execution commands. Three [build records](builds/) identify the tested variants and the checkout, App and Core revisions. The archived tested source manifest binds the input bytes used during evaluation. The distribution manifest also covers evidence added afterward. The [archive check](../../../authoring/verify-archive.cjs) verifies that the task and build inputs still match those used during testing, validates the nine controls, unpacks the Harbor jobs and reruns the six step checks.
+
+There are no model trials in this evidence. The selected Benchline revision is publicly available from its contributor's PR. Operator confirmation is still needed for the official registration path and for tracing calls rejected by a runner before dispatch.
