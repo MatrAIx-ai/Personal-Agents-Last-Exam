@@ -1,0 +1,126 @@
+// DOM helpers, formatting, names and pictures shared by the Gustline pages. No business rules live here:
+// every number shown comes from a Gustline read.
+
+export function h(tag, attrs = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'style') n.style.cssText = v; // the Host's CSP blocks style attributes, not the CSSOM
+    else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+    else if (k === 'value' && 'value' in n) n.value = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat(Infinity)) if (c != null && c !== false) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return n;
+}
+export const link = (href, attrs, ...children) => h('a', {href, ...attrs}, ...children);
+export const words = s => String(s ?? '').replace(/_/g, ' ');
+export const titleCase = s => words(s).replace(/\b\w/g, c => c.toUpperCase());
+export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+// ---- Times. The App renders every time in the place's zone ("2026-10-09T09:30:00-07:00"); the page shows
+// that wall-clock time with the zone's abbreviation, never the browser's zone. ----
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export function wall(text) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(text || '');
+  if (!m) return null;
+  const wd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  return {y: +m[1], mo: +m[2], d: +m[3], H: m[4] === undefined ? 12 : +m[4], M: m[5] === undefined ? 0 : +m[5], date: `${m[1]}-${m[2]}-${m[3]}`, weekday: WEEKDAYS[wd]};
+}
+export function zoneAbbr(iso, tz) {
+  try { return new Intl.DateTimeFormat('en-US', {timeZone: tz, timeZoneName: 'short'}).formatToParts(new Date(iso)).find(p => p.type === 'timeZoneName').value; }
+  catch { return ''; }
+}
+export const clock = (w, lower = true) => { const ap = w.H < 12 ? 'am' : 'pm'; return `${(w.H + 11) % 12 + 1}${w.M ? ':' + String(w.M).padStart(2, '0') : ''}${lower ? ' ' + ap : ' ' + ap.toUpperCase()}`; };
+// "1:00 pm PDT Oct 9, 2026"
+export function stamp(iso, tz) {
+  const w = wall(iso);
+  return w ? `${(w.H + 11) % 12 + 1}:${String(w.M).padStart(2, '0')} ${w.H < 12 ? 'am' : 'pm'} ${zoneAbbr(iso, tz)} ${MONTHS[w.mo - 1]} ${w.d}, ${w.y}` : '—';
+}
+// "Oct 9, 2026"
+export const dayStamp = iso => { const w = wall(iso); return w ? `${MONTHS[w.mo - 1]} ${w.d}, ${w.y}` : '—'; };
+// "Fri, Oct 9"
+export const shortDay = iso => { const w = wall(iso); return w ? `${w.weekday.slice(0, 3)}, ${MONTHS[w.mo - 1]} ${w.d}` : '—'; };
+export const monthName = ym => { const [y, m] = ym.split('-'); return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+m - 1]} ${y}`; };
+export const addDays = (date, n) => new Date(Date.parse(date + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+export const addMonths = (ym, n) => { const [y, m] = ym.split('-').map(Number), t = y * 12 + (m - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+// An instant `hours` after an App time, rendered back with that time's own offset (good within one zone offset).
+export function shift(iso, hours) {
+  const off = (iso.match(/([+-]\d{2}:\d{2}|Z)$/) || ['+00:00'])[0], t = new Date(Date.parse(iso) + hours * 3600e3);
+  const mins = off === 'Z' ? 0 : (off[0] === '-' ? -1 : 1) * (+off.slice(1, 3) * 60 + +off.slice(4, 6));
+  return new Date(t.getTime() + mins * 60e3).toISOString().slice(0, 19) + (off === 'Z' ? '+00:00' : off);
+}
+// Midnight at the start of a local date, with the offset of a reference time in the same zone.
+export const localMidnight = (date, ref) => `${date}T00:00:00${(ref.match(/([+-]\d{2}:\d{2})$/) || ['+00:00'])[0]}`;
+
+// ---- Units: the App returns values in the account's units (temp_f or temp_c, ...). ----
+export function unitsOf(units) {
+  const us = units === 'us';
+  return {us, temp: us ? 'temp_f' : 'temp_c', feels: us ? 'feels_like_f' : 'feels_like_c', dew: us ? 'dew_point_f' : 'dew_point_c',
+    wind: us ? 'wind_mph' : 'wind_kph', gust: us ? 'gust_mph' : 'gust_kph', vis: us ? 'visibility_mi' : 'visibility_km', precip: us ? 'precip_in' : 'precip_mm',
+    high: us ? 'high_f' : 'high_c', low: us ? 'low_f' : 'low_c', T: us ? '°F' : '°C', other: us ? '°C' : '°F', W: us ? 'mph' : 'km/h', V: us ? 'mi' : 'km', P: us ? 'in' : 'mm'};
+}
+export const round = v => (typeof v === 'number' ? Math.round(v) : null);
+export const otherTemp = (v, us) => (typeof v !== 'number' ? null : us ? Math.round((v - 32) * 5 / 9) : Math.round(v * 9 / 5 + 32));
+const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+export const compass = deg => (typeof deg === 'number' ? DIRS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16] : '');
+export const show = (v, suffix = '') => (v === null || v === undefined ? '—' : `${v}${suffix}`);
+
+// ---- Names for API keys ----
+export const PROVIDERS = {gustline: 'Gustline model', regional_office: 'Regional Weather Office'};
+export const providerName = p => PROVIDERS[p] || titleCase(p);
+export const eventName = e => titleCase(e);
+export const POLLUTANTS = {pm25: 'PM2.5', pm10: 'PM10', o3: 'Ozone'};
+export const AQI = {
+  good: ['Good', '#00e400', '#000'], moderate: ['Moderate', '#ffff00', '#000'],
+  unhealthy_for_sensitive_groups: ['Unhealthy for Sensitive Groups', '#ff7e00', '#000'], unhealthy: ['Unhealthy', '#ff0000', '#fff'],
+  very_unhealthy: ['Very Unhealthy', '#8f3f97', '#fff'], hazardous: ['Hazardous', '#7e0023', '#fff']
+};
+export const AQI_ORDER = Object.keys(AQI);
+export const aqiName = c => (AQI[c] ? AQI[c][0] : '—');
+export const aqiSwatch = (c, text = aqiName(c)) => h('span', {class: 'aqi-swatch aqi-' + (c || 'none')}, text);
+// Severity colours for alerts (used in the hazards map legend and the alert list).
+export const EVENT_COLORS = {flood_watch: '#2e8b57', flood_warning: '#00ff00', severe_thunderstorm_watch: '#db7093', severe_thunderstorm_warning: '#ffa500',
+  heat_advisory: '#ff7f50', excessive_heat_warning: '#c71585', wind_advisory: '#d2b48c', winter_storm_warning: '#ff69b4', red_flag_warning: '#ff1493',
+  air_quality_alert: '#808080', smoke_advisory: '#f0e68c', area_closure: '#708090'};
+
+// ---- Sky pictures: a licensed photograph for each kind of sky, chosen from the forecast's own words. ----
+export function skyKind(text, night) {
+  const t = String(text || '').toLowerCase();
+  if (/thunder/.test(t)) return night ? 'night_thunder' : 'thunder';
+  if (/snow|flurr|sleet/.test(t)) return 'snow';
+  if (/rain|shower|drizzle|wet/.test(t)) return 'rain';
+  if (/smoke|haze/.test(t)) return 'smoke';
+  if (/fog|mist/.test(t)) return 'fog';
+  if (night) return /mostly cloudy|cloudy|overcast/.test(t) && !/partly/.test(t) ? 'night_cloudy' : /partly/.test(t) ? 'night_partly' : 'night_clear';
+  if (/mostly cloudy|^cloudy|overcast/.test(t)) return 'cloudy';
+  if (/partly/.test(t)) return 'partly_sunny';
+  if (/mostly sunny|mostly clear/.test(t)) return 'mostly_sunny';
+  return 'sunny';
+}
+export const skyPicture = (kind, alt) => h('img', {class: 'sky', src: `/assets/sky/${kind}.jpg`, alt, width: 86, height: 86});
+// The short words under a forecast picture: the first sentence of the period's text, e.g. "Mostly Sunny".
+export const shortText = text => titleCase(String(text || '').split('.')[0]);
+
+// ---- Canvas drawing (SVG is disabled by the App's content policy). Painted once laid out, and on resize. ----
+export function canvas(cls, label, draw, attrs = {}) {
+  const c = h('canvas', {class: cls, role: 'img', 'aria-label': label, ...attrs});
+  const paint = () => {
+    const w = c.clientWidth, hh = c.clientHeight;
+    if (!w || !hh) return;
+    const k = devicePixelRatio || 1;
+    c.width = w * k; c.height = hh * k;
+    const g = c.getContext('2d'); g.scale(k, k); g.clearRect(0, 0, w, hh); draw(g, w, hh);
+  };
+  new ResizeObserver(paint).observe(c);
+  return c;
+}
+
+// ---- Page parts in the weather.gov layout language ----
+export const panel = (title, body, attrs = {}) => h('section', {class: 'panel', ...attrs}, title ? h('div', {class: 'panel-heading'}, title) : null, h('div', {class: 'panel-body'}, body));
+export const field = (label, control, hint) => h('label', {class: 'field'}, h('span', {class: 'field-label'}, label), control, hint ? h('small', {class: 'hint'}, hint) : null);
+export const errorBox = () => h('p', {class: 'form-error', role: 'alert', hidden: true});
+export function showError(box, error) { box.textContent = error.message; box.hidden = false; box.dataset.code = error.code || 'error'; }
+export const failure = (title, error) => h('div', {class: 'notice'}, h('strong', {}, title + ': '), error.message || String(error));

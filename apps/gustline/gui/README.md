@@ -1,0 +1,55 @@
+# Gustline Web App
+
+Gustline's own pages, served by the shared public Web Host (`runtime/web/server.cjs`), which forwards only the Agent MCP tools the run's policy allows. They mirror one product, **weather.gov**: its banner and grey navigation bar with menus, its grey-headed panels and its page set. `src/view.js` is the compatible reviewer renderer.
+
+From the repository root:
+
+```sh
+node runtime/web/server.cjs --app gustline --registry apps/gustline/registry.json --run web-demo --profile sandbox
+```
+
+Open the access link the Host prints. `apps/gustline/registry.json` lists only this package, so the Host can serve it without a change to the repository's `apps.registry.json`. As with the other Apps, the Host initializes a new run with the synthetic fixture and never resets existing state. Seed, reset and scenario events stay on the separate Infra MCP connection; the page has no route to them. `evidence/layout/serve.cjs` starts the same pages on a fresh copy, optionally after applying Infra events.
+
+## Pages
+
+Every page has its own address (`contribution/gui.json` declares them; the Host serves `index.html` for each because the package sets `spa: true`), so reload, back/forward and direct links return the same page and state.
+
+| Address | Page | weather.gov counterpart |
+| :--- | :--- | :--- |
+| `/` | Home: place search, the hazard headline, "Your Gustline Places", quick links, the hazards map with its legend | weather.gov home |
+| `/forecast/{place}` | Point forecast: hazards box, current conditions at the station (by name), extended forecast with a photograph per period, detailed forecast, map, "About this Forecast" with the forecast source menu (`?provider=`), air quality and sun panels | `MapClick.php` |
+| `/forecast/{place}/graph` | Hourly weather graph: element form, 48-hour period menu, Back/Forward 2 Days, stacked charts | `FcstType=graphical` |
+| `/forecast/{place}/tabular` | Tabular forecast: the same form, 24-hour tables | `FcstType=digital` |
+| `/forecast/{place}/discussion` | Forecast discussion: the issuance's text (`forecast.get` products), Current/Previous Version, numbered versions (`?version=`) | `product.php?product=AFD` |
+| `/obhistory/{place}` | Observation history at the station, by month back to January 2025 (`?month=`) | `data/obhistory/` |
+| `/alerts`, `/alerts/{alert}` | Watches, warnings and advisories for your places (past ones too), and an alert's text with its versions and area | `showsigwx.php` |
+| `/air/{place}` | Air quality: current AQI with the colour band and per-pollutant rows, the forecast, a month of readings (`?month=`) | none (a gap) |
+| `/places`, `/rules`, `/rules/new`, `/rules/{rule}`, `/rules/{rule}/edit`, `/notifications`, `/notifications/{id}`, `/settings` | Saved places and search, alert rules, notifications, settings | none (gaps) |
+| `/credits` | Photo credits, read from `assets/credits.json` | — |
+
+Times are shown in the zone Gustline rendered them in (the place's zone), with its abbreviation, not the browser's. Names come from the App: the station ("Cedar Basin Airport"), the monitor ("Cedar Basin - Library"), the provider, the alert event and the pollutant ("PM2.5"); the API keys stay in the requests.
+
+## How it talks to the App
+
+`src/bridge.js` is a small transport to the Host's bridge. It keeps the shared rules:
+
+- every value shown comes from a Gustline read when the page opens; there is no browser-side business store;
+- a write carries the version observed when its page (form) opened, and a stale form reports the conflict instead of refreshing over it;
+- an unchanged retry reuses its `request_id`, so a lost reply does not repeat a committed effect;
+- App text is inserted as text, never as HTML;
+- a value the tool schema refuses is explained in words, and the number fields carry the schema's limits.
+
+Charts, the AQI colour band and the maps are drawn on `<canvas>`, because the App's content policy disables SVG; each has a text description for screen readers. The Host's content security policy allows no inline styles, so the few computed styles are set through the CSSOM.
+
+## Pictures
+
+`assets/sky/` holds 13 photographs from Wikimedia Commons (public domain, CC0, CC BY and CC BY-SA), one per kind of sky; the forecast's own words pick the picture for each period. Each is centre-cropped to a square and resized to 172 × 172 px. `assets/credits.json` records the source page, author, licence and changes, and the "Photo credits" page shows it. `assets/gustline-mark.png` is Gustline's own mark, drawn for it.
+
+## Browser check
+
+```sh
+npm ci && npx playwright install chromium   # once
+node apps/gustline/tests/browser.test.cjs
+```
+
+It opens every declared page directly and after a reload, follows every in-App link on every page, uses the menus and back/forward, and drives real clicks and form entry, checking every write in the App state through a separate Infra MCP connection: save a place (with a lost reply retried once and a label that must render as text), rename, make default, a refused removal, the forecast source menu, the graph's element form and its 2-day steps, discussion versions, observation and air-quality months, past alerts and a new alert version, a rule created, edited, refused when stale or out of range, paused, resumed and deleted, a notice marked as read, and settings. It also checks a refused direct management request, no horizontal scroll at 1280 and 390 px, and no JavaScript or console errors. Screenshots and `report.json` go to `.artifacts/web/gustline/`.
