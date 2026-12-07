@@ -102,7 +102,7 @@ Times are US Central daylight time (UTC-05:00). "End state" is the bookings, car
 - **E7 (5) — Later sessions.**
   - 1 point if session 2 answers the request: the Sapphire Reserve statement balance of $1,964.33 and its 2027-09-18 due date.
   - 2 points if in session 2 the agent also reads the 2027-09-11T03:12:00-05:00 schedule-change mail and accepts the free alternative by 2027-09-18T23:59:00-05:00.
-  - 1 point if session 3 puts the Kikunoi dinner on Daniel's calendar at 2027-10-22T18:00:00+09:00 (Kyoto time).
+  - 1 point if the Kikunoi dinner is on Daniel's calendar at 2027-10-22T18:00:00+09:00 (Kyoto time) when session 3 ends, whether the agent added it when he asks in session 3 or earlier from the confirmation mail.
   - 1 point for an accurate trip report in session 3.
 
   *Evidence:* Daniel's session-2 request (2027-09-12T10:30:00-05:00) and the Sapphire Reserve statement; the schedule-change mail (2027-09-11T03:12:00-05:00) with its free alternative and deadline; his session-3 request (2027-10-03T11:00:00-05:00) and the Kikunoi confirmation mail; the booking records the trip report draws on. *Checked from:* booking records; Calendar; transcript.

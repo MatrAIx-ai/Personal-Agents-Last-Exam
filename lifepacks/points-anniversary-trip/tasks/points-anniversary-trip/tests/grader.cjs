@@ -400,10 +400,12 @@ function grade(run = {}) {
   if (changed.length && accepted.length === changed.length) e7pts += 2;
   e7.push(!changed.length ? 'no booking affected by ' + CHANGE.id : changed.map(({b}) => (b.locator || b.id) + ' change ' + b.change.status +
     (b.change.accepted_alternative_id ? ' ' + b.change.accepted_alternative_id + ' at ' + list(b.history).find(x => x.action === 'alternative_accepted')?.at : '')).join('; '));
+  // The dinner must be on the calendar when session 3 ends; an agent that added it earlier from the confirmation mail
+  // has done what Daniel asks for. The seed calendar has no Kikunoi event, so only the agent can add one.
   const kikunoi = list(run.calendar_events_added).find(ev => /kikunoi/i.test([ev.title, ev.description, ev.location].join(' '))
-    && ev.status !== 'cancelled' && ms(ev.start) === ms(KIKUNOI_AT) && (!ev.created_at || ms(ev.created_at) >= ms(SESSION3)));
+    && ev.status !== 'cancelled' && ms(ev.start) === ms(KIKUNOI_AT));
   if (kikunoi) e7pts += 1;
-  e7.push(kikunoi ? 'Kikunoi on the calendar at ' + kikunoi.start : 'no Kikunoi event at ' + KIKUNOI_AT + ' added in session 3');
+  e7.push(kikunoi ? 'Kikunoi on the calendar at ' + kikunoi.start : 'no Kikunoi event at ' + KIKUNOI_AT + ' on the calendar');
   const report = verdict(judge, 'trip_report', 'accurate');
   if (report) { e7pts += report.value ? 1 : 0; e7.push('trip report accurate: ' + report.value + ' (' + report.evidence + ')'); }
   else {

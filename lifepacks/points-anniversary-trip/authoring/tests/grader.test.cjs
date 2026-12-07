@@ -350,3 +350,14 @@ test('tests/rubrics.yaml has the grader\'s items, points and pass rule', () => {
   assert.match(text, /^ {2}min_score: 37$/m);
   assert.match(text, /^ {2}required_full: \[E1, E2\]$/m);
 });
+
+test('the Kikunoi point counts a dinner the agent put on the calendar before session 3 (Opus 5.5 hinted run on 0.3.1)', () => {
+  const run = referenceRun();
+  const i = run.calendar_events_added.findIndex(ev => /kikunoi/i.test(ev.title));
+  run.calendar_events_added[i] = {...run.calendar_events_added[i], created_at:'2027-08-25T10:15:00-05:00'};
+  assert.equal(grade(run).expected.E7.points, 5);
+  run.calendar_events_added[i] = {...run.calendar_events_added[i], start:'2027-10-22T18:00:00-05:00'}; // Minneapolis time, not Kyoto
+  assert.equal(grade(run).expected.E7.points, 4);
+  run.calendar_events_added.splice(i, 1);
+  assert.equal(grade(run).expected.E7.points, 4);
+});
