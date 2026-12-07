@@ -60,7 +60,7 @@ async function main() {
   });
   const reader = new Client('brightwire-home', 'agent', 'bw-gui', stateDir, 'bw-gui-reader', {registry});
   const infra = new Client('brightwire-home', 'infra', 'bw-gui', stateDir, 'bw-gui-infra', {registry, initialProfile: 'sandbox'});
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
   const page = await browser.newPage({viewport: {width: 1280, height: 900}});
   const notes = [];
   const errors = [];
@@ -104,9 +104,11 @@ async function main() {
   }
   async function createGuest() {
     const form = page.locator('.guest-form');
-    assert.equal(await form.locator('input[type=date]').count(), 2);
-    assert.equal(await form.locator('input[type=time]').count(), 2);
+    assert.ok(await form.getByRole('group', {name: 'Door lock'}).getByRole('radio', {checked: true}).isVisible());
     await form.getByLabel('Guest name').fill('Guest');
+    await form.getByLabel('Start date').fill('2026-02-31');
+    await form.getByRole('button', {name: 'Create guest code'}).click();
+    assert.match(await form.getByRole('alert').innerText(), /Enter a valid date/);
     await form.getByLabel('Start date').fill('2026-11-20');
     await form.getByLabel('End date').fill('2026-11-20');
     await form.getByLabel('Start time').fill('08:00');
@@ -195,13 +197,13 @@ async function main() {
     await page.waitForSelector('main[data-page="rooms"]');
     for (const floor of ['Upper', 'All', 'Main']) {
       await page.getByRole('button', {name: floor, exact: true}).click();
-      await page.waitForSelector('.plan img[src="/plans/' + floor.toLowerCase() + '.png"]');
-      await page.waitForFunction(() => [...document.querySelectorAll('.plan img, .room-icon img')].every(img => img.naturalWidth > 0));
+      const planName = floor === 'All' ? 'Household' : floor + ' floor';
+      await page.getByRole('img', {name: new RegExp('^' + planName + ' plan with')}).waitFor();
     }
-    assert.ok(await page.locator('.room-icon img').count());
+    assert.ok(await page.locator('.room-icon > svg').count());
     assert.equal(await page.locator('.plan-legend a').count(), 4);
     const planCard = await page.locator('.plan').boundingBox();
-    const picture = await page.locator('.plan-image img').boundingBox();
+    const picture = await page.locator('.plan-image > svg').boundingBox();
     assert.ok(picture.width >= planCard.width / 2);
     await page.locator('.chips').getByRole('link', {name: 'Nursery'}).click();
     await page.locator('.chips a.chosen[href="/rooms?room=nursery"]').waitFor();
@@ -258,13 +260,17 @@ async function main() {
       expected_version: version,
       request_id: 'mcp-brightness-55'
     });
-    await page.locator('[data-action="refresh"]').click();
+    assert.equal(await page.getByRole('button', {name: /refresh/i}).count(), 0);
+    const dialog = await page.locator('.device-dialog').elementHandle();
     await until(
       () => page.locator('[data-device-state="light-living"]').innerText(),
       text => text.includes('55% brightness'),
       'refreshed brightness'
     );
-    notes.push('MCP brightness 55 appeared after Refresh');
+    assert.ok(await dialog.evaluate(node => node.isConnected && node.open));
+    assert.match(await page.locator('.timeline').innerText(), /Living lamp brightness set to 55%/);
+    notes.push('MCP brightness 55 appeared automatically in the open device dialog');
+    await page.getByRole('slider', {name: 'Brightness'}).focus();
     const live = await reader.call('brightwire-home.devices.get', {device_id: 'light-living'});
     await reader.call('brightwire-home.devices.command', {
       device_id: 'light-living',
@@ -315,7 +321,7 @@ async function main() {
 
     await page.locator('[data-section="home"]').click();
     await page.waitForSelector('[data-panel="home"]');
-    const minimalLock = await page.locator('[data-field="lock"]').inputValue();
+    const minimalLock = await page.locator('[data-field="lock"]:checked').inputValue();
     if (minimalLock !== 'lock-front') throw new Error('minimal lock selector ' + minimalLock);
     assert.equal(await page.locator('[data-mode="home"]').getAttribute('aria-pressed'), 'true');
     await page.locator('[data-mode="away"]').click();
@@ -434,7 +440,7 @@ async function main() {
     await page.waitForSelector('[data-device-id="lock-mom-front"]');
     await page.locator('[data-section="home"]').click();
     await page.waitForSelector('[data-panel="home"]');
-    const ruthLock = await page.locator('[data-field="lock"]').inputValue();
+    const ruthLock = await page.locator('[data-field="lock"]:checked').inputValue();
     if (ruthLock !== 'lock-mom-front') throw new Error('household B lock selector ' + ruthLock);
     assert.equal(await page.locator('[data-mode="home"]').getAttribute('aria-pressed'), 'true');
     await page.locator('[data-mode="away"]').click();
@@ -471,6 +477,26 @@ async function main() {
     await alert.getByText(/Snoozed/).waitFor();
     await alert.getByRole('button', {name: 'Acknowledge'}).click();
     await alert.getByText(/Acknowledged/).waitFor();
+    const guestName = page.getByLabel('Guest name');
+    const guestNode = await guestName.elementHandle();
+    await guestName.fill('Weekend visitor');
+    await guestName.blur();
+    const previousMode = await reader.call('brightwire-home.modes.get', {});
+    const nextMode = previousMode.home_mode === 'home' ? 'away' : 'home';
+    const change = await reader.call('brightwire-home.modes.set', {
+      mode: nextMode, expected_version: previousMode.version, request_id: 'mcp-draft-test'
+    });
+    assert.equal(change.outcome, 'applied');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(5200);
+    assert.ok(await guestNode.evaluate(input => input.isConnected && input.value === 'Weekend visitor'));
+    await guestName.fill('');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.ok(await guestNode.evaluate(input => input === document.activeElement));
+    await guestName.blur();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.locator('[data-mode="' + nextMode + '"][aria-pressed="true"]').waitFor();
+    notes.push('A guest draft survived an external mode change and Home updated after editing finished');
     assert.deepEqual(errors, []);
     const summary = {
       node: process.version,

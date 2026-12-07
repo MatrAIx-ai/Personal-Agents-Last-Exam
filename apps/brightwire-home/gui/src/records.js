@@ -1,5 +1,5 @@
 import {el, box, btn, icon, badge, empty, section, link, count, dataTable} from './ui.js';
-import {state, device, deviceName, deviceUrl, room, roomName, member, readable, dateText, words, commandName} from './household.js';
+import {state, device, deviceName, deviceUrl, room, roomName, member, readable, dateText, words, parameters, eventSentence} from './household.js';
 
 function actorName(entry) {
   const routine = state.routines.find((r) => r.routine_id === entry.actor_id);
@@ -31,7 +31,7 @@ export function timeline(entries, limit = 10) {
           el('time', {datetime: entry.at}, dateText(entry.at, 'time')),
           box(
             'event-copy',
-            el('strong', {}, readable(entry.summary || commandName(entry.command))),
+            el('strong', {}, eventSentence(entry)),
             el('small', {}, [actorName(entry), d && deviceName(d)].filter(Boolean).join(' · '))
           )
         )
@@ -43,11 +43,21 @@ export function timeline(entries, limit = 10) {
   add();
   return box('card history', list, more);
 }
+function previousValue(entry) {
+  const before = entry.before || {};
+  const p = parameters[entry.command];
+  if (entry.command === 'set_mode') return words(before.home_mode || before.thermo_mode) || '–';
+  if (p && before[p.key] != null) return p.values?.[before[p.key]] || before[p.key] + (p.unit || '');
+  const key = {turn_on: 'power', turn_off: 'power', lock: 'lock', unlock: 'lock', sensor_change: 'sensor',
+    open: before.type === 'blind' ? 'position' : 'garage', close: before.type === 'blind' ? 'position' : 'garage'}[entry.command];
+  if (before[key] == null) return '–';
+  return key === 'position' ? before[key] + '% open' : words(before[key]);
+}
 function activityLog(entries) {
   if (!entries.length) return empty('clock', 'No activity yet', 'Device changes will appear here.');
   const sorted = [...entries].reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const log = dataTable('Household timeline',
-    ['Date', 'Time', 'Activity', 'Actor', 'Source', 'Room', 'Device', 'Command', 'Record'], []);
+    ['Date', 'Time', 'Activity', 'Actor', 'Source', 'Room', 'Device', 'Previous value', 'Record'], []);
   const body = log.querySelector('tbody');
   const more = btn('Show more activity', add, {class: 'more'});
   function add() {
@@ -56,9 +66,9 @@ function activityLog(entries) {
       const d = device(entry.device_id);
       const cells = [
         dateText(entry.at, 'day'), el('time', {datetime: entry.at}, dateText(entry.at, 'time')),
-        readable(entry.summary || commandName(entry.command)), actorName(entry), words(entry.cause),
-        d ? roomName(room(d.room_id)) : '—', d ? link(deviceUrl(d), deviceName(d)) : '—',
-        commandName(entry.command) || '—', entry.activity_id
+        eventSentence(entry), actorName(entry), words(entry.cause),
+        d ? roomName(room(d.room_id)) : '–', d ? link(deviceUrl(d), deviceName(d)) : '–',
+        previousValue(entry), entry.activity_id
       ];
       body.append(el('tr', {}, cells.map(value => el('td', {}, value))));
     }
@@ -165,27 +175,19 @@ export function receiptView(receipt) {
   };
   const message = error?.message || messages[result.outcome] || words(result.outcome);
   status.append(box('receipt-head', icon(bad ? 'bell' : 'check'), el('strong', {}, message)));
+  if (receipt.request?.command && result.outcome)
+    status.append(el('p', {}, eventSentence({...receipt.request, ...result})));
   if (result.digits) status.append(el('p', {}, 'Guest code · Digits ' + result.digits));
   if (conf)
     status.append(
       link('/confirmations#request-' + encodeURIComponent(conf), 'View confirmation', icon('arrow'))
     );
   if (refreshFailed) status.append(el('p', {}, 'Your home could not be refreshed.'));
-  if (refreshFailed || error?.code === 'stale_version')
-    status.append(btn('Refresh', () => state.refresh(true)));
-  for (const row of rows) {
-    const name = row.device_id ? deviceName(device(row.device_id)) : 'Home mode';
-    const action = row.command ? commandName(row.command) : words(row.mode);
-    const text =
-      name +
-      ' · ' +
-      action +
-      ' · ' +
-      ({
-        applied: 'Applied',
-        confirmation_required: 'Confirmation required',
-        scope_insufficient: 'Permission required'
-      }[row.outcome] || words(row.outcome));
+  if (refreshFailed || ['refresh_failed', 'stale_version'].includes(error?.code))
+    status.append(btn('Retry refresh', () => state.refresh(true), {'data-action': 'refresh'}));
+  for (const [index, row] of rows.entries()) {
+    const action = receipt.actions?.[index];
+    const text = eventSentence({...action, ...row, command: row.command || row.kind, after: action?.args});
     status.append(
       el(
         'div',

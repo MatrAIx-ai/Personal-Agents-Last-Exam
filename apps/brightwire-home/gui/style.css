@@ -622,12 +622,6 @@ main {
   background: #eef1e9;
   overflow: hidden;
 }
-.room-icon img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-  border-radius: 5px;
-}
 .room-icon > .icon {
   width: 16px;
 }
@@ -796,7 +790,7 @@ td .actions button {
   place-items: center;
   padding: 22px;
 }
-.plan-image img {
+.plan-image > svg {
   display: block;
   width: 100%;
   height: auto;
@@ -1622,3 +1616,86 @@ main[data-page='activity'] {
     padding: 6px 8px;
   }
 }
+.guest-form {
+  --field-height: 42px;
+}
+.guest-form .field input,
+.choice-group span {
+  min-height: var(--field-height);
+}
+.choice-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice-field legend {
+  padding: 0 0 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #425047;
+}
+.choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.choice-group label {
+  position: relative;
+  cursor: pointer;
+}
+.choice-group input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+.choice-group span {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid #cbd4ca;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.choice-group input:checked + span {
+  background: var(--mint);
+  border-color: var(--green);
+  color: var(--green);
+}
+.choice-group input:focus-visible + span,
+.guest-form .field input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.schedule-input {
+  position: relative;
+}
+.schedule-input .icon {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  width: 18px;
+  pointer-events: none;
+  color: var(--green);
+}
+.guest-form .schedule-input input {
+  padding-left: 36px;
+  font-variant-numeric: tabular-nums;
+}
+.guest-form input[aria-invalid=true] {
+  border-color: #a03529;
+}
+.room-plan,
+.hero-plan {
+  padding: 8px;
+  background: #f8f6ef;
+  font-family: inherit;
+}
+.plan-walls { fill: #fffdf5; fill-opacity: .48; stroke: #4b6058; stroke-width: 2.5px; }
+.plan-window { stroke: #a3c3c3; stroke-width: 3px; }
+.plan-jamb { stroke: #445c55; }
+.plan-opening { stroke: #f3f0e6; stroke-width: 3px; }
+.plan-door { fill: none; stroke: #89978b; stroke-width: .9px; }
+.plan-label { text-anchor: middle; fill: #283c33; font-size: 12px; font-weight: 600; }
+.plan-floor { fill: #526458; font-size: 11px; font-weight: 600; }

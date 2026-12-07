@@ -2,6 +2,13 @@ import {el} from '/shared/client.js';
 export {el};
 const paths = {
   home: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+  living: 'M5 11V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4 M3 10h3v5h12v-5h3v9H3z M5 19v2 M19 19v2',
+  hallway: 'M4 21h16 M7 20V4l10-1v17 M13 12h1',
+  nursery: 'M3 7v13 M21 7v13 M3 10h18 M3 17h18 M7 10v7 M12 10v7 M17 10v7',
+  kitchen: 'M4 4h16v17H4z M4 9h16 M8 6h1 M15 6h1 M7 12h10v6H7z',
+  bedroom: 'M2 19v-9h20v9 M2 16h20 M4 10V5h16v5 M6 8h4 M14 8h4',
+  bath: 'M2 12h20 M4 12V6a3 3 0 0 1 6 0 M3 12l2 6h14l2-6 M6 19v2 M18 19v2',
+  office: 'M3 11h18 M5 11v10 M19 11v10 M7 3h10v6H7z M12 9v2',
   rooms: 'M3 3h18v18H3z M3 12h9v9 M12 3v4 M16 12h5',
   devices: 'M4 3h6v7H4z M14 3h6v7h-6z M4 14h6v7H4z M14 14h6v7h-6z',
   scenes: 'm13 2-9 12h7l-1 8 10-13h-8z',

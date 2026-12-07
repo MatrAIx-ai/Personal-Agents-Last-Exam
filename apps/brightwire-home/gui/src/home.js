@@ -1,4 +1,4 @@
-import {el, box, btn, icon, badge, field, option, section, count, link, modal} from './ui.js';
+import {el, box, btn, icon, badge, field, section, count, link, modal} from './ui.js';
 import {
   state,
   device,
@@ -14,7 +14,9 @@ import {
   words,
   readable
 } from './household.js';
+import {floorPlan} from './plan.js';
 import {roomImage} from './devices.js';
+import {timeline} from './records.js';
 import {sceneTile} from './scenes.js';
 
 const days = {MO: 'Mon', TU: 'Tue', WE: 'Wed', TH: 'Thu', FR: 'Fri', SA: 'Sat', SU: 'Sun'};
@@ -30,6 +32,20 @@ function scheduleText(s) {
     (s.start.slice(0, 10) === s.end.slice(0, 10) ? dateText(s.end, 'time') : dateText(s.end))
   );
 }
+function choices(label, name, items, initial, onChange) {
+  return el('fieldset', {class: 'choice-field'}, el('legend', {}, label),
+    box('choice-group', items.map(([value, text]) => el('label', {},
+      el('input', {type: 'radio', name, value, checked: value === initial, onchange: onChange, 'data-field': name}),
+      el('span', {}, text)
+    )))
+  );
+}
+function scheduleField(label, value, isDate) {
+  const hint = isDate ? 'YYYY-MM-DD' : 'HH:MM';
+  const input = el('input', {type: 'text', value, placeholder: hint, 'aria-label': label,
+    spellcheck: 'false', autocomplete: 'off'});
+  return {input, field: field(label, box('schedule-input', icon(isDate ? 'calendar' : 'clock'), input))};
+}
 function codeForm(code, close, lockId) {
   const locks = state.devices.filter((d) => d.type === 'lock' && (!lockId || d.device_id === lockId));
   const holder = el('input', {
@@ -38,55 +54,65 @@ function codeForm(code, close, lockId) {
     placeholder: 'Guest name',
     'data-field': 'holder'
   });
-  const lock = el(
-    'select',
-    {'data-field': 'lock', required: true},
-    locks.map((d) => option(d.device_id, deviceName(d)))
-  );
+  const lock = choices('Door lock', 'lock', locks.map(d => [d.device_id, deviceName(d)]), locks[0]?.device_id);
   const base = localStamp(Date.parse(state.local_now) + 86400000).slice(0, 10);
   const s = code?.schedule;
-  const kind = el(
-    'select',
-    {},
-    ['window', 'recurring', 'always'].map((v, i) =>
-      option(v, ['Date and time window', 'Weekly schedule', 'Any time'][i], s?.kind || 'window')
-    )
-  );
-  const startDate = el('input', {type: 'date', value: s?.start?.slice(0, 10) || base});
-  const endDate = el('input', {type: 'date', value: s?.end?.slice(0, 10) || base});
-  const startTime = el('input', {type: 'time', value: s?.start?.slice(11, 16) || s?.start_time || '08:00'});
-  const endTime = el('input', {type: 'time', value: s?.end?.slice(11, 16) || s?.end_time || '12:00'});
+  let kind = s?.kind || 'window';
+  const scheduleChoice = choices('Schedule', 'schedule', [
+    ['window', 'Date window'], ['recurring', 'Weekly'], ['always', 'Any time']
+  ], kind, e => { kind = e.target.value; draw(); });
+  const startDate = scheduleField('Start date', s?.start?.slice(0, 10) || base, true);
+  const endDate = scheduleField('End date', s?.end?.slice(0, 10) || base, true);
+  const startTime = scheduleField('Start time', s?.start?.slice(11, 16) || s?.start_time || '08:00', false);
+  const endTime = scheduleField('End time', s?.end?.slice(11, 16) || s?.end_time || '12:00', false);
   const dayInputs = Object.entries(days).map(([key, label]) =>
     el('label', {}, el('input', {type: 'checkbox', value: key, checked: s?.days?.includes(key)}), label)
   );
   const dates = box('form-grid');
   function draw() {
     dates.replaceChildren();
-    for (const i of [startDate, endDate]) i.required = kind.value === 'window';
-    for (const i of [startTime, endTime]) i.required = kind.value !== 'always';
-    if (kind.value === 'always') return;
-    if (kind.value === 'window') dates.append(field('Start date', startDate));
-    dates.append(field('Start time', startTime));
-    if (kind.value === 'window') dates.append(field('End date', endDate));
-    dates.append(field('End time', endTime));
-    if (kind.value === 'recurring') dates.append(box('days', dayInputs));
+    if (kind === 'always') return;
+    if (kind === 'window') dates.append(startDate.field);
+    dates.append(startTime.field);
+    if (kind === 'window') dates.append(endDate.field);
+    dates.append(endTime.field);
+    if (kind === 'recurring') dates.append(box('days', dayInputs));
   }
-  kind.onchange = draw;
   draw();
   const feedback = el('p', {class: 'form-error', role: 'alert'});
   const form = el(
     'form',
     {
-      class: 'guest-form form-stack',
+      class: 'guest-form form-stack', novalidate: true,
+      oninput: e => { e.target.removeAttribute('aria-invalid'); feedback.textContent = ''; },
       onsubmit: async (event) => {
         event.preventDefault();
-        let schedule = {kind: kind.value};
+        function invalid(input, message) {
+          input.setAttribute('aria-invalid', 'true');
+          feedback.textContent = message;
+          input.focus();
+        }
+        if (!code && !holder.value.trim()) return invalid(holder, 'Enter the guest’s name.');
+        if (kind === 'window') {
+          for (const {input} of [startDate, endDate]) {
+            const value = input.value;
+            const day = new Date(value + 'T00:00:00Z');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(+day) || day.toISOString().slice(0, 10) !== value)
+              return invalid(input, 'Enter a valid date in YYYY-MM-DD format.');
+          }
+        }
+        if (kind !== 'always') {
+          for (const {input} of [startTime, endTime]) {
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.value))
+              return invalid(input, 'Enter a time between 00:00 and 23:59.');
+          }
+        }
+        let schedule = {kind};
         if (schedule.kind === 'window') {
-          const stamp = (date, time) => date.value + 'T' + time.value + ':00' + state.utc_offset;
+          const stamp = (date, time) => date.input.value + 'T' + time.input.value + ':00' + state.utc_offset;
           schedule = {...schedule, start: stamp(startDate, startTime), end: stamp(endDate, endTime)};
           if (Date.parse(schedule.end) <= Date.parse(schedule.start)) {
-            feedback.textContent = 'Choose an end after the start.';
-            return;
+            return invalid(endTime.input, 'Choose an end date and time after the start.');
           }
         } else if (schedule.kind === 'recurring') {
           schedule = {
@@ -95,8 +121,8 @@ function codeForm(code, close, lockId) {
               .map((l) => l.firstChild)
               .filter((i) => i.checked)
               .map((i) => i.value),
-            start_time: startTime.value,
-            end_time: endTime.value
+            start_time: startTime.input.value,
+            end_time: endTime.input.value
           };
           if (!schedule.days.length) {
             feedback.textContent = 'Select at least one day.';
@@ -107,13 +133,14 @@ function codeForm(code, close, lockId) {
           'access_codes.' + (code ? 'update' : 'create'),
           code
             ? {code_id: code.code_id, schedule}
-            : {name: holder.value.trim(), holder_name: holder.value.trim(), locks: [lock.value], schedule}
+            : {name: holder.value.trim(), holder_name: holder.value.trim(), locks: [lock.querySelector(':checked').value], schedule}
         );
         if (ok) close?.();
         else feedback.textContent = state.receipt?.error?.message || 'A change is in progress.';
       }
     },
-    code ? field('Schedule', kind) : box('form-grid', field('Guest name', holder), field('Door lock', lock)),
+    code ? null : box('form-grid', field('Guest name', holder), lock),
+    scheduleChoice,
     dates,
     feedback,
     el(
@@ -214,7 +241,7 @@ function modeHero() {
         )
       )
     ),
-    el('img', {class: 'hero-plan', src: '/plans/all.png', alt: 'Whole house floor plan'})
+    floorPlan()
   );
 }
 export function homePage() {
@@ -350,6 +377,7 @@ export function homePage() {
           )
         )
       ),
+      section('Recent activity', timeline([...s.entries].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 3), 3), link('/activity', 'View activity', icon('arrow'))),
       guestAccess()
     )
   ];

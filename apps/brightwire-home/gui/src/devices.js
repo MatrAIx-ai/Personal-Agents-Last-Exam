@@ -17,11 +17,12 @@ import {
   cap,
   dateText
 } from './household.js';
+import {floorPlan} from './plan.js';
 import {timeline} from './records.js';
 
 export function roomImage(r) {
   const key = roomIcon(r);
-  return box('room-icon', key ? el('img', {src: '/icons/' + key + '.png', alt: ''}) : icon('rooms'));
+  return box('room-icon', icon(({primary: 'bedroom', entry: 'hallway'})[key] || key || 'rooms'));
 }
 function online(d) {
   return el(
@@ -68,7 +69,7 @@ export function roomsPage() {
   );
   const onFloor = state.rooms.filter((r) => floor === 'all' || r.floor === floor);
   const floorMap = box('plan-body',
-    box('plan-image', el('img', {src: '/plans/' + floor + '.png', alt: floor === 'all' ? 'Whole house floor plan' : cap(floor) + ' floor plan'})),
+    box('plan-image', floorPlan(floor, 'room-plan')),
     el('ul', {class: 'plan-legend', 'aria-label': 'Rooms on this floor'}, onFloor.map((r) =>
       el('li', {}, el('a', {href: roomUrl(r) + '#room-' + encodeURIComponent(r.room_id)},
         roomImage(r), el('span', {}, roomName(r)), el('small', {}, count(roomDevices(r).length, 'device')), icon('chevron')))
@@ -314,11 +315,11 @@ export function detailPage() {
           {class: 'snapshot'},
           d.snapshot_status === 'ready'
             ? el('img', {
-                src: '/snapshots/' + encodeURIComponent(d.snapshot_asset_id.replace(/^snap-/, '')) + '.jpg',
-                alt: deviceName(d) + ' snapshot'
+                src: '/illustrations/camera-room.svg',
+                alt: 'An illustrated room with a reading chair beside a sunlit window'
               })
             : el('p', {}, 'No snapshot available.'),
-          d.snapshot_status === 'ready' ? el('figcaption', {}, 'Saved snapshot') : null
+          d.snapshot_status === 'ready' ? el('figcaption', {}, 'Illustrated camera preview') : null
         )
       : null;
   return [

@@ -1,4 +1,4 @@
-import {el, box, icon, btn, action, link, empty, count} from '/src/ui.js';
+import {el, box, icon, btn, link, empty, count} from '/src/ui.js';
 import {state, owner, cap, clockText, dateText, device, deviceName, room, roomName, errorText} from '/src/household.js';
 import {roomsPage, devicesPage, detailPage, deviceBreadcrumb} from '/src/devices.js';
 import {homePage, guestAccess} from '/src/home.js';
@@ -163,9 +163,7 @@ function render() {
       el('strong', {}, person?.name)
     )
   );
-  const refresh = action('Refresh', 'refresh', () => state.refresh(true), {'data-action': 'refresh'});
-  const heading = box('page-heading', box('', el('h1', {}, pages[active][1]), el('p', {}, description(active))),
-    id ? null : refresh);
+  const heading = box('page-heading', box('', el('h1', {}, pages[active][1]), el('p', {}, description(active))));
   const main = el(
     'main',
     {id: 'main', tabindex: -1, 'data-page': id ? 'device' : section},
@@ -183,7 +181,7 @@ function render() {
       class: 'device-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': deviceName(state.detail),
       oncancel: event => { event.preventDefault(); close(); }
     },
-      box('detail-toolbar', deviceBreadcrumb(state.detail), refresh,
+      box('detail-toolbar', deviceBreadcrumb(state.detail),
         btn(icon('close'), close, {'aria-label': 'Close device'})),
       receiptView(state.receipt),
       ...detailPage(),
@@ -210,7 +208,42 @@ async function readPage() {
     }
   }
 }
-async function readRoute(serial) {
+function hasDraft() {
+  return [...document.querySelectorAll('form input, form textarea, form select')].some(input => {
+    if (input.type === 'radio' || input.type === 'checkbox') return input.checked !== input.defaultChecked;
+    if (input.tagName === 'SELECT')
+      return input.selectedIndex !== Math.max(0, [...input.options].findIndex(option => option.defaultSelected));
+    return input.value !== input.defaultValue;
+  });
+}
+function safeToUpdate() {
+  return document.visibilityState === 'visible' && !busy &&
+    !root.querySelector('[aria-busy="true"], .not-found') &&
+    !document.querySelector('dialog[open]:not(.device-dialog)') && !hasDraft() &&
+    !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]') &&
+    !state.receipt?.refreshFailed && state.receipt?.error?.code !== 'stale_version';
+}
+let polling = false;
+async function poll() {
+  if (!version || polling || !safeToUpdate()) return;
+  const serial = generation;
+  polling = true;
+  try {
+    const probe = await call('rooms.list');
+    if (serial !== generation || !safeToUpdate()) return;
+    if (version.epoch !== probe.version.epoch || version.revision !== probe.version.revision ||
+        state.local_now !== probe.local_now || state.receipt?.error?.code === 'refresh_failed')
+      await readRoute(serial, probe);
+  } catch (error) {
+    if (serial === generation && safeToUpdate()) {
+      state.receipt = {error: {message: errorText(error), code: 'refresh_failed'}};
+      showReceipt();
+    }
+  } finally {
+    polling = false;
+  }
+}
+async function readRoute(serial, probe) {
   const {section, id} = route();
   if (!Object.hasOwn(pages, section)) return pageNotFound();
   setRouteTitle({section, id});
@@ -224,12 +257,12 @@ async function readRoute(serial) {
   if (['home', 'scenes'].includes(section)) requests['scenes.list'] = 'scenes';
   if (['scenes', 'activity'].includes(section) || id) requests['routines.list'] = 'routines';
   if (section === 'home') Object.assign(requests, {'access_codes.list': 'codes', 'alerts.list': 'alerts'});
-  if (section === 'activity') requests['activity.list'] = 'entries';
+  if (['home', 'activity'].includes(section)) requests['activity.list'] = 'entries';
   const next = {};
   // The host serves this household through one MCP client. Let each read finish
   // before starting the next one's deadline, and abandon superseded routes.
   for (const [tool, key] of Object.entries(requests)) {
-    const result = await call(tool);
+    const result = probe && key === 'rooms' ? probe : await call(tool);
     if (serial !== generation) return;
     if (key === 'devices') next.version = result.version;
     if (key === 'rooms')
@@ -244,7 +277,10 @@ async function readRoute(serial) {
   }
   if (id) {
     const selected = next.devices.find((d) => d.device_id === id);
-    if (!selected) return pageNotFound();
+    if (!selected) {
+      if (!probe || safeToUpdate()) pageNotFound();
+      return;
+    }
     setRouteTitle({section, id}, selected);
     const [details, history] = await Promise.all([
       call('devices.get', {device_id: id}),
@@ -261,10 +297,21 @@ async function readRoute(serial) {
       end
     });
   }
-  if (serial !== generation) return;
+  if (serial !== generation || (probe && !safeToUpdate())) return;
+  if (probe && state.receipt?.error?.code === 'refresh_failed') state.receipt = null;
   version = next.version;
   Object.assign(state, next);
+  const dlg = probe && id && root.querySelector('.device-dialog[open]');
+  if (dlg) {
+    const [title, grid] = detailPage();
+    dlg.querySelector('.detail-title').replaceWith(title);
+    dlg.querySelector('.detail-grid').replaceWith(grid);
+    if (next.detail.type === 'lock') dlg.querySelector('.section').replaceWith(guestAccess(id));
+    showReceipt();
+    return;
+  }
   render();
+  if (probe) return;
   if (location.hash.startsWith('#request-'))
     document.getElementById(location.hash.slice(1))?.scrollIntoView({block: 'center'});
   if (section === 'rooms' && location.hash.startsWith('#room-'))
@@ -275,11 +322,7 @@ function showReceipt(scroll = false) {
   const current = document.querySelector('#status');
   const status = receiptView(state.receipt);
   if (current) current.replaceWith(status);
-  else
-    root.replaceChildren(
-      status,
-      btn('Refresh', () => state.refresh())
-    );
+  else root.replaceChildren(status);
   if (scroll && (status.closest('dialog[open]') || !document.querySelector('dialog[open]'))) status.scrollIntoView({block: 'nearest'});
 }
 state.refresh = async (manual = false) => {
@@ -291,13 +334,14 @@ state.refresh = async (manual = false) => {
       savePending();
     }
   } catch (error) {
-    state.receipt = {error: {message: errorText(error), code: error.code}};
+    state.receipt = {error: {message: errorText(error), code: 'refresh_failed'}};
     showReceipt();
   }
 };
 state.write = async (name, args) => {
   if (busy) return false;
   busy = true;
+  ++generation;
   document.body.dataset.busy = 'true';
   const source = document.activeElement?.closest('dialog[open]') ||
     document.querySelector('.device-dialog[open]') || document.querySelector('main');
@@ -319,7 +363,9 @@ state.write = async (name, args) => {
       version = pending.result.version;
       savePending();
     }
-    state.receipt = {result: pending.result};
+    const actions = state.scenes.find(s => s.scene_id === args.scene_id)?.actions ||
+      state.routines.find(r => r.routine_id === args.routine_id)?.actions;
+    state.receipt = {result: pending.result, request: args, actions};
     try {
       await readPage();
       writes.delete(key);
@@ -382,4 +428,7 @@ async function start() {
     root.replaceChildren(empty('lock', 'Household access required', error.message));
   }
 }
+window.setInterval(poll, 5000);
+window.addEventListener('focus', poll);
+document.addEventListener('visibilitychange', poll);
 start();

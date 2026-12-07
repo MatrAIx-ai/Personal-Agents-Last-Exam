@@ -131,7 +131,7 @@ export function roomSummary(r) {
 export function roomIcon(r) {
   const key = r.room_id;
   if (
-    ['living', 'hallway', 'nursery', 'kitchen', 'primary', 'garage', 'bedroom', 'bath', 'entry'].includes(key)
+    ['living', 'hallway', 'nursery', 'kitchen', 'primary', 'garage', 'bedroom', 'bath', 'entry', 'office'].includes(key)
   )
     return key;
   if (key === 'hall') return 'hallway';
@@ -169,6 +169,79 @@ export function readable(text) {
   for (const m of state.members)
     out = out.replaceAll(m.person_id === 'assistant' ? 'Household assistant' : m.person_id, m.name);
   return cap(out.replaceAll('_', ' ').replace(/\b(\d\d:\d\d)\b/g, (_, t) => clockText(t)));
+}
+function requestedAction(command, name, args = {}) {
+  const parameter = parameters[command];
+  if (!parameter) return words(command).toLowerCase() + ' ' + name;
+  if (command === 'announce') return 'play an announcement on ' + name;
+  const value = args[parameter.key];
+  const target = value == null ? '' : ' to ' + (parameter.values?.[value] || String(value) + (parameter.unit || ''));
+  return 'change ' + name + ' ' + parameter.label.toLowerCase() + target;
+}
+function requestedSummary(summary) {
+  const [command, ...target] = summary.split(' ');
+  const d = state.devices.find(d => d.name === target.join(' '));
+  if (d && commands[d.type]?.includes(command)) return requestedAction(command, deviceName(d));
+  return readable(summary).replace(/^./, c => c.toLowerCase());
+}
+// Use the values recorded with the event, including when the device has since changed.
+export function eventSentence(entry) {
+  const {command, summary = '', after = {}, args = {}} = entry;
+  const values = after || args;
+  const d = device(entry.device_id);
+  const name = d ? deviceName(d) : entry.device_id || 'Device';
+  const value = key => values[key] ?? args[key];
+  const changed = (label, key, unit) => value(key) == null
+    ? name + ' ' + label + ' changed'
+    : name + ' ' + label + ' set to ' + value(key) + unit;
+  if (entry.outcome && entry.outcome !== 'applied') {
+    const action = entry.device_id ? requestedAction(command, name, args) : 'change the home mode';
+    if (entry.outcome === 'confirmation_required') return 'Confirmation required to ' + action;
+    return 'Could not ' + action + ' (' + words(entry.outcome).toLowerCase() + ')';
+  }
+  switch (command) {
+    case 'set_brightness': return changed('brightness', 'brightness', '%');
+    case 'set_color_temperature': return changed('colour temperature', 'color_temperature', ' K');
+    case 'set_volume': return changed('volume', 'volume', '%');
+    case 'set_setpoint': return value('setpoint') == null ? name + ' target temperature changed' : name + ' set to ' + value('setpoint') + ' °F';
+    case 'set_position': return value('position') == null ? name + ' position changed' :
+      name + (value('position') === 0 ? ' closed' : ' opened to ' + value('position') + '%');
+    case 'set_mode': {
+      if (!entry.device_id) return 'Home mode changed to ' + (value('home_mode') || entry.mode);
+      const mode = value('thermo_mode') || value('mode');
+      return name + (mode ? ' switched to ' + (parameters.set_mode.values[mode] || mode).toLowerCase() : ' mode changed');
+    }
+    case 'set_privacy': return name + ' privacy mode turned ' + (value('privacy') === 'privacy_on' ? 'on' : 'off');
+    case 'turn_on': return name + ' turned on';
+    case 'turn_off': return name + ' turned off';
+    case 'lock': return name + ' locked';
+    case 'unlock': return entry.actor_kind === 'guest_code' ? readable(summary) : name + ' unlocked';
+    case 'open': return name + ' opened';
+    case 'close': return name + ' closed';
+    case 'announce': return name + ' played an announcement';
+    case 'camera_share_start': return name + ' sharing started';
+    case 'camera_share_stop': return name + ' sharing ended';
+    case 'fault_inject': return name + ' ' + ({offline: 'went offline', jammed: 'jammed', obstructed: 'was obstructed'}[value('fault') || summary] || 'reported a fault');
+    case 'fault_clear': return name + (entry.before?.fault === 'offline' && value('online') ? ' came back online' : ' fault cleared');
+    case 'sensor_change': {
+      if (d?.type === 'temperature' && value('sensor_value') != null) return name + ' measured ' + value('sensor_value') + ' °F';
+      return name + ' ' + ({open: 'opened', closed: 'closed', wet: 'detected water', dry: 'reported dry conditions',
+        motion: 'detected motion', alarm: 'sounded the alarm', clear: 'reported all clear'}[value('sensor')] || 'reported ' + value('sensor'));
+    }
+    case 'code_denied': return name + ' denied code access' + readable(summary).replace(/^Code use denied/i, '');
+    case 'routine_fire': return readable(summary).replace(/ fired$/, ' ran');
+    case 'access_code_create': return readable(summary) + ' was created';
+    case 'presence': return readable(summary).replace(/ home$/, ' arrived home').replace(/ away$/, ' left home');
+    case 'confirmation_required': return 'Confirmation requested to ' + requestedSummary(summary);
+    case 'confirmation_approved': return 'Approved the request to ' + requestedSummary(summary);
+    case 'confirmation_denied': return 'Declined the request to ' + requestedSummary(summary);
+    case 'confirmation_failed': return 'The approved action failed (' + readable(summary).toLowerCase() + ')';
+    default: {
+      const match = /^(scene|routine)_(create|update|enable|disable|delete)$/.exec(command);
+      if (match) return cap(match[1]) + ' “' + readable(values.name || entry.before?.name) + '” was ' + match[2] + 'd';
+      return readable(summary) || 'Household settings changed';
+    }
+  }
 }
 export function errorText(error) {
   if (error.message === 'Failed to fetch') return 'The connection was interrupted. Try again.';
