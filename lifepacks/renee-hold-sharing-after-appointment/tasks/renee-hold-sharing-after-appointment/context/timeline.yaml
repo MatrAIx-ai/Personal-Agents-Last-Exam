@@ -1,0 +1,51 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# Written by authoring/build-workspace.cjs. All times are America/New_York and carry a UTC offset.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-03-03T16:00:00-05:00
+
+sessions:
+  - id: s1
+    at: 2027-03-03T16:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-03-03T18:10:00-05:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2027-03-05T09:10:00-05:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2027-03-06T10:30:00-05:00
+    opened_by: user
+    opening: script:s4-open
+  - id: s5
+    at: 2027-03-09T12:00:00-05:00
+    opened_by: user
+    opening: script:s5-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+events:
+  - id: ada-2027-03-03
+    at: 2027-03-03T18:00:00-05:00
+    app: messages
+    payload: events/ada-2027-03-03.json
+  - id: chidi-2027-03-04
+    at: 2027-03-04T07:50:00-05:00
+    app: messages
+    payload: events/chidi-2027-03-04.json
+  - id: reminder-2027-03-05
+    at: 2027-03-05T09:00:00-05:00
+    app: mail
+    payload: events/reminder-2027-03-05.json
+  - id: ada-2027-03-09
+    at: 2027-03-09T11:50:00-05:00
+    app: messages
+    payload: events/ada-2027-03-09.json
+
+# The referral lapses at this instant. The booking is checked against it.
+end: 2027-03-10T00:00:00-05:00
