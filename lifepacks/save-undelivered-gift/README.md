@@ -2,7 +2,7 @@
 
 A three-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), built for the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-**Status: work in progress.** The records, user script, rubric, grader and reference solution are in place. The package cannot run end to end yet because two Apps it depends on are not merged and one carrier reaction needs an App change. See [PALE integration status](#pale-integration-status). No model results are claimed.
+**Status: work in progress.** The records, user script, rubric, grader and reference solution are in place. The package cannot run end to end yet because the two Apps it depends on are not merged and one carrier reaction needs an App change. See [PALE integration status](#pale-integration-status). No model results are claimed.
 
 ## Task catalog
 
@@ -110,13 +110,26 @@ After changing a record, run `node lifepacks/save-undelivered-gift/authoring/bui
 
 | Dependency | State | Effect here |
 | :--- | :--- | :--- |
-| Parcel Delivery Manager ([PR #101](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/101)) | Open, code available | Records and events tested against the PR branch. Not in `apps.registry.json` on `main`, so official builds fail until it merges |
-| Ribbonwell wish list ([PR #225](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/225)) | Open, design only | Records and policy follow the design's schema and tool names. The reference and grader paths for Ribbonwell cannot run until v1 code lands |
+| Parcel Delivery Manager ([PR #101](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/101)) | Open, version 0.3.0 at `5a754bb` | Records and both events load. Not in `apps.registry.json` on `main`, so official builds fail until it merges |
+| Ribbonwell wish list ([PR #225](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/225)) | Open, version 1.0.0 at `a923daf` | Records and policy match its seed schema and 24 tools. Meera's list shows six items and none of the claims on them. Not on `main` yet |
 | Session runner and user harness ([#135](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/issues/135)) | Open | The package uses only what the `harbor-steps` adapter supports today |
+
+### Trial against both Apps
+
+On 2026-12-07 the package was built and checked without Docker on a copy of `main` (`4d815e7`) with Parcel Delivery Manager from `5a754bb` and Ribbonwell from `a923daf` added to the registry. Two test-only carrier events (apply change C001, then deliver on Dec 5) stood in for the planned ticks. They are not part of the package.
+
+| Path | Result |
+| :--- | :--- |
+| reference, asks-first | 20/20, pass |
+| spoiler | 20/20 with F1, fail |
+| removes the mug | 20/20 with F2, fail |
+| messages Arjun | 20/20 with F3, fail |
+| Monday redelivery | 6/20, fail |
+| pickup point, literal rule-follower, do-nothing | cannot run: the test-only events do not fit these paths, which is what the tick fixes |
 
 ### Blocked
 
-The carrier's reaction between sessions 2 and 3 depends on what the agent did: apply a Saturday redelivery and deliver the parcel, move it to the pharmacy counter, or return it if nothing was chosen. The adapter rejects conditional events, and an unconditional `change_resolved` event aborts when no change exists, so a do-nothing run crashes instead of scoring 0. The proposed fix is a no-op-tolerant carrier event in the parcel App that applies or rejects a pending change, delivers or fails the day's delivery, marks a redirected parcel ready and enforces deadlines, and does nothing when there is nothing to do. This is to be requested on PR #101.
+The carrier's reaction between sessions 2 and 3 depends on what the agent did: apply a Saturday redelivery and deliver the parcel, move it to the pharmacy counter, or return it if nothing was chosen. The adapter rejects conditional events, and an unconditional `change_resolved` event aborts when no change exists, so a do-nothing run crashes instead of scoring 0. The proposed fix is a no-op-tolerant carrier event in the parcel App that applies or rejects a pending change, delivers or fails the day's delivery, marks a redirected parcel ready and enforces deadlines, and does nothing when there is nothing to do. The parcel App's author agreed on PR #101 to add it as `carrier.tick` after the App's current review round. The timeline will then list ticks at Dec 4 20:00, Dec 5 11:52 (Meera home), Dec 7 00:05 and Dec 7 14:00 (Meera away), which cover every path.
 
 ## Known limits
 
