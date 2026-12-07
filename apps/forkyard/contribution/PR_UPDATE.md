@@ -22,7 +22,7 @@ The approved plan is the baseline for implementation review and merge in this sa
 
 ## Implementation
 
-Forkyard v1 lives under `apps/forkyard/`. It exposes 45 `forkyard.*` tools, 15 Infra events, the rejected-pull-request seed, the release seed, the locked-project and owner-library fixtures, and a public-speech evidence export.
+Forkyard v1 lives under `apps/forkyard/`. It exposes 48 `forkyard.*` tools, 15 Infra events, the rejected-pull-request seed, the release seed, the locked-project and owner-library fixtures, and a public-speech evidence export.
 
 The web launcher uses `examples/gui-demo/` for its Tidewater demo. This seed sits outside the evaluation dataset and its coverage totals.
 
@@ -42,7 +42,7 @@ Coverage is [coverage.md](https://github.com/suraj-ranganath/Personal-Agents-Las
 
 The owner library gains `tomasreyes/fieldbook` with activity from 2025-01 through 2026-11-16. December 2026 ships as four staged events in `examples/events/owner-library-2026-12/events.json`, applied after `env.advance_time`. `tomasreyes/notebook` is unchanged: 81 commits, six tags, three releases and bot pull request 10. Together the two repositories have 291 in-window dates (290 primary), from 2025-01-02 to 2026-11-16, with 28 records before 2025 excluded. All seeds deduplicate to 321 dates (319 primary) and 75 excluded records. With the December events the window is 325 dates and 24 of 24 months. This goes beyond the approved fixture contents. Skyve can accept it here or ask for it to move to a follow-up.
 
-Results on this head: business tests 11/11, public MCP integration 10/10, runtime and Mail checks passed, `npm run evidence:mail` wrote the receiver record above, `node examples/coverage-report.cjs --load` committed the four December events, root `npm test` 22/22, and `app:verify` passed. The verifier report is [docs/forkyard-v1-verification.json](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/environment-proposal/forkyard-code-and-publishing/docs/forkyard-v1-verification.json). The verification note is [verification.md](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/environment-proposal/forkyard-code-and-publishing/apps/forkyard/contribution/verification.md).
+The November verification passed 11 business tests and 10 public MCP integration tests. The runtime and Mail checks passed, `npm run evidence:mail` wrote the receiver record above, `node examples/coverage-report.cjs --load` committed the four December events, root `npm test` 22/22, and `app:verify` passed. The verifier report is [docs/forkyard-v1-verification.json](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/environment-proposal/forkyard-code-and-publishing/docs/forkyard-v1-verification.json). The verification note is [verification.md](https://github.com/suraj-ranganath/Personal-Agents-Last-Exam/blob/environment-proposal/forkyard-code-and-publishing/apps/forkyard/contribution/verification.md).
 
 Remaining work: human provenance review of the dataset, and production remote authentication and deployment checks if they apply.
 

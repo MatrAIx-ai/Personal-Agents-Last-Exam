@@ -1,6 +1,6 @@
 # Forkyard v1 checks
 
-Commands were run from the repository checkout on Node v22.23.4. Outputs below are the results of those runs.
+The December verification used Node v24.22.1. The earlier November records used Node v22.23.4. The current browser and workflow results are in the [GUI evidence index](../evidence/README.md).
 
 The package digest is the `package_sha256` field in `docs/forkyard-v1-verification.json`. That file is the `app:verify` report for this tree and sits outside `apps/forkyard/`, so the digest matches the package that contains this note.
 
@@ -11,7 +11,7 @@ cd apps/forkyard
 npm test
 ```
 
-11 tests, 11 passed, 0 failed. `tests/business.test.cjs` covers the tools, committed and thrown outcomes, the 15 event fixtures, the rejected-pull-request seed, the release seed, the evidence export, unified diffs, the three reviewer views, the coverage totals, and the fieldbook pull-request text. The diff test applies a reorder, a final-newline removal, a file deletion, an empty file, a one-newline file, and those files together with an ordinary addition. `git apply` runs on each patch, and the test compares the resulting file bytes. An empty file also opens as a pull request.
+13 tests, 13 passed, 0 failed. The repository star checks cover count changes, account lists, repeated writes and visibility. `tests/business.test.cjs` covers the tools, committed and thrown outcomes, the 15 event fixtures, the rejected-pull-request seed, the release seed, the evidence export, unified diffs, the three reviewer views, the coverage totals, and the fieldbook pull-request text. The diff test applies a reorder, a final-newline removal, a file deletion, an empty file, a one-newline file, and those files together with an ordinary addition. `git apply` runs on each patch, and the test compares the resulting file bytes. An empty file also opens as a pull request.
 
 ## Public MCP regressions
 

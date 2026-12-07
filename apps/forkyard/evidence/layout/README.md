@@ -6,6 +6,12 @@ The capture used Python 3.13.5 and Python Playwright 1.65.3. Both sides used Goo
 
 The result was **average 0.77 over 16 pages, pass**. The pass mark was 0.50. The report includes both screenshots, the measured dimensions and the score for each pair. [Comparison report](report/index.html) · [Score output](layout-compare.txt) · [Reference facts](reference.json) · [App facts](candidate.json)
 
+## December comparison
+
+The score above describes the December 3 desktop capture. The repository actions, file rows, pull conversations and profile tabs have since changed. The current App PNGs cover both 1280 by 900 and 390 by 844. Match the reference shots to the action, scroll position and viewport in the [workflow index](../README.md#workflow-sequence).
+
+After the reference captures, regenerate `reference.json`, `candidate.json`, `shots-ref/`, `shots-app/`, both capture logs, `layout-compare.txt` and the HTML report with its images for each viewport. Use a separate output directory for each size.
+
 ## Commands
 
 From the repository root, start the Host in one terminal and keep it running.

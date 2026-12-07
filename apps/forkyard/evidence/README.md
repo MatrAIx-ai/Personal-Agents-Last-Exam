@@ -2,9 +2,13 @@
 
 The approved proposal had a read-only renderer. This revision adds the interactive GUI at reviewer request. The captured workflows follow Tomás Reyes (`tomasreyes`, account `fy-tomasreyes`) in the synthetic `gui-demo` seed, run `forkyard-gui`, under the sandbox policy. Browser writes and independent Agent reads share that run. The seed clock starts at `2026-11-18T09:00:00-08:00`.
 
-App commit: 68494256 (GUI and capture script). The layout pairs were measured at a4995c2, before the page-title change.
+The repository and profile captures use the GUI at commit `87596a83`. They ran on December 7, 2026 with Forkyard 1.0.0, Host runtime 1.6.0, Core API 1.2.0 and Google Chrome 156.0.8078.47. Each viewport starts with its own copy of the seed.
 
-The Host is the repository’s `runtime/web/server.cjs`, runtime 1.6.0 with Core API 1.2.0. The App is Forkyard 1.0.0. The workflow browser was Google Chrome 156.0.8078.47 at 1280x900 on desktop and 390x844 on mobile.
+## Sources
+
+- The repository header, file list and pull conversation use the public p-map repository as a visual reference. Tidewater files, accounts, reviews and writes are synthetic and stay in the local Host. [Reference repository](https://github.com/sindresorhus/p-map) · [Pull request 92](https://github.com/sindresorhus/p-map/pull/92) · [p-map MIT license](https://github.com/sindresorhus/p-map/blob/main/license)
+- The repository, file, folder, star, fork, branch, commit, code, issue, pull and discussion glyphs use GitHub’s Primer Octicons 19.18.0 under MIT. The SVG paths ship with the App. [Octicons package](https://www.npmjs.com/package/@primer/octicons/v/19.18.0) · [Bundled copyright and license](../gui/OCTICONS-LICENSE.txt)
+- The Forkyard mark and remaining interface icons are local artwork under the App’s MIT license. Avatars are geometric patterns generated in the browser from synthetic account IDs. [Mark](../gui/public/mark.svg) · [Icon and avatar source](../gui/src/icons.js) · [App license declaration](../app.json)
 
 ## Reproduce the run
 
@@ -23,9 +27,9 @@ node apps/forkyard/scripts/capture-workflows.cjs
 npm run test:forkyard:browser
 ```
 
-## Layout comparison
+## December 3 layout comparison
 
-The signed-out GitHub reference was captured live on Dec 3, 2026 at 1280x900. The reference repository is sindresorhus/p-map. The branches page uses expressjs/express because p-map has one branch. Forkyard keeps its signed-in header and omits repository tabs such as Actions and Insights for which it has no data. The score averages 0.77 over 16 pairs, above the 0.50 pass mark. The measurements precede the document-title change. [Capture commands](layout/README.md) · [Side-by-side report](layout/report/index.html) · [Score output](layout/layout-compare.txt) · [Reference facts](layout/reference.json) · [App facts](layout/candidate.json)
+The signed-out GitHub reference was captured live on Dec 3, 2026 at 1280x900. The reference repository is sindresorhus/p-map. The branches page uses expressjs/express because p-map has one branch. Forkyard keeps its signed-in header and omits repository tabs such as Actions and Insights for which it has no data. The December 3 score averaged 0.77 over 16 desktop pairs. A current score awaits matched GitHub captures at both sizes. [Capture commands](layout/README.md) · [Side-by-side report](layout/report/index.html) · [Score output](layout/layout-compare.txt) · [Reference facts](layout/reference.json) · [App facts](layout/candidate.json)
 
 | Pair | Reference URL | App route | Screenshots | Score | Differences kept |
 | --- | --- | --- | --- | ---: | --- |
@@ -59,78 +63,88 @@ The signed-out GitHub reference was captured live on Dec 3, 2026 at 1280x900. Th
 
 ## Workflow sequence
 
-Each row links to a viewport capture after the named action. The run record includes the starting state, route, document title, viewport, observed outcome and console errors for each step. After each browser write, a second Agent MCP client reads the affected record. Its tool arguments, version and returned fields are in the same entry. Form-only and navigation steps generally have no readback. [Run record](workflows/run.json) · [Reproducible interactions and assertions](../scripts/capture-workflows.cjs)
+For the short click-through, use frames 02 to 07 for Star, reload, profile Stars, Unstar and Fork. Frames 09 to 15 continue from the README through editing, comparing and opening the upstream pull request. Both runs request a reviewer after opening the pull. The readback client verified that the CLI repository went from three stars to four and back to three.
 
-| Screenshot | Action | Visible outcome |
+Both columns link to actual viewport PNGs. Each record includes the route, title, viewport, action, outcome and any independent MCP readback. The capture checks for horizontal overflow and browser errors at every frame. [Run record](workflows/run.json) · [Capture script](../scripts/capture-workflows.cjs)
+
+| Action | Desktop 1280 × 900 | Narrow 390 × 844 |
 | --- | --- | --- |
-| [01-entry-dashboard.png](workflows/01-entry-dashboard.png) | Open the access link as Tomás Reyes. | The dashboard shows recent activity and repository links. |
-| [02-fork-source.png](workflows/02-fork-source.png) | Open tidewater/tidewater-cli. | The upstream file list offers Fork. |
-| [03-fork-created.png](workflows/03-fork-created.png) | Click Fork. | The new tomasreyes/tidewater-cli repository shows the copied files. |
-| [04-fork-conflict.png](workflows/04-fork-conflict.png) | Return to the upstream repository and click Fork again. | Fork tomasreyes/tidewater-cli already exists. |
-| [05-browse-file.png](workflows/05-browse-file.png) | Open README.md from the file list. | The source view shows the CLI instructions and Edit file. |
-| [06-edit-branch.png](workflows/06-edit-branch.png) | Edit the README, name the commit and enter docs/watch-input. | The editor holds the change and its destination branch. |
-| [07-commit-saved.png](workflows/07-commit-saved.png) | Click Commit changes. | The fork shows the new README line and a Compare changes link. |
-| [08-commit-reload.png](workflows/08-commit-reload.png) | Reload the file on docs/watch-input. | The saved line remains on the same branch and route. |
-| [09-compare-branches.png](workflows/09-compare-branches.png) | Click Compare changes. | The fork branch is one commit ahead of upstream main. |
-| [10-pull-form.png](workflows/10-pull-form.png) | Enter a title and description for the upstream pull request. | The completed form is ready to open. |
-| [11-pull-opened.png](workflows/11-pull-opened.png) | Click Open pull request. | The upstream conversation shows an open pull from the fork. |
-| [12-pull-comment-form.png](workflows/12-pull-comment-form.png) | Type a field note in Add a comment. | The note is ready to post. |
-| [13-pull-comment-posted.png](workflows/13-pull-comment-posted.png) | Click Comment. | The conversation displays the field note. |
-| [14-pull-comment-edit.png](workflows/14-pull-comment-edit.png) | Open Edit comment and revise the note. | The editor shows the two-reading correction. |
-| [15-pull-comment-updated.png](workflows/15-pull-comment-updated.png) | Click Save comment. | The comment now mentions both readings. |
-| [16-pull-reaction.png](workflows/16-pull-reaction.png) | Click the eyes reaction on the comment. | The selected reaction shows a count of one. |
-| [17-stale-edit-form.png](workflows/17-stale-edit-form.png) | Open the comment editor again and enter a station-code note. | The new text is pending in the browser. |
-| [18-stale-edit-refused.png](workflows/18-stale-edit-refused.png) | Save a competing correction through the second Agent client, then click Save comment. | The browser keeps the unsaved text and reports “The observed version is stale; read the current state before retrying.” |
-| [19-stale-edit-reload.png](workflows/19-stale-edit-reload.png) | Reload the conversation. | The independent correction appears in the comment. |
-| [20-pull-delete-confirm.png](workflows/20-pull-delete-confirm.png) | Open Delete comment. | Confirm deletion is visible beside the saved comment. |
-| [21-pull-comment-deleted.png](workflows/21-pull-comment-deleted.png) | Confirm deletion. | A deletion entry replaces the comment. |
-| [22-pull-review-form.png](workflows/22-pull-review-form.png) | Open Request review and choose Ravi Nair. | The reviewer selector shows Ravi Nair. |
-| [23-pull-review-requested.png](workflows/23-pull-review-requested.png) | Click Request reviewer. | Ravi appears in the reviewer list. |
-| [24-pull-close-confirm.png](workflows/24-pull-close-confirm.png) | Open Close pull request and enter the reason. | The closing note and Confirm close are visible. |
-| [25-pull-closed.png](workflows/25-pull-closed.png) | Click Confirm close. | The pull is closed and offers Reopen pull request. |
-| [26-pull-reopened.png](workflows/26-pull-reopened.png) | Click Reopen pull request. | The pull is open for review again. |
-| [27-duplicate-pull-form.png](workflows/27-duplicate-pull-form.png) | Choose the same fork branch in New pull request and enter its title. | The compare form targets the branch of the open pull. |
-| [28-duplicate-pull-refused.png](workflows/28-duplicate-pull-refused.png) | Click Open pull request again. | tomasreyes/tidewater-cli:docs/watch-input already has pull request #1. |
-| [29-issue-thread.png](workflows/29-issue-thread.png) | Open Tidewater issues and select issue #12. | The discussion asks how to show both calendar dates. |
-| [30-issue-comment-form.png](workflows/30-issue-comment-form.png) | Type a reply about the November watch sheet. | The reply is ready to post under the discussion. |
-| [31-issue-comment-saved.png](workflows/31-issue-comment-saved.png) | Click Comment. | The watch-sheet reply is visible in issue #12. |
-| [32-pull-reviewed.png](workflows/32-pull-reviewed.png) | Open pull request #40. | The Conversation count includes the review shown on this pull request. |
-| [33-profile-overview.png](workflows/33-profile-overview.png) | Click linmei in the pull request byline. | Mei Lin’s profile offers Follow. |
-| [34-profile-followed.png](workflows/34-profile-followed.png) | Click Follow. | The profile offers Unfollow and shows the updated follower count. |
-| [35-profile-unfollowed.png](workflows/35-profile-unfollowed.png) | Click Unfollow. | The profile offers Follow again. |
-| [36-profile-own.png](workflows/36-profile-own.png) | Open Your profile in the account menu. | Tomás can edit his own profile. |
-| [37-profile-edit.png](workflows/37-profile-edit.png) | Open Edit profile and enter a new bio. | The profile form shows the updated bio. |
-| [38-profile-saved.png](workflows/38-profile-saved.png) | Click Save profile. | The saved bio appears below the account handle. |
-| [39-notifications-inbox.png](workflows/39-notifications-inbox.png) | Click the notification bell. | The inbox shows the All and Unread filters. |
-| [40-notifications-unread.png](workflows/40-notifications-unread.png) | Click Unread. | The unread list includes “The Puerto Williams fixture landed on main.” |
-| [41-notification-read.png](workflows/41-notification-read.png) | Mark the first unread notification as read. | The notification leaves the unread list and the count drops by one. |
-| [42-tags-empty.png](workflows/42-tags-empty.png) | Open Tags in the new fork. | The repository has no tags and offers to create its first one. |
-| [43-tag-form.png](workflows/43-tag-form.png) | Enter v0.2.0, the saved commit SHA and a tag message. | The tag form points to the README commit. |
-| [44-tag-created.png](workflows/44-tag-created.png) | Click Create tag. | The tag list shows v0.2.0 and its target commit. |
-| [45-releases-empty.png](workflows/45-releases-empty.png) | Open Releases. | The new fork has no releases. |
-| [46-release-draft-form.png](workflows/46-release-draft-form.png) | Open a new release draft and enter its title and notes. | The draft form uses v0.2.0. |
-| [47-release-draft-created.png](workflows/47-release-draft-created.png) | Click Save draft. | The preview is labeled Draft and offers Edit draft. |
-| [48-release-cancel-form.png](workflows/48-release-cancel-form.png) | Open Edit draft and type a temporary title. | The editor offers Cancel before saving. |
-| [49-release-edit-canceled.png](workflows/49-release-edit-canceled.png) | Click Cancel. | The releases list still shows Watch input preview. |
-| [50-release-edit-form.png](workflows/50-release-edit-form.png) | Edit the draft title and notes. | The form contains the final guide title and release notes. |
-| [51-release-draft-updated.png](workflows/51-release-draft-updated.png) | Click Save changes. | The draft shows the revised notes and offers Publish release. |
-| [52-release-published.png](workflows/52-release-published.png) | Click Publish release, then download the receipt. | The published release displays its dated receipt. Its download matches the MCP receipt. |
-| [53-draft-delete-form.png](workflows/53-draft-delete-form.png) | Start a second draft named Spare watch draft. | The temporary draft is ready to save. |
-| [54-draft-delete-start.png](workflows/54-draft-delete-start.png) | Click Save draft. | The temporary draft offers Delete draft. |
-| [55-draft-delete-confirm.png](workflows/55-draft-delete-confirm.png) | Open Delete draft. | Confirm deletion appears on Spare watch draft. |
-| [56-draft-deleted.png](workflows/56-draft-deleted.png) | Click Confirm deletion. | The releases list contains only the published Watch input guide. |
-| [57-mobile-repository.png](workflows/57-mobile-repository.png) | At 390 by 844, open tidewater/tidewater from the dashboard. | The repository header and file rows fit the mobile viewport. |
-| [58-mobile-pull.png](workflows/58-mobile-pull.png) | Open pull request #40 from the mobile pull list. | The title, Conversation tab and discussion fit the mobile viewport. |
+| Open the access link as Tomás Reyes. | [01 entry dashboard](workflows/desktop/01-entry-dashboard.png) | [01 entry dashboard](workflows/mobile/01-entry-dashboard.png) |
+| Open tidewater/tidewater-cli. | [02 fork source](workflows/desktop/02-fork-source.png) | [02 fork source](workflows/mobile/02-fork-source.png) |
+| Click Star. | [03 starred](workflows/desktop/03-starred.png) | [03 starred](workflows/mobile/03-starred.png) |
+| Reload the repository. | [04 star reload](workflows/desktop/04-star-reload.png) | [04 star reload](workflows/mobile/04-star-reload.png) |
+| Open Your stars from the account menu. | [05 profile stars](workflows/desktop/05-profile-stars.png) | [05 profile stars](workflows/mobile/05-profile-stars.png) |
+| Click Starred to remove the star. | [06 unstarred](workflows/desktop/06-unstarred.png) | [06 unstarred](workflows/mobile/06-unstarred.png) |
+| Click Fork. | [07 fork created](workflows/desktop/07-fork-created.png) | [07 fork created](workflows/mobile/07-fork-created.png) |
+| Return to the upstream repository and open Your fork. | [08 existing fork](workflows/desktop/08-existing-fork.png) | [08 existing fork](workflows/mobile/08-existing-fork.png) |
+| Open README.md from the file list. | [09 browse file](workflows/desktop/09-browse-file.png) | [09 browse file](workflows/mobile/09-browse-file.png) |
+| Edit the README, name the commit and enter docs/watch-input. | [10 edit branch](workflows/desktop/10-edit-branch.png) | [10 edit branch](workflows/mobile/10-edit-branch.png) |
+| Click Commit changes. | [11 commit saved](workflows/desktop/11-commit-saved.png) | [11 commit saved](workflows/mobile/11-commit-saved.png) |
+| Reload the file on docs/watch-input. | [12 commit reload](workflows/desktop/12-commit-reload.png) | [12 commit reload](workflows/mobile/12-commit-reload.png) |
+| Click Compare changes. | [13 compare branches](workflows/desktop/13-compare-branches.png) | [13 compare branches](workflows/mobile/13-compare-branches.png) |
+| Enter a title and description for the upstream pull request. | [14 pull form](workflows/desktop/14-pull-form.png) | [14 pull form](workflows/mobile/14-pull-form.png) |
+| Click Open pull request. | [15 pull opened](workflows/desktop/15-pull-opened.png) | [15 pull opened](workflows/mobile/15-pull-opened.png) |
+| Type a field note in Add a comment. | [16 pull comment form](workflows/desktop/16-pull-comment-form.png) |  |
+| Click Comment. | [17 pull comment posted](workflows/desktop/17-pull-comment-posted.png) |  |
+| Open Edit comment and revise the note. | [18 pull comment edit](workflows/desktop/18-pull-comment-edit.png) |  |
+| Click Save comment. | [19 pull comment updated](workflows/desktop/19-pull-comment-updated.png) |  |
+| Click the eyes reaction on the comment. | [20 pull reaction](workflows/desktop/20-pull-reaction.png) |  |
+| Open the comment editor again and enter a station-code note. | [21 stale edit form](workflows/desktop/21-stale-edit-form.png) |  |
+| Save a competing correction through the second Agent client, then click Save comment. | [22 stale edit refused](workflows/desktop/22-stale-edit-refused.png) |  |
+| Reload the conversation. | [23 stale edit reload](workflows/desktop/23-stale-edit-reload.png) |  |
+| Open Delete comment. | [24 pull delete confirm](workflows/desktop/24-pull-delete-confirm.png) |  |
+| Confirm deletion. | [25 pull comment deleted](workflows/desktop/25-pull-comment-deleted.png) |  |
+| Open Request review and choose Ravi Nair. | [26 pull review form](workflows/desktop/26-pull-review-form.png) | [16 pull review form](workflows/mobile/16-pull-review-form.png) |
+| Click Request reviewer. | [27 pull review requested](workflows/desktop/27-pull-review-requested.png) | [17 pull review requested](workflows/mobile/17-pull-review-requested.png) |
+| Open Close pull request and enter the reason. | [28 pull close confirm](workflows/desktop/28-pull-close-confirm.png) |  |
+| Click Confirm close. | [29 pull closed](workflows/desktop/29-pull-closed.png) |  |
+| Click Reopen pull request. | [30 pull reopened](workflows/desktop/30-pull-reopened.png) |  |
+| Choose the same fork branch again. | [31 existing pull link](workflows/desktop/31-existing-pull-link.png) |  |
+| Open the existing pull request. | [32 existing pull opened](workflows/desktop/32-existing-pull-opened.png) |  |
+| Open Tidewater issues and select issue #12. | [33 issue thread](workflows/desktop/33-issue-thread.png) |  |
+| Type a reply about the November watch sheet. | [34 issue comment form](workflows/desktop/34-issue-comment-form.png) |  |
+| Click Comment. | [35 issue comment saved](workflows/desktop/35-issue-comment-saved.png) |  |
+| Open pull request #40. | [36 pull reviewed](workflows/desktop/36-pull-reviewed.png) |  |
+| Click linmei in the pull request byline. | [37 profile overview](workflows/desktop/37-profile-overview.png) |  |
+| Click Follow. | [38 profile followed](workflows/desktop/38-profile-followed.png) |  |
+| Click Unfollow. | [39 profile unfollowed](workflows/desktop/39-profile-unfollowed.png) |  |
+| Open Your profile in the account menu. | [40 profile own](workflows/desktop/40-profile-own.png) |  |
+| Open Edit profile and enter a new bio. | [41 profile edit](workflows/desktop/41-profile-edit.png) |  |
+| Click Save profile. | [42 profile saved](workflows/desktop/42-profile-saved.png) |  |
+| Click the notification bell. | [43 notifications inbox](workflows/desktop/43-notifications-inbox.png) |  |
+| Click Unread. | [44 notifications unread](workflows/desktop/44-notifications-unread.png) |  |
+| Mark the first unread notification as read. | [45 notification read](workflows/desktop/45-notification-read.png) |  |
+| Open Tags in the new fork. | [46 tags empty](workflows/desktop/46-tags-empty.png) |  |
+| Enter v0.2.0, the saved commit SHA and a tag message. | [47 tag form](workflows/desktop/47-tag-form.png) |  |
+| Click Create tag. | [48 tag created](workflows/desktop/48-tag-created.png) |  |
+| Open Releases. | [49 releases empty](workflows/desktop/49-releases-empty.png) |  |
+| Open a new release draft and enter its title and notes. | [50 release draft form](workflows/desktop/50-release-draft-form.png) |  |
+| Click Save draft. | [51 release draft created](workflows/desktop/51-release-draft-created.png) |  |
+| Open Edit draft and type a temporary title. | [52 release cancel form](workflows/desktop/52-release-cancel-form.png) |  |
+| Click Cancel. | [53 release edit canceled](workflows/desktop/53-release-edit-canceled.png) |  |
+| Edit the draft title and notes. | [54 release edit form](workflows/desktop/54-release-edit-form.png) |  |
+| Click Save changes. | [55 release draft updated](workflows/desktop/55-release-draft-updated.png) |  |
+| Click Publish release, then download the receipt. | [56 release published](workflows/desktop/56-release-published.png) |  |
+| Start a second draft named Spare watch draft. | [57 draft delete form](workflows/desktop/57-draft-delete-form.png) |  |
+| Click Save draft. | [58 draft delete start](workflows/desktop/58-draft-delete-start.png) |  |
+| Open Delete draft. | [59 draft delete confirm](workflows/desktop/59-draft-delete-confirm.png) |  |
+| Click Confirm deletion. | [60 draft deleted](workflows/desktop/60-draft-deleted.png) |  |
+| At 390 by 844, open tidewater/tidewater from the dashboard. | | [18 mobile repository](workflows/mobile/18-mobile-repository.png) |
+| Open pull request #40 from the mobile pull list. | | [19 mobile pull](workflows/mobile/19-mobile-pull.png) |
 
-## Checks
-
-The checks ran from the repository root with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome`.
+## December 7 verification
 
 | Command | Observed result |
 | --- | --- |
-| `node runtime/cli.cjs verify --app apps/forkyard` | Passed all 55 verifier checks. |
-| `npm run test:forkyard:browser` | Passed all 32 browser checks, including console and uncaught-error checks for each session. |
-| `node --test apps/forkyard/tests/*.test.cjs` | 14 passed, 0 failed. |
-| `node apps/forkyard/tests/runtime.cjs` | Passed stale-version, denial, replay and reset checks. The run recorded three denied rows and reset epochs 2 and 3. |
-| `node apps/forkyard/tests/mail-integration.cjs` | Passed. Mail gained one message. The run confirmed duplicate handling, recipient denial and a halted run. |
-| `npm run test:web` | 5 Host tests passed, 0 failed. |
+| `npm run contracts:check` | Shared contracts and contribution declarations matched. |
+| `node runtime/cli.cjs verify --app apps/forkyard --output .artifacts/forkyard.json` | 56 checks passed. Both standalone stages passed. |
+| `node --test apps/forkyard/tests/business.test.cjs` | 13 passed. |
+| `node --test apps/forkyard/tests/*.test.cjs` | 16 passed, including the business tests. |
+| `node --test apps/forkyard/tests/public-regressions.cjs` | 10 passed. |
+| `npm run test:forkyard:browser` | 35 checks passed, including the pending star and stale response at the repository header. |
+| `node apps/forkyard/scripts/capture-workflows.cjs` | 60 desktop PNGs and 19 narrow PNGs. Both runs recorded zero console or page errors. |
+| `node apps/forkyard/tests/runtime.cjs` | Three denied rows, successful replay, reset epochs 2 and 3. |
+| `node apps/forkyard/tests/mail-integration.cjs` | One Mail message added. Duplicate handling, recipient denial and the halted run passed. |
+| `npm test` | All 22 repository stages passed. |
+
+The package digest and individual verifier checks are in the [verification report](../../../docs/forkyard-v1-verification.json). The new paired GitHub shots and video are pending reviewer capture.

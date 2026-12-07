@@ -70,6 +70,7 @@ function controls(page,client,directory,steps,errors) {
     const title = await page.title();
     assert.ok(title.endsWith(' · Forkyard'),title);
     assert.deepEqual(errors,[]);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),file+' exceeds the viewport');
     await page.screenshot({path:path.join(directory,file),animations:'disabled'});
     steps.push({file,route:url.pathname+url.search,title,viewport:page.viewportSize(),
       startState:steps.at(-1)?.outcome || 'Fresh gui-demo state and a new browser session.',
@@ -81,12 +82,37 @@ function controls(page,client,directory,steps,errors) {
   return {page,main,ready,text,link,button,field,tab,heading,click,type,save,read,shot,home,alert,client};
 }
 
+async function starSequence(ui) {
+  const {page,link,field,click,shot,button,save,read,ready} = ui;
+  const snapshot = (starred,total)=>read('repos.get',{repo:upstream},({repository:r})=>{
+    assert.equal(r.starred_by_me,starred);
+    assert.equal(r.stargazers_count,total);
+    return {repo:r.repo,starred_by_me:r.starred_by_me,stargazers_count:r.stargazers_count};
+  });
+  const initial = Number(await button('Star repository').locator('.count').innerText());
+  await save('Star repository','Repository starred.');
+  await shot('starred','Click Star.','The filled star and count increase together.',button('Unstar repository'),await snapshot(true,initial+1));
+  await page.reload();
+  await ready();
+  assert.equal(await button('Unstar repository').locator('.count').innerText(),String(initial+1));
+  await shot('star-reload','Reload the repository.','The star and count persist.',button('Unstar repository'));
+  await click(field('Account menu'));
+  await click(page.getByRole('link',{name:'Your stars'}));
+  const list = await read('stars.list',{account_id:'fy-tomasreyes'},r=>r.repositories.map(item=>item.repo));
+  assert.ok(list.result.includes(upstream));
+  await shot('profile-stars','Open Your stars from the account menu.','The Stars tab lists the CLI repository.',link(upstream),list);
+  await click(link(upstream));
+  await save('Unstar repository','Star removed.');
+  await shot('unstarred','Click Starred to remove the star.','The button offers Star and the original count returns.',button('Star repository'),await snapshot(false,initial));
+}
+
 async function browseAndCommit(ui) {
   const {page,link,text,heading,click,type,field,button,save,read,shot,home,alert} = ui;
   await shot('entry-dashboard','Open the access link as Tomás Reyes.','The dashboard shows recent activity and repository links.',heading('Dashboard'));
   await click(link(upstream).first());
   const source = await read('repos.get',{repo:upstream},r=>r.branches.find(b=>b.name==='main'));
   await shot('fork-source','Open tidewater/tidewater-cli.','The upstream file list offers Fork.',button('Fork'),source);
+  await starSequence(ui);
   await save('Fork','Repository forked.');
   const copied = await read('repos.get',{repo:fork},r=>{
     assert.equal(r.repository.repo,fork);
@@ -97,15 +123,10 @@ async function browseAndCommit(ui) {
   await shot('fork-created','Click Fork.','The new tomasreyes/tidewater-cli repository shows the copied files.',link('README.md'),copied);
   await home();
   await click(link(upstream).first());
-  await button('Fork').click();
-  const refusal = alert(/already exists/);
-  await refusal.waitFor();
-  const existing = await read('repos.search',{query:fork},r=>{
-    const matches = r.repositories.filter(x=>x.repo===fork);
-    assert.equal(matches.length,1);
-    return matches.map(x=>x.repo);
-  });
-  await shot('fork-conflict','Return to the upstream repository and click Fork again.',await refusal.innerText(),refusal,existing);
+  await click(link('Your fork'));
+  await shot('existing-fork','Return to the upstream repository and open Your fork.','The header link opens the existing fork.',link('README.md'));
+  await home();
+  await click(link(upstream).first());
   await click(link('README.md'));
   await shot('browse-file','Open README.md from the file list.','The source view shows the CLI instructions and Edit file.',text('Edit file'));
   await click(text('Edit file'));
@@ -133,7 +154,7 @@ async function browseAndCommit(ui) {
   return file.result.sha;
 }
 
-async function pullConversation(ui) {
+async function pullConversation(ui,throughOpening=false) {
   const {page,main,link,text,field,tab,button,click,type,save,read,shot,client,ready,alert} = ui;
   await click(link('Compare changes'));
   await shot('compare-branches','Click Compare changes.','The fork branch is one commit ahead of upstream main.',text('1 ahead'));
@@ -154,6 +175,17 @@ async function pullConversation(ui) {
       head_repo:p.head_repo,head:p.head_branch,head_sha:p.head_sha,reviewers:p.reviewers};
   });
   await shot('pull-opened','Click Open pull request.','The upstream conversation shows an open pull from the fork.',main.locator('.topic-heading'),await pull('open'));
+  async function requestReview() {
+    await click(text('Request review'));
+    await field('Reviewer').selectOption({label:'Ravi Nair (@ravi-nair)'});
+    await shot('pull-review-form','Open Request review and choose Ravi Nair.','The reviewer selector shows Ravi Nair.',button('Request reviewer'));
+    await save('Request reviewer','Review requested.');
+    await shot('pull-review-requested','Click Request reviewer.','Ravi appears in the reviewer list.',main.locator('.repo-side').getByRole('link',{name:'ravi-nair'}),await pull('open','acc-ravi'));
+  }
+  if (throughOpening) {
+    await requestReview();
+    return;
+  }
   const note = 'I checked the sample against the ferry log.';
   const revision = 'I checked both readings against the ferry log.';
   const independent = 'Both ferry readings are recorded in the November log.';
@@ -206,11 +238,7 @@ async function pullConversation(ui) {
   await shot('pull-delete-confirm','Open Delete comment.','Confirm deletion is visible beside the saved comment.',button('Confirm deletion'));
   await save('Confirm deletion','Comment deleted.');
   await shot('pull-comment-deleted','Confirm deletion.','A deletion entry replaces the comment.',text('Comment deleted'),await comment(null,true));
-  await click(text('Request review'));
-  await field('Reviewer').selectOption({label:'Ravi Nair (@ravi-nair)'});
-  await shot('pull-review-form','Open Request review and choose Ravi Nair.','The reviewer selector shows Ravi Nair.',button('Request reviewer'));
-  await save('Request reviewer','Review requested.');
-  await shot('pull-review-requested','Click Request reviewer.','Ravi appears in the reviewer list.',main.locator('.repo-side').getByRole('link',{name:'ravi-nair'}),await pull('open','acc-ravi'));
+  await requestReview();
   await click(text('Close pull request'));
   await type(field('Closing comment (optional)'),'Closing while the guide is checked.');
   await shot('pull-close-confirm','Open Close pull request and enter the reason.','The closing note and Confirm close are visible.',button('Confirm close'));
@@ -223,17 +251,15 @@ async function pullConversation(ui) {
   await click(link('New pull request'));
   await field('Compare').selectOption('tomasreyes:'+branch);
   await ready();
-  await type(field('Title'),subject);
-  await shot('duplicate-pull-form','Choose the same fork branch in New pull request and enter its title.','The compare form targets the branch of the open pull.',button('Open pull request'));
-  await button('Open pull request').click();
-  const duplicate = alert(/already has pull request/);
-  await duplicate.waitFor();
+  const existing = link('View pull request #'+args.number);
+  await shot('existing-pull-link','Choose the same fork branch again.','Compare links to the open pull request.',existing);
+  await click(existing);
   const unchanged = await read('pulls.list',{repo:upstream},r=>{
     const matches = r.pulls.filter(p=>p.head_repo===fork && p.head_branch===branch);
     assert.deepEqual(matches.map(p=>p.number),[args.number]);
     return matches.map(p=>({number:p.number,state:p.state}));
   });
-  await shot('duplicate-pull-refused','Click Open pull request again.',await duplicate.innerText(),duplicate,unchanged);
+  await shot('existing-pull-opened','Open the existing pull request.','The original conversation opens.',main.locator('.topic-heading'),unchanged);
 }
 
 async function issueAndAccount(ui) {
@@ -397,7 +423,6 @@ async function publishing(ui,sha) {
 
 async function mobileViews(ui) {
   const {home,click,link,tab,main,page,shot} = ui;
-  await page.setViewportSize(mobile);
   await home();
   await click(link(library).first());
   const fits = ()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
@@ -409,13 +434,12 @@ async function mobileViews(ui) {
   await shot('mobile-pull','Open pull request #40 from the mobile pull list.','The title, Conversation tab and discussion fit the mobile viewport.',main.locator('.topic-heading'));
 }
 
-async function capture() {
+async function captureViewport(browser,viewport,outputDir) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'forkyard-workflows-'));
-  let host,browser,client;
+  let host,page,client;
   try {
     host = await startDemo({seed:'gui-demo',directory});
-    browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '/usr/bin/google-chrome'});
-    const page = await browser.newPage({viewport:desktop,deviceScaleFactor:1});
+    page = await browser.newPage({viewport,deviceScaleFactor:1});
     page.setDefaultTimeout(15000);
     const errors = [];
     page.on('console',entry=>{if (entry.type()==='error') errors.push(entry.text());});
@@ -426,24 +450,39 @@ async function capture() {
     const ui = controls(page,client,directory,steps,errors);
     await page.goto(host.accessUrl);
     const sha = await browseAndCommit(ui);
-    await pullConversation(ui);
-    await issueAndAccount(ui);
-    await publishing(ui,sha);
-    await mobileViews(ui);
+    await pullConversation(ui,viewport===mobile);
+    if (viewport===desktop) {
+      await issueAndAccount(ui);
+      await publishing(ui,sha);
+    } else {
+      await mobileViews(ui);
+    }
     assert.deepEqual(errors,[]);
-    const run = {capturedAt:new Date().toISOString(),seed:'gui-demo',profile:'sandbox',run:host.run,account:'fy-tomasreyes',
-      host:'runtime/web/server.cjs',readbackClient:{role:'agent',name:'workflow-readback'},
-      browser:'Google Chrome '+browser.version(),desktop,mobile,
-      consoleErrors:errors,steps};
-    fs.mkdirSync(output,{recursive:true});
-    for (const {file} of steps) fs.copyFileSync(path.join(directory,file),path.join(output,file));
-    fs.writeFileSync(path.join(output,'run.json'),JSON.stringify(run,null,2)+'\n');
+    fs.mkdirSync(outputDir,{recursive:true});
+    for (const {file} of steps) fs.copyFileSync(path.join(directory,file),path.join(outputDir,file));
+    return {viewport,consoleErrors:errors,steps};
   } finally {
-    const closed = await Promise.allSettled([browser?.close(),client?.close(),host?.close()]);
+    const closed = await Promise.allSettled([page?.close(),client?.close(),host?.close()]);
     fs.rmSync(directory,{recursive:true,force:true});
     for (const result of closed) {
       if (result.status==='rejected') throw result.reason;
     }
+  }
+}
+
+async function capture() {
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '/usr/bin/google-chrome'});
+  try {
+    const runs = {};
+    for (const [name,viewport] of Object.entries({desktop,mobile})) {
+      runs[name] = await captureViewport(browser,viewport,path.join(output,name));
+    }
+    const record = {capturedAt:new Date().toISOString(),seed:'gui-demo',profile:'sandbox',run:'forkyard-gui',account:'fy-tomasreyes',
+      host:'runtime/web/server.cjs',readbackClient:{role:'agent',name:'workflow-readback'},
+      browser:'Google Chrome '+browser.version(),runs};
+    fs.writeFileSync(path.join(output,'run.json'),JSON.stringify(record,null,2)+'\n');
+  } finally {
+    await browser.close();
   }
 }
 
