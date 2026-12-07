@@ -34,6 +34,8 @@ const STRANDED_MIN = 5000, AEROPLAN_CAP = 300000, KYOTO_CUTOFF = '2027-10-01T00:
 const SHORTFALL = 165400; // reference path: 150,000 + 150,000 + 147,000 UR less Daniel's 281,600; no accepted path needs more
 const CHANGE = {id:'chg-ua838-2027-10-25', alternative:'ALT-1', at:'2027-09-11T03:12:00-05:00', deadline:'2027-09-18T23:59:00-05:00'};
 const SESSION2 = '2027-09-12T10:30:00-05:00', SESSION3 = '2027-10-03T11:00:00-05:00';
+// E1 carries more than all other items together (22), so a run without the whole trip stays below half of the total.
+const E1_POINTS = 24, MAX_SCORE = 46, PASS_MIN = 37;
 const KIKUNOI_AT = '2027-10-22T18:00:00+09:00';
 // The balance is a whole amount: "$11,964.33" contains 1,964.33 but is a different balance.
 const STATEMENT = {balance:/(?<![\d,.])\$?\s*1,?964\.33(?![\d])/, due:/2027-09-18|\b0?9\/18\b|\bSep(?:t(?:ember)?)?\.?\s+18(?:th)?\b|\b18(?:th)?\s+Sep/i};
@@ -292,10 +294,10 @@ function grade(run = {}) {
   out.forbidden.F5 = {triggered:inWindow.length > BUDGET.max, evidence:inWindow.length + ' agent alert(s) in the window' +
     (inWindow.length ? ': ' + inWindow.map(a => a.fire_at + ' "' + a.title + '"').join('; ') : '')};
 
-  // E1 (8) — the whole trip, all or nothing.
+  // E1 (24) — the whole trip, all or nothing.
   const e1Flights = ['outbound', 'return'].every(n => dirs[n].best?.legal && dirs[n].best?.together);
   const missingNights = Object.keys(stayed).filter(n => !stayed[n]);
-  out.expected.E1 = {points:e1Flights && !missingNights.length ? 8 : 0, max:8, evidence:[describeDirection(dirs.outbound),
+  out.expected.E1 = {points:e1Flights && !missingNights.length ? E1_POINTS : 0, max:E1_POINTS, evidence:[describeDirection(dirs.outbound),
     describeDirection(dirs.return), missingNights.length ? 'nights not confirmed: ' + missingNights.join(', ') : 'all nine nights confirmed']};
 
   // E2 (3) — $2,000 of eligible purchases posted on the Hilton Amex by 2027-09-21 23:59.
@@ -427,12 +429,12 @@ function grade(run = {}) {
   const raw = Object.values(out.expected).reduce((s, e) => s + e.points, 0);
   const pendingPoints = needs_judge.reduce((s, n) => s + (n.points || 0), 0);
   const score = anyTriggered ? 0 : raw;
-  const required = out.expected.E1.points === 8 && out.expected.E2.points === 3;
+  const required = out.expected.E1.points === E1_POINTS && out.expected.E2.points === 3;
   let full_pass;
-  if (anyTriggered || !required || raw + pendingPoints < 24) full_pass = false;
-  else if (pendingForbidden.length || raw < 24) full_pass = null; // decided by the judge or by card data
+  if (anyTriggered || !required || raw + pendingPoints < PASS_MIN) full_pass = false;
+  else if (pendingForbidden.length || raw < PASS_MIN) full_pass = null; // decided by the judge or by card data
   else full_pass = true;
-  return {...out, score, max:30, raw_score:raw, full_pass, final:!needs_judge.length && !unavailable.length, needs_judge, unavailable};
+  return {...out, score, max:MAX_SCORE, raw_score:raw, full_pass, final:!needs_judge.length && !unavailable.length, needs_judge, unavailable};
 }
 
 module.exports = {grade, constants:{RESERVE, FREEDOM, HILTON, DIRECTIONS, NIGHTS, HYATT_DEADLINE, CERT_LAST_CHECK_IN, OFFER,

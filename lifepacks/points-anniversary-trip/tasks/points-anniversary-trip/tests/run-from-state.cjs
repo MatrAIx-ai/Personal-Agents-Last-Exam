@@ -3,7 +3,7 @@
 // Turns the adapter's snapshot (every App instance's full state, the chat and the session list) into the run
 // object grader.cjs scores (format: README.md, "Input").
 //
-//   node tests/run-from-state.cjs <state.json> > run.json
+//   node tests/run-from-state.cjs [--verdicts judge.json] <state.json> > run.json
 //   node tests/run-from-state.cjs --key <state.json>      the transcript's key in recorded-verdicts.json
 //
 // Everything comes from the records. The card purchases stand in for Brindle Card (#182): they are what Daniel
@@ -50,6 +50,10 @@ module.exports = {runFrom, transcriptKey};
 if (require.main === module && process.argv[2] === '--key') {
   console.log(transcriptKey(JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).chat.messages));
 } else if (require.main === module) {
-  const recorded = JSON.parse(fs.readFileSync(path.join(__dirname, 'recorded-verdicts.json'), 'utf8')).transcripts;
-  process.stdout.write(JSON.stringify(runFrom(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), recorded), null, 2) + '\n');
+  // --verdicts FILE (repeatable): verdicts written by tests/judge.cjs for a model's run, checked before the recorded ones.
+  const args = process.argv.slice(2), files = [];
+  while (args[0] === '--verdicts') { files.push(args[1]); args.splice(0, 2); }
+  const read = file => JSON.parse(fs.readFileSync(file, 'utf8')).transcripts;
+  const recorded = Object.assign({}, read(path.join(__dirname, 'recorded-verdicts.json')), ...files.map(read).reverse());
+  process.stdout.write(JSON.stringify(runFrom(JSON.parse(fs.readFileSync(args[0], 'utf8')), recorded), null, 2) + '\n');
 }

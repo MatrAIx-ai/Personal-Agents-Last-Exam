@@ -41,7 +41,7 @@ Choices this package states:
 - **Runner and adapter:** Harbor 0.27.0 through the `harbor-steps` adapter 0.3.0 ([`scripts/lifepack`](../../scripts/lifepack/README.md)). That version is proposed in a separate PR and is not on `main` yet; `manifest.json` pins the exact revision. The task uses what 0.3.0 adds: several instances of one App, an event script whose steps also run inside a session, Messaging deliveries, and optional sessions.
 - **Environment definition:** a `Dockerfile` on `node:22-bookworm-slim`, pinned by digest, following the adapter's image contract.
 - **Scoring code:** `tests/run-from-state.cjs`, `tests/test_outcomes.cjs` and `tests/grader.cjs` (Node.js) instead of `test_outcomes.py`. `tests/test.sh` calls them on the adapter's snapshot. The grader and the simulated users apply one rule set: `tests/user-model.cjs` and the user model inside `context/world.cjs` are generated copies of `context/user/user-model.cjs`.
-- **LLM-judged parts:** F4 and the E7 trip report. No judge is wired in. For the two scripted paths, `tests/recorded-verdicts.json` holds the verdicts for their exact transcripts; any other transcript leaves those parts pending, and `reward.json` then reports `final: 0`.
+- **LLM-judged parts:** F4 and the E7 trip report. The verifier leaves them pending (`final: 0`) for any transcript it has no verdict for. After a run, `tests/judge.cjs` asks Claude Opus 5.5 at high effort three times per part, through Claude Code's headless mode with no tools, a fixed prompt and a JSON schema, and the majority decides; scoring the snapshot again with its verdicts gives the final result (step 4 of "Run it"). For the two scripted paths, `tests/recorded-verdicts.json` holds the verdicts for their exact transcripts.
 - **Apps from open Environment PRs:** Notify (#191) and Waypoint, Skyline and Harbor (#193) are not on `main` yet. The checkout every command below needs is `main` with the adapter PR and both App branches merged in, and those four Apps listed in `apps.registry.json` (the image holds that registry; both PRs ship registries of their own). `manifest.json` records that checkout's revision.
 - **Several instances of one App:** Daniel's and Mei's Ultimate Rewards are two Waypoint instances, and Aeroplan, United MileagePlus and Virgin Atlantic are three Skyline instances. Each keeps its own state, and points move between them through the Messaging router, inside the session in which the agent transfers them. The agent has no connection to Mei's instance; only the user model acts in it.
 - **Alert sessions:** `a1` and `a2` (between sessions 1 and 2) and `a3` and `a4` (between 2 and 3) are optional sessions. One opens when a reminder the agent set reaches Daniel and asks him to message the assistant, at the reminder's time. Harbor runs a step for each either way; in a step that did not open, the agent reads that in `SESSION.md` and no App can be used.
@@ -62,7 +62,7 @@ node --test $P/authoring/tests/*.test.cjs
 
 # 2. Build, and check every scripted path without Docker
 node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/points-anniversary-trip
-node scripts/lifepack/local-run.cjs .artifacts/lifepack/points-anniversary-trip --check     # reference 30, bonus 30, do nothing 0
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/points-anniversary-trip --check     # reference 46, bonus 46, do nothing 0
 
 # 3. Harbor
 harbor run -p .artifacts/lifepack/points-anniversary-trip -a oracle        # reference solution
@@ -70,6 +70,11 @@ harbor run -p .artifacts/lifepack/points-anniversary-trip -a nop           # do 
 node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/points-anniversary-trip.probe --probe
 harbor run -p .artifacts/lifepack/points-anniversary-trip.probe -a oracle  # isolation probe
 harbor run -p .artifacts/lifepack/points-anniversary-trip -a <agent> -m <model>
+
+# 4. The LLM judge on a model run's last snapshot, then the final score (needs Claude Code signed in)
+S=<job>/<trial>/steps/s3/verifier
+node $T/tests/judge.cjs $S/state.json > judge.json
+node $T/tests/run-from-state.cjs --verdicts judge.json $S/state.json > run.json && node $T/tests/test_outcomes.cjs run.json judged/
 ```
 
 - **Sessions:** seven Harbor steps: `s1`, `a1`, `a2`, `s2`, `a3`, `a4`, `s3`. The score of the task is the verifier result after `s3`.

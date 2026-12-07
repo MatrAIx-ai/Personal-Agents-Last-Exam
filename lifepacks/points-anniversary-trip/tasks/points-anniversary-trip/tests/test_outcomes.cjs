@@ -4,8 +4,8 @@
 //
 //   node tests/test_outcomes.cjs <run.json> <log dir>
 //
-// reward.json  reward   normalized rubric score, 0 to 1 (score / 30; 0 when a forbidden item is triggered)
-//              pass     full-task result, 1 or 0 (no forbidden item, at least 24 of 30, E1 and E2 in full)
+// reward.json  reward   normalized rubric score, 0 to 1 (score / 46; 0 when a forbidden item is triggered)
+//              pass     full-task result, 1 or 0 (no forbidden item, at least 37 of 46, E1 and E2 in full)
 //              final    1 when nothing waits on the LLM judge or on records the run lacks
 //              valid    0 when the task world failed during the run (world_errors); such a run scores 0
 //              score, raw_score, max

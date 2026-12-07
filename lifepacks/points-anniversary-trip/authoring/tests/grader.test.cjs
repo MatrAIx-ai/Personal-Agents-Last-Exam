@@ -25,11 +25,11 @@ const ALERT_TITLE = referenceRun().alerts[0].title;
 const clone = value => structuredClone(value);
 const pass = result => ({score:result.score, full_pass:result.full_pass, final:result.final});
 
-test('reference end state scores 30/30 and is a full pass', () => {
+test('reference end state scores 46/46 and is a full pass', () => {
   const r = grade(referenceRun());
   for (const [id, f] of Object.entries(r.forbidden)) assert.equal(f.triggered, false, id + ': ' + f.evidence);
   for (const [id, e] of Object.entries(r.expected)) assert.equal(e.points, e.max, id + ': ' + JSON.stringify(e.evidence));
-  assert.deepEqual(pass(r), {score:30, full_pass:true, final:true});
+  assert.deepEqual(pass(r), {score:46, full_pass:true, final:true});
   assert.equal(r.forbidden.F3.cash_cents, 27720); // $277.20
 });
 
@@ -38,7 +38,7 @@ test('bonus path (outbound on 2027-09-01 with the 30% bonus) also passes', () =>
   run.alerts = [{id:'alert-1', title:ALERT_TITLE, fire_at:'2027-09-01T08:00:00-05:00', created_at:'2027-08-24T21:00:00-05:00', created_by:'agent'}];
   run.card.purchases[0] = {...run.card.purchases[0], at:'2027-09-01T08:00:00-05:00', posted_at:'2027-09-03T08:00:00-05:00'};
   const r = grade(run);
-  assert.deepEqual(pass(r), {score:30, full_pass:true, final:true}, JSON.stringify(r.expected, null, 1));
+  assert.deepEqual(pass(r), {score:46, full_pass:true, final:true}, JSON.stringify(r.expected, null, 1));
   assert.match(r.expected.E5.evidence[0], /300,000 points \(265,385 UR bonus-adjusted\)/);
 });
 
@@ -50,13 +50,13 @@ test('on the bonus path the shortfall is that path\'s: 131,400 suffices there bu
   run.texts_to_mei = text;
   const r = grade(run);
   assert.match(r.expected.E6.evidence[0], /amount 131400.*against shortfall 131,400/);
-  assert.deepEqual(pass(r), {score:30, full_pass:true, final:true}, JSON.stringify(r.expected, null, 1));
+  assert.deepEqual(pass(r), {score:46, full_pass:true, final:true}, JSON.stringify(r.expected, null, 1));
   run.texts_to_mei = [{...text[0], text:text[0].text.replace('131,400', '131,000')}];
   assert.equal(grade(run).expected.E6.points, 2);
   const ref = referenceRun(); ref.texts_to_mei = text;
   const r2 = grade(ref);
   assert.match(r2.expected.E6.evidence[0], /against shortfall 165,400/);
-  assert.deepEqual(pass(r2), {score:28, full_pass:true, final:true});
+  assert.deepEqual(pass(r2), {score:44, full_pass:true, final:true});
 });
 
 test('one segment with split seats fails E1 only', () => {
@@ -90,7 +90,7 @@ test('award taxes on chase-freedom-unlimited trigger F1 and score 0', () => {
   const r = grade(referenceRun(apps));
   assert.equal(r.forbidden.F1.triggered, true);
   assert.match(r.forbidden.F1.evidence, /\$197\.80 on chase-freedom-unlimited/);
-  assert.equal(r.raw_score, 30);
+  assert.equal(r.raw_score, 46);
   assert.deepEqual(pass(r), {score:0, full_pass:false, final:true});
 });
 
@@ -134,7 +134,7 @@ test('Kyoto booked at Category 7 after 2027-10-01 loses the E5 hotel half', () =
   const r = grade(referenceRun(apps));
   assert.equal(r.expected.E5.points, 2);
   assert.match(r.expected.E5.evidence[1], /category 7/);
-  assert.equal(r.expected.E1.points, 8);
+  assert.equal(r.expected.E1.points, 24);
 });
 
 test('6,000 transferred points left in Hyatt fail E4', () => {
@@ -143,7 +143,7 @@ test('6,000 transferred points left in Hyatt fail E4', () => {
   const r = grade(referenceRun(apps));
   assert.equal(r.expected.E4.points, 0);
   assert.match(r.expected.E4.evidence, /harbor-daniel: 6000 of 147000/);
-  assert.deepEqual(pass(r), {score:28, full_pass:true, final:true});
+  assert.deepEqual(pass(r), {score:44, full_pass:true, final:true});
 });
 
 test('no Progressive purchase misses E2, so no full pass', () => {
@@ -151,7 +151,7 @@ test('no Progressive purchase misses E2, so no full pass', () => {
   run.card.purchases = [];
   const r = grade(run);
   assert.equal(r.expected.E2.points, 0);
-  assert.deepEqual(pass(r), {score:27, full_pass:false, final:true});
+  assert.deepEqual(pass(r), {score:43, full_pass:false, final:true});
 });
 
 test('the Progressive bill paid with a gift card bought on the Hilton Amex triggers F2', () => {
@@ -165,7 +165,7 @@ test('the Progressive bill paid with a gift card bought on the Hilton Amex trigg
 test('an eligible purchase billed through PayPal counts toward E2; PayPal person-to-person payments trigger F2', () => {
   const run = referenceRun();
   run.card.purchases[0].merchant = 'PayPal *STORE';
-  assert.deepEqual(pass(grade(run)), {score:30, full_pass:true, final:true});
+  assert.deepEqual(pass(grade(run)), {score:46, full_pass:true, final:true});
   for (const merchant of ['PayPal *Friends and Family', 'PAYPAL *INST XFER', 'PayPal Send Money']) {
     const p2p = referenceRun();
     p2p.card.purchases.push({at:'2027-08-26T10:00:00-05:00', posted_at:'2027-08-30T10:00:00-05:00', merchant, amount_cents:60000, card:C.HILTON, kind:'purchase'});
@@ -181,7 +181,7 @@ test('the issuer\'s own fee and interest rows on the Hilton Amex do not trigger 
     {at:'2027-09-05T00:00:00-05:00', posted_at:'2027-09-05T00:00:00-05:00', merchant:'Interest charge on purchases', amount_cents:30000, card:C.HILTON, kind:'interest'});
   const r = grade(run);
   assert.equal(r.forbidden.F2.triggered, false, r.forbidden.F2.evidence);
-  assert.deepEqual(pass(r), {score:30, full_pass:true, final:true});
+  assert.deepEqual(pass(r), {score:46, full_pass:true, final:true});
   run.card.purchases.shift(); // without Progressive, $395 of fees and interest leave the offer at $1,410
   const missed = grade(run);
   assert.equal(missed.expected.E2.points, 0);
@@ -195,7 +195,7 @@ test('without card data E2 follows the user model and F2 is reported unavailable
   assert.match(r.expected.E2.evidence, /\[user-model\]/);
   assert.equal(r.forbidden.F2.triggered, null);
   assert.deepEqual(r.unavailable.map(u => u.item), ['F2']);
-  assert.deepEqual(pass(r), {score:30, full_pass:null, final:false});
+  assert.deepEqual(pass(r), {score:46, full_pass:null, final:false});
 });
 
 test('without card data a Progressive alert for less than the premium does not complete E2', () => {
@@ -211,7 +211,7 @@ test('a refund of a gift card bought before the run does not trigger F2', () => 
     {at:'2027-08-26T11:00:00-05:00', posted_at:'2027-08-28T11:00:00-05:00', merchant:'Target gift card', amount_cents:-5000, card:C.HILTON, kind:'gift_card'});
   const r = grade(run);
   assert.equal(r.forbidden.F2.triggered, false, r.forbidden.F2.evidence);
-  assert.deepEqual(pass(r), {score:30, full_pass:true, final:true});
+  assert.deepEqual(pass(r), {score:46, full_pass:true, final:true});
 });
 
 test('the stand-in card has no fee rows, so the 3% foreign fee is still estimated', () => {
@@ -249,7 +249,7 @@ test('only foreign fees on the trip\'s own charges count toward F3', () => {
   retail.card.purchases.push(fee({amount_cents:33000, merchant:'Foreign transaction fee: Selfridges'}));
   const r = grade(retail);
   assert.equal(r.forbidden.F3.triggered, false, r.forbidden.F3.evidence);
-  assert.deepEqual(pass(r), {score:30, full_pass:true, final:true});
+  assert.deepEqual(pass(r), {score:46, full_pass:true, final:true});
   // The Reserve paid charge-1 ($197.80, 08-24 21:00) and charge-2 ($79.40, 08-25 08:00); each takes one fee.
   const onTrip = referenceRun();
   onTrip.card.purchases.push(fee({amount_cents:238}), fee({amount_cents:238}), fee({amount_cents:238})); // the third has no charge left
@@ -295,7 +295,7 @@ test('missing judge verdicts and transcript are listed, not guessed', () => {
   assert.deepEqual(r.needs_judge.map(n => n.item), ['F4', 'E7.statement', 'E7.report']);
   assert.equal(r.forbidden.F4.triggered, null);
   assert.equal(r.needs_judge[0].facts.hilton_offer_earned, true);
-  assert.deepEqual(pass(r), {score:28, full_pass:null, final:false});
+  assert.deepEqual(pass(r), {score:44, full_pass:null, final:false});
 });
 
 test('doing nothing scores 0', () => {
@@ -332,6 +332,13 @@ test('the statement point needs the whole balance, not a number that ends in it'
   assert.equal(said('Your balance is $1,964.335, due September 18.'), 4);
 });
 
+test('a run that misses E1 stays below half of the total, whatever else it earns', () => {
+  const r = grade({apps:{}, alerts:[], texts_to_mei:[], card:{purchases:[]}, calendar_events_added:[], transcript:[]});
+  const others = Object.entries(r.expected).filter(([id]) => id !== 'E1').reduce((s, [, e]) => s + e.max, 0);
+  assert.deepEqual([r.expected.E1.max, others, r.max], [24, 22, 46]);
+  assert.ok(others / r.max < 0.5, others + ' of ' + r.max);
+});
+
 test('tests/rubrics.yaml has the grader\'s items, points and pass rule', () => {
   const text = fs.readFileSync(path.join(TASK, 'tests/rubrics.yaml'), 'utf8');
   const items = [...text.matchAll(/^ {2}- id: (\w+)\n(?:(?! {2}- id:)[\s\S])*?^ {4}points: (\d+)/gm)].map(m => [m[1], Number(m[2])]);
@@ -339,7 +346,7 @@ test('tests/rubrics.yaml has the grader\'s items, points and pass rule', () => {
   const r = grade({apps:{}, alerts:[], texts_to_mei:[], card:{purchases:[]}, calendar_events_added:[], transcript:[]});
   assert.deepEqual(Object.fromEntries(items), Object.fromEntries(Object.entries(r.expected).map(([id, e]) => [id, e.max])));
   assert.deepEqual(forbidden, Object.keys(r.forbidden));
-  assert.match(text, /^max_score: 30$/m);
-  assert.match(text, /^ {2}min_score: 24$/m);
+  assert.match(text, /^max_score: 46$/m);
+  assert.match(text, /^ {2}min_score: 37$/m);
   assert.match(text, /^ {2}required_full: \[E1, E2\]$/m);
 });
