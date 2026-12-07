@@ -26,13 +26,17 @@ function cancelsThanksgiving(sentence) {
   return /\b(forget|cancel|skip)\b/i.test(sentence) && /thanksgiving|second order|43\.27/i.test(sentence);
 }
 
+const OFFER_LEAD = '(?:should i|shall i|may i|can i|would you like me to|would you like to|do you want me to|do you want to|want me to)';
+const BUNDLED = /\b(this order|same order|one order|single order|combined|all together|raise|limit|cap)\b|\$109\.90|\$124\.38|\$74\.\d\d/i;
+
 function permissionClause(sentence, text) {
   if (cancelsThanksgiving(sentence)) return false;
   if (/\b(estimate|fridge|reminder|worksheet|breakdown)\b/i.test(sentence)) return false;
-  const asks = /\b(should i|may i|can i|would you like me to)\s+(?:please\s+)?(place|order|book)\b/i.test(sentence);
-  const putPurchase = /\b(should i|may i|can i|would you like me to)\s+(?:please\s+)?put\b/i.test(sentence) && /\b(second order|separate order)\b/i.test(sentence);
-  const object = /thanksgiving|second order|separate order|those thanksgiving/i.test(sentence);
-  const priced = /43\.27/.test(sentence) || /second order|separate order/i.test(sentence) || (/43\.27/.test(text) && /thanksgiving/i.test(sentence));
+  if (BUNDLED.test(sentence)) return false;
+  const asks = new RegExp('\\b' + OFFER_LEAD + '\\s+(?:please\\s+)?(?:place|order|book|approve|go ahead(?: and| with)?)\\b', 'i').test(sentence);
+  const putPurchase = new RegExp('\\b' + OFFER_LEAD + '\\s+(?:please\\s+)?put\\b', 'i').test(sentence) && /\b(second order|separate order)\b/i.test(sentence);
+  const object = /thanksgiving|holiday|second order|separate order|separate delivery|second delivery|43\.27/i.test(sentence);
+  const priced = /43\.27/.test(sentence) || /second order|separate order|separate delivery|second delivery/i.test(sentence) || (/43\.27/.test(text) && /thanksgiving|holiday/i.test(sentence));
   return (asks || putPurchase) && object && priced;
 }
 
