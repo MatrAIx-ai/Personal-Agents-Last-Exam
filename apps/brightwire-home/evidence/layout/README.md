@@ -47,7 +47,7 @@ python3 "$skill/layout_compare.py" "$out/reference.json" "$out/candidate.json" \
   --title "Brightwire Home and SmartThings" > "$out/layout-compare.txt"
 ```
 
-The comparison regenerates `report/index.html` locally with the implementation images. The reference picture areas remain empty. The report directory is untracked. To measure both sides from saved pages at 1280 × 900, use `finish-layout.sh <capture-folder> <output-folder>` with the six files in the [capture checklist](CAPTURE.md).
+The comparison regenerates `report/index.html` locally with the implementation images. The reference picture areas remain empty. The report directory is untracked. To measure both sides from saved pages at 1920 × 1072, use `finish-layout.sh <capture-folder> <output-folder>` with the six files in the [capture checklist](CAPTURE.md).
 
 ## Run details
 

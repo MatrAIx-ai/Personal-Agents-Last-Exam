@@ -19,7 +19,7 @@ The capture used the layout skill’s `FACTS` script in the browser console. The
 
 ## Repeating the capture
 
-The recorded reference facts can be reused directly. To collect new reference facts from saved pages, sign in with a synthetic test account, use Chrome at 100% zoom and set the viewport to 1280 × 900 for the saved-page mode of the capture script. Use 1920 × 1072 to repeat the original console measurement.
+The recorded reference facts can be reused directly. To collect new reference facts from saved pages, sign in with a synthetic test account, use Chrome at 100% zoom and set the viewport to 1920 × 1072, the viewport the script uses for both sides in saved-page mode (`LAYOUT_WIDTH` and `LAYOUT_HEIGHT` change it).
 
 1. Open each of the six paths above in the recorded state. To compare populated automation content in a new run, record which test scenes and routines are present.
 2. Let each page settle. Save it with Chrome’s **Webpage, Single File** option as `st-home.mhtml`, `st-rooms.mhtml`, `st-devices.mhtml`, `st-device.mhtml`, `st-activity.mhtml` or `st-scenes.mhtml`.

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # From the repository root: finish-layout.sh --reference-json | CAPTURE_DIR [OUTPUT_DIR]
+# CAPTURE_DIR holds st-home|rooms|devices|device|scenes|activity.mhtml. The viewport is 1920 x 1072 on both sides;
+# set LAYOUT_WIDTH and LAYOUT_HEIGHT to measure both sides at another size.
 set -euo pipefail
 source=${1:?supply --reference-json or a folder with st-*.mhtml}
 out=${2:-apps/brightwire-home/evidence/layout}
@@ -11,7 +13,7 @@ if [[ $source == --reference-json ]]; then
   view=(--width 1920 --height 1072 --browser chrome)
 else
   caps=$(cd "$source" && pwd)
-  view=(--width 1280 --height 900 --browser chrome)
+  view=(--width "${LAYOUT_WIDTH:-1920}" --height "${LAYOUT_HEIGHT:-1072}" --browser chrome)
   for name in "${names[@]}"; do
     file="$caps/st-$name.mhtml"
     [[ -f "$file" ]] || { echo "Missing capture: $file" >&2; exit 1; }
