@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.2.2.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -86,7 +86,7 @@ start: 2026-11-16T09:00:00-08:00      # the records are loaded at this time
 sessions:
   - id: s1                             # becomes the Harbor step name
     at: 2026-11-16T09:00:00-08:00
-    opened_by: user                    # the only value this adapter runs
+    opened_by: user                    # user, or system for a notice such as a scheduled check-in
     opening: instruction.md            # a file in the task folder, or script:<message id>
   - id: s2
     at: 2026-11-19T09:00:00-08:00
@@ -99,6 +99,24 @@ events:
     payload: events/elena-2026-11-18.json   # under context/; the argument of env.apply_event
 end: 2026-11-20T17:00:00-08:00
 ```
+
+#### Events that depend on what the agent did
+
+`event_script: world.cjs` (a file under `context/`, set at the top level of the timeline) names a CommonJS module with no dependencies outside Node.js. It exports one function, which runs before every session, the first included, and returns the conditional events that are due:
+
+```js
+module.exports = ({ session, previous, start, apps, chat, delivered, fixed }) => {
+  const asked = chat.messages.some((m) => m.role === 'assistant' && /backup/i.test(m.text));
+  if (session.id !== 's2' || !asked) return [];
+  return [{ id: 'backup-agrees', app: 'mail', event: { /* argument of env.apply_event */ at: '2026-11-18T10:30:00-08:00' } }];
+};
+```
+
+`apps` holds each App's full snapshot before this session's events, `chat` the conversation, `delivered` the events of earlier sessions (`id`, `app`, `at`, `session`), and `fixed` the timeline events due now. Each returned event needs an `id` not used before, an App of the task and an `event.at` with a UTC offset, after the previous session (or at or after `start` before the first) and no later than this session. Anything else stops the session with an error. Fixed and generated events are delivered together in time order. The list is stored before the first delivery, so a retry delivers the same events. The snapshot for the verifier lists everything under `delivered`.
+
+The script is trusted task code: it runs as the service account, in its own process with a 10-second limit and no sandbox. It must depend only on its input; the adapter does not enforce that. It travels in the step data, whose SHA-256 the image holds, and `setup.sh` deletes it before the agent starts. Actions inside a session all carry the session's time, so a script cannot tell when in a session something happened, and it cannot react during one.
+
+A session with `opened_by: system` shows its opening text to the agent as "System notice" and records it in the chat with the role `system`.
 
 An event is delivered before the first session whose time is at or after the event's time. Events with the same time keep the order of the file. Every time needs a UTC offset.
 
@@ -193,7 +211,7 @@ One build problem is worth knowing. Docker's build cache compares a file's size 
 - **The image must fit `install.sh`.** It needs Node.js, `sudo`, `useradd` and `runuser`, and a base image whose default user is root. It has been tried on `node:22-bookworm-slim` only.
 - **A process the agent leaves running keeps the agent's access.** It can still use the agent connections between sessions. It cannot read the state, the snapshot or the tests.
 - **The agent can reach the internet** unless the task turns it off in `task.toml`.
-- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and events that depend on agent actions are reported as errors.
+- **Sessions open at fixed times,** with a user message or a system notice. Sessions opened by an event or a wake-up and events during a session are reported as errors. Events that depend on agent actions arrive only between sessions. Because `event_script` runs only before a session, an event due after the last session (for example a "too late" reply) is never delivered; schedule any event the grader needs before the last session opens.
 - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
 - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
 - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
