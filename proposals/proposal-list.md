@@ -8,12 +8,12 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**383 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
+**386 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
-| Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 22 |
-| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 13 |
+| Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 23 |
+| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 15 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 19 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 30 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 38 |
@@ -25,10 +25,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**172 proposals.**
+**175 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-07 10:30:48 | [#470](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470) · Visitwise, an independently branded synthetic doctor search and booking marketplace inspired by Zocdoc…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470/files) | Health &amp; care<br>Also: Money &amp; insurance | A resettable doctor search and booking marketplace that spans many independent practices in one metro area. A person (or an agent acting for them) finds a provider who is in network for the plan on file, speaks the right language and has a… | Design review | Review requested<br>@Jasonya |  | [wangyz1999](https://github.com/wangyz1999) |  |
+| 2026-12-07 10:30:45 | [#469](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/469) · Slotwell, an independently branded synthetic scheduling-links service inspired by Calendly. Calendly is a workflow and…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/469/files) | Work &amp; business | A resettable scheduling-links account in which an agent shapes when other people can book its user, and books time on other people's pages for its user. The user publishes event types (a 30-minute advisor sync, 15-minute office hours, a… | Design review | Review requested<br>@skyve2012 |  | [wangyz1999](https://github.com/wangyz1999) |  |
+| 2026-12-07 10:30:43 | [#468](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468) · Morselog, an independently branded synthetic nutrition diary inspired by Cronometer. Cronometer is the workflow and…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468/files) | Health &amp; care<br>Also: Fitness &amp; wellbeing | A resettable nutrition diary in which an agent logs what a person ate and checks each day against that person's own targets: targets that change over time and that a clinician may have set. The agent can also share a scoped view with a… | Design review | Review requested<br>@Jasonya |  | [wangyz1999](https://github.com/wangyz1999) |  |
 | 2026-12-07 09:10:14 | [#467](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/467) · REI, https://www.rei.com (US store). This environment mirrors the REI store on rei.com US. The App itself carries a…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/467/files) | Shopping &amp; groceries<br>Also: Fitness &amp; wellbeing (outdoor activity product lines: camping, hiking, climbing, cycling, running, snow sports, paddling) | None in v1. A future order-confirmation; None. The package runs standalone on the | Design review | Review requested<br>@Chenngzz |  | [MinghoKwok](https://github.com/MinghoKwok) |  |
 | 2026-12-07 05:43:12 | [#463](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/463) · American Express, https://www.americanexpress.com/ and https://www.amextravel.com/<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/463/files) | Money &amp; insurance<br>Also: Travel &amp; commuting | American Express is a cardholder environment that faithfully replicates americanexpress.com and AmexTravel.com: the same account pages, the same cards with their earning rates and credits, the same Membership Rewards program, and the same… | Design review | Review requested<br>@skyve2012 |  | [QingyueJ-nd](https://github.com/QingyueJ-nd) |  |
 | 2026-12-07 03:50:24 | [#462](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/462) · Robinhood, https://robinhood.com/us/en/<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/462/files) | Money &amp; insurance<br>Also: News &amp; information | Robinhood is a brokerage environment that fully replicates the Robinhood website (robinhood.com): the same pages, the same order ticket with all six order types, the same asset classes, and the same account and history views — built on… | Design review | Review requested<br>@skyve2012 |  | [QingyueJ-nd](https://github.com/QingyueJ-nd) |  |
