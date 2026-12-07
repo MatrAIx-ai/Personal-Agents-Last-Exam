@@ -6,8 +6,8 @@ Counted by `scripts/coverage.cjs` from what the Agent tools return on a real Cor
 
 | File | SHA-256 |
 | :--- | :--- |
-| `fixtures/minimal.json` | `57512da833a50496ccf8e69f716dbd164794c062e6b5fe6a8460526593badff3` |
-| `fixtures/schedules/late-2026.json` | `6160bc0559a8718ae84defb6619234b73692ab190ab4ca3fbf9e7139dce05f08` |
+| `fixtures/minimal.json` | `f47bb7c43d0af93235879eed3ec96cb6c4d0dc5b90bf12fcf3e16100368688eb` |
+| `fixtures/schedules/late-2026.json` | `29aef36760186f49e59e33b34f7e54f00e5fa3d784818ab33f0d72b14106c8cb` |
 | `fixtures/smoke.json` | `f73262e28f77057fc646783fff75253598f2eefc5eff52c82fc5585dabbcfc9d` |
 | `fixtures/clock.json` | `91175196e63e32a9fe2b1659daf1456822c237edd6c5358e2dba5eea8e20b963` |
 | `data/sources/usajobs/index.json` | `699ca71796a85beb8f05c851f8a5148592208bb47ae60756f3a467f547597290` |
