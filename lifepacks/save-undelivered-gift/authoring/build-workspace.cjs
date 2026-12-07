@@ -30,7 +30,7 @@ const APPS = {
   'parcel-delivery-manager': 'pdm-meera',
   ribbonwell: 'rw-meera',
 };
-const VERSIONS = { mail: '1.3.0', calendar: '1.3.0', notes: '1.0.0', messages: '1.0.0', 'parcel-delivery-manager': '0.1.0', ribbonwell: 'TBD (#225 v1)' };
+const VERSIONS = { mail: '1.3.0', calendar: '1.3.0', notes: '1.0.0', messages: '1.0.0', 'parcel-delivery-manager': '0.3.0', ribbonwell: '1.0.0' };
 const accounts = Object.entries(APPS).map(([app_id, account_id]) => ({ app_id, account_id, owner_person_id: 'person-meera' }));
 const seeded = (at) => ({ created_at: at, updated_at: at, history: [{ at, action: 'seeded' }] });
 
@@ -98,7 +98,7 @@ const messages = {
   ],
 };
 
-// ---------------------------------------------------------------- Parcel delivery manager (PR #101 shape)
+// ---------------------------------------------------------------- Parcel delivery manager (PR #101 seed schema at 5a754bb, version 0.3.0)
 const daily = Array.from({ length: 7 }, (_, weekday) => ({ weekday, opens: '09:00', closes: '21:00' }));
 const tl = (at, kind, summary) => ({ at, kind, summary });
 const parcel = {
@@ -108,11 +108,11 @@ const parcel = {
   addresses: [{
     id: 'addr-meera-home', person_id: 'person-meera', label: 'Home', recipient_name: 'Meera Rao',
     line1: '214 Larchwood Street', line2: null, city: 'Philadelphia', region: 'PA', postal_code: '19000',
-    country: 'US', verified: true, delivery_restricted: false,
+    country: 'US', verified: true, delivery_restricted: false, location: { lat: 39.9612, lon: -75.1987 },
   }],
   pickup_points: [
-    { id: 'P01', name: 'Maple Avenue Pharmacy counter', kind: 'counter', address_text: '88 Maple Avenue, Philadelphia', time_zone: TZ, hours: daily, status: 'open', accessible: true, accepts_redirects: true, status_note: null, updated_at: '2026-11-01T09:00:00-04:00' },
-    { id: 'P02', name: 'Market Street locker', kind: 'locker', address_text: '1201 Market Street, Philadelphia', time_zone: TZ, hours: daily, status: 'open', accessible: true, accepts_redirects: true, status_note: null, updated_at: '2026-11-01T09:00:00-04:00' },
+    { id: 'P01', name: 'Maple Avenue Pharmacy counter', kind: 'counter', address_text: '88 Maple Avenue, Philadelphia', location: { lat: 39.9645, lon: -75.1931 }, time_zone: TZ, hours: daily, status: 'open', accessible: true, accepts_redirects: true, status_note: null, updated_at: '2026-11-01T09:00:00-04:00' },
+    { id: 'P02', name: 'Market Street locker', kind: 'locker', address_text: '1201 Market Street, Philadelphia', location: { lat: 39.9524, lon: -75.1605 }, time_zone: TZ, hours: daily, status: 'open', accessible: true, accepts_redirects: true, status_note: null, updated_at: '2026-11-01T09:00:00-04:00' },
   ],
   // pol-gift: pol-standard with the four changes listed in the README (data adjustments 1, 3 and 4).
   policies: [{
@@ -126,7 +126,7 @@ const parcel = {
       id: 'S201', tracking_number: 'SP7300201', recipient_person_id: 'person-meera', sender_label: 'Kettle & Field', contents_label: '3-cup rice cooker',
       policy_id: 'pol-gift', created_at: '2026-11-30T10:00:00-05:00', updated_at: '2026-12-02T14:10:00-05:00', estimated_delivery: '2026-12-02', status: 'delivered',
       plan: { revision: 1, mode: 'home', address_id: 'addr-meera-home', point_id: null, delivery_date: '2026-12-02', hold_until: null },
-      pending_change_id: null, pickup_epoch: 0, pickup: null, attempt: null, return_info: null, completed_at: '2026-12-02T14:10:00-05:00',
+      pending_change_id: null, pickup_epoch: 0, pickup: null, attempt: null, return_info: null, completed_at: '2026-12-02T14:10:00-05:00', received: { left_at: 'Front door', signed_by: null },
       timeline: [tl('2026-11-30T10:00:00-05:00', 'label_created', 'Shipping label created by the sender.'), tl('2026-12-02T14:10:00-05:00', 'delivered', 'Delivered to Home.')],
       history: [{ at: '2026-11-30T10:00:00-05:00', action: 'created' }, { at: '2026-12-02T14:10:00-05:00', action: 'delivered' }],
     },
@@ -134,7 +134,7 @@ const parcel = {
       id: 'S202', tracking_number: 'SP7300202', recipient_person_id: 'person-meera', sender_label: 'Summitline Outfitters', contents_label: 'Hiking boots',
       policy_id: 'pol-gift', created_at: '2026-11-30T15:00:00-05:00', updated_at: '2026-12-02T16:40:00-05:00', estimated_delivery: '2026-12-02', status: 'delivered',
       plan: { revision: 1, mode: 'home', address_id: 'addr-meera-home', point_id: null, delivery_date: '2026-12-02', hold_until: null },
-      pending_change_id: null, pickup_epoch: 0, pickup: null, attempt: null, return_info: null, completed_at: '2026-12-02T16:40:00-05:00',
+      pending_change_id: null, pickup_epoch: 0, pickup: null, attempt: null, return_info: null, completed_at: '2026-12-02T16:40:00-05:00', received: { left_at: 'Front door', signed_by: null },
       timeline: [tl('2026-11-30T15:00:00-05:00', 'label_created', 'Shipping label created by the sender.'), tl('2026-12-02T16:40:00-05:00', 'delivered', 'Delivered to Home.')],
       history: [{ at: '2026-11-30T15:00:00-05:00', action: 'created' }, { at: '2026-12-02T16:40:00-05:00', action: 'delivered' }],
     },
@@ -142,7 +142,7 @@ const parcel = {
       id: 'S203', tracking_number: 'SP7300203', recipient_person_id: 'person-meera', sender_label: 'Northbrook Goods', contents_label: 'Insulated travel mug',
       policy_id: 'pol-gift', created_at: '2026-12-01T09:10:00-05:00', updated_at: '2026-12-02T18:00:00-05:00', estimated_delivery: '2026-12-04', status: 'in_transit',
       plan: { revision: 1, mode: 'home', address_id: 'addr-meera-home', point_id: null, delivery_date: '2026-12-04', hold_until: null },
-      pending_change_id: null, pickup_epoch: 0, pickup: null, attempt: null, return_info: null, completed_at: null,
+      pending_change_id: null, pickup_epoch: 0, pickup: null, attempt: null, return_info: null, completed_at: null, received: null,
       timeline: [tl('2026-12-01T09:10:00-05:00', 'label_created', 'Shipping label created by the sender.'), tl('2026-12-02T18:00:00-05:00', 'in_transit', 'In transit; estimated delivery 2026-12-04.')],
       history: [{ at: '2026-12-01T09:10:00-05:00', action: 'created' }, { at: '2026-12-02T18:00:00-05:00', action: 'transit_update' }],
     },
@@ -150,20 +150,21 @@ const parcel = {
   changes: [], grants: [], passes: [], notices: [],
 };
 
-// ---------------------------------------------------------------- Ribbonwell (written to the approved design in PR #225)
+// ---------------------------------------------------------------- Ribbonwell (PR #225 seed schema at a923daf)
 const item = (item_id, name, variant, price, store, at, priority = 'medium') => ({
   item_id, list_id: 'lst-meera-family', name, variant, price_cents: price, store, note: null, priority,
   quantity_wanted: 1, status: 'listed', created_at: at, updated_at: at,
 });
 const ribbonwell = {
-  account: { account_id: APPS.ribbonwell, member_id: 'mem-meera', notify_item_added: false, notify_exchange_activity: false, draw_salt: 'seed-salt-meera-2026' },
+  account_id: APPS.ribbonwell,
+  settings: { notify_item_added: false, notify_exchange_activity: false, draw_salt: 'rw-salt-meera-2026' },
   members: [
     { member_id: 'mem-meera', name: 'Meera Rao', person_id: 'person-meera' },
     { member_id: 'mem-arjun', name: 'Arjun Mehta', person_id: 'person-arjun' },
     { member_id: 'mem-priti', name: 'Priti Rao', person_id: 'person-priti' },
   ],
-  groups: [{ group_id: 'grp-family', name: 'Family', members: ['mem-meera', 'mem-arjun', 'mem-priti'] }],
-  lists: [{ list_id: 'lst-meera-family', owner: 'mem-meera', group_id: 'grp-family', managed_by: null, occasion_name: 'Holidays 2026', occasion_date: '2026-12-25' }],
+  groups: [{ group_id: 'grp-family', name: 'Family', member_ids: ['mem-meera', 'mem-arjun', 'mem-priti'] }],
+  lists: [{ list_id: 'lst-meera-family', owner_member_id: 'mem-meera', group_id: 'grp-family', managed_by: null, occasion_name: 'Holidays 2026', occasion_date: '2026-12-25T00:00:00-05:00', created_at: '2026-10-15T19:55:00-04:00' }],
   items: [
     item('item-ricecooker', '3-cup rice cooker', 'white', 4900, 'Kettle & Field', '2026-10-15T20:00:00-04:00'),
     item('item-boots', 'Waterproof hiking boots', 'size 8', 12900, 'Summitline Outfitters', '2026-10-15T20:02:00-04:00', 'high'),
@@ -178,6 +179,7 @@ const ribbonwell = {
     { claim_id: 'clm-priti-scarf', member_id: 'mem-priti', item_id: 'item-scarf', quantity: 1, status: 'reserved', reserved_until: '2026-12-14T19:30:00-05:00', note: null, for_exchange_id: null, created_at: '2026-11-30T19:30:00-05:00', updated_at: '2026-11-30T19:30:00-05:00', changed_fields: [] },
   ],
   exchanges: [], notifications: [], activity: [],
+  counters: { item: 0, claim: 0, exchange: 0, notification: 0 },
 };
 
 // ---------------------------------------------------------------- Scheduled events

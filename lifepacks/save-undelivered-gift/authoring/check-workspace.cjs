@@ -33,6 +33,11 @@ const AGENT_READ = {
   notes: ['notes.list', {}, (r) => (r.notes || r.items || []).length],
   messages: ['messages.list', {}, (r) => (r.messages || r.items || []).length],
   'parcel-delivery-manager': ['parcel-delivery-manager.shipments.list', {}, (r) => (r.items || r.shipments || []).length],
+  // Meera's own list: six items, and Ribbonwell must not show her the claims on them.
+  ribbonwell: ['ribbonwell.lists.get', { id: 'lst-meera-family' }, (r) => {
+    if (/clm-|purchased|reserved|mem-arjun|mem-priti/.test(JSON.stringify(r.items))) throw new Error('a claim is visible to the list owner');
+    return (r.items || []).length;
+  }],
 };
 
 async function main() {
