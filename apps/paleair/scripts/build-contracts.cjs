@@ -411,7 +411,7 @@ function contribution() {
     },
     events: { accepts: Object.keys(EVENTS).map((type) => ({ type, schema_ref: 'schemas/events.schema.json', status: 'implemented' })), emits: [], trigger_owner: 'task_and_infra' },
     shared_data: { identity_binding_ref: 'fixtures/binding.json', account_model_ref: 'schemas/seed.schema.json', cross_app_references: false, asset_catalog_refs: ['assets.catalog.json'] },
-    gui_ref: null,
+    gui_ref: 'gui.json',
     notification_channels: ['channel.email', 'channel.email.attachments'],
     subscriptions: { business_owner: 'source_app', routing_owner: 'infra', task_binding_required: true, preferences_seed_ref: null, status: 'unsupported' },
     dependencies: { core_api: APP.core_api_version, required_apps: [], services: [] },
