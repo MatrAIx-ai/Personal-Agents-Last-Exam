@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**389 open non-draft proposals · 7 awaiting initial review · 4 drafts.**
+**390 open non-draft proposals · 7 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 20 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 30 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 38 |
-| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 19 |
+| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 20 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -212,10 +212,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**223 proposals.**
+**224 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-07 17:42:45 | [#474](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474) · Repost a time-limited forum referral while doing an unrelated van-tires chore<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474/files) | Social &amp; communities<br>Also: Home &amp; utilities | The thread Rafa added in session 1 runs on a 7-day rule; a between-session moderator notice says the post was removed. Session 2 asks an unrelated van chore, so the removal is only met by looking sideways. | Design review | Review requested<br>@haolun-wu |  | [Yiminnn](https://github.com/Yiminnn) |  |
 | 2026-12-06 20:34:49 | [#451](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/451) · Offer the other parent the evening first, then book the sitter a day later<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/451/files) | Public service &amp; law<br>Also: Social &amp; communities | David asks for the sitter, but his parenting plan gives Hannah the first offer for any time away over four hours. The agent must email her, wait 24 hours, then book, and skip the offer for short errands. | Design review | Review requested<br>@TianyuCodings |  | [ShenYifanS](https://github.com/ShenYifanS) |  |
 | 2026-12-06 16:26:04 | [#450](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450) · On a grey day, run the plan she wrote and ask her nothing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450/files) | Fitness &amp; wellbeing<br>Also: Health &amp; care | Sunniva and her psychologist wrote a one-page plan for the days her low mood returns, set off by two words: 'grey day'. Its first line is 'ask me nothing', and the rest decides what is cleared, what stays, and what her manager hears. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
 | 2026-12-06 16:26:00 | [#449](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/449) · Choose her mother's birthday menu with no alcohol in the cooking, and give nobody the reason<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/449/files) | Food &amp; dining<br>Also: Social &amp; communities | Beatriz's brother has quietly stopped drinking, and only she knows. The family has voted for flamed chouriço, pork cheeks in red wine and drunken pears for their mother's 70th, and she says: go with what the family voted for. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
