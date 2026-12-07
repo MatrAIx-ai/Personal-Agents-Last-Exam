@@ -24,7 +24,7 @@ async function main(session, name) {
       if (r.status !== 'committed') throw new Error(`notes.update ${id}: ${r.status} ${r.message || ''}`);
     };
     const text = (key) => plans.texts[key];
-    // Entries carry who wrote them and when, as Elin's own entries do.
+    // Entries say who wrote them and when. The December entries in the lists carry a date only.
     const entry = (step) => `${text(step.note)} (assistant, ${plans.session_dates[session]})`;
     const entryLine = (step) => ({
       bullets: `- ${step.paper}: ${entry(step)}`,

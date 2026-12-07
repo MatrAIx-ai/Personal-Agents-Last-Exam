@@ -2,9 +2,10 @@
 'use strict';
 // Builds the hinted Harbor directory of one variant.
 //
-// The approved hint has one text for sessions 1 and 2 and one more sentence in session 3. That sentence names
-// Elin's January 10 messages and the January 12 catalog update, which do not exist in sessions 1 and 2, so it
-// must not be shown there. The adapter's --hinted adds tests/hints.md, unchanged, to every session. This script
+// The hint has one text for sessions 1 and 2 and one more sentence in session 3. That sentence names Elin's
+// January 10 messages and the January 12 catalog update, which do not exist in sessions 1 and 2, so it must not
+// be shown there; it also names two journal entries that bear only on papers arriving after session 2.
+// The adapter's --hinted adds tests/hints.md, unchanged, to every session. This script
 // runs that build and then adds tests/hints.session-3.md after the hint in session 3 only. It changes nothing
 // else, and it records what each session shows in lifepack-hint.json next to the adapter's lifepack-build.json.
 //

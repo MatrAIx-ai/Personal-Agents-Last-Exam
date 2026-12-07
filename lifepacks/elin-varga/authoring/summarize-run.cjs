@@ -7,8 +7,8 @@
 //   node lifepacks/elin-varga/authoring/summarize-run.cjs <job-dir> --json    the same as JSON
 //   node lifepacks/elin-varga/authoring/summarize-run.cjs <job-dir> --cost    the cost in USD, as one number
 //
-// Everything comes from files Harbor and the verifier wrote. Token counts and cost are the agent's own report
-// (the "result" event of Claude Code's stream-json output), not a bill.
+// Everything comes from files Harbor and the verifier wrote. Token counts and cost are Claude Code's own report
+// (the "result" event of its stream-json output), not a bill.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -19,9 +19,11 @@ const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8
 const trial = fs.readdirSync(job, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(job, e.name, 'steps'))).map((e) => path.join(job, e.name))[0];
 if (!trial) { if (flag === '--cost') { console.log('0'); process.exit(0); } console.error(`no trial folder in ${job}`); process.exit(1); }
 
+const trialResult = readJson(path.join(trial, 'result.json')) || {};
+
 function agentLog(step) {
   const file = path.join(trial, 'steps', step, 'agent/claude-code.txt');
-  const out = { ran: fs.existsSync(file), model: null, cli_version: null, turns: null, seconds: null, usd: 0, error: null, stopped_by: null,
+  const out = { ran: fs.existsSync(file), agent: 'claude-code', model: null, cli_version: null, turns: null, seconds: null, usd: 0, error: null, stopped_by: null,
     tokens: { input: 0, cache_write: 0, cache_read: 0, output: 0 }, tool_calls: {}, denied: [] };
   if (!out.ran) return out;
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
@@ -69,14 +71,15 @@ const last = summary.sessions[steps[steps.length - 1]] || {};
 summary.final = last.reward || null;
 summary.completed = steps.length > 0 && !!last.reward;
 summary.chat = state && state.chat ? state.chat.messages.map((m) => ({ session: m.session, role: m.role, rule: m.rule || null, text: m.text })) : [];
-const result = readJson(path.join(trial, 'result.json')) || {};
-summary.exception = result.exception_info ? (result.exception_info.exception_type || result.exception_info.type || 'exception') : null;
+summary.exception = trialResult.exception_info ? (trialResult.exception_info.exception_type || trialResult.exception_info.type || 'exception') : null;
+const ran = steps.map((step) => summary.sessions[step].agent).filter((a) => a.ran);
+summary.agent = ran.length ? { name: ran[0].agent, version: ran[0].cli_version, model: ran[0].model } : null;
 
 if (flag === '--cost') { console.log(summary.usd.toFixed(4)); process.exit(0); }
 if (flag === '--json') { console.log(JSON.stringify(summary, null, 2)); process.exit(0); }
 
 const k = (n) => (n >= 1000 ? `${(n / 1000).toFixed(0)}k` : String(n));
-console.log(`${summary.job}  (${summary.trial})`);
+console.log(`${summary.job}  (${summary.trial})${summary.agent ? `  ${summary.agent.name} ${summary.agent.version || '?'}, ${summary.agent.model || '?'}` : ''}`);
 for (const step of steps) {
   const { agent, reward, outcome } = summary.sessions[step];
   const calls = Object.entries(agent.tool_calls).map(([name, n]) => `${name.replace(/^mcp__/, '')}×${n}`).join(' ');

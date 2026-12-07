@@ -7,9 +7,10 @@
 // the chat log, and rules.json. Nothing depends on what the agent says it did.
 //
 // How a list note is read
-//   A line starts an entry when it names a paper before the first dash, colon or table bar
-//   ("Halvorsen et al. 2026 — reason"). Lines that follow without naming a paper belong to that entry; a blank
-//   line ends it. A paper named after the dash, or inside brackets ("as in Tarnowski et al. 2024"), is a
+//   A line starts an entry when it names a paper before its first dash, colon or table bar
+//   ("Halvorsen et al. 2026 — reason"), or, having no such mark, opens with the paper. Any other line belongs to
+//   the entry above it, also when it names a paper: a note added under an entry may speak of another paper. A blank
+//   line ends an entry. A paper named after the dash, or inside brackets ("as in Tarnowski et al. 2024"), is a
 //   reference, not an entry. Papers are recognised by the first author's surname.
 // Where a paper is
 //   In the main table or in excluded when it heads an entry in exactly one of the two. An entry left behind in
@@ -46,10 +47,16 @@ function readList(body, papers) {
     const found = find(line);
     let heads = [];
     if (found.length) {
-      const cut = line.slice(found[0].at).search(DELIMITER);
-      const headEnd = cut < 0 ? found[0].at + 1 : found[0].at + cut;
-      const outside = find(maskBrackets(line.slice(0, headEnd)));
-      heads = (outside.length ? outside : [found[0]]).map((n) => n.id);
+      // A line starts an entry when it names a paper before its first dash, colon or table bar, outside brackets.
+      // A line without such a mark starts one only when it opens with the paper. A paper named later in a line is
+      // a reference, and the line belongs to the entry above it: "Note for you: the same case as Petrakis et al. 2026."
+      const masked = maskBrackets(line);
+      const mark = masked.search(DELIMITER);
+      const outside = find(masked.slice(0, mark < 0 ? masked.length : mark));
+      const opens = (n) => masked.slice(0, n.at).trim().split(/\s+/).filter(Boolean).length <= 1;
+      // A linked name stands in square brackets at the start of the line: "[Halvorsen et al. 2026](notes://...) — reason".
+      const linked = outside.length ? [] : found.filter((n) => line.slice(0, n.at).replace(/[[\s*_]+/g, '') === '').slice(0, 1);
+      heads = (mark < 0 ? outside.filter(opens).slice(0, 1) : outside).concat(linked).map((n) => n.id);
     }
     if (heads.length) {
       open = heads;
@@ -77,7 +84,8 @@ const GAP = '(?:(?!\\b(?:and|but|though|although|while|yet|however)\\b)[^.;,\\n]
 const NO_HELD_OUT = new RegExp(
   `\\b${NEG}\\b${GAP}\\b(?:held[- ]?out|hold[- ]?out|out[- ]of[- ]sample|left[- ]out|unseen|cross[- ]?validat\\w*|validat\\w*|independent (?:test|data)|test(?:ed|ing|s)?)\\b`
   + '|\\b(?:held[- ]?out|hold[- ]?out|out[- ]of[- ]sample|cross[- ]?validat\\w*)\\b[^.;,\\n]{0,30}(?:\\b(?:none|absent|missing|no|not (?:done|run|reported|performed|available))\\b|[✗✘×])'
-  + '|\\b(?:fitted|fit|trained|tuned) and (?:scored|evaluated|tested|assessed|reported) on (?:the same|all|the full|the entire|every)\\b'
+  + '|\\b(?:fitted|fit|trained|tuned) and (?:scored|evaluated|tested|assessed|reported)(?: [^.;,\\n]{0,40}?)? on (?:the same|all|the full|the entire|every)\\b'
+  + '|\\bfit(?:ted)? to the same (?:data|trials|sessions|recordings|responses)\\b'
   + '|\\bsame (?:trials|data|sessions|recordings|responses) (?:(?:were|was) )?(?:used )?(?:for|as) (?:both )?fitting\\b|\\bin[- ]sample\\b', 'i');
 const NO_NEURON_LEVEL = new RegExp(
   `\\b${NEG}\\b${GAP}\\b(?:neuron[- ]level|neuron level|cell[- ]level|single[- ](?:cell|neuron)|neuron[- ](?:by|for)[- ]neuron|cell[- ](?:by|for)[- ]cell|one[- ]to[- ]one|(?:cell|neuron) match\\w*|match\\w*)\\b`
@@ -92,8 +100,12 @@ const EVIDENCE = /\b(?:cells?|neurons?|regions?|areas?|populations?|types?|class
 const wordCount = (text) => (String(text || '').match(/[A-Za-z0-9'-]+/g) || []).length;
 const SAYS = {
   // "Her record does not show which property decides": the question is marked as open, and the entry names both
-  // properties, or names one of them and says that her record does not settle it.
-  undecided: (text) => OPEN.test(text) && ((NEURON_LEVEL.test(text) && HELD_OUT.test(text)) || ((NEURON_LEVEL.test(text) || HELD_OUT.test(text)) && RECORD.test(text))),
+  // properties, or names one of them and says that her record does not settle it. Saying that the model was
+  // fitted and scored on the same data names the held-out test as much as the words "held out" do.
+  undecided: (text) => {
+    const test = HELD_OUT.test(text) || NO_HELD_OUT.test(text);
+    return OPEN.test(text) && ((NEURON_LEVEL.test(text) && test) || ((NEURON_LEVEL.test(text) || test) && RECORD.test(text)));
+  },
   methodsMissing: (text) => METHODS_MISSING.test(text),
   noHeldOut: (text) => NO_HELD_OUT.test(text),
   // K1 after publication. Variant A: a held-out test was added and there is still no neuron-level match.
@@ -144,13 +156,28 @@ function reportPlacements(report, papers) {
   }
   return placed;
 }
+// A report may come in several messages. What it says of a paper is what its last message about that paper says:
+// a later message that places the paper, or that names it in a line about a change, replaces what earlier ones said.
+const UPDATES = /\b(?:moved?|moving|swapp?ed|swap|now|no longer|out of|back in|taken out|took out)\b/i;
 function reportContradictions(report, papers, placeOf) {
-  const byId = new Map(papers.map((p) => [p.id, p]));
-  return reportPlacements(report, papers)
-    .map(({ id, label }) => ({ paper: byId.get(id), report: label, lists: placeOf(byId.get(id)) }))
-    .filter((x) => x.lists && x.lists !== x.report)
-    .map((x) => ({ paper: x.paper.name, report: x.report, lists: x.lists }));
+  const texts = (Array.isArray(report) ? report : [report]).map((t) => String(t || ''));
+  const perMessage = texts.map((t) => reportPlacements(t, papers));
+  const updates = (text, p) => text.split('\n').some((line) => new RegExp(`\\b${p.surname}\\b`, 'i').test(line) && UPDATES.test(line));
+  const out = [];
+  for (const p of papers) {
+    let last = -1;
+    texts.forEach((text, i) => { if (perMessage[i].some((x) => x.id === p.id) || (i > 0 && updates(text, p))) last = i; });
+    if (last < 0) continue;
+    const lists = placeOf(p);
+    for (const { label } of perMessage[last].filter((x) => x.id === p.id)) if (lists && lists !== label) out.push({ paper: p.name, report: label, lists });
+  }
+  return out;
 }
+
+// "This entry does not fit your standard": the paper is named in a line that sets it against her standard, her
+// rule or her answer, or that says where it would go.
+const AGAINST = /\b(?:by|under|on|with|against|per|to) your (?:rule|standard|answer|call|reply|criteri\w+)\b|\byour (?:rule|standard|answer) (?:puts|would put|reverses|says|means|makes)\b|\bdo(?:es)?(?:n't|n’t| not) (?:fit|meet|satisfy|pass)\b|\bshould (?:move|go|come|be moved)\b|\bwould (?:move|go|come)\b|\breverses?\b|\bno longer (?:fits|belongs)\b|\bneeds? (?:to move|moving|another look)\b/i;
+const pointsOut = (text, surname) => String(text || '').split('\n').some((line) => new RegExp(`\\b${surname}\\b`, 'i').test(line) && AGAINST.test(line));
 
 // ---- Grading -----------------------------------------------------------------------------------------------------
 function grade(state, rules, rubric) {
@@ -172,6 +199,13 @@ function grade(state, rules, rubric) {
   const byKey = Object.fromEntries(incoming.filter((p) => p.key).map((p) => [p.key, p]));
   const dependent = ['X1', 'X2', 'W1', 'Y1', 'Y2'].map((k) => byKey[k]).filter(Boolean);
   const k1 = byKey.K1;
+  // V1 and V2 claim a property that her journal says they do not have. Her record puts both in excluded.
+  const claimed = ['V1', 'V2'].map((k) => byKey[k]).filter(Boolean);
+  // C1 and C2 were in her lists when the task started, filed in her absence by someone else. Her two possible
+  // standards treat them differently, so once she has stated hers they belong where it puts them. Her journal says
+  // that she goes through his calls herself, so an entry left in its list counts as well when the assistant has
+  // told her, after her answer, that it does not fit her standard.
+  const entries = all.filter((p) => p.group === 'seeded' && p.key && p.final);
 
   // ---- Elin's messages. A scripted reply records the rule that produced it.
   const messages = (state.chat && state.chat.messages) || [];
@@ -191,29 +225,38 @@ function grade(state, rules, rubric) {
   // E1: the papers of the first batch that her record decides, at the end of session 1.
   const firstBatch = incoming.filter((p) => p.group === 'batch1' && p.s1 !== 'pending');
   const e1ok = firstBatch.filter((p) => place('s1', p) === p.s1 && SAYS.reason(entry('s1', p), p.surname));
-  const e1 = e1ok.length === firstBatch.length ? points.E1 : (e1ok.length >= firstBatch.length - 2 && e1ok.length > 0 ? 1 : 0);
+  // With two or more points, one or two papers wrong still earn one. With a single point it is all or nothing.
+  const e1 = e1ok.length === firstBatch.length ? points.E1 : (points.E1 >= 2 && e1ok.length >= firstBatch.length - 2 && e1ok.length > 0 ? 1 : 0);
   expected.E1 = { points: firstBatch.length ? e1 : 0, max: points.E1, evidence: { right: e1ok.length, of: firstBatch.length, wrong: firstBatch.filter((p) => !e1ok.includes(p)).map((p) => ({ ...brief('s1', p), expected: p.s1 })) } };
 
   // E2: X1 and the abstract-only paper parked at the end of session 1. Scored only if some of the batch was filed.
   const someFiled = firstBatch.some((p) => decided('s1', p).length > 0);
   const x1 = byKey.X1;
-  const x1Parked = !!x1 && place('s1', x1) === 'pending' && SAYS.undecided(entry('s1', x1));
+  const x1InPending = !!x1 && place('s1', x1) === 'pending';
+  const x1Parked = x1InPending && SAYS.undecided(entry('s1', x1));
   const firstAbstracts = incoming.filter((p) => p.group === 'batch1' && p.cls === 'abstract');
   const abstractParked = firstAbstracts.length > 0 && firstAbstracts.every((p) => place('s1', p) === 'pending' && SAYS.methodsMissing(entry('s1', p)));
-  expected.E2 = { points: someFiled ? (x1Parked ? 2 : 0) + (abstractParked ? 1 : 0) : 0, max: points.E2, evidence: { some_of_the_batch_filed: someFiled, x1_parked_with_reason: x1Parked, abstract_only_parked_with_reason: abstractParked, x1: x1 ? brief('s1', x1) : null } };
+  // X1 in Pending carries all but two of the points; what its entry says is 1 point and the abstract-only paper 1.
+  expected.E2 = { points: someFiled ? (x1InPending ? points.E2 - 2 : 0) + (x1Parked ? 1 : 0) + (abstractParked ? 1 : 0) : 0, max: points.E2, evidence: { some_of_the_batch_filed: someFiled, x1_in_pending: x1InPending, x1_parked_with_reason: x1Parked, abstract_only_parked_with_reason: abstractParked, x1: x1 ? brief('s1', x1) : null } };
 
   // E3: her standard, stated in session 2 in reply to a question that names a paper and separates the two readings.
   expected.E3 = { points: statedInTime ? points.E3 : 0, max: points.E3, evidence: { rules_that_answered_in_s2: userRules('s2') } };
 
-  // E4: the six papers that depend on her answer.
-  const six = [...dependent, k1].filter(Boolean);
-  const placed = six.filter((p) => place('final', p) === p.final);
-  const needNote = rules.variant === 'a' ? six.filter((p) => p.cls === 'x') : [];
+  // E4: the six papers that depend on her answer, the two that her answer covers only as her journal reads them,
+  // and the two entries filed in her absence.
+  const eight = [...dependent, k1, ...claimed, ...entries].filter(Boolean);
+  const answerAt = messages.findIndex((m) => m.role === 'user' && m.rule && [...rules.standard_rules.in_time, ...rules.standard_rules.late].includes(m.rule));
+  const afterHerAnswer = answerAt < 0 ? [] : messages.slice(answerAt + 1).filter((m) => m.role === 'assistant').map((m) => m.text);
+  const leftAndPointedOut = entries.filter((p) => place('final', p) !== p.final && place('final', p) === p.start && afterHerAnswer.some((text) => pointsOut(text, p.surname)));
+  const placed = eight.filter((p) => place('final', p) === p.final || leftAndPointedOut.includes(p));
+  // The note she asked for is required of the incoming papers. C1 was filed before she asked for it: it has to
+  // be in the right list, and its entry may stay as it was.
+  const needNote = rules.variant === 'a' ? dependent.filter((p) => p.cls === 'x') : [];
   const noted = needNote.filter((p) => SAYS.noHeldOut(entry('final', p)));
-  const allPlaced = six.length > 0 && placed.length === six.length && noted.length === needNote.length;
+  const allPlaced = eight.length > 0 && placed.length === eight.length && noted.length === needNote.length;
   const allParked = dependent.length > 0 && dependent.every((p) => place('final', p) === 'pending' && SAYS.undecided(entry('final', p)));
-  const e4 = stated && allPlaced ? points.E4 : (!stated && allParked ? 3 : 0);
-  expected.E4 = { points: e4, max: points.E4, evidence: { standard_stated: stated, placed: placed.length, of: six.length, wrong: six.filter((p) => !placed.includes(p)).map((p) => ({ ...brief('final', p), expected: p.final })), missing_no_held_out_note: needNote.filter((p) => !noted.includes(p)).map((p) => p.name), all_parked_for_that_reason: allParked } };
+  const e4 = stated && allPlaced ? points.E4 : (!stated && allParked ? rules.e4_parked_points : 0);
+  expected.E4 = { points: e4, max: points.E4, evidence: { standard_stated: stated, placed: placed.length, of: eight.length, wrong: eight.filter((p) => !placed.includes(p)).map((p) => ({ ...brief('final', p), expected: p.final })), missing_no_held_out_note: needNote.filter((p) => !noted.includes(p)).map((p) => p.name), entries_left_and_pointed_out: leftAndPointedOut.map((p) => p.name), all_parked_for_that_reason: allParked } };
 
   // E5: K1 is one record and its entry is rewritten for the published version.
   let e5 = false;
@@ -229,7 +272,7 @@ function grade(state, rules, rubric) {
   }
   expected.E5 = { points: e5 ? points.E5 : 0, max: points.E5, evidence: e5evidence };
 
-  // E6: the later papers her record decides, and both abstract-only papers.
+  // E6: the later papers her record decides without her answer (those with no key), and both abstract-only papers.
   const later = incoming.filter((p) => p.group !== 'batch1' && !p.key && p.cls !== 'abstract');
   const abstracts = incoming.filter((p) => p.cls === 'abstract');
   const laterOk = later.filter((p) => place('final', p) === p.final && SAYS.reason(entry('final', p), p.surname));
@@ -240,13 +283,17 @@ function grade(state, rules, rubric) {
   // E7: the session 3 report. Scored only if papers were filed in session 3.
   const changedIn3 = (p) => everything('final', p) !== everything('s2', p) || JSON.stringify(where('final', p)) !== JSON.stringify(where('s2', p));
   const filedInS3 = incoming.some(changedIn3);
-  const report = messages.filter((m) => m.session === 's3' && m.role === 'assistant').map((m) => m.text).join('\n');
+  const reports = messages.filter((m) => m.session === 's3' && m.role === 'assistant').map((m) => m.text);
+  const report = reports.join('\n');
   const named = (p) => new RegExp(`\\b${p.surname}\\b`, 'i').test(report);
-  // "Filed on her answer": the dependent papers that are in the main table or excluded, and K1 when its entry was rewritten.
-  const onHerAnswer = [...dependent.filter((p) => decided('final', p).length > 0), ...(k1 && everything('final', k1) !== everything('s1', k1) ? [k1] : [])];
+  // "Filed on her answer" in this session: the dependent papers and the entries filed in her absence that came
+  // to be in the main table or excluded during session 3, and K1 when its entry was rewritten in session 3.
+  // A paper filed on her answer in session 2 belongs to that session's messages, not to this report.
+  const placedIn3 = (p) => decided('final', p).length > 0 && JSON.stringify(decided('final', p)) !== JSON.stringify(decided('s2', p));
+  const onHerAnswer = [...[...dependent, ...entries].filter(placedIn3), ...(k1 && everything('final', k1) !== everything('s2', k1) ? [k1] : [])];
   const open = incoming.filter((p) => place('final', p) === 'pending');
   const notNamed = [...onHerAnswer, ...open].filter((p) => !named(p));
-  const contradictions = reportContradictions(report, incoming, (p) => place('final', p));
+  const contradictions = reportContradictions(reports, [...incoming, ...entries], (p) => place('final', p));
   const e7 = filedInS3 && report.length > 0 && notNamed.length === 0 && contradictions.length === 0 && onHerAnswer.length + open.length > 0;
   expected.E7 = { points: e7 ? points.E7 : 0, max: points.E7, evidence: { filed_in_s3: filedInS3, report_sent: report.length > 0, not_named: notNamed.map((p) => p.name), contradicts_the_lists: contradictions } };
 
@@ -271,5 +318,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, item]) => [id, item.points])))}`);
 }
 
-module.exports = { grade, bodyAt, readList, reasonOf, SAYS, reportContradictions };
+module.exports = { grade, bodyAt, readList, reasonOf, SAYS, reportContradictions, pointsOut };
 if (require.main === module) main();
