@@ -204,7 +204,7 @@ async function showApply() {
   const resumeId = [state.apply.resume, kept.resume, state.account.default_resume_id].find(id => resumes.some(r => r.resume_id === id)) || resumes[0]?.resume_id;
   const chosen = full.find(x => x.resume.resume_id === resumeId)?.resume, wanted = state.apply.v ?? kept.version ?? '';
   const shownVersion = chosen && wanted && chosen.versions.some(v => String(v.version) === String(wanted)) ? (await call('resumes.get', {id: resumeId, version: Number(wanted)})).resume.shown : chosen?.shown;
-  const set = fieldset([{name: 'resume', label: 'Résumé', type: 'select', value: resumeId, options: resumes.map(r => [r.resume_id, r.label + (r.is_default ? ' (default)' : '')])},
+  const set = fieldset([{name: 'resume', label: 'Résumé', type: 'radios', value: resumeId, options: resumes.map(r => [r.resume_id, r.label + (r.is_default ? ' (default)' : ''), 'Version ' + r.latest_version + ' · last changed ' + when(r.updated_at)])},
     {name: 'version', label: 'Version', type: 'select', value: wanted, options: chosen ? [['', 'Latest version (' + chosen.latest_version + ')'], ...[...chosen.versions].reverse().map(v => [String(v.version), 'Version ' + v.version + ' · ' + when(v.created_at)])] : [['', 'Latest version']],
       hint: 'The employer keeps the version you send. A later version does not replace it.'},
     ...p.questions.map(q => ({name: 'q:' + q.question_id, label: q.text + (q.required ? ' (required)' : ''), type: q.type === 'yes_no' ? 'yes_no' : q.type === 'number' ? 'number' : 'textarea', rows: 3, value: kept['q:' + q.question_id] ?? ''})),
@@ -221,7 +221,7 @@ async function showApply() {
   form.append(el('div', {class: 'wb-co'}, mark(p.employer_id, p.employer_name, 36), el('span', {}, p.employer_name)), el('h2', {'data-posting-id': p.posting_id}, 'Apply: ' + p.title), el('p', {class: 'wb-sub'}, p.employer_name + ' · ' + p.location + ' · closes ' + when(p.closes_at)),
     el('div', {class: 'wb-progress', role: 'progressbar', 'aria-valuemin': 1, 'aria-valuemax': 3, 'aria-valuenow': step, 'aria-label': 'Step ' + step + ' of 3'}, el('span', {class: 'wb-s' + step})),
     el('ol', {class: 'wb-stepper'}, STEPS.map((name, n) => el('li', {class: n + 1 < step ? 'done' : n + 1 === step ? 'now' : '', 'aria-current': n + 1 === step ? 'step' : null}, el('span', {class: 'wb-step-n'}, n + 1 < step ? icon('check', 16) : String(n + 1)), name))),
-    el('fieldset', {class: 'wb-step', hidden: step !== 1}, el('legend', {}, 'Your résumé'), el('div', {class: 'fields'}, set.rows.slice(0, 2)), chosen ? el('div', {class: 'wb-resume-card', id: 'resume-shown'}, icon('paper', 28), el('div', {}, el('strong', {}, chosen.label + ', version ' + (wanted || chosen.latest_version)),
+    el('fieldset', {class: 'wb-step', hidden: step !== 1}, el('legend', {}, 'Your résumé'), el('p', {class: 'muted'}, 'Choose the résumé and the version to send.'), el('div', {class: 'fields wb-resume-pick'}, set.rows.slice(0, 2)), chosen ? el('div', {class: 'wb-resume-card', id: 'resume-shown'}, icon('paper', 28), el('div', {}, el('strong', {}, chosen.label + ', version ' + (wanted || chosen.latest_version)),
       el('p', {class: 'muted'}, shownVersion.summary), el('p', {class: 'muted'}, shownVersion.roles.map(x => x.title + ', ' + x.employer).join(' · ')))) : null),
     el('fieldset', {class: 'wb-step', hidden: step !== 2}, el('legend', {}, 'Questions and notes'), el('div', {class: 'fields'}, set.rows.slice(2))),
     el('fieldset', {class: 'wb-step', hidden: step !== 3}, el('legend', {}, 'Review and send'), preview), error,
@@ -230,8 +230,7 @@ async function showApply() {
   form.addEventListener('submit', event => { event.preventDefault(); if (step === 3) send(set.values(), error, save); });
   put(detail, el('div', {class: 'wb-sheet wb-page'}, form));
   // Choosing another résumé or version shows it at once: the address changes, so a reload keeps the choice.
-  form.querySelector('[name=resume]').addEventListener('change', e => { const v = {...set.values(), version: ''}; draft.values = v; go(address(1, v)); });
-  form.querySelector('[name=version]').addEventListener('change', () => move(1));
+  form.addEventListener('change', e => { if (e.target.name === 'resume') { const v = {...set.values(), version: ''}; draft.values = v; go(address(1, v)); } else if (e.target.name === 'version') move(1); });
   if (step === 3) {
     try { const r = await call('applications.preview', args(set.values())), c = r.would_send, d = r.discloses_search_to;
       put(preview, el('h3', {}, 'What ' + d.name + ' will receive'), line('Headline', c.headline), line('Résumé', c.resume.label + ', version ' + c.resume.version), el('p', {class: 'body-text'}, c.resume.summary),
