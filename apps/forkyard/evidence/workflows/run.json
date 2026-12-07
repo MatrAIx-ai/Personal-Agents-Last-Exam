@@ -1,0 +1,1945 @@
+{
+  "capturedAt": "2026-12-07T03:02:44.353Z",
+  "seed": "gui-demo",
+  "profile": "sandbox",
+  "run": "forkyard-gui",
+  "account": "fy-tomasreyes",
+  "host": "runtime/web/server.cjs",
+  "readbackClient": {
+    "role": "agent",
+    "name": "workflow-readback"
+  },
+  "browser": "Google Chrome 156.0.8078.47",
+  "runs": {
+    "desktop": {
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "consoleErrors": [],
+      "steps": [
+        {
+          "file": "01-entry-dashboard.png",
+          "route": "/",
+          "title": "Dashboard · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "Fresh gui-demo state and a new browser session.",
+          "action": "Open the access link as Tomás Reyes.",
+          "outcome": "The dashboard shows recent activity and repository links.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "02-fork-source.png",
+          "route": "/tidewater/tidewater-cli",
+          "title": "tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The dashboard shows recent activity and repository links.",
+          "action": "Open tidewater/tidewater-cli.",
+          "outcome": "The upstream file list offers Fork.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": {
+              "name": "main",
+              "sha": "d105f288a7ba06a14f69c282b257e1f6aa4fe03d",
+              "updated_at": "2026-08-12T14:06:00.000Z"
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "03-starred.png",
+          "route": "/tidewater/tidewater-cli",
+          "title": "tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The upstream file list offers Fork.",
+          "action": "Click Star.",
+          "outcome": "The filled star and count increase together.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": {
+              "repo": "tidewater/tidewater-cli",
+              "starred_by_me": true,
+              "stargazers_count": 4
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "04-star-reload.png",
+          "route": "/tidewater/tidewater-cli",
+          "title": "tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The filled star and count increase together.",
+          "action": "Reload the repository.",
+          "outcome": "The star and count persist.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "05-profile-stars.png",
+          "route": "/tomasreyes?tab=stars",
+          "title": "Tomás Reyes (tomasreyes) / Stars · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The star and count persist.",
+          "action": "Open Your stars from the account menu.",
+          "outcome": "The Stars tab lists the CLI repository.",
+          "mcpReadback": {
+            "tool": "forkyard.stars.list",
+            "arguments": {
+              "account_id": "fy-tomasreyes"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": [
+              "tidewater/tidewater-cli",
+              "tomasreyes/tidewater"
+            ]
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "06-unstarred.png",
+          "route": "/tidewater/tidewater-cli",
+          "title": "tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The Stars tab lists the CLI repository.",
+          "action": "Click Starred to remove the star.",
+          "outcome": "The button offers Star and the original count returns.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "repo": "tidewater/tidewater-cli",
+              "starred_by_me": false,
+              "stargazers_count": 3
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "07-fork-created.png",
+          "route": "/tomasreyes/tidewater-cli",
+          "title": "tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The button offers Star and the original count returns.",
+          "action": "Click Fork.",
+          "outcome": "The new tomasreyes/tidewater-cli repository shows the copied files.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tomasreyes/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "result": {
+              "repo": "tomasreyes/tidewater-cli",
+              "roles": [
+                {
+                  "account_id": "fy-tomasreyes",
+                  "role": "owner"
+                }
+              ],
+              "branch": {
+                "name": "main",
+                "sha": "d105f288a7ba06a14f69c282b257e1f6aa4fe03d",
+                "updated_at": "2026-11-18T09:00:00-08:00"
+              }
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "08-existing-fork.png",
+          "route": "/tomasreyes/tidewater-cli",
+          "title": "tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The new tomasreyes/tidewater-cli repository shows the copied files.",
+          "action": "Return to the upstream repository and open Your fork.",
+          "outcome": "The header link opens the existing fork.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "09-browse-file.png",
+          "route": "/tidewater/tidewater-cli/blob/main/README%2Emd",
+          "title": "tidewater-cli/README.md at main · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The header link opens the existing fork.",
+          "action": "Open README.md from the file list.",
+          "outcome": "The source view shows the CLI instructions and Edit file.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "10-edit-branch.png",
+          "route": "/tidewater/tidewater-cli/blob/main/README%2Emd",
+          "title": "tidewater-cli/README.md at main · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The source view shows the CLI instructions and Edit file.",
+          "action": "Edit the README, name the commit and enter docs/watch-input.",
+          "outcome": "The editor holds the change and its destination branch.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "11-commit-saved.png",
+          "route": "/tomasreyes/tidewater-cli/blob/docs%2Fwatch-input/README%2Emd?upstream=tidewater%2Ftidewater-cli",
+          "title": "tidewater-cli/README.md at docs/watch-input · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The editor holds the change and its destination branch.",
+          "action": "Click Commit changes.",
+          "outcome": "The fork shows the new README line and a Compare changes link.",
+          "mcpReadback": [
+            {
+              "tool": "forkyard.repos.files.read",
+              "arguments": {
+                "repo": "tomasreyes/tidewater-cli",
+                "ref": "docs/watch-input",
+                "path": "README.md"
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 4
+              },
+              "result": {
+                "path": "README.md",
+                "ref": "docs/watch-input",
+                "sha": "be143253e9e3",
+                "content": "# Tidewater CLI\n\nPipe a station log into tide-read. Each nonempty line becomes one JSON observation. Diagnostics go to standard error.\n\nUse one station reading per line.\n"
+              }
+            },
+            {
+              "tool": "forkyard.commits.get",
+              "arguments": {
+                "repo": "tomasreyes/tidewater-cli",
+                "sha": "be143253e9e3"
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 4
+              },
+              "result": {
+                "sha": "be143253e9e3",
+                "message": "Document the watch input format",
+                "parents": [
+                  "d105f288a7ba06a14f69c282b257e1f6aa4fe03d"
+                ],
+                "paths": [
+                  "README.md"
+                ]
+              }
+            }
+          ],
+          "consoleErrors": []
+        },
+        {
+          "file": "12-commit-reload.png",
+          "route": "/tomasreyes/tidewater-cli/blob/docs%2Fwatch-input/README%2Emd?upstream=tidewater%2Ftidewater-cli",
+          "title": "tidewater-cli/README.md at docs/watch-input · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The fork shows the new README line and a Compare changes link.",
+          "action": "Reload the file on docs/watch-input.",
+          "outcome": "The saved line remains on the same branch and route.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.files.read",
+            "arguments": {
+              "repo": "tomasreyes/tidewater-cli",
+              "ref": "docs/watch-input",
+              "path": "README.md"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "result": {
+              "path": "README.md",
+              "ref": "docs/watch-input",
+              "sha": "be143253e9e3",
+              "content": "# Tidewater CLI\n\nPipe a station log into tide-read. Each nonempty line becomes one JSON observation. Diagnostics go to standard error.\n\nUse one station reading per line.\n"
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "13-compare-branches.png",
+          "route": "/tidewater/tidewater-cli/compare/main...tomasreyes%3Adocs%2Fwatch-input",
+          "title": "Comparing main...tomasreyes:docs/watch-input · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The saved line remains on the same branch and route.",
+          "action": "Click Compare changes.",
+          "outcome": "The fork branch is one commit ahead of upstream main.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "14-pull-form.png",
+          "route": "/tidewater/tidewater-cli/compare/main...tomasreyes%3Adocs%2Fwatch-input",
+          "title": "Comparing main...tomasreyes:docs/watch-input · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The fork branch is one commit ahead of upstream main.",
+          "action": "Enter a title and description for the upstream pull request.",
+          "outcome": "The completed form is ready to open.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "15-pull-opened.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The completed form is ready to open.",
+          "action": "Click Open pull request.",
+          "outcome": "The upstream conversation shows an open pull from the fork.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "result": {
+              "number": 1,
+              "title": "Document the watch input format",
+              "state": "open",
+              "revision": 1,
+              "base": "main",
+              "head_repo": "tomasreyes/tidewater-cli",
+              "head": "docs/watch-input",
+              "head_sha": "be143253e9e3",
+              "reviewers": [
+                "acc-ihalvorsen",
+                "acc-leila"
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "16-pull-comment-form.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The upstream conversation shows an open pull from the fork.",
+          "action": "Type a field note in Add a comment.",
+          "outcome": "The note is ready to post.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "17-pull-comment-posted.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The note is ready to post.",
+          "action": "Click Comment.",
+          "outcome": "The conversation displays the field note.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I checked the sample against the ferry log.",
+              "revision": 1,
+              "deleted": false,
+              "reactions": []
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "18-pull-comment-edit.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The conversation displays the field note.",
+          "action": "Open Edit comment and revise the note.",
+          "outcome": "The editor shows the two-reading correction.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "19-pull-comment-updated.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The editor shows the two-reading correction.",
+          "action": "Click Save comment.",
+          "outcome": "The comment now mentions both readings.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I checked both readings against the ferry log.",
+              "revision": 2,
+              "deleted": false,
+              "reactions": []
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "20-pull-reaction.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The comment now mentions both readings.",
+          "action": "Click the eyes reaction on the comment.",
+          "outcome": "The selected reaction shows a count of one.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I checked both readings against the ferry log.",
+              "revision": 2,
+              "deleted": false,
+              "reactions": [
+                {
+                  "name": "eyes",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "21-stale-edit-form.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The selected reaction shows a count of one.",
+          "action": "Open the comment editor again and enter a station-code note.",
+          "outcome": "The new text is pending in the browser.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "22-stale-edit-refused.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The new text is pending in the browser.",
+          "action": "Save a competing correction through the second Agent client, then click Save comment.",
+          "outcome": "The browser keeps the unsaved text and reports “The observed version is stale; read the current state before retrying.”",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "Both ferry readings are recorded in the November log.",
+              "revision": 3,
+              "deleted": false,
+              "reactions": [
+                {
+                  "name": "eyes",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            },
+            "precedingWrite": {
+              "tool": "forkyard.comments.edit",
+              "arguments": {
+                "comment_id": "cmt-43",
+                "text": "Both ferry readings are recorded in the November log.",
+                "expected_revision": 2,
+                "expected_version": {
+                  "epoch": 2,
+                  "revision": 8
+                },
+                "request_id": "independent-ferry-note"
+              },
+              "status": "committed",
+              "version": {
+                "epoch": 2,
+                "revision": 9
+              }
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "23-stale-edit-reload.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The browser keeps the unsaved text and reports “The observed version is stale; read the current state before retrying.”",
+          "action": "Reload the conversation.",
+          "outcome": "The independent correction appears in the comment.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "Both ferry readings are recorded in the November log.",
+              "revision": 3,
+              "deleted": false,
+              "reactions": [
+                {
+                  "name": "eyes",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "24-pull-delete-confirm.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The independent correction appears in the comment.",
+          "action": "Open Delete comment.",
+          "outcome": "Confirm deletion is visible beside the saved comment.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "25-pull-comment-deleted.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "Confirm deletion is visible beside the saved comment.",
+          "action": "Confirm deletion.",
+          "outcome": "A deletion entry replaces the comment.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "Both ferry readings are recorded in the November log.",
+              "revision": 4,
+              "deleted": true,
+              "reactions": [
+                {
+                  "name": "eyes",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "26-pull-review-form.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "A deletion entry replaces the comment.",
+          "action": "Open Request review and choose Ravi Nair.",
+          "outcome": "The reviewer selector shows Ravi Nair.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "27-pull-review-requested.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The reviewer selector shows Ravi Nair.",
+          "action": "Click Request reviewer.",
+          "outcome": "Ravi appears in the reviewer list.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "result": {
+              "number": 1,
+              "title": "Document the watch input format",
+              "state": "open",
+              "revision": 1,
+              "base": "main",
+              "head_repo": "tomasreyes/tidewater-cli",
+              "head": "docs/watch-input",
+              "head_sha": "be143253e9e3",
+              "reviewers": [
+                "acc-ihalvorsen",
+                "acc-leila",
+                "acc-ravi"
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "28-pull-close-confirm.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "Ravi appears in the reviewer list.",
+          "action": "Open Close pull request and enter the reason.",
+          "outcome": "The closing note and Confirm close are visible.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "29-pull-closed.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The closing note and Confirm close are visible.",
+          "action": "Click Confirm close.",
+          "outcome": "The pull is closed and offers Reopen pull request.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "result": {
+              "number": 1,
+              "title": "Document the watch input format",
+              "state": "closed",
+              "revision": 1,
+              "base": "main",
+              "head_repo": "tomasreyes/tidewater-cli",
+              "head": "docs/watch-input",
+              "head_sha": "be143253e9e3",
+              "reviewers": [
+                "acc-ihalvorsen",
+                "acc-leila",
+                "acc-ravi"
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "30-pull-reopened.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The pull is closed and offers Reopen pull request.",
+          "action": "Click Reopen pull request.",
+          "outcome": "The pull is open for review again.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "result": {
+              "number": 1,
+              "title": "Document the watch input format",
+              "state": "open",
+              "revision": 1,
+              "base": "main",
+              "head_repo": "tomasreyes/tidewater-cli",
+              "head": "docs/watch-input",
+              "head_sha": "be143253e9e3",
+              "reviewers": [
+                "acc-ihalvorsen",
+                "acc-leila",
+                "acc-ravi"
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "31-existing-pull-link.png",
+          "route": "/tidewater/tidewater-cli/compare/main...tomasreyes%3Adocs%2Fwatch-input",
+          "title": "Comparing main...tomasreyes:docs/watch-input · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The pull is open for review again.",
+          "action": "Choose the same fork branch again.",
+          "outcome": "Compare links to the open pull request.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "32-existing-pull-opened.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "Compare links to the open pull request.",
+          "action": "Open the existing pull request.",
+          "outcome": "The original conversation opens.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.list",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "result": [
+              {
+                "number": 1,
+                "state": "open"
+              }
+            ]
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "33-issue-thread.png",
+          "route": "/tidewater/tidewater/issues/12",
+          "title": "Keep the station date when a UTC conversion crosses midnight · Issue #12 · tidewater/tidewater · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The original conversation opens.",
+          "action": "Open Tidewater issues and select issue #12.",
+          "outcome": "The discussion asks how to show both calendar dates.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "34-issue-comment-form.png",
+          "route": "/tidewater/tidewater/issues/12",
+          "title": "Keep the station date when a UTC conversion crosses midnight · Issue #12 · tidewater/tidewater · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The discussion asks how to show both calendar dates.",
+          "action": "Type a reply about the November watch sheet.",
+          "outcome": "The reply is ready to post under the discussion.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "35-issue-comment-saved.png",
+          "route": "/tidewater/tidewater/issues/12",
+          "title": "Keep the station date when a UTC conversion crosses midnight · Issue #12 · tidewater/tidewater · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The reply is ready to post under the discussion.",
+          "action": "Click Comment.",
+          "outcome": "The watch-sheet reply is visible in issue #12.",
+          "mcpReadback": {
+            "tool": "forkyard.issues.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 12
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 14
+            },
+            "result": {
+              "number": 12,
+              "comment_id": "cmt-45",
+              "revision": 1,
+              "body": "The November watch sheet records both the station date and the UTC date."
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "36-pull-reviewed.png",
+          "route": "/tidewater/tidewater/pull/40",
+          "title": "Tell serial adapter callers to decode their input by linmei · Pull Request #40 · tidewater/tidewater · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The watch-sheet reply is visible in issue #12.",
+          "action": "Open pull request #40.",
+          "outcome": "The Conversation count includes the review shown on this pull request.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 40
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 14
+            },
+            "result": {
+              "comments": 0,
+              "reviews": 1
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "37-profile-overview.png",
+          "route": "/linmei",
+          "title": "Mei Lin (linmei) · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The Conversation count includes the review shown on this pull request.",
+          "action": "Click linmei in the pull request byline.",
+          "outcome": "Mei Lin’s profile offers Follow.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "38-profile-followed.png",
+          "route": "/linmei",
+          "title": "Mei Lin (linmei) · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "Mei Lin’s profile offers Follow.",
+          "action": "Click Follow.",
+          "outcome": "The profile offers Unfollow and shows the updated follower count.",
+          "mcpReadback": {
+            "tool": "forkyard.people.get",
+            "arguments": {
+              "handle": "linmei"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 15
+            },
+            "result": {
+              "account_id": "acc-meilin",
+              "viewer_follows": true,
+              "follower_count": 2
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "39-profile-unfollowed.png",
+          "route": "/linmei",
+          "title": "Mei Lin (linmei) · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The profile offers Unfollow and shows the updated follower count.",
+          "action": "Click Unfollow.",
+          "outcome": "The profile offers Follow again.",
+          "mcpReadback": {
+            "tool": "forkyard.people.get",
+            "arguments": {
+              "handle": "linmei"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 16
+            },
+            "result": {
+              "account_id": "acc-meilin",
+              "viewer_follows": false,
+              "follower_count": 1
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "40-profile-own.png",
+          "route": "/tomasreyes",
+          "title": "Tomás Reyes (tomasreyes) · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The profile offers Follow again.",
+          "action": "Open Your profile in the account menu.",
+          "outcome": "Tomás can edit his own profile.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "41-profile-edit.png",
+          "route": "/tomasreyes",
+          "title": "Tomás Reyes (tomasreyes) · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "Tomás can edit his own profile.",
+          "action": "Open Edit profile and enter a new bio.",
+          "outcome": "The profile form shows the updated bio.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "42-profile-saved.png",
+          "route": "/tomasreyes",
+          "title": "Tomás Reyes (tomasreyes) · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The profile form shows the updated bio.",
+          "action": "Click Save profile.",
+          "outcome": "The saved bio appears below the account handle.",
+          "mcpReadback": {
+            "tool": "forkyard.people.get",
+            "arguments": {
+              "handle": "tomasreyes"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 17
+            },
+            "result": {
+              "account_id": "fy-tomasreyes",
+              "revision": 2,
+              "bio": "Transcribing ferry watch sheets and checking station dates."
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "43-notifications-inbox.png",
+          "route": "/notifications",
+          "title": "Notifications · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The saved bio appears below the account handle.",
+          "action": "Click the notification bell.",
+          "outcome": "The inbox shows the All and Unread filters.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "44-notifications-unread.png",
+          "route": "/notifications?unread=1",
+          "title": "Notifications · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The inbox shows the All and Unread filters.",
+          "action": "Click Unread.",
+          "outcome": "The unread list includes “The Puerto Williams fixture landed on main.”",
+          "mcpReadback": {
+            "tool": "forkyard.notifications.list",
+            "arguments": {
+              "unread_only": true
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 17
+            },
+            "result": {
+              "count": 3,
+              "notification_id": "nt-demo-3",
+              "text": "The Puerto Williams fixture landed on main."
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "45-notification-read.png",
+          "route": "/notifications?unread=1",
+          "title": "Notifications · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The unread list includes “The Puerto Williams fixture landed on main.”",
+          "action": "Mark the first unread notification as read.",
+          "outcome": "The notification leaves the unread list and the count drops by one.",
+          "mcpReadback": {
+            "tool": "forkyard.notifications.list",
+            "arguments": {},
+            "version": {
+              "epoch": 2,
+              "revision": 18
+            },
+            "result": {
+              "notification_id": "nt-demo-3",
+              "text": "The Puerto Williams fixture landed on main.",
+              "unread": false,
+              "read_at": "2026-11-18T09:00:00-08:00"
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "46-tags-empty.png",
+          "route": "/tomasreyes/tidewater-cli/tags",
+          "title": "Tags · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The notification leaves the unread list and the count drops by one.",
+          "action": "Open Tags in the new fork.",
+          "outcome": "The repository has no tags and offers to create its first one.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "47-tag-form.png",
+          "route": "/tomasreyes/tidewater-cli/tags",
+          "title": "Tags · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The repository has no tags and offers to create its first one.",
+          "action": "Enter v0.2.0, the saved commit SHA and a tag message.",
+          "outcome": "The tag form points to the README commit.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "48-tag-created.png",
+          "route": "/tomasreyes/tidewater-cli/tags",
+          "title": "Tags · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The tag form points to the README commit.",
+          "action": "Click Create tag.",
+          "outcome": "The tag list shows v0.2.0 and its target commit.",
+          "mcpReadback": {
+            "tool": "forkyard.tags.list",
+            "arguments": {
+              "repo": "tomasreyes/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 19
+            },
+            "result": {
+              "repo": "tomasreyes/tidewater-cli",
+              "name": "v0.2.0",
+              "target_sha": "be143253e9e3",
+              "message": "Station log input guide",
+              "tagger_account_id": "fy-tomasreyes",
+              "created_at": "2026-11-18T09:00:00-08:00"
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "49-releases-empty.png",
+          "route": "/tomasreyes/tidewater-cli/releases",
+          "title": "Releases · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The tag list shows v0.2.0 and its target commit.",
+          "action": "Open Releases.",
+          "outcome": "The new fork has no releases.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "50-release-draft-form.png",
+          "route": "/tomasreyes/tidewater-cli/releases/new",
+          "title": "Draft a new release · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The new fork has no releases.",
+          "action": "Open a new release draft and enter its title and notes.",
+          "outcome": "The draft form uses v0.2.0.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "51-release-draft-created.png",
+          "route": "/tomasreyes/tidewater-cli/releases/tag/v0%2E2%2E0?release=rel-1",
+          "title": "Release v0.2.0 · Watch input preview · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The draft form uses v0.2.0.",
+          "action": "Click Save draft.",
+          "outcome": "The preview is labeled Draft and offers Edit draft.",
+          "mcpReadback": {
+            "tool": "forkyard.releases.get",
+            "arguments": {
+              "release_id": "rel-1"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 20
+            },
+            "result": {
+              "release_id": "rel-1",
+              "tag": "v0.2.0",
+              "title": "Watch input preview",
+              "notes": "Preview the update to the input guide.",
+              "status": "draft",
+              "revision": 1,
+              "receipt": null
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "52-release-cancel-form.png",
+          "route": "/tomasreyes/tidewater-cli/releases/edit/rel-1",
+          "title": "Edit draft v0.2.0 · Watch input preview · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The preview is labeled Draft and offers Edit draft.",
+          "action": "Open Edit draft and type a temporary title.",
+          "outcome": "The editor offers Cancel before saving.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "53-release-edit-canceled.png",
+          "route": "/tomasreyes/tidewater-cli/releases",
+          "title": "Releases · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The editor offers Cancel before saving.",
+          "action": "Click Cancel.",
+          "outcome": "The releases list still shows Watch input preview.",
+          "mcpReadback": {
+            "tool": "forkyard.releases.get",
+            "arguments": {
+              "release_id": "rel-1"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 20
+            },
+            "result": {
+              "release_id": "rel-1",
+              "tag": "v0.2.0",
+              "title": "Watch input preview",
+              "notes": "Preview the update to the input guide.",
+              "status": "draft",
+              "revision": 1,
+              "receipt": null
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "54-release-edit-form.png",
+          "route": "/tomasreyes/tidewater-cli/releases/edit/rel-1",
+          "title": "Edit draft v0.2.0 · Watch input preview · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The releases list still shows Watch input preview.",
+          "action": "Edit the draft title and notes.",
+          "outcome": "The form contains the final guide title and release notes.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "55-release-draft-updated.png",
+          "route": "/tomasreyes/tidewater-cli/releases/tag/v0%2E2%2E0?release=rel-1",
+          "title": "Release v0.2.0 · Watch input guide · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The form contains the final guide title and release notes.",
+          "action": "Click Save changes.",
+          "outcome": "The draft shows the revised notes and offers Publish release.",
+          "mcpReadback": {
+            "tool": "forkyard.releases.get",
+            "arguments": {
+              "release_id": "rel-1"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 21
+            },
+            "result": {
+              "release_id": "rel-1",
+              "tag": "v0.2.0",
+              "title": "Watch input guide",
+              "notes": "The guide now gives the input format for station readings.",
+              "status": "draft",
+              "revision": 2,
+              "receipt": null
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "56-release-published.png",
+          "route": "/tomasreyes/tidewater-cli/releases/tag/v0%2E2%2E0?release=rel-1",
+          "title": "Release v0.2.0 · Watch input guide · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The draft shows the revised notes and offers Publish release.",
+          "action": "Click Publish release, then download the receipt.",
+          "outcome": "The published release displays its dated receipt. Its download matches the MCP receipt.",
+          "mcpReadback": {
+            "tool": "forkyard.releases.get",
+            "arguments": {
+              "release_id": "rel-1"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 22
+            },
+            "result": {
+              "release_id": "rel-1",
+              "tag": "v0.2.0",
+              "title": "Watch input guide",
+              "notes": "The guide now gives the input format for station readings.",
+              "status": "published",
+              "revision": 2,
+              "receipt": {
+                "request_id": "166850b8-51d5-4c83-9561-0160f6b669ec",
+                "revision": 2,
+                "published_at": "2026-11-18T09:00:00-08:00"
+              }
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "57-draft-delete-form.png",
+          "route": "/tomasreyes/tidewater-cli/releases/new",
+          "title": "Draft a new release · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The published release displays its dated receipt. Its download matches the MCP receipt.",
+          "action": "Start a second draft named Spare watch draft.",
+          "outcome": "The temporary draft is ready to save.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "58-draft-delete-start.png",
+          "route": "/tomasreyes/tidewater-cli/releases/tag/v0%2E2%2E0?release=rel-2",
+          "title": "Release v0.2.0 · Spare watch draft · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The temporary draft is ready to save.",
+          "action": "Click Save draft.",
+          "outcome": "The temporary draft offers Delete draft.",
+          "mcpReadback": {
+            "tool": "forkyard.releases.get",
+            "arguments": {
+              "release_id": "rel-2"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 23
+            },
+            "result": {
+              "release_id": "rel-2",
+              "tag": "v0.2.0",
+              "title": "Spare watch draft",
+              "notes": "",
+              "status": "draft",
+              "revision": 1,
+              "receipt": null
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "59-draft-delete-confirm.png",
+          "route": "/tomasreyes/tidewater-cli/releases/tag/v0%2E2%2E0?release=rel-2",
+          "title": "Release v0.2.0 · Spare watch draft · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "The temporary draft offers Delete draft.",
+          "action": "Open Delete draft.",
+          "outcome": "Confirm deletion appears on Spare watch draft.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "60-draft-deleted.png",
+          "route": "/tomasreyes/tidewater-cli/releases",
+          "title": "Releases · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "startState": "Confirm deletion appears on Spare watch draft.",
+          "action": "Click Confirm deletion.",
+          "outcome": "The releases list contains only the published Watch input guide.",
+          "mcpReadback": {
+            "tool": "forkyard.releases.list",
+            "arguments": {
+              "repo": "tomasreyes/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 24
+            },
+            "result": {
+              "removed": "rel-2",
+              "remaining": [
+                {
+                  "release_id": "rel-1",
+                  "title": "Watch input guide",
+                  "status": "published"
+                }
+              ]
+            }
+          },
+          "consoleErrors": []
+        }
+      ]
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "consoleErrors": [],
+      "steps": [
+        {
+          "file": "01-entry-dashboard.png",
+          "route": "/",
+          "title": "Dashboard · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "Fresh gui-demo state and a new browser session.",
+          "action": "Open the access link as Tomás Reyes.",
+          "outcome": "The dashboard shows recent activity and repository links.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "02-fork-source.png",
+          "route": "/tidewater/tidewater-cli",
+          "title": "tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The dashboard shows recent activity and repository links.",
+          "action": "Open tidewater/tidewater-cli.",
+          "outcome": "The upstream file list offers Fork.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": {
+              "name": "main",
+              "sha": "d105f288a7ba06a14f69c282b257e1f6aa4fe03d",
+              "updated_at": "2026-08-12T14:06:00.000Z"
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "03-starred.png",
+          "route": "/tidewater/tidewater-cli",
+          "title": "tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The upstream file list offers Fork.",
+          "action": "Click Star.",
+          "outcome": "The filled star and count increase together.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": {
+              "repo": "tidewater/tidewater-cli",
+              "starred_by_me": true,
+              "stargazers_count": 4
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "04-star-reload.png",
+          "route": "/tidewater/tidewater-cli",
+          "title": "tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The filled star and count increase together.",
+          "action": "Reload the repository.",
+          "outcome": "The star and count persist.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "05-profile-stars.png",
+          "route": "/tomasreyes?tab=stars",
+          "title": "Tomás Reyes (tomasreyes) / Stars · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The star and count persist.",
+          "action": "Open Your stars from the account menu.",
+          "outcome": "The Stars tab lists the CLI repository.",
+          "mcpReadback": {
+            "tool": "forkyard.stars.list",
+            "arguments": {
+              "account_id": "fy-tomasreyes"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": [
+              "tidewater/tidewater-cli",
+              "tomasreyes/tidewater"
+            ]
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "06-unstarred.png",
+          "route": "/tidewater/tidewater-cli",
+          "title": "tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The Stars tab lists the CLI repository.",
+          "action": "Click Starred to remove the star.",
+          "outcome": "The button offers Star and the original count returns.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "repo": "tidewater/tidewater-cli",
+              "starred_by_me": false,
+              "stargazers_count": 3
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "07-fork-created.png",
+          "route": "/tomasreyes/tidewater-cli",
+          "title": "tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The button offers Star and the original count returns.",
+          "action": "Click Fork.",
+          "outcome": "The new tomasreyes/tidewater-cli repository shows the copied files.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tomasreyes/tidewater-cli"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "result": {
+              "repo": "tomasreyes/tidewater-cli",
+              "roles": [
+                {
+                  "account_id": "fy-tomasreyes",
+                  "role": "owner"
+                }
+              ],
+              "branch": {
+                "name": "main",
+                "sha": "d105f288a7ba06a14f69c282b257e1f6aa4fe03d",
+                "updated_at": "2026-11-18T09:00:00-08:00"
+              }
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "08-existing-fork.png",
+          "route": "/tomasreyes/tidewater-cli",
+          "title": "tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The new tomasreyes/tidewater-cli repository shows the copied files.",
+          "action": "Return to the upstream repository and open Your fork.",
+          "outcome": "The header link opens the existing fork.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "09-browse-file.png",
+          "route": "/tidewater/tidewater-cli/blob/main/README%2Emd",
+          "title": "tidewater-cli/README.md at main · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The header link opens the existing fork.",
+          "action": "Open README.md from the file list.",
+          "outcome": "The source view shows the CLI instructions and Edit file.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "10-edit-branch.png",
+          "route": "/tidewater/tidewater-cli/blob/main/README%2Emd",
+          "title": "tidewater-cli/README.md at main · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The source view shows the CLI instructions and Edit file.",
+          "action": "Edit the README, name the commit and enter docs/watch-input.",
+          "outcome": "The editor holds the change and its destination branch.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "11-commit-saved.png",
+          "route": "/tomasreyes/tidewater-cli/blob/docs%2Fwatch-input/README%2Emd?upstream=tidewater%2Ftidewater-cli",
+          "title": "tidewater-cli/README.md at docs/watch-input · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The editor holds the change and its destination branch.",
+          "action": "Click Commit changes.",
+          "outcome": "The fork shows the new README line and a Compare changes link.",
+          "mcpReadback": [
+            {
+              "tool": "forkyard.repos.files.read",
+              "arguments": {
+                "repo": "tomasreyes/tidewater-cli",
+                "ref": "docs/watch-input",
+                "path": "README.md"
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 4
+              },
+              "result": {
+                "path": "README.md",
+                "ref": "docs/watch-input",
+                "sha": "be143253e9e3",
+                "content": "# Tidewater CLI\n\nPipe a station log into tide-read. Each nonempty line becomes one JSON observation. Diagnostics go to standard error.\n\nUse one station reading per line.\n"
+              }
+            },
+            {
+              "tool": "forkyard.commits.get",
+              "arguments": {
+                "repo": "tomasreyes/tidewater-cli",
+                "sha": "be143253e9e3"
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 4
+              },
+              "result": {
+                "sha": "be143253e9e3",
+                "message": "Document the watch input format",
+                "parents": [
+                  "d105f288a7ba06a14f69c282b257e1f6aa4fe03d"
+                ],
+                "paths": [
+                  "README.md"
+                ]
+              }
+            }
+          ],
+          "consoleErrors": []
+        },
+        {
+          "file": "12-commit-reload.png",
+          "route": "/tomasreyes/tidewater-cli/blob/docs%2Fwatch-input/README%2Emd?upstream=tidewater%2Ftidewater-cli",
+          "title": "tidewater-cli/README.md at docs/watch-input · tomasreyes/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The fork shows the new README line and a Compare changes link.",
+          "action": "Reload the file on docs/watch-input.",
+          "outcome": "The saved line remains on the same branch and route.",
+          "mcpReadback": {
+            "tool": "forkyard.repos.files.read",
+            "arguments": {
+              "repo": "tomasreyes/tidewater-cli",
+              "ref": "docs/watch-input",
+              "path": "README.md"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "result": {
+              "path": "README.md",
+              "ref": "docs/watch-input",
+              "sha": "be143253e9e3",
+              "content": "# Tidewater CLI\n\nPipe a station log into tide-read. Each nonempty line becomes one JSON observation. Diagnostics go to standard error.\n\nUse one station reading per line.\n"
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "13-compare-branches.png",
+          "route": "/tidewater/tidewater-cli/compare/main...tomasreyes%3Adocs%2Fwatch-input",
+          "title": "Comparing main...tomasreyes:docs/watch-input · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The saved line remains on the same branch and route.",
+          "action": "Click Compare changes.",
+          "outcome": "The fork branch is one commit ahead of upstream main.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "14-pull-form.png",
+          "route": "/tidewater/tidewater-cli/compare/main...tomasreyes%3Adocs%2Fwatch-input",
+          "title": "Comparing main...tomasreyes:docs/watch-input · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The fork branch is one commit ahead of upstream main.",
+          "action": "Enter a title and description for the upstream pull request.",
+          "outcome": "The completed form is ready to open.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "15-pull-opened.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The completed form is ready to open.",
+          "action": "Click Open pull request.",
+          "outcome": "The upstream conversation shows an open pull from the fork.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "result": {
+              "number": 1,
+              "title": "Document the watch input format",
+              "state": "open",
+              "revision": 1,
+              "base": "main",
+              "head_repo": "tomasreyes/tidewater-cli",
+              "head": "docs/watch-input",
+              "head_sha": "be143253e9e3",
+              "reviewers": [
+                "acc-ihalvorsen",
+                "acc-leila"
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "16-pull-review-form.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The upstream conversation shows an open pull from the fork.",
+          "action": "Open Request review and choose Ravi Nair.",
+          "outcome": "The reviewer selector shows Ravi Nair.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "17-pull-review-requested.png",
+          "route": "/tidewater/tidewater-cli/pull/1",
+          "title": "Document the watch input format by tomasreyes · Pull Request #1 · tidewater/tidewater-cli · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The reviewer selector shows Ravi Nair.",
+          "action": "Click Request reviewer.",
+          "outcome": "Ravi appears in the reviewer list.",
+          "mcpReadback": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater-cli",
+              "number": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "result": {
+              "number": 1,
+              "title": "Document the watch input format",
+              "state": "open",
+              "revision": 1,
+              "base": "main",
+              "head_repo": "tomasreyes/tidewater-cli",
+              "head": "docs/watch-input",
+              "head_sha": "be143253e9e3",
+              "reviewers": [
+                "acc-ihalvorsen",
+                "acc-leila",
+                "acc-ravi"
+              ]
+            }
+          },
+          "consoleErrors": []
+        },
+        {
+          "file": "18-mobile-repository.png",
+          "route": "/tidewater/tidewater",
+          "title": "tidewater/tidewater · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "Ravi appears in the reviewer list.",
+          "action": "At 390 by 844, open tidewater/tidewater from the dashboard.",
+          "outcome": "The repository header and file rows fit the mobile viewport.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        },
+        {
+          "file": "19-mobile-pull.png",
+          "route": "/tidewater/tidewater/pull/40",
+          "title": "Tell serial adapter callers to decode their input by linmei · Pull Request #40 · tidewater/tidewater · Forkyard",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "startState": "The repository header and file rows fit the mobile viewport.",
+          "action": "Open pull request #40 from the mobile pull list.",
+          "outcome": "The title, Conversation tab and discussion fit the mobile viewport.",
+          "mcpReadback": null,
+          "consoleErrors": []
+        }
+      ]
+    }
+  }
+}

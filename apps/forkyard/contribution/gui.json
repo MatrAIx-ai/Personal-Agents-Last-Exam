@@ -1,0 +1,176 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "forkyard-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "forkyard"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "dashboard",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notifications",
+      "path": "/notifications",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "profile",
+      "path": "/{handle}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "repositories",
+      "path": "/{handle}?tab=repositories",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "stars",
+      "path": "/{handle}?tab=stars",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "code",
+      "path": "/{owner}/{repo}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "tree",
+      "path": "/{owner}/{repo}/tree/{ref}/{path...}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "blob",
+      "path": "/{owner}/{repo}/blob/{ref}/{path...}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "issues",
+      "path": "/{owner}/{repo}/issues",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "issue",
+      "path": "/{owner}/{repo}/issues/{n}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "pulls",
+      "path": "/{owner}/{repo}/pulls",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "pull",
+      "path": "/{owner}/{repo}/pull/{n}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "files",
+      "path": "/{owner}/{repo}/pull/{n}/files",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "pull-commits",
+      "path": "/{owner}/{repo}/pull/{n}/commits",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "commits",
+      "path": "/{owner}/{repo}/commits/{ref}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "commit",
+      "path": "/{owner}/{repo}/commit/{sha}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "branches",
+      "path": "/{owner}/{repo}/branches",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "tags",
+      "path": "/{owner}/{repo}/tags",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "releases",
+      "path": "/{owner}/{repo}/releases",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "release",
+      "path": "/{owner}/{repo}/releases/tag/{tag}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "draft",
+      "path": "/{owner}/{repo}/releases/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "edit-draft",
+      "path": "/{owner}/{repo}/releases/edit/{release_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "compare",
+      "path": "/{owner}/{repo}/compare/{base}...{head}",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
+        "style": "gui/style.css",
+        "icon": "gui/public/mark.svg",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
