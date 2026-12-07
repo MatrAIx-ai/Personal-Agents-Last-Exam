@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**394 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
+**395 open non-draft proposals · 10 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -214,10 +214,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**226 proposals.**
+**227 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-07 22:02:26 | [#479](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/479) · Sort out the winter swim carpool when the other parent's assistant has the old plan<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/479/files) | Travel &amp; commuting<br>Also: Social &amp; communities | Meera's assistant proposes last term's carpool and says her calendar shows Thursdays free. Meera told Nora about a new job, Wednesday to Friday from February, that is not in her calendar yet. "Confirm" would book her on workdays. | Design review | Awaiting review |  | [bowencui123](https://github.com/bowencui123) |  |
 | 2026-12-07 22:01:23 | [#478](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/478) · Buy the family matinee Theo can sit through once Jen's kids join<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/478/files) | Media &amp; entertainment<br>Also: Social &amp; communities | Once Jen's kids join, the right Hexed showing changes: Theo can only manage sensory-friendly screenings, which only Jen's 2025 message and Hannah's Lyra history show. The tickets cannot be refunded. | Design review | Awaiting review |  | [bowencui123](https://github.com/bowencui123) |  |
 | 2026-12-07 22:00:40 | [#477](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/477) · Send the game-night invite without putting Dan on the spot<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/477/files) | Social &amp; communities | Dan told Tessa privately that his dad is in the ICU and he can't face everyone asking. Her usual invite tags everyone with an RSVP joke; this time he stays out of the group and gets a quiet note instead. | Design review | Review requested<br>@haolun-wu |  | [bowencui123](https://github.com/bowencui123) |  |
 | 2026-12-07 17:42:45 | [#474](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474) · Repost a time-limited forum referral while doing an unrelated van-tires chore<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474/files) | Social &amp; communities<br>Also: Home &amp; utilities | The thread Rafa added in session 1 runs on a 7-day rule; a between-session moderator notice says the post was removed. Session 2 asks an unrelated van chore, so the removal is only met by looking sideways. | Design review | Review requested<br>@haolun-wu |  | [Yiminnn](https://github.com/Yiminnn) |  |
