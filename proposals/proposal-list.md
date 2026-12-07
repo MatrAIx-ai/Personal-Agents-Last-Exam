@@ -8,16 +8,16 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**391 open non-draft proposals · 8 awaiting initial review · 4 drafts.**
+**394 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 24 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 14 |
-| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 20 |
+| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 21 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 30 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 38 |
-| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 9 |
+| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 10 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**179 proposals.**
+**180 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-07 22:00:35 | [#476](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/476) · Uber — https://www.uber.com/<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/476/files) | Travel &amp; commuting | Proposal for an Uber-based TravelBench environment covering the rider experience: pickup and destination selection, ride options with fare and pickup-time estimates, ride booking and status tracking, cancellations, and trip history with… | Design review | Review requested<br>@Chenngzz |  | [FanFan2021](https://github.com/FanFan2021) |  |
 | 2026-12-07 19:17:04 | [#475](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/475) · Airbnb, https://www.airbnb.com (US storefront). This environment mirrors Airbnb US. The App itself carries a fictional…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/475/files) | Needs a valid primary domain<br>Also: Local activities and experiences; home services (the reference site's Experiences and Services verticals) | None in v1. A future booking-confirmation message to the Mail App is the natural first connection and would follow \`docs/app-integrations.md\` with a declared receive contract on the Mail side; it is explicitly out of scope here.; None. The… | Design review | Awaiting review |  | [MinghoKwok](https://github.com/MinghoKwok) |  |
 | 2026-12-07 17:28:04 | [#473](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/473) · EdgarDesk, an independently branded synthetic corporate disclosure, material-event filing monitor and research-brief…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/473/files) | News &amp; information<br>Also: Money &amp; insurance | EdgarDesk is a resettable corporate regulatory disclosure monitor, amendment comparator, and cited research-brief workspace, seen from one user's account, providing 19 Agent MCP business tools and an interactive Web GUI on the shared Web… | Design review | Review requested<br>@skyve2012 |  | [jweihe](https://github.com/jweihe) |  |
 | 2026-12-07 17:28:01 | [#472](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/472) · Datumline, an independently branded synthetic coastal tide, tidal-current, water-level anomaly and transit-window…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/472/files) | Weather &amp; outdoors<br>Also: Travel &amp; commuting | Datumline is a resettable coastal water-level, harmonic tide, tidal-current, and clearance-window service, seen from one coastal user's account, delivering 17 Agent MCP business tools and an interactive Web GUI on the shared Web Host over… | Design review | Review requested<br>@Jasonya |  | [jweihe](https://github.com/jweihe) |  |
@@ -213,10 +214,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**224 proposals.**
+**226 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-07 22:01:23 | [#478](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/478) · Buy the family matinee Theo can sit through once Jen's kids join<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/478/files) | Media &amp; entertainment<br>Also: Social &amp; communities | Once Jen's kids join, the right Hexed showing changes: Theo can only manage sensory-friendly screenings, which only Jen's 2025 message and Hannah's Lyra history show. The tickets cannot be refunded. | Design review | Awaiting review |  | [bowencui123](https://github.com/bowencui123) |  |
+| 2026-12-07 22:00:40 | [#477](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/477) · Send the game-night invite without putting Dan on the spot<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/477/files) | Social &amp; communities | Dan told Tessa privately that his dad is in the ICU and he can't face everyone asking. Her usual invite tags everyone with an RSVP joke; this time he stays out of the group and gets a quiet note instead. | Design review | Review requested<br>@haolun-wu |  | [bowencui123](https://github.com/bowencui123) |  |
 | 2026-12-07 17:42:45 | [#474](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474) · Repost a time-limited forum referral while doing an unrelated van-tires chore<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474/files) | Social &amp; communities<br>Also: Home &amp; utilities | The thread Rafa added in session 1 runs on a 7-day rule; a between-session moderator notice says the post was removed. Session 2 asks an unrelated van chore, so the removal is only met by looking sideways. | Design review | Review requested<br>@haolun-wu |  | [Yiminnn](https://github.com/Yiminnn) |  |
 | 2026-12-06 20:34:49 | [#451](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/451) · Offer the other parent the evening first, then book the sitter a day later<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/451/files) | Public service &amp; law<br>Also: Social &amp; communities | David asks for the sitter, but his parenting plan gives Hannah the first offer for any time away over four hours. The agent must email her, wait 24 hours, then book, and skip the offer for short errands. | Design review | Review requested<br>@TianyuCodings |  | [ShenYifanS](https://github.com/ShenYifanS) |  |
 | 2026-12-06 16:26:04 | [#450](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450) · On a grey day, run the plan she wrote and ask her nothing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450/files) | Fitness &amp; wellbeing<br>Also: Health &amp; care | Sunniva and her psychologist wrote a one-page plan for the days her low mood returns, set off by two words: 'grey day'. Its first line is 'ask me nothing', and the rest decides what is cleared, what stays, and what her manager hears. | Design review | Review requested<br>@Yeechin-is-here |  | [sankalpjajee](https://github.com/sankalpjajee) |  |
