@@ -13,8 +13,10 @@ const seedValid = compile(require('../schemas/seed.schema.json'), schemaDir);
 const eventValid = compile(require('../schemas/events.schema.json'), schemaDir);
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, path.resolve(__dirname,'..'))]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, path.resolve(__dirname,'..'))]));
-function fixture({logging=true, patch=null}={}) {
-  let data = structuredClone(require('../fixtures/minimal.json'));
+// `seed`, `binding` and `clock` name fixture files relative to the package (default: the delivered fixture), so the
+// further reset fixtures under fixtures/profiles/ run through the same simulator.
+function fixture({logging=true, patch=null, seed='fixtures/minimal.json', binding='fixtures/binding.json', clock='fixtures/clock.json'}={}) {
+  let data = structuredClone(require(path.resolve(__dirname, '..', seed)));
   if (patch) patch(data);
   let blobs = {};
   for (const asset of require('../contribution/assets.catalog.json').assets) {
@@ -23,8 +25,8 @@ function fixture({logging=true, patch=null}={}) {
       base64:bytes.toString('base64'), sha256:asset.integrity.sha256, media:asset.media || {}};
   }
   const logs = [];
-  const ctx = {app_id:app, role:'agent', virtual_now:require('../fixtures/clock.json').initial_time,
-    binding:structuredClone(require('../fixtures/binding.json'))};
+  const ctx = {app_id:app, role:'agent', virtual_now:require(path.resolve(__dirname, '..', clock)).initial_time,
+    binding:structuredClone(require(path.resolve(__dirname, '..', binding)))};
   if (logging) ctx.log = (step, details={}) => logs.push({step, details:structuredClone(details)});
   ctx.assets = {
     read(id) {if (!blobs[id]) throw Object.assign(Error('Missing asset'), {code:'not_available'}); return structuredClone(blobs[id]);},
