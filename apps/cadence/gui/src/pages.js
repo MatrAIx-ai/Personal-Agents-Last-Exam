@@ -11,6 +11,9 @@ const NEIGHBORHOODS = ['Harbor Point', 'Maple Hill', 'Northgate', 'Old Town', 'R
 // A studio's cancellation reason arrives as a short code from the studio event; the page says it in words.
 const CANCEL_REASON = {instructor_unavailable:'the instructor is unavailable', instructor_ill:'the instructor is ill', low_enrollment:'too few members signed up', facility_issue:'a problem at the studio', weather:'the weather', holiday_closure:'a holiday closure', maintenance:'maintenance at the studio'};
 const reasonText = code => code ? (CANCEL_REASON[code] || String(code).replace(/_/g, ' ')) : '';
+// What a class of each type is like, for the class and reservation pages; the fixture carries no prose per class.
+const TYPE_ABOUT = {strength:'Barbell and dumbbell work in a small group: a warm-up, a main lift coached for form, then accessory work. Loads are scaled to you.', hiit:'Timed rounds of bodyweight and light-equipment intervals with real rest between them. Expect to sweat; every move has an easier option.', yoga:'A guided flow linking breath and movement, with props offered for tight hips and shoulders. Arrive a few minutes early to settle in.', pilates:'Controlled core and posture work, on the mat or the reformer, with modifications for every level.', cycling:'A rhythm ride to a playlist: climbs, sprints and recovery. Shoes clip in or strap in, and the staff set the bike up with you.', barre:'Small, precise movements at the barre and on the mat, with a burn in the legs and glutes. Grip socks recommended.', boxing:'Fundamentals first: stance, guard and the basic punches, then rounds on the bags. Wraps and gloves can be borrowed.', dance:'A choreographed routine taught step by step. No experience needed; the workout sneaks up on you.', sauna:'A quiet infrared session with towels and water provided. Arrive showered and bring a change of clothes.', meditation:'A guided sit in a silent room. Chairs and cushions are available; phones stay in the lockers.', run_club:'A group run from the studio in pace groups, with a short mobility finish. Headlamps in winter.'};
+const BRING = {strength:'Water and flat shoes.', hiit:'Water and a towel.', yoga:'A mat if you have one; mats are provided.', pilates:'Grip socks.', cycling:'Water; cycling shoes optional.', barre:'Grip socks.', boxing:'Water; wraps if you own them.', dance:'Clean indoor shoes.', sauna:'A change of clothes.', meditation:'Nothing; arrive early.', run_club:'Running shoes and a layer.'};
 // Pin positions on the drawn map, as a share of its width and height, by neighborhood; studios spread around them.
 const MAP_SPOT = {'Harbor Point':[0.36, 0.14], 'Northgate':[0.82, 0.18], 'Maple Hill':[0.62, 0.42], 'Riverside':[0.36, 0.60], 'Old Town':[0.68, 0.80]};
 
@@ -93,15 +96,29 @@ function thumb(ctx, studioId, cls = 'thumb') {
 
 // ---- home ----
 async function home(ctx) {
-  const {el} = ctx, a = ctx.account;
+  const {el} = ctx, a = ctx.account, tz = tzOf(ctx);
   const strip = a ? el('div', {class:'promo-bar'}, el('span', {}, a.plan.status === 'trial' ? '✦ ' + a.plan.name + ': ' + a.plan.trial_days_left + ' days left, ends ' + fmt.date(a.plan.trial_end + 'T12:00:00', 'UTC') + ' ✦' : '✦ ' + a.plan.name + ': ' + fmt.credits(a.plan.credits_remaining) + ' until ' + fmt.date(a.plan.renewal_date + 'T12:00:00', 'UTC') + ' ✦')) : null;
   const tiles = [['yoga', 'tile-1'], ['strength', 'tile-2'], ['cycling', 'tile-3'], ['boxing', 'tile-4'], ['pilates', 'tile-5'], ['sauna', 'tile-6'], ['dance', 'tile-7']]
     .map(([t, c]) => el('img', {class:'tile ' + c, src:PIC(t), alt:'', width:'624', height:'390'}));
+  // Below the hero, the member's own week, the nearest studios and the activities on offer, all from the App's reads.
+  const mine = a ? (await ctx.call(T + 'reservations.list', {status:'upcoming'})).reservations.sort((x, y) => Date.parse(x.class.start) - Date.parse(y.class.start)).slice(0, 5) : [];
+  const win = (await ctx.call(T + 'classes.search', {include_full:true, include_premium:true})).classes;
+  const counts = new Map(); for (const c of win) counts.set(c.studio_id, (counts.get(c.studio_id) || 0) + 1);
+  const near = [...new Map(win.map(c => [c.studio_id, c.studio])).values()].sort((x, y) => x.distance_km - y.distance_km || x.name.localeCompare(y.name)).slice(0, 6);
+  const byType = new Map(); for (const c of win) byType.set(c.type, (byType.get(c.type) || 0) + 1);
   return el('div', {}, strip,
     el('section', {class:'hero'}, ...tiles,
       el('div', {class:'hero-copy'}, el('p', {class:'hero-kicker'}, 'One plan for'), el('h1', {class:'hero-word'}, 'your week'),
         el('p', {class:'hero-text'}, 'Twenty studios across five neighborhoods, every class priced under your plan before you reserve, and a free cancellation window on each booking.'),
-        el('div', {class:'hero-actions'}, el('a', {class:'btn btn-dark', href:'/classes'}, 'Find a class'), el('a', {class:'btn btn-outline', href:'/plan'}, 'See your plan')))));
+        el('div', {class:'hero-actions'}, el('a', {class:'btn btn-dark', href:'/classes'}, 'Find a class'), el('a', {class:'btn btn-outline', href:'/plan'}, 'See your plan')))),
+    el('section', {class:'home-section container-wide'}, el('h2', {}, 'Your week'),
+      mine.length ? el('ul', {class:'slots dated'}, ...mine.map(r => el('li', {class:'slot', 'data-id':r.id}, el('div', {class:'slot-time'}, el('strong', {}, fmt.date(r.class.start, tz)), el('span', {}, fmt.range(r.class.start, r.class.end, tz))),
+        el('div', {class:'slot-main'}, el('h3', {}, el('a', {href:'/reservation/' + encodeURIComponent(r.id)}, r.class.title)), el('p', {}, r.class.studio_name + ' · ' + r.class.neighborhood + (r.class.instructor_name ? ' · ' + r.class.instructor_name : ''))),
+        el('div', {class:'slot-act'}, el('a', {class:'btn btn-outline btn-sm', href:'/reservation/' + encodeURIComponent(r.id)}, 'Manage'))))) : el('p', {class:'muted'}, 'Nothing booked yet. ', el('a', {href:'/classes'}, 'Find a class'))),
+    el('section', {class:'home-section container-wide'}, el('h2', {}, 'Studios near ' + (a ? a.member.home_neighborhood : 'Maple Hill')),
+      el('div', {class:'studio-cards'}, ...near.map(s => el('a', {class:'studio-card', href:'/studio/' + encodeURIComponent(s.studio_id)}, thumb(ctx, s.studio_id, 'card-pic'), el('strong', {}, s.name), el('p', {}, s.neighborhood + ' · ' + s.distance_km + ' km'), el('p', {class:'muted'}, (s.rating != null ? s.rating + ' ★ (' + fmt.num(s.review_count) + ') · ' : '') + fmt.plural(counts.get(s.studio_id) || 0, 'class', 'classes') + ' in the next two weeks'))))),
+    el('section', {class:'home-section container-wide'}, el('h2', {}, 'Browse by activity'),
+      el('div', {class:'activity-chips'}, ...[...byType.entries()].sort((x, y) => y[1] - x[1]).map(([t, n]) => el('a', {class:'chip-link', href:'/classes?type=' + encodeURIComponent(t)}, (TYPE[t] || t) + ' · ' + n)))));
 }
 
 // ---- studio search ----
@@ -163,7 +180,7 @@ async function classes(ctx) {
     el('div', {class:'slot-time'}, el('strong', {}, fmt.time(c.start, tz)), el('span', {}, fmt.mins(c.start, c.end))),
     el('div', {class:'slot-main'}, el('h2', {}, el('a', {href:'/class/' + encodeURIComponent(c.class_instance_id)}, c.title + (c.premium ? ' · Premium' : ''))),
       el('p', {}, el('a', {href:'/studio/' + encodeURIComponent(c.studio_id)}, c.studio.name), ' · ' + c.studio.neighborhood + (c.instructor ? ' · ' + c.instructor.name : '')),
-      el('p', {class:'slot-meta'}, priceBadge(el, c.price, a), ' ', c.spots_left === 0 ? el('span', {class:'badge warn'}, 'Full') : el('span', {class:'muted'}, c.spots_left + ' spots left'), c.rating_label ? el('span', {class:'muted'}, ' · ' + c.rating_label) : null)),
+      el('p', {class:'slot-meta'}, priceBadge(el, c.price, a), ' ', c.spots_left === 0 ? el('span', {class:'badge warn'}, 'Full') : el('span', {class:'muted'}, fmt.plural(c.spots_left, 'spot', 'spots') + ' left'), c.rating_label ? el('span', {class:'muted'}, ' · ' + c.rating_label) : null)),
     el('div', {class:'slot-act'}, c.my_reservation_id ? el('a', {class:'badge ok', href:'/reservation/' + encodeURIComponent(c.my_reservation_id)}, 'Booked') : c.my_waitlist_entry_id ? el('a', {class:'badge', href:'/waitlist'}, 'On waitlist')
       : el('a', {class:'btn btn-outline btn-sm', href:'/class/' + encodeURIComponent(c.class_instance_id)}, c.spots_left === 0 ? 'Join waitlist' : c.price.kind === 'not_available' ? 'See class' : 'Reserve')));
   return el('div', {},
@@ -182,6 +199,13 @@ async function classes(ctx) {
 
 // The small map is centred on the studio's neighborhood through the CSSOM (the Host allows no inline styles).
 const smallMap = (el, name, x, y) => {const m = el('img', {src:'/map.png', alt:'Map of ' + name, width:'288', height:'240'}); m.style.objectPosition = (x * 100).toFixed(0) + '% ' + (y * 100).toFixed(0) + '%'; return m;};
+// The rating block (the studio's own per-star counts), the recent member reviews on the studio record, the location card
+// and a dated class row are shared by the studio, class, reservation, waitlist and home pages.
+const histogram = (el, s) => {const counts = s.rating_breakdown || [0, 0, 0, 0, 0], total = counts.reduce((n, k) => n + k, 0); return el('div', {class:'hist'}, ...[5, 4, 3, 2, 1].map(n => {const k = counts[n - 1], fill = el('span', {}); fill.style.width = (total ? Math.round(k / total * 100) : 0) + '%'; return el('div', {class:'hist-row', 'data-stars':String(n)}, el('span', {}, String(n)), el('span', {class:'hist-bar'}, fill), el('span', {class:'hist-n'}, fmt.num(k)));}));};
+const ratingSummary = (el, s) => el('div', {class:'review-sum'}, el('div', {class:'rating-big'}, s.rating == null ? '—' : String(s.rating), el('span', {class:'star'}, fmt.stars(s.rating)), el('span', {class:'muted'}, s.review_count ? fmt.num(s.review_count) + ' ratings' : 'no ratings yet')), histogram(el, s));
+const reviewList = (el, s, tz, limit) => el('ul', {class:'reviews'}, ...(s.reviews || []).slice(0, limit).map(r => el('li', {class:'review'}, el('div', {class:'review-head'}, el('span', {class:'avatar', 'aria-hidden':'true'}, r.reviewer[0]), el('strong', {}, r.reviewer), el('span', {class:'star'}, fmt.stars(r.rating)), el('span', {class:'muted'}, fmt.date(r.at, tz))), el('p', {class:'review-class'}, r.class_title), el('p', {}, '“' + r.text + '”'))));
+const whereBlock = (el, s, a) => {const [x, y] = MAP_SPOT[s.neighborhood] || [0.5, 0.5]; return el('div', {class:'where'}, el('div', {class:'map-small'}, smallMap(el, s.neighborhood, x, y), el('span', {class:'pin pin-center', 'aria-hidden':'true'})), el('div', {}, el('ul', {class:'contact'}, el('li', {}, el('span', {class:'ico', 'aria-hidden':'true'}, '⌖'), s.address + ', ' + s.neighborhood), el('li', {}, el('span', {class:'ico', 'aria-hidden':'true'}, '↔'), s.distance_km + ' km from ' + (a ? a.member.home_neighborhood : 'home')), el('li', {}, el('span', {class:'ico', 'aria-hidden':'true'}, '✓'), s.visited ? 'Visited this period' : 'Not visited this period')), el('ul', {class:'amenities'}, ...s.amenities.map(x => el('li', {}, x)))));};
+const classRow = (el, c, a, tz) => el('li', {class:'slot', 'data-id':c.class_instance_id}, el('div', {class:'slot-time'}, el('strong', {}, fmt.date(c.start, tz)), el('span', {}, fmt.time(c.start, tz) + ' · ' + fmt.mins(c.start, c.end))), el('div', {class:'slot-main'}, el('h3', {}, el('a', {href:'/class/' + encodeURIComponent(c.class_instance_id)}, c.title + (c.premium ? ' · Premium' : ''))), el('p', {}, el('a', {href:'/studio/' + encodeURIComponent(c.studio_id)}, c.studio.name), ' · ' + c.studio.neighborhood + (c.instructor ? ' · ' + c.instructor.name : '')), el('p', {class:'slot-meta'}, priceBadge(el, c.price, a), ' ', c.spots_left === 0 ? el('span', {class:'badge warn'}, 'Full') : el('span', {class:'muted'}, fmt.plural(c.spots_left, 'spot', 'spots') + ' left'))), el('div', {class:'slot-act'}, c.my_reservation_id ? el('a', {class:'badge ok', href:'/reservation/' + encodeURIComponent(c.my_reservation_id)}, 'Booked') : c.my_waitlist_entry_id ? el('a', {class:'badge', href:'/waitlist'}, 'On waitlist') : el('a', {class:'btn btn-outline btn-sm', href:'/class/' + encodeURIComponent(c.class_instance_id)}, c.spots_left === 0 ? 'Join waitlist' : c.price.kind === 'not_available' ? 'See class' : 'Reserve')));
 // ---- studio page ----
 async function studio(ctx, id) {
   const {el, query} = ctx, a = ctx.account, tz = tzOf(ctx);
@@ -242,7 +266,7 @@ async function classPage(ctx, id) {
   const refresh = () => ctx.navigate(location.pathname + location.search, {replace:true});
   add(card, el('h2', {}, price(x.price, a)),
     x.price.reason ? el('p', {class:'muted'}, 'Not available because ' + REASON[x.price.reason] + '.') : null,
-    el('p', {}, x.spots_left === 0 ? 'This class is full.' : x.spots_left + ' of ' + x.capacity + ' spots left'),
+    el('p', {}, x.spots_left === 0 ? 'This class is full.' : x.spots_left + ' of ' + x.capacity + (x.capacity === 1 ? ' spot left' : ' spots left')),
     el('p', {}, 'Cancel free until ' + fmt.dateTime(x.cancel_by, tz) + '.'),
     el('p', {class:'muted'}, x.visited_studio ? 'You have visited this studio this period.' : 'Your first visit at this studio this period.'));
   if (x.my_reservation_id) card.append(notice(el, 'ok', 'You are booked.', x.title + ' · ' + fmt.longDate(x.start, tz) + ' · ' + fmt.range(x.start, x.end, tz) + '.'), el('a', {class:'btn btn-outline', href:'/reservation/' + encodeURIComponent(x.my_reservation_id)}, 'See your reservation'));
@@ -273,6 +297,7 @@ async function classPage(ctx, id) {
     card.append(reserve);
   } else card.append(notice(el, '', 'Reserving is withheld for this account and policy.'));
   card.append(alert, panel);
+  const more = s.upcoming.filter(c => c.class_instance_id !== x.id).slice(0, 4), teacher = x.instructor ? s.instructors.find(i => i.instructor_id === x.instructor.instructor_id) : null;
   return el('div', {class:'container studio-layout'},
     el('div', {class:'studio-main'},
       el('div', {class:'hero-pic'}, el('img', {src:PIC(x.type), alt:TYPE[x.type] || x.type, width:'624', height:'416'})),
@@ -286,7 +311,12 @@ async function classPage(ctx, id) {
         el('div', {}, el('dt', {}, 'Spots left'), el('dd', {}, x.spots_left + ' of ' + x.capacity)),
         el('div', {}, el('dt', {}, 'Cancel free until'), el('dd', {}, fmt.dateTime(x.cancel_by, tz))),
         el('div', {}, el('dt', {}, 'Rating'), el('dd', {}, x.rating_label || '—'))),
-      el('section', {}, el('h2', {}, 'About ' + s.name), el('p', {}, s.description), el('p', {}, s.address + ', ' + s.neighborhood + ' · ' + s.amenities.join(', ')), el('a', {href:'/studio/' + encodeURIComponent(s.studio_id)}, 'See the studio page')),
+      el('section', {}, el('h2', {}, 'What to expect'), el('p', {}, TYPE_ABOUT[x.type] || ''), el('p', {class:'muted'}, 'Bring: ' + (BRING[x.type] || 'water.') + ' ' + fmt.mins(x.start, x.end) + ' in ' + x.room + ' · up to ' + x.capacity + ' members.')),
+      x.instructor ? el('section', {}, el('h2', {}, 'Your instructor'), el('div', {class:'instructor-line'}, el('img', {src:PIC((teacher || {specialties:[x.type]}).specialties[0]), alt:'', width:'64', height:'64'}), el('div', {}, el('strong', {}, x.instructor.name), el('p', {}, 'Teaches ' + (teacher || {specialties:[x.type]}).specialties.map(t => TYPE[t] || t).join(' and ') + ' at ' + s.name + '.')))) : null,
+      el('section', {}, el('h2', {}, 'About ' + s.name), el('p', {}, s.description), el('a', {href:'/studio/' + encodeURIComponent(s.studio_id)}, 'See the studio page')),
+      el('section', {}, el('h2', {}, 'Where'), whereBlock(el, s, a)),
+      el('section', {}, el('h2', {}, 'Reviews at ' + s.name), ratingSummary(el, s), reviewList(el, s, tz, 3), el('a', {href:'/studio/' + encodeURIComponent(s.studio_id) + '#reviews'}, 'All reviews on the studio page')),
+      more.length ? el('section', {}, el('h2', {}, 'More at ' + s.name), el('ul', {class:'slots dated'}, ...more.map(c => classRow(el, c, a, tz)))) : null,
       el('section', {}, el('h2', {}, 'Cancellation'), el('p', {}, 'Cancel free up to ' + (a ? a.settings.late_cancel_hours : 12) + ' hours before the class. After that, an included class carries the ' + fmt.money(a ? a.settings.late_cancel_fee_cents : 1500) + ' late fee and a credit class forfeits its credits. If the studio moves the class, you can cancel without fee at any time before it starts.'))),
     card);
 }
@@ -328,6 +358,7 @@ async function reservation(ctx, id) {
   const {el, query} = ctx, a = ctx.account, tz = tzOf(ctx);
   const r = (await ctx.call(T + 'reservations.get', {id})).reservation;
   const x = (await ctx.call(T + 'classes.get', {id:r.class_instance_id})).class;
+  const s = (await ctx.call(T + 'studios.get', {id:r.class.studio_id})).studio;
   const other = r.conflict ? (await ctx.call(T + 'reservations.get', {id:r.conflict_with})).reservation : null;
   const card = el('aside', {class:'book-card', 'aria-label':'Manage'}), alert = el('p', {role:'alert', class:'form-error'}), panel = el('div', {});
   const go = q => ctx.navigate('/reservation/' + encodeURIComponent(id) + q);
@@ -404,6 +435,8 @@ async function reservation(ctx, id) {
         el('div', {}, el('dt', {}, 'Price'), el('dd', {}, price(r.price, a))), el('div', {}, el('dt', {}, 'Credits charged'), el('dd', {}, String(r.credits_charged))),
         el('div', {}, el('dt', {}, 'Cancel free until'), el('dd', {}, fmt.dateTime(r.cancel_by, tz))), el('div', {}, el('dt', {}, 'Late fee'), el('dd', {}, r.fee_cents ? fmt.money(r.fee_cents) : 'None')),
         el('div', {}, el('dt', {}, 'Checked in'), el('dd', {}, r.checked_in_at ? fmt.dateTime(r.checked_in_at, tz) : '—')), el('div', {}, el('dt', {}, 'Rating'), el('dd', {}, r.rating ? r.rating + ' of 5' : '—'))),
+      el('section', {}, el('h2', {}, 'What to expect'), el('p', {}, TYPE_ABOUT[x.type] || ''), el('p', {class:'muted'}, 'Bring: ' + (BRING[x.type] || 'water.') + ' ' + fmt.mins(r.class.start, r.class.end) + ' in ' + x.room + '.')),
+      el('section', {}, el('h2', {}, 'Where'), whereBlock(el, s, a)),
       el('section', {}, el('h2', {}, 'History'), el('ol', {class:'history'}, ...r.history.map(h => el('li', {}, el('time', {}, fmt.dateTime(h.at, tz)), ' ', el('strong', {}, h.action.replace(/_/g, ' ')), h.detail ? ' — ' + h.detail : ''))))),
     card);
 }
@@ -412,6 +445,7 @@ async function reservation(ctx, id) {
 async function waitlist(ctx) {
   const {el, query} = ctx, a = ctx.account, tz = tzOf(ctx);
   const entries = (await ctx.call(T + 'waitlist.list', {})).entries;
+  const full = (await ctx.call(T + 'classes.search', {include_full:true, include_premium:true})).classes.filter(c => c.spots_left === 0 && !c.my_waitlist_entry_id && !c.my_reservation_id && c.price.kind !== 'not_available').sort((x, y) => Date.parse(x.start) - Date.parse(y.start)).slice(0, 8);
   const joined = query.joined ? entries.find(e => e.id === query.joined || e.waitlist_entry_id === query.joined) : null;
   const banner = query.joined ? notice(el, 'ok', 'You joined the waitlist.', (joined ? joined.class.title + ' on ' + fmt.dateTime(joined.class.start, tz) + (joined.position ? ', position ' + joined.position : '') + '. ' : '') + 'An offer arrives when a spot opens.') : query.done ? notice(el, 'ok', {accepted:'Offer accepted and booked.', declined:'Offer declined.', left:'You left the waitlist.'}[query.done] || 'Done.') : null;
   const rows = await Promise.all(entries.map(async e => {
@@ -433,7 +467,10 @@ async function waitlist(ctx) {
   }));
   return el('div', {class:'container narrow'}, banner, el('h1', {class:'page-title'}, 'Your waitlist'),
     el('p', {class:'muted'}, 'Join a full class from its page; when a spot opens you receive an offer to accept before it passes to the next member.'),
-    el('ul', {class:'rsv-list'}, ...(rows.length ? rows : [el('li', {class:'empty'}, 'No waitlist entries.')])));
+    el('ul', {class:'rsv-list'}, ...(rows.length ? rows : [el('li', {class:'empty'}, 'No waitlist entries.')])),
+    el('section', {class:'full-classes'}, el('h2', {}, 'Full classes you can join'), el('p', {class:'muted'}, 'Popular classes in the next two weeks with no spot left. Join from the class page and you are offered the next spot that opens.'),
+      el('ul', {class:'slots dated'}, ...(full.length ? full.map(c => classRow(el, c, a, tz)) : [el('li', {class:'empty'}, 'No full classes right now.')]))),
+    el('section', {}, el('h2', {}, 'How offers work'), el('ul', {class:'bullets'}, el('li', {}, 'You can wait on several classes at once; a place on one never blocks another.'), el('li', {}, 'An offer holds the spot for you until the time shown; accept it to book, decline it to pass it on.'), el('li', {}, 'An unanswered offer passes to the next member and your entry ends.'), el('li', {}, 'Leaving a waitlist costs nothing.'))));
 }
 
 // ---- plan ----

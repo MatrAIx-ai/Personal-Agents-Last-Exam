@@ -1973,6 +1973,47 @@
               "minItems": 5,
               "maxItems": 5
             },
+            "reviews": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "reviewer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "class_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "reviewer",
+                  "rating",
+                  "class_title",
+                  "at",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 12
+            },
             "amenities": {
               "type": "array",
               "items": {
@@ -2440,6 +2481,7 @@
             "rating",
             "review_count",
             "rating_breakdown",
+            "reviews",
             "amenities",
             "rooms",
             "image_asset_id",

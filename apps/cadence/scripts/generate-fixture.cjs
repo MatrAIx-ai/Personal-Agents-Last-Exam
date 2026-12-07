@@ -147,6 +147,34 @@ for (const x of [strength60, sunriseYoga, reformer, sauna, wedHiit, wedBoxing, f
   data.class_instances = data.class_instances.filter(y => y === x || !(y.studio_id === x.studio_id && y.room === x.room && Date.parse(x.start) < Date.parse(y.end) && Date.parse(y.start) < Date.parse(x.end)));
 }
 
+// ---- recent member reviews on each studio (what the studio and class pages list under the rating bars) -------------
+// Their own random stream, so adding or changing them moves nothing else in the fixture.
+let rstate = 20261207;
+const rr = () => {rstate = (rstate * 1103515245 + 12345) % 2147483648; return rstate / 2147483648;};
+const rpick = list => list[Math.floor(rr() * list.length)];
+const REVIEW_TEXT = {
+  strength:['Coaches watch form closely and scale the bar for you.', 'Small group, big lifts, no ego.', 'Solid programming; the 6:30 slot fills fast, book early.'],
+  hiit:['Sweaty and well paced, with real rest between rounds.', 'Loud playlist, clear cues, over before you know it.'],
+  yoga:['Calm room and precise cueing; good for tight hips.', 'The slow flow is exactly that: slow, and worth it.'],
+  pilates:['The reformers are new and the class stays small.', 'Challenging core work with modifications offered.'],
+  cycling:['Rhythm rides with a great sound system.', 'Bikes are easy to set up and the staff help first-timers.'],
+  barre:['Burns in the best way; bring grip socks.'], boxing:['Wraps and gloves to borrow; the fundamentals are taught properly.'],
+  dance:['Fun, unserious and a surprising workout.'], sauna:['Quiet, clean and never overbooked.'],
+  meditation:['A reset in thirty minutes; the room is silent.'], run_club:['Friendly pace groups and a well-marked route.']};
+const REVIEW_ANY = ['Easy to find and a friendly front desk.', 'Started on time; the showers were clean.', 'Would book again.', 'Instructor was late once, otherwise great.', 'Busy at peak times, so arrive early for a spot near the front.'];
+for (const s of data.studios) {
+  s.reviews = [];
+  if (!s.review_count) continue;
+  const types = STUDIOS.find(([id]) => id === s.studio_id)[7];
+  const n = 3 + Math.floor(rr() * 4);
+  for (let k = 0; k < n; k++) {
+    const type = rpick(types), r = rr(), rating = r < 0.68 ? 5 : r < 0.9 ? 4 : r < 0.98 ? 3 : 2;
+    const text = rating >= 4 ? (rr() < 0.7 ? rpick(REVIEW_TEXT[type] || REVIEW_ANY) : rpick(REVIEW_ANY)) : rating === 3 ? rpick(['Good class, but the room was over capacity.', 'Fine, though the music was too loud to hear the cues.', 'Started ten minutes late.']) : 'Crowded, and the equipment needed maintenance.';
+    s.reviews.push({reviewer:rpick(FIRST) + ' ' + rpick(LAST)[0] + '.', rating, class_title:rpick(TITLES[type]), at:T(addDays('2026-12-06', -(2 + Math.floor(rr() * 88))), String(7 + Math.floor(rr() * 13)).padStart(2, '0') + ':' + rpick(['05', '20', '40', '55'])), text});
+  }
+  s.reviews.sort((a, b) => b.at.localeCompare(a.at));
+}
+
 // ---- the member: a returning member on a win-back trial -----------------------
 let rsvN = 1000, rcN = 1;
 // Amara's history: three favourite studios and the occasional new one, varied titles and start times, and the normal share

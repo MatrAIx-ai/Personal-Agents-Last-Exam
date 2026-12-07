@@ -32,7 +32,8 @@ const MEMBER = obj({name:TEXT(200), email:TEXT(200), home_neighborhood:TEXT(100)
 const ACCOUNT_STATUS = ENUM('trial', 'active', 'cancel_at_period_end', 'cancelled');
 const ACCOUNT = obj({member:MEMBER, plan_id:ID, status:ACCOUNT_STATUS, credits_remaining:INT(0, 500), period_start:DAY, renewal_date:DAY, trial_end:NULLABLE(DAY),
   pending_change:PENDING_CHANGE, payment_method_id:NULLABLE(ID), trial_reminder_sent_at:NULLABLE(DATE), signed_out:BOOL, updated_at:DATE, history:HISTORY});
-const STUDIO = obj({studio_id:ID, name:TEXT(120), neighborhood:TEXT(100), address:TEXT(200), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), rating_breakdown:arr(INT(0), {minItems:5, maxItems:5}), amenities:arr(TEXT(40), {maxItems:12}),
+const REVIEW = obj({reviewer:TEXT(60), rating:INT(1, 5), class_title:TEXT(120), at:DATE, text:TEXT(400)});
+const STUDIO = obj({studio_id:ID, name:TEXT(120), neighborhood:TEXT(100), address:TEXT(200), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), rating_breakdown:arr(INT(0), {minItems:5, maxItems:5}), reviews:arr(REVIEW, {maxItems:12}), amenities:arr(TEXT(40), {maxItems:12}),
   rooms:arr(TEXT(40), {minItems:1, maxItems:10}), image_asset_id:NULLABLE(ID), description:TEXT(600, 0)});
 const INSTRUCTOR = obj({instructor_id:ID, name:TEXT(120), studio_id:ID, specialties:arr(TEXT(40), {maxItems:6})});
 const CLASS_TYPE = ENUM('yoga', 'pilates', 'hiit', 'strength', 'cycling', 'barre', 'boxing', 'dance', 'sauna', 'meditation', 'run_club');
