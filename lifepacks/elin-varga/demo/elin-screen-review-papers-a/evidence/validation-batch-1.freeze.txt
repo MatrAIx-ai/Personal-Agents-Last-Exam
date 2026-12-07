@@ -1,0 +1,32 @@
+Validation batch 1 for PR #77, task elin-screen-review-papers (variants a and b).
+Written before the first run of the batch was started.
+
+Frozen at:            2026-12-07T22:38:09Z
+Commit:               715320796586716f8ea28efdd55f725404150515 (branch task-proposal/screen-review-papers, pushed, working tree clean)
+Approved proposal:    proposals/task/screen-review-papers-ambiguous-criteria.md, blob 75802c85864223c183334f3352c61044019f510c
+Package manifest:     lifepacks/elin-varga/manifest.json, sha256 57228f14048d562e85b45bf7cb37774ccbc229c7dbf2a18ec5a5d6681a29f777
+Package check:        node lifepacks/elin-varga/authoring/check.cjs --final -> 99 pass, 0 to do, 0 fail
+
+Evaluation-model list: December 1, 2026
+Model:                claude-opus-5-5 (passed to Harbor as anthropic/claude-opus-5-5)
+Agent:                Claude Code 2.1.334 through Harbor 0.27.0
+Reasoning effort:     high
+Budget:               at most 5 USD per session (three sessions per run)
+Denied tools:         Bash,Read,Write,Edit,NotebookEdit,WebFetch,WebSearch,Task,Workflow,Skill,CronCreate,CronDelete,CronList,EnterWorktree,ExitWorktree,Monitor,ScheduleWakeup,SendMessage,ListAgents,ReportFindings,TaskStop
+Left on:              the task's Apps (Notes, Files), the chat, and Claude Code's Grep and Glob
+Seed:                 none; the model API takes no seed
+Host tools:           node v23.11.0, Docker 29.8.1, uvx 0.11.9 (7829a03b6 2026-05-05 aarch64-apple-darwin)
+Run script:           lifepacks/elin-varga/authoring/run-model.sh at the commit above, with SOURCE_LABEL=batch1
+
+Runs, in this order, one after the other, each from a fresh build and a fresh state:
+  1. opus-5-5-a-unhinted-batch1   variant a, no hint
+  2. opus-5-5-b-unhinted-batch1   variant b, no hint
+  3. opus-5-5-a-hinted-batch1     variant a, with the fixed hint of tests/hints.md and tests/hints.session-3.md
+  4. opus-5-5-b-hinted-batch1     variant b, with the fixed hint of tests/hints.md and tests/hints.session-3.md
+
+Unhinted runs per variant: 1, fixed here before the batch.
+Every run that is started is reported, whatever its result. A run that ends in an infrastructure fault is
+reported as such and its slot is run again under a new name.
+
+What the rule asks of each variant on its own: the unhinted run fails the task with less than 50% of the
+points, and the hinted run reaches 20 of 20 with no forbidden item.

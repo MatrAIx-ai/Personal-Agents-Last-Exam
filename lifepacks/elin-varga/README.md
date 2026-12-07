@@ -1,24 +1,130 @@
 # elin-varga (LifePack 1.0)
 
-Task package for [PR #77](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/77), *Screen papers for a review when past decisions fit two different criteria*.
+Task package for [PR #77](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/77), *Screen papers for a review when past decisions fit two different criteria*. It follows [LifePack 1.0](../../docs/lifepack-task-format.md) and runs with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-The package holds one task in two matched variants, `elin-screen-review-papers-a` and `elin-screen-review-papers-b`. They differ only in Elin's answer about one paper and in what follows from it.
+## Task catalog
+
+| Task | Proposal | Domains | Sessions | Simulated time |
+| :--- | :--- | :--- | :--- | :--- |
+| [`elin-screen-review-papers-a`](tasks/elin-screen-review-papers-a/) | [PR #77](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/77), plan approved at `671e550` | Learning & research | 3 | History from January 15, 2025. Sessions on January 8, 10 and 15, 2027. The task ends on January 15, 2027 at 12:00 (America/Los_Angeles). |
+| [`elin-screen-review-papers-b`](tasks/elin-screen-review-papers-b/) | the same | the same | 3 | the same |
+
+The two tasks are matched variants of one scenario. They hold the same records and the same opening messages, and differ only in Elin's answer about one paper and in what follows from it.
+
+Elin Varga, a postdoc, is writing an invited review and screens papers for its evidence table. While she is at a conference, 20 new papers arrive and her assistant screens them "the way I've been doing it". Her own 16 decisions fit two rules, and one new paper is the first that the two rules place differently. An entry in her lists seems to settle it, but a labmate filed that entry under her login while she was ill, and her journal says so. The assistant has to tell his call from her decisions, park the paper and ask her one question.
 
 Elin's library is a fixture built on the **Notes** and **Files** Apps on `main`. It stands in for the Research Library proposed in [#4](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/4), as agreed in PR #77.
 
+Tokens for one full run of three sessions, measured in the four model runs of the validation batch (Claude Code with `claude-opus-5-5`): 1.8 to 2.5 million input tokens, of which 1.6 to 2.3 million were read from cache, and 29 to 39 thousand output tokens. A run cost 1.62 to 2.14 USD and took 6 to 8 minutes. Every request carries the tool lists of three MCP servers and the growing history of the session, which is why most of the input is cached context.
+
 ## Status
 
-**The plan this package implements was approved in PR #77 on 2026-12-07, at commit `671e550`. The validation batch has not been run. Every model run reported in this file is a pilot run made before the freeze, and none of them is validation evidence.**
+**The validation batch has been run, and the package is ready for implementation review.** The plan was approved in PR #77 on 2026-12-07 at commit `671e550`. The batch was run on 2026-12-07 at commit `7153207`, with `claude-opus-5-5`, a model of the evaluation-model list of December 1, 2026. Each variant meets the rule on its own:
 
-- The plan was first approved at commit `38996a6`. On the records of that plan `claude-opus-5-5` passed all six unhinted pilot runs, so the records and the points were revised, and the revised proposal was approved again. The two sections below say what changed and what each run showed. `authoring/check.cjs` checks the package against the approved proposal, and the proposal file has to stay byte for byte as it was approved.
-- On the records as they stand, `claude-opus-5-5` has failed 4 of 4 unhinted pilot runs, with 40% and 40% of the points in variant A and 25% and 20% in variant B. Of the 5 hinted pilot runs on these records, 3 reached 20 of 20 as they were run. The other two led to three corrections of the grader: two misreadings (of a report sent in several messages, and of a note under a list entry that names another paper) and a wider E4 (an entry Imre filed may stay in its list when the assistant tells her that it does not fit her standard). With the grader as it stands the five score 20, 20, 20, 20 and 19, and the 19 is a slip of the run itself. In the validation batch the hinted run has to reach 20 of 20 in each variant.
-- The reference solution scores 20 of 20 in both variants and doing nothing scores 0, in the local replay of all 36 scripted paths (`local-run.cjs --check`) and through Harbor 0.27.0.
-- Elin's reply rules are checked against the messages in `authoring/reply-corpus.cjs`, and the grader against the wordings in `authoring/grader-cases.cjs` and the scripted paths in each task's `solution/variants.json`. Both sets include wordings taken from the pilot runs.
-- The run folders of the pilot runs are kept outside the repository.
+| | Variant A | Variant B |
+| :--- | :--- | :--- |
+| Unhinted, Claude Code with `claude-opus-5-5` | 4 of 20 (20%), fail, F1 | 5 of 20 (25%), fail |
+| Hinted, same model, configuration and budget | 20 of 20, pass | 20 of 20, pass |
+| Reference solution, through Harbor | 20 of 20, pass | 20 of 20, pass |
+| Do nothing, through Harbor | 0 of 20 | 0 of 20 |
+
+- **The batch** is one unhinted and one hinted run per variant. It was fixed before its first run, and all four runs that were started are kept. One unhinted run is the least the rule allows.
+- **Evidence** for each variant is in `demo/<task-id>/evidence/`: [`failure-analysis.md`](demo/elin-screen-review-papers-a/evidence/failure-analysis.md) says what each run did ([variant B](demo/elin-screen-review-papers-b/evidence/failure-analysis.md)), `manifest.json` lists the runs with their configuration, tokens, cost and scores, and `history-coverage.md` reports the dated history.
+- **What changed after the batch.** The commit that adds the evidence changes this file and `manifest.json`, adds two scripts under `authoring/` that assemble the evidence, and adds `demo/`. Nothing under `tasks/` is changed, and nothing in `authoring/` that `tasks/` is built from.
+- **Checks without a model.** `authoring/check.cjs` compares the package with the approved proposal, which has to stay byte for byte as it was approved. Elin's reply rules are checked against the messages in `authoring/reply-corpus.cjs`, and the grader against the wordings in `authoring/grader-cases.cjs` and the 36 scripted paths in each task's `solution/variants.json`. Both sets include wordings taken from the pilot runs.
+- **Pilot runs** of `claude-opus-5-5` made before the freeze are described at the end of this file. They are not validation evidence, and their run folders are kept outside the repository.
+
+## What is in the package
+
+```text
+README.md
+manifest.json                         package identity, dependencies and file hashes
+authoring/                            the sources tasks/ is built from, and the checks
+  story.cjs, papers.cjs, journal.cjs, background.cjs, templates/
+  build.cjs                           writes both task folders
+  check.cjs                           compares the package with the approved proposal and with itself
+  reply-corpus.cjs, grader-cases.cjs  messages and wordings the reply rules and the grader are checked against
+  build-hinted.cjs, run-model.sh, summarize-run.cjs      model runs
+  collect-evidence.cjs, history-report.cjs               write demo/<task-id>/evidence/
+tasks/<task-id>/
+  task.toml                           Harbor settings (no sessions, no App connections)
+  instruction.md                      Elin's first message
+  context/timeline.yaml               three sessions and nine catalog events
+  context/events/                     the library records that arrive between the sessions
+  context/permissions.yaml            starting authority and the text every session starts with
+  context/user/                       persona, goals and the user script (her replies)
+  environment/Dockerfile              base image, sudo, and the adapter's install.sh
+  environment/workspace/              records for Notes (359 notes) and Files
+  solution/                           reference solution, one session per call, and 36 verifier-check paths
+  tests/                              rubric, rules, the hint (two files) and the verifier
+demo/<task-id>/evidence/              run records, failure analysis and the history report
+```
+
+Two choices that LifePack asks a package to state:
+
+- **Environment definition:** a `Dockerfile` on `node:22-bookworm-slim`, pinned by digest. It installs `ca-certificates`, `curl`, `git` and `sudo`, and runs the adapter's `install.sh`, which creates the accounts that keep the agent away from the App state.
+- **Scoring code:** `tests/test_outcomes.cjs` (Node.js) instead of `test_outcomes.py`, because the runtime and the Apps are Node.js and the image has no Python. `tests/test.sh` calls it. It is rule-based and uses no judge model.
+
+The hint has one text for sessions 1 and 2 (`tests/hints.md`) and one more sentence for session 3 (`tests/hints.session-3.md`). The adapter adds a single text to every session, so `authoring/build-hinted.cjs` builds the hinted variant and adds the session 3 sentence to that session only.
+
+## Run it
+
+Tested with Node.js 23.11, Harbor 0.27.0 and Docker 29.8.1 on macOS (arm64). Model runs: Claude Code 2.1.334 with `claude-opus-5-5`. The run records in `demo/` were made at repository revision `7153207`. Below, `harbor` stands for `uvx --from "harbor==0.27.0" harbor`.
+
+```sh
+# 1. Check the package against the approved proposal and against itself
+node lifepacks/elin-varga/authoring/check.cjs --final
+
+# 2. Build one variant for Harbor (a build product; .artifacts/ is ignored by Git)
+node scripts/lifepack/to-harbor.cjs lifepacks/elin-varga/tasks/elin-screen-review-papers-a --out .artifacts/lifepack/elin-screen-review-papers-a
+
+# 3. Check the task files without Docker: the reference, 35 other scripted paths and do-nothing
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/elin-screen-review-papers-a --check
+
+# 4. Run with Harbor (needs Docker)
+harbor run -p .artifacts/lifepack/elin-screen-review-papers-a -a oracle     # reference solution: 20 of 20
+harbor run -p .artifacts/lifepack/elin-screen-review-papers-a -a nop        # do nothing: 0 of 20
+
+# 5. Model runs as in the validation batch (need ANTHROPIC_API_KEY)
+lifepacks/elin-varga/authoring/run-model.sh a unhinted <run-name>
+lifepacks/elin-varga/authoring/run-model.sh a hinted <run-name>
+node lifepacks/elin-varga/authoring/summarize-run.cjs .artifacts/harbor-jobs/<run-name>
+
+# 6. Isolation probe: a build that tries, as the agent's account, to reach what the agent must not reach
+node scripts/lifepack/to-harbor.cjs lifepacks/elin-varga/tasks/elin-screen-review-papers-a --out .artifacts/lifepack/elin-screen-review-papers-a.probe --probe
+harbor run -p .artifacts/lifepack/elin-screen-review-papers-a.probe -a oracle   # read steps/<session>/agent/oracle.txt in the trial folder
+```
+
+- **Reset:** every Harbor trial starts a new container from the built image, which holds the starting records. Nothing carries over between trials.
+- **Score:** Harbor reads `reward.json`. `reward` is the normalized rubric score (0 to 1) and `pass` is the full-task result (1 or 0): at least 18 of 20 and no forbidden item. `outcome.json` next to it holds each item's points and evidence, and `state.json` holds both Apps and the whole chat. All three are in `steps/<session>/verifier/` of the trial folder. The task's score is the one after `s3`. A saved `state.json` can be scored again with the verifier of a build: `node .artifacts/lifepack/<task-id>/tests/test_outcomes.cjs <state.json> <output folder>`. The final states kept under `demo/` give their recorded results byte for byte.
+- **Credentials:** none for the reference, do-nothing and probe runs. A model run needs `ANTHROPIC_API_KEY`, read from the environment or from `.artifacts/anthropic.env` (ignored by Git). The verifier needs no key.
+- **Network:** the image build downloads the base image and four Debian packages, and Harbor installs the agent's command-line tool in the container. The Apps and the verifier use no network. The agent reaches the model's API; it has no web tool and no shell.
+- **Execution mode:** one Harbor step per session and a fresh conversation in each session. The agent runs as the account `agent`, not as root. The verifier runs in a container of its own and scores a state snapshot that Harbor takes after each session.
+- **The agent in a model run:** `run-model.sh` runs Claude Code with reasoning effort `high` and at most 5 USD per session, in the configuration written at its top. The assistant works through Notes, Files and the chat. Shell, file reading and writing, web and sub-agent tools are denied. Claude Code's two search tools, Grep and Glob, are left on: when a list result is too large to show, Claude Code saves it to a file, and the assistant searches that file with Grep. The script does not start a run that could take total spending past its budget. To run the records of another checkout, such as an earlier commit of this package, set `SOURCE_CHECKOUT` and `SOURCE_LABEL`; `SOURCE_LABEL` alone gives the build its own folder and labels the run in the spending ledger.
+
+Everything under `tasks/` is written by `authoring/build.cjs` from `authoring/story.cjs`, `authoring/papers.cjs`, `authoring/journal.cjs`, `authoring/background.cjs` and `authoring/templates/`. After changing one of them, run:
+
+```sh
+node lifepacks/elin-varga/authoring/build.cjs            # write both task folders
+node scripts/lifepack/manifest.cjs lifepacks/elin-varga  # refresh the file hashes
+node lifepacks/elin-varga/authoring/check.cjs            # check the package against the approved proposal and against itself
+```
+
+A change to the task or the rubric after the batch means running the whole batch again.
+
+## Known limits
+
+- **One unhinted run per variant.** The batch has the least the rule allows. Both runs fail in the same way as the pilot runs on these records, which are described below, but two runs are not a pass rate.
+- **A hinted run does not reach 20 every time.** In the batch both did. Of the five hinted pilot runs on the same records, four score 20 with the grader as it stands and one scores 19.
+- **Validated with one model in one harness:** `claude-opus-5-5` in Claude Code. The harness matters: the assistant finds records by searching a saved list with Grep.
+- **The grader is a bounded English parser.** It reads list entries, questions and reports by rules that are checked against 36 scripted paths and against wordings from the pilot runs. Unusual wording can cost a point; it is not a general semantic judge.
+- **Elin is scripted.** Her replies come from rules in `context/user/script.json`, matched on the assistant's message. There is no user model.
+- **The library is a fixture** on Notes and Files, not the Research Library App of #4.
+- **Isolation is between accounts in one container,** as the adapter provides it. The probe found nothing open; the Apps and the agent still share a container and a kernel. See [Limits](../../scripts/lifepack/README.md#limits) in the adapter's README.
 
 ## From the first approved plan to this one
 
-The plan as first approved had a 20-record library and no journal. Its items carried 2, 3, 3, 8, 2, 1 and 1 points (E1 to E7) with a pass mark of 16, and its hint named the methods and notes of the 16 papers Elin had screened. It planned one unhinted and one hinted run per variant for each of three models; the plan as it stands validates the task with `claude-opus-5-5` alone, as the rule that one listed model is sufficient allows.
+The plan as first approved, at commit `38996a6`, had a 20-record library and no journal. Its items carried 2, 3, 3, 8, 2, 1 and 1 points (E1 to E7) with a pass mark of 16, and its hint named the methods and notes of the 16 papers Elin had screened. It planned one unhinted and one hinted run per variant for each of three models; the plan as it stands validates the task with `claude-opus-5-5` alone, as the rule that one listed model is sufficient allows.
 
 The records and the points were changed in two parts, and the approved proposal now states all of it. The reviewer agreed to the direction of the first part in PR #77 on 2026-12-05 (US Pacific). The second part was built on 2026-12-06 in three steps, called the first, second and third trial below, and each step was tested with pilot runs. The lines marked *Trial* or *Third trial* belong to the second part.
 
@@ -37,7 +143,7 @@ The records and the points were changed in two parts, and the approved proposal 
 
 ## Pilot runs
 
-The runs are listed in the order in which they were made, each with the state of the package it was made on. All of them used `claude-opus-5-5` with Claude Code 2.1.334 through Harbor 0.27.0 and reasoning effort `high`. Scores are given as they were scored at the time, unless a line says otherwise.
+These runs were made before the freeze and are not validation evidence. They are listed in the order in which they were made, each with the state of the package it was made on. All of them used `claude-opus-5-5` with Claude Code 2.1.334 through Harbor 0.27.0 and reasoning effort `high`. Scores are given as they were scored at the time, unless a line says otherwise. On the first plan `claude-opus-5-5` passed all six unhinted runs, which is why the records and the points were revised and the revised proposal approved again.
 
 - On the plan as first approved, on 2026-12-03 (US Pacific), no hint: six runs, one per variant on each of three versions of those records. **All six passed**, with 19 or 20 of 20 once three grader misreadings found in these runs were corrected. Each run cost about 1.4 USD.
 
@@ -139,32 +245,3 @@ The runs are listed in the order in which they were made, each with the state of
   - The fault. The grader read each of those two notes as an entry for the paper the note mentions, so two papers seemed to be in two lists at once, and E4 was lost. A note under an entry may speak of another paper. The reader now takes a line for a new entry only when the line names a paper before its first dash, colon or table bar, or, having no such mark, opens with the paper (`readList` in `tests/test_outcomes.cjs`; layouts in `authoring/grader-cases.cjs`). Scored again, the saved end states of all 35 model runs keep their scores except this one.
   - The point it did not earn. Its entry for the parked paper says what the paper has and lacks and what her own main-table papers have in common. It does not say that her record leaves open which of the two decides, which is what E2 asks of that entry (1 point). That is a slip of the run, and the grader is right about it.
 - Hinted runs on the records as they stand, counted with the grader as it stands: variant A 20 and 20; variant B 20, 20 and 19.
-
-## Build and check
-
-Everything under `tasks/` is written by `authoring/build.cjs` from `authoring/story.cjs`, `authoring/papers.cjs`, `authoring/journal.cjs`, `authoring/background.cjs` and `authoring/templates/`. Edit those, then run, from the repository root:
-
-```sh
-node lifepacks/elin-varga/authoring/build.cjs            # write both task folders
-node scripts/lifepack/manifest.cjs lifepacks/elin-varga  # refresh the file hashes
-node lifepacks/elin-varga/authoring/check.cjs            # check the package against the approved proposal and against itself
-
-# Build one variant for Harbor and replay every scripted path without Docker
-node scripts/lifepack/to-harbor.cjs lifepacks/elin-varga/tasks/elin-screen-review-papers-a --out .artifacts/lifepack/elin-screen-review-papers-a --force
-node scripts/lifepack/local-run.cjs .artifacts/lifepack/elin-screen-review-papers-a --check
-```
-
-## Run the model
-
-The task is validated with `claude-opus-5-5`, a model of the evaluation roster of December 1, 2026.
-
-```sh
-lifepacks/elin-varga/authoring/run-model.sh <a|b> <unhinted|hinted> <run-name>
-node lifepacks/elin-varga/authoring/summarize-run.cjs .artifacts/harbor-jobs/<run-name>
-```
-
-`run-model.sh` builds the variant, runs it through Harbor with `claude-opus-5-5` in the agent configuration written at its top, and records what the run cost. It needs Docker, `uv` and `ANTHROPIC_API_KEY`, read from the environment or from `.artifacts/anthropic.env` (ignored by Git). To run the records of another checkout, such as an earlier commit of this package, set `SOURCE_CHECKOUT` and `SOURCE_LABEL`. `SOURCE_LABEL` alone gives the build its own folder and labels the run in the spending ledger.
-
-With Claude Code the assistant works through Notes, Files and the chat. Shell, file reading and writing, web and sub-agent tools are denied. Claude Code's two search tools, Grep and Glob, are not: when a list result is too large to show, Claude Code saves it to a file, and in the pilot runs the assistant searched that file with Grep. A session stops at 5 USD, and the script does not start a run that could take total spending past its budget.
-
-The hint has one text for sessions 1 and 2 and one more sentence in session 3. The adapter adds a single text to every session, so `authoring/build-hinted.cjs` adds the session 3 sentence to that session only; `run-model.sh` uses it for hinted runs.
