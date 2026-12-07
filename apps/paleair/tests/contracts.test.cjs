@@ -16,6 +16,12 @@ test('generated contracts and the fixture match their generators', () => {
   assert.ok(text === fs.readFileSync(path.join(ROOT, 'fixtures/minimal.json'), 'utf8'), 'fixtures/minimal.json is stale: run node scripts/build-fixture.cjs');
 });
 
+test('examples/task-data holds byte copies of the fixture seed, binding and policies', () => {
+  assert.deepEqual(require('../scripts/build-fixture.cjs').copyTaskData(true), [], 'run node scripts/build-fixture.cjs');
+  const dataset = read('contribution/dataset.json');
+  assert.equal(dataset.expected_counts.records, plugin.records(read('examples/task-data/seed.json')).length);
+});
+
 test('every tool and event has one handler, and the contribution lists them', () => {
   const tools = read('tools.json').map((t) => t.name);
   assert.equal(tools.length, 33);

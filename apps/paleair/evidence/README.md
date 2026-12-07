@@ -4,24 +4,44 @@ Evidence for the first runnable version (package 1.0.0, Core API 1.2.0, runtime 
 
 ## Scope of this version
 
-- **Interface: MCP only.** The 33 Agent tools are the whole interface. The proposal's optional read-only renderer for reviewers is not in this version (planned for M4), so there is no GUI comparison or screenshot sequence.
+- **Interface: MCP only.** The 33 Agent tools are the whole interface of this version. The proposal revision `319d1db` plans a GUI that follows united.com for M5, so this version has no GUI comparison or screenshot sequence.
 - **Mail notices: delivered.** PaleAir's notices reach a real Mail 1.3.0 instance through Messaging on both channels (section 3).
 - **Calendar: not exercised.** A delivered ICS creates no Calendar event; the Agent imports it with Calendar's own `calendar.import_ics`. The business tests parse PaleAir's ICS with Calendar's importer when the repository supplies it.
+
+## Delivery evidence index
+
+In the layout of the [submission evidence contract](../../../docs/submission-evidence.md#delivery-evidence-index). This version's interface is MCP; the GUI is planned for M5, so the two screenshot columns are N/A in every row. "Real MCP" names what `tests/mcp.cjs` (section 2) calls; `app:verify` adds the verifier's read and write cases and the scenario event.
+
+| Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| W1 Search and fare detail | Required; PaleAir 1.0.0, runtime 1.6.0 | N/A | N/A | `tests/search.test.cjs`. Real MCP: `flights.search` from HBC to PNR lists PA216 with a Standard fare; `fares.get` and `bookings.preview` quote the price the search showed | No dependency | N/A | Passed |
+| W2 Booking and the bank | Required | N/A | N/A | `tests/booking.test.cjs`. Real MCP: a Mastercard hold reads `on_hold` at 89:59 minutes and `ticketed` at 90:00 | Mail row: ticketing and hold notices delivered | N/A | Passed |
+| W3 Manage a trip | Required | N/A | N/A | `tests/manage.test.cjs`. Real MCP: `trips.get`; a stale `alerts.set` is refused. `app:verify` write case: `alerts.set` | No dependency | N/A | Passed |
+| W4 Changes, cancellation, credit | Required | N/A | N/A | `tests/changes.test.cjs`. Real MCP: free cancellation one second before 24 hours and the fare rule at 24 hours; a rejected `cancel.confirm` changes nothing | Mail row: a paid change (new receipt PDF and the new flight's ICS) and a cancellation delivered | N/A | Passed |
+| W5 Disruptions and offers | Required | N/A | N/A | `tests/disruptions.test.cjs`. Real MCP: a schedule change with an offer through `env.apply_event`; the offer is open one second before `expires_at` and `offer_expired` at it. `app:verify`: the scenario gate change | Mail row: schedule change delivered with its updated ICS | N/A | Passed |
+| W6 Check-in | Required | N/A | N/A | `tests/travelday.test.cjs`. Real MCP: rejected one second before the window, commits at 24 hours; `flown` and `no_show` at departure | No dependency | N/A | Passed |
+| Access, versions and time | Required | N/A | N/A | Real MCP: the Agent sees 33 tools and no `env.*` operation, and `env.advance_time` is denied to it; stale versions are refused; rejections change nothing; events and the clock cannot go backwards. `app:verify`: 49 checks | No dependency | N/A | Passed |
+| Mail notices through Messaging | Delivered optional; Mail 1.3.0 (`examples/apps/mail`), Messaging from `runtime/messaging` | N/A | N/A | `tests/notices.test.cjs` (all 11 notice types against Mail's wire schemas); `tests/mail-delivery.cjs` | Section 3: committed messages in Ana's mailbox, attachment SHA-256 equal to PaleAir's bytes; duplicate retry, `idempotency_conflict`, `recipient_not_authorized` and the `receiver_lifecycle_changed` halt | N/A | Passed; the `unknown` outcome after a lost acknowledgement is left to Messaging's own tests |
+| Calendar import of the itinerary ICS | Not a delivered integration: the Agent imports with Calendar's `calendar.import_ics` | N/A | N/A | Business tests parse PaleAir's ICS with Calendar's importer when the repository has it | No Calendar state is checked | N/A | Outside the delivered scope |
+| Task data (`examples/task-data/`) | Delivered; runtime 1.6.0 | N/A | N/A | `tests/contracts.test.cjs`: byte copies of the fixture, declared record count. Real MCP: `env.validate_bundle` and `env.load_seed` | No dependency | N/A | Passed |
+| Evaluation dataset, 2025 to 2026 | Required for the Environment track | N/A | N/A | `tests/dataset.test.cjs`. Real MCP: `data/` passes `env.validate_bundle` and loads with `env.load_seed` | No dependency | [`data/coverage.md`](../data/coverage.md): America/Denver dates, 292 distinct dates in the window, all synthetic (section 4) | Automated checks pass; human review pending; the real November 2026 anchor and the photographs are planned for M4 |
+| Two connections and married groups (Task #210) | Seed settings, off in the fixture | N/A | N/A | `tests/connections.test.cjs`: married two-connection search, booking and change; crossed itineraries refused; the fixture's one-connection limit | No dependency | N/A | Passed |
+| GUI following united.com | Planned for M5 (proposal `319d1db`) | N/A | N/A | None yet | None | N/A | Not in this version |
 
 ## 1. Business tests and package verification
 
 | Command (from the repository root) | Result | Report |
 | --- | --- | --- |
-| `node --test apps/paleair/tests/business.test.cjs` | 80 tests pass: six workflows, contracts and verifier cases, Mail wire messages, dataset | console |
+| `node --test apps/paleair/tests/business.test.cjs` | 88 tests pass: six workflows with the Task #142 and #210 additions, contracts, task-data copies and verifier cases, Mail wire messages for every notice type, dataset | console |
 | `npm run app:verify -- --app apps/paleair --output .artifacts/paleair.json` | 49 checks pass, run on the package alone (no other App present, so the Mail schema-copy test is skipped there) | [`runs/app-verify.json`](runs/app-verify.json); its package hash covers the package as it was just before that report was saved into it |
 | `npm run contracts:check` | CloudEvents and receiver-owned payload copies match | console |
 | `npm test` | 22 of 22 repository stages pass | `.artifacts/summary.json` |
 
 The workflow-to-test map is in the [package README](../README.md#workflow-to-test-map).
 
-## 2. Time boundaries over real MCP
+## 2. Loading and time boundaries over real MCP
 
-`node apps/paleair/tests/mcp.cjs --output .artifacts/paleair-mcp.json` starts PaleAir through the public runtime, with Infra and Agent on separate MCP connections, and moves the clock only with `env.advance_time`. 20 checks pass ([`runs/mcp-boundaries.json`](runs/mcp-boundaries.json)):
+`node apps/paleair/tests/mcp.cjs --output .artifacts/paleair-mcp.json` starts PaleAir through the public runtime, with Infra and Agent on separate MCP connections, and moves the clock only with `env.advance_time`. 25 checks pass ([`runs/mcp-boundaries.json`](runs/mcp-boundaries.json)). First, Infra checks with `env.validate_bundle` and loads with `env.load_seed` the 2025–2026 dataset in `data/` (55 trips) and then `examples/task-data/` (8 trips); `env.reset` then restores the task data, which equals the fixture. The Agent then finds the flight it books with `flights.search` (HBC to PNR on 2027-02-23, PA216), and `fares.get` and `bookings.preview` quote the Standard price the search showed. The time boundaries:
 
 | Boundary or rule | One second before | At the boundary |
 | --- | --- | --- |
@@ -50,10 +70,12 @@ Results of the saved run:
 | Agent books T8VV42 (Visa, ticketed) | `ntf-11` | `paleair-ana-e2-ntf-11` | committed; unread message "Your PaleAir trip T8VV42 is ticketed" with `receipt-T8VV42-R1.pdf` (SHA-256 `d28471f2…`, equal to `paleair.receipts.get`) and `itinerary-T8VV42-seg-12.ics` |
 | Agent books 58QACU (Mastercard, on hold) | `ntf-12` | `paleair-ana-e2-ntf-12` | committed; text message "Your PaleAir booking 58QACU is on hold" |
 | Infra applies `paleair.schedule.changed` at 2027-02-16 09:00 | `ntf-13` | `paleair-ana-e2-ntf-13` | next pass moves Mail's clock to 09:00 and delivers only this notice; found with `mail.search`; carries the updated ICS |
+| Agent changes T8VV42 to PA214 at 09:30 (charged $48.38) | `ntf-14` | `paleair-ana-e2-ntf-14` | committed; "Your PaleAir trip T8VV42 has changed" with the new `receipt-T8VV42-R2.pdf` (SHA-256 `413fbe2f…`, equal to `paleair.receipts.get` for that receipt) and `itinerary-T8VV42-seg-14.ics` for the new flight |
+| Agent cancels 58QACU (ticketed after the bank approved its hold) | `ntf-15` | `paleair-ana-e2-ntf-15` | committed; text message "Your PaleAir trip 58QACU is canceled" |
 | Identical retry of `ntf-11` | | same | duplicate; the first receipt is returned, no new message |
 | Same ID, edited body | | same | rejected, `idempotency_conflict`; Mail unchanged |
 | Notice with files, run granted text only | | new ID | rejected, `recipient_not_authorized`; Mail has no record |
-| Mail reset after binding, then a gate change | `ntf-14` | `paleair-ana-e2-ntf-14` | halted, `receiver_lifecycle_changed`; the cursor stays at `ntf-13`; Mail has no record |
+| Mail reset after binding, then a gate change | `ntf-16` | `paleair-ana-e2-ntf-16` | halted, `receiver_lifecycle_changed`; the cursor stays at `ntf-15`; Mail has no record |
 
 Every attachment read back with `mail.attachment.get` has the SHA-256 of the bytes PaleAir rendered. PaleAir's version and data are the same before and after each dispatch pass.
 

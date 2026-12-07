@@ -19,24 +19,24 @@ With only this App folder, run `npm test` and `npm run example` from inside it. 
 Two scripts need the whole repository (the public runtime and, for the second, Mail 1.3.0), so `app:verify` does not run them:
 
 ```sh
-node apps/paleair/tests/mcp.cjs             # time boundaries and access rules over real MCP
+node apps/paleair/tests/mcp.cjs             # loading, time boundaries and access rules over real MCP
 node apps/paleair/tests/mail-delivery.cjs   # notices to real Mail through Messaging
 ```
 
-Their results, with the verifier report, are indexed in [`evidence/README.md`](evidence/README.md).
+Their results, with the verifier report, are indexed in [`evidence/README.md`](evidence/README.md), which also holds the delivery evidence index.
 
 Generated files are checked by the tests. After editing a generator, run:
 
 ```sh
 node apps/paleair/scripts/build-contracts.cjs   # tools.json, seed/event/state schemas, contribution.json
-node apps/paleair/scripts/build-fixture.cjs     # fixtures/minimal.json
+node apps/paleair/scripts/build-fixture.cjs     # fixtures/minimal.json and its copies in examples/task-data/
 node apps/paleair/scripts/generate-dataset.cjs  # data/seed.json, clock.json, dataset.json, catalog.json
 node apps/paleair/scripts/coverage-report.cjs   # data/coverage.json and data/coverage.md
 ```
 
 ## What the fixture holds
 
-`fixtures/minimal.json` is built by `scripts/build-fixture.cjs`, which runs PaleAir's own tools on an empty account, so every trip, ticket, charge, receipt, refund and credit in it is one the App itself would have written.
+`fixtures/minimal.json` is built by `scripts/build-fixture.cjs`, which runs PaleAir's own tools on an empty account, so every trip, ticket, charge, receipt, refund and credit in it is one the App itself would have written. The same script copies the fixture's seed, binding and policies into `examples/task-data/`, the starting point a Task replaces; [its README](examples/task-data/README.md) shows how to load them with `env.validate_bundle` and `env.load_seed`.
 
 - Network: 12 invented airports in seven IANA time zones (hub HBC, Harbor City, America/Denver), PaleAir (United States, home carrier) and Lumora Airways (Portugal), three aircraft models (Airbus A220-300, Airbus A321neo, De Havilland Dash 8-400) and 36 routes.
 - Schedule: 2027-02-15 for 14 days, generated from 52 daily patterns: about 670 PaleAir flights and 56 Lumora flights, half of them also sold as PaleAir codeshares (`LU402` as `PA7402`). A Task sets the start date and length (1 to 21 days) and may add explicit flights.
@@ -88,10 +88,10 @@ The package ships unmodified copies of Mail's two wire schemas. `tests/notices.t
 | 4 Changes, cancellation, credit | `changes.preview`, `changes.confirm`, `cancel.preview`, `cancel.confirm`, `credits.list` | `tests/changes.test.cjs` |
 | 5 Disruptions and offers | `offers.list`, `offers.accept`, `offers.decline`; the 10 events | `tests/disruptions.test.cjs` |
 | 6 Check-in | `checkin.complete`, `boardingpass.get` | `tests/travelday.test.cjs` |
-| Contracts | generated files, handlers, Mail schema copies, the exported status function, seed validation | `tests/contracts.test.cjs` |
-| Mail notices | wire messages against Mail's schemas, file bytes, stable IDs, `email_notices` off | `tests/notices.test.cjs`; real delivery in `tests/mail-delivery.cjs` |
+| Contracts | generated files and the task-data copies, handlers, Mail schema copies, the exported status function, seed validation | `tests/contracts.test.cjs` |
+| Mail notices | wire messages for all 11 notice types against Mail's schemas, file bytes, stable IDs, `email_notices` off | `tests/notices.test.cjs`; real delivery of ticketing, hold, schedule-change, change and cancellation notices in `tests/mail-delivery.cjs` |
 | Dataset | generator and coverage report match `data/`, monthly coverage, loading and reads | `tests/dataset.test.cjs` |
-| Real MCP | clock boundaries, Infra-only operations, stale versions, atomic rejections | `tests/mcp.cjs` |
+| Real MCP | loading `data/` and `examples/task-data/`, search to booking, clock boundaries, Infra-only operations, stale versions, atomic rejections | `tests/mcp.cjs` |
 
 Each core example of the approved proposal is a test whose name starts with `W<n> core:`.
 
@@ -109,14 +109,15 @@ contribution/                Capabilities, dataset provenance and the (empty) as
 fixtures/                    Small test seed, binding, policies and clock
 data/                        Evaluation dataset 2025 to 2026, its provenance and coverage report
 scripts/                     Contract, fixture, dataset and coverage generators; the in-process driver; the Infra notice sender
-examples/                    run.cjs and the scenario event
+examples/                    run.cjs, the scenario event and task-data/ (replaceable seed, binding and policies)
 tests/                       Business tests by workflow, harness, schema validator, verifier cases; real-MCP and Mail scripts
 evidence/                    Review index and the reports of the last runs
 ```
 
 ## Remaining work
 
-- The optional read-only renderer for reviewers (four views, no controls). This version is MCP only.
+- M4 (by 2026-12-16): a real anchor collected from public united.com pages (route frequencies, fare levels, published fees and time limits), the network and fares calibrated to it, the dataset regenerated with real, mixed and synthetic labels, and openly licensed photographs of the destinations and aircraft.
+- M5 (by 2026-12-30): a GUI that follows united.com's pages, on the Host's MCP bridge, with browser tests and a `gui-layout-compare` report. This version is MCP only.
 - Human review of the dataset's realism and variation (`data/dataset.json` review status is `pending`).
 
 The implementation is original PALE code. License: MIT (`LICENSE`).

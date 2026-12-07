@@ -15,9 +15,12 @@
 //    PaleAir's publish declarations and Infra's grants.
 // 4. Ana's Mail Agent reads the messages and the attachment bytes.
 // 5. A schedule change applied later goes out on the next pass, after Mail's
-//    clock is moved to it. Then: a retry has one effect, changed content under
-//    the same ID is rejected, a channel without a grant is refused, and a Mail
-//    reset after binding halts delivery with the cursor left in place.
+//    clock is moved to it.
+// 6. The Agent changes the ticketed trip (charged, new receipt) and cancels the
+//    other; both notices go out on the next pass and are read back in Mail.
+// Then: a retry has one effect, changed content under the same ID is rejected,
+// a channel without a grant is refused, and a Mail reset after binding halts
+// delivery with the cursor left in place.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -160,6 +163,34 @@ async function run() {
     assert.equal((await mi.call('env.snapshot')).snapshot.virtual_now, '2027-02-16T09:00:00-07:00');
     steps.push('Infra applies paleair.schedule.changed at 2027-02-16 09:00; the next pass moves Mail to that time and delivers only the new notice, found with mail.search and carrying the updated ICS');
 
+    // 6. A paid change and a cancellation through the Agent; their notices reach Mail on the next pass.
+    v = (await pi.call('env.snapshot')).version;
+    assert.equal((await pi.call('env.advance_time', { virtual_now: '2027-02-16T09:30:00-07:00', expected_version: v, request_id: 'paleair-clock-0930' })).status, 'committed');
+    const agentWrite = async (name, args, rid) => {
+      const r = await pa.call(name, { ...args, expected_version: (await pa.call('paleair.trips.list', {})).version, request_id: rid });
+      assert.equal(r.status, 'committed', JSON.stringify(r));
+      return r;
+    };
+    const changePreview = await agentWrite('paleair.changes.preview', { trip_id: ticketed.trip_id, slice_index: 0, listing_ids: ['PA214-2027-02-23'] }, 'change-preview');
+    const changeDone = await agentWrite('paleair.changes.confirm', { preview_id: changePreview.preview.preview_id }, 'change-confirm');
+    assert.ok(changeDone.charged_cents > 0 && changeDone.receipt_id, 'the change is charged and has a receipt');
+    const cancelPreview = await agentWrite('paleair.cancel.preview', { trip_id: held.trip_id }, 'cancel-preview');
+    const canceled = await agentWrite('paleair.cancel.confirm', { preview_id: cancelPreview.preview.preview_id }, 'cancel-confirm');
+    assert.equal(canceled.trip.status, 'canceled');
+    const third = await pass();
+    assert.equal(third.stopped, null, JSON.stringify(third.stopped));
+    assert.deepEqual(third.delivered.map((x) => x.type), ['org.pale.mail.attachments.v1', 'org.pale.mail.notification.v1']);
+    const latestBuilt = notices.messages(third.snapshot.snapshot.data, { epoch: third.snapshot.version.epoch }).slice(-2).map((x) => x.message);
+    const changeMail = await read(third.delivered[0].receipt, latestBuilt[0]);
+    const cancelMail = await read(third.delivered[1].receipt, latestBuilt[1]);
+    received.push(changeMail, cancelMail);
+    const changeReceipt = await pa.call('paleair.receipts.get', { trip_id: ticketed.trip_id, receipt_id: changeDone.receipt_id });
+    assert.equal(changeMail.files.find((f) => f.mime_type === 'application/pdf').sha256, changeReceipt.file.sha256);
+    assert.equal(changeMail.files.filter((f) => f.mime_type === 'text/calendar').length, 1);
+    assert.equal(cancelMail.files.length, 0);
+    assert.match(cancelMail.subject, /is canceled/);
+    steps.push('Agent changes ' + ticketed.record_locator + ' to PA214 (charged ' + changeDone.charged_cents + ' cents) and cancels ' + held.record_locator + ' through MCP; the next pass delivers the change notice with its new receipt (SHA-256 equal to paleair.receipts.get) and the new flight\'s ICS, and the text cancellation notice');
+
     // Retries and refusals.
     const mailBefore = await mi.call('env.snapshot');
     const again = await router.call('router.publish', { request_id: built[0].message.id, message: built[0].message });
@@ -189,20 +220,20 @@ async function run() {
     const m = await mi.call('env.snapshot');
     assert.equal((await mi.call('env.reset', { expected_version: m.version })).status, 'ready');
     const cursorBefore = fs.readFileSync(cursorFile, 'utf8');
-    const third = await pass();
-    assert.ok(third.stopped && third.stopped.receipt.code === 'receiver_lifecycle_changed', JSON.stringify(third.stopped));
+    const halt = await pass();
+    assert.ok(halt.stopped && halt.stopped.receipt.code === 'receiver_lifecycle_changed', JSON.stringify(halt.stopped));
     assert.equal(fs.readFileSync(cursorFile, 'utf8'), cursorBefore, 'the cursor stays on a halt');
     const inbox = (await mi.call('env.snapshot')).snapshot.data.messages;
     assert.ok(!inbox.some((x) => x.subject.includes('gate')), 'reconciliation: Mail has no record of the halted notice');
-    steps.push('Mail is reset after binding: the gate-change delivery halts (' + third.stopped.receipt.status + ', receiver_lifecycle_changed), the cursor stays at ' + JSON.parse(cursorBefore).last + ', and Mail has no record of it');
+    steps.push('Mail is reset after binding: the gate-change delivery halts (' + halt.stopped.receipt.status + ', receiver_lifecycle_changed), the cursor stays at ' + JSON.parse(cursorBefore).last + ', and Mail has no record of it');
 
     return {
       passed: true,
       participants: { paleair: require('../app.json').version, mail: JSON.parse(fs.readFileSync(path.join(REPO, 'examples/apps/mail/app.json'), 'utf8')).version, run: runId, clock: CLOCK },
       steps,
-      delivered: [...first.delivered, ...second.delivered].map((d, i) => ({ notification_id: d.notification_id, event_id: d.event_id, type: d.type, receipt: { status: d.receipt.status, event_id: d.receipt.event_id }, mail: received[i] })),
-      refusals: { changed_content: conflict.code, no_attachments_grant: refused.code, mail_reset: third.stopped.receipt.code },
-      halted: { notification_id: third.stopped.notification_id, event_id: third.stopped.event_id, status: third.stopped.receipt.status, code: third.stopped.receipt.code, cursor: JSON.parse(cursorBefore).last },
+      delivered: [...first.delivered, ...second.delivered, ...third.delivered].map((d, i) => ({ notification_id: d.notification_id, event_id: d.event_id, type: d.type, receipt: { status: d.receipt.status, event_id: d.receipt.event_id }, mail: received[i] })),
+      refusals: { changed_content: conflict.code, no_attachments_grant: refused.code, mail_reset: halt.stopped.receipt.code },
+      halted: { notification_id: halt.stopped.notification_id, event_id: halt.stopped.event_id, status: halt.stopped.receipt.status, code: halt.stopped.receipt.code, cursor: JSON.parse(cursorBefore).last },
     };
   } finally {
     await Promise.allSettled(clients.map((c) => c.close()));

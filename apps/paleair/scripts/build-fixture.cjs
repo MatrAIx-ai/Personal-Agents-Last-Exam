@@ -6,8 +6,8 @@
 // explicit flights, which are removed afterward, so those trips keep their own
 // booked times outside the generated schedule.
 //
-//   node scripts/build-fixture.cjs          write the fixture
-//   node scripts/build-fixture.cjs --check  fail if the file differs
+//   node scripts/build-fixture.cjs          write the fixture and examples/task-data/
+//   node scripts/build-fixture.cjs --check  fail if any of them differs
 const fs = require('node:fs');
 const path = require('node:path');
 const { createDriver } = require('./driver.cjs');
@@ -141,13 +141,36 @@ function write(rel, value, check) {
   return null;
 }
 
-module.exports = { createBuilder, explicit, minimal };
+// examples/task-data/ holds byte copies of the fixture files, as the starting
+// point a Task replaces.
+const TASK_DATA = [
+  ['fixtures/minimal.json', 'examples/task-data/seed.json'],
+  ['fixtures/binding.json', 'examples/task-data/binding.json'],
+  ['fixtures/policies.json', 'examples/task-data/policies.json'],
+];
+
+function copyTaskData(check) {
+  const drift = [];
+  for (const [from, to] of TASK_DATA) {
+    const bytes = fs.readFileSync(path.join(ROOT, from));
+    const file = path.join(ROOT, to);
+    if (check) {
+      if (!fs.existsSync(file) || !fs.readFileSync(file).equals(bytes)) drift.push(to);
+    } else {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, bytes);
+    }
+  }
+  return drift;
+}
+
+module.exports = { createBuilder, explicit, minimal, copyTaskData, TASK_DATA };
 if (require.main === module) {
   const check = process.argv.includes('--check');
-  const drift = write('fixtures/minimal.json', minimal(), check);
-  if (drift) {
-    console.error('Fixture drift: ' + drift + '. Run node scripts/build-fixture.cjs');
+  const drift = [write('fixtures/minimal.json', minimal(), check), ...copyTaskData(check)].filter(Boolean);
+  if (drift.length) {
+    console.error('Fixture drift: ' + drift.join(', ') + '. Run node scripts/build-fixture.cjs');
     process.exit(1);
   }
-  console.log(check ? 'fixtures/minimal.json matches its generator.' : 'Wrote fixtures/minimal.json');
+  console.log(check ? 'fixtures/minimal.json and examples/task-data/ match their sources.' : 'Wrote fixtures/minimal.json and examples/task-data/');
 }
