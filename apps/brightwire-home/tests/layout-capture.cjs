@@ -23,7 +23,7 @@ async function main() {
     const lamp = devices.find(device => device.type === 'light' && device.room_id === 'living');
     if (!lamp) throw new Error('The default household has no living room lamp.');
     console.log('access=' + host.accessUrl);
-    for (const name of ['home', 'rooms', 'devices', 'device', 'scenes', 'activity', 'confirmations']) {
+    for (const name of ['home', 'rooms', 'devices', 'device', 'scenes', 'activity']) {
       const route = name === 'device' ? 'devices/' + encodeURIComponent(lamp.device_id) : name;
       console.log(name + '=' + host.url + '/' + route);
     }
