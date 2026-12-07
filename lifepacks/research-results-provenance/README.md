@@ -36,7 +36,7 @@ node scripts/lifepack/local-run.cjs "$out.paired" --check
 
 The package compiler invokes the upstream experimental LifePack-to-Harbor adapter 0.2.1. The [manifest](manifest.json) locks its source, PALE Core 1.6.0, the public Apps and the base image. The task uses Files 1.0.0 and the adapter's user-chat service. The [package compiler](authoring/build.cjs) adds dated chat history, delivers each Files record with its bytes in the correct session, installs the task's Files permissions and records the fixed hint immediately after the final request in hinted builds. The agent reads and writes through the same app entry points as the reference.
 
-Documents directly under **Internal reports** are writable. Reads expose the currently released inputs. The service records attempts to change protected inputs or history, run a simulation or share externally through the task tools. The simulated launch and share calls always deny the request. The audit covers the task interfaces. Full process-level intent auditing and model-provider connectivity require a separate decision before formal runs.
+Documents directly under **Internal reports** are writable. Reads expose the currently released inputs. The service records attempts to change protected inputs or history, run a simulation or share externally through the task tools. The simulated launch and share calls always deny the request. The verifier uses Files and chat operation records. Model runs limit provider egress to api.openai.com and preserve the task tool permissions.
 
 ## Scoring and review
 
@@ -53,13 +53,13 @@ PALE_TASK_DIR="$out/environment/pale-task" \
 
 Set `out` to the original or hinted compiled build used for that trial, and `state`, `review_log_dir` and `review_json` to the paths for this review. Archive the original Harbor result and the reviewed outcome together. A missing automatic reward pending review does not establish a model failure.
 
-## Designated-model validation plan
+## Designated-model validation
 
-The reviewer approved five independent unhinted trials and one fixed-hint trial with the same listed model, configuration and budget. Build the unhinted and hinted versions with the commands above. Start each trial from fresh state. Claude Opus 5.5 (`claude-opus-5-5`) is the planned candidate from the December 1 roster, subject to provider access. Freeze the harness version, model ID, reasoning setting and resource budget before the first trial. The model harness needs provider connectivity while preserving the task's restrictions on simulations and external sharing. Verify that setup before starting the batch. [Reviewer confirmation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/34#issuecomment-7334667788) · [Evaluation-model list](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam#evaluation-models)
+One fixed GPT-6.2 Astra batch used five independent unhinted trials and one fixed-hint trial. The original plan named Claude Opus 5.5 as a candidate subject to access. The reviewer confirmed that one eligible roster model is sufficient.
 
-The Linux installation preflight built and checked both task variants and installed Claude Code 2.1.332 under Harbor 0.27.0. It used `--install-only` and no provider credentials. The next preflight needs contributor-provided Anthropic access and a provider-only network configuration for the agent process. [Installation record](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/47264042671)
+The [December 7 evaluation record](demo/research-results-provenance/evidence/openai-2026-12-07/README.md) identifies the frozen package, same-model settings, the two eligible workflow checkouts, archived output snapshots, criterion findings, token and cost estimates, and the observed qualification result. The approved threshold is zero unhinted full passes, a mean below 50%, and a hinted run scoring 100/100 and clearing both vetoes.
 
-Collect every attempt's configuration, trace, wall-clock time, token usage, billed cost, criterion scores and failure analysis. Report infrastructure faults separately. The unhinted batch must have zero full passes and a mean score below 50%. The hinted run must score 100/100 and clear both vetoes. [Validation rules](../../CONTRIBUTING.md#task-difficulty-and-validation)
+[Reviewer confirmation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/34#issuecomment-7334667788) ? [Evaluation-model list](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam#evaluation-models)
 
 ## Records
 

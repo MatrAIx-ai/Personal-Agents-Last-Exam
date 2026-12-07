@@ -33,4 +33,4 @@ The [control results](controls/README.md) cover the paired history, fixed hint, 
 
 Earlier development attempts on Docker Desktop were interrupted around session two when the host disk filled. Both attempts raised an input/output error and yielded no final score. The [first cloud run](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/46464127119) also completed both controls. The table and snapshots here come from the November run before the relocation. The package sets Harbor’s `no-network` policy for these controls. The tested action audit covers the Files and chat interfaces.
 
-The reviewer approved a six-run validation batch with one listed model. Zero designated-model rollouts have completed. The [batch plan](../../../README.md#designated-model-validation-plan) includes the fresh-start procedure and review requirements.
+The [December 7 model evaluation](openai-2026-12-07/README.md) records the separate six-run GPT-6.2 Astra batch, its captured outputs and independently reviewed scores.
