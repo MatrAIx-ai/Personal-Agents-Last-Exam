@@ -121,6 +121,39 @@ dialog .dialog-body { padding: 14px 18px 20px; max-height: 70vh; overflow: auto;
 .site-footer { border-top: 1px solid var(--line); padding: 18px 16px; font-size: 12px; color: var(--muted); }
 .site-footer div { max-width: 1120px; margin: 0 auto; }
 
+/* Review and pay, confirmation */
+.review-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 24px; align-items: start; }
+.review-main { display: grid; gap: 16px; }
+.panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; background: #fff; }
+.panel h2 { font-size: 18px; margin: 0 0 10px; }
+.panel-note { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.slice-summary + .slice-summary, .segment + .segment { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.slice-title, .segment-head { display: flex; gap: 12px; align-items: baseline; font-size: 14px; flex-wrap: wrap; }
+.check-list { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.check-list label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; }
+.check-list label:has(input:checked) { border-color: var(--blue); background: var(--sky); }
+.check-list label:has(input:disabled) { cursor: default; color: var(--muted); }
+.check-list input { margin-top: 3px; }
+.check-list span { display: grid; gap: 2px; }
+.check-list small { color: var(--muted); }
+.rules { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+.price-box { border: 1px solid var(--line); border-top: 6px solid var(--navy); border-radius: var(--radius); padding: 16px 18px; position: sticky; top: 16px; display: grid; gap: 10px; }
+.price-box h2 { font-size: 18px; margin: 0; }
+.price-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.price-table th { text-align: left; font-weight: 400; padding: 5px 0; }
+.price-table td { text-align: right; padding: 5px 0; }
+.price-table tr.total th, .price-table tr.total td { font-weight: 700; border-top: 1px solid var(--line); }
+.btn.wide { width: 100%; }
+.banner { border-radius: var(--radius); padding: 16px 20px; margin-bottom: 12px; border-left: 6px solid var(--navy); background: #f4f6f9; }
+.banner h1 { font-size: 24px; margin: 0 0 6px; }
+.banner p { margin: 0; }
+.banner.ok { border-left-color: var(--ok); background: #e9f5ee; }
+.banner.warn { border-left-color: var(--warn); background: #fdf1e8; }
+.banner.bad { border-left-color: var(--bad); background: #fbeceb; }
+.locator { font-size: 16px; margin: 0 0 18px; }
+.locator strong { font-size: 22px; letter-spacing: 1px; margin-left: 6px; }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+
 @media (max-width: 860px) {
   .hero .inner { flex-direction: column; }
   .hero-copy { padding-top: 0; }
@@ -128,4 +161,6 @@ dialog .dialog-body { padding: 14px 18px 20px; max-height: 70vh; overflow: auto;
   .fare-grid { grid-template-columns: 1fr; }
   .fare-head { display: none; }
   .main-nav { display: none; }
+  .review-layout { grid-template-columns: 1fr; }
+  .price-box { position: static; }
 }
