@@ -264,7 +264,7 @@ async function readRoute(serial, probe) {
   for (const [tool, key] of Object.entries(requests)) {
     const result = probe && key === 'rooms' ? probe : await call(tool);
     if (serial !== generation) return;
-    if (key === 'devices') next.version = result.version;
+    if (key === 'devices') next.version = probe?.version || result.version;
     if (key === 'rooms')
       Object.assign(next, {
         household_name: result.household_name,

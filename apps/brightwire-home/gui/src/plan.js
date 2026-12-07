@@ -15,7 +15,7 @@ function planRoom(r, x, y, w, h) {
     svg('path', {d: 'M8 -2v4m22 -4v4', class: 'plan-jamb'}),
     svg('path', {d: 'M' + (w - 23) + ' ' + h + 'h15', class: 'plan-opening'}),
     svg('path', {d: 'M' + (w - 23) + ' ' + h + 'v-15a15 15 0 0 1 15 15', class: 'plan-door'}),
-    svg('use', {href: '/illustrations/furniture.svg#' + furnishing, x: 6, y: 6, width: 48, height: 27}),
+    svg('use', {class: 'plan-furniture', href: '/illustrations/furniture.svg#' + furnishing, x: 6, y: 6, width: 48, height: 27}),
     svg('text', {x: w / 2, y: h * .72, class: 'plan-label'}, roomName(r))
   );
 }
