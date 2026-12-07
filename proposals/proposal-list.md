@@ -8,11 +8,11 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**380 open non-draft proposals · 10 awaiting initial review · 4 drafts.**
+**381 open non-draft proposals · 10 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
-| Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 20 |
+| Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 21 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 13 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 18 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 29 |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**169 proposals.**
+**170 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-07 03:50:24 | [#462](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/462) · Robinhood, https://robinhood.com/us/en/<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/462/files) | Money &amp; insurance<br>Also: News &amp; information | Robinhood is a brokerage environment that fully replicates the Robinhood website (robinhood.com): the same pages, the same order ticket with all six order types, the same asset classes, and the same account and history views — built on… | Design review | Review requested<br>@skyve2012 |  | [QingyueJ-nd](https://github.com/QingyueJ-nd) |  |
 | 2026-12-06 23:09:43 | [#461](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/461) · LanePass community swimming pool passes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/461/files) | Social &amp; communities | Fictional LanePass community swimming pool passes: household passes with guardian rules, lap/open-swim booking, closures and credits on one shared state store, with Mail 1.3.0 exactly-once notifications, a 2025-2026 month-reported dataset… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 23:08:25 | [#460](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/460) · DaylightRoom photo studio bookings<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/460/files) | Media &amp; entertainment | Fictional DaylightRoom photo studio bookings: room/equipment search, holds, host approval, rescheduling and check-in on one shared state store, with Mail 1.3.0 exactly-once notifications, a 2025-2026 month-reported dataset anchored to the… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-06 23:07:04 | [#459](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/459) · Fern &amp; Field plant nursery and garden centre<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/459/files) | Shopping &amp; groceries | Fictional Fern &amp; Field plant nursery and garden centre: plant finder with unknown-data handling, stock reservation, pickup/delivery orders, workshops and plant-guarantee claims on one shared state store, with Mail 1.3.0 exactly-once… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
