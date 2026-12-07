@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Dana's January 4 message to you, the Beam store pages for the item requested and for each item it contains, and Eli's Beam wallet and order history for this month.
