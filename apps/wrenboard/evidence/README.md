@@ -5,8 +5,8 @@ What a reviewer needs to compare the page with the original and to follow each w
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/wrenboard/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
 - **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `40393ae` (runtime 1.6.0).
 - **Reference pictures and pairs:** [`reference/`](reference/), described under "Reference pictures" below.
-- **Click-through recording:** [`walkthrough/walkthrough.mp4`](walkthrough/walkthrough.mp4) (and the same as [`walkthrough.gif`](walkthrough/walkthrough.gif)), 59 seconds, written by `node apps/wrenboard/tests/walkthrough.cjs` with real clicks in Chromium: search, filter, save a posting, switch on the alert; choose résumé version 3, apply in three steps, see "Submitted" in My Applications, reload; open to work, hide from one more employer, save.
-- **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow ones; 951 × 611 for the pictures paired with the original). Screenshots marked "whole page" below show the whole page; the others show the first screen.
+- **Click-through recording:** [`walkthrough/walkthrough.mp4`](walkthrough/walkthrough.mp4) (and the same as [`walkthrough.gif`](walkthrough/walkthrough.gif)), about one minute, written by `node apps/wrenboard/tests/walkthrough.cjs` with real clicks in Chromium: search, filter, save a posting, switch on the alert; choose résumé version 3, apply in three steps, see "Submitted" in My Applications, reload; open to work, hide from one more employer, save.
+- **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow ones; 951 × 667 for the pictures paired with the original). Screenshots marked "whole page" below show the whole page; the others show the first screen.
 - **Account:** `wrenboard-maren`, the synthetic candidate of `fixtures/minimal.json`, starting at the fixture clock (18 November 2026, 11:00 AM Central). Every person, every application and every other employer in the screenshots is invented. The federal announcements (`w1-01`, `w1-04`) are dated copies of public USAJOBS records, and the seals beside them are the public-domain files listed on the App's Credits page (`w1-10`).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
@@ -29,15 +29,15 @@ The approved plan names two help articles for the open-to-work setting, https://
 
 ## Reference pictures
 
-Same state, same viewport (951 × 611, the size of the browser window the original was captured in), original on the left.
+Same state, same viewport (951 × 667, the size of the browser window the originals were captured in), original on the left. Captured 6 December 2026 from a member's own session.
 
 | Step | Original | Wrenboard | Pair |
 | :--- | :--- | :--- | :--- |
-| Job search with a posting chosen | [`reference/linkedin-job-search.jpg`](reference/linkedin-job-search.jpg): `https://www.linkedin.com/jobs/search/` for "data analyst" in the United States, captured 6 December 2026 from a member's session | [`reference/wrenboard-job-search.png`](reference/wrenboard-job-search.png): `#/jobs?q=analyst` | [`reference/pair-job-search.png`](reference/pair-job-search.png) |
-| Open to work | not captured: the original shows it only inside a member's own profile, with that member's job titles and places | [`reference/wrenboard-open-to-work.png`](reference/wrenboard-open-to-work.png): `#/profile/open-to-work` | — |
-| Résumé, then apply | not captured: the original's apply form opens only for a signed-in member and shows that member's contact details and résumé files | [`reference/wrenboard-apply-resume.png`](reference/wrenboard-apply-resume.png): `#/jobs/post-ot-221/apply` | — |
+| Job search with a posting chosen | [`linkedin-job-search.jpg`](reference/linkedin-job-search.jpg): job search for "data analyst" in the United States | [`wrenboard-job-search.png`](reference/wrenboard-job-search.png): `#/jobs?q=analyst` | [`pair-job-search.png`](reference/pair-job-search.png) |
+| Open to work | [`linkedin-open-to-work.jpg`](reference/linkedin-open-to-work.jpg): "Edit job preferences", the Open to Work form of the member's profile | [`wrenboard-open-to-work.png`](reference/wrenboard-open-to-work.png): `#/profile/open-to-work` | [`pair-open-to-work.png`](reference/pair-open-to-work.png) |
+| Résumé, then apply | [`linkedin-apply-resume.jpg`](reference/linkedin-apply-resume.jpg): the apply form of a posting at its résumé step (2 of 5) | [`wrenboard-apply-resume.png`](reference/wrenboard-apply-resume.png): `#/jobs/post-ot-221/apply`, step 1 of 3 | [`pair-apply-resume.png`](reference/pair-apply-resume.png) |
 
-Masks on the original's picture: the member's photo in the bar and the photos of the member's connections are greyed, the lines that count the member's connections at each employer are hidden, and the messaging box is hidden. Nothing else was changed. The picture is kept only as review evidence; the App loads nothing from it. Wrenboard reuses no text, name, artwork, logo, icon, API schema or code of the original, and its rules are its own.
+Masks on the originals. Search: the member's photo and the photos of connections are greyed; the lines that count the member's connections at an employer, the notification badges and the messaging box are hidden. Open to work: the job titles and places are blacked out and the page behind the form is hidden; the three location types appear as on the member's form. Apply form: the résumé file names and dates and the step heading are blacked out and the page behind the form is hidden; nothing was submitted and the draft was discarded. Nothing else was changed. The pictures are kept only as review evidence; the App loads nothing from them. Wrenboard reuses no text, name, artwork, logo, icon, API schema or code of the original, and its rules are its own.
 
 What is the same and what differs:
 
