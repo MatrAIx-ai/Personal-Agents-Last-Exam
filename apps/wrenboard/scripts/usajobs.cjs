@@ -24,6 +24,10 @@ function location(raw) {
   const unique = [...new Set(places)];
   return unique.length === 0 ? 'Location not stated' : unique.length <= 3 ? unique.join('; ') : unique.slice(0, 2).join('; ') + '; and ' + (unique.length - 2) + ' more locations';
 }
+// Two source fields are free text: a grade of "None", "NA" or "00" means no promotion potential is stated, and the number of
+// openings is a count ("1", "01") or a word ("Few", "MANY"), kept as a count or as the word in lower case.
+const grade = v => v == null || /^(none|na|0+)$/i.test(String(v).trim()) ? null : String(v).trim();
+const openings = v => v == null || String(v).trim() === '' ? null : /^\d+$/.test(String(v).trim()) ? String(Number(v)) : String(v).trim().toLowerCase();
 // The whole mapping of one raw record. Derived fields: the two times of day (date-only approximations) and work_mode unknown.
 function map(raw, retrievedAt) {
   const control = raw.usajobsControlNumber, annual = raw.salaryType === 'Per Year' && Number.isFinite(raw.minimumSalary) && Number.isFinite(raw.maximumSalary) && raw.maximumSalary >= raw.minimumSalary && raw.minimumSalary > 0;
@@ -36,7 +40,9 @@ function map(raw, retrievedAt) {
     telework_eligible: raw.teleworkEligible === 'Y',
     source_record: {control_number: control, announcement_number: String(raw.announcementNumber), official_url: official(control), agency: agencyName(raw), department: raw.hiringDepartmentName,
       series: (raw.jobcategories || []).map(c => String(c.series)), pay_scale: raw.payScale ?? null, minimum_grade: raw.minimumGrade ?? null, maximum_grade: raw.maximumGrade ?? null,
-      open_date: open, close_date: raw.positionCloseDate ? raw.positionCloseDate.slice(0, 10) : null, expire_date: raw.positionExpireDate ? raw.positionExpireDate.slice(0, 10) : null, retrieved_at: retrievedAt}};
+      sub_agency: raw.hiringSubelementName || null, appointment_type: raw.appointmentType || null, work_schedule: raw.workSchedule || null, service_type: raw.serviceType || null,
+      travel: raw.travelRequirement || null, security_clearance: raw.securityClearance || null, supervisory: raw.supervisoryStatus === 'Y', promotion_potential: grade(raw.promotionPotential), openings: openings(raw.totalOpenings),
+      hiring_paths: (raw.hiringpaths || []).map(h => String(h.hiringPath)), salary_basis: raw.salaryType || null, open_date: open, close_date: raw.positionCloseDate ? raw.positionCloseDate.slice(0, 10) : null, expire_date: raw.positionExpireDate ? raw.positionExpireDate.slice(0, 10) : null, retrieved_at: retrievedAt}};
   return {posted_at: eastern(open, 0, 0, 0), event,
     employers: [{employer_id: department, name: raw.hiringDepartmentName, industry: 'Federal government', parent_employer_id: null, source: 'usajobs'},
       ...(agency === department ? [] : [{employer_id: agency, name: agencyName(raw), industry: 'Federal government', parent_employer_id: department, source: 'usajobs'}])]};
@@ -67,7 +73,7 @@ function load(root) {
   return {employers: [...employers.values()].sort((a, b) => (a.parent_employer_id === null ? 0 : 1) - (b.parent_employer_id === null ? 0 : 1) || a.employer_id.localeCompare(b.employer_id)), postings, skipped,
     retrieved_at: index.pages.map(p => p.retrieved_at).sort().at(-1), index};
 }
-module.exports = {load, map, usable, eastern, official};
+module.exports = {load, map, usable, eastern, official, slug};
 
 if (require.main === module) {
   const root = path.resolve(__dirname, '..'), out = load(root);
@@ -78,6 +84,9 @@ if (require.main === module) {
     assert.equal(e.title, clip(r.positionTitle, 200)); assert.equal(e.telework_eligible, r.teleworkEligible === 'Y'); assert.equal(e.work_mode, 'unknown');
     assert.equal(p.posted_at.slice(0, 10), r.positionOpenDate.slice(0, 10)); assert.equal(p.posted_at.slice(11, 19), '00:00:00');
     assert.equal(e.closes_at.slice(0, 10), (r.positionExpireDate || r.positionCloseDate).slice(0, 10));
+    assert.equal(s.sub_agency, r.hiringSubelementName || null); assert.equal(s.appointment_type, r.appointmentType || null); assert.equal(s.work_schedule, r.workSchedule || null); assert.equal(s.travel, r.travelRequirement || null);
+    assert.equal(s.security_clearance, r.securityClearance || null); assert.equal(s.supervisory, r.supervisoryStatus === 'Y'); assert.deepEqual(s.hiring_paths, (r.hiringpaths || []).map(h => h.hiringPath)); assert.equal(s.service_type, r.serviceType || null);
+    if (s.openings !== null) assert.ok(String(r.totalOpenings).trim().toLowerCase() === s.openings || Number(r.totalOpenings) === Number(s.openings));
     if (e.salary_min !== null) { assert.equal(e.salary_min, Math.round(r.minimumSalary)); assert.equal(e.salary_max, Math.round(r.maximumSalary)); }
   }
   // No record may name a person: the source has no contact fields, and a field that looks like one fails the build.

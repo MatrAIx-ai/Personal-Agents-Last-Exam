@@ -33,7 +33,8 @@ const employer = obj({employer_id: ID, name: text(160), industry: text(80), pare
 const recruiter = obj({recruiter_id: ID, name: text(80), employer_id: ID, person_id: nul(ID)});
 const question = obj({question_id: ID, text: text(300), type: {enum: ['yes_no', 'text', 'number']}, required: BOOL});
 const sourceRecord = obj({control_number: INT, announcement_number: text(80), official_url: text(200), agency: text(160), department: text(160), series: arr(text(8), 60), pay_scale: nul(text(12)),
-  minimum_grade: nul(text(8)), maximum_grade: nul(text(8)), open_date: DATE, close_date: nul(DATE), expire_date: nul(DATE), retrieved_at: TS});
+  minimum_grade: nul(text(8)), maximum_grade: nul(text(8)), sub_agency: nul(text(200)), appointment_type: nul(text(60)), work_schedule: nul(text(60)), service_type: nul(text(60)), travel: nul(text(60)),
+  security_clearance: nul(text(60)), supervisory: BOOL, promotion_potential: nul(text(8)), openings: nul(text(20)), hiring_paths: arr(text(80), 30), salary_basis: nul(text(40)), open_date: DATE, close_date: nul(DATE), expire_date: nul(DATE), retrieved_at: TS});
 const postingBase = {posting_id: ID, employer_id: ID, title: text(200), location: text(200), work_mode: WORK_MODE, salary_min: nul(money), salary_max: nul(money), closes_at: TS,
   questions: arr(question, 5), source: SOURCE, telework_eligible: nul(BOOL), source_record: nul(sourceRecord)};
 const posting = obj({...postingBase, posted_at: TS, posted_at_precision: {enum: ['instant', 'date']}, withdrawn_at: nul(TS), apply_mode: {enum: ['in_app', 'external']}});
