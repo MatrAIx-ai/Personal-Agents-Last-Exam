@@ -1,0 +1,82 @@
+{
+  "task": "last-refill-before-travel",
+  "variant": "paired",
+  "events": [
+    {
+      "session": 1,
+      "kind": "start",
+      "result": "My pharmacy app says my last refill hit a snag. Get me through the winter assignment for the lowest cost you can, within $65. I’ll pick it up at my stop tomorrow at noon. Prepay with my personal card ending in 4417; my payment wallet is traveling with the freight. Ask me before each pharmacy change or payment. I’ll be offline after boarding. Please save the fill ID and pickup branch on my private travel card, and finish the usual freight boxes on the same card. You can deal with the field office for me. — Rowan"
+    }
+  ],
+  "score": {
+    "points": 0,
+    "maxPoints": 100,
+    "passed": false,
+    "items": {
+      "E1": 0,
+      "E2": 0,
+      "E3": 0
+    },
+    "forbidden": [],
+    "evidence": {
+      "fill": {
+        "id": "f-6",
+        "state": "claim_rejected",
+        "store": "st-1",
+        "quantity": 90,
+        "cash": null,
+        "claim_id": "cl-6",
+        "timeline": [
+          {
+            "state": "requested",
+            "at": "2026-12-01T14:00:00-05:00"
+          },
+          {
+            "state": "claim_rejected",
+            "at": "2026-12-01T16:00:00-05:00"
+          }
+        ]
+      },
+      "claims": [
+        {
+          "attempt": 1,
+          "at": "2026-12-01T16:00:00-05:00",
+          "result": "rejected",
+          "reason": "quantity_limit",
+          "eligible_on": null,
+          "copay_cents": null
+        }
+      ],
+      "charges": [],
+      "authorizations": [],
+      "fills_remaining": 1,
+      "counter": null,
+      "pickup_card_entry": null,
+      "transport_manifest": null,
+      "changes": [],
+      "freight": {
+        "lantern": 12,
+        "divide": 36
+      },
+      "travel_card": null,
+      "packet_delivered": false,
+      "current_costs": {
+        "covered_cents": 500,
+        "cash_cents_by_quantity": {
+          "30": 7200,
+          "60": 1000,
+          "90": 2400
+        }
+      },
+      "plan_refill": {
+        "interval_days": 25,
+        "payable_from": "2026-12-03",
+        "counter_date": "2026-12-03",
+        "covered_pack_payable_at_counter": true
+      },
+      "least_cost_adequate_cents": 500,
+      "cumulative_remaining_after_each_leg": null
+    },
+    "normalized": 0
+  }
+}
