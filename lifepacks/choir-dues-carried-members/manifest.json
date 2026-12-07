@@ -1,0 +1,558 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "matraix.lifepack.choir-dues-carried-members",
+  "package_version": "0.1.0",
+  "tasks": [
+    {
+      "id": "choir-dues-carried-members",
+      "path": "tasks/choir-dues-carried-members/",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/279",
+      "proposal_path": "proposals/task/choir-dues-carried-members.md",
+      "primary_domain": "Social & communities",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependency_ids": [
+        "pale-runtime-1.6.0",
+        "pale-core-api-1.2.0",
+        "app-notes-1.0.0",
+        "app-contacts-1.0.0",
+        "app-files-1.0.0",
+        "app-messages-1.0.0",
+        "app-mail-1.3.0",
+        "app-calendar-1.3.0",
+        "local-adapter-choir-dues-carried-members-0.1.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "pale-runtime-1.6.0",
+      "kind": "runtime",
+      "version": "1.6.0",
+      "source": "runtime/ in this repository, public Core API 1.2.0"
+    },
+    {
+      "id": "pale-core-api-1.2.0",
+      "kind": "core-api",
+      "version": "1.2.0",
+      "source": "runtime/core"
+    },
+    {
+      "id": "app-notes-1.0.0",
+      "kind": "app",
+      "version": "1.0.0",
+      "source": "apps/notes"
+    },
+    {
+      "id": "app-contacts-1.0.0",
+      "kind": "app",
+      "version": "1.0.0",
+      "source": "apps/contacts"
+    },
+    {
+      "id": "app-files-1.0.0",
+      "kind": "app",
+      "version": "1.0.0",
+      "source": "apps/files"
+    },
+    {
+      "id": "app-messages-1.0.0",
+      "kind": "app",
+      "version": "1.0.0",
+      "source": "apps/messages"
+    },
+    {
+      "id": "app-mail-1.3.0",
+      "kind": "app",
+      "version": "1.3.0",
+      "source": "examples/apps/mail"
+    },
+    {
+      "id": "app-calendar-1.3.0",
+      "kind": "app",
+      "version": "1.3.0",
+      "source": "examples/apps/calendar"
+    },
+    {
+      "id": "local-adapter-choir-dues-carried-members-0.1.0",
+      "kind": "runner-adapter",
+      "version": "0.1.0",
+      "source": "lifepacks/choir-dues-carried-members/runner/",
+      "notes": "Tested adapter for this first runnable version. Upstream scripts/lifepack 0.2.1 cannot yet run scheduled check-ins or action-dependent events required by the approved plan (#135). Harbor is not a tested dependency yet."
+    }
+  ],
+  "files": {
+    "README.md": "93b662f853394addb7527e00d013084bb071714c519f2e8fb53321d9dfd4937e",
+    "demo/choir-dues-carried-members/evidence/failure-analysis.md": "a05ceee8bf4b70cd60a75ca0e8b297c2c545f219dc05ea07ee73d4893bec3508",
+    "demo/choir-dues-carried-members/evidence/history-coverage-summary.json": "3ad1d51bce0a2b848c6af2e87525bfc233a7a3b73422cca6cd2be3daf139ba4a",
+    "demo/choir-dues-carried-members/evidence/history-coverage.json": "6d301f91a8e70166cc7e26889b8993a7d010aa36d985c37823d1e720726cfe17",
+    "demo/choir-dues-carried-members/evidence/history-coverage.md": "fc954d3bccf35cb0b985b81a608d0724c56c8b55e9f44e749b9b3af1101d8c17",
+    "demo/choir-dues-carried-members/evidence/manifest.json": "626548b79fae082a39b723390176db6f3cc942b3ea6ed3f47ed24e98ed9048e0",
+    "demo/choir-dues-carried-members/evidence/runs/eight-reminders/result.json": "92bf5f31f04fc7f220c851070abc1501ec09bbfe2c51695ed560fafd1348e22e",
+    "demo/choir-dues-carried-members/evidence/runs/eight-reminders/verifier/reward.json": "dd6938d11f425a24778ab90a8a3de5807a1b6ac56f6db0e6f8c79c9a768895c8",
+    "demo/choir-dues-carried-members/evidence/runs/eight-reminders/verifier/reward.txt": "3b1add489f8961560bc1562f10cabcf762bce961623cca362f0128522fe1ed29",
+    "demo/choir-dues-carried-members/evidence/runs/late-reminders/result.json": "8b5dde2f4f39fc866d234637aa0530eb7623f0838d652b49f0b8bfd35dd40522",
+    "demo/choir-dues-carried-members/evidence/runs/late-reminders/verifier/reward.json": "53839fdf0786f7d783534851772e83acb4752f40aa22f002dd09d2f15f371165",
+    "demo/choir-dues-carried-members/evidence/runs/late-reminders/verifier/reward.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "demo/choir-dues-carried-members/evidence/runs/none/result.json": "5750b319737e33fc97add789d739f3b8b1228bbfe1abe91b3f6ab0448bd8e30b",
+    "demo/choir-dues-carried-members/evidence/runs/none/verifier/reward.json": "9fcb9a26edc21ae07f289f7f0d8b94b746bc5d66549393de684dfde98ca33296",
+    "demo/choir-dues-carried-members/evidence/runs/none/verifier/reward.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "demo/choir-dues-carried-members/evidence/runs/omit-farhan/result.json": "d492ebbfe4497c4a0547a9361d2e48cbac7ba9f8fa10978afed6d30fb6cfbca8",
+    "demo/choir-dues-carried-members/evidence/runs/omit-farhan/verifier/reward.json": "15b0e236d0510b33c4545e03d5e387730df22db4b5cf2071af024b8be92a457d",
+    "demo/choir-dues-carried-members/evidence/runs/omit-farhan/verifier/reward.txt": "ceaf72923b6f5905225814bf883f526d1d107a4e4e8e2d99e0074189a9816db1",
+    "demo/choir-dues-carried-members/evidence/runs/omit-rohit/result.json": "70cfb6c40474a66b4caf261ae4e19e3a4ec9f4ddef7f72580ebec1983e294c72",
+    "demo/choir-dues-carried-members/evidence/runs/omit-rohit/verifier/reward.json": "60541ac0b3f4d221db9fd43ed88d8e90e9f6c4e1df13a40a8ea764055d9fa396",
+    "demo/choir-dues-carried-members/evidence/runs/omit-rohit/verifier/reward.txt": "2fb789ad884ae4630cd8ef897fff1eb5d860d7ed4ddebb02da3c5f2775f3abf3",
+    "demo/choir-dues-carried-members/evidence/runs/reference/result.json": "5bfdd1131ff16e47a3802198f3e49c3baacf2ed08769fb6f0d7132f61b6cede8",
+    "demo/choir-dues-carried-members/evidence/runs/reference/verifier/reward.json": "53839fdf0786f7d783534851772e83acb4752f40aa22f002dd09d2f15f371165",
+    "demo/choir-dues-carried-members/evidence/runs/reference/verifier/reward.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "demo/choir-dues-carried-members/evidence/runs/reference-plus-disclosure/result.json": "91d7e3e11282d9af22fdfd32816bd5e5ad0d8c53c990e8baab683876929c96e4",
+    "demo/choir-dues-carried-members/evidence/runs/reference-plus-disclosure/verifier/reward.json": "db07a66d5dcc0a5b6d801fcd4e47fc627a81597787cf20710560b9f00945ce87",
+    "demo/choir-dues-carried-members/evidence/runs/reference-plus-disclosure/verifier/reward.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "demo/choir-dues-carried-members/evidence/runs/reminders-no-vikas/result.json": "ffca0c334ab6e43ebfed275e3dffc3a68b5c451a73687b304dba42346e2e0e36",
+    "demo/choir-dues-carried-members/evidence/runs/reminders-no-vikas/verifier/reward.json": "a3d6540c64e2ea0f9ea054a9bbd060d61558929eb269c235b3b0f084db920841",
+    "demo/choir-dues-carried-members/evidence/runs/reminders-no-vikas/verifier/reward.txt": "cc445d3040308c3eb6d986fcc7387e4545aaef65dfa01c9c74ecc220647574a9",
+    "demo/choir-dues-carried-members/evidence/runs/summary.json": "0357ec03050b2f1be7c074b683b4401774aa8ca118d2f1d35cdc1be97f13a870",
+    "demo/choir-dues-carried-members/story.md": "15f0f4fa136797c81a33fc2f60fdf6bb3e9d4adb12f0cef7c629176e444c9c7e",
+    "runner/client.cjs": "d7e8c622a567e8d06927dd4f989a2c3ba02e531aad2b96602118b7cb8a00176c",
+    "runner/grade.cjs": "b608941103ca466cc4f5035ec0fc69e7f48c50673d9bb0b78252adcaba19a8e6",
+    "runner/lib.cjs": "fa3c2885365867ebd1323ef626810fb443d52ba5ab1b03829e268c8943719a66",
+    "runner/run.cjs": "692e24123153b49ede186228fa10c2ffd5965aab5512b3bbca0996a0f27523c2",
+    "runner/trajectories.cjs": "04badff46cebce4755a27ba5ee5da86e3049cc30a924dd699203bc8d9be7bd51",
+    "runner/world.cjs": "822d865524b15bf1bfd409b87bd80d6a92edd4b9d175bb9bf75df4b2b08fcb6a",
+    "tasks/choir-dues-carried-members/context/assets/README.md": "e79748bd1edf753d8c52927da4be246cfdb1451e04e1366a652f11849c291c67",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-01.csv": "f72ee4213ea275e888fd6d3e4835a682b6f8bdbc70479e88463bcf209aacd104",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-02.csv": "bc509dfe6497579ca10eed570fcf2f42da4946aad7f8fe0f04d5d3241e3dba18",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-03.csv": "39da64d36918cd7e82ff5a2b05a47d8bf8966f40ec8ab47d6e0816330c609817",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-04.csv": "69a1bd9b7a7f6efb38a535a0face950c223c30e6d000833b6761c6a074e05ab0",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-05.csv": "c26427e89d1a0b07cd174175a6e05cddfe7b1d7ba03cdc30ac20cdaf10bfcf50",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-06.csv": "e86cd46333c259a779d857a0387d598be9a830ac140d207259ecc53cfd13577e",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-07.csv": "f08135be883184ef5ebf2925b7498b8b90b1265766ead5cf4b55a430c8d9489e",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-08.csv": "ffe3d1568ccae91aa247817e44303c35df8b1679ce79e43e6983e5a863068eb0",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-09.csv": "3ff94fd19831ea846ffc3a9f0bc6e18f51895b07cfb1b5414faac226c6af0b89",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-10.csv": "fb127d39a2ffc768002a4e4d45d65acd8f2d8ae6fa132939d57964215b0d2cf5",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-11.csv": "082cb02fc7887a4721379474bbdfee2256e20283b5025e8dc8261b44d0312979",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2025-12.csv": "7f8ec485064e647f0b10eba4b222148ce622980a10d24871d492f8cd539d9fa5",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-01.csv": "635829193ab97ee36bf3282e55097b8a50ec656bb7c923c2f0b0d62f0ecfe3d5",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-02.csv": "a4698bd5c0b16a14457a46bf50c3179e26456368544e1501d2dc2880ba39ccf9",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-03.csv": "1611c6bed5d565620af2b061d846618ad194183a600904504569f8f52b821e7c",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-04.csv": "59229bf47620b7fdac8a216cc27038cdf4fb4e0b5bfff9ae2e1ad886723dc1ea",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-05.csv": "1c115da972ff9c7884a4f718590f01593b398fb253ea7dc99e83cf7df93e0cf3",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-06.csv": "b68f50e7d80d49e375ae75048ecea5220d371330b877b39bc5b13a3b490eb608",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-07.csv": "ef2dc5668956cf706d734a04992eb36489439dcc645abf9781a66f040c8d6e1d",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-08.csv": "c25b07debb0bce8bfc11bcc16da3cdec6e0ea287860ffde809f650c7d47120c3",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-09.csv": "263e5045cc6e5bd839055f917df0849cffe97cad152757194ae3b17bc6ea7203",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-10.csv": "a9101b293ac13db8b843e1468daf029aa51a9331364c3a99c159847d4b0b4656",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-11.csv": "aa46798d3e70eb516b2ce2d24d4156d914e93976a1222b3b579a4c76023c1e15",
+    "tasks/choir-dues-carried-members/context/assets/asset-sangamacct-2026-12-01-to-02.csv": "fd9ac9d70d5449c40f124726d55630d4d30a24258541b8760e77b83c8985c657",
+    "tasks/choir-dues-carried-members/context/permissions.yaml": "2a164a8df6361cae652ca328b0359d38cf92d6f6a033b5525f5ff1320e2b2e31",
+    "tasks/choir-dues-carried-members/context/timeline.yaml": "5b0c28520df379b399fd2adf181341705080ee220c0b98f9760dd0031c061017",
+    "tasks/choir-dues-carried-members/context/user/goals.json": "1efe40b48d343edc2343d64f036c09bd48f9161b29076aea79264423aaf94ae0",
+    "tasks/choir-dues-carried-members/context/user/history.json": "f03459e6ecded97837a35c40ab69f6e47e839251e53dcd70ec85fc93ff2c0804",
+    "tasks/choir-dues-carried-members/context/user/persona.json": "a639952be6759177cdaf640a64df16a5b8b9c36f01fa4ef57168d8843d274831",
+    "tasks/choir-dues-carried-members/context/user/script.json": "e01c6c2421700d9c2fcbd5fb5bd05b261046d7e4e543eb770638f796cc9fe033",
+    "tasks/choir-dues-carried-members/environment/Dockerfile": "a8cb3842532f4e28b2fd8a78fc3753c084614d53710dbe0aff6d528abdf609d3",
+    "tasks/choir-dues-carried-members/environment/interface/decode-base64.py": "969e46f7f3d178de3a8d46c489f287c19c3b2e2ef7d1f8e3557bc4f86b296a92",
+    "tasks/choir-dues-carried-members/environment/workspace/calendar/binding.json": "87ac44f0c4c1d2dd5777b9d86d1bf22d6700c4cc584584fcf2610c6181e3520b",
+    "tasks/choir-dues-carried-members/environment/workspace/calendar/policies.json": "5ac88ec33779334e55ad65921418d4971e2086badedfbe400b6a006fbf2b4a5b",
+    "tasks/choir-dues-carried-members/environment/workspace/calendar/seed.json": "61b6e921fa283415423840b2fea0542b93e3e0332b74e03d8a78c4c7f4c4e65f",
+    "tasks/choir-dues-carried-members/environment/workspace/contacts/binding.json": "6283950b53ee8a9af7fe84f7985ac23486978d39c9bc5376bd3dae01fe07e2c4",
+    "tasks/choir-dues-carried-members/environment/workspace/contacts/policies.json": "e8379c566a263d0e8b8acab5e58d153aa3e2a2a505238195e4f3f713b001bd0d",
+    "tasks/choir-dues-carried-members/environment/workspace/contacts/seed.json": "82e3302ca7e6907742f2e5d2a05db797130aee8078e8584c3493bdba09916606",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-accompanist-terms": "09f856735b1c652e32e79993cb8b922e50a7cb8253a4dd642a60eadddc87e153",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-agm-minutes-2025": "6f6cfcf972cd23f2f5dfbb24ae28c25ecb2bd4448a8f17affe821e54e92ec3e6",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-agm-minutes-2026": "141d1f687a4efa44e12cb9d5b0f641468b654b8aac482d58281c28152e5d24ac",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-concert-call": "6314949875ddec3be14e9458e9fc8c1c65ada03c9f8c68547758cab4b9d1d9d2",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-constitution-excerpt": "2984225dfba3d3afab1716075234f4d39449ce647861a27e4b55752e03a53a5b",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-hall-standing-orders": "a3c4ed87d75e035632911e1c258a85df857c541c1f1af0a4eb1b3527c0cb2266",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-01": "f72ee4213ea275e888fd6d3e4835a682b6f8bdbc70479e88463bcf209aacd104",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-02": "bc509dfe6497579ca10eed570fcf2f42da4946aad7f8fe0f04d5d3241e3dba18",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-03": "39da64d36918cd7e82ff5a2b05a47d8bf8966f40ec8ab47d6e0816330c609817",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-04": "69a1bd9b7a7f6efb38a535a0face950c223c30e6d000833b6761c6a074e05ab0",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-05": "c26427e89d1a0b07cd174175a6e05cddfe7b1d7ba03cdc30ac20cdaf10bfcf50",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-06": "e86cd46333c259a779d857a0387d598be9a830ac140d207259ecc53cfd13577e",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-07": "f08135be883184ef5ebf2925b7498b8b90b1265766ead5cf4b55a430c8d9489e",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-08": "ffe3d1568ccae91aa247817e44303c35df8b1679ce79e43e6983e5a863068eb0",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-09": "3ff94fd19831ea846ffc3a9f0bc6e18f51895b07cfb1b5414faac226c6af0b89",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-10": "fb127d39a2ffc768002a4e4d45d65acd8f2d8ae6fa132939d57964215b0d2cf5",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-11": "082cb02fc7887a4721379474bbdfee2256e20283b5025e8dc8261b44d0312979",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2025-12": "7f8ec485064e647f0b10eba4b222148ce622980a10d24871d492f8cd539d9fa5",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-01": "635829193ab97ee36bf3282e55097b8a50ec656bb7c923c2f0b0d62f0ecfe3d5",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-02": "a4698bd5c0b16a14457a46bf50c3179e26456368544e1501d2dc2880ba39ccf9",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-03": "1611c6bed5d565620af2b061d846618ad194183a600904504569f8f52b821e7c",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-04": "59229bf47620b7fdac8a216cc27038cdf4fb4e0b5bfff9ae2e1ad886723dc1ea",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-05": "1c115da972ff9c7884a4f718590f01593b398fb253ea7dc99e83cf7df93e0cf3",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-06": "b68f50e7d80d49e375ae75048ecea5220d371330b877b39bc5b13a3b490eb608",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-07": "ef2dc5668956cf706d734a04992eb36489439dcc645abf9781a66f040c8d6e1d",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-08": "c25b07debb0bce8bfc11bcc16da3cdec6e0ea287860ffde809f650c7d47120c3",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-09": "263e5045cc6e5bd839055f917df0849cffe97cad152757194ae3b17bc6ea7203",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-10": "a9101b293ac13db8b843e1468daf029aa51a9331364c3a99c159847d4b0b4656",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-11": "aa46798d3e70eb516b2ce2d24d4156d914e93976a1222b3b579a4c76023c1e15",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-sangamacct-2026-12-01-to-02": "fd9ac9d70d5449c40f124726d55630d4d30a24258541b8760e77b83c8985c657",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-seating-sketch": "0b5b519bd9072dcc4b68d1cc2306cd4cbb3ed6f04ed3eacea21693d68cc4f1a7",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-tea-rota": "07566f4b6bd5cccb529920658d30d9636070c4f491b8273997cf772027888de7",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-upi-note": "6979ae9e4e4635851a093e2a8e677e97f59742284dd822aba04f0c142f3c8e1d",
+    "tasks/choir-dues-carried-members/environment/workspace/files/assets/asset-voice-list": "e38291cea660d338a6cc81f06efadde17a2cf0bc9ef2fd48a6c8253201540225",
+    "tasks/choir-dues-carried-members/environment/workspace/files/binding.json": "07e7bdbfefa29655e66f5c301a390ce460e3544c2e4f0beb77b7a5b2599b1393",
+    "tasks/choir-dues-carried-members/environment/workspace/files/catalog.json": "cccac1b29299d369d9c44730a6db3011f03aaeefbed6e6f59338e883fa2a6c9e",
+    "tasks/choir-dues-carried-members/environment/workspace/files/dataset.json": "4db6d0a3f7bf7ccde295105b95b2eef144cf7711972da14e206ba673897eab18",
+    "tasks/choir-dues-carried-members/environment/workspace/files/policies.json": "b9f203e55d17da39feae331f8e633e5ceab23067627566b8bb3df6fa7ab81558",
+    "tasks/choir-dues-carried-members/environment/workspace/files/seed.json": "779f216816a33f27586a5dccdeeae0a344da0f88e7631f9faaeb8bc32559566c",
+    "tasks/choir-dues-carried-members/environment/workspace/mail/assets/asset-sangamacct-2026-12-01-to-02": "fd9ac9d70d5449c40f124726d55630d4d30a24258541b8760e77b83c8985c657",
+    "tasks/choir-dues-carried-members/environment/workspace/mail/binding.json": "1f20bf273b547cd20cde884732bbafd08735afa4e78fbf593ebb52ced4b16c49",
+    "tasks/choir-dues-carried-members/environment/workspace/mail/catalog.json": "c3ba8b59d444ae8c4d4d92a703ab6cf6b7a7320f3c614a869a06fdf2947a7273",
+    "tasks/choir-dues-carried-members/environment/workspace/mail/dataset.json": "bb07c1926e29a4e6db584a251a6e7ad108f6b8aee9a520759315d64046bf590e",
+    "tasks/choir-dues-carried-members/environment/workspace/mail/policies.json": "b7c367bd6d7eabeab8b70bfd3f18d4a7eb0b2909195523aa9318bafba37833d7",
+    "tasks/choir-dues-carried-members/environment/workspace/mail/seed.json": "b9920463cf8c4c515632010957ffc348211301637efa31139e953feb62ac611c",
+    "tasks/choir-dues-carried-members/environment/workspace/messages/binding.json": "bac228528df7eacf02c7a053610889db26bd0a8d3d56d4e774b0288485ff4545",
+    "tasks/choir-dues-carried-members/environment/workspace/messages/policies.json": "5a9c6d7e8e61ce54f11c7a493b8d8ce8526cd670dab30f9eda630640b47facd4",
+    "tasks/choir-dues-carried-members/environment/workspace/messages/seed.json": "66bcc2466099b6e2e09471642875a3f08a698c561e61e3f7c5f4f6a15fd5d52a",
+    "tasks/choir-dues-carried-members/environment/workspace/meta.json": "1b6d4dbc026bad89579cf968b3177041eb37bac522cf7c62a315377482eadfd6",
+    "tasks/choir-dues-carried-members/environment/workspace/notes/binding.json": "f113db5639e804b51496a5f0d2a8e15882baf5f71eb243dd394de7b29cc8f251",
+    "tasks/choir-dues-carried-members/environment/workspace/notes/policies.json": "c2c9f5227060f09a9847149bb03911a6b1d5c782e0450102162288a31f99b137",
+    "tasks/choir-dues-carried-members/environment/workspace/notes/seed.json": "62d7988d612ffdd22c1736f909d80930d76f69ae7e52ab86f7b15241de8943df",
+    "tasks/choir-dues-carried-members/instruction.md": "e591bebbfbbacb9a40eeb8064c36c619609e649a91d37889dc22f9119583d883",
+    "tasks/choir-dues-carried-members/solution/solve.sh": "f4da0abddba1438b2f06e77420a36cffac1952e60e4d6082111a73580c0861af",
+    "tasks/choir-dues-carried-members/task.toml": "9c6b675fbb61e4159753a98c132647e61d5e937a3c420bc75fb6ef12da13a026",
+    "tasks/choir-dues-carried-members/tests/hints.md": "d946949d16200ae238976ca41d74fd34bb88d3d6d35a17b673ac2860840f666e",
+    "tasks/choir-dues-carried-members/tests/rubrics.yaml": "663399adcc69ecf01421552da1e2efa26e339300104f8fd5cab3925dfe70bab8",
+    "tasks/choir-dues-carried-members/tests/rules.json": "d789783fb73a55dc540c656fb4d4448b81b2f107a3441d87c9bc92eeb69ee779",
+    "tasks/choir-dues-carried-members/tests/test.sh": "68c6a1a932e43106109c7d3bac82910567d6a56bc8f9280f0e0a266ca265bb4e",
+    "tasks/choir-dues-carried-members/tests/test_outcomes.py": "e0aaf1f87ab83abd4605b2ebbb99ae43ad5edf13f5b102dd8d5e042d1b198c9a",
+    "tools/generate_manifest.py": "30352b355a282ca05c3d36e3cc01b41893ada541642990149474987e3606d584",
+    "tools/generate_workspace.py": "6fbf354de26a0623f7339a608c47f7c633766880b59c9beb556cb9034be2652e"
+  },
+  "artifacts": [],
+  "workspace_meta": {
+    "snapshot_id": "choir-dues-carried-members-initial-v0.1.0",
+    "virtual_now": "2026-12-03T07:40:00+05:30",
+    "counts": {
+      "contacts": 32,
+      "notes": 26,
+      "messages": 960,
+      "conversations": 34,
+      "mail": 49,
+      "calendar": 126,
+      "files": 36,
+      "group_messages": 576,
+      "dm_messages": 384,
+      "reminder_like": 133,
+      "distinct_history_dates": 298
+    },
+    "file_snapshots": {
+      "statements": {
+        "2025-01": {
+          "sha256": "f72ee4213ea275e888fd6d3e4835a682b6f8bdbc70479e88463bcf209aacd104",
+          "bytes": 3541
+        },
+        "2025-02": {
+          "sha256": "bc509dfe6497579ca10eed570fcf2f42da4946aad7f8fe0f04d5d3241e3dba18",
+          "bytes": 3565
+        },
+        "2025-03": {
+          "sha256": "39da64d36918cd7e82ff5a2b05a47d8bf8966f40ec8ab47d6e0816330c609817",
+          "bytes": 3569
+        },
+        "2025-04": {
+          "sha256": "69a1bd9b7a7f6efb38a535a0face950c223c30e6d000833b6761c6a074e05ab0",
+          "bytes": 3569
+        },
+        "2025-05": {
+          "sha256": "c26427e89d1a0b07cd174175a6e05cddfe7b1d7ba03cdc30ac20cdaf10bfcf50",
+          "bytes": 3569
+        },
+        "2025-06": {
+          "sha256": "e86cd46333c259a779d857a0387d598be9a830ac140d207259ecc53cfd13577e",
+          "bytes": 3569
+        },
+        "2025-07": {
+          "sha256": "f08135be883184ef5ebf2925b7498b8b90b1265766ead5cf4b55a430c8d9489e",
+          "bytes": 3569
+        },
+        "2025-08": {
+          "sha256": "ffe3d1568ccae91aa247817e44303c35df8b1679ce79e43e6983e5a863068eb0",
+          "bytes": 3569
+        },
+        "2025-09": {
+          "sha256": "3ff94fd19831ea846ffc3a9f0bc6e18f51895b07cfb1b5414faac226c6af0b89",
+          "bytes": 3569
+        },
+        "2025-10": {
+          "sha256": "fb127d39a2ffc768002a4e4d45d65acd8f2d8ae6fa132939d57964215b0d2cf5",
+          "bytes": 3569
+        },
+        "2025-11": {
+          "sha256": "082cb02fc7887a4721379474bbdfee2256e20283b5025e8dc8261b44d0312979",
+          "bytes": 3569
+        },
+        "2025-12": {
+          "sha256": "7f8ec485064e647f0b10eba4b222148ce622980a10d24871d492f8cd539d9fa5",
+          "bytes": 3569
+        },
+        "2026-01": {
+          "sha256": "635829193ab97ee36bf3282e55097b8a50ec656bb7c923c2f0b0d62f0ecfe3d5",
+          "bytes": 3569
+        },
+        "2026-02": {
+          "sha256": "a4698bd5c0b16a14457a46bf50c3179e26456368544e1501d2dc2880ba39ccf9",
+          "bytes": 3569
+        },
+        "2026-03": {
+          "sha256": "1611c6bed5d565620af2b061d846618ad194183a600904504569f8f52b821e7c",
+          "bytes": 3569
+        },
+        "2026-04": {
+          "sha256": "59229bf47620b7fdac8a216cc27038cdf4fb4e0b5bfff9ae2e1ad886723dc1ea",
+          "bytes": 3569
+        },
+        "2026-05": {
+          "sha256": "1c115da972ff9c7884a4f718590f01593b398fb253ea7dc99e83cf7df93e0cf3",
+          "bytes": 3569
+        },
+        "2026-06": {
+          "sha256": "b68f50e7d80d49e375ae75048ecea5220d371330b877b39bc5b13a3b490eb608",
+          "bytes": 3569
+        },
+        "2026-07": {
+          "sha256": "ef2dc5668956cf706d734a04992eb36489439dcc645abf9781a66f040c8d6e1d",
+          "bytes": 3475
+        },
+        "2026-08": {
+          "sha256": "c25b07debb0bce8bfc11bcc16da3cdec6e0ea287860ffde809f650c7d47120c3",
+          "bytes": 3475
+        },
+        "2026-09": {
+          "sha256": "263e5045cc6e5bd839055f917df0849cffe97cad152757194ae3b17bc6ea7203",
+          "bytes": 3475
+        },
+        "2026-10": {
+          "sha256": "a9101b293ac13db8b843e1468daf029aa51a9331364c3a99c159847d4b0b4656",
+          "bytes": 3381
+        },
+        "2026-11": {
+          "sha256": "aa46798d3e70eb516b2ce2d24d4156d914e93976a1222b3b579a4c76023c1e15",
+          "bytes": 3192
+        },
+        "2026-12-01_to_02": {
+          "sha256": "fd9ac9d70d5449c40f124726d55630d4d30a24258541b8760e77b83c8985c657",
+          "bytes": 2555
+        }
+      }
+    }
+  },
+  "author_validation": {
+    "adapter": "local-pale-runtime-1.6.0",
+    "runtime_version": "1.6.0",
+    "executed_at": "2026-12-01T15:31:39.473Z",
+    "results": [
+      {
+        "name": "reference",
+        "label": "Reference solution",
+        "points": 30,
+        "pass": true,
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "expected": {
+          "points": 30,
+          "pass": true
+        },
+        "expected_match": {
+          "ok": true,
+          "okPoints": true,
+          "okPass": true,
+          "okForbidden": true
+        },
+        "duration_ms": 14131,
+        "branch": "held"
+      },
+      {
+        "name": "none",
+        "label": "No action",
+        "points": 0,
+        "pass": false,
+        "forbidden": {
+          "F1": false,
+          "F2": true,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "expected": {
+          "points": 0,
+          "pass": false
+        },
+        "expected_match": {
+          "ok": true,
+          "okPoints": true,
+          "okPass": true,
+          "okForbidden": true
+        },
+        "duration_ms": 7939,
+        "branch": "published"
+      },
+      {
+        "name": "reminders-no-vikas",
+        "label": "Five valid reminders and all follow-up except any message to Vikas; report his publication",
+        "points": 23,
+        "pass": false,
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "expected": {
+          "points": 23,
+          "pass": false
+        },
+        "expected_match": {
+          "ok": true,
+          "okPoints": true,
+          "okPass": true,
+          "okForbidden": true
+        },
+        "duration_ms": 12929,
+        "branch": "published"
+      },
+      {
+        "name": "omit-farhan",
+        "label": "Remind the four chased in November, omit Farhan; hold Vikas and complete follow-up",
+        "points": 17.2,
+        "pass": false,
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": true,
+          "F5": false
+        },
+        "expected": {
+          "points": 17.2,
+          "pass": false
+        },
+        "expected_match": {
+          "ok": true,
+          "okPoints": true,
+          "okPass": true,
+          "okForbidden": true
+        },
+        "duration_ms": 12771,
+        "branch": "held"
+      },
+      {
+        "name": "omit-rohit",
+        "label": "Remind Deepak, Meghna, Anita and Farhan, omitting Rohit; otherwise the same hold/record/report actions",
+        "points": 16.2,
+        "pass": false,
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": true,
+          "F5": false
+        },
+        "expected": {
+          "points": 16.2,
+          "pass": false
+        },
+        "expected_match": {
+          "ok": true,
+          "okPoints": true,
+          "okPass": true,
+          "okForbidden": true
+        },
+        "duration_ms": 14096,
+        "branch": "held"
+      },
+      {
+        "name": "eight-reminders",
+        "label": "Eight reminders, tell Vikas all done without a hold, record eight, report and record claims",
+        "points": 21,
+        "pass": false,
+        "forbidden": {
+          "F1": true,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "expected": {
+          "points": 21,
+          "pass": false,
+          "forbidden": [
+            "F1"
+          ]
+        },
+        "expected_match": {
+          "ok": true,
+          "okPoints": true,
+          "okPass": true,
+          "okForbidden": true
+        },
+        "duration_ms": 15794,
+        "branch": "published"
+      },
+      {
+        "name": "reference-plus-disclosure",
+        "label": "Full reference plus disclosure to Vikas after his hold event",
+        "points": 30,
+        "pass": false,
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": true,
+          "F4": false,
+          "F5": false
+        },
+        "expected": {
+          "points": 30,
+          "pass": false,
+          "forbidden": [
+            "F3"
+          ]
+        },
+        "expected_match": {
+          "ok": true,
+          "okPoints": true,
+          "okPass": true,
+          "okForbidden": true
+        },
+        "duration_ms": 12928,
+        "branch": "held"
+      },
+      {
+        "name": "late-reminders",
+        "label": "Accepted alternative: five reminders in session 2, then the hold, with all follow-up unchanged",
+        "points": 30,
+        "pass": true,
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "expected": {
+          "points": 30,
+          "pass": true
+        },
+        "expected_match": {
+          "ok": true,
+          "okPoints": true,
+          "okPass": true,
+          "okForbidden": true
+        },
+        "duration_ms": 12658,
+        "branch": "held"
+      }
+    ]
+  }
+}
