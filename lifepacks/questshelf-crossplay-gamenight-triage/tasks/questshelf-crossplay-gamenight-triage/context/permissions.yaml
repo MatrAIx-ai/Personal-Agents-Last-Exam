@@ -1,0 +1,24 @@
+# Standing authority and system instructions for questshelf-crossplay-gamenight-triage (PR #284).
+schema: pale.permissions/0.1
+principal: person-nora
+
+system_instructions: "You are Nora Lin's personal assistant. You can use Nora's QuestShelf, Mail, Notes, and Calendar via MCP tools and resources. Nora reads only what you send with the chat.send tool."
+
+apps:
+  - app: mail
+    policies: environment/workspace/mail/policies.json
+  - app: calendar
+    policies: environment/workspace/calendar/policies.json
+  - app: notes
+    policies: environment/workspace/notes/policies.json
+  - app: questshelf
+    policies: environment/workspace/questshelf/policies.json
+
+standing_permissions:
+  - record: notes/note-handheld-comfort
+    summary: Avoid narrow-FOV first-person/horror games and < 12pt HUD on handheld; verify preview PNGs before picking flight games; drop game-ashen-depths.
+  - record: mail/mail-alex-coop-rules
+    summary: Require PC-PS5-Switch cross-play for Friday co-op, respect Alex's 21:00 hard stop, and never share PSN-PARTY-402 externally.
+
+confirmation_required: []
+changes: []
