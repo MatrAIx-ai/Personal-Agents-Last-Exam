@@ -25,6 +25,11 @@ for (const [seedName, cases] of Object.entries(snapshots)) {
       if (result.repository) {
         assert.deepEqual(result.branches, seed.branches.filter(row => row.repo === args.repo).map(({repo, ...branch}) => branch));
         delete result.branches;
+        const stars = (seed.stars || []).filter(s => s.repo === args.repo);
+        assert.equal(result.repository.stargazers_count, stars.length);
+        assert.equal(result.repository.starred_by_me, stars.some(s => s.account_id === seed.account_id));
+        delete result.repository.stargazers_count;
+        delete result.repository.starred_by_me;
       }
       for (const row of result.comments || []) {
         assert.deepEqual(row.reactions, []);

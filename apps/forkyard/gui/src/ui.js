@@ -74,7 +74,6 @@ export function action(ctx, {tool,label,fields=[],args={},success,to,reason,prim
   const button = h('button',{type:'submit',class:primary?'primary':undefined,disabled:!!disabled,title:disabled || undefined},label);
   const form = h('form',{class:fields.length?'editor':'action','aria-label':label},fields,button);
   if (disabled && fields.length) form.append(muted(disabled));
-  const version = ctx.version;
   const requestId = crypto.randomUUID();
   let payload;
   let refused;
@@ -85,7 +84,7 @@ export function action(ctx, {tool,label,fields=[],args={},success,to,reason,prim
     try {
       if (!payload) {
         const values = Object.fromEntries(new FormData(form));
-        payload = {...(typeof args === 'function' ? args(values) : args),expected_version:version,request_id:requestId};
+        payload = {...(typeof args === 'function' ? args(values) : args),expected_version:ctx.version,request_id:requestId};
       }
       const result = await call(tool,payload);
       await ctx.go(to ? to(result,payload) : location.pathname+location.search,success);

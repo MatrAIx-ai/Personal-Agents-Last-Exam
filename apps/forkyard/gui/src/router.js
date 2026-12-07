@@ -1,7 +1,7 @@
 import {call} from './api.js';
 import {h,box,link,enc,pathOf,tabs,count,empty} from './ui.js';
 import {dashboard,search,profile,notifications,ownerPage} from './account.js';
-import {tree,blob,branches,refPath,forkButton,historyPage,commitPage} from './code.js';
+import {tree,blob,branches,refPath,starButton,forkButton,historyPage,commitPage} from './code.js';
 import {topic,issueList,pullList,compare} from './threads.js';
 import {tags,releases,releasePage} from './publishing.js';
 import {icon} from './icons.js';
@@ -29,7 +29,8 @@ export async function route(ctx) {
       if (error.code==='not_found') return ownerPage(ctx,owner);
       throw error;
     }
-    return profile(ctx,result,new URLSearchParams(location.search).get('tab')==='repositories'?'repositories':'overview');
+    const tab = new URLSearchParams(location.search).get('tab');
+    return profile(ctx,result,tab==='repositories' || (tab==='stars' && ctx.tools.has('stars.list')) ? tab : 'overview');
   }
   ctx.repo = owner+'/'+name;
   const result = await call('repos.get',{repo:ctx.repo});
@@ -48,10 +49,10 @@ export async function route(ctx) {
   ctx.pulls=pulls.pulls;
   const base = pathOf(ctx.repo);
   const active = area==='issues'?'issues':['pull','pulls'].includes(area)?'pulls':['releases','tags'].includes(area)?'releases':'code';
-  const repoHeader = box('repo-header',box('repo-ident',icon('repo'),link('/'+enc(owner),owner),h('span',{class:'slash'},'/'),
-    link(base,name,'repo-name'),h('span',{class:'pill'},'Public'),box('push-right',forkButton(ctx))),
+  const repoHeader = box('repo-header',box('repo-ident',icon('repo'),ctx.tools.has('people.get')?link('/'+enc(owner),owner):h('span',{},owner),h('span',{class:'slash'},'/'),
+    link(base,name,'repo-name'),h('span',{class:'pill'},ctx.repository.visibility==='private'?'Private':'Public'),box('repo-actions push-right',forkButton(ctx),starButton(ctx))),
     tabs([['code',base,'Code','code'],['issues',base+'/issues','Issues','issue',ctx.issues.filter(i=>i.state==='open').length],
-      ['pulls',base+'/pulls','Pull requests','pull',ctx.pulls.filter(p=>['draft','open'].includes(p.state)).length],['releases',base+'/releases','Releases','tag']],active));
+      ['pulls',base+'/pulls','Pull requests','pull',ctx.pulls.filter(p=>['draft','open'].includes(p.state)).length],['releases',base+'/releases','Releases','tag']].filter(([key])=>ctx.tools.has(({code:'repos.files.list',issues:'issues.list',pulls:'pulls.list',releases:'releases.list'})[key])),active));
   let body;
   if (!area) body = await tree(ctx,ref);
   else if (area==='issues' && !tail.length) body=await issueList(ctx);

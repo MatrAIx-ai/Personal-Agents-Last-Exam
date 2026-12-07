@@ -102,12 +102,18 @@ main:focus {outline:none}
 .count,.pill {display:inline-flex;align-items:center;justify-content:center;font-weight:550;font-size:12px;border-radius:99px;line-height:18px;letter-spacing:0;vertical-align:middle}
 .count {padding:0 7px;background:#e7ece7;margin-left:3px}
 .pill {padding:0 8px;border:1px solid var(--border);color:var(--muted)}
-.repo-header {background:#f6f8f6;border-bottom:1px solid var(--border);padding:16px max(24px,calc((100vw - 1280px)/2)) 0}
+.repo-header {background:#f6f8fa;border-bottom:1px solid var(--border);padding:16px max(24px,calc((100vw - 1280px)/2)) 0}
 .repo-ident {font-size:19px;gap:8px;min-height:40px}
 .repo-ident>.icon,.slash {color:var(--muted)}
 .repo-name,.strong,.person,.side-title {font-weight:600}
 .tabs {display:flex;gap:12px;overflow-x:auto;max-width:100%;border-bottom:1px solid var(--border);margin-bottom:20px}
-.repo-header .tabs {margin:9px 0 0;border:0}
+.repo-header .tabs {margin:9px 0 0;border:0;gap:6px}
+.repo-actions,.star-total {display:flex;align-items:center;gap:8px}
+.repo-actions button,.repo-actions .button {min-height:30px;padding:3px 12px;background:#f6f8fa}
+.star-button[aria-pressed="true"] .icon {color:#9a6700}
+.star-total {font-size:14px;color:var(--muted)}
+.repo-ident .pill {font-size:12px}
+.repo-header .tabs a[aria-current="page"] {border-color:#fd8c73}
 .tabs a {display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-height:45px;padding:8px 9px 10px;color:var(--ink);border-bottom:2px solid transparent}
 .tabs a[aria-current="page"] {font-weight:600;border-color:#de855f}
 .tabs a:hover {background:#ebefeb;text-decoration:none}
@@ -138,8 +144,11 @@ main:focus {outline:none}
 .file-row:hover {background:#f7f9f7}
 .file-row {display:grid;grid-template-columns:minmax(125px,1fr) minmax(80px,1.35fr) auto;min-height:40px;padding-top:0;padding-bottom:0}
 .filename {display:flex;gap:8px;align-items:center;min-height:38px}
-.filename .icon {color:#66846f}
-.file-row:has(.filename[href*="/tree/"]) .icon {fill:#d1e3d4}
+.filename {color:#1f2328}
+.filename .icon {color:#656d76}
+.filelist .panel-head {background:#f6f8fa}
+.filelist time {color:#656d76;font-size:13px}
+.filename[href*="/tree/"] .icon {color:#54aeff}
 .readme {margin-top:20px}
 .markdown {padding:16px 20px}
 .markdown h2 {font-size:25px;border-bottom:1px solid var(--line);padding-bottom:8px}
@@ -174,6 +183,13 @@ main:focus {outline:none}
 .disclose[open]>.editor {border:1px solid var(--border);border-radius:8px;margin-top:6px;background:#fff}
 .panel>.disclose {padding:5px 12px}
 .topic-heading {margin-bottom:18px}
+.pull-thread .topic-heading h1 {font-weight:500}
+.pull-thread .branchpair code {color:#0969da;background:#ddf4ff;border-radius:6px;padding:2px 6px}
+.pull-thread .thread-card .panel-head {background:#f6f8fa;min-height:40px}
+.pull-thread .repo-side h3 {font-size:14px;margin-bottom:8px}
+.pull-thread .repo-side .side-link {padding:3px 0}
+.pull-thread .repo-side .disclose {margin-top:12px}
+.pull-thread .merge .panel-head {border-left:4px solid var(--green)}
 .topic-heading h1 {font-weight:550;margin-bottom:12px}
 .badge {display:inline-flex;align-items:center;gap:5px;border-radius:22px;background:#66716b;color:white;font-weight:600;font-size:13px;line-height:27px;padding:0 10px}
 .badge.open,.badge.published {background:#207c40}
@@ -216,6 +232,10 @@ main:focus {outline:none}
   .wide,.narrow,.repo-page>.repo-layout,.profile {padding:20px 14px 36px}
   .repo-header {padding:10px 14px 0}
   .repo-ident {font-size:16px}
+  .repo-actions {flex-basis:100%;margin:2px 0}
+  .repo-actions button,.repo-actions .button {min-height:36px}
+  .repo-header .tabs {gap:0}
+  .repo-header .tabs a {padding-inline:7px;gap:4px}
   .tabs {gap:1px}
   .tabs a {padding:6px;gap:4px;font-size:13px}
   .repo-header .tabs .icon {display:none}

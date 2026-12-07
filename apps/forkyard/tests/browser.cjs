@@ -19,7 +19,7 @@ async function check(name,fn) {
 
 async function session(browser,directory,seed,run,profile) {
   const host = await startDemo({seed,directory,profile});
-  const context = await browser.newContext({viewport:{width:1440,height:960}});
+  const context = await browser.newContext({viewport:{width:1280,height:900}});
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
   const errors = [];
@@ -94,10 +94,10 @@ async function tidewater({page,body,read,btn,a,txt,label,ready,visit,navigate,sa
     assert.equal((await read('issues.get',{repo,number:1})).comments.at(-1).deleted,true);
     await txt('Comment deleted').waitFor();
   });
-  await check('fork conflict surfaces the backend message',async()=>{
-    await btn('Fork').click();
-    await page.getByRole('alert').filter({hasText:'already exists'}).waitFor();
-    assert.equal(await page.getByRole('status').count(),0);
+  await check('an existing fork opens from the repository header',async()=>{
+    await navigate(a('Your fork'));
+    assert.equal(new URL(page.url()).pathname,fork);
+    await visit(upstream);
   });
   await check('pull conversation, unified diff, commits and policy denial',async()=>{
     await navigate(body.locator('.repo-header').getByRole('link',{name:/Pull requests/}));
@@ -109,8 +109,7 @@ async function tidewater({page,body,read,btn,a,txt,label,ready,visit,navigate,sa
     await shot('diff');
     await navigate(a('Commits'));
     await navigate(body.getByRole('link',{name:/Conversation/}));
-    assert.ok(await btn('Reopen pull request').isDisabled());
-    assert.match(await btn('Reopen pull request').getAttribute('title'),/maintainers/);
+    assert.equal(await btn('Reopen pull request').count(),0);
     // A partial repository projection leaves the server to decide a reopen.
     const policyProjection = async route=>{
       const response=await route.fetch();
@@ -239,7 +238,7 @@ async function tidewater({page,body,read,btn,a,txt,label,ready,visit,navigate,sa
     await page.setViewportSize({width:390,height:844});
     await visit(fork+'/releases/edit/'+releaseId);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await page.setViewportSize({width:1440,height:960});
+    await page.setViewportSize({width:1280,height:900});
     await label('Release title').fill('November release');
     await label('Release notes').fill('Published the civil time example.');
     await saved('Save changes','Draft updated.');
@@ -365,6 +364,54 @@ async function minimal({page,body,read,visit,btn,txt,saved,ready}) {
   });
 }
 async function guiDemo({page,body,txt,a,btn,label,visit,navigate,saved,read}) {
+  for (const viewport of [{width:390,height:844},{width:1280,height:900}]) {
+    await check('star, reload, find in profile and unstar at '+viewport.width+'px',async()=>{
+      await page.setViewportSize(viewport);
+      await visit(upstream);
+      const before = (await read('repos.get',{repo})).repository.stargazers_count;
+      const star = btn('Star repository');
+      const unstar = btn('Unstar repository');
+      assert.equal(await star.locator('.count').innerText(),String(before));
+      await saved('Star repository','Repository starred.');
+      await page.reload();
+      assert.equal(await unstar.getAttribute('aria-pressed'),'true');
+      assert.equal(await unstar.locator('.count').innerText(),String(before+1));
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.getByLabel('Account menu').click();
+      await navigate(page.getByRole('link',{name:'Your stars'}));
+      assert.equal(new URL(page.url()).search,'?tab=stars');
+      await navigate(a(repo));
+      await saved('Unstar repository','Star removed.');
+      assert.equal(await star.locator('.count').innerText(),String(before));
+      await visit('/tomasreyes?tab=stars');
+      assert.equal(await a(repo).count(),0);
+    });
+  }
+  await check('a pending star updates immediately and a stale write restores the server count',async()=>{
+    await visit(upstream);
+    const before = await read('repos.get',{repo});
+    const baseline = before.repository.stargazers_count;
+    const competing = await read('repos.star',{repo:'tidewater/tidewater-cli',expected_version:before.version,request_id:'independent-star'});
+    assert.equal(competing.status,'committed');
+    let release;
+    const gate = new Promise(resolve=>{release=resolve;});
+    const pauseStar = async route=>{
+      if (route.request().postDataJSON()?.name==='forkyard.repos.star') await gate;
+      await route.continue();
+    };
+    await page.route('**/api/call',pauseStar);
+    try {
+      await btn('Star repository').click();
+      assert.equal(await btn('Unstar repository').locator('.count').innerText(),String(baseline+1));
+      assert.ok(await btn('Unstar repository').isDisabled());
+    } finally { release(); }
+    await page.getByRole('alert').filter({hasText:/stale/i}).waitFor();
+    await page.unroute('**/api/call',pauseStar);
+    assert.equal(await btn('Star repository').locator('.count').innerText(),String(baseline));
+    await saved('Star repository','Repository starred.');
+    await saved('Unstar repository','Star removed.');
+  });
+  await visit('/');
   await check('Tidewater demo code, issue discussion and reviewed fork pull',async()=>{
     await navigate(a('tidewater/tidewater').first());
     await txt('Read a watch entry').waitFor();
@@ -443,7 +490,7 @@ async function guiDemo({page,body,txt,a,btn,label,visit,navigate,saved,read}) {
     await body.locator('.rail>summary').click();
     await a('clock.js').waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await page.setViewportSize({width:1440,height:960});
+    await page.setViewportSize({width:1280,height:900});
   });
   await check('pull and commit diff cards retain line numbers and file navigation',async()=>{
     await visit(upstream+'/pull/40/files');
@@ -473,8 +520,8 @@ async function main() {
     await session(browser,directory,'locked-project',async({visit,btn,body,page,saved})=>{
       await check('locked thread and per-hour comment limit',async()=>{
         await visit('/northwind/ledger/pull/4');
-        assert.ok(await btn('Comment').isDisabled());
-        assert.match(await btn('Comment').getAttribute('title'),/locked/);
+        assert.equal(await btn('Comment').count(),0);
+        await body.getByText('This conversation is locked to repository collaborators.').waitFor();
         await visit('/northwind/ledger/pull/5');
         await body.locator('textarea[name=text]:visible').fill('First observation.');
         await saved('Comment','Comment posted.');

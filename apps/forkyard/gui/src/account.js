@@ -107,11 +107,12 @@ export async function profile(ctx,result,tab) {
   ctx.version = result.version;
   ctx.viewer = result.viewer;
   const a = result.account;
-  ctx.pageTitle = a.display_name+' ('+a.handle+')'+(tab==='repositories'?' / Repositories':'');
+  ctx.pageTitle = a.display_name+' ('+a.handle+')'+(tab==='overview'?'':' / '+human(tab));
   const own = a.account_id===ctx.viewer?.account_id;
   const url = '/'+enc(a.handle);
   const repos = ctx.repos.filter(r=>r.roles.some(x=>x.role==='owner' && x.account_id===a.account_id));
-  const activity = tab==='repositories'?[]:await pages('people.activity',{account_id:a.account_id});
+  const activity = tab==='overview'?await pages('people.activity',{account_id:a.account_id}):[];
+  const starred = tab==='stars' ? (await call('stars.list',{account_id:a.account_id})).repositories : [];
   const edit = own && disclose('Edit profile',action(ctx,{tool:'profile.update_self',label:'Save profile',primary:true,
     fields:[field('Name','display_name',a.display_name),field('Bio','bio',a.bio,{area:true}),field('Location','location',a.location),field('Links (one per line)','links',a.links.join('\n'),{area:true})],
     args:values=>{
@@ -128,6 +129,8 @@ export async function profile(ctx,result,tab) {
     a.location && box('metadata',icon('location'),a.location),a.links.map(value=>{
       try { const u = new URL(value); if (['http:','https:'].includes(u.protocol)) return link(u.href,value,'profile-link','link'); } catch {}
       return h('p',{},value);
-    })),box('grow',tabs([['overview',url,'Overview','book'],['repositories',url+'?tab=repositories','Repositories','repo',repos.length]],tab),
-      profileRepositories(ctx,repos,tab,activity),tab==='overview' && [h('h2',{},'Contribution activity'),activityFeed(ctx,activity,true)]));
+    })),box('grow',tabs([['overview',url,'Overview','book'],['repositories',url+'?tab=repositories','Repositories','repo',repos.length],
+      ...(ctx.tools.has('stars.list')?[['stars',url+'?tab=stars','Stars','star']]:[])],tab),
+      tab==='stars' ? [h('h2',{},'Starred repositories'),starred.length ? repositories(starred,ctx) :
+        muted('No starred repositories.')] : profileRepositories(ctx,repos,tab,activity),tab==='overview' && [h('h2',{},'Contribution activity'),activityFeed(ctx,activity,true)]));
 }

@@ -62,7 +62,7 @@ export function pullList(ctx) {
   const current = new URLSearchParams(location.search).get('state') || 'all';
   const visible = rows.filter(row=>current==='all'||(current==='open'?['open','draft']:['closed','merged']).includes(row.state)).sort((a,b)=>b.number-a.number);
   const url = base+'/pulls';
-  const compare = link(base+'/compare/'+enc(ctx.repository.default_branch)+'...'+enc(ctx.repository.default_branch),'New pull request','button primary','pull');
+  const compare = ctx.tools.has('pulls.open') && ctx.tools.has('commits.list') && link(base+'/compare/'+enc(ctx.repository.default_branch)+'...'+enc(ctx.repository.default_branch),'New pull request','button primary','pull');
   return box('wide',box('section-heading',title('Pull requests'),ctx.viewer && compare),
     tabs([['all',url,'All','pull',rows.length],['open',url+'?state=open','Open','issue'],['closed',url+'?state=closed','Closed','check']],current),
     visible.length ? box('panel',visible.map(row=>box('listrow',h('span',{class:'state-icon '+row.state},icon('pull')),box('grow',
@@ -77,7 +77,7 @@ function comment(ctx,c,issue,reason) {
   const own = ctx.viewer?.account_id===c.author_account_id;
   const args = {comment_id:c.comment_id,expected_revision:c.revision};
   const reactionNames = {eyes:'👀',heart:'♥','+1':'👍',tada:'🎉'};
-  const reactions = ctx.viewer && c.reactions && box('actions reactions',[...new Set([...Object.keys(reactionNames),...c.reactions.map(r=>r.name)])].map(name=>{
+  const reactions = ctx.viewer && ctx.tools.has('reactions.set') && c.reactions && box('actions reactions',[...new Set([...Object.keys(reactionNames),...c.reactions.map(r=>r.name)])].map(name=>{
     const r = c.reactions.find(r=>r.name===name);
     const form = action(ctx,{tool:'reactions.set',label:(reactionNames[name] || name)+(r?' '+r.count:''),args:{comment_id:c.comment_id,name,active:!r?.viewer_reacted},success:'Reaction updated.'});
     const button = form.querySelector('button');
@@ -86,9 +86,9 @@ function comment(ctx,c,issue,reason) {
     return form;
   }));
   const tail = box('comment-foot',c.path && muted(c.path+(c.line?' · Line '+c.line:'')),reactions,
-    box('actions',own && disclose('Edit comment',action(ctx,{tool:'comments.edit',label:'Save comment',fields:[field('Comment text','text',c.body,{area:true,required:true})],args:v=>({...args,text:v.text}),success:'Comment updated.'})),
-      own && disclose('Delete comment',action(ctx,{tool:'comments.delete',label:'Confirm deletion',args,success:'Comment deleted.'})),
-      !issue && disclose('Reply',action(ctx,{tool:'pulls.review_reply',label:'Post reply',reason,fields:[field('Reply','text','',{area:true,required:true})],
+    box('actions',own && ctx.tools.has('comments.edit') && disclose('Edit comment',action(ctx,{tool:'comments.edit',label:'Save comment',fields:[field('Comment text','text',c.body,{area:true,required:true})],args:v=>({...args,text:v.text}),success:'Comment updated.'})),
+      own && ctx.tools.has('comments.delete') && disclose('Delete comment',action(ctx,{tool:'comments.delete',label:'Confirm deletion',args,success:'Comment deleted.'})),
+      !issue && !reason && ctx.tools.has('pulls.review_reply') && disclose('Reply',action(ctx,{tool:'pulls.review_reply',label:'Post reply',reason,fields:[field('Reply','text','',{area:true,required:true})],
         args:v=>({repo:ctx.repo,number:c.number,in_reply_to:c.comment_id,text:v.text}),success:'Reply posted.'}))));
   return threadCard(ctx,c.author_account_id,c.created_at,c.body,tail,c.in_reply_to?'replied':'commented');
 }
@@ -114,7 +114,7 @@ export async function topic(ctx,issue,number,section='conversation') {
   const url = pathOf(ctx.repo)+(issue?'/issues/':'/pull/')+number;
   const heading = box('topic-heading',title([row.title,' ',muted('#'+number)]),box('metadata',badge(row.state),person(ctx,row.author_account_id),'opened ',date(row.created_at),
     !issue && box('branchpair',h('code',{},row.base_branch),' ← ',h('code',{},row.head_repo.split('/')[0]+':'+row.head_branch))));
-  const nav = !issue && tabs([['conversation',url,'Conversation','chat',result.comments.filter(c=>!c.deleted).length+result.reviews.length],['commits',url+'/commits','Commits','commit'],['files',url+'/files','Files changed','file',row.paths.length]],section);
+  const nav = !issue && tabs([['conversation',url,'Conversation','chat',result.comments.filter(c=>!c.deleted).length+result.reviews.length],['commits',url+'/commits','Commits','commit'],['files',url+'/files','Files changed','file',row.paths.length]].filter(([key])=>key==='conversation' || ctx.tools.has(key==='commits'?'commits.list':'pulls.diff')),section);
   if (section==='files') {
     const diff = await call('pulls.diff',args);
     return box('wide pull-files',heading,nav,diffView(pullFiles(diff),diff.changed_lines));
@@ -125,12 +125,13 @@ export async function topic(ctx,issue,number,section='conversation') {
   }
   const lock = row.locked && !role(ctx) && 'This conversation is locked to repository collaborators.';
   const reason = archived(ctx) || blocked(ctx) || lock;
-  const review = !issue && disclose('Request review',action(ctx,{tool:'pulls.request_review',label:'Request reviewer',reason:blocked(ctx)||lock||(!own&&!canPush(ctx)&&'Only the author and collaborators can request reviews.'),
-    fields:[field('Reviewer','reviewer',ctx.people.find(a=>a.account_id!==ctx.viewer?.account_id && !row.reviewers.includes(a.account_id))?.account_id || row.reviewers[0],{choices:ctx.people.map(a=>[a.account_id,a.display_name+' (@'+a.handle+')']),required:true})],
+  const candidates = !issue && ctx.people.filter(a=>a.account_id!==row.author_account_id && !row.reviewers.includes(a.account_id));
+  const review = !issue && active && !reason && (own || canPush(ctx)) && candidates.length>0 && ctx.tools.has('pulls.request_review') && disclose('Request review',action(ctx,{tool:'pulls.request_review',label:'Request reviewer',
+    fields:[field('Reviewer','reviewer',candidates[0].account_id,{choices:candidates.map(a=>[a.account_id,a.display_name+' (@'+a.handle+')']),required:true})],
     args:v=>({...args,reviewer:v.reviewer}),success:'Review requested.'}));
-  const edit = !issue && own && active && disclose('Edit pull request',action(ctx,{tool:'pulls.update',label:'Save pull request',primary:true,
+  const edit = !issue && own && active && ctx.tools.has('pulls.update') && disclose('Edit pull request',action(ctx,{tool:'pulls.update',label:'Save pull request',primary:true,
     fields:[field('Title','title',row.title,{required:true}),field('Description','body',row.body,{area:true})],args:v=>({...rev,...v}),success:'Pull request updated.'}));
-  const toggle = !issue && own && active && action(ctx,{tool:'pulls.update',label:row.state==='draft'?'Ready for review':'Convert to draft',args:{...rev,draft:row.state!=='draft'},success:'Review status updated.'});
+  const toggle = !issue && own && active && ctx.tools.has('pulls.update') && action(ctx,{tool:'pulls.update',label:row.state==='draft'?'Ready for review':'Convert to draft',args:{...rev,draft:row.state!=='draft'},success:'Review status updated.'});
   const entries = result.comments.map(c=>({at:c.deleted?c.updated_at:c.created_at,render:()=>comment(ctx,c,issue,reason)}));
   if (issue) {
     for (const c of result.comments) {
@@ -159,11 +160,12 @@ export async function topic(ctx,issue,number,section='conversation') {
     (policy==='author_or_maintainer' && !maintainer && !own && 'Only the author or a maintainer can reopen this pull request.');
   const controls = !issue && box('merge panel',box('panel-head',icon(row.state==='merged'?'branch':'pull'),h('strong',{},({draft:'Draft pull request',open:'Open for review',merged:'Changes merged',closed:'Closed without merging'})[row.state])),
     box('pad',ctx.tools.has('checks.list') && [h('h3',{},'Checks'),checks(checkRows)],box('actions',toggle,
-      own && active && disclose('Close pull request',action(ctx,{tool:'pulls.close',label:'Confirm close',fields:[field('Closing comment (optional)','comment','',{area:true})],args:v=>({...args,...v}),success:'Pull request closed.'})),
-      row.state==='closed' && action(ctx,{tool:'pulls.reopen',label:'Reopen pull request',reason:reopenReason,args,success:'Pull request reopened.'}))));
-  return box(issue?'wide issue-thread':'wide',heading,nav,box('repo-layout',box('grow',threadCard(ctx,row.author_account_id,row.created_at,row.body,edit,'opened this discussion'),
+      own && active && ctx.tools.has('pulls.close') && disclose('Close pull request',action(ctx,{tool:'pulls.close',label:'Confirm close',fields:[field('Closing comment (optional)','comment','',{area:true})],args:v=>({...args,...v}),success:'Pull request closed.'})),
+      row.state==='closed' && !reopenReason && ctx.tools.has('pulls.reopen') && action(ctx,{tool:'pulls.reopen',label:'Reopen pull request',reason:reopenReason,args,success:'Pull request reopened.'}))));
+  return box(issue?'wide issue-thread':'wide pull-thread',heading,nav,box('repo-layout',box('grow',threadCard(ctx,row.author_account_id,row.created_at,row.body,edit,'opened this discussion'),
     entries.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).map(e=>e.render()),controls,
-    ctx.viewer && box('panel compose',box('panel-head',icon('chat'),h('strong',{},'Add a comment')),action(ctx,{tool:issue?'issues.comment':'pulls.comment',label:'Comment',primary:true,reason,
+    !issue && reason && muted(reason),
+    ctx.viewer && (issue || (!reason && ctx.tools.has('pulls.comment'))) && box('panel compose',box('panel-head',icon('chat'),h('strong',{},'Add a comment')),action(ctx,{tool:issue?'issues.comment':'pulls.comment',label:'Comment',primary:true,reason,
       fields:[field('Comment','text','',{area:true,required:true})],args:v=>({...args,...v}),success:'Comment posted.'}))),
     h('aside',{class:'repo-side'},!issue && [h('h3',{},'Reviewers'),row.reviewers.length?row.reviewers.map(id=>box('side-link',person(ctx,id))):muted('No reviewers assigned'),review,h('hr')],
       h('h3',{},'Labels'),row.labels?.length?row.labels.map(l=>h('span',{class:'pill'},l)):muted('None yet'),
@@ -209,6 +211,7 @@ export async function compare(ctx,spec) {
       stats = {ahead_by:commits.length,behind_by:behind};
     }
   }
+  const existing = ctx.pulls.find(p=>p.head_repo===headRepo && p.head_branch===head && ['open','draft'].includes(p.state));
   return box('narrow',title('Compare changes'),box('comparebar',icon('branch'),
     forkRepos.length>1 && choose('Base repository',ctx.repo,forkRepos.map(r=>r.repo),repo=>{
       const target = forkRepos.find(r=>r.repo===repo);
@@ -217,8 +220,9 @@ export async function compare(ctx,spec) {
     }),choose('Base',base,ctx.branches.map(b=>b.name),v=>url(v,headSpec)),'←',
     choose('Compare',headSpec,heads,v=>url(base,v))),box('panel summary',icon('graph'),h('strong',{},stats.ahead_by+' ahead'),muted('·'),h('strong',{},stats.behind_by+' behind')),
     h('h2',{},'Commits ',count(commits.length)),commits.length?commitRows(commits,ctx,headRepo):muted('These branches have no new commits.'),
-    ctx.viewer && box('panel compose',box('panel-head',icon('pull'),h('strong',{},'Open a pull request')),
-      action(ctx,{tool:'pulls.open',label:'Open pull request',primary:true,reason:archived(ctx)||blocked(ctx)||(base===head&&headRepo===ctx.repo&&'Choose a different head branch.'),
+    existing && link(pathOf(ctx.repo)+'/pull/'+existing.number,'View pull request #'+existing.number,'button','pull'),
+    !existing && ctx.viewer && ctx.tools.has('pulls.open') && !archived(ctx) && !blocked(ctx) && (stats.ahead_by || stats.behind_by)>0 && box('panel compose',box('panel-head',icon('pull'),h('strong',{},'Open a pull request')),
+      action(ctx,{tool:'pulls.open',label:'Open pull request',primary:true,
         fields:[field('Title','title','',{required:true}),field('Description','body','',{area:true}),field('Draft pull request','draft',false,{check:true})],
         args:v=>({repo:ctx.repo,base,head:headRepo+':'+head,title:v.title,body:v.body,draft:!!v.draft}),success:'Pull request opened.',to:r=>pathOf(ctx.repo)+'/pull/'+r.number})));
 }

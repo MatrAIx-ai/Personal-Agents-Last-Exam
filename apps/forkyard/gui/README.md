@@ -14,11 +14,11 @@ Each demo creates a fresh directory under `.state-gui/`. The launcher defaults t
 | Destination | Controls and content |
 | --- | --- |
 | Dashboard | Bound account, owned repositories, recent contributions, search and unread notices |
-| Repository | Directory tree, line-numbered files, commit history, branches, README, contributors and publishing links |
+| Repository | Star count and toggle, directory tree, line-numbered files, commit history, branches, README, contributors and publishing links |
 | Issues and pull requests | State filters, conversations, replies, reactions, reviews, changed files, checks and history |
 | Compare | Choose a base repository and the base and head branches, inspect ahead and behind counts and commits, open a draft or ready pull request |
 | Tags and releases | Create a tag, save and edit a draft, publish it and inspect its publication receipt |
-| Profile | Account links, repository list, contribution history, relationship controls and profile editing |
+| Profile | Account links, Stars tab, repository list, contribution history, relationship controls and profile editing |
 | Notifications | All or unread notices, with a read action on each unread row |
 
 The application renders record text with DOM text nodes. Icons and account avatars are drawn locally. Dates use America/Los_Angeles. Public business reads carry epoch and revision numbers. These numbers carry no clock time, so the GUI uses absolute dates and supplies a detailed time on hover. The read-only reviewer functions remain available from `src/view.js`.
@@ -31,7 +31,7 @@ The GUI evidence index pairs the GitHub captures with the corresponding Forkyard
 
 ## Browser evidence
 
-The browser suite uses the pinned Playwright package and Chrome at `/usr/bin/google-chrome`. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to override the executable. Screenshots from the rejected-pr run are written to `.artifacts/forkyard/` at the repository root. The desktop viewport is 1440 by 960 and the mobile viewport is 390 by 844.
+The browser suite uses the pinned Playwright package and Chrome at `/usr/bin/google-chrome`. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to override the executable. Screenshots from the rejected-pr run are written to `.artifacts/forkyard/` at the repository root. The desktop viewport is 1280 by 900 and the mobile viewport is 390 by 844.
 
 | Starting page | Action and expected observation | Screenshot suffix |
 | --- | --- | --- |

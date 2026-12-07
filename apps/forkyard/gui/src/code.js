@@ -2,7 +2,7 @@ import {call,pages} from './api.js';
 import {railLayout,railNav,fileTree,searchInput} from './rail.js';
 import {commitFile,diffView} from './diff.js';
 import {icon,avatar} from './icons.js';
-import {h,box,link,muted,person,field,action,disclose,markdown,date,enc,pathOf,canPush,pushReason,empty,title,count,human} from './ui.js';
+import {h,box,link,muted,person,field,action,disclose,markdown,date,enc,pathOf,canPush,pushReason,empty,title,count,human,notify,archived,blocked} from './ui.js';
 
 export const fileUrl = (repo,kind,ref,path='') => pathOf(repo)+'/'+kind+'/'+enc(ref)+(path?'/'+path.split('/').map(enc).join('/'):'');
 export function refPath(ctx,segments) {
@@ -16,7 +16,56 @@ function branchPicker(ctx,ref,kind='tree') {
   return h('label',{class:'refpicker'},icon('branch'),select);
 }
 export function forkButton(ctx) {
+  if (!ctx.viewer) return null;
+  const target = ctx.viewer.handle+'/'+ctx.repo.split('/')[1];
+  if (target===ctx.repo) return null;
+  if (ctx.repos.some(repo=>repo.repo===target)) return link(pathOf(target),'Your fork','button','fork');
+  if (!ctx.tools.has('forks.create')) return null;
   return action(ctx,{tool:'forks.create',label:'Fork',args:{repo:ctx.repo},success:'Repository forked.',to:r=>pathOf(r.repo)});
+}
+export function starButton(ctx) {
+  let {starred_by_me,stargazers_count} = ctx.repository;
+  if (typeof starred_by_me!=='boolean') return null;
+  if (!ctx.viewer || archived(ctx) || blocked(ctx) || ctx.repository.locked ||
+      !ctx.tools.has('repos.star') || !ctx.tools.has('repos.unstar')) {
+    return box('star-total',icon('star'),stargazers_count+' stars');
+  }
+  const button = h('button',{type:'button',class:'star-button'});
+  function paint(starred,total) {
+    button.setAttribute('aria-pressed',String(starred));
+    button.setAttribute('aria-label',(starred?'Unstar':'Star')+' repository');
+    button.replaceChildren(icon(starred?'starred':'star'),starred?'Starred':'Star',count(total));
+    button.setAttribute('aria-description',total+' stars');
+    button.title = (starred?'Unstar':'Star')+' this repository · '+total+' stars';
+  }
+  paint(starred_by_me,stargazers_count);
+  let version = ctx.version;
+  button.onclick = async ()=>{
+    button.disabled = true;
+    paint(!starred_by_me,stargazers_count+(starred_by_me?-1:1));
+    try {
+      const result = await call(starred_by_me?'repos.unstar':'repos.star',{
+        repo:ctx.repo,expected_version:version,request_id:crypto.randomUUID()
+      });
+      ({starred_by_me,stargazers_count} = result);
+      if (ctx.version.epoch===version.epoch && ctx.version.revision===version.revision) ctx.version = result.version;
+      version = result.version;
+      if (button.isConnected) notify(starred_by_me?'Repository starred.':'Star removed.');
+    } catch (error) {
+      try {
+        const result = await call('repos.get',{repo:ctx.repo});
+        ({starred_by_me,stargazers_count} = result.repository);
+        version = result.version;
+      } catch {
+        if (button.isConnected) await ctx.go(location.pathname+location.search);
+      }
+      if (button.isConnected) notify(error.message,true);
+    } finally {
+      paint(starred_by_me,stargazers_count);
+      button.disabled = false;
+    }
+  };
+  return button;
 }
 function breadcrumbs(ctx,ref,path) {
   const parts = path.split('/').filter(Boolean);

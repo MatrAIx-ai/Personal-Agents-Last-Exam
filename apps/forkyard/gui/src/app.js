@@ -9,7 +9,7 @@ let generation = 0;
 let renderedRoute;
 function header(ctx) {
   const menu = ctx.viewer && ctx.tools.has('people.get') && h('details',{class:'account-menu'},h('summary',{'aria-label':'Account menu'},avatar(ctx.viewer.account_id),icon('down')),
-    box('dropdown',h('strong',{},ctx.viewer.handle),link('/'+enc(ctx.viewer.handle),'Your profile'),link('/'+enc(ctx.viewer.handle)+'?tab=repositories','Your repositories'),link('/notifications','Notifications')));
+    box('dropdown',h('strong',{},ctx.viewer.handle),link('/'+enc(ctx.viewer.handle),'Your profile'),link('/'+enc(ctx.viewer.handle)+'?tab=repositories','Your repositories'),ctx.tools.has('stars.list') && link('/'+enc(ctx.viewer.handle)+'?tab=stars','Your stars'),ctx.tools.has('notifications.list') && link('/notifications','Notifications')));
   document.querySelector('#header').replaceChildren(h('div',{class:'global'},link('/',[h('img',{src:'/favicon.svg',alt:'',width:34,height:34}),h('strong',{},'Forkyard')],'brand'),
     h('span',{class:'header-rule'}),link('/','Dashboard','global-home'),box('push-right',ctx.tools.has('repos.search') && searchForm(go,'',true)),
     ctx.tools.has('notifications.list') && h('a',{href:'/notifications',class:'bell','aria-label':ctx.unread+' unread notifications'},icon('bell'),ctx.unread>0 && h('span',{},ctx.unread)),menu));

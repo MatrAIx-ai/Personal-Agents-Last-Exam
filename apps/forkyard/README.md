@@ -39,6 +39,8 @@ The dashboard links to repositories, people and notifications. Open a repository
 
 Run `npm run test:forkyard:browser` for the click-through checks and desktop and mobile screenshots. [GUI guide](gui/README.md) · [GUI evidence index](evidence/README.md)
 
+Use Star in the repository header to save it to your profile. Your stars in the account menu opens the Stars tab. The repository read includes `stargazers_count` and `starred_by_me`. The sandbox exposes `forkyard.repos.star`, `forkyard.repos.unstar` and `forkyard.stars.list` in the GUI demo. A repository can specify `visibility` as `private` to restrict access to its members. A repository lock hides it from outsiders and stops star changes for members.
+
 ## Clock and seeds
 
 The launcher defaults to `gui-demo` at `2026-11-18T09:00:00-08:00`. Tomás Reyes can browse the Tidewater library, reopen his abbreviation proposal on pull #21, or reply to the review on his fork’s pull #43. Rebuild the three demo files with `node apps/forkyard/scripts/generate-gui-demo.cjs`.
