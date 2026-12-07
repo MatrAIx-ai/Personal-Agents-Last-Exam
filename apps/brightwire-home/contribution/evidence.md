@@ -159,3 +159,12 @@ The reference account is synthetic. It was created fresh for this capture and he
 The [GUI evidence index](../evidence/README.md) records the measured revision, scores and workflow gaps. The [layout run](../evidence/layout/README.md) includes reproduction commands.
 
 The measured App commit was `04c89d4`. The layout scores were Home 0.9743, Rooms 1.0000, Devices 1.0000, device detail 0.9956 and Activity 1.0000, averaging 0.9940. Verification of the tracked package exported from that revision passed all 49 checks with `package_sha256` `a90f5ccc5bbd040134f32a6a37452e089116e4d0d4b5781cb757b2b9dc6bc231`. The verifier also includes evidence files and any local report when run on a working directory.
+
+The contribution screenshots and the six candidate pages are recorded in `6f9f930`. Running `npm run app:verify -- --app apps/brightwire-home` on that checkout with the regenerated local report returned `package_sha256` `f79008b761e2afb3d9895c98907299579a1cf8db94f72d2b579a6fac245d0cd5` and passed 49 of 49 checks. The final verification commit message gives the digest after this record was added.
+
+| Check | Result |
+| --- | --- |
+| `node --test apps/brightwire-home/tests/business.test.cjs` | 53 passed, 0 failed |
+| `node apps/brightwire-home/tests/web-gui.cjs` | Passed in Chrome 156.0.8078.47 |
+| Browser run with `--update-screenshots` | Passed and regenerated both contribution screenshots |
+| `npm test` | 24 of 24 stages passed, including the 17 runtime, Mail and image tests |

@@ -46,7 +46,7 @@ The average over five scored pairs was 0.994 against a 0.50 pass mark. The tool 
 
 ## Verified package
 
-The verifier passed 49 checks on the tracked package at `04c89d4`. Its `package_sha256` was `a90f5ccc5bbd040134f32a6a37452e089116e4d0d4b5781cb757b2b9dc6bc231`. The digest covers every file in the App directory. The final verification commit message records the digest from verification of the finished checkout, including its locally generated report.
+The verifier passed 49 checks on the tracked package at `04c89d4`. Its `package_sha256` was `a90f5ccc5bbd040134f32a6a37452e089116e4d0d4b5781cb757b2b9dc6bc231`. The digest covers every file in the App directory. Verification of the evidence checkout at `6f9f930`, including the generated report, returned `f79008b761e2afb3d9895c98907299579a1cf8db94f72d2b579a6fac245d0cd5`. The final verification commit message records the digest from verification of the finished checkout, including its locally generated report.
 
 ## Browser verification
 
