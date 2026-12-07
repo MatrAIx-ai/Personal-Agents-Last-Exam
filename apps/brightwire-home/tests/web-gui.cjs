@@ -187,6 +187,14 @@ async function main() {
       assert.equal(await pageHeading.innerText(), heading);
       assert.equal(await page.title(), title, route);
       assert.equal(new URL(page.url()).pathname, route);
+      if (section === 'activity') {
+        const columns = await page.locator('.activity-log thead th').allTextContents();
+        assert.deepEqual(columns.map(text => text.trim()),
+          ['Date', 'Time', 'Activity', 'Actor', 'Room', 'Device', 'Previous value']);
+        assert.doesNotMatch(await page.locator('.activity-log').innerText(), /\bact-\d+|\bSeed\b/);
+      }
+      assert.equal(await page.locator('header.topbar').evaluate(node => node.classList.contains('advanced')),
+        ['devices', 'activity'].includes(section), route);
     }
     await checkPendingCount();
     await page.getByText('There are no requests waiting for confirmation.').waitFor();

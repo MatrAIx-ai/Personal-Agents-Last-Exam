@@ -57,7 +57,7 @@ function activityLog(entries) {
   if (!entries.length) return empty('clock', 'No activity yet', 'Device changes will appear here.');
   const sorted = [...entries].reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const log = dataTable('Household timeline',
-    ['Date', 'Time', 'Activity', 'Actor', 'Source', 'Room', 'Device', 'Previous value', 'Record'], []);
+    ['Date', 'Time', 'Activity', 'Actor', 'Room', 'Device', 'Previous value'], []);
   const body = log.querySelector('tbody');
   const more = btn('Show more activity', add, {class: 'more'});
   function add() {
@@ -66,9 +66,9 @@ function activityLog(entries) {
       const d = device(entry.device_id);
       const cells = [
         dateText(entry.at, 'day'), el('time', {datetime: entry.at}, dateText(entry.at, 'time')),
-        eventSentence(entry), actorName(entry), words(entry.cause),
+        eventSentence(entry), actorName(entry),
         d ? roomName(room(d.room_id)) : '–', d ? link(deviceUrl(d), deviceName(d)) : '–',
-        previousValue(entry), entry.activity_id
+        previousValue(entry)
       ];
       body.append(el('tr', {}, cells.map(value => el('td', {}, value))));
     }

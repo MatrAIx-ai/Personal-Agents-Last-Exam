@@ -16,6 +16,10 @@ The SmartThings reference account is synthetic. It was created fresh for this ca
 
 The average over five scored pairs was 0.994 against a 0.50 pass mark. The tool reports the six-pair run as incomplete because the Automations reference had no comparable content. [Per-page measurements](layout/README.md#scores)
 
+## Header surfaces
+
+Brightwire keeps the two SmartThings headers where the reference measurements place them. Home, Rooms, the device dialog and Automations use the white 75 px bar of the SmartThings web app (`/location/<id>`). Devices and Activity use the blue 64 px bar of the Advanced Web App (`/advanced`). The reference captures for those two pages report a 64 px bar with background `#006bea`. The other four report a 75 px bar. The navigation links are the same on every page. [Layout run](layout/README.md)
+
 ## Workflow coverage outside the scores
 
 | Workflow | Layout coverage and reason |

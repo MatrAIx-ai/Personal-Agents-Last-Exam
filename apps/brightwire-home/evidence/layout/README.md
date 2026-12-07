@@ -15,6 +15,13 @@ The SmartThings reference account is synthetic. It was created fresh for this ca
 | Activity | `/activity` | `/advanced/locations/<id>`, location event history |
 | Scenes | `/scenes` | `/location/<id>/installedapps`, empty Automations page |
 
+| Header | Pages |
+| --- | --- |
+| White 75 px bar, as on the SmartThings web app at `/location/<id>` | Home, Rooms, Device and Scenes |
+| Blue 64 px bar, as on the SmartThings Advanced Web App at `/advanced` | Devices and Activity |
+
+The reference measurements tie each page to one of these two surfaces: the Devices and Activity references were captured under `/advanced` and report a 64 px bar with the blue background `#006bea`, and the other four were captured under `/location/<id>` and report a 75 px bar. Brightwire uses the same bar on each page as its paired reference.
+
 | Workflow outside both pair lists | Reason |
 | --- | --- |
 | Confirmations | N/A. SmartThings has no page for pending approvals. Its notifications list shows notices and provides no approval queue. Brightwire builds Confirmations from the same navigation, cards, status receipts and buttons as the paired pages. |
@@ -62,7 +69,9 @@ The comparison regenerates `report/index.html` locally with the implementation i
 | rooms | 1.0000 | 6 | 6 | 7 | content width 83% |
 | devices | 1.0000 | 6 | 6 | 7 | content width 97% |
 | device | 0.9956 | 6 | 6 | 7 | content width 81% |
-| activity | 1.0000 | 9 | 9 | 4 | content width 96% |
+| activity | 1.0000 | 9 | 8 | 4 | cells per row 78% |
+
+Activity lists seven columns against nine cells per row in the reference. Brightwire leaves out internal record identifiers and a source column that a person reading a home’s history would not see.
 
 “Compared” counts structures on either page. “Matching” counts those with at least 80% agreement. The tool excludes structures absent from both pages. A score of 1.00 can include differences in individual structures.
 
