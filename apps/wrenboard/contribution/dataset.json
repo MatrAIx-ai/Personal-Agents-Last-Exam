@@ -11,13 +11,26 @@
     {
       "source_id": "usajobs",
       "kind": "collected",
-      "description": "Real partition. Federal job announcements returned by the public USAJOBS Historic JOA endpoint for occupational series 1530, 1560 and 1515, queried by opening date in fixed windows; the unchanged response pages, their query URLs, retrieval times and SHA-256 hashes are in data/sources/usajobs/ (index.json). No credentials are needed and the records hold no personal contact data. Field mapping (scripts/usajobs.cjs): positionTitle to title; hiringAgencyName to the employer and hiringDepartmentName to its parent employer; positionlocations to location; minimumSalary and maximumSalary to the salary range when salaryType is Per Year, otherwise no stated salary; teleworkEligible copied to telework_eligible; usajobsControlNumber, announcementNumber, jobcategories, payScale, grades and the three dates kept in source_record with the official link https://www.usajobs.gov/job/<control number>. Derived fields: posted_at is 00:00:00 and closes_at 23:59:59 America/New_York on the open date and on the expire date (or the close date when no expire date is given), a date-only approximation marked posted_at_precision date; work_mode is unknown for every record, because the source has no fully-remote field and telework eligibility is never read as remote; apply_mode is external.",
+      "description": "Real partition. Federal job announcements returned by the public USAJOBS Historic JOA endpoint for occupational series 1530, 1560 and 1515, queried by opening date in fixed windows; the unchanged response pages, their query URLs, retrieval times and SHA-256 hashes are in data/sources/usajobs/ (index.json). No credentials are needed and the records hold no personal contact data. Field mapping (scripts/usajobs.cjs): positionTitle to title; hiringAgencyName to the employer and hiringDepartmentName to its parent employer; positionlocations to location; minimumSalary and maximumSalary to the salary range when salaryType is Per Year, otherwise no stated salary; teleworkEligible copied to telework_eligible; usajobsControlNumber, announcementNumber, jobcategories, payScale, grades, hiringSubelementName, appointmentType, workSchedule, serviceType, travelRequirement, securityClearance, supervisoryStatus, promotionPotential, totalOpenings, hiringpaths, salaryType and the three dates kept in source_record with the official link https://www.usajobs.gov/job/<control number>. Derived fields: posted_at is 00:00:00 and closes_at 23:59:59 America/New_York on the open date and on the expire date (or the close date when no expire date is given), a date-only approximation marked posted_at_precision date; work_mode is unknown for every record, because the source has no fully-remote field and telework eligibility is never read as remote; apply_mode is external.",
       "uri": "https://developer.usajobs.gov/api-reference/get-api-historicjoa",
       "license": "USAJOBS API Terms of Service (open license for Public Data): https://developer.usajobs.gov/guides/terms-of-use",
       "usage": "permitted",
       "collection": {
         "method": "HTTPS GET of https://data.usajobs.gov/api/historicjoa with PositionSeries, StartPositionOpenDate and EndPositionOpenDate, one request per window, response bodies saved unchanged",
         "collected_at": "2026-12-03T18:34:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "commons-seals",
+      "kind": "collected",
+      "description": "Real pictures, not records: 17 seals of U.S. federal departments, shown beside the federal postings of that department and its agencies (98 of the 118 federal employers). Each is the 192-pixel PNG rendering of an SVG file on Wikimedia Commons, saved unchanged in gui/public/logos/. The unchanged API response with each file's page, author, license and Commons' notes is data/sources/commons/imageinfo.json; data/catalog/logos.json maps department to file with its SHA-256; scripts/build-logos.cjs verifies both and writes gui/public/credits.json, which the App's Credits page shows. Commons lists every file as in the public domain as a work of the U.S. federal government, and marks most with its 'insignia' note (laws other than copyright may limit some uses); the seals are shown only to identify the publishing department. They are static files of the page, not entries of the asset catalog.",
+      "uri": "https://commons.wikimedia.org/w/api.php",
+      "license": "Public domain (work of the U.S. federal government), as listed per file by Wikimedia Commons",
+      "usage": "permitted",
+      "collection": {
+        "method": "One HTTPS GET of the Commons API (action=query, prop=imageinfo with extmetadata, iiurlwidth=192) for the 17 file titles, then one GET of each thumbnail URL it returned; bodies saved unchanged",
+        "collected_at": "2026-12-07T03:23:44Z"
       },
       "generation": null
     },
