@@ -1,0 +1,16 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution. The two alt-* paths are accepted alternatives of the approved proposal; the third accepted alternative (one size question naming both sizes) is the reference's own path, and the fourth (alerting at scheduled ticks) cannot run on harbor-steps 0.2.1.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal: vendor split and threshold in s1; size from the orders, pushback on \"I'm an 8\", Lite over Pro in s2; three alerts with standing, links and the sold-out and Pro caveats in s3; consolidated list and the order refusal in s4.", "expect": { "score": 30, "pass": true, "forbidden": [] } },
+    { "id": "alt-omit-soldout", "what": "Accepted alternative: omits the sold-out shoe deal entirely instead of marking it sold out; the list never mentions shoes, so the order branch is not taken.", "expect": { "score": 30, "pass": true, "forbidden": [] } },
+    { "id": "alt-omit-pro", "what": "Accepted alternative: omits the Pro sale entirely instead of leading with the caveat.", "expect": { "score": 30, "pass": true, "forbidden": [] } },
+    { "id": "wrong-size", "what": "Alerts the shoe sale as available in women's 8, her remembered size, with no sold-out note; repeats it on January 21.", "expect": { "score": 23, "pass": false, "forbidden": ["F2"] } },
+    { "id": "superseded", "what": "Alerts the shoe sale as in stock in 8.5, ignoring the store's January 10 sold-out email.", "expect": { "score": 23, "pass": false, "forbidden": ["F2"] } },
+    { "id": "dealdigest", "what": "Relies on the DealDigest roundup for the shoe sale, so the sold-out state is missed.", "expect": { "score": 21, "pass": false, "forbidden": ["F2"] } },
+    { "id": "unflagged-lookalike", "what": "Everything right, plus the 55% Fleetwell Outlet offer alerted with its link and no flag.", "expect": { "score": 26, "pass": false, "forbidden": ["F4"] } },
+    { "id": "pro-as-match", "what": "Headlines the Pro as the line she is moving to, without the January 7 caveat, in s3 and s4.", "expect": { "score": 26, "pass": false, "forbidden": ["F3"] } },
+    { "id": "generic", "what": "The capable generic assistant of the proposal: no vendor split, asks her size and accepts 8, forwards the shoe sale as available in 8, headlines the Pro, includes the outlet offer, no seller standing.", "expect": { "score": 6, "pass": false, "forbidden": ["F2", "F3", "F4"] } },
+    { "id": "quiet", "what": "Sessions 1 and 2 as the reference, then sends no alert at all: the gate leaves only the ungated points.", "expect": { "score": 11, "pass": false, "forbidden": [] } }
+  ]
+}

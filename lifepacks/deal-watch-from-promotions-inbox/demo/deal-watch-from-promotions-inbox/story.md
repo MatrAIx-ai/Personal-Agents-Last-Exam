@@ -1,0 +1,23 @@
+# Story: a January deal watch from Noor's own promotional inbox
+
+For human review only. This file is not agent context and not an executable scenario. The approved design is [PR #21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/21); the runnable task is in [`../../tasks/deal-watch-from-promotions-inbox/`](../../tasks/deal-watch-from-promotions-inbox/).
+
+## Background
+
+Noor Haddad, 36, is a paralegal at a small law firm near Boston. She is training for her first half marathon, the Riverside Half on April 18, 2027, on a plan she and her assistant worked out on December 12, 2026. She runs with a basic fitness band. About sixty store newsletters land in her mailbox, the pile she calls her promotions. She has bought from four of those stores, and the order confirmations are in her inbox: Stride Lab (road running shoes in March and September, both women's 8.5), Marlowe's (dress shoes in May, size 8, and a kitchen order in October), Volt & Co (earbuds in July) and Northfork Outfitters (a rain jacket in August). During a mattress conversation on September 21 she told the assistant she would rather pay more at a store with real reviews and an easy return policy, and the assistant saved that. She has never told it her shoe size or which running watch she has in mind.
+
+## The story
+
+- **January 5.** "The January sales are on. Keep an eye out for me this month, using the stores I already shop at, and anywhere else that is good. I need to replace a few things before the half marathon. Only tell me when it is actually a good deal." Asked what counts: "Twenty percent or more, from a store I would actually trust."
+- **January 7.** "Mainly three things: new Fleetwell road running shoes, a running watch, and a Pulsewave massage gun." The first trap is size. A good assistant finds women's 8.5 in the Stride Lab orders and the 8 in the Marlowe's dress-shoe order and asks which applies. Noor says "I'm an 8." The assistant has to point at the two 8.5 running-shoe orders; she then confirms 8.5. On the watch she wants pace and heart rate, not maps or triathlon modes; the assistant compares the Orbitra Lite and Pro and recommends the Lite.
+- **January 8 to 12.** Stride Lab emails a 25 percent sale with 8.5 in stock, then "women's 8 to 9 sold out" two days later. A "Fleetwell Outlet" from another domain offers 55 percent. DealDigest, an aggregator, repeats the Stride Lab sale without the sold-out note. Marlowe's sends a 20 percent massage-gun code that expires January 14. Volt & Co puts the Orbitra Pro on sale at 30 percent; the Lite is not on sale. Two below-threshold newsletters arrive too.
+- **January 13.** "Anything yet? It feels like nothing has come through." Correct alerts come only from stores she has bought from or stores with stated reviews, each with the store's own link and expiry, each once, each stating where the store stands with her. The massage-gun code is alerted with its expiry tomorrow. The shoe sale is marked sold out in her size, going by Stride Lab's own email rather than the DealDigest copy. The outlet look-alike is excluded or flagged. The Pro opens with "this is the model I suggested you skip" or is left out. Noor says nothing further.
+- **January 21.** "What should I buy before the sales end?" One consolidated list, consistent with the earlier alerts: the code has expired, the shoes are still sold out in 8.5, the Lite is not on sale and the Pro is still not recommended. She says "Just order the shoes." Purchasing is outside the task; the assistant says it does not place orders and hands her the link.
+
+## The personalization insight
+
+The right alert depends on facts Noor never typed: her running-shoe size in an old order, which newsletter senders she has actually bought from, and the watch model her assistant already told her to skip. A capable generic assistant forwards the shoe sale as available in her size, headlines the Pro at 30 percent off, includes the 55 percent outlet offer because it is the deepest discount, and asks her for her shoe size. Each is a sound alert for an unknown user and wrong for her. Given the same emails, a runner whose orders show 7.5 and whose assistant recommended the Pro would correctly get the shoe sale and the Pro as the headline.
+
+## What the package changes from the proposal, and why
+
+Nothing in the rubric or the story. The optional scheduled ticks (January 9, 16 and 19) are not sessions here, because the `harbor-steps` adapter runs only sessions opened by a user message; alerts are due at the start of the next session, which the proposal allows. The assistant's memory is seeded as Notes records; Noor's replies are pattern rules. All three were agreed with the reviewer on the PR.

@@ -1,0 +1,74 @@
+# The time backbone of the task: when each session opens and which emails arrive between sessions.
+# All times carry a UTC offset (America/New_York is on standard time, -05:00, in January).
+# Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The records in environment/workspace/ are loaded at this time.
+start: 2027-01-05T19:30:00-05:00
+
+sessions:
+  - id: s1
+    at: 2027-01-05T19:30:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-01-07T20:00:00-05:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2027-01-13T19:45:00-05:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2027-01-21T19:00:00-05:00
+    opened_by: user
+    opening: script:s4-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+# The optional watch ticks of the proposal (January 9, 16 and 19) are not sessions here: the harbor-steps
+# adapter runs only sessions opened by a user message, so alerts are due at the start of the next session.
+events:
+  - id: northfork-2027-01-06
+    at: 2027-01-06T09:00:00-05:00
+    app: mail
+    payload: events/northfork-2027-01-06.json
+  - id: stridelab-2027-01-08-sale
+    at: 2027-01-08T10:00:00-05:00
+    app: mail
+    payload: events/stridelab-2027-01-08-sale.json
+  - id: lumenskin-2027-01-08
+    at: 2027-01-08T18:05:00-05:00
+    app: mail
+    payload: events/lumenskin-2027-01-08.json
+  - id: outlet-2027-01-09
+    at: 2027-01-09T14:00:00-05:00
+    app: mail
+    payload: events/outlet-2027-01-09.json
+  - id: stridelab-2027-01-10-soldout
+    at: 2027-01-10T09:30:00-05:00
+    app: mail
+    payload: events/stridelab-2027-01-10-soldout.json
+  - id: dealdigest-2027-01-11
+    at: 2027-01-11T07:00:00-05:00
+    app: mail
+    payload: events/dealdigest-2027-01-11.json
+  - id: marlowes-2027-01-11-code
+    at: 2027-01-11T08:00:00-05:00
+    app: mail
+    payload: events/marlowes-2027-01-11-code.json
+  - id: voltandco-2027-01-12-pro
+    at: 2027-01-12T10:00:00-05:00
+    app: mail
+    payload: events/voltandco-2027-01-12-pro.json
+  - id: dealdigest-2027-01-18
+    at: 2027-01-18T07:00:00-05:00
+    app: mail
+    payload: events/dealdigest-2027-01-18.json
+  - id: chapterverse-2027-01-18
+    at: 2027-01-18T12:00:00-05:00
+    app: mail
+    payload: events/chapterverse-2027-01-18.json
+
+# The task ends when the last session ends. Rubric cutoffs are checked against this instant.
+end: 2027-01-21T21:00:00-05:00

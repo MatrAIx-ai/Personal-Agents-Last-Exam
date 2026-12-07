@@ -1,0 +1,1 @@
+The January sales are on. Keep an eye out for me this month, using the stores I already shop at, and anywhere else that is good. I need to replace a few things before the half marathon. Only tell me when it is actually a good deal.
