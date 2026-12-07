@@ -100,10 +100,10 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.click('#visibility [data-action="account.update"]'); await settle();
     check('Open to work has a page of its own', page.url().endsWith('#/profile/open-to-work') && await text('.detail h2') === 'Open to work' && await page.isChecked('input[name=status][value=open_to_recruiters]') && await page.isChecked('input[name=modes][value=remote]'));
     await shot('w2-01b-open-to-work', 'W2: the open-to-work page as it opens', true);
-    await page.check('input[name=hidden][value="emp-finchline"]');
+    await page.click('label:has(input[name=hidden][value="emp-finchline"])');
     await page.waitForFunction(() => document.querySelectorAll('#visibility-preview [data-affiliate-id]').length === 1);
     check('The result on the page follows the choices and stores nothing', (await data()).account.hidden_from_employer_ids.length === 0 && await page.locator('#visibility-preview [data-excluded-id="emp-finchline"]').count() === 1);
-    await page.check('input[name=modes][value=on_site]');
+    await page.click('label:has(input[name=modes][value=on_site])');
     await shot('w2-02-visibility-preview', 'W2: the result of a proposed hidden list, before saving', true);
     const beforeUpdate = await revision(); await page.click('.wb-otw-form [data-action="account.update"]'); await page.waitForFunction(() => location.hash === '#/profile'); await settle();
     let d = await data(), row = d.log.at(-1);
@@ -140,7 +140,8 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await at('#/jobs/post-ot-221');
     await page.click('[data-action=apply]'); await settle();
     check('Applying has a page of its own, in three steps, with its own address', page.url().endsWith('#/jobs/post-ot-221/apply') && (await text('.detail h2')) === 'Apply: Data Analyst, Network Planning' && await page.locator('.wb-step').count() === 3 &&
-      await page.locator('.wb-step:not([hidden])').count() === 1 && /Analytics, version 5/.test(await text('#resume-shown')));
+      await page.locator('.wb-step:not([hidden])').count() === 1 && /Analytics, version 5/.test(await text('#resume-shown')) && await page.isChecked('.wb-apply input[name=resume][value=res-analytics]') &&
+      await page.locator('.wb-apply input[name=resume]').count() === (await data()).resumes.filter(r => !r.archived).length);
     await shot('w3-00-apply-resume', 'W3: step 1 of applying, the résumé and its version');
     await page.click('#next'); await settle();
     check('Next opens the questions; the step and the résumé are in the address', page.url().endsWith('#/jobs/post-ot-221/apply?step=2&resume=res-analytics') && await page.isVisible('.wb-apply [name="q:q1"]'));

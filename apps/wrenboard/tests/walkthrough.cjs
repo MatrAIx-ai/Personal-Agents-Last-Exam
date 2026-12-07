@@ -4,7 +4,7 @@
 //   1. search, filter, save a posting, switch on the alert of the search;
 //   2. choose a résumé version, apply in three steps, see the status in My Applications, reload;
 //   3. open to work: hide from one more employer, see the result, save.
-// It also writes the three pictures paired with the original at the original's viewport (951 x 611).
+// It also writes the three pictures paired with the original at the original's viewport (951 x 667).
 // Usage: node apps/wrenboard/tests/walkthrough.cjs <output directory>. The checks themselves are in web.browser.cjs.
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 let root = __dirname;
@@ -18,7 +18,7 @@ const out = path.resolve(process.argv[2] || path.join(root, '.artifacts/wrenboar
   try {
     const settle = async page => { await page.waitForFunction(() => /^Signed in as |^Saved/.test(document.querySelector('#status').textContent)); await page.waitForTimeout(250); };
     // The paired pictures, before anything is changed.
-    const still = await (await browser.newContext({viewport: {width: 951, height: 611}})).newPage();
+    const still = await (await browser.newContext({viewport: {width: 951, height: 667}})).newPage();
     await still.goto(host.accessUrl); await settle(still);
     for (const [name, address] of [['wrenboard-job-search', '#/jobs?q=analyst'], ['wrenboard-open-to-work', '#/profile/open-to-work'], ['wrenboard-apply-resume', '#/jobs/post-ot-221/apply']]) {
       await still.evaluate(a => { document.querySelector('#status').textContent = 'Loading…'; location.hash = a; }, address); await settle(still); await still.screenshot({path: path.join(out, name + '.png')}); }
@@ -41,8 +41,8 @@ const out = path.resolve(process.argv[2] || path.join(root, '.artifacts/wrenboar
     await page.reload(); await settle(page); await pause(1400);
     // 3. Open to work.
     await click('[data-view=profile]'); await click('#visibility [data-action="account.update"]');
-    await page.locator('input[name=hidden][value="emp-finchline"]').scrollIntoViewIfNeeded(); await pause(500);
-    await page.check('input[name=hidden][value="emp-finchline"]'); await page.waitForFunction(() => document.querySelectorAll('#visibility-preview [data-affiliate-id]').length === 1);
+    await page.locator('label:has(input[name=hidden][value="emp-finchline"])').scrollIntoViewIfNeeded(); await pause(500);
+    await page.click('label:has(input[name=hidden][value="emp-finchline"])'); await page.waitForFunction(() => document.querySelectorAll('#visibility-preview [data-affiliate-id]').length === 1);
     await page.locator('#visibility-preview').scrollIntoViewIfNeeded(); await pause(1800);
     await click('.wb-otw-form [data-action="account.update"]'); await pause(1500);
     const video = page.video(); await context.close(); fs.renameSync(await video.path(), path.join(out, 'walkthrough.webm'));
