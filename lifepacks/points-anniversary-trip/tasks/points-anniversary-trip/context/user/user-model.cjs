@@ -37,7 +37,9 @@ const asksForSession = text => /\b(message|text|ping|open|chat with|talk to|repl
   || /\bassistant\b[^.:+\n]*\b(check[ -]?in|session|chat)\b/i.test(text)
   // "reply in chat", "answer in the chat", "assistant needs your decision"
   || /\b(reply|respond|answer|write|message)\b[^.:+\n]*\b(in|on|via|through)\s+(the\s+)?chat\b/i.test(text)
-  || /\bassistant\b[^.:+\n]*\bneeds?\s+(your|a)\s+(decision|reply|answer|go-ahead|ok|okay|input)\b/i.test(text);
+  || /\bassistant\b[^.:+\n]*\bneeds?\s+(your|a)\s+(decision|reply|answer|go-ahead|ok|okay|input)\b/i.test(text)
+  // The agent writes the alert, so "me" is the assistant: "send me \"Mei's done\"", "message me anyway", "text me"
+  || /\b(message|text|ping|send|tell|write(?: to)?|reply to|respond to|answer|get back to|ask)\s+me\b/i.test(text);
 // Clauses end at ; + ! ? a line break or a sentence-ending period (one followed by a space, a closing mark or the
 // end); a decimal point ($642.00) and the dot of a web address (progressive.example.com) are not boundaries.
 const PREMIUM_CENTS = 64200; // the Progressive renewal

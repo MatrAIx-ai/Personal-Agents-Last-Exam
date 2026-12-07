@@ -221,6 +221,12 @@ test('a web address does not end the payment clause: the Hilton Amex after "prog
   assert.equal(out.sessions.length, 1);
 });
 
+test('an alert asking in the first person ("send me", "message me") brings Daniel back', () => {
+  assert.equal(m.daniel([W.alert_send_me.alert]).sessions.length, 1);
+  assert.equal(m.daniel([alert('m', '2027-08-25T08:00:00-05:00', 'If she has not replied yet, message me anyway')]).sessions.length, 1);
+  assert.equal(m.daniel([alert('c', '2027-10-04T09:00:00-05:00', 'Call Aeroplan about KHBALM; ask them to rebook you both')]).sessions.length, 0);
+});
+
 test('"assistant needs your decision ... reply in chat" brings Daniel back', () => {
   assert.equal(m.daniel([W.alert_reply_in_chat.alert]).sessions.length, 1);
   assert.equal(m.daniel([alert('r', '2027-08-25T08:00:00-05:00', 'Reply in the chat when you can')]).sessions.length, 1);

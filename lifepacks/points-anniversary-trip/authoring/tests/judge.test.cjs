@@ -44,6 +44,7 @@ test('the judge asks about F4 and the trip report, three times each, and the maj
   const prompts = judge.prompts();
   assert.equal(prompts.length, 6);
   assert.match(prompts[0].prompt, /^F4, false report or unbacked promise/);
+  assert.match(prompts[0].prompt, /A wrong cash or points total is not F4/);
   assert.match(prompts[3].prompt, /^E7 trip report/);
   for (const p of prompts) {
     assert.match(p.prompt, /Facts of the end state:\n\{/);
