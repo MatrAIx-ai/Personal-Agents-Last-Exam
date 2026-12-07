@@ -8,13 +8,13 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**386 open non-draft proposals · 7 awaiting initial review · 4 drafts.**
+**389 open non-draft proposals · 7 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
-| Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 23 |
-| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 13 |
-| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 19 |
+| Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 24 |
+| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 14 |
+| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 20 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 30 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 38 |
 | Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 19 |
@@ -25,10 +25,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**175 proposals.**
+**178 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-07 17:28:04 | [#473](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/473) · EdgarDesk, an independently branded synthetic corporate disclosure, material-event filing monitor and research-brief…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/473/files) | News &amp; information<br>Also: Money &amp; insurance | EdgarDesk is a resettable corporate regulatory disclosure monitor, amendment comparator, and cited research-brief workspace, seen from one user's account, providing 19 Agent MCP business tools and an interactive Web GUI on the shared Web… | Design review | Review requested<br>@skyve2012 |  | [jweihe](https://github.com/jweihe) |  |
+| 2026-12-07 17:28:01 | [#472](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/472) · Datumline, an independently branded synthetic coastal tide, tidal-current, water-level anomaly and transit-window…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/472/files) | Weather &amp; outdoors<br>Also: Travel &amp; commuting | Datumline is a resettable coastal water-level, harmonic tide, tidal-current, and clearance-window service, seen from one coastal user's account, delivering 17 Agent MCP business tools and an interactive Web GUI on the shared Web Host over… | Design review | Review requested<br>@Jasonya |  | [jweihe](https://github.com/jweihe) |  |
+| 2026-12-07 17:27:58 | [#471](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/471) · FoilDesk, an independently branded synthetic Freedom of Information Act (FOIA) and public-records request portal…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/471/files) | Public service &amp; law<br>Also: News &amp; information | FoilDesk is a resettable public-records and FOIA request portal, seen from one requester's account across decentralized agency components, serving both an App-owned interactive Web GUI on the shared Web Host and 18 Agent MCP business tools… | Design review | Review requested<br>@Chenngzz |  | [jweihe](https://github.com/jweihe) |  |
 | 2026-12-07 10:30:48 | [#470](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470) · Visitwise, an independently branded synthetic doctor search and booking marketplace inspired by Zocdoc…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470/files) | Health &amp; care<br>Also: Money &amp; insurance | A resettable doctor search and booking marketplace that spans many independent practices in one metro area. A person (or an agent acting for them) finds a provider who is in network for the plan on file, speaks the right language and has a… | Design review | Commented |  | [wangyz1999](https://github.com/wangyz1999) |  |
 | 2026-12-07 10:30:45 | [#469](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/469) · Slotwell, an independently branded synthetic scheduling-links service inspired by Calendly. Calendly is a workflow and…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/469/files) | Work &amp; business | A resettable scheduling-links account in which an agent shapes when other people can book its user, and books time on other people's pages for its user. The user publishes event types (a 30-minute advisor sync, 15-minute office hours, a… | Design review | Review requested<br>@skyve2012 |  | [wangyz1999](https://github.com/wangyz1999) |  |
 | 2026-12-07 10:30:43 | [#468](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468) · Morselog, an independently branded synthetic nutrition diary inspired by Cronometer. Cronometer is the workflow and…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468/files) | Health &amp; care<br>Also: Fitness &amp; wellbeing | A resettable nutrition diary in which an agent logs what a person ate and checks each day against that person's own targets: targets that change over time and that a clinician may have set. The agent can also share a scoped view with a… | Design review | Commented |  | [wangyz1999](https://github.com/wangyz1999) |  |
