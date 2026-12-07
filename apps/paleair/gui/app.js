@@ -3,7 +3,12 @@
 // in the browser. Writes, when a page makes them, carry request_id and
 // expected_version like any other MCP client.
 
-// ---------- DOM and formatting helpers ----------
+import {
+  parts, fmtTime, fmtDateShort, fmtDateLong, fmtDuration, money, dayOf, addDays, fmtWhen, dayDiff, fmtDateYear,
+  tripDates, bagFee, tripLookup, travelersParam, safeDecode,
+} from '/format.mjs';
+
+// ---------- DOM helpers ----------
 const el = (tag, attrs = {}, ...children) => {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -16,25 +21,6 @@ const el = (tag, attrs = {}, ...children) => {
 };
 // replaceChildren with the same handling of empty children as el().
 const fill = (node, ...children) => node.replaceChildren(...children.flat().filter((c) => c != null && c !== false));
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-// Times are shown as the airport's local time carried in the ISO string, never
-// converted to the browser's time zone.
-function parts(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(iso);
-  return { y: +m[1], mo: +m[2], d: +m[3], h: m[4] === undefined ? null : +m[4], mi: m[5] === undefined ? null : +m[5] };
-}
-const weekday = (date) => { const p = parts(date); return new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay(); };
-const fmtTime = (iso) => { const p = parts(iso); const h = p.h % 12 || 12; return h + ':' + String(p.mi).padStart(2, '0') + (p.h < 12 ? ' AM' : ' PM'); };
-const fmtDateShort = (date) => { const p = parts(date); return DAYS[weekday(date)].slice(0, 3) + ', ' + MONTHS[p.mo - 1] + ' ' + p.d; };
-const fmtDateLong = (date) => { const p = parts(date); return DAYS[weekday(date)] + ', ' + MONTHS_LONG[p.mo - 1] + ' ' + p.d + ', ' + p.y; };
-const fmtDuration = (min) => Math.floor(min / 60) + 'h ' + String(min % 60).padStart(2, '0') + 'm';
-const money = (cents) => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const dayOf = (iso) => iso.slice(0, 10);
-const addDays = (date, n) => { const p = parts(date); const d = new Date(Date.UTC(p.y, p.mo - 1, p.d + n)); return d.toISOString().slice(0, 10); };
-const fmtWhen = (iso) => fmtDateShort(dayOf(iso)) + ' at ' + fmtTime(iso);
-const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
 
 // ---------- Host session and MCP bridge ----------
 let csrf = '';
@@ -63,11 +49,29 @@ async function call(name, args = {}) {
 // or an event changed PaleAir in between, the write is refused as stale_version
 // and is sent once more at the current version; business checks still apply
 // (a confirm whose preview no longer matches is refused as preview_stale).
+// If the connection drops before the answer arrives, PaleAir may already have
+// committed the write. Trying again then resends the identical request (same
+// request_id, version and arguments), so PaleAir replays its first answer and
+// nothing is done twice.
 const requestId = () => 'gui-' + crypto.randomUUID();
+const unanswered = new Map();
 async function write(name, args) {
-  try { return await call(name, { ...args, expected_version: lastVersion, request_id: requestId() }); } catch (e) {
-    if (e.code !== 'stale_version') throw e;
-    return call(name, { ...args, expected_version: e.result.current_version || lastVersion, request_id: requestId() });
+  const key = name + ' ' + JSON.stringify(args);
+  let sent = unanswered.get(key) || { ...args, expected_version: lastVersion, request_id: requestId() };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await call(name, sent);
+      unanswered.delete(key);
+      return r;
+    } catch (e) {
+      if (!(e instanceof ToolError)) {
+        unanswered.set(key, sent);
+        throw new Error('The connection was interrupted before PaleAir answered. Try again: the same request is sent, so nothing is done twice.');
+      }
+      unanswered.delete(key);
+      if (e.code !== 'stale_version' || attempt > 0) throw e;
+      sent = { ...args, expected_version: e.result.current_version || lastVersion, request_id: requestId() };
+    }
   }
 }
 
@@ -121,6 +125,7 @@ let statusLine;
 function setStatus(text, error = false) { if (statusLine) { statusLine.textContent = text; statusLine.classList.toggle('page-error', error); } }
 function showFatal(error) {
   app().replaceChildren(header(''), el('main', { class: 'page' }, el('h1', {}, 'Something went wrong'), el('p', { class: 'page-error', role: 'alert' }, error.message)));
+  if (!rendering) app().setAttribute('aria-busy', 'false');
 }
 
 function header(current) {
@@ -138,18 +143,48 @@ function footer() {
 function frame(current, ...main) {
   statusLine = el('p', { class: 'status-line sr-only', role: 'status', 'aria-live': 'polite' });
   app().replaceChildren(header(current), el('main', {}, ...main), statusLine, footer());
-  app().setAttribute('aria-busy', 'false');
 }
 
-async function render() {
+async function renderOnce() {
   if (stopLive) { stopLive(); stopLive = null; }
-  app().setAttribute('aria-busy', 'true');
   const path = location.pathname;
   for (const r of routes) {
     const m = path.match(r.pattern);
     if (m) return r.render(...m.slice(1));
   }
   frame('', el('div', { class: 'page' }, el('h1', {}, 'Page not found'), el('p', {}, el('a', { href: '/', 'data-link': true }, 'Go to flight search'))));
+}
+// One page renders at a time. A navigation during a render (a quick click, back
+// or forward) renders again for the latest address once the current render is
+// done, so a slow earlier page never replaces a later one. #app is aria-busy
+// until the page has drawn its first data.
+let rendering = null, renderAgain = false;
+function render() {
+  app().setAttribute('aria-busy', 'true');
+  if (rendering) { renderAgain = true; return rendering; }
+  rendering = (async () => {
+    try {
+      do {
+        renderAgain = false;
+        try { await renderOnce(); } catch (e) { if (!renderAgain) showFatal(e); }
+      } while (renderAgain);
+    } finally { rendering = null; app().setAttribute('aria-busy', 'false'); }
+  })();
+  return rendering;
+}
+
+// A page address with values the page cannot use, for example one edited by hand.
+function badLink(current, message) {
+  frame(current, el('div', { class: 'page' }, el('h1', {}, 'This link does not work'), el('p', { class: 'page-error', role: 'alert' }, message),
+    el('p', {}, el('a', { href: '/', 'data-link': true }, 'Start a new search'))));
+}
+// Search fields shared by the results and review pages, or an error message.
+function searchParams(q) {
+  const travelers = travelersParam(q.get('travelers'));
+  const search = { from: q.get('from'), to: q.get('to'), depart: q.get('depart'), ret: q.get('return') || '', travelers };
+  if (!search.from || !search.to || !search.depart) return { error: 'The link is missing where or when to fly.' };
+  if (travelers == null) return { error: 'The number of travelers must be a whole number from 1 to 6.' };
+  return { search };
 }
 
 // ---------- Home: booking card ----------
@@ -280,7 +315,8 @@ function fareCell(o, fare, { chosenBrand, lockedBrand, onPick }) {
 route(/^\/flights$/, async () => {
   await loadReference();
   const q = new URLSearchParams(location.search);
-  const search = { from: q.get('from'), to: q.get('to'), depart: q.get('depart'), ret: q.get('return') || '', travelers: Number(q.get('travelers') || 1) };
+  const { search, error: linkError } = searchParams(q);
+  if (linkError) return badLink('book', linkError);
   const out = q.get('out'), brand = q.get('brand');
   const roundTrip = Boolean(search.ret);
   const leg = roundTrip && out ? 'return' : 'outbound';
@@ -397,9 +433,10 @@ const row = (label, value, cls) => el('tr', { class: cls || false }, el('th', { 
 route(/^\/book\/review$/, async () => {
   await loadReference();
   const q = new URLSearchParams(location.search);
-  const search = { from: q.get('from'), to: q.get('to'), depart: q.get('depart'), ret: q.get('return') || '', travelers: Number(q.get('travelers') || 1) };
+  const { search, error: linkError } = searchParams(q);
   const brand = q.get('brand'), outId = q.get('out'), backId = q.get('back');
-  const roundTrip = Boolean(search.ret);
+  const roundTrip = Boolean(search?.ret);
+  if (linkError || !brand || !outId || (roundTrip && !backId)) return badLink('book', linkError || 'The link is missing the chosen flight or fare.');
   const backQuery = new URLSearchParams({ from: search.from, to: search.to, depart: search.depart, travelers: String(search.travelers) });
   if (roundTrip) { backQuery.set('return', search.ret); backQuery.set('out', outId); backQuery.set('brand', brand); }
   const backHref = '/flights?' + backQuery;
@@ -427,13 +464,19 @@ route(/^\/book\/review$/, async () => {
   }
   const bookable = () => options.length && options.every((x) => x && x.fare && x.fare.offered && x.fare.available && x.fare.seats_left >= search.travelers);
   const perTraveler = () => options.reduce((n, x) => n + x.fare.price_per_traveler_cents, 0);
+  function unbookableReason() {
+    const x = options.find((o) => !o.fare || !o.fare.offered);
+    if (x && !x.fare) return 'PaleAir does not sell a fare called "' + brand + '" on this flight.';
+    if (x) return x.fare.not_offered_reason || 'The ' + x.fare.name + ' fare is not offered on this flight.';
+    return 'There are not enough seats left at this fare for ' + search.travelers + (search.travelers === 1 ? ' traveler.' : ' travelers.');
+  }
   const rules = () => options.find((x) => x?.fare)?.fare.rules;
 
   function drawTrip() {
     const titles = roundTrip ? ['Departing', 'Returning'] : ['Departing'];
     tripBox.replaceChildren(panel('Your trip',
       ...options.map((x, i) => x ? sliceSummary(titles[i], x.option, x.fare?.name || brand) : el('p', { class: 'page-error' }, titles[i] + ' flight is no longer on sale. ', el('a', { href: backHref, 'data-link': true }, 'Choose another flight'))),
-      options.every(Boolean) && !bookable() ? el('p', { class: 'page-error' }, 'There are not enough seats left at this fare for ' + search.travelers + (search.travelers === 1 ? ' traveler. ' : ' travelers. '), el('a', { href: backHref, 'data-link': true }, 'Choose another flight')) : null,
+      options.every(Boolean) && !bookable() ? el('p', { class: 'page-error' }, unbookableReason(), ' ', el('a', { href: backHref, 'data-link': true }, 'Choose another flight')) : null,
       el('p', {}, el('a', { href: backHref, 'data-link': true }, 'Change flights'))));
   }
   function drawTravelers() {
@@ -537,7 +580,10 @@ route(/^\/book\/review$/, async () => {
     el('div', { class: 'review-layout' },
       el('div', { class: 'review-main' }, tripBox, travelersBox, creditsBox, paymentBox, rulesBox),
       el('aside', { class: 'price-box', 'aria-label': 'Price' }, priceBox))));
-  await read();
+  try { await read(); } catch (e) {
+    if (!(e instanceof ToolError)) throw e;
+    return badLink('book', e.message);
+  }
   drawAll();
   let last = JSON.stringify([options, usableCredits]);
   live(async () => {
@@ -563,28 +609,32 @@ function segmentLine(s) {
     el('div', { class: 'route' }, el('span', {}, s.origin.city + ' (' + s.origin.code + ')'), el('div', { class: 'line' }), el('span', {}, s.destination.city + ' (' + s.destination.code + ')')),
     el('div', { class: 'flight-meta' }, 'Status: ' + s.flight_status.replace(/_/g, ' ') + (s.gate ? ' · Gate ' + s.gate : '') + (moved ? ' · Booked for ' + fmtTime(s.booked_departs_at) : '')));
 }
-function tripBanner(t) {
+// The confirmation page puts the banner heading at h1; trip details keeps h1 for
+// the trip itself and passes 'h2'.
+function tripBanner(t, h = 'h1') {
   const when = t.hold?.release_at ? fmtWhen(t.hold.release_at) : '';
   switch (t.status) {
-    case 'ticketed': return el('div', { class: 'banner ok' }, el('h1', {}, 'Your trip is booked'), el('p', {}, 'Your tickets are issued. ' + money(t.paid_cents) + ' was charged to ' + t.payment.display + '.'));
-    case 'on_hold': return el('div', { class: 'banner warn' }, el('h1', {}, 'Your booking is on hold: not ticketed yet'),
+    case 'ticketed': return el('div', { class: 'banner ok' }, el(h, {}, 'Your trip is booked'), el('p', {}, 'Your tickets are issued. ' + money(t.paid_cents) + ' was charged to ' + t.payment.display + '.'));
+    case 'on_hold': return el('div', { class: 'banner warn' }, el(h, {}, 'Your booking is on hold: not ticketed yet'),
       el('p', {}, 'Your bank is verifying this booking. Your seats and fare are held, but nothing is charged and no ticket is issued until the bank approves. If it has not approved by ' + when + ', the booking is released and nothing is charged.'));
-    case 'released': return el('div', { class: 'banner bad' }, el('h1', {}, 'This booking was released'), el('p', {}, 'The bank did not approve it by ' + when + '. Nothing was charged, no ticket was issued and the seats are no longer held.'));
-    case 'canceled': return el('div', { class: 'banner bad' }, el('h1', {}, 'This trip is canceled'), el('p', {}, 'See the trip details for refunds and travel credit.'));
-    default: return el('div', { class: 'banner' }, el('h1', {}, t.status_label));
+    case 'released': return el('div', { class: 'banner bad' }, el(h, {}, 'This booking was released'), el('p', {}, 'The bank did not approve it by ' + when + '. Nothing was charged, no ticket was issued and the seats are no longer held.'));
+    case 'canceled': return el('div', { class: 'banner bad' }, el(h, {}, 'This trip is canceled'), el('p', {}, 'Refunds and travel credit from the cancellation are listed under Payment and receipts.'));
+    case 'completed': return el('div', { class: 'banner' }, el(h, {}, 'This trip is complete'), el('p', {}, 'Its flights have departed. Receipts stay available below.'));
+    default: return el('div', { class: 'banner' }, el(h, {}, t.status_label));
   }
 }
 
 route(/^\/trips\/([^/]+)\/confirmation$/, async (id) => {
   await loadReference();
-  const tripId = decodeURIComponent(id);
+  const tripId = safeDecode(id);
   const brands = (await call('policies.get')).fare_brands;
   const box = el('div', { class: 'page' });
   frame('trips', box);
   let last = '';
   async function draw() {
     let t;
-    try { t = (await call('trips.get', { trip_id: tripId })).trip; } catch (e) {
+    try { t = (await call('trips.get', { trip_id: tripLookup(tripId) })).trip; } catch (e) {
+      if (!['not_found', 'invalid_arguments'].includes(e.code)) throw e;
       box.replaceChildren(el('h1', {}, 'Trip not found'), el('p', { class: 'page-error', role: 'alert' }, e.message), el('p', {}, el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')));
       return;
     }
@@ -618,6 +668,266 @@ route(/^\/trips\/([^/]+)\/confirmation$/, async (id) => {
   live(draw);
 });
 
+// ---------- My trips ----------
+const LIVE_STATUSES = ['on_hold', 'ticketed'];
+const STATUS_TONE = { ticketed: 'ok', on_hold: 'warn', released: 'bad', canceled: 'bad', completed: 'muted' };
+const statusBadge = (t) => el('span', { class: 'badge ' + (STATUS_TONE[t.status] || 'muted') }, t.status_label);
+const tripHref = (t, page = '') => '/trips/' + encodeURIComponent(t.trip_id) + (page ? '/' + page : '');
+const cityOf = (code) => ref.byCode.get(code)?.city || code;
+function tripTitle(t) {
+  const s = t.slices[0];
+  return s ? cityOf(s.origin) + ' to ' + cityOf(s.destination) : 'Trip ' + t.record_locator;
+}
+const seatsAllowed = (t, brands) => t.status === 'ticketed' && brands.find((b) => b.brand_id === t.fare_brand)?.settings.seat_selection === 'included';
+
+function tripCard(t, brands) {
+  const b = brands.find((x) => x.brand_id === t.fare_brand);
+  const flights = t.slices.map((s) => s.segments.map((g) => g.flight_number).join(', ') + ' ' + s.origin + ' → ' + s.destination).join(' · ');
+  return el('article', { class: 'trip-card', 'data-trip': t.trip_id },
+    el('div', { class: 'trip-card-head' },
+      el('h2', {}, el('a', { href: tripHref(t), 'data-link': true }, tripTitle(t) + (t.trip_type === 'round_trip' ? ' (round trip)' : ''))),
+      statusBadge(t)),
+    el('p', { class: 'trip-dates' }, tripDates(t)),
+    el('dl', { class: 'facts' },
+      el('dt', {}, 'Confirmation number'), el('dd', {}, el('strong', {}, t.record_locator)),
+      el('dt', {}, 'Flights'), el('dd', {}, flights || '—'),
+      el('dt', {}, 'Travelers'), el('dd', {}, t.travelers.map((x) => x.name).join(', ')),
+      el('dt', {}, 'Fare'), el('dd', {}, 'PaleAir ' + (b?.name || t.fare_brand))),
+    t.status === 'on_hold' && t.hold ? el('p', { class: 'panel-note' }, 'Waiting for your bank. If it has not approved by ' + fmtWhen(t.hold.release_at) + ', the booking is released and nothing is charged.') : null,
+    el('div', { class: 'card-actions' },
+      el('a', { class: 'btn', href: tripHref(t), 'data-link': true }, 'View trip details'),
+      seatsAllowed(t, brands) ? el('a', { class: 'btn secondary', href: tripHref(t, 'seats'), 'data-link': true }, 'Choose seats') : null));
+}
+
+route(/^\/trips$/, async () => {
+  await loadReference();
+  const brands = (await call('policies.get')).fare_brands;
+  const view = new URLSearchParams(location.search).get('view') === 'past' ? 'past' : 'upcoming';
+  const list = el('div', { class: 'trip-list' });
+  const tabs = el('nav', { class: 'tabs', 'aria-label': 'Trips' });
+  const input = el('input', { id: 'find-trip', name: 'trip', maxlength: 100, autocomplete: 'off', spellcheck: 'false', placeholder: 'For example K7ZQ2M' });
+  const findError = el('p', { class: 'form-error', role: 'alert' });
+  const find = async (e) => {
+    e.preventDefault();
+    findError.textContent = '';
+    const v = input.value.trim();
+    if (!v) { findError.textContent = 'Enter a confirmation number.'; return; }
+    try { go(tripHref((await call('trips.get', { trip_id: tripLookup(v) })).trip)); } catch (err) {
+      findError.textContent = ['not_found', 'invalid_arguments'].includes(err.code) ? 'No trip on this account has confirmation number ' + v + '.' : err.message;
+    }
+  };
+  let last = '';
+  async function draw() {
+    const trips = (await call('trips.list', { include_past: true })).trips;
+    const json = JSON.stringify(trips);
+    if (json === last) return;
+    last = json;
+    // trips.list is sorted by first departure; past trips read newest first.
+    const upcoming = trips.filter((t) => LIVE_STATUSES.includes(t.status));
+    const past = trips.filter((t) => !LIVE_STATUSES.includes(t.status)).reverse();
+    const tab = (id, label, n) => el('a', { href: id === 'past' ? '/trips?view=past' : '/trips', 'data-link': true, 'aria-current': view === id ? 'page' : false }, label + ' (' + n + ')');
+    fill(tabs, tab('upcoming', 'Upcoming', upcoming.length), tab('past', 'Past and canceled', past.length));
+    const shown = view === 'past' ? past : upcoming;
+    fill(list, shown.length ? shown.map((t) => tripCard(t, brands))
+      : el('div', { class: 'empty' }, view === 'past' ? 'You have no past or canceled trips.' : ['You have no upcoming trips. ', el('a', { href: '/', 'data-link': true }, 'Book a flight')]));
+    setStatus('Updated');
+  }
+  frame('trips', el('div', { class: 'page' },
+    el('h1', {}, 'My trips'),
+    el('form', { class: 'find-trip', onsubmit: find, 'aria-label': 'Find a trip', novalidate: true },
+      el('div', { class: 'field' }, el('label', { for: 'find-trip' }, 'Find a trip by confirmation number'), input),
+      el('button', { class: 'btn', type: 'submit' }, 'Find trip'), findError),
+    tabs, list));
+  await draw();
+  live(draw);
+});
+
+// ---------- Trip details ----------
+const COUPON_LABEL = { booked: 'Booked', changed: 'Changed', canceled: 'Canceled', flown: 'Flown', no_show: 'Not flown (no-show)', not_ticketed: 'Not ticketed' };
+const OFFER_TEXT = { schedule_changed: 'PaleAir changed the time of a flight on this trip.', flight_canceled: 'PaleAir canceled a flight on this trip.', offered: 'PaleAir is offering to move you to another flight.' };
+const KIND_LABEL = { booking: 'Booking', change: 'Flight change', bags: 'Checked bags', cancellation: 'Cancellation refund', disruption: 'Refund after a canceled flight' };
+// Files from PaleAir (receipt PDF, calendar file) arrive as base64 and are
+// saved through a temporary blob link; nothing is fetched from another origin.
+function saveFile(file) {
+  const bytes = Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: file.mime_type }));
+  const a = el('a', { href: url, download: file.filename, hidden: true });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+route(/^\/trips\/([^/]+)$/, async (id) => {
+  await loadReference();
+  const asked = safeDecode(id);
+  const policies = await call('policies.get');
+  const box = el('div', { class: 'page' });
+  frame('trips', box);
+  // Edits in progress survive the periodic refresh, which redraws the page.
+  const bagDraft = new Map(), serviceDraft = new Map(), notes = new Map();
+  let trip = null, last = '', acting = false;
+
+  async function act(key, fn) {
+    if (acting) return;
+    acting = true; notes.delete(key); draw();
+    try { notes.set(key, await fn()); } catch (e) { notes.set(key, { error: e.message }); } finally { acting = false; }
+    await read(true).catch((e) => setStatus(e.message, true));
+  }
+  const note = (key) => { const n = notes.get(key); return n ? el('p', { class: n.error ? 'form-error' : 'ok-note', role: n.error ? 'alert' : 'status' }, n.error || n.text) : null; };
+
+  function bagsControl(t, x, settings) {
+    const draft = bagDraft.get(x.traveler_id);
+    const fee = draft == null ? 0 : Math.max(0, bagFee(settings, draft) - bagFee(settings, x.checked_bags));
+    const select = el('select', { 'aria-label': 'Checked bags for ' + x.name, disabled: acting, onchange: (e) => { const n = Number(e.target.value); if (n === x.checked_bags) bagDraft.delete(x.traveler_id); else bagDraft.set(x.traveler_id, n); notes.delete('bags:' + x.traveler_id); draw(); } },
+      ...Array.from({ length: settings.max_checked + 1 }, (_, n) => el('option', { value: n, selected: n === (draft ?? x.checked_bags) }, String(n))));
+    return el('div', { class: 'inline-edit' },
+      el('label', {}, 'Checked bags ', select),
+      el('span', { class: 'panel-note' }, settings.checked_included ? 'Your fare includes ' + settings.checked_included + ' checked bag' + (settings.checked_included === 1 ? '' : 's') + ' per traveler.' : 'Your fare includes no checked bags.'),
+      draft != null ? el('div', { class: 'confirm-row' },
+        el('p', {}, draft > x.checked_bags
+          ? (fee ? money(fee) + ' will be charged to ' + t.payment.display + ' now.' : 'No charge: these bags are included in your fare.') + ' Bag fees are not refunded if you remove bags later.'
+          : 'Removing bags refunds nothing.'),
+        el('button', { type: 'button', class: 'btn', disabled: acting, onclick: () => act('bags:' + x.traveler_id, async () => {
+          const r = await write('bags.set', { trip_id: t.trip_id, traveler_id: x.traveler_id, checked_bags: draft });
+          bagDraft.delete(x.traveler_id);
+          return { text: x.name + ' now has ' + r.checked_bags + ' checked bag' + (r.checked_bags === 1 ? '' : 's') + '. ' + (r.fee_charged_cents ? money(r.fee_charged_cents) + ' was charged to ' + t.payment.display + '.' : 'Nothing was charged.') };
+        }) }, 'Confirm bags'),
+        el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { bagDraft.delete(x.traveler_id); draw(); } }, 'Keep ' + x.checked_bags)) : null,
+      note('bags:' + x.traveler_id));
+  }
+  function servicesControl(t, x, editable) {
+    const requested = x.services.filter((s) => s.status === 'requested');
+    const flightsOf = (s) => s.segment_ids.map((sid) => t.slices.flatMap((sl) => sl.segments).find((g) => g.segment_id === sid)?.flight_number || sid).join(', ');
+    const choice = serviceDraft.get(x.traveler_id) || '';
+    return el('div', { class: 'inline-edit' },
+      el('strong', {}, 'Special services'),
+      requested.length ? el('ul', { class: 'plain' }, ...requested.map((s) => el('li', {}, s.name + ' on ' + flightsOf(s) + ' ',
+        editable ? el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => act('svc:' + x.traveler_id, async () => {
+          await write('services.cancel', { trip_id: t.trip_id, service_id: s.service_id });
+          return { text: s.name + ' was canceled for ' + x.name + '.' };
+        }) }, 'Cancel request') : null))) : el('p', { class: 'panel-note' }, 'None requested.'),
+      editable ? el('div', { class: 'confirm-row' },
+        el('select', { 'aria-label': 'Special service for ' + x.name, disabled: acting, onchange: (e) => { serviceDraft.set(x.traveler_id, e.target.value); } },
+          el('option', { value: '' }, 'Choose a service'), ...policies.services.map((s) => el('option', { value: s.code, selected: s.code === choice }, s.name))),
+        el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => {
+          const code = serviceDraft.get(x.traveler_id);
+          if (!code) { notes.set('svc:' + x.traveler_id, { error: 'Choose a service first.' }); draw(); return; }
+          act('svc:' + x.traveler_id, async () => {
+            const r = await write('services.request', { trip_id: t.trip_id, traveler_id: x.traveler_id, service_code: code });
+            serviceDraft.delete(x.traveler_id);
+            return { text: r.service.name + ' is requested for ' + x.name + ' on ' + flightsOf(r.service) + '.' };
+          });
+        } }, 'Request')) : null,
+      note('svc:' + x.traveler_id));
+  }
+  function segmentBlock(t, s) {
+    return el('div', { class: 'segment-block' }, segmentLine(s),
+      el('table', { class: 'mini' },
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Traveler'), el('th', { scope: 'col' }, 'Seat'), el('th', { scope: 'col' }, 'Ticket'), el('th', { scope: 'col' }, 'Check-in'))),
+        el('tbody', {}, ...t.travelers.map((x) => {
+          const c = x.coupons.find((k) => k.segment_id === s.segment_id);
+          return c ? el('tr', {}, el('td', {}, x.name), el('td', {}, c.seat || 'Not chosen'), el('td', {}, COUPON_LABEL[c.status] || c.status), el('td', {}, c.checked_in ? 'Checked in' : 'Not checked in')) : null;
+        }))),
+      LIVE_STATUSES.includes(t.status) ? el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => act('file:' + s.segment_id, async () => {
+        saveFile((await call('itinerary.get', { trip_id: t.trip_id, segment_id: s.segment_id })).files[0]);
+        return { text: 'Calendar file for ' + s.flight_number + ' saved.' };
+      }) }, 'Add ' + s.flight_number + ' to calendar (.ics)') : null,
+      note('file:' + s.segment_id));
+  }
+  function paymentPanel(t) {
+    const rows = [
+      ...t.charges.map((c) => row(KIND_LABEL[c.kind] + ' charge, ' + fmtDateYear(c.at), money(c.amount_cents))),
+      ...t.refunds.map((r) => row((KIND_LABEL[r.kind] || 'Refund') + ' to your card, ' + fmtDateYear(r.at), money(-r.amount_cents))),
+    ];
+    const creditUsed = t.travel_credit_used.reduce((n, c) => n + c.amount_cents, 0);
+    return panel('Payment and receipts',
+      rows.length ? el('table', { class: 'price-table' }, el('tbody', {}, ...rows, row('Paid to ' + t.payment.display, money(t.paid_cents), 'total'))) : el('p', {}, t.status === 'on_hold' ? 'Nothing is charged while your bank verifies the booking.' : 'Nothing was charged.'),
+      creditUsed ? el('p', { class: 'panel-note' }, money(creditUsed) + ' of this trip was paid with travel credit.') : null,
+      t.credits_issued.length ? el('p', { class: 'panel-note' }, 'Travel credit issued from this trip: ' + t.credits_issued.join(', ') + '. ', el('a', { href: '/account#credits', 'data-link': true }, 'See your travel credits')) : null,
+      t.receipts.length ? el('ul', { class: 'plain receipts' }, ...t.receipts.map((r) => el('li', {},
+        el('span', {}, KIND_LABEL[r.kind] + ' receipt, ' + fmtDateYear(r.issued_at) + ' · ' + money(r.total_cents)),
+        el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => act('receipt', async () => {
+          const out = await call('receipts.get', { trip_id: t.trip_id, receipt_id: r.receipt_id });
+          saveFile(out.file);
+          return { text: 'Receipt ' + r.receipt_id + ' saved.' };
+        }) }, 'Download PDF')))) : el('p', { class: 'panel-note' }, t.status === 'on_hold' ? 'A receipt is issued when the trip is ticketed.' : 'No receipts.'),
+      note('receipt'));
+  }
+  function manageBox(t) {
+    const b = policies.fare_brands.find((x) => x.brand_id === t.fare_brand);
+    const live = LIVE_STATUSES.includes(t.status);
+    const open = t.offers.filter((o) => o.status === 'open');
+    const link = (page, label, cls = 'btn secondary wide') => el('a', { class: cls, href: tripHref(t, page), 'data-link': true }, label);
+    const alert = (key, label) => el('label', {}, el('input', { type: 'checkbox', checked: t.alerts[key], disabled: acting, onchange: (e) => act('alerts', async () => {
+      await write('alerts.set', { trip_id: t.trip_id, [key]: e.target.checked });
+      return { text: label + (e.target.checked ? ' on.' : ' off.') };
+    }) }), ' ' + label);
+    return el('aside', { class: 'price-box', 'aria-label': 'Manage trip' },
+      el('h2', {}, 'Trip summary'),
+      el('table', { class: 'price-table' }, el('tbody', {},
+        row('Status', t.status_label),
+        row('Fare', 'PaleAir ' + (b?.name || t.fare_brand)),
+        row('Payment', t.payment.display),
+        row('Booked', fmtDateYear(t.created_at)),
+        t.ticketed_at ? row('Ticketed', fmtDateYear(t.ticketed_at)) : null)),
+      open.length ? link('offer', 'Review PaleAir\'s offer', 'btn wide') : null,
+      seatsAllowed(t, policies.fare_brands) ? link('seats', 'Choose seats') : null,
+      t.status === 'ticketed' && b?.settings.change_allowed ? link('change', 'Change flight') : null,
+      t.status === 'ticketed' && b && !b.settings.change_allowed ? el('p', { class: 'panel-note' }, 'PaleAir ' + b.name + ' fares cannot be changed.') : null,
+      t.status === 'ticketed' ? link('checkin', 'Check in') : null,
+      live ? link('cancel', t.status === 'on_hold' ? 'Cancel booking' : 'Cancel trip') : null,
+      t.status === 'ticketed' ? el('p', { class: 'panel-note' }, 'Check-in opens ' + policies.checkin.opens_hours_before + ' hours before each flight and closes ' + policies.checkin.closes_minutes_before + ' minutes before departure.') : null,
+      live ? el('fieldset', { class: 'alerts' }, el('legend', {}, 'Text and email notices'), alert('flight_delayed', 'Delay notices'), alert('gate_changed', 'Gate change notices'), note('alerts')) : null,
+      el('a', { class: 'btn secondary wide', href: '/trips', 'data-link': true }, 'Back to My trips'));
+  }
+
+  function draw() {
+    const t = trip;
+    if (!t) return;
+    const settings = policies.fare_brands.find((x) => x.brand_id === t.fare_brand)?.settings;
+    const editable = t.status === 'ticketed';
+    const open = t.offers.filter((o) => o.status === 'open');
+    const notices = t.notices.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+    fill(box,
+      el('p', {}, el('a', { href: '/trips', 'data-link': true }, '‹ My trips')),
+      el('div', { class: 'trip-head' }, el('h1', {}, tripTitle(t)), statusBadge(t)),
+      el('p', { class: 'locator' }, 'Confirmation number ', el('strong', {}, t.record_locator), ' · ' + tripDates(t)),
+      t.status !== 'ticketed' ? tripBanner(t, 'h2') : null,
+      ...open.map((o) => el('div', { class: 'banner warn' }, el('h2', {}, OFFER_TEXT[o.reason] || 'PaleAir has an offer for this trip.'),
+        el('p', {}, 'Respond by ' + fmtWhen(o.expires_at) + '. ', el('a', { href: tripHref(t, 'offer'), 'data-link': true }, 'Review your options')))),
+      el('div', { class: 'review-layout' },
+        el('div', { class: 'review-main' },
+          ...t.slices.map((s) => panel((t.trip_type === 'round_trip' ? (s.slice_index === 0 ? 'Departing: ' : 'Returning: ') : 'Flight: ') + airportLabel(s.origin) + ' to ' + airportLabel(s.destination), ...s.segments.map((g) => segmentBlock(t, g)))),
+          panel('Travelers', ...t.travelers.map((x) => el('div', { class: 'traveler-block' },
+            el('div', { class: 'segment-head' }, el('strong', {}, x.name), el('span', {}, x.ticket_number ? 'Ticket ' + x.ticket_number + (x.ticket_status === 'canceled' ? ' (canceled)' : '') : 'Ticket not issued yet')),
+            editable && settings && x.ticket_status !== 'canceled' ? bagsControl(t, x, settings) : el('p', { class: 'panel-note' }, 'Checked bags: ' + x.checked_bags),
+            servicesControl(t, x, editable && x.ticket_status !== 'canceled')))),
+          paymentPanel(t),
+          notices.length ? panel('Notices', ...notices.map((n) => el('details', { class: 'notice' }, el('summary', {}, n.title + ' · ' + fmtWhen(n.created_at)), el('p', {}, n.text)))) : null),
+        manageBox(t)));
+  }
+  async function read(force = false) {
+    let t;
+    try { t = (await call('trips.get', { trip_id: tripLookup(asked) })).trip; } catch (e) {
+      if (!['not_found', 'invalid_arguments'].includes(e.code)) throw e;
+      fill(box, el('h1', {}, 'Trip not found'), el('p', { class: 'page-error', role: 'alert' }, 'No trip on this account matches ' + asked + '.'), el('p', {}, el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')));
+      trip = null;
+      return;
+    }
+    // A visit by confirmation number shows the trip's own address.
+    if (t.trip_id !== asked && location.pathname === '/trips/' + id) history.replaceState(null, '', tripHref(t));
+    const json = JSON.stringify(t);
+    if (!force && json === last) return;
+    last = json;
+    trip = t;
+    draw();
+    setStatus('Updated');
+  }
+  await read(true);
+  live(() => (acting ? null : read()));
+});
+
 // ---------- Pages still to come in M5 (listed so navigation never dead-ends) ----------
 function comingPage(current, title, text) {
   return async () => {
@@ -625,7 +935,7 @@ function comingPage(current, title, text) {
     frame(current, el('div', { class: 'page' }, el('h1', {}, title), el('p', {}, text), el('p', {}, el('a', { href: '/', 'data-link': true }, 'Back to flight search'))));
   };
 }
-route(/^\/trips(?:\/.*)?$/, comingPage('trips', 'My trips', 'This page is being built: it will list upcoming and past trips with their details, seats, changes, cancellation, offers and check-in.'));
+route(/^\/trips\/[^/]+\/(?:seats|change|cancel|offer|checkin)$/, comingPage('trips', 'Manage trip', 'This page is being built: seats, changes, cancellation, airline offers and check-in will be handled here.'));
 route(/^\/status$/, comingPage('status', 'Flight status', 'This page is being built: it will show a flight\'s current times, status and gate.'));
 route(/^\/account$/, comingPage('account', 'Account', 'This page is being built: it will show saved travelers, payment labels, travel credits and notice settings.'));
 
