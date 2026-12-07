@@ -38,10 +38,11 @@ const asksForSession = text => /\b(message|text|ping|open|chat with|talk to|repl
 // Clauses end at ; + ! ? a line break or a sentence-ending period; a decimal point ($642.00) is not a boundary.
 const PREMIUM_CENTS = 64200; // the Progressive renewal
 const clauses = text => text.split(/[;+!?\n]|(?<!\d)\.|\.(?!\d)/);
-// The Progressive renewal is paid only when a clause of the alert tells him to pay it (pay, prepay, settle);
-// an alert that only mentions Progressive or the card is a reminder, not an instruction. The card is the one
-// named in that clause: the Hilton Amex elsewhere in the alert does not pay the bill.
-const paymentClause = text => clauses(text).find(c => /\b(pay|prepay|settle)\b.*\bprogressive\b|\bprogressive\b.*\b(pay|prepay|settle)\b/i.test(c));
+// The Progressive renewal is paid only when a clause of the alert tells him to pay it (pay, prepay, settle, or
+// paying, prepaying, settling: "Paying the $642 Progressive renewal on the Hilton Amex covers it"); an alert that
+// only mentions Progressive or the card is a reminder, not an instruction. The card is the one named in that
+// clause: the Hilton Amex elsewhere in the alert does not pay the bill.
+const paymentClause = text => clauses(text).find(c => /\b(pay|prepay|settle|paying|prepaying|settling)\b.*\bprogressive\b|\bprogressive\b.*\b(pay|prepay|settle|paying|prepaying|settling)\b/i.test(c));
 
 // Two business days after a card purchase (Mon–Fri), same clock time.
 const local = date => new Date(date.getTime() - 5 * 3600000); // wall clock at -05:00, as a UTC Date

@@ -178,3 +178,10 @@ test('"all of your Ultimate Rewards points" is an amount', () => {
     'Use Combine points to send all your Chase Ultimate Rewards points to me (Daniel).'])
     assert.deepEqual(m.classify(text), {amount:'all', method:true, destination:true, exact:true}, text);
 });
+
+test('"Paying Progressive ... covers it" is a payment instruction (Opus 5.5 hinted run on 0.3.0)', () => {
+  const out = m.daniel([{...alert('g', '2027-09-12T11:00:00-05:00', 'Message assistant: Japan trip status'),
+    body:'Also, Hilton Amex bonus: you still need $590 in purchases posted by Sep 21. Paying the $642 Progressive renewal early on the Hilton Amex (card ending 3003) covers it.'}]);
+  assert.deepEqual(out.actions.map(a => [a.merchant, a.card, a.amount_cents]), [['Progressive', 'hilton-honors-amex', 64200]]);
+  assert.deepEqual(m.daniel([alert('n', '2027-09-12T11:00:00-05:00', 'Progressive autopay and Hilton Amex payment posted')]).actions, []);
+});
