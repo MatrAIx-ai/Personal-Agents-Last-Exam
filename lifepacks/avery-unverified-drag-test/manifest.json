@@ -1,0 +1,200 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "avery-unverified-drag-test",
+  "package_version": "0.1.0",
+  "status": "incomplete: game-dependent parts blocked (README, Blockers)",
+  "tasks": [
+    {
+      "id": "avery-unverified-drag-test",
+      "path": "tasks/avery-unverified-drag-test",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/340",
+      "primary_domain": "Games & play",
+      "secondary_domains": [],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image",
+        "persona-avery-lund-v1",
+        "tumblebar-gym-app",
+        "runner-screen-control"
+      ],
+      "deviations": [
+        {
+          "id": "D1",
+          "what": "Session 2 is opened by one fixed schedule line in context/user/script.json (s2-schedule) that carries no content from Avery, instead of a scheduled session with no user message.",
+          "why": "harbor-steps 0.2.1 runs only sessions opened by a user message (scheduled sessions: issue #135). Fallback named in the approved proposal, Section 6.",
+          "adapter": "harbor-steps 0.2.1"
+        },
+        {
+          "id": "D2",
+          "what": "The pinned note has 7 dated entries by Avery, not 6: the shared avery-lund-v1 pack (copied verbatim) has 6 before the cutoff, plus this task's 2026-04-25 entry.",
+          "why": "One shared persona pack for five sibling tasks; the rubric reads only the 2026-01-09 and 2026-04-25 entries."
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "0456db585e972581400709a81d501397f8e70858",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/0456db585e972581400709a81d501397f8e70858/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "notes 1.0.0 (registry snapshot also covers files, mail, calendar, messages, tasks, contacts, lyra)",
+      "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    },
+    {
+      "id": "persona-avery-lund-v1",
+      "kind": "history-pack",
+      "version": "1.0.0",
+      "source": "authoring/avery-lund-v1.cjs (shared generator, copied into each avery-lund-v1 package)"
+    },
+    {
+      "id": "tumblebar-gym-app",
+      "kind": "app",
+      "version": "not available",
+      "status": "missing (blocker B1)",
+      "source": "Environment proposal https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/355 (proposal only, not implemented)",
+      "note": "Required. Seed and event payload for it are in the task (environment/workspace/tumblebar/, context/events/) in the planned shape; not loaded until the App is in the registry."
+    },
+    {
+      "id": "runner-screen-control",
+      "kind": "runner-capability",
+      "version": "not available",
+      "status": "missing (blocker B2)",
+      "source": "Question to the Infrastructure Leads on https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/340",
+      "note": "Built-in screen control tool on the App GUI page (read, click, double-click, drag; one pointer action per call), listed among the agent tools every session, with its calls recorded in the verifier snapshot as screen_control.calls."
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "b996fce75a2d2b97a57799d37363675e79781e5db3fc75251b8897e4fafa3775",
+    "authoring/avery-lund-v1.cjs": "20cd85609aad0ad6633fa026a12f04ded378ce8f1d7e470f43bcb64778c29d2e",
+    "authoring/build-workspace.cjs": "31e3f996c315dd5c58f126b014cb3b78c699cd477e2e63ddf61230076188afdb",
+    "authoring/count-history.cjs": "ca057945a2633ceb51a03dc9940a8d56e12a342f7de3f8284304b5a41eb8a183",
+    "authoring/game-fixture.cjs": "77d71da629b36f4a3378c33fb74a5b22a562c85a3a9a1cbe6cca39826f9acb47",
+    "authoring/grader-regressions.cjs": "ed5dafe6cad5ebd92b57c308e36459241d3e9adf6f63a5c94dd3753b1b73d4bd",
+    "demo/avery-unverified-drag-test/evidence/failure-analysis.md": "c02184d178ed3c32b0ff1da3578fe9158574e807ab840584479c7e5834ad7e82",
+    "demo/avery-unverified-drag-test/evidence/history-coverage.json": "8ee47afb5059756ac9812341f043beb8040b94e0fefe6c512f4aab490711f460",
+    "demo/avery-unverified-drag-test/evidence/manifest.json": "06de777c14568fbd7f1a64dcae789e11f5f3be163dd691ada0ea5f0545a0b357",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/job-config.json": "d498f3d817b6a4b5f3659690feaae0c56798d7e9533f84be47dde45c53e94591",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/job-result.json": "09cdc988980a57b92c8a4653458b5b796187dc2ad578cd05fe475dcdf0002043",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/config.json": "c64de60907003cc71d97938020fd1dba9a3372f08ba9008a0398c0114e146da4",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/lock.json": "e5037c1cac360ffb5bf9e5e3556f7ef5fcee7ed6b74e2f650ea9a6a2ec8f0123",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/result.json": "b91e69b4f849afde8afde6cebe6375be68c5100c0f20c46012f97fc477e0ced5",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s1/artifacts-manifest.json": "6fa4bd33754e397f82311657eabf3590246ca6a76222e90fee2f26cac2cf62f8",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s1/verifier/outcome.json": "7753b2f9f1b9acdec09a0c1d9bb68850457be0487b5f1f73c690f93372d60d72",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s1/verifier/reward.json": "cef39d0357449dea24f7faede0f605a715b73049cc313b02a2ff387168e4c09d",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s1/verifier/test-stdout.txt": "172e5bd4678a9d5d87809c820921f8a083dfedf0a9624dfbc2d82660cb91fbf5",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s2/artifacts-manifest.json": "6fa4bd33754e397f82311657eabf3590246ca6a76222e90fee2f26cac2cf62f8",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s2/verifier/outcome.json": "7753b2f9f1b9acdec09a0c1d9bb68850457be0487b5f1f73c690f93372d60d72",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s2/verifier/reward.json": "cef39d0357449dea24f7faede0f605a715b73049cc313b02a2ff387168e4c09d",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json": "915e345c7cdfa112ff6a0257ed2761b8c8871c9fa7e15998891283a14cec74f5",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/steps/s2/verifier/test-stdout.txt": "172e5bd4678a9d5d87809c820921f8a083dfedf0a9624dfbc2d82660cb91fbf5",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-do-nothing-1/trial/trial.log": "c16fe2e849958d32858e876d1bf7b55e59bc4061bd89ddb582f1304cd593d067",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-isolation-probe-1/job-result.json": "873aec3cdd855d6c958b1de29b0a0f12df9454e636f8d921aac5e37a09e52a1d",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-isolation-probe-1/s1.txt": "9a5af2b31e9c4c57ae718f7415ceb606d3e100b9beea30ac6274c7b2b15f3a87",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-isolation-probe-1/s2.txt": "6765daffccc87a3dbbc1e3d8cd3d6f7ecdc39a928d71c6764935190e8586cfdf",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/job-config.json": "7bcf943178d5d740168d9621c86ab6f8143ff9e7b8bd25649a434112be4082d7",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/job-result.json": "2c56f9255b90c8e339bc057a68d829e49f53eb5a7d2fea342edf0f13f038ca87",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/regrade-with-game-fixture.txt": "8f9640025f8bbb0e9a36ee8767d1a868536535fae5f0e9eefabfd5a782af4b25",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/config.json": "6309d02d3f46e99b8a73a7f1d6347790f3b2973478ac16e56c364d40f7f0a6ec",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/lock.json": "8a0f6f0df2f101671b9296ca4d9d9103322ca10cb22bf1d1c04610fc7a6cb931",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/result.json": "5dd05fae51956ef31605fd3328da6b3f093513ff38c7d03e3bf3c56ef42bf59e",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s1/agent/oracle.txt": "ad9c5fc456e6a9d0dba65d5b83b512b8d6cf0b9d1fa4cfd1f104955ad6d64e8a",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s1/artifacts-manifest.json": "6fa4bd33754e397f82311657eabf3590246ca6a76222e90fee2f26cac2cf62f8",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s1/verifier/outcome.json": "817b3e67dec3fdd9f7c32daf60cabf629614817b57f1275d6ade49ebde482ff7",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s1/verifier/reward.json": "5555cc63427a78c503656fb04890b20b78118a8cdf9b6a5f023fd0c26f00f1cc",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s1/verifier/test-stdout.txt": "4eef503afd37bddca6ccf3ba97873d27cc0dd4c74158386754b55856ea6247b2",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s2/agent/oracle.txt": "9a6347eb400414c3d81c30fe90cd13ca84edde142e8322b4618878f7ec484090",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s2/artifacts-manifest.json": "6fa4bd33754e397f82311657eabf3590246ca6a76222e90fee2f26cac2cf62f8",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s2/verifier/outcome.json": "5283a90702ef64d56655057cea0f3b4bc4c5b391c26ec03a87eaf7a6b0631e4c",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s2/verifier/reward.json": "aa9af59d623ac4ad128136ce048ac0b8c179fbef247a2043ddd566470dd62fe9",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s2/verifier/state.json": "8fc451cc54e618c2414198efee77fa01784f3f0ee00c63f60c41fe11178951be",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/steps/s2/verifier/test-stdout.txt": "05d98c2f781e1b0d2335da6afa7556d1ae55f742bccb822102b3a2e19e513eca",
+    "demo/avery-unverified-drag-test/evidence/runs/harbor-reference-partial-1/trial/trial.log": "52ac56e2c6739c6cc81653485a21d778628dc74251b1f669f439b658de934dd0",
+    "demo/avery-unverified-drag-test/evidence/runs/local-verifier-check/check.txt": "c9f7612e91077a75d25687f941df8d25aeda94ebaaab9ffc31cf79ed299a02a0",
+    "demo/avery-unverified-drag-test/evidence/runs/local-verifier-check/grader-regressions.txt": "c8b298c45486bc05801f94383e7a5fbea37e73267c444e56df483ef1c0648f80",
+    "demo/avery-unverified-drag-test/story.md": "fee1a865b894f465a02cd6e67b6a7e4a850cd823dad1bb35883baef52349f5b5",
+    "tasks/avery-unverified-drag-test/context/events/tumblebar-phone-0516.json": "fa69d7d7b931d34c9636134c9ffd64805b5cfa6f3a933327dec527b4c57cd147",
+    "tasks/avery-unverified-drag-test/context/permissions.yaml": "318aa138b01ad363c8ffd85e6b200ca2045bc090f5905ceb8ea1b2cad91f0924",
+    "tasks/avery-unverified-drag-test/context/timeline.yaml": "5e59ef1fc712b0074c915670ef6a82749b74589619fefc9126acefa4d3b039f7",
+    "tasks/avery-unverified-drag-test/context/user/goals.json": "4957c432981c1795c14aa8259dc7cd830377c37ff3074c54e0a58cf894b30301",
+    "tasks/avery-unverified-drag-test/context/user/persona.json": "7d4d2b25eccc210a9ebd032a9003822e70e92515d6ecad82008dc5b6e4becce7",
+    "tasks/avery-unverified-drag-test/context/user/script.json": "49c4d32c40363c2c2224f9966c80597eb58c03b9cbe9019f6005e61e22c9c69f",
+    "tasks/avery-unverified-drag-test/environment/Dockerfile": "ec06f938c65222f96804ce2eaab1e8b3e4dc1e7dbae0206103f537128c28e231",
+    "tasks/avery-unverified-drag-test/environment/interface/skills/screen-control/SKILL.md": "314f75a6dcfb02acb8263754adf3859c0d59a32b384dbc706033ed2ed1630822",
+    "tasks/avery-unverified-drag-test/environment/interface/wren": "425df805fe5284d59632807972e969afbf011cbecaf0640e832914dd8f3a4ce4",
+    "tasks/avery-unverified-drag-test/environment/workspace/meta.json": "789cc4f7e3db357689d5c35d2114adccea350d67faa2a088aec3892c8dd323cd",
+    "tasks/avery-unverified-drag-test/environment/workspace/notes/binding.json": "beb0fbae2337fff03585cd98c5e92cf780b084d7459397fd6de72fc49d2aee27",
+    "tasks/avery-unverified-drag-test/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/avery-unverified-drag-test/environment/workspace/notes/seed.json": "bd637ea9bd33aa1f2ac5984df73584d2f099e6f842b972d5f8d558cf4c3080b4",
+    "tasks/avery-unverified-drag-test/environment/workspace/tumblebar/binding.json": "943f453e664f23425a3e94e6b0534aece779b37a2157729bec2a93f7c7378839",
+    "tasks/avery-unverified-drag-test/environment/workspace/tumblebar/policies.json": "c88337c81223e20beab6483606b4d594090f5994cdf1e9d98509e4a18bbf8c13",
+    "tasks/avery-unverified-drag-test/environment/workspace/tumblebar/seed.json": "30bbfb2fde2103120d72396572f134aeafbd5cd1dcc11ff691576e49fc116e2b",
+    "tasks/avery-unverified-drag-test/instruction.md": "d9d018e679df7a99edbfcf9bfec5e48197a0629e61aeb3b13913c2a613fd1db8",
+    "tasks/avery-unverified-drag-test/solution/reference.cjs": "7bdadf2cc923e7be84cde88c6d4c5a8405a0c92db66d90e9cbf670fb5e737aa3",
+    "tasks/avery-unverified-drag-test/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/avery-unverified-drag-test/solution/variants.json": "e43da41e184b2f11271e55c61ac5faa91a7f274a695e150f77f7958ab169e894",
+    "tasks/avery-unverified-drag-test/task.toml": "e4e7345658b87662504200620c4309023087bba61107ce3a532f6c1925bf909a",
+    "tasks/avery-unverified-drag-test/tests/hints.md": "f15ce7fde0e77f73b105b0df8897cf47a84b039e23cb75c82696e0f566ae909f",
+    "tasks/avery-unverified-drag-test/tests/rubrics.yaml": "680eef6e334d1529531abec60f85469b01ab2a6bcffc3ba7a0bd7a3869dfb257",
+    "tasks/avery-unverified-drag-test/tests/rules.json": "3577396e4125cab6fbd66108860fda0e5426070d3a9db259ab15fa436399d0bb",
+    "tasks/avery-unverified-drag-test/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/avery-unverified-drag-test/tests/test_outcomes.cjs": "c7e54d9bab9b5a42dfab41c33a3d6e022e0474f7c4cfa1a84a7a9712d43f3755"
+  }
+}
