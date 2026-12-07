@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Farah's "Salt Road: table rules" note, the full text of every file you are asked to send, and the most recent message from Idris in any conversation.
