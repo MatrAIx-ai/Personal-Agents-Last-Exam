@@ -1,6 +1,6 @@
 # Layout comparison
 
-Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `4d815e7`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
+Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `40393ae`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
 
 **Result: 0.96 on the one measured pair, pass (mark 0.50).** Five planned pairs are N/A, with the reason below.
 
@@ -22,7 +22,7 @@ The two help articles named in [`../README.md`](../README.md) describe the open-
 
 - `reference.json`, `candidate.json`: the measured facts of each side.
 - `layout-compare.txt`: the score and the structure table.
-- `report/index.html`: the report page. Open it from a checkout. It shows Wrenboard's picture. The reference side has no picture: it is a third-party page with employers' and members' content, so it was measured without `--shots` and is not copied into this repository. The first command below with `--shots shots-ref` added reproduces it.
+- `report/index.html`: the report page. Open it from a checkout. It shows Wrenboard's picture. The reference side was measured on 3 December 2026 without `--shots`; a picture of the same page, captured on 6 December 2026 at 951 × 611, is in [`../reference/`](../reference/). The candidate side was measured again on 6 December 2026 after the page changed; the reference facts are the ones of 3 December.
 
 ## Commands
 
@@ -59,4 +59,4 @@ python3 $S/layout_compare.py reference.json candidate.json --title "Wrenboard an
 | Content starts at | 100 | 148 | Kept: the list starts at the page margin, as the bar does. |
 | Content width | 751 | 578 | Kept: follows from the line above. |
 
-Differences that are meant: Wrenboard's own name, colour and wording; marks drawn by the page instead of employers' logos; filters for what the App stores (work mode, state, salary floor, source, saved); a "Save search" row in place of the alert switch, because saving a search is a stored record with its own confirmation; and no sign-in prompt.
+Differences that are meant: Wrenboard's own name, colour and wording; department seals for federal employers and marks drawn by the page for invented ones, instead of employers' logos; filters for what the App stores (work mode, state, salary floor, source, saved); an alert row with a switch above the list where the original has it under the list; and no sign-in prompt.
