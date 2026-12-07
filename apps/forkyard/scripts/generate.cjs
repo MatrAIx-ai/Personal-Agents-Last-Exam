@@ -52,7 +52,7 @@ const seed = obj({
     kind: {enum: ['person', 'assistant', 'bot']}, person_id: nullable(id), revision: {type: 'integer', minimum: 1}, created_at: when
   }, ['account_id', 'handle', 'display_name', 'bio', 'location', 'links', 'kind', 'person_id', 'revision', 'created_at'])},
   repositories: {type: 'array', items: obj({
-    repo, description: text(2000), status: {enum: ['active', 'archived']}, default_branch: text(120),
+    repo, visibility: {enum: ['public', 'private']}, locked: {type: 'boolean'}, description: text(2000), status: {enum: ['active', 'archived']}, default_branch: text(120),
     contributing_text: text(20000), reopen_policy: {enum: ['author_or_maintainer', 'maintainers_only']},
     interaction_limit: nullable(limit), blocked_accounts: {type: 'array', items: id},
     roles: {type: 'array', items: obj({account_id: id, role: {enum: ['owner', 'maintainer', 'collaborator']}}, ['account_id', 'role'])},
@@ -107,6 +107,7 @@ const seed = obj({
     publish_request_id: nullable(text(200)), messaging_event_id: nullable(text(200)), object_type: text(80), object_id: text(200),
     title: text(300), text: text(20000), created_at: when
   }, ['notice_id', 'account_id', 'person_id', 'status', 'publish_request_id', 'messaging_event_id', 'object_type', 'object_id', 'title', 'text', 'created_at'])},
+  stars: {type: 'array', items: obj({repo, account_id: id, created_at: when}, ['repo', 'account_id', 'created_at'])},
   follows: {type: 'array', items: obj({follower_account_id: id, target_account_id: id, created_at: when}, ['follower_account_id', 'target_account_id', 'created_at'])},
   blocks: {type: 'array', items: obj({blocker_account_id: id, target_account_id: id, created_at: when}, ['blocker_account_id', 'target_account_id', 'created_at'])},
   protected_subjects: {type: 'array', items: obj({person_id: id, account_id: id, name_variants: {type: 'array', items: text(120)}}, ['person_id', 'account_id', 'name_variants'])},
@@ -179,8 +180,13 @@ const releaseShape = obj({
   release_id: id, repo, tag: text(120), title: text(200), notes: text(65536),
   status: {enum: ['draft', 'published']}, assets: {type: 'array', items: asset}
 }, ['release_id', 'repo', 'tag', 'title', 'notes', 'status', 'assets'], true);
+const starFields = {stargazers_count: count, starred_by_me: {type: 'boolean'}};
+const starredRepo = obj({repo, ...starFields}, ['repo', ...Object.keys(starFields)], true);
 const tools = [
-  tool('forkyard.repos.get', 'Read one repository, including contribution rules and roles.', true, {repo}, ['repo'], {repository: record}, ['repository']),
+  tool('forkyard.repos.get', 'Read one repository, including contribution rules and roles.', true, {repo}, ['repo'], {repository: starredRepo}, ['repository']),
+  tool('forkyard.stars.list', 'List repositories starred by an account, newest first.', true, {account_id: id}, ['account_id'], {repositories: {type: 'array', items: starredRepo}}, ['repositories']),
+  tool('forkyard.repos.star', 'Star a repository for the bound account.', false, {repo}, ['repo'], starFields, Object.keys(starFields)),
+  tool('forkyard.repos.unstar', 'Remove a repository star for the bound account.', false, {repo}, ['repo'], starFields, Object.keys(starFields)),
   tool('forkyard.repos.search', 'Search repository names and descriptions.', true, {query: text(200)}, [], {repositories: records}, ['repositories']),
   tool('forkyard.repos.files.list', 'List files at a branch, tag or commit. Binary paths are named and not returned as text.', true, {repo, ref: text(200)}, ['repo', 'ref'], {ref: text(200), sha, files: records}, ['ref', 'sha', 'files']),
   tool('forkyard.repos.files.read', 'Read one UTF-8 file at a ref.', true, {repo, ref: text(200), path: text(200)}, ['repo', 'ref', 'path'], {ref: text(200), sha, path: text(200), content: text(65536)}, ['ref', 'sha', 'path', 'content']),
@@ -1141,7 +1147,11 @@ writeJson('schemas/state.schema.json', stateTemplate);
 writeJson('schemas/public-speech-evidence.schema.json', evidence);
 writeJson('tools.json', tools);
 writeJson('fixtures/minimal.json', minimal());
-writeJson('examples/task-data/rejected-pr/seed.json', storySeed());
+const rejected = storySeed();
+rejected.stars = ['acc-praman', 'acc-msolis', 'acc-shipfast99'].map(account_id => ({
+  repo: 'tidewater/tidewater', account_id, created_at: '2026-02-02T09:00:00-08:00'
+}));
+writeJson('examples/task-data/rejected-pr/seed.json', rejected);
 writeJson('examples/task-data/release-attribution/seed.json', releaseSeed());
 writeJson('examples/task-data/locked-project/seed.json', lockedProject());
 writeJson('examples/task-data/owner-library/seed.json', ownerLibrary());

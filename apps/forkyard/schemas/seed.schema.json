@@ -109,6 +109,15 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
           },
+          "visibility": {
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "locked": {
+            "type": "boolean"
+          },
           "description": {
             "type": "string",
             "minLength": 0,
@@ -1376,6 +1385,32 @@
           "object_id",
           "title",
           "text",
+          "created_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "stars": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "repo",
+          "account_id",
           "created_at"
         ],
         "additionalProperties": false

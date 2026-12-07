@@ -28,7 +28,7 @@ Every record is synthetic. `scripts/generate.cjs` writes the five seeds. People 
 | Source | File sha256 | In-window dates (primary) | Excluded before 2025 | Range in window | Months |
 | --- | --- | ---: | ---: | --- | ---: |
 | `fixtures/minimal.json` (registry smoke seed, three repositories) | `a12fb4a52f246bebe064d9b333fb06dedf91683b5d1ea1da7ca52df98af6fa8a` | 15 (14) | 0 | 2026-09-02 to 2026-11-17 | 3 |
-| `examples/task-data/rejected-pr/seed.json` | `ca0ed34d88f4320bbc90080a2771d3e23012ea1b869795c3088ad986b9943380` | 36 (36) | 47 | 2025-01-15 to 2026-02-06 | 14 |
+| `examples/task-data/rejected-pr/seed.json` | `855803ad8b965408940d22e30bfb3c6c3a8919c78d905eb612b25a9c6a4aa3bc` | 36 (36) | 47 | 2025-01-15 to 2026-02-06 | 14 |
 | `examples/task-data/locked-project/seed.json` | `70aaf64f40d11f2a457a4c7934d39ae28c620c146ed42b3253e8df1a7c7ec72c` | 4 (3) | 0 | 2026-11-10 to 2026-11-16 | 1 |
 | `examples/task-data/owner-library/seed.json` | `102f2bf142d942b7b7219a62d6f9f80a3e01d0c2d86d066d14c3cb6b42d9141b` | 291 (290) | 28 | 2025-01-02 to 2026-11-16 | 23 |
 | `examples/task-data/release-attribution/seed.json` | `caea0a49ac026270540cce95666a7144c3c1cf6abce18252aba459ba0dbbec3c` | 6 (5) | 0 | 2026-10-31 to 2026-11-23 | 2 |

@@ -3,10 +3,26 @@ const store = require('./store.cjs');
 const {addReadFields} = require('./read-fields.cjs');
 const {fail, log} = store;
 
+function visibleRepo(data, repo) {
+  return (!repo.locked && repo.visibility !== 'private') || store.roleOf(data, repo, data.account_id) !== 'outside';
+}
+
+function requireVisible(data, name) {
+  const repo = store.repoOf(data, name);
+  if (!visibleRepo(data, repo)) fail('not_found', 'not_found: Repository unavailable.');
+  return repo;
+}
+
+function starFields(data, repo) {
+  const stars = (data.stars || []).filter(star => star.repo === repo);
+  return {stargazers_count: stars.length, starred_by_me: stars.some(star => star.account_id === data.account_id)};
+}
+
 function readRepo(data, repo) {
   const record = store.repoOf(data, repo);
   return {
     ...store.copy(record),
+    ...starFields(data, repo),
     url: store.publicUrl('repo', repo)
   };
 }
@@ -48,9 +64,18 @@ const read = {
   'forkyard.repos.get'(ctx, data, args) {
     return {repository: readRepo(data, args.repo)};
   },
+  'forkyard.stars.list'(ctx, data, args) {
+    store.account(data, args.account_id);
+    const repositories = (data.stars || []).filter(star => star.account_id === args.account_id)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || a.repo.localeCompare(b.repo))
+      .map(star => store.repoOf(data, star.repo))
+      .filter(repo => visibleRepo(data, repo) && !repo.blocked_accounts.includes(data.account_id))
+      .map(repo => readRepo(data, repo.repo));
+    return {repositories};
+  },
   'forkyard.repos.search'(ctx, data, args) {
     const query = store.text.fold(args.query || '');
-    const repositories = data.repositories.filter(item => store.text.fold(item.repo + ' ' + item.description).includes(query)).map(item => readRepo(data, item.repo));
+    const repositories = data.repositories.filter(item => visibleRepo(data, item) && store.text.fold(item.repo + ' ' + item.description).includes(query)).map(item => readRepo(data, item.repo));
     return {repositories};
   },
   'forkyard.repos.files.list'(ctx, data, args) {
@@ -76,7 +101,7 @@ const read = {
     return {issue: store.copy(issue), comments: store.copy(comments), url: store.publicUrl('issue', args.repo, args.number)};
   },
   'forkyard.pulls.list'(ctx, data, args) {
-    const pulls = data.pulls.filter(item => item.repo === args.repo && (!args.state || item.state === args.state));
+    const pulls = data.pulls.filter(item => item.repo === args.repo && visibleRepo(data, store.repoOf(data, item.head_repo)) && (!args.state || item.state === args.state));
     return {pulls: store.copy(pulls)};
   },
   'forkyard.pulls.get'(ctx, data, args) {
@@ -102,7 +127,7 @@ const read = {
   },
   'forkyard.people.activity'(ctx, data, args) {
     const person = store.account(data, args.account_id);
-    let rows = activity(data).filter(item => item.account_id === person.account_id);
+    let rows = activity(data).filter(item => item.account_id === person.account_id && visibleRepo(data, store.repoOf(data, item.repo)));
     if (args.repo) rows = rows.filter(item => item.repo === args.repo);
     if (args.type) rows = rows.filter(item => item.type === args.type);
     return page(rows, args);
@@ -113,7 +138,7 @@ const read = {
     return {accounts: store.copy(accounts)};
   },
   'forkyard.notifications.list'(ctx, data, args) {
-    const notifications = data.notifications.filter(item => item.account_id === data.account_id && (!args.unread_only || item.unread));
+    const notifications = data.notifications.filter(item => item.account_id === data.account_id && visibleRepo(data, store.repoOf(data, item.repo)) && (!args.unread_only || item.unread));
     return {notifications: store.copy(notifications)};
   },
   'forkyard.commits.list'(ctx, data, args) {
@@ -259,7 +284,27 @@ function requireRevision(record, expected, code) {
   if (record.revision !== expected) fail(code, code + ': The record revision is ' + record.revision + '.');
 }
 
+function setStar(ctx, data, name, starred) {
+  const repo = store.repoOf(data, name);
+  store.assertActive(repo);
+  store.assertNotBlocked(repo, data.account_id);
+  if (repo.locked) fail('repo_locked', 'repo_locked: Repository is locked.');
+  if (starFields(data, name).starred_by_me !== starred) {
+    data.stars ||= [];
+    if (starred) data.stars.push({repo: name, account_id: data.account_id, created_at: ctx.virtual_now});
+    else data.stars = data.stars.filter(item => item.repo !== name || item.account_id !== data.account_id);
+    store.addTimeline(ctx, data, {repo: name, actor_account_id: data.account_id, kind: starred ? 'starred' : 'unstarred'});
+  }
+  return starFields(data, name);
+}
+
 const write = {
+  'forkyard.repos.star'(ctx, data, args) {
+    return setStar(ctx, data, args.repo, true);
+  },
+  'forkyard.repos.unstar'(ctx, data, args) {
+    return setStar(ctx, data, args.repo, false);
+  },
   'forkyard.forks.create'(ctx, data, args) {
     const upstream = store.repoOf(data, args.repo);
     const me = store.account(data, data.account_id);
@@ -274,6 +319,8 @@ const write = {
     }
     data.repositories.push({
       repo,
+      ...(upstream.visibility && {visibility: upstream.visibility}),
+      ...(upstream.locked && {locked: true}),
       description: 'Fork of ' + upstream.repo + '. ' + upstream.description,
       status: 'active',
       default_branch: upstream.default_branch,
@@ -611,6 +658,13 @@ function publishRelease(ctx, data, release, actorId, requestId, eventId) {
 }
 
 function handleTool(ctx, data, name, args) {
+  if (args.repo) requireVisible(data, args.repo);
+  if (name.startsWith('forkyard.pulls.') && args.number) {
+    requireVisible(data, store.pullOf(data, args.repo, args.number).head_repo);
+  }
+  if (name === 'forkyard.pulls.open') requireVisible(data, parseHead(args.head).repo);
+  if (args.release_id) requireVisible(data, store.releaseOf(data, args.release_id).repo);
+  if (args.comment_id || args.in_reply_to) requireVisible(data, store.commentOf(data, args.comment_id || args.in_reply_to).repo);
   if (read[name]) {
     const result = read[name](ctx, data, args);
     addReadFields(data, name, result);

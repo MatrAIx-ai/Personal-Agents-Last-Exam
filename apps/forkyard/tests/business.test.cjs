@@ -22,15 +22,69 @@ function unchanged(fn, code) {
 }
 
 test('every tool is registered once and writes require Core version plus request id', () => {
-  assert.equal(tools.length, 45);
+  assert.equal(tools.length, 48);
   const names = new Set(tools.map(item => item.name));
-  assert.equal(names.size, 45);
+  assert.equal(names.size, 48);
   for (const tool of tools) {
     assert.equal(tool.name.startsWith('forkyard.'), true, tool.name);
     if (!tool.read_only) {
       assert.ok(tool.inputSchema.required.includes('expected_version'));
       assert.ok(tool.inputSchema.required.includes('request_id'));
     }
+  }
+});
+
+test('stars persist per account and record each change once', () => {
+  const f = fixture();
+  const repo = 'tidewater/tidewater';
+  const other = 'acc-ihalvorsen';
+  const seed = f.data;
+  seed.stars = [{repo, account_id: other, created_at: f.ctx.virtual_now}];
+  f.load(seed);
+  const list = account_id => f.call('forkyard.stars.list', {account_id}).repositories.map(r => r.repo);
+  const read = () => f.call('forkyard.repos.get', {repo}).repository;
+  assert.equal(read().starred_by_me, false);
+  for (const action of ['star', 'star', 'unstar', 'unstar']) {
+    const starred = action === 'star';
+    const state = f.call('forkyard.repos.' + action, {repo});
+    assert.deepEqual(state, {starred_by_me: starred, stargazers_count: starred ? 2 : 1});
+    f.load(f.data);
+    assert.equal(read().stargazers_count, state.stargazers_count);
+    assert.equal(read().starred_by_me, starred);
+    assert.deepEqual(list(seed.account_id), starred ? [repo] : []);
+    assert.deepEqual(list(other), [repo]);
+  }
+  const changes = f.data.timeline.slice(seed.timeline.length);
+  assert.deepEqual(changes.map(e => [e.repo, e.actor_account_id, e.kind]), [
+    [repo, seed.account_id, 'starred'], [repo, seed.account_id, 'unstarred']
+  ]);
+});
+
+test('stars respect repository visibility, locks, archives and blocks', () => {
+  const f = fixture();
+  const seed = f.data;
+  const r = seed.repositories[0];
+  const repo = r.repo;
+  const owner = r.roles.find(role => role.role === 'owner').account_id;
+  seed.stars = [{account_id: owner, repo, created_at: f.ctx.virtual_now}];
+  for (const restriction of [{visibility: 'private'}, {locked: true}]) {
+    const restricted = structuredClone(seed);
+    Object.assign(restricted.repositories[0], restriction);
+    f.load(restricted);
+    assert.deepEqual(f.call('forkyard.stars.list', {account_id: owner}).repositories, []);
+    for (const action of ['get', 'star', 'unstar']) fails(() => f.call('forkyard.repos.' + action, {repo}), 'not_found');
+  }
+  r.visibility = 'private';
+  r.roles.push({account_id: seed.account_id, role: 'collaborator'});
+  f.load(seed);
+  assert.equal(f.call('forkyard.repos.star', {repo}).stargazers_count, 2);
+  assert.equal(f.call('forkyard.stars.list', {account_id: seed.account_id}).repositories[0].repo, repo);
+  for (const [patch, error] of [[{locked: true}, 'repo_locked'], [{status: 'archived'}, 'repo_archived'],
+    [{blocked_accounts: [seed.account_id]}, 'blocked_by_maintainer']]) {
+    const restricted = structuredClone(seed);
+    Object.assign(restricted.repositories[0], patch);
+    f.load(restricted);
+    fails(() => f.call('forkyard.repos.star', {repo}), error);
   }
 });
 

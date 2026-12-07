@@ -793,6 +793,13 @@ notice('review_requested', handover.number, 'Ada requested your review of the fe
 notice('pull_merged', dayPull.number, 'UTC minute comparisons are ready for the watch sheets.', '2026-06-23 11:52', '2026-06-24 17:13');
 notice('review_submitted', aliasPull.number, 'Luz reviewed the harbor abbreviation proposal.', '2025-11-21 14:20', '2025-11-22 10:46');
 
+seed.stars = [
+  [upstream, [mei, ravi, ada, finn, luz, leila]], [cli, [mei, ada, finn]],
+  [notebook, [ingrid, luz]], [fork, [ravi, tomas]]
+].flatMap(([repo, accounts]) => accounts.map(account_id => ({
+  repo, account_id, created_at: utc('2026-10-14 18:40')
+})));
+
 for (const [follower_account_id, target_account_id, stamp] of [
   [tomas, ingrid, '2025-03-13 18:42'], [mei, ravi, '2025-06-06 07:53'],
   [tomas, luz, '2025-11-23 12:13'], [ada, tomas, '2026-02-20 10:19'],

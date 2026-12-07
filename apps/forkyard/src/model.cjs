@@ -25,6 +25,14 @@ function validateSeed(ctx, data) {
       fail('invalid_seed', 'invalid_seed: Missing number counters for ' + repo.repo + '.');
     }
   }
+  const stars = new Set();
+  for (const star of data.stars || []) {
+    const key = star.repo + '#' + star.account_id;
+    if (!repos.has(star.repo) || !accounts.has(star.account_id) || stars.has(key)) {
+      fail('invalid_seed', 'invalid_seed: Invalid repository star ' + key + '.');
+    }
+    stars.add(key);
+  }
   const shas = new Set();
   for (const commit of data.commits) {
     if (!repos.has(commit.repo)) fail('invalid_seed', 'invalid_seed: Commit repo missing.');

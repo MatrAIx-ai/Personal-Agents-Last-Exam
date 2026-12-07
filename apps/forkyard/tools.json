@@ -47,6 +47,24 @@
         },
         "repository": {
           "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+            },
+            "stargazers_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "starred_by_me": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "repo",
+            "stargazers_count",
+            "starred_by_me"
+          ],
           "additionalProperties": true
         }
       },
@@ -55,6 +73,265 @@
         "app_id",
         "version",
         "repository"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "forkyard.stars.list",
+    "description": "List repositories starred by an account, newest first.",
+    "read_only": true,
+    "scope": "forkyard.stars.list",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "account_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "forkyard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "repo": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+              },
+              "stargazers_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "starred_by_me": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "repo",
+              "stargazers_count",
+              "starred_by_me"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "repositories"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "forkyard.repos.star",
+    "description": "Star a repository for the bound account.",
+    "read_only": false,
+    "scope": "forkyard.repos.star",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "repo",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "forkyard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "stargazers_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "starred_by_me": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "stargazers_count",
+        "starred_by_me"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "forkyard.repos.unstar",
+    "description": "Remove a repository star for the bound account.",
+    "read_only": false,
+    "scope": "forkyard.repos.unstar",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "repo",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "forkyard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "stargazers_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "starred_by_me": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "stargazers_count",
+        "starred_by_me"
       ],
       "additionalProperties": true
     }
