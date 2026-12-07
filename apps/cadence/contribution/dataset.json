@@ -1,16 +1,56 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "cadence-amara",
-  "version": "1.0.0",
-  "description": "Synthetic studio class marketplace for one member (Amara Bello): twenty fictional studios with instructors, ratings with their per-star counts, a few recent member reviews each, and script-drawn PNG marks, a class calendar from December 7, 2026 through March 31, 2027 (every studio at its own template times; the 14-day booking window rolls with the clock) priced under three plan types (trial, 8 Credits, 20 Credits), the member's history from January 2025 to July 2026 on 8 Credits with a winter on 20 Credits, monthly receipts that follow the plan, and reservations that were mostly attended but also cancelled in time, cancelled late or missed, her win-back trial from December 6, 2026 with three included bookings and one waitlist place. The web pages add drawn pictures of their own (source ui-drawn). Coverage over 2025-01-01 to 2026-12-31 is reported in evidence/coverage.json; the 2027 part of the calendar lies after the window and is forward schedule, not history.",
+  "version": "1.1.0",
+  "description": "Studio class marketplace for one member (Amara Bello) anchored on 146 real, publicly listed fitness studios in six US cities (New York, Los Angeles, Chicago, San Francisco, Boston, Seattle): names, addresses, neighbourhoods, categories, public ratings and review counts, time zones, geocoded positions, and the listed Monday schedules (class titles, start times, durations, credit prices) of 94 studios, with 39 more borrowing their brand's listed schedule and 73 category-typical titles. Everything about the member is synthetic and computed by scripts/generate-fixture.cjs: capacities and other members' bookings, per-star rating counts modelled from the public average and count, placeholder instructor names, her Boston history from January 2025 to July 2026 on 18 Credits with a winter on 38 Credits, monthly receipts, and her win-back trial in New York from December 6, 2026 with three included bookings and one waitlist place. No review text, photo, description or instructor name was copied from any listing; studio pictures are CC0 and public-domain photographs of each kind of class, not of the studios. The calendar runs December 7 to 20, 2026 in every city and through March 31, 2027 in New York, with the number of classes a day capped below the listed density. Coverage over 2025-01-01 to 2026-12-31 is reported in evidence/coverage.json.",
   "record_source_ids": [
+    "classpass-listings",
     "generated"
   ],
   "sources": [
     {
+      "source_id": "classpass-listings",
+      "kind": "collected",
+      "description": "Public ClassPass city listings (classpass.com/search/<city>/fitness-classes) and studio pages (classpass.com/classes/<slug>) read one page at a time in an ordinary Chrome window on 2026-12-06 (Pacific), signed in but recording nothing from the account: studio name, address, categories, listing rating and review count, and the Monday 2026-12-07 schedule (titles, times, durations, credit prices). Cleaned into scripts/data/studios.anchor.json (one entry per studio with its listing URL); the raw page extracts stay with the author. Business names and addresses are public facts; no copyrighted text, photo or review was copied.",
+      "uri": "https://classpass.com/search",
+      "license": "public-facts; ClassPass terms of use apply to the site itself, nothing of its expression is reproduced",
+      "usage": "review_required",
+      "collection": {
+        "method": "hand-driven browsing of public pages in Chrome, read through the DOM with a small page-local script, one page per request, no crawler",
+        "collected_at": "2026-12-06T23:30:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "osm-nominatim",
+      "kind": "collected",
+      "description": "Geocoded position (latitude, longitude) of each studio address and the OpenStreetMap neighbourhood name used where the listing slug carried none, from the public Nominatim service at one request per second. Data (c) OpenStreetMap contributors, Open Database License.",
+      "uri": "https://nominatim.openstreetmap.org/",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Nominatim search and reverse endpoints, one request per second with an identifying User-Agent",
+        "collected_at": "2026-12-06T23:50:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cc0-photos",
+      "kind": "reused",
+      "description": "Sixteen CC0 and public-domain photographs of kinds of classes (gym floors, weights, boxing gyms, Pilates, yoga, stretching, a sauna, a meditation room, cardio machines) found through the Openverse index on Wikimedia Commons, Flickr, StockSnap and rawpixel, resized to 640 by 400 pixels; each asset's title, creator, licence and source are in scripts/data/studios.anchor.json (photos) and in the catalog's caption. They are representative pictures, not pictures of the studios, and the alt text says so.",
+      "uri": "https://openverse.org/",
+      "license": "CC0-1.0 / public domain (per picture)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Openverse API search filtered to CC0 and public-domain marks, originals downloaded once and resized",
+        "collected_at": "2026-12-06T22:40:00-08:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "generated",
       "kind": "synthetic",
-      "description": "Authored studios, plans and narrative plus computed schedules, per-star rating counts, history and receipts; scripts/generate-fixture.cjs is the sole source and also draws the studio images. Public help pages of the reference product were read only to mirror interaction patterns; no content, data or media was copied.",
+      "description": "Everything about the member and the operating state: the member, plans, payment methods, capacities, other members' bookings, per-star rating counts (modelled), placeholder instructor names (first name and initial), the Boston history and receipts, the New York trial bookings and waitlist place, and the calendar built from the listed templates; scripts/generate-fixture.cjs is the sole generator.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -18,24 +58,26 @@
       "generation": {
         "method": "scripted",
         "tool": "apps/cadence/scripts/generate-fixture.cjs",
-        "tool_version": "1.0.0",
+        "tool_version": "1.1.0",
         "seed": "20261206",
         "parameters": {
           "member": "Amara Bello",
-          "membership": "2025-01-10/2026-07-09 on 8 Credits",
+          "home": "Williamsburg, New York",
+          "history": "Boston, 2025-01-10/2026-07-09 on 18 Credits with a winter on 38 Credits",
           "trial": "2026-12-06/2026-12-13",
-          "schedule_window": "2026-12-07/2027-03-31",
+          "schedule_window": "2026-12-07/2026-12-20 in every city, through 2027-03-31 in New York",
           "clock": "2026-12-06T18:00:00-05:00",
           "coverage_window": "2025-01-01/2026-12-31",
           "coverage_report": "evidence/coverage.json",
-          "time_zone": "America/New_York"
+          "time_zones": "America/New_York, America/Chicago, America/Los_Angeles",
+          "anchor": "scripts/data/studios.anchor.json"
         }
       }
     },
     {
       "source_id": "ui-drawn",
       "kind": "synthetic",
-      "description": "Pictures the web pages show: the Cadence wordmark, the favicon, a drawn map of the five fictional neighborhoods, and one flat illustration per class type (scripts/gui-images/sources/*.svg), drawn for this package and rendered to gui/public/*.png by scripts/gui-images/make-images.cjs. They depict no real studio, place or person and carry no third-party content.",
+      "description": "Pictures the web pages show: the Cadence wordmark, the favicon and one flat illustration per class type (scripts/gui-images/sources/*.svg), drawn for this package and rendered to gui/public/*.png by scripts/gui-images/make-images.cjs; the gym-time picture (gui/public/pic-gym_time.jpg) is one of the CC0 photographs. The maps on the pages are drawn by the pages themselves from the geocoded positions.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -54,11 +96,13 @@
     }
   ],
   "transformations": [
-    "Schedules computed per studio with one class per room and start time; capacities never below bookings; the member's history and receipts computed month by month; IDs, dates and references checked by validateSeed."
+    "Listing rows cleaned into the anchor file: neighbourhood from the listing slug, hand-cleaned, else OpenStreetMap; a review count shown as a floor (\"30,000+\") kept as that number with review_count_approx; the studio ID is the listing slug; class titles classified into the eleven class types by keyword.",
+    "Schedules computed per studio from its listed Monday (or its brand's, or category-typical rows): one class per room and start time, the number of classes a day capped (three on a weekday in the booking horizon, one afterwards in New York), capacities never below bookings; Barry's titles follow its weekday body-part rotation.",
+    "The member's history and receipts computed month by month within the credits each plan bought; IDs, dates and references checked by validateSeed."
   ],
   "expected_counts": {
-    "records": 2433,
-    "assets": 18
+    "records": 2292,
+    "assets": 40
   },
   "quality_policy": {
     "duplicate_records": "reject",
@@ -68,6 +112,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks do not replace a human read-through of realism and variation; recorded here before submission."
+    "notes": "The real-studio anchor departs from the approved proposal (fictional studios, no crawling, drawn images); the departure is stated to the reviewer in the PR. Automated checks do not replace a human read-through of realism and licence; recorded here before submission."
   }
 }

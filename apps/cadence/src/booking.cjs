@@ -6,14 +6,16 @@ const {fail, copy, parse, money, credits} = c;
 const describe = price => price.kind === 'included' ? 'included in your plan' : price.kind === 'credits' ? credits(price.credits) : 'not available on your plan (' + c.REASON[price.reason] + ')';
 // The checks every booking shares. For the waitlist the class must be full; for a reschedule the old reservation is ignored.
 function checks(ctx, data, x, nowMs, {forWaitlist = false, except = null} = {}) {
-  const f = c.formatter(data), when = f.stamp(parse(x.start));
+  const f = c.formatter(data, c.studioZone(data, x)), when = f.stamp(parse(x.start));
   if (x.status !== 'scheduled') fail('invalid_state', x.title + ' on ' + when + ' was cancelled by the studio' + (x.cancellation_reason ? ' (' + x.cancellation_reason.replace(/_/g, ' ') + ')' : '') + '.');
   if (parse(x.start) <= nowMs) fail('invalid_state', x.title + ' on ' + when + ' has already started.');
   if (parse(x.start) - nowMs > c.days(data.settings.booking_horizon_days)) fail('outside_horizon', 'Classes open for booking ' + data.settings.booking_horizon_days + ' days ahead; ' + x.title + ' on ' + when + ' is not open yet.');
   if (c.myHeld(data, x.class_instance_id, except).length) fail('invalid_state', 'You already hold a reservation for ' + x.title + ' on ' + when + '.');
   const price = c.price(data, x, except);
   if (price.kind === 'not_available') fail('not_included', x.title + ' at ' + c.studio(data, x.studio_id).name + ' is not available on your plan: ' + c.REASON[price.reason] + '.');
-  if (price.kind === 'credits' && price.credits > data.account.credits_remaining) fail('insufficient_credits', x.title + ' costs ' + credits(price.credits) + '; you have ' + credits(data.account.credits_remaining) + ' until ' + f.dayLabel(data.account.renewal_date) + '.');
+  // A reschedule releases the credits of the reservation it replaces, so they count towards the new class.
+  const available = data.account.credits_remaining + (except ? c.reservation(data, except).credits_charged : 0);
+  if (price.kind === 'credits' && price.credits > available) fail('insufficient_credits', x.title + ' costs ' + credits(price.credits) + '; you have ' + credits(available) + ' until ' + f.dayLabel(data.account.renewal_date) + '.');
   const clash = c.myBookedUpcoming(data, nowMs).find(r => r.reservation_id !== except && c.overlap(c.instance(data, r.class_instance_id), x));
   if (clash) {const y = c.instance(data, clash.class_instance_id); fail('overlap', x.title + ' (' + when + ' to ' + f.time(parse(x.end)) + ') overlaps your reservation ' + clash.reservation_id + ': ' + y.title + ' at ' + c.studio(data, y.studio_id).name + ', ' + f.time(parse(y.start)) + ' to ' + f.time(parse(y.end)) + '.');}
   const spots = c.spotsLeft(data, x);
@@ -41,7 +43,7 @@ function preview(ctx, data, args) {
 function confirm(ctx, data, args) {
   const nowMs = c.now(ctx), pv = c.livePreview(ctx, data, args.id, 'booking'), x = c.instance(data, pv.payload.class_instance_id);
   if (c.fingerprint(data, x) !== pv.fingerprint) {
-    const spots = c.spotsLeft(data, x), price = c.price(data, x), f = c.formatter(data);
+    const spots = c.spotsLeft(data, x), price = c.price(data, x), f = c.formatter(data, c.studioZone(data, x));
     fail('preview_stale', 'The class changed since preview ' + pv.preview_id + ': ' + x.title + ' is now ' + (x.status === 'cancelled' ? 'cancelled by the studio' : f.stamp(parse(x.start)) + ', ' + describe(price) + ', ' + spots + ' spot' + (spots === 1 ? '' : 's') + ' left') + '. ' +
       (x.status === 'scheduled' && spots === 0 ? 'Join the waitlist with waitlist.join.' : 'Request a new preview.'));
   }
@@ -71,7 +73,7 @@ function cancelPreview(ctx, data, args) {
   return {id:pv.preview_id, reservation_id:r.reservation_id, ...terms, expires_at:pv.expires_at, approval_required:data.settings.require_user_confirmation && terms.late};
 }
 function cancel(ctx, data, args) {
-  const nowMs = c.now(ctx), r = c.reservation(data, args.id), x = bookedUpcoming(data, r, nowMs), terms = cancelTerms(data, r, x, nowMs), f = c.formatter(data);
+  const nowMs = c.now(ctx), r = c.reservation(data, args.id), x = bookedUpcoming(data, r, nowMs), terms = cancelTerms(data, r, x, nowMs), f = c.formatter(data, c.studioZone(data, x));
   if (terms.late) {
     if (!args.preview_id) fail('late_cancellation', 'The free cancellation window for ' + x.title + ' closed at ' + f.stamp(parse(terms.cancel_by)) + '. Cancelling now ' + (terms.fee_cents ? 'charges a ' + money(terms.fee_cents) + ' late fee' : 'forfeits ' + credits(r.credits_charged)) + '; prepare it with reservations.cancel_preview and pass preview_id.');
     const pv = c.livePreview(ctx, data, args.preview_id, 'cancel');
@@ -105,7 +107,7 @@ function reschedule(ctx, data, args) {
   return {id:next.reservation_id, replaces:r.reservation_id, class_instance_id:x.class_instance_id, outcome:'booked'};
 }
 function checkin(ctx, data, args) {
-  const nowMs = c.now(ctx), r = c.reservation(data, args.id), x = c.instance(data, r.class_instance_id), f = c.formatter(data);
+  const nowMs = c.now(ctx), r = c.reservation(data, args.id), x = c.instance(data, r.class_instance_id), f = c.formatter(data, c.studioZone(data, x));
   if (r.status !== 'booked') fail('invalid_state', 'Reservation ' + r.reservation_id + ' is ' + r.status.replace(/_/g, ' ') + '.');
   const opens = parse(x.start) - c.minutes(data.settings.checkin_opens_minutes);
   if (nowMs < opens || nowMs > parse(x.end)) fail('checkin_window', 'Check-in for ' + x.title + ' opens at ' + f.stamp(opens) + ' and closes when the class ends at ' + f.time(parse(x.end)) + '.');

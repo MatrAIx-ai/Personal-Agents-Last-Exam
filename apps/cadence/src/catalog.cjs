@@ -3,7 +3,7 @@
 const c = require('./common.cjs');
 const {fail, copy, parse} = c;
 
-function studioSummary(data, s) {return {studio_id:s.studio_id, name:s.name, neighborhood:s.neighborhood, distance_km:s.distance_km, rating:s.rating, review_count:s.review_count, rating_label:c.ratingLabel(s), image_asset_id:s.image_asset_id};}
+function studioSummary(data, s) {return {studio_id:s.studio_id, name:s.name, city:s.city, timezone:s.timezone, neighborhood:s.neighborhood, lat:s.lat, lng:s.lng, distance_km:s.distance_km, rating:s.rating, review_count:s.review_count, review_count_approx:s.review_count_approx, rating_label:c.ratingLabel(s), image_asset_id:s.image_asset_id};}
 function classView(data, x, nowMs, except = null) {
   const s = c.studio(data, x.studio_id), i = c.instructor(data, x.instructor_id);
   const mine = data.reservations.find(r => r.class_instance_id === x.class_instance_id && c.HELD.has(r.status)) || null;
@@ -13,7 +13,7 @@ function classView(data, x, nowMs, except = null) {
 }
 function classSummary(data, x) {
   const s = c.studio(data, x.studio_id), i = c.instructor(data, x.instructor_id);
-  return {class_instance_id:x.class_instance_id, title:x.title, type:x.type, start:x.start, end:x.end, status:x.status, studio_id:s.studio_id, studio_name:s.name, neighborhood:s.neighborhood, instructor_name:i ? i.name : null};
+  return {class_instance_id:x.class_instance_id, title:x.title, type:x.type, start:x.start, end:x.end, status:x.status, studio_id:s.studio_id, studio_name:s.name, city:s.city, timezone:s.timezone, neighborhood:s.neighborhood, instructor_name:i ? i.name : null};
 }
 function paymentView(data, m) {return {id:m.payment_method_id, ...copy(m), is_default:data.account.payment_method_id === m.payment_method_id};}
 function planView(data, nowMs) {
@@ -33,7 +33,10 @@ const planGet = (ctx, data) => ({plan:planView(data, c.now(ctx)), plans:copy(dat
 const paymentMethods = (ctx, data) => ({payment_methods:data.payment_methods.map(m => paymentView(data, m))});
 
 function classesSearch(ctx, data, args) {
-  const nowMs = c.now(ctx), f = c.formatter(data), q = (args.query || '').toLocaleLowerCase();
+  const nowMs = c.now(ctx), q = (args.query || '').toLocaleLowerCase();
+  // Every search is for one city (the member's home city unless named; 'all' spans the six); days and time windows are read in each studio's own zone.
+  const city = args.city === undefined || args.city === '' ? data.account.member.home_city : args.city;
+  const formatters = new Map(), fmtOf = tz => {if (!formatters.has(tz)) formatters.set(tz, c.formatter(data, tz)); return formatters.get(tz);};
   const from = args.from ? parse(args.from) : nowMs, to = args.to ? parse(args.to) : from + c.days(14);
   if (!(from < to)) fail('invalid_arguments', 'The window must end after it starts.');
   const hourBand = {morning:[0, 12], afternoon:[12, 17], evening:[17, 24]}[args.time_of_day] || null;
@@ -44,12 +47,13 @@ function classesSearch(ctx, data, args) {
     if (x.status !== 'scheduled' || parse(x.start) <= nowMs || parse(x.start) < from || parse(x.start) >= to) return false;
     if (args.type && x.type !== args.type) return false;
     if (args.studio_id && x.studio_id !== args.studio_id) return false;
-    const s = c.studio(data, x.studio_id), i = c.instructor(data, x.instructor_id);
+    const s = c.studio(data, x.studio_id), i = c.instructor(data, x.instructor_id), f = fmtOf(s.timezone);
+    if (city.toLocaleLowerCase() !== 'all' && s.city.toLocaleLowerCase() !== city.toLocaleLowerCase()) return false;
     if (args.neighborhood && s.neighborhood.toLocaleLowerCase() !== args.neighborhood.toLocaleLowerCase()) return false;
     if (args.date && f.day(parse(x.start)) !== args.date) return false;
     if (hourBand) {const h = f.hour(parse(x.start)); if (h < hourBand[0] || h >= hourBand[1]) return false;}
     if (args.include_premium === false && x.premium) return false;
-    if (q && ![x.title, x.type, s.name, s.neighborhood, i ? i.name : ''].join(' ').toLocaleLowerCase().includes(q)) return false;
+    if (q && ![x.title, x.type, s.name, s.neighborhood, s.city, i ? i.name : ''].join(' ').toLocaleLowerCase().includes(q)) return false;
     return true;
   }).map(x => classView(data, x, nowMs, except)).filter(v => (args.include_full || v.spots_left > 0 || v.my_reservation_id || v.my_waitlist_entry_id) && (!args.included_only || v.price.kind === 'included'));
   views.sort((a, b) => parse(a.start) - parse(b.start) || a.studio.name.localeCompare(b.studio.name));

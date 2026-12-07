@@ -56,6 +56,11 @@
                   "minLength": 1,
                   "maxLength": 200
                 },
+                "home_city": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
                 "home_neighborhood": {
                   "type": "string",
                   "minLength": 1,
@@ -65,6 +70,7 @@
               "required": [
                 "name",
                 "email",
+                "home_city",
                 "home_neighborhood"
               ],
               "additionalProperties": false
@@ -952,7 +958,7 @@
   },
   {
     "name": "cadence.classes.search",
-    "description": "Browse upcoming classes by type, studio, neighborhood, day, time window and text. Each class carries its price under the member's plan (included, a credit cost, or not available with the reason), spots left, rating and whether the member already holds a reservation or waitlist place. Full classes are listed when include_full is true. With moving_reservation_id (one of the member's booked reservations), each price is computed as if that reservation were released, which is how a reschedule target is chosen.",
+    "description": "Browse upcoming classes by city (the member's home city unless city names another of the six, or all), type, studio, neighborhood, day, time window and text; days and time windows are read in each studio's own time zone. Each class carries its price under the member's plan (included, a credit cost, or not available with the reason), spots left, rating and whether the member already holds a reservation or waitlist place. Full classes are listed when include_full is true. With moving_reservation_id (one of the member's booked reservations), each price is computed as if that reservation were released, which is how a reschedule target is chosen.",
     "read_only": true,
     "scope": "cadence.classes.search",
     "resource_target": "current account",
@@ -968,6 +974,11 @@
           "minLength": 0,
           "maxLength": 200
         },
+        "city": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
         "type": {
           "enum": [
             "yoga",
@@ -980,7 +991,8 @@
             "dance",
             "sauna",
             "meditation",
-            "run_club"
+            "run_club",
+            "gym_time"
           ]
         },
         "studio_id": {
@@ -1092,7 +1104,8 @@
                   "dance",
                   "sauna",
                   "meditation",
-                  "run_club"
+                  "run_club",
+                  "gym_time"
                 ]
               },
               "instructor_id": {
@@ -1233,10 +1246,44 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
                   "neighborhood": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "lat": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lng": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "distance_km": {
                     "type": "number",
@@ -1260,6 +1307,9 @@
                     "minimum": 0,
                     "maximum": 1000000
                   },
+                  "review_count_approx": {
+                    "type": "boolean"
+                  },
                   "rating_label": {
                     "type": "string",
                     "minLength": 1,
@@ -1280,10 +1330,15 @@
                 "required": [
                   "studio_id",
                   "name",
+                  "city",
+                  "timezone",
                   "neighborhood",
+                  "lat",
+                  "lng",
                   "distance_km",
                   "rating",
                   "review_count",
+                  "review_count_approx",
                   "rating_label",
                   "image_asset_id"
                 ],
@@ -1426,7 +1481,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 500
+          "maxItems": 2000
         }
       },
       "required": [
@@ -1523,7 +1578,8 @@
                 "dance",
                 "sauna",
                 "meditation",
-                "run_club"
+                "run_club",
+                "gym_time"
               ]
             },
             "instructor_id": {
@@ -1664,10 +1720,44 @@
                   "minLength": 1,
                   "maxLength": 120
                 },
+                "city": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "timezone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
                 "neighborhood": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 100
+                },
+                "lat": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lng": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "distance_km": {
                   "type": "number",
@@ -1691,6 +1781,9 @@
                   "minimum": 0,
                   "maximum": 1000000
                 },
+                "review_count_approx": {
+                  "type": "boolean"
+                },
                 "rating_label": {
                   "type": "string",
                   "minLength": 1,
@@ -1711,10 +1804,15 @@
               "required": [
                 "studio_id",
                 "name",
+                "city",
+                "timezone",
                 "neighborhood",
+                "lat",
+                "lng",
                 "distance_km",
                 "rating",
                 "review_count",
+                "review_count_approx",
                 "rating_label",
                 "image_asset_id"
               ],
@@ -1869,7 +1967,7 @@
   },
   {
     "name": "cadence.studios.get",
-    "description": "Read one studio: location, distance, rating with its per-star counts, amenities, instructors, whether the member has visited, and its upcoming classes priced under the plan.",
+    "description": "Read one studio: city, neighborhood, address, time zone, distance, the listing rating and review count with modelled per-star counts, amenities, instructors, whether the member has visited, and its upcoming classes priced under the plan.",
     "read_only": true,
     "scope": "cadence.studios.get",
     "resource_target": "current account",
@@ -1931,6 +2029,21 @@
               "minLength": 1,
               "maxLength": 120
             },
+            "city": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "state": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
             "neighborhood": {
               "type": "string",
               "minLength": 1,
@@ -1940,6 +2053,30 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "lat": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lng": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "distance_km": {
               "type": "number",
@@ -1962,6 +2099,9 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 1000000
+            },
+            "review_count_approx": {
+              "type": "boolean"
             },
             "rating_breakdown": {
               "type": "array",
@@ -2049,6 +2189,25 @@
               "minLength": 0,
               "maxLength": 600
             },
+            "schedule_source": {
+              "enum": [
+                "listing",
+                "brand",
+                "category"
+              ]
+            },
+            "listing_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "rating_label": {
               "type": "string",
               "minLength": 1,
@@ -2096,7 +2255,8 @@
                       "dance",
                       "sauna",
                       "meditation",
-                      "run_club"
+                      "run_club",
+                      "gym_time"
                     ]
                   },
                   "instructor_id": {
@@ -2237,10 +2397,44 @@
                         "minLength": 1,
                         "maxLength": 120
                       },
+                      "city": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "timezone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
                       "neighborhood": {
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 100
+                      },
+                      "lat": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lng": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "distance_km": {
                         "type": "number",
@@ -2264,6 +2458,9 @@
                         "minimum": 0,
                         "maximum": 1000000
                       },
+                      "review_count_approx": {
+                        "type": "boolean"
+                      },
                       "rating_label": {
                         "type": "string",
                         "minLength": 1,
@@ -2284,10 +2481,15 @@
                     "required": [
                       "studio_id",
                       "name",
+                      "city",
+                      "timezone",
                       "neighborhood",
+                      "lat",
+                      "lng",
                       "distance_km",
                       "rating",
                       "review_count",
+                      "review_count_approx",
                       "rating_label",
                       "image_asset_id"
                     ],
@@ -2475,17 +2677,25 @@
             "id",
             "studio_id",
             "name",
+            "city",
+            "state",
+            "timezone",
             "neighborhood",
             "address",
+            "lat",
+            "lng",
             "distance_km",
             "rating",
             "review_count",
+            "review_count_approx",
             "rating_breakdown",
             "reviews",
             "amenities",
             "rooms",
             "image_asset_id",
             "description",
+            "schedule_source",
+            "listing_url",
             "rating_label",
             "visited",
             "upcoming",
@@ -2505,7 +2715,7 @@
   },
   {
     "name": "cadence.studios.image",
-    "description": "Read the bytes of a studio's image (PNG) by studio ID. A studio without an image returns no_image.",
+    "description": "Read the bytes of a studio's picture (a representative CC0 photograph of its kind of class, JPEG) by studio ID. A studio without a picture returns no_image.",
     "read_only": true,
     "scope": "cadence.studios.image",
     "resource_target": "current account",
@@ -2566,7 +2776,8 @@
             },
             "mime_type": {
               "enum": [
-                "image/png"
+                "image/png",
+                "image/jpeg"
               ]
             },
             "base64": {
@@ -2863,7 +3074,8 @@
                       "dance",
                       "sauna",
                       "meditation",
-                      "run_club"
+                      "run_club",
+                      "gym_time"
                     ]
                   },
                   "start": {
@@ -2888,6 +3100,16 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
                   },
                   "neighborhood": {
                     "type": "string",
@@ -2916,6 +3138,8 @@
                   "status",
                   "studio_id",
                   "studio_name",
+                  "city",
+                  "timezone",
                   "neighborhood",
                   "instructor_name"
                 ],
@@ -3249,7 +3473,8 @@
                     "dance",
                     "sauna",
                     "meditation",
-                    "run_club"
+                    "run_club",
+                    "gym_time"
                   ]
                 },
                 "start": {
@@ -3274,6 +3499,16 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 120
+                },
+                "city": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "timezone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
                 },
                 "neighborhood": {
                   "type": "string",
@@ -3302,6 +3537,8 @@
                 "status",
                 "studio_id",
                 "studio_name",
+                "city",
+                "timezone",
                 "neighborhood",
                 "instructor_name"
               ],
@@ -3553,7 +3790,8 @@
                       "dance",
                       "sauna",
                       "meditation",
-                      "run_club"
+                      "run_club",
+                      "gym_time"
                     ]
                   },
                   "start": {
@@ -3578,6 +3816,16 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
                   },
                   "neighborhood": {
                     "type": "string",
@@ -3606,6 +3854,8 @@
                   "status",
                   "studio_id",
                   "studio_name",
+                  "city",
+                  "timezone",
                   "neighborhood",
                   "instructor_name"
                 ],

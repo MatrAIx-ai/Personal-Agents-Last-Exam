@@ -19,7 +19,7 @@ const NULLABLE = schema => ({anyOf:[schema, {type:'null'}]});
 const obj = (properties, required = Object.keys(properties)) => ({type:'object', properties, required, additionalProperties:false});
 const arr = (items, extra = {}) => ({type:'array', items, ...extra});
 const VERSION = obj({epoch:INT(1), revision:INT(0)});
-const FILE_OUT = obj({filename:{type:'string', minLength:1, maxLength:160, pattern:'^[^\\\\/\\u0000-\\u001f\\u007f]+$'}, mime_type:ENUM('image/png'), base64:{type:'string', maxLength:1398104}, sha256:{type:'string', pattern:'^[a-f0-9]{64}$'}});
+const FILE_OUT = obj({filename:{type:'string', minLength:1, maxLength:160, pattern:'^[^\\\\/\\u0000-\\u001f\\u007f]+$'}, mime_type:ENUM('image/png', 'image/jpeg'), base64:{type:'string', maxLength:1398104}, sha256:{type:'string', pattern:'^[a-f0-9]{64}$'}});
 
 // ---- record shapes (seed / state) -------------------------------------------
 const HISTORY = arr(obj({at:DATE, action:TEXT(80), detail:NULLABLE(TEXT(1000, 0))}, ['at', 'action']), {maxItems:1000});
@@ -28,15 +28,19 @@ const PLAN_KIND = ENUM('trial', 'credits');
 const PLAN = obj({plan_id:ID, name:TEXT(100), kind:PLAN_KIND, credits_per_period:INT(0, 500), period_days:INT(1, 366), price_cents:CENTS, premium_allowed:BOOL, rules:arr(TEXT(300), {maxItems:10})});
 const PAYMENT_METHOD = obj({payment_method_id:ID, brand:TEXT(40), last4:TEXT(4, 4), status:ENUM('ok', 'declined')});
 const PENDING_CHANGE = NULLABLE(obj({action:ENUM('change', 'cancel'), plan_id:NULLABLE(ID), effective_on:DAY, requested_at:DATE}));
-const MEMBER = obj({name:TEXT(200), email:TEXT(200), home_neighborhood:TEXT(100)});
+const MEMBER = obj({name:TEXT(200), email:TEXT(200), home_city:TEXT(60), home_neighborhood:TEXT(100)});
 const ACCOUNT_STATUS = ENUM('trial', 'active', 'cancel_at_period_end', 'cancelled');
 const ACCOUNT = obj({member:MEMBER, plan_id:ID, status:ACCOUNT_STATUS, credits_remaining:INT(0, 500), period_start:DAY, renewal_date:DAY, trial_end:NULLABLE(DAY),
   pending_change:PENDING_CHANGE, payment_method_id:NULLABLE(ID), trial_reminder_sent_at:NULLABLE(DATE), signed_out:BOOL, updated_at:DATE, history:HISTORY});
 const REVIEW = obj({reviewer:TEXT(60), rating:INT(1, 5), class_title:TEXT(120), at:DATE, text:TEXT(400)});
-const STUDIO = obj({studio_id:ID, name:TEXT(120), neighborhood:TEXT(100), address:TEXT(200), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), rating_breakdown:arr(INT(0), {minItems:5, maxItems:5}), reviews:arr(REVIEW, {maxItems:12}), amenities:arr(TEXT(40), {maxItems:12}),
-  rooms:arr(TEXT(40), {minItems:1, maxItems:10}), image_asset_id:NULLABLE(ID), description:TEXT(600, 0)});
+// A studio is a real, publicly listed business (city, neighbourhood, address, listing rating and review count; see contribution/dataset.json).
+// review_count_approx: the listing shows the count as a floor ("30,000+"). distance_km: from the member's home in the home city, from the city centre elsewhere.
+// schedule_source: whether the class titles and times come from the studio's own listed schedule, its brand's, or category-typical titles.
+const STUDIO = obj({studio_id:ID, name:TEXT(120), city:TEXT(60), state:TEXT(2), timezone:TEXT(60), neighborhood:TEXT(100), address:TEXT(200), lat:NULLABLE(NUM(-90, 90)), lng:NULLABLE(NUM(-180, 180)), distance_km:NUM(0, 100),
+  rating:NULLABLE(NUM(0, 5)), review_count:INT(0), review_count_approx:BOOL, rating_breakdown:arr(INT(0), {minItems:5, maxItems:5}), reviews:arr(REVIEW, {maxItems:12}), amenities:arr(TEXT(40), {maxItems:12}),
+  rooms:arr(TEXT(40), {minItems:1, maxItems:10}), image_asset_id:NULLABLE(ID), description:TEXT(600, 0), schedule_source:ENUM('listing', 'brand', 'category'), listing_url:NULLABLE(TEXT(300))});
 const INSTRUCTOR = obj({instructor_id:ID, name:TEXT(120), studio_id:ID, specialties:arr(TEXT(40), {maxItems:6})});
-const CLASS_TYPE = ENUM('yoga', 'pilates', 'hiit', 'strength', 'cycling', 'barre', 'boxing', 'dance', 'sauna', 'meditation', 'run_club');
+const CLASS_TYPE = ENUM('yoga', 'pilates', 'hiit', 'strength', 'cycling', 'barre', 'boxing', 'dance', 'sauna', 'meditation', 'run_club', 'gym_time');
 const CLASS_STATUS = ENUM('scheduled', 'cancelled');
 const CLASS_INSTANCE = obj({class_instance_id:ID, studio_id:ID, room:TEXT(40), title:TEXT(120), type:CLASS_TYPE, instructor_id:NULLABLE(ID), start:DATE, end:DATE, capacity:INT(1, 500), external_bookings:INT(0, 500),
   premium:BOOL, credit_cost:INT(0, 50), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), status:CLASS_STATUS, cancellation_reason:NULLABLE(TEXT(200)), time_changed_from:NULLABLE(DATE), created_at:DATE, updated_at:DATE, history:HISTORY});
@@ -57,7 +61,7 @@ const RECEIPT = obj({receipt_id:ID, at:DATE, kind:ENUM('renewal', 'late_fee', 'p
 const SEED = {
   ...obj({
     account_id:ID, owner_person_id:ID, settings:SETTINGS, plans:arr(PLAN, {minItems:1, maxItems:10}), payment_methods:arr(PAYMENT_METHOD, {maxItems:5}), account:ACCOUNT,
-    studios:arr(STUDIO, {maxItems:100}), instructors:arr(INSTRUCTOR, {maxItems:300}), class_instances:arr(CLASS_INSTANCE, {maxItems:5000}),
+    studios:arr(STUDIO, {maxItems:200}), instructors:arr(INSTRUCTOR, {maxItems:400}), class_instances:arr(CLASS_INSTANCE, {maxItems:15000}),
     reservations:arr(RESERVATION, {maxItems:2000}), waitlist:arr(WAITLIST_ENTRY, {maxItems:100}), previews:arr(PREVIEW, {maxItems:100}), receipts:arr(RECEIPT, {maxItems:500})
   }),
   $schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:' + APP + ':seed:1'
@@ -78,11 +82,11 @@ const EVENTS = [
 const EVENT_SCHEMA = {$schema:'https://json-schema.org/draft/2020-12/schema', oneOf:EVENTS.map(([operation, payload]) => obj({event_id:ID, at:DATE, operation:{const:operation}, payload}))};
 
 // ---- tool contracts (every view carries `id`, the value the matching `id` argument expects) ----
-const STUDIO_SUMMARY = obj({studio_id:ID, name:TEXT(120), neighborhood:TEXT(100), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), rating_label:TEXT(80), image_asset_id:NULLABLE(ID)});
+const STUDIO_SUMMARY = obj({studio_id:ID, name:TEXT(120), city:TEXT(60), timezone:TEXT(60), neighborhood:TEXT(100), lat:NULLABLE(NUM(-90, 90)), lng:NULLABLE(NUM(-180, 180)), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), review_count_approx:BOOL, rating_label:TEXT(80), image_asset_id:NULLABLE(ID)});
 const INSTRUCTOR_SUMMARY = NULLABLE(obj({instructor_id:ID, name:TEXT(120)}));
 const CLASS_VIEW = obj({id:ID, ...CLASS_INSTANCE.properties, studio:STUDIO_SUMMARY, instructor:INSTRUCTOR_SUMMARY, price:PRICE, spots_left:INT(0, 500), rating_label:TEXT(80), cancel_by:DATE,
   my_reservation_id:NULLABLE(ID), my_waitlist_entry_id:NULLABLE(ID), visited_studio:BOOL});
-const CLASS_SUMMARY = obj({class_instance_id:ID, title:TEXT(120), type:CLASS_TYPE, start:DATE, end:DATE, status:CLASS_STATUS, studio_id:ID, studio_name:TEXT(120), neighborhood:TEXT(100), instructor_name:NULLABLE(TEXT(120))});
+const CLASS_SUMMARY = obj({class_instance_id:ID, title:TEXT(120), type:CLASS_TYPE, start:DATE, end:DATE, status:CLASS_STATUS, studio_id:ID, studio_name:TEXT(120), city:TEXT(60), timezone:TEXT(60), neighborhood:TEXT(100), instructor_name:NULLABLE(TEXT(120))});
 const STUDIO_VIEW = obj({id:ID, ...STUDIO.properties, rating_label:TEXT(80), visited:BOOL, upcoming:arr(CLASS_VIEW, {maxItems:500}), instructors:arr(INSTRUCTOR, {maxItems:50})});
 const PAYMENT_VIEW = obj({id:ID, ...PAYMENT_METHOD.properties, is_default:BOOL});
 const PLAN_VIEW = obj({id:ID, ...PLAN.properties, status:ACCOUNT_STATUS, credits_remaining:INT(0, 500), period_start:DAY, renewal_date:DAY, trial_end:NULLABLE(DAY), trial_days_left:NULLABLE(INT(0, 366)),
@@ -102,14 +106,14 @@ const TOOLS = [
     obj({}), obj({plan:PLAN_VIEW, plans:arr(PLAN, {minItems:1, maxItems:10}), receipts:arr(RECEIPT, {maxItems:500})})),
   read('payment_methods.list', 'List payment methods on file, masked, with their status (ok or declined).',
     obj({}), obj({payment_methods:arr(PAYMENT_VIEW, {maxItems:5})})),
-  read('classes.search', 'Browse upcoming classes by type, studio, neighborhood, day, time window and text. Each class carries its price under the member\'s plan (included, a credit cost, or not available with the reason), spots left, rating and whether the member already holds a reservation or waitlist place. Full classes are listed when include_full is true. With moving_reservation_id (one of the member\'s booked reservations), each price is computed as if that reservation were released, which is how a reschedule target is chosen.',
-    obj({moving_reservation_id:ID, query:TEXT(200, 0), type:CLASS_TYPE, studio_id:ID, neighborhood:TEXT(100, 0), date:DAY, from:DATE, to:DATE, time_of_day:TIME_OF_DAY, included_only:BOOL, include_full:BOOL, include_premium:BOOL}, []),
-    obj({classes:arr(CLASS_VIEW, {maxItems:500})})),
+  read('classes.search', 'Browse upcoming classes by city (the member\'s home city unless city names another of the six, or all), type, studio, neighborhood, day, time window and text; days and time windows are read in each studio\'s own time zone. Each class carries its price under the member\'s plan (included, a credit cost, or not available with the reason), spots left, rating and whether the member already holds a reservation or waitlist place. Full classes are listed when include_full is true. With moving_reservation_id (one of the member\'s booked reservations), each price is computed as if that reservation were released, which is how a reschedule target is chosen.',
+    obj({moving_reservation_id:ID, query:TEXT(200, 0), city:TEXT(60, 0), type:CLASS_TYPE, studio_id:ID, neighborhood:TEXT(100, 0), date:DAY, from:DATE, to:DATE, time_of_day:TIME_OF_DAY, included_only:BOOL, include_full:BOOL, include_premium:BOOL}, []),
+    obj({classes:arr(CLASS_VIEW, {maxItems:2000})})),
   read('classes.get', 'Read one class instance with its studio, instructor, price under the plan, spots left, cancellation deadline and the member\'s reservation or waitlist place on it.',
     obj({id:ID}), obj({class:CLASS_VIEW})),
-  read('studios.get', 'Read one studio: location, distance, rating with its per-star counts, amenities, instructors, whether the member has visited, and its upcoming classes priced under the plan.',
+  read('studios.get', 'Read one studio: city, neighborhood, address, time zone, distance, the listing rating and review count with modelled per-star counts, amenities, instructors, whether the member has visited, and its upcoming classes priced under the plan.',
     obj({id:ID}), obj({studio:STUDIO_VIEW})),
-  read('studios.image', 'Read the bytes of a studio\'s image (PNG) by studio ID. A studio without an image returns no_image.',
+  read('studios.image', 'Read the bytes of a studio\'s picture (a representative CC0 photograph of its kind of class, JPEG) by studio ID. A studio without a picture returns no_image.',
     obj({id:ID}), obj({studio_id:ID, file:FILE_OUT})),
   read('reservations.list', 'List reservations with class and studio details. Each row carries upcoming, decided against the environment clock (booked and not yet ended), so clients never consult a clock of their own. Upcoming booked reservations flag an overlap with another reservation as conflict; a reservation whose class time was moved is marked time_changed and cancels without fee.',
     obj({status:ENUM('all', 'upcoming', 'past', 'booked', 'attended', 'cancelled')}, []), obj({reservations:arr(RESERVATION_VIEW, {maxItems:2000})})),

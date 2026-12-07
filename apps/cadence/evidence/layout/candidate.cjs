@@ -6,7 +6,7 @@
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../../..'), appDir = path.resolve(__dirname, '../..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
-const PAGES = [['search', '/search'], ['studio', '/studio/studio-haven'], ['plan', '/plan'], ['how-it-works', '/how-it-works']];
+const PAGES = [['search', '/search'], ['classes', '/classes'], ['studio', '/studio/studio-sui-yoga-soho-new-york'], ['reservations', '/reservations?tab=past'], ['plan', '/plan'], ['how-it-works', '/how-it-works']];
 async function main() {
   const out = path.resolve(process.argv[2] || path.join(__dirname, 'candidate.json')), shots = path.join(path.dirname(out), 'shots-app');
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-layout-state-'));

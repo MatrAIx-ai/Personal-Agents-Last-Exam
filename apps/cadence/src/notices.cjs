@@ -13,28 +13,28 @@ const priced = r => r.price.kind === 'included' ? 'the class was included in you
 
 const KINDS = {
   booking_confirmed({account, reservation}) {
-    const r = need(reservation, 'reservation'), tz = account.settings.timezone, k = r.class;
+    const r = need(reservation, 'reservation'), k = r.class, tz = k.timezone || account.settings.timezone;
     if (r.status !== 'booked') throw new Error('Reservation ' + r.id + ' is not booked.');
     return {object_type:'reservation', object_id:r.id, route_id:'reservation', at:r.booked_at,
       title:'Booked: ' + k.title + ' at ' + k.studio_name + ', ' + when(k.start, tz),
       text:'You are booked for ' + k.title + ' at ' + k.studio_name + ' on ' + longWhen(k.start, tz) + (k.instructor_name ? ' with ' + k.instructor_name : '') + '; ' + priced(r) + '. Cancel free until ' + when(r.cancel_by, tz) + '. Your reservation is ' + r.id + '.'};
   },
   cancelled_by_studio({account, reservation}) {
-    const r = need(reservation, 'reservation'), tz = account.settings.timezone, k = r.class;
+    const r = need(reservation, 'reservation'), k = r.class, tz = k.timezone || account.settings.timezone;
     if (r.status !== 'cancelled_by_studio') throw new Error('Reservation ' + r.id + ' was not cancelled by the studio.');
     return {object_type:'reservation', object_id:r.id, route_id:'reservation', at:r.updated_at,
       title:'Cancelled by the studio: ' + k.title + ' at ' + k.studio_name + ', ' + when(k.start, tz),
       text:k.studio_name + ' cancelled ' + k.title + ' on ' + longWhen(k.start, tz) + (r.cancellation_reason ? ' (' + r.cancellation_reason.replace(/_/g, ' ') + ')' : '') + '. Your reservation ' + r.id + ' is cancelled and ' + priced(r) + '. Open Cadence to book a replacement.'};
   },
   schedule_changed({account, reservation}) {
-    const r = need(reservation, 'reservation'), tz = account.settings.timezone, k = r.class;
+    const r = need(reservation, 'reservation'), k = r.class, tz = k.timezone || account.settings.timezone;
     if (!r.time_changed) throw new Error('Reservation ' + r.id + ' has no time change.');
     return {object_type:'reservation', object_id:r.id, route_id:'reservation', at:r.updated_at,
       title:'Time changed: ' + k.title + ' at ' + k.studio_name + ' now ' + when(k.start, tz),
       text:k.studio_name + ' moved ' + k.title + ' to ' + longWhen(k.start, tz) + '. Your reservation ' + r.id + ' moved with it' + (r.conflict ? ' and now overlaps another reservation of yours' : '') + '. A cancellation after this change carries no fee.'};
   },
   waitlist_offer({account, entry}) {
-    const e = need(entry, 'waitlist entry'), tz = account.settings.timezone, k = e.class;
+    const e = need(entry, 'waitlist entry'), k = e.class, tz = k.timezone || account.settings.timezone;
     if (!e.offer || e.status !== 'offered') throw new Error('Waitlist entry ' + e.id + ' has no open offer.');
     return {object_type:'waitlist_entry', object_id:e.id, route_id:'waitlist', at:e.offer.offered_at,
       title:'A spot opened: ' + k.title + ' at ' + k.studio_name + ', ' + when(k.start, tz),

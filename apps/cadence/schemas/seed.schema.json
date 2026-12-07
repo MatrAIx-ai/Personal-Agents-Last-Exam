@@ -172,6 +172,11 @@
               "minLength": 1,
               "maxLength": 200
             },
+            "home_city": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
             "home_neighborhood": {
               "type": "string",
               "minLength": 1,
@@ -181,6 +186,7 @@
           "required": [
             "name",
             "email",
+            "home_city",
             "home_neighborhood"
           ],
           "additionalProperties": false
@@ -361,6 +367,21 @@
             "minLength": 1,
             "maxLength": 120
           },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
           "neighborhood": {
             "type": "string",
             "minLength": 1,
@@ -370,6 +391,30 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "distance_km": {
             "type": "number",
@@ -392,6 +437,9 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1000000
+          },
+          "review_count_approx": {
+            "type": "boolean"
           },
           "rating_breakdown": {
             "type": "array",
@@ -478,26 +526,53 @@
             "type": "string",
             "minLength": 0,
             "maxLength": 600
+          },
+          "schedule_source": {
+            "enum": [
+              "listing",
+              "brand",
+              "category"
+            ]
+          },
+          "listing_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "studio_id",
           "name",
+          "city",
+          "state",
+          "timezone",
           "neighborhood",
           "address",
+          "lat",
+          "lng",
           "distance_km",
           "rating",
           "review_count",
+          "review_count_approx",
           "rating_breakdown",
           "reviews",
           "amenities",
           "rooms",
           "image_asset_id",
-          "description"
+          "description",
+          "schedule_source",
+          "listing_url"
         ],
         "additionalProperties": false
       },
-      "maxItems": 100
+      "maxItems": 200
     },
     "instructors": {
       "type": "array",
@@ -535,7 +610,7 @@
         ],
         "additionalProperties": false
       },
-      "maxItems": 300
+      "maxItems": 400
     },
     "class_instances": {
       "type": "array",
@@ -572,7 +647,8 @@
               "dance",
               "sauna",
               "meditation",
-              "run_club"
+              "run_club",
+              "gym_time"
             ]
           },
           "instructor_id": {
@@ -726,7 +802,7 @@
         ],
         "additionalProperties": false
       },
-      "maxItems": 5000
+      "maxItems": 15000
     },
     "reservations": {
       "type": "array",

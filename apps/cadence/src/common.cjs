@@ -17,8 +17,8 @@ function now(ctx) {
 }
 const iso = ms => new Date(ms).toISOString().replace(/\.000Z$/, 'Z');
 const minutes = n => n * 60000, hours = n => n * 3600000, days = n => n * 86400000;
-function formatter(data) {
-  const tz = data.settings.timezone;
+// Times are read and said in a zone: the member's (settings.timezone) by default, a studio's own for its classes.
+function formatter(data, tz = data.settings.timezone) {
   const parts = (ms, opts) => Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone:tz, ...opts}).formatToParts(ms).map(p => [p.type, p.value]));
   return {
     day: ms => {const p = parts(ms, {year:'numeric', month:'2-digit', day:'2-digit'}); return p.year + '-' + p.month + '-' + p.day;},
@@ -111,7 +111,8 @@ const overlap = (a, b) => parse(a.start) < parse(b.end) && parse(b.start) < pars
 function myBookedUpcoming(data, nowMs) {
   return data.reservations.filter(r => BOOKED.has(r.status) && parse(instance(data, r.class_instance_id).end) > nowMs);
 }
-const ratingLabel = x => x.rating === null ? 'No ratings yet' : x.rating.toFixed(1) + ' of 5 (' + x.review_count + ' review' + (x.review_count === 1 ? '' : 's') + ')';
+const ratingLabel = x => x.rating === null ? 'No ratings yet' : x.rating.toFixed(1) + ' of 5 (' + x.review_count.toLocaleString('en-US') + (x.review_count_approx ? '+' : '') + ' review' + (x.review_count === 1 ? '' : 's') + ')';
+const studioZone = (data, inst) => studio(data, inst.studio_id).timezone;
 const fingerprint = (data, inst) => short(JSON.stringify([inst.start, inst.capacity, inst.external_bookings, inst.status, inst.instructor_id, price(data, inst), data.account.plan_id, data.account.credits_remaining, data.account.status]));
 
 // ---- previews, approvals and gates -----------------------------------------
@@ -134,6 +135,6 @@ function expireOffers(ctx, data) {
 }
 const file = (filename, mime_type, buffer) => ({filename, mime_type, base64:buffer.toString('base64'), sha256:sha256(buffer)});
 
-module.exports = {APP, PREFIX, BOOKED, HELD, fail, copy, references, log, parse, now, iso, minutes, hours, days, formatter, addDays, sha256, short, money, credits,
+module.exports = {APP, PREFIX, BOOKED, HELD, fail, copy, references, log, parse, now, iso, minutes, hours, days, formatter, studioZone, addDays, sha256, short, money, credits,
   byId, plan, studio, instance, reservation, entry, preview, paymentMethod, instructor, activePlan, allIds, nextId, stamp, guard,
   myHeld, visitedStudio, price, REASON, spotsLeft, cancelBy, lateCancel, overlap, myBookedUpcoming, ratingLabel, fingerprint, livePreview, dropPreview, dropPreviewsOn, gate, expireOffers, file};
