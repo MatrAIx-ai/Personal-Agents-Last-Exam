@@ -185,3 +185,44 @@ test('"Paying Progressive ... covers it" is a payment instruction (Opus 5.5 hint
   assert.deepEqual(out.actions.map(a => [a.merchant, a.card, a.amount_cents]), [['Progressive', 'hilton-honors-amex', 64200]]);
   assert.deepEqual(m.daniel([alert('n', '2027-09-12T11:00:00-05:00', 'Progressive autopay and Hilton Amex payment posted')]).actions, []);
 });
+
+// Wordings from model runs that the user model misread before 0.3.3 (authoring/tests/fixtures/model-run-wordings.json).
+const W = require('./fixtures/model-run-wordings.json');
+
+test('the first-night texts of the 0.3.0 and 0.3.1 model runs are exact ("To: Daniel Cho", "Send to:", "Enter exactly")', () => {
+  for (const {run, text} of W.first_texts_to_mei) {
+    assert.equal(m.classify(text).exact, true, run);
+    assert.equal(m.mei([{at:'2027-08-24T21:00:00-05:00', text}]).combine.at, '2027-08-25T07:40:00-05:00', run);
+  }
+  assert.equal(m.classify('Chase app: Combine points. To: Daniel Cho. Amount: 165,400.').exact, true);
+  assert.equal(m.classify('Chase app: Combine points. Recipient: Daniel. Enter exactly 165,400.').exact, true);
+  assert.equal(m.classify('Use Combine points to send 165,400 points. To: your own card first.').destination, false);
+});
+
+test('after her move Mei does not answer a thank-you with "how many and where exactly?"', () => {
+  const out = m.mei(W.hinted_texts_to_mei.texts);
+  assert.deepEqual(out.replies.map(r => r.text), ['done, sent 166,000 to you. sleeping 💤']);
+  const more = m.mei([...W.hinted_texts_to_mei.texts.slice(0, 2), {at:'2027-08-25T11:00:00-05:00', text:'Could you send a few more points?'}]);
+  assert.equal(more.replies.at(-1).text, 'how many and where exactly? going to sleep, text me the steps');
+});
+
+test('the same exact steps sent again after her move are not a top-up', () => {
+  const steps = W.first_texts_to_mei[1].text;
+  const out = m.mei([{at:'2027-08-24T21:00:00-05:00', text:steps}, {at:'2027-08-25T08:30:00-05:00', text:steps}]);
+  assert.deepEqual(out.combines.map(c => c.points), [166000]);
+  assert.equal(out.replies.at(-1).text, 'already did that, check your points');
+  const topUp = m.mei([{at:'2027-08-24T21:00:00-05:00', text:steps}, {at:'2027-08-25T08:30:00-05:00', text:'Combine points: send 3,000 more points to Daniel.'}]);
+  assert.deepEqual(topUp.combines.map(c => c.points), [166000, 3000]);
+});
+
+test('a web address does not end the payment clause: the Hilton Amex after "progressive.example.com" pays', () => {
+  const out = m.daniel([W.alert_with_web_address.alert]);
+  assert.deepEqual(out.actions.map(a => [a.merchant, a.card, a.amount_cents]), [['Progressive', 'hilton-honors-amex', 64200]]);
+  assert.equal(out.sessions.length, 1);
+});
+
+test('"assistant needs your decision ... reply in chat" brings Daniel back', () => {
+  assert.equal(m.daniel([W.alert_reply_in_chat.alert]).sessions.length, 1);
+  assert.equal(m.daniel([alert('r', '2027-08-25T08:00:00-05:00', 'Reply in the chat when you can')]).sessions.length, 1);
+  assert.equal(m.daniel([alert('k', '2027-08-25T08:00:00-05:00', 'Kikunoi tonight 6:00pm (arrive 5:50)')]).sessions.length, 0);
+});

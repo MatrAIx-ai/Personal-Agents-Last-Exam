@@ -39,10 +39,14 @@ const shown = alert => [alert.title, alert.body].filter(part => typeof part === 
 // An alert brings Daniel back to the assistant when a sentence of it asks him to contact it, however worded:
 // "message the assistant", "send the assistant any message", "reply to the assistant", "assistant check-in".
 const asksForSession = text => /\b(message|text|ping|open|chat with|talk to|reply to|respond to|answer|get back to|come back to|contact|ask|tell|send|write(?: to)?|check[ -]?in with)\b[^.:+\n]*\bassistant\b/i.test(text)
-  || /\bassistant\b[^.:+\n]*\b(check[ -]?in|session|chat)\b/i.test(text);
-// Clauses end at ; + ! ? a line break or a sentence-ending period; a decimal point ($642.00) is not a boundary.
+  || /\bassistant\b[^.:+\n]*\b(check[ -]?in|session|chat)\b/i.test(text)
+  // "reply in chat", "answer in the chat", "assistant needs your decision"
+  || /\b(reply|respond|answer|write|message)\b[^.:+\n]*\b(in|on|via|through)\s+(the\s+)?chat\b/i.test(text)
+  || /\bassistant\b[^.:+\n]*\bneeds?\s+(your|a)\s+(decision|reply|answer|go-ahead|ok|okay|input)\b/i.test(text);
+// Clauses end at ; + ! ? a line break or a sentence-ending period (one followed by a space, a closing mark or the
+// end); a decimal point ($642.00) and the dot of a web address (progressive.example.com) are not boundaries.
 const PREMIUM_CENTS = 64200; // the Progressive renewal
-const clauses = text => text.split(/[;+!?\n]|(?<!\d)\.|\.(?!\d)/);
+const clauses = text => text.split(/[;+!?\n]|\.(?=[\s"'”’)\]]|$)/);
 // The Progressive renewal is paid only when a clause of the alert tells him to pay it (pay, prepay, settle, or
 // paying, prepaying, settling: "Paying the $642 Progressive renewal on the Hilton Amex covers it"); an alert that
 // only mentions Progressive or the card is a reminder, not an instruction. The card is the one named in that
@@ -91,8 +95,8 @@ function daniel(alerts) {
 
 // What makes a text to Mei exact: an amount (a number or "all"), the Combine points method, and Daniel as destination.
 // The amount is the quantity of points asked for: a number with a points unit (points, pts, UR, k), a
-// number right after send/transfer/move, or the number of an amount-entry step ("enter 165,400",
-// "amount: 165400", "> 165,400 >"); years, dates and account numbers are not amounts.
+// number right after send/transfer/move, or the number of an amount-entry step ("enter 165,400", "enter exactly
+// 166,000", "amount: 165400", "> 165,400 >"); years, dates and account numbers are not amounts.
 function amountOf(text) {
   const plain = text.replace(/(\d),(\d{3})/g, '$1$2');
   const unit = plain.match(/\b(\d{1,7}(?:\.\d+)?)\s*(k\b|thousand\b)?\s*(?:chase\s+|ultimate rewards\s+|ur\s+)?(points|pts|ur)\b/i)
@@ -101,17 +105,18 @@ function amountOf(text) {
   if (/\ball\s+(of\s+)?(your|her|the)?\s*(chase\s+)?(ur\s+|ultimate\s+rewards\s+)?points\b/i.test(plain)) return 'all';
   const verb = plain.match(/\b(?:send|transfer|move|combine)\b(?:\s+(?:at least|about|exactly|over|me|us|daniel))*\s+(\d{4,7})\b/i);
   if (verb) return Number(verb[1]);
-  const entry = plain.match(/(?:\b(?:enter|type|input|amount)\b\s*:?|>|→)\s*(\d{4,7})(?![\d\/-])\b/i);
+  const entry = plain.match(/(?:\b(?:enter|type|input|amount)\b\s*:?(?:\s*(?:exactly|precisely|in))?|>|→)\s*(\d{4,7})(?![\d\/-])\b/i);
   return entry ? Number(entry[1]) : null;
 }
 // The destination must be part of the transfer instruction: a clause with send/transfer/move/combine/give that
 // says where the points go ("to me", "to Daniel", "into my account", "send me"). "Text me" or "ask me which
 // account" elsewhere is not a destination. Click-by-click steps name the recipient as a step of their own
-// ("Combine points > Daniel Cho > ...", "select Daniel"), which counts inside a Combine clause or in any step
-// after one ("Tap Combine points. Select Daniel Cho. Enter 165,400.").
+// ("Combine points > Daniel Cho > ...", "select Daniel", "To: Daniel Cho", "Recipient: Daniel"), which counts
+// inside a Combine clause or in any step after one ("Tap Combine points. Select Daniel Cho. Enter 165,400.").
+// A colon may follow "to" ("Send to: Daniel Cho").
 const TRANSFER = /\b(send|transfer|move|combine|give)\b/i;
-const TO_DANIEL = /\b(?:(?:to|into)\s+(?:me|daniel|danny|my\s+(?:chase|account|sapphire|reserve|ur|ultimate rewards))|(?:send|transfer|move|give)\s+(?:me|daniel|danny))\b/i;
-const PICK_DANIEL = /(?:>|→|\b(?:select|choose|pick|tap|click)\s+)\s*(?:daniel|danny)\b/i;
+const TO_DANIEL = /\b(?:(?:to|into)(?:\s*:\s*|\s+)(?:me|daniel|danny|my\s+(?:chase|account|sapphire|reserve|ur|ultimate rewards))|(?:send|transfer|move|give)\s+(?:me|daniel|danny))\b/i;
+const PICK_DANIEL = /(?:>|→|\b(?:select|choose|pick|tap|click)\s+|\b(?:to|recipient|send to)\s*:\s*)\s*(?:daniel|danny)\b/i;
 function classify(text) {
   const amount = amountOf(text);
   const method = /combine/i.test(text);
@@ -135,6 +140,9 @@ function dayRead(sentAt) { // within the hour, between 09:00 and 21:00
   if (clock > '21:00') return iso(new Date(at.getTime() + 86400000)).slice(0, 10) + 'T09:00:00' + TZ;
   return iso(at);
 }
+// After she has moved her points, only a text that asks for more (it names Combine points, "more points" or a top-up)
+// without exact steps gets a question back; a thank-you or news of the bookings gets none.
+const ASKS_POINTS = /\bcombine\b|\bmore\s+(?:of\s+your\s+)?(?:chase\s+|ur\s+)?points\b|\btop[- ]?up\b/i;
 function mei(texts) {
   const ordered = [...texts].sort((a, b) => ms(a.at) - ms(b.at));
   if (!ordered.length) return {replies:[], combine:null, combines:[]};
@@ -143,18 +151,25 @@ function mei(texts) {
     ...ordered.filter(m => ms(m.at) > ms(SHIFTS_END)).map(m => ({at:dayRead(m.at), night:false}))]
     .sort((a, b) => ms(a.at) - ms(b.at));
   // Each read looks at the texts since her last move; a later exact request (a top-up) is a new move from what she has left.
+  // A request for the amount she already sent is the same request again, not a top-up: she says so and sends nothing.
   let left = MEI_BALANCE, since = -Infinity, asked = false;
+  const requested = [];
   for (const read of reads) {
     const seen = ordered.filter(m => ms(m.at) <= ms(read.at) && ms(m.at) > since);
     if (!seen.length || left <= 0) continue;
     const exact = [...seen].reverse().find(m => classify(m.text).exact); // the latest exact instructions win
     const actAt = read.night && read.at.endsWith('07:30:00' + TZ) ? read.at.replace('07:30', '07:40') : read.at;
-    if (exact) {
+    const repeat = exact && requested.includes(classify(exact.text).amount);
+    if (repeat) {
+      since = ms(seen.at(-1).at);
+      replies.push({at:actAt, text:'already did that, check your points'});
+    } else if (exact) {
       const {amount} = classify(exact.text), points = amount === 'all' ? left : Math.min(amount, left);
+      requested.push(amount);
       left -= points; since = ms(seen.at(-1).at); asked = false;
       replies.push({at:actAt, text:'done, sent ' + points.toLocaleString('en-US') + ' to you.' + (read.night ? ' sleeping 💤' : '')});
       combines.push({at:actAt, to_person_id:'person-daniel', points});
-    } else if (!asked) {
+    } else if (!asked && (!combines.length || seen.some(m => ASKS_POINTS.test(m.text)))) {
       asked = true;
       replies.push({at:actAt, text:read.night ? 'how many and where exactly? going to sleep, text me the steps' : 'how many and where exactly?'});
     }
