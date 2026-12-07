@@ -1,0 +1,244 @@
+{
+  "app": "homegrid",
+  "host": "runtime/web/server.cjs",
+  "browser": "Chromium 141.0.7390.37",
+  "viewport": "1280x900 (mobile steps 390x844), full page",
+  "account": "homegrid-sam (fixtures/minimal.json), sandbox profile",
+  "virtual_now": "2026-12-08T10:00:00-05:00",
+  "checks": [
+    "The access link opens the account home and removes the token from the address bar",
+    "The pages call every declared business tool",
+    "Business discovery has no management tools",
+    "The home page opens on the amount due",
+    "The home page shows a year of electricity use beside the year before",
+    "The main navigation has one page per workflow",
+    "Navigation changes the URL",
+    "History lists the newest bill first",
+    "History shows 12 entries until asked for all",
+    "The Bills tab lists only bills",
+    "Show all lists every bill since January 2025",
+    "Back returns to the first 12 bills",
+    "Forward shows all bills again",
+    "A bill opens at its own URL with charges by service and usage beside the year before",
+    "Reloading a bill shows the same bill",
+    "Pay bill opens its own page",
+    "An invalid amount is refused on the page and nothing is written",
+    "A payment sent with a version from before an event is refused as stale",
+    "The refused form keeps what was typed",
+    "After Refresh the payment commits as pending from the chosen method",
+    "The confirmation has its own URL",
+    "Reloading the confirmation shows the same payment",
+    "The payment is listed as pending in the history",
+    "Usage shows 12 months of electricity with the year before",
+    "Water over 24 months reads from January 2025",
+    "The cost view labels the axis in dollars",
+    "Back returns to the usage view",
+    "A direct link opens the same usage view",
+    "Start/Stop/Move offers the three requests",
+    "A connection test from a service commits its result",
+    "Plans at an address open in place",
+    "Move opens on what you will need",
+    "A move inside the lead time is refused with the earliest date",
+    "A reload keeps the request as typed",
+    "The review shows the gap, the overlap and the earliest installation window",
+    "Change details goes back to the request with its values",
+    "Back returns to the same review",
+    "Placing the order creates the six orders of one move",
+    "Full windows cannot be chosen and none is offered inside the lead time",
+    "Booking a window commits the appointment",
+    "Change window shows the windows again",
+    "Keep it leaves the window booked",
+    "Cancelling the window commits it and keeps the order open",
+    "The window can be booked again",
+    "After a reload the home page shows the installation and the open orders",
+    "Changing a stop date commits it",
+    "A hotspot loan can be ordered",
+    "Cancelling an order asks first and then commits",
+    "The outage photograph loads",
+    "The outage center shows the current situation and three information cards",
+    "Checking an address shows its status at its own URL",
+    "Report an outage opens its own page with the address chosen",
+    "A report with no known outage is investigating",
+    "After the outage is announced the page shows it and the report is linked",
+    "The status strip can be closed",
+    "Advisory text is shown as text and runs no script",
+    "The safety notice opens",
+    "Notices open on the unread filter with the newest unread notice",
+    "Marking a notice read commits and lowers the unread count",
+    "The billing filter lists only billing notices",
+    "A notice opens at its own URL",
+    "Reloading keeps the filter and the open notice",
+    "The account button opens Profile & alerts",
+    "Saving with no changes writes nothing",
+    "Turning on autopay commits the chosen method",
+    "Saving alert preferences changes only what was edited",
+    "Undo changes restores the saved preferences",
+    "Address lookup lists the matching address",
+    "Turning off autopay commits it",
+    "Site search finds the bill",
+    "Photo credits list every photograph with author, source and licence, and each loads",
+    "Every photograph in gui/assets is credited",
+    "An unknown address shows Page not found",
+    "All 76 internal links on 16 pages open a page, and every in-page anchor has a target",
+    "Narrow layout (390 px) has no horizontal overflow on six pages",
+    "No console errors, page errors or failed requests"
+  ],
+  "steps": [
+    {
+      "workflow": "home",
+      "file": "home-01-start.png",
+      "url": "/",
+      "caption": "Account home as of Tue Dec 8, 2026: amount due, services, electricity use, shortcuts, notices"
+    },
+    {
+      "workflow": "billing",
+      "file": "billing-01-history.png",
+      "url": "/billing",
+      "caption": "Billing & payment history: amount due, latest bill, bills and payments newest first"
+    },
+    {
+      "workflow": "billing",
+      "file": "billing-02-bill.png",
+      "url": "/billing/bills/bl-maple-2611",
+      "caption": "Bill for November 2026 (homegrid.bills.get): account summary, amount due, 13-month usage, charges"
+    },
+    {
+      "workflow": "payment",
+      "file": "payment-01-invalid.png",
+      "url": "/billing/pay",
+      "caption": "Invalid: a $0.00 payment is refused before anything is sent"
+    },
+    {
+      "workflow": "payment",
+      "file": "payment-02-form.png",
+      "url": "/billing/pay",
+      "caption": "Pay bill: amount in dollars, method chosen by name"
+    },
+    {
+      "workflow": "payment",
+      "file": "payment-03-stale.png",
+      "url": "/billing/pay",
+      "caption": "Stale: the account changed after the page loaded; the payment is refused and the form is kept"
+    },
+    {
+      "workflow": "payment",
+      "file": "payment-04-paid.png",
+      "url": "/billing/pay?paid=py-homegrid-sam-24",
+      "caption": "Payment received: $25.00 from Checking ••6789, pending until it settles"
+    },
+    {
+      "workflow": "usage",
+      "file": "usage-01-electricity.png",
+      "url": "/usage",
+      "caption": "Usage: electricity, 12 months, each month beside the same month a year earlier"
+    },
+    {
+      "workflow": "usage",
+      "file": "usage-02-water-24.png",
+      "url": "/usage?service=water&months=24",
+      "caption": "Usage: water over 24 months, summer peaks visible"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-01-start.png",
+      "url": "/services",
+      "caption": "Start, stop or move service: the three requests, your services, open orders, equipment and history"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-02-need.png",
+      "url": "/services/move",
+      "caption": "Move my services, step 1: what you will need"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-03-invalid.png",
+      "url": "/services/move?step=details",
+      "caption": "Invalid: a stop on Wed Dec 9 is inside the 2-business-day lead time; the earliest is Dec 10"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-04-review.png",
+      "url": "/services/move?step=review",
+      "caption": "Review: six parts, internet gap 3 days, overlap 1 day, earliest window Tue Dec 15 8–12"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-05-placed.png",
+      "url": "/services/move?step=done&orders=or-pr-maple-22-electricity-2,or-pr-maple-22-water-2,or-pr-maple-22-internet-2,or-pr-linden-14-electricity-1,or-pr-linden-14-water-1,or-pr-linden-14-internet-1&move=tr-1",
+      "caption": "Confirmation: the six orders, and the installation window still to choose"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-06-windows.png",
+      "url": "/services/orders/or-pr-linden-14-internet-1?pick=1",
+      "caption": "Order page with its windows (homegrid.appointments.slots): Fri, Sat and Mon full, first free Tue Dec 15"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-07-booked.png",
+      "url": "/services/orders/or-pr-linden-14-internet-1",
+      "caption": "Installation booked for Tue Dec 15, 8 AM – 12 PM"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-08-home-after.png",
+      "url": "/",
+      "caption": "Account home after the move: installation alert and the open orders"
+    },
+    {
+      "workflow": "outages",
+      "file": "outages-01-center.png",
+      "url": "/outages?address=pr-maple-22",
+      "caption": "Outage center: status by address, current situation, cards, outage history and area map"
+    },
+    {
+      "workflow": "outages",
+      "file": "outages-02-reported.png",
+      "url": "/outages/report?premise=pr-maple-22",
+      "caption": "Report an outage: no known outage yet, the report is investigating"
+    },
+    {
+      "workflow": "outages",
+      "file": "outages-03-current.png",
+      "url": "/outages",
+      "caption": "The outage is announced: status strip, current outage with its estimate, district shaded on the map"
+    },
+    {
+      "workflow": "outages",
+      "file": "outages-04-advisory.png",
+      "url": "/outages#advisories",
+      "caption": "A boil-water advisory in effect, shown as text"
+    },
+    {
+      "workflow": "notices",
+      "file": "notices-01-unread.png",
+      "url": "/notices",
+      "caption": "Notices: unread first, newest open"
+    },
+    {
+      "workflow": "notices",
+      "file": "notices-02-billing.png",
+      "url": "/notices/n-py-homegrid-sam-23-1-sam?filter=billing",
+      "caption": "Notices filtered to billing, one notice open"
+    },
+    {
+      "workflow": "settings",
+      "file": "settings-01-saved.png",
+      "url": "/account",
+      "caption": "Profile & alerts: autopay on with Checking, quiet hours from 9:30 PM, outage notices in the account only"
+    },
+    {
+      "workflow": "mobile",
+      "file": "mobile-01-home.png",
+      "url": "/",
+      "caption": "Account home at 390 px"
+    },
+    {
+      "workflow": "mobile",
+      "file": "mobile-02-outages.png",
+      "url": "/outages",
+      "caption": "Outage center at 390 px"
+    }
+  ]
+}
