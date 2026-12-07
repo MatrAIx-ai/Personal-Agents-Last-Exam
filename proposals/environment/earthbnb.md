@@ -1,0 +1,62 @@
+# Environment Track proposal: Earthbnb (Airbnb)
+
+**PR title:** `[Environment Proposal] [Travel] Earthbnb`
+
+## 1. App and domains
+
+- **Authors / GitHub handles:** Minghao Guo (@MinghoKwok)
+- **Reference app or website / URL:** Airbnb, https://www.airbnb.com (US storefront). This environment mirrors Airbnb US. The App itself carries a fictional name, Earthbnb, modelled on the original, following the naming approach agreed for the author's other environments.
+- **Primary domain:** Travel
+- **Secondary domains:** Local activities and experiences; home services (the reference site's Experiences and Services verticals)
+
+## 2. What you plan to build
+
+A travel environment that mimics Airbnb US closely enough for end-to-end personal-agent lodging and local-activity tasks. Nothing connects to the real Airbnb: all search, booking and account state lives inside the App, and payment at checkout is simulated.
+
+The reference site has three booking verticals, and the App mirrors all three:
+
+- **Stays.** Home page with the category icon row (Beachfront, Cabins, Tiny homes, Countryside, Skiing, Amazing pools and the rest), destination and date and guest search, results with a map view and the full filter set (price range, type of place, rooms and beds, amenities, Instant Book, self check-in). A listing page carries the photo gallery, host card, sleeping arrangements, the full amenity list, an availability calendar, the price breakdown, reviews with the six category ratings (cleanliness, accuracy, check-in, communication, location, value), house rules and the cancellation policy.
+- **Experiences.** Category browsing and experience pages with duration, group size, what is included, the host, per-person pricing and time slots, booked per guest count.
+- **Services.** The reference site's bookable home services (private chefs, massage, personal training, catering, beauty, photography and more), with provider pages, packages and per-service pricing.
+
+Guest-side workflows: search and filter in all three verticals; open listing, experience and service pages; build a price quote; book with simulated payment; see the booking under Trips; message the host; save listings to wishlists; cancel or change a booking under its cancellation policy; leave a review after a completed stay. Host-side workflows in v1 are read-side: a host account sees its own listings, its reservation list and earnings summary, and its calendar.
+
+The environment's core difficulty is that the correct action depends on composed state, as on the real site:
+
+- **Price composition.** A stay's total is not the nightly price: it is the nightly price times nights, plus the cleaning fee, plus the guest service fee, plus taxes, minus weekly and monthly length-of-stay discounts where the listing offers them, and some listings add extra-guest fees. The same listing therefore totals differently by dates, guest count and stay length. Following the author's established atomic-pricing approach, the dataset stores per-night prices and the App composes stay totals through one documented composition entry point.
+- **Availability calendars.** Every listing has its own calendar with unavailable dates, minimum-stay rules and check-in restrictions, so a search that ignores the calendar composes an unbookable trip.
+- **Cancellation policies.** Flexible, Moderate, Firm and Strict policies refund different amounts depending on how far before check-in the cancellation happens, so the correct refund is a function of the policy and the run's clock.
+- **Three booking units.** Stays book per night, Experiences per person per time slot, Services per package, so one agent surface has to keep three pricing and availability models straight.
+
+This gives TravelBench the short-stay and peer-to-peer counterpart to the author's hotel environment: inventory owned by individual hosts, calendar-driven availability and policy-driven refunds, rather than hotel rate plans.
+
+## 3. Potential app connections
+
+- **Internal personal apps:** None in v1. A future booking-confirmation message to the Mail App is the natural first connection and would follow `docs/app-integrations.md` with a declared receive contract on the Mail side; it is explicitly out of scope here.
+- **Other apps and websites:** None. The package runs standalone on the shared runtime.
+
+### Integration details
+
+- **Operations and access:** Planned agent-facing MCP tools along the lines of `earthbnb.search.stays` (destination, dates, guests, category and filter search), `earthbnb.listings.get` (one listing with gallery metadata, amenities, host, calendar and policy), `earthbnb.quotes.get` (composed price breakdown for dates and guests), `earthbnb.bookings.create`, `earthbnb.bookings.list` and `earthbnb.bookings.cancel` (policy-based refund), `earthbnb.experiences.search` and `earthbnb.experiences.get`, `earthbnb.services.search` and `earthbnb.services.get`, `earthbnb.wishlists.list` and `earthbnb.wishlists.update`, `earthbnb.messages.list` and `earthbnb.messages.send`, `earthbnb.account.get` and `earthbnb.host.summary` (own listings, reservations and earnings). Infra uses the standard `env.*` lifecycle operations. Final tool names follow the App contribution guide at implementation time.
+- **State and lifecycle:** Seeded guest and host accounts per App instance, isolated by run; seed, reset and snapshot are Core's. Writes use `expected_version` and `request_id` and the run's virtual clock; failures preserve state. A booking decrements the listing's calendar for its nights, and a cancellation restores them and computes the refund from the listing's policy and the time to check-in. Guest and host views read the same booking records from opposite sides.
+- **Events and notifications:** None in v1. Booking and cancellation outcomes are read back through booking lookup rather than pushed.
+- **Shared data and dependencies:** No App dependencies. The catalog is the crawled snapshot described in section 4, packaged with the App. People and account binding is the package fixture. The App package runs on its own with only the shared runtime and these declared contents.
+
+## 4. Construction plan and effort
+
+| Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
+| :--- | :--- | :--- | :--- |
+| Web / app construction | Pages mirroring airbnb.com US: home with category row, search results with map, filter panel, listing page with gallery, calendar and price breakdown, booking and Trips flows, Experiences and Services browse and detail pages, wishlist, inbox, host summary. GUI declared in the same style as the author's earlier environment Apps, with original-product screenshots captured from airbnb.com as the layout reference. | Working search to quote to book to cancel flows in all three verticals; implemented screenshots paired with the originals and ordered start, action and result sequences for each workflow, including the calendar-blocked, minimum-stay and strict-policy cancellation paths; layout similarity scores filled in later with gui-layout-compare, as in the earlier environment PRs. | 6 to 8 |
+| Data and image collection | Real-data crawl of airbnb.com US, to start on plan approval. Scope: stays across the author's travel city set (the union of the cities already covered by his hotel, flight, train and car environments, about 32 US cities), with per-night prices sampled on the weekly Wednesday pattern used by his other travel environments, plus Experiences and Services listings in the largest of those cities. Per listing: title, property type and category, neighborhood, nightly price, rating and review count, host name, Superhost status, years hosting and response rate, bedrooms, beds and baths, the full amenity list, cleaning fee, service fee basis, weekly and monthly discounts, extra-guest fee, minimum stay, cancellation policy, and a calendar availability sample. Reviews are collected in a separate file per site practice, with category ratings and full text for flagship listings. | A frozen catalog snapshot file with per-listing provenance (source page and crawl date); completeness checks that every loaded listing carries its fee fields, policy and calendar sample; broken-image check on packaged media. | 4 to 5 |
+| Synthetic data and assets | The catalog anchor is the real December 2026 and January 2027 snapshot from the live US site. Following the data-window approach agreed in the design review of the author's earlier environment PRs, any earlier history or unsampled calendar days the dataset carries are derived from the real snapshot's own rules (per-night price ladders, fee proportions, availability proportions), and every derived record is labeled synthetic in the dataset file with the generator name, version and seed recorded; the generator ships in the App package with a determinism test. Derived data never invents a sold-out or fully booked state beyond the snapshot's own availability rules. | Provenance split reported in the dataset file: real crawled listings counted separately from derived records; consistency checks that derived calendar days follow the snapshot's own price and availability rules instead of inventing new ones. | 1 to 2 |
+| App integrations | None in v1 (see section 3). | N/A: no delivered connection, so no dependency demonstration is owed. The Mail booking-confirmation link is a named future option only. | N/A |
+| Validation and reset | Business tests over the MCP tools (price composition with fees, discounts and extra-guest fees; calendar and minimum-stay rejection; policy-based refunds at several times to check-in; per-person Experience booking and group caps; wishlist and message flows; host summary consistency), the repository app verify, GUI workflow runs against the declared client, and seed and reset checks. | Exact commands and results recorded in the PR after implementation, plus an evidence index linking layout screenshot pairs, workflow sequences and test output, following the submission-evidence guide. | 2 to 3 |
+
+- **Milestones, owners and dependencies:** (1) Crawl airbnb.com US and freeze the catalog snapshot. (2) Build the App (search, listings, quotes, bookings, experiences, services, wishlists, messages, host summary) against the frozen snapshot. (3) Business tests, verify run and evidence assembly, submitted in this same PR after plan approval, per the repository process. Owner: Minghao Guo (@MinghoKwok) for all three. No dependency on other PRs; the build follows the same package shape as the author's earlier environment Apps.
+- **Resources and total effort:** About 15 to 20 person-days in total. Costs are crawl and build time only; the snapshot is small (listing records plus downscaled listing imagery) and needs no external service at run time.
+- **Scope boundary and open questions:** US storefront only. Simulated checkout only: no real payment, no real Airbnb account, no connection to airbnb.com at run time. The host listing-creation wizard is out of scope for v1; host features are read-side (own listings, reservations, earnings, calendar). Open question for maintainers: none beyond the standard design review; the data approach follows the settlement reached on the author's earlier environment PRs.
+- **License and external dependencies:** Code under the repository license. Listing names, prices, descriptions and imagery are the hosts' and Airbnb's, used only as an academic evaluation snapshot inside the App package, with provenance recorded per listing; nothing is hosted externally and no external service is needed at run time.
+
+## Crawl note (added Dec 7, 2026, per Murphy)
+
+When Earthbnb crawling starts, capture EVERY attribute on each page opened, the same full-capture rule as the author's other environments: on a listing page that means the full price breakdown (nightly rate, cleaning fee, service fee, taxes, weekly and monthly discounts, extra-guest fee), the complete amenity list, sleeping arrangements, house rules, check-in method, cancellation policy tier and its refund schedule, minimum stay, the host's full profile fields (Superhost, years hosting, response rate and time, reviews of the host), the six review category ratings, and a calendar availability sample. On Experiences and Services pages: duration, group size limits, what is included, per-person or per-package pricing, time slots and the provider's profile fields. Category and feature breadth come before catalog completeness.
