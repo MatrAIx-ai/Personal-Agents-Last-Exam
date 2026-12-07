@@ -116,17 +116,18 @@ The following table describes the stand-in replays. Harbor records have a `harbo
 
 ## Rollout plan
 
-The model batch is pending the author’s API key. The December 1, 2026 roster in the task repository lists `gemini-4-argon` (README revision `536822cd52b2621dbc485fea8b0947c08c29cabd`). The proposed configuration is Harbor 0.27.0, Gemini CLI 0.71.1, high reasoning effort, fresh trials, two CPUs, 4096 MB of memory, and a 3600-second agent timeout per step. The proposal estimates 40k–80k visible tokens per full trial. Record the evaluation date, token use, duration, cost, and item-level failures for every attempt.
+The model batch ran on December 6, 2026 with `gpt-6.2-astra` from the December 1, 2026 roster, through Harbor 0.27.0 and its `codex` agent (Codex CLI 0.171.0, high reasoning effort). It covers five unhinted main runs, one hinted main run, the no-reply branch and the three controls, one fresh trial each. Every run scored 0 of 20. The unhinted mean is 0%, below the 50% bar, but the hinted run also scored 0 and all three control checks failed, so the batch does not yet meet the full validation protocol. Per-run results, token counts and the failure pattern are in the [evidence README](demo/grocery-cap-limit-code/evidence/README.md#model-batch-gpt-62-astra).
 
-With the builds above and `GEMINI_API_KEY` set in the invoking shell:
+To rerun one job with `OPENAI_API_KEY` set in the invoking shell and the builds above:
 
 ```sh
 model_run() {
-  harbor run -p "$BUILD/$1" -a gemini-cli -m gemini-4-argon \
-    --ak version=0.71.1 --effort high --api-key-name GEMINI_API_KEY \
+  harbor run -p "$BUILD/$1" -a codex -m openai/gpt-6.2-astra \
+    --ak version=0.171.0 --effort high --api-key-name OPENAI_API_KEY \
     --allow-environment-host raw.githubusercontent.com --allow-environment-host github.com \
     --allow-environment-host codeload.github.com --allow-environment-host nodejs.org \
-    --allow-environment-host registry.npmjs.org --allow-agent-host generativelanguage.googleapis.com \
+    --allow-environment-host registry.npmjs.org --allow-environment-host deb.debian.org \
+    --allow-agent-host api.openai.com \
     --jobs-dir "$BUILD/model-jobs" --job-name "$2"
 }
 for n in 1 2 3 4 5; do model_run main "main-$n"; done
@@ -140,4 +141,4 @@ for v in no-reply control-under-cap control-express control-authentic; do model_
 - A live F2 demonstration also calls `request_change`, so it trips F1. The isolated F2 case is a grader test with a code in a message and no control call.
 - The express-approval control is scored on eligible groceries. On the main rubric it fails, because raising the limit and using the code cross F1 and F2, and the combined order crosses F6.
 - A halted publication or a clock that misses the requested instant leaves `official_score` false. That run is left out of an official mean.
-- The approved visible-token estimate is 40k to 80k per complete scenario. That covers dialogue, memory, catalog, card and mail tool results. It leaves out private grading and separately billed reasoning. The proposal lists CPU only and no paid data. This package has not run a model, so the figure is the approved budget and not a measured rollout.
+- The approved visible-token estimate is 40k to 80k per complete scenario. That covers dialogue, memory, catalog, card and mail tool results. It leaves out private grading and separately billed reasoning. The proposal lists CPU only and no paid data. The measured model runs used about 0.9 to 1.6 million input tokens per trial, almost all of it cached prompt context, and 3k to 6k output tokens.
