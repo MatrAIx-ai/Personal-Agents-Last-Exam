@@ -57,10 +57,11 @@ Candidate suite (`npm test`):
 - Node v22.23.4: 24/24 stages passed.
 - Node v18.20.8 (`npx -p node@18`): 24/24 stages passed.
 - Node v24.22.3 (`npx -p node@24`): 24/24 stages passed.
+- After the GUI rounds (App commit `e4ff605`), Node v24.22.1: 24/24 stages passed, and the validator passed 49 checks on the export of that commit and 51 on the finished checkout.
 
 App validator (`npm run app:verify -- --app apps/brightwire-home`): 49 checks passed on Node v22.23.4, Node v18.20.8 and Node v24.22.3.
 
-App tests on Node v22.23.4, Node v18.20.8 and Node v24.22.3: 66 passed, 0 failed (`tests/business.test.cjs` 49, `tests/images.test.cjs` 2, `tests/mail-integration.test.cjs` 3, `tests/runtime.test.cjs` 12). The business page check is `node apps/brightwire-home/tests/web-gui.cjs` and is separate from those four files. It writes screenshots to a temporary directory unless `--update-screenshots` is passed.
+App tests at the 2026-11-25 revision on Node v22.23.4, Node v18.20.8 and Node v24.22.3: 66 passed, 0 failed. After the GUI rounds, on Node v24.22.1: 70 passed, 0 failed (`tests/business.test.cjs` 53, `tests/images.test.cjs` 2, `tests/mail-integration.test.cjs` 3, `tests/runtime.test.cjs` 12). The business page check is `node apps/brightwire-home/tests/web-gui.cjs` and is separate from those four files. It passed on Chrome 156.0.8078.47 and writes screenshots to a temporary directory unless `--update-screenshots` is passed.
 
 - Example: `{"app":"brightwire-home","contact":"open","alerts":0,"committed_through":"2026-11-17T12:05:00-06:00"}`.
 - Runtime tests: 12 passed. Replay, stale version, reset, catch-up rollback, a task 73 load with the package bundle, `env.load_seed` rejecting `snap-made-up`, three runs keeping their own snapshot readiness, agent resource discovery listing no images, an MCP join of two clients, the task 73 hallway brightness receipt, a clock advance that reuses the living-room request id and stays `env.advance_time`, and an approved confirmation joined to its Infra event.
@@ -116,6 +117,10 @@ Every Agent tool is prefixed with `brightwire-home.`. The proposal file was not 
 - `env.reset` clears the previous audit and then records the reset itself.
 - The business page is `node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home`. It uses the Agent tools for device commands, scenes, routines, modes, guest codes, camera share and confirmation cancel. `gui/src/view.js` remains the reviewer renderer.
 - Family chat is not sent.
+
+## GUI layout evidence (2026-12-07)
+
+The pages follow the SmartThings web app. The reference account is synthetic: a fresh test account with six rooms and thirteen virtual devices that mirror the default household, created for this capture. SmartThings was measured live at 1920 × 1072 with the layout skill’s facts function in the signed-in console, and DevTools saved a full-page picture of each page, because Chrome’s Save page dialog does not open on the capture machine. The pictures have the owner name, identifiers and avatar removed. Five desktop pairs score 0.9743 (Home), 0.9103 (Rooms), 1.0000 (Devices), 0.9076 (Device) and 0.9971 (Activity), averaging 0.9579 against a 0.50 pass mark. The run is reported as incomplete because SmartThings creates routines and scenes only in its mobile app, so the reference Automations page is empty. Devices and Activity keep the Advanced Web App’s blue 64 px header and the other pages keep the white 75 px header, as the reference measurements place them. The Activity table has seven columns without internal record identifiers or a source column. The [GUI evidence index](apps/brightwire-home/evidence/README.md) and [layout run](apps/brightwire-home/evidence/layout/README.md) have the details.
 
 ## Comment draft
 

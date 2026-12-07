@@ -149,22 +149,21 @@ Upstream `main` at `4d815e7` is merged in `caa9c30`. The web pages are rebuilt i
 
 ## GUI capture on 2026-12-07
 
-The reference account is synthetic. It was created fresh for this capture and held only test devices. Nothing in it belonged to a real home. SmartThings was measured live on 2026-12-05. The Brightwire capture reused those reference facts at 1920 × 1072.
+The reference account is synthetic. It was created fresh for this capture and held only test devices. Nothing in it belonged to a real home. On 2026-12-07 its “My home” location was filled to match the default household: six rooms and thirteen virtual devices with the same names and rooms (location history of 62 events). SmartThings was measured live the same day at an inner size of 1920 × 1072 and a device pixel ratio of 1, with the layout skill’s facts function run in the signed-in DevTools console. Chrome’s Save page dialog does not open on the capture machine, so no saved webpage was made. DevTools “Capture full size screenshot” supplied a picture of each page instead. The Owner name, Location ID, Mode and Room IDs, the Device ID column, the Living lamp device identifier and the account avatar are removed from the pictures. [Capture record](../evidence/layout/CAPTURE.md).
 
 | Workflow | Comparison coverage |
 | --- | --- |
-| Scenes and routines | Unmeasured for content. The reference Automations page was empty and supplied no scene tiles or routine list. |
+| Scenes and routines | Unmeasured for content. The reference Automations page is empty. SmartThings creates routines and scenes only in its mobile app. A Rules API rule added in the Advanced Web App did not appear on that page and was removed. |
 | Confirmations | N/A. SmartThings has no page for pending approvals. Notifications show notices and provide no approval queue. Brightwire uses the same components as the paired pages. |
 
-The [GUI evidence index](../evidence/README.md) records the measured revision, scores and workflow gaps. The [layout run](../evidence/layout/README.md) includes reproduction commands.
+The Devices and Activity pages keep the blue 64 px bar of the Advanced Web App, and the other pages keep the white 75 px bar of the SmartThings web app. The [GUI evidence index](../evidence/README.md#header-surfaces) names the surface each page follows. It also records the measured revision, scores and workflow gaps. The [layout run](../evidence/layout/README.md) includes reproduction commands.
 
-The measured App commit was `04c89d4`. The layout scores were Home 0.9743, Rooms 1.0000, Devices 1.0000, device detail 0.9956 and Activity 1.0000, averaging 0.9940. Verification of the tracked package exported from that revision passed all 49 checks with `package_sha256` `a90f5ccc5bbd040134f32a6a37452e089116e4d0d4b5781cb757b2b9dc6bc231`. The verifier also includes evidence files and any local report when run on a working directory.
+The measured App commit was `e4ff605`. The layout scores were Home 0.9743, Rooms 0.9103, Devices 1.0000, device detail 0.9076 and Activity 0.9971, averaging 0.9579. Rooms and device detail lose points on card height, 452 px against 903 px, because SmartThings stacks the room tiles in columns. The Activity table has seven columns because the record identifier and source columns are removed. Verification of the tracked package exported from `e4ff605` passed all 49 checks with `package_sha256` `661ed1a8436a61aadfb8c97e247f7de8d85adcff9c3c590efdd8f9c5d0124f81`. The verifier also includes evidence files and any local report when run on a working directory. The final verification commit message gives the digest of the finished checkout.
 
-The contribution screenshots and the six candidate pages are recorded in `6f9f930`. Running `npm run app:verify -- --app apps/brightwire-home` on that checkout with the regenerated local report returned `package_sha256` `f79008b761e2afb3d9895c98907299579a1cf8db94f72d2b579a6fac245d0cd5` and passed 49 of 49 checks. The final verification commit message gives the digest after this record was added.
-
-| Check | Result |
+| Check (Node v24.22.1) | Result |
 | --- | --- |
 | `node --test apps/brightwire-home/tests/business.test.cjs` | 53 passed, 0 failed |
-| `node apps/brightwire-home/tests/web-gui.cjs` | Passed in Chrome 156.0.8078.47 |
-| Browser run with `--update-screenshots` | Passed and regenerated both contribution screenshots |
+| `node --test` on `images`, `mail-integration` and `runtime` | 2, 3 and 12 passed, 0 failed |
+| `node apps/brightwire-home/tests/web-gui.cjs` | Passed in Chrome 156.0.8078.47. It now also checks the seven Activity columns, that no record identifier or “Seed” text shows, and which pages use the blue header. |
+| `npm run app:verify -- --app apps/brightwire-home` | 51 of 51 checks passed on the finished checkout (49 on the export of `e4ff605`; the two extra checks come from the evidence files added after it) |
 | `npm test` | 24 of 24 stages passed, including the 17 runtime, Mail and image tests |
