@@ -132,3 +132,79 @@ body[data-app=wrenboard] #status[data-error]{color:#9a1c0c;font-weight:600}
 @media(max-width:860px){.wb-top{position:static}.wb-bar{height:auto;flex-wrap:wrap;padding:10px 12px;gap:8px}.wb-finder{order:3;flex:0 0 100%}.wb-search-kind{display:none}.wb-top nav{height:54px;margin-left:auto;overflow-x:auto;max-width:100%}.wb-top nav a{min-width:46px}.wb-top nav a span{display:none}
   .wb-strip{padding:0 12px;height:56px}.wb-main{display:block;padding:12px}body[data-app=wrenboard] .collection{width:auto;margin-bottom:14px}body[data-app=wrenboard] .metadata-line{flex-direction:column;gap:0}body[data-app=wrenboard] .metadata-line span{flex:none}
   .wb-sheet{padding:16px}.wb-facts{grid-template-columns:minmax(0,1fr)}.wb-checks{grid-template-columns:minmax(0,1fr)}.wb-message{max-width:92%}.wb-foot{padding:12px}.wb-slot{flex-wrap:wrap}}
+/* Pictures of real departments, the pills of a posting, the alert switch */
+img.wb-seal{object-fit:contain;border-radius:0;background:none}
+.wb-co{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;margin:0 0 6px}
+.wb-jobhead h2{font-size:26px;margin:4px 0 6px}
+.wb-jobhead .wb-sub{color:var(--muted);font-size:14.5px}
+.wb-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.wb-chip{display:inline-block;border:1px solid #6f6f6f;border-radius:16px;padding:4px 12px;font-size:14px;font-weight:600;color:#333;background:#fff}
+.wb-job .record-title{color:var(--blue)}
+.wb-job:hover .record-title{text-decoration:underline}
+.wb-pay{font-size:13.5px;color:#444}
+
+.wb-pill-kind{flex:none;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 16px;border-radius:17px;background:#01754f;color:#fff;font-weight:600;font-size:14px;margin-right:6px}
+body[data-app=wrenboard] select.wb-pill{flex:none}
+body[data-app=wrenboard] select.wb-pill.on{background:#01754f;border-color:#01754f;color:#fff}
+.wb-alert.on{background:var(--soft);border-color:#b7cde2}
+body[data-app=wrenboard] button.wb-switch{flex:none;width:46px;height:26px;padding:0;border:1px solid #6f6f6f;border-radius:13px;background:#fff;position:relative;box-shadow:none;cursor:pointer}
+body[data-app=wrenboard] button.wb-switch span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#6f6f6f;transition:left .12s}
+body[data-app=wrenboard] button.wb-switch[aria-checked=true]{background:#01754f;border-color:#01754f}
+body[data-app=wrenboard] button.wb-switch[aria-checked=true] span{left:23px;background:#fff}
+body[data-app=wrenboard] .wb-actions button.wb-saved{background:var(--soft)}
+.wb-out{display:inline-flex;align-items:center;gap:6px}
+.wb-banner span{flex:1}
+.wb-source-note{font-size:13.5px;color:var(--muted);margin-top:14px}
+.wb-federal .wb-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wb-back{display:none;align-items:center;gap:4px;margin:0 0 10px;color:var(--blue);font-weight:600;text-decoration:none}
+.wb-credits-link{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--blue)}
+/* Applying in steps */
+.wb-progress{height:6px;border-radius:3px;background:#e3e1dc;margin:14px 0 10px;overflow:hidden}
+.wb-progress span{display:block;height:100%;background:var(--blue);border-radius:3px}
+.wb-stepper{display:flex;gap:18px;list-style:none;margin:0 0 4px;padding:0;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.wb-stepper li{display:flex;align-items:center;gap:8px}
+.wb-stepper li.now{color:var(--ink);font-weight:600}
+.wb-stepper .wb-step-n{width:24px;height:24px;font-size:13px;background:#b9b6ae}
+.wb-stepper li.now .wb-step-n,.wb-stepper li.done .wb-step-n{background:var(--blue)}
+.wb-step[hidden]{display:none}
+.wb-step legend{font-size:18px}
+.wb-resume-card{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fafaf8}
+.wb-resume-card p{margin:4px 0 0;font-size:14px}
+body[data-app=wrenboard] .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+body[data-app=wrenboard] .form-actions button{padding:8px 18px;border:1px solid var(--blue);border-radius:20px;background:#fff;color:var(--blue);font-weight:600;font-size:15px;box-shadow:none}
+body[data-app=wrenboard] .form-actions button[hidden]{display:none}
+.form-actions .wb-cancel{margin-right:auto;border-color:transparent}
+body[data-app=wrenboard] button.wb-linkish{border:0;background:none;padding:0;color:var(--blue);font-weight:600;text-decoration:underline;box-shadow:none}
+/* The stages of an application */
+.wb-track{display:flex;list-style:none;margin:16px 0 4px;padding:0;font-size:13px;color:var(--muted)}
+.wb-track li{flex:1;position:relative;padding-top:22px;text-align:center}
+.wb-track li::before{content:"";position:absolute;top:7px;left:-50%;width:100%;height:2px;background:#d6d3cc}
+.wb-track li:first-child::before{display:none}
+.wb-track li.done::before,.wb-track li.now::before{background:var(--blue)}
+.wb-dot{position:absolute;top:0;left:50%;margin-left:-8px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #b9b6ae;box-sizing:border-box;display:grid;place-items:center;color:#fff}
+.wb-track li.done .wb-dot{background:var(--blue);border-color:var(--blue)}
+.wb-track li.now .wb-dot{border-color:var(--blue);border-width:5px}
+.wb-track li.now{color:var(--ink);font-weight:600}
+.wb-track li.end .wb-dot{border-color:#555}
+.wb-dot .wb-icon{width:10px;height:10px;stroke-width:3}
+/* Open to work */
+.wb-otw{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#dde7f1;font-size:14.5px}
+.wb-otw.off{background:#eeede9}
+.wb-otw p{margin:2px 0}
+.wb-otw a{color:var(--blue);font-weight:600}
+body[data-view=open-to-work] .wb-main,body[data-view=credits] .wb-main{justify-content:center}
+body[data-view=open-to-work] .detail,body[data-view=credits] .detail{flex:0 1 804px}
+.wb-radios{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:8px;padding:4px 12px}
+.wb-radios label{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-weight:400;margin:0}
+.wb-radios label:last-child{border-bottom:0}
+body[data-app=wrenboard] .wb-radios input{width:auto;margin-top:3px}
+.wb-radios span{display:flex;flex-direction:column}
+.wb-otw-form .wb-step legend{font-size:17px}
+.wb-credit{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.wb-credit p{margin:2px 0 0;font-size:13.5px}
+@media(max-width:860px){.wb-federal .wb-facts{grid-template-columns:minmax(0,1fr)}.wb-back{display:inline-flex}
+  body[data-view=jobs][data-selected=true] .collection,body[data-view=applications][data-selected=true] .collection,body[data-view=messages][data-selected=true] .collection{display:none}
+  body[data-view=jobs][data-selected=false] .detail,body[data-view=applications][data-selected=false] .detail,body[data-view=messages][data-selected=false] .detail{display:none}
+  .wb-stepper{gap:10px;font-size:13px}.wb-track{font-size:11.5px}.wb-jobhead h2{font-size:22px}body[data-app=wrenboard] .form-actions{flex-wrap:wrap}}
+.wb-progress .wb-s1{width:33%}.wb-progress .wb-s2{width:67%}.wb-progress .wb-s3{width:100%}
+@media(max-width:1100px){.wb-top nav a span{display:none}.wb-top nav a{min-width:50px}.wb-search-kind{display:none}}
