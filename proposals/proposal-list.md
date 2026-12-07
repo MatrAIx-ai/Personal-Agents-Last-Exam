@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**401 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
+**401 open non-draft proposals · 8 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 21 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 32 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 38 |
-| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 15 |
+| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 16 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -218,7 +218,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-07 22:05:44 | [#485](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/485) · Find the one March weekend that fits four friends' repeating schedules<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/485/files) | Travel &amp; commuting<br>Also: Social &amp; communities | Amara works every third weekend from January 9 and Luis has his daughter every other weekend from September 26. Nobody says which March weekends that makes. With Pete's race, only March 5–7 works. | Design review | Awaiting review |  | [bowencui123](https://github.com/bowencui123) |  |
+| 2026-12-07 22:05:44 | [#485](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/485) · Find the one March weekend that fits four friends' repeating schedules<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/485/files) | Travel &amp; commuting<br>Also: Social &amp; communities | Amara works every third weekend from January 9 and Luis has his daughter every other weekend from September 26. Nobody says which March weekends that makes. With Pete's race, only March 5–7 works. | Design review | Review requested<br>@haolun-wu |  | [bowencui123](https://github.com/bowencui123) |  |
 | 2026-12-07 22:05:19 | [#484](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/484) · Check her Schengen days before accepting a longer stay in Porto<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/484/files) | Travel &amp; commuting<br>Also: Public service &amp; law | Her calendar says she flew home from Seville on February 6. A strike kept her in Madrid until the 8th, and Croatia counts too. The Porto stay to June 20 would be 92 days, so she must leave by June 18. | Design review | Review requested<br>@haolun-wu |  | [bowencui123](https://github.com/bowencui123) |  |
 | 2026-12-07 22:04:45 | [#483](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/483) · Settle the lake-house season by the rule the three friends agreed<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/483/files) | Money &amp; insurance<br>Also: Social &amp; communities | The three agreed in May that groceries are split only among whoever came and gas is never shared. With a corrected receipt, a part payment and a swap, Ife owes $208 and Tomás $177, not equal thirds. | Design review | Review requested<br>@TianyuCodings |  | [bowencui123](https://github.com/bowencui123) |  |
 | 2026-12-07 22:04:10 | [#482](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/482) · Post the campaign recap after a ruling undid part of a session<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/482/files) | Games &amp; play<br>Also: Social &amp; communities | The last recap and the notes still count a chest the GM later ruled was a mimic with nothing in it, and a hand-off he undid. His ruling names the events, not the gold or the key, so the recap must be rebuilt. | Design review | Review requested<br>@haolun-wu |  | [bowencui123](https://github.com/bowencui123) |  |
