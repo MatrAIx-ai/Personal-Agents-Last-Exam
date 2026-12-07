@@ -17,7 +17,7 @@ After the reference captures, regenerate `reference.json`, `candidate.json`, `sh
 On Dec 6, 2026 the signed-out GitHub reference (sindresorhus/p-map) and the current App (the `gui-demo` seed, Tomás Reyes) were measured again in Google Chrome at 1280 by 900 and at 390 by 844, with Python Playwright. The nine pages are the repository, file, issues, issue thread, pulls, pull conversation, pull files and the two profile pages. Files are in [december/desktop](december/desktop) and [december/mobile](december/mobile), each with its own reference facts, App facts, screenshots, run logs, score output and report.
 
 - **Desktop:** average 0.74 over 9 pages, pass (pass mark 0.50). Lowest pairs are the profile pages (0.55) and the pull conversation (0.64). The repository page is 0.69.
-- **Mobile:** average 0.74 over the 6 pages that paired, reported by the script as incomplete because the issues list, issue thread and pull conversation did not pair on the narrow layout. The repository page (0.44) and the repositories tab (0.46) are the weakest.
+- **Mobile:** average 0.66 over the 6 pages that paired. The script reports it as incomplete because GitHub did not load for the issues list and the pulls list on this run (browser network errors, listed as unscored in `december/mobile/layout-compare.txt`). The repository page (0.44), the pull conversation (0.46) and the repositories tab (0.46) are the weakest pairs.
 - **Signed-in steps:** GitHub shows Star, Fork and the pull request form only to a signed-in account, so those steps have no signed-out reference and are not scored. The Star count, reload persistence and Stars tab are covered by the App screenshots in the workflow index and by the browser suite.
 
 ## Commands
