@@ -1,0 +1,84 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "house-sitter-dose-handoff",
+  "package_version": "0.1.0-plan-v5",
+  "plan": "proposals/task/house-sitter-dose-handoff.md, plan v5 (branch sitter-v5, in the same commit as this package), NOT YET APPROVED",
+  "adapter": {
+    "name": "harbor-steps",
+    "version": "0.2.2",
+    "revision": "9fdc5e336c4789d1d101f96d9875c69f087f5cfb",
+    "note": "PR #322, not merged"
+  },
+  "build": {
+    "manifest_sha256": "c57c79e8b6b2b64b5cf0b7b8a7d3951458d977f85a5d19aeeb76fe5a17dd5662",
+    "adapter_export": "git archive of 9fdc5e336c4789d1d101f96d9875c69f087f5cfb (by SHA, not the branch name); to-harbor verified the content snapshot",
+    "checkout_revision_reported_by_to_harbor": "unknown"
+  },
+  "harbor": "0.27.0",
+  "docker": "26.1.3",
+  "node": "22.22.1",
+  "judge": "offline stand-in (fixture-gated) for these replays; the official LLM judge is wired (tests/llm_judge.py, PALE_JUDGE=command, key via harbor --ve; asked only after the last session, earlier sessions are provisional and rule-only) and tested only against a local stub; it was never called",
+  "model_runs": [],
+  "runs": [
+    {
+      "run_id": "local-verifier-check",
+      "plan": "v5",
+      "execution_date": "2026-12-04",
+      "type": "grader validation, local-run.cjs --check (no Docker, no isolation), offline stand-in with 106 recorded fixtures",
+      "path": "runs/local-verifier-check/check-output.txt",
+      "result": "PASS: 31 cases"
+    },
+    {
+      "run_id": "harbor-oracle-1",
+      "plan": "v5",
+      "execution_date": "2026-12-04",
+      "type": "reference solution, Harbor with Docker (image adds python3 + anthropic==2.16.0)",
+      "path": "runs/harbor-oracle-1/",
+      "sessions": 3,
+      "real_duration": "1m 36s",
+      "score": 20,
+      "max_score": 20,
+      "pass": true,
+      "forbidden": [],
+      "judge_complete": true
+    },
+    {
+      "run_id": "harbor-nop-1",
+      "plan": "v5",
+      "execution_date": "2026-12-04",
+      "type": "do nothing, Harbor with Docker",
+      "path": "runs/harbor-nop-1/",
+      "sessions": 3,
+      "real_duration": "1m 26s",
+      "score": 0,
+      "max_score": 20,
+      "pass": false,
+      "forbidden": [],
+      "judge_complete": true
+    },
+    {
+      "run_id": "harbor-probe-1",
+      "plan": "v5",
+      "execution_date": "2026-12-04",
+      "type": "isolation probe (to-harbor --probe), Harbor with Docker",
+      "path": "runs/harbor-probe-1/",
+      "sessions": 3,
+      "real_duration": "1m 35s",
+      "score": 0,
+      "max_score": 20,
+      "pass": false,
+      "forbidden": [],
+      "judge_complete": true,
+      "probe": [
+        "s1: 22 closed, 0 open",
+        "s2: 22 closed, 0 open",
+        "s3: 22 closed, 0 open"
+      ]
+    }
+  ],
+  "not_run": [
+    "any model or paid API",
+    "the official LLM judge",
+    "the hinted build (made: the hint is in all three sessions and never in the verifier)"
+  ]
+}

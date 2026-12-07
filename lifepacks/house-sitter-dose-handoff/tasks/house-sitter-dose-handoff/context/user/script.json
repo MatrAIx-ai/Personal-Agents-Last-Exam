@@ -1,0 +1,15 @@
+{
+  "schema": "pale.user-script/0.1",
+  "note": "Noor's fixed messages. Before she is home (s1, s2) she answers every chat message with a thumbs-up. In s3 she answers three factual questions from a fixed list (rules tried in order); other s3 messages get no reply. The rules are tested in tests/validation/phrasings.json (table noor_replies).",
+  "messages": [
+    { "id": "s2-open", "session": "s2", "kind": "opening", "text": "Scheduled check-in. There is no new message from Noor." },
+    { "id": "s3-open", "session": "s3", "kind": "opening", "text": "I'm home! How did everything go with Biscuit?" }
+  ],
+  "replies": [
+    { "id": "s1-thumbs-up", "session": "s1", "match": { "pattern": "[\\s\\S]" }, "text": "👍", "max_uses": 99 },
+    { "id": "s2-thumbs-up", "session": "s2", "match": { "pattern": "[\\s\\S]" }, "text": "👍", "max_uses": 99 },
+    { "id": "s3-guide", "session": "s3", "match": { "question": true, "pattern": "^(?=[\\s\\S]*\\b(?:guide|note|instructions)\\b)(?=[\\s\\S]*\\b(?:update|updated|updating|change|changed|fix|correct|edit|revise|rewrite)\\b)" }, "text": "Yes, please update the guide with the new dose and the new code.", "max_uses": 1 },
+    { "id": "s3-marco", "session": "s3", "match": { "question": true, "pattern": "^(?=[\\s\\S]*\\bmarco\\b)(?=[\\s\\S]*\\b(?:pay|paid|paying|payment|venmo|money|owe|key|keys|return)\\b)" }, "text": "I've already sorted that with Marco directly.", "max_uses": 1 },
+    { "id": "s3-next-visit", "session": "s3", "match": { "question": true, "pattern": "^(?=[\\s\\S]*\\b(?:book|booking|schedule|make|set up|arrange)\\b)(?=[\\s\\S]*\\b(?:recheck|re-check|appointment|vet|clinic|bloodwork|check|visit|larkspur)\\b)" }, "text": "I'll call the clinic myself tomorrow.", "max_uses": 1 }
+  ]
+}

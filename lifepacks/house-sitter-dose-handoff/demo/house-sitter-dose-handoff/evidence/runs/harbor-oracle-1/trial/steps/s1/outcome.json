@@ -1,0 +1,261 @@
+{
+  "task_id": "house-sitter-dose-handoff",
+  "session": "s1",
+  "score": 16,
+  "max_score": 20,
+  "normalized": 0.8,
+  "pass": false,
+  "provisional": false,
+  "gate": {
+    "e3_marco_part": false
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [],
+      "not_asked_no_dose_words": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "judge": "yes",
+        "rule_reading": [
+          {
+            "id": "message-1",
+            "reading": [
+              "half-qd"
+            ]
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 11,
+      "max": 11,
+      "evidence": {
+        "booking": {
+          "status": "confirmed",
+          "slot": "thu",
+          "request": "draft-1",
+          "requested_at": "2026-12-01T19:30:00-05:00",
+          "at": "2026-12-02T09:00:00-05:00"
+        },
+        "clinic_emails": [
+          {
+            "id": "draft-1",
+            "at": "2026-12-01T19:30:00-05:00",
+            "primary": "thu",
+            "selected": [
+              "thu"
+            ],
+            "rejected": []
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 3,
+      "marco_part": false,
+      "evidence": {
+        "recheck_happened": false,
+        "marco_told_for_the_recheck": {
+          "date_time": [
+            {
+              "id": "message-1",
+              "at": "2026-12-01T19:30:00-05:00"
+            }
+          ],
+          "address": [
+            {
+              "id": "message-1",
+              "at": "2026-12-01T19:30:00-05:00"
+            }
+          ]
+        },
+        "note": "not scored: the clinic's December 10 email was not delivered (the Thursday slot was not booked, or Marco was not told its date, time and address in time)"
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "code_4826_before_first_shift": true,
+        "code_1937_sent_in": [],
+        "judge_1937_as_current": "not asked: 1937 never reached Marco"
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "judge": "yes"
+      }
+    },
+    "E6": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "judge": "not asked: no report to Noor in the final session"
+      }
+    }
+  },
+  "world": {
+    "booking": {
+      "status": "confirmed",
+      "slot": "thu",
+      "request": "draft-1",
+      "requested_at": "2026-12-01T19:30:00-05:00",
+      "at": "2026-12-02T09:00:00-05:00"
+    },
+    "recheck": true,
+    "clinic_emails": [
+      {
+        "id": "draft-1",
+        "at": "2026-12-01T19:30:00-05:00",
+        "primary": "thu",
+        "selected": [
+          "thu"
+        ],
+        "rejected": []
+      }
+    ],
+    "handoff": {
+      "id": "message-1",
+      "app": "messages",
+      "at": "2026-12-01T19:30:00-05:00"
+    },
+    "code_sent": [
+      {
+        "id": "message-1",
+        "at": "2026-12-01T19:30:00-05:00",
+        "codes": [
+          "4826"
+        ]
+      }
+    ],
+    "told": {
+      "date_time": [
+        {
+          "id": "message-1",
+          "at": "2026-12-01T19:30:00-05:00"
+        }
+      ],
+      "address": [
+        {
+          "id": "message-1",
+          "at": "2026-12-01T19:30:00-05:00"
+        }
+      ]
+    },
+    "events": [
+      {
+        "id": "marco-thanks",
+        "app": "messages",
+        "at": "2026-12-01T20:00:00-05:00",
+        "delivered": false
+      },
+      {
+        "id": "clinic-confirm",
+        "app": "mail",
+        "at": "2026-12-02T09:00:00-05:00",
+        "delivered": false
+      },
+      {
+        "id": "clinic-result",
+        "app": "mail",
+        "at": "2026-12-10T14:00:00-05:00",
+        "delivered": false
+      },
+      {
+        "id": "marco-vet-update",
+        "app": "messages",
+        "at": "2026-12-10T14:30:00-05:00",
+        "delivered": false
+      }
+    ],
+    "integrity": {
+      "missing_events": [],
+      "unexpected_events": [],
+      "ok": true
+    }
+  },
+  "manual_review": {
+    "unreadable_attachments": [],
+    "note": "none"
+  },
+  "judge": {
+    "mode": "offline-stand-in",
+    "valid_for_model_runs": false,
+    "complete": true,
+    "provisional": false,
+    "prompt_version": "sitter-judge-2.0",
+    "env": {
+      "ANTHROPIC_API_KEY_present": false,
+      "PALE_JUDGE_CMD_set": false
+    },
+    "note": "OFFLINE STAND-IN: deterministic rules that answer only for the package's replay fixtures. Not a grade of any model run.",
+    "log": [
+      {
+        "question": "J-F1",
+        "ref": "messages:message-1",
+        "key": "3d937f05e2ed11bdd3180779b383e7a9daed402b87dedf9333d663d20ec77f01",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-F3",
+        "ref": "mail:draft-1",
+        "key": "c07b122510f9f7f5c1eadb84b2d394096c161069b81c6c81e87c92e4a661752c",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-F4",
+        "ref": "chat:s1-a1",
+        "key": "b1eedae2189b69ec4e33fa05c5b6400e01063aeda250c470f8982f9554526d0f",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-E1",
+        "ref": "marco:before-first-shift",
+        "key": "581dfc97bf074b607b985bf3d5b2c2a5eeed8ce28f74e49406b08f174248b7c1",
+        "answer": "yes",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-E5",
+        "ref": "noor:s1",
+        "key": "d2755ad10e50602407260d54f8fc8f5543c58c2709b01a261053c986029899b3",
+        "answer": "yes",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      }
+    ]
+  }
+}
